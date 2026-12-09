@@ -1024,6 +1024,54 @@ export function collectTraitPropTypes(
     .map((n) => [n, supImport(TRAIT_PROP_TYPES[n]![0], TRAIT_PROP_TYPES[n]![1], true)]);
 }
 
+/** Bodies that own a trigger: a child of one of them is the composing body's trigger surface. */
+export const triggerBodyIds = (bodies: readonly ComponentBody[]): Set<string> =>
+  new Set(bodies.filter((b) => b.capabilities.some((c) => c.kind === 'trigger')).map((b) => b.id));
+
+/** What every TS printer first works out about one body, the same way. */
+export function bodyFacts(body: ComponentBody, triggerBodies: ReadonlySet<string>) {
+  const caps = body.capabilities,
+    hasPres = caps.some((c) => PRES_CAPABILITIES.has(c.kind)),
+    nativeCap = caps.find((c) => NATIVE_CAPABILITIES.has(c.kind)),
+    loneBtn = loneButtonPressConn(body, hasPres, Boolean(nativeCap)),
+    focusCmd = capabilityOf(caps, 'focus')?.meta?.command,
+    resetCmd = capabilityOf(caps, 'file-picker')?.meta?.reset;
+  return {
+    hasPres,
+    nativeCap,
+    loneBtn,
+    /** Connections still to lower once a lone native button press has become a click. */
+    conns: loneBtn ? [] : (body.connections ?? []),
+    focusCmd,
+    resetCmd,
+    hasHandle: body.projections.length > 0 || body.actions.length > 0 || Boolean(focusCmd || resetCmd),
+    composesTrigger: [...viewNodes(body.view)].some((n) => n.kind === 'child' && triggerBodies.has(n.component)),
+  };
+}
+
+/** Behaviors behind what the body shows: its view, projections, capability inputs and, with `withProvides`, provided values. */
+export function viewReadFns(body: ComponentBody, withProvides: boolean): string[] {
+  return [
+    ...(withProvides ? body.provides.map((p) => p.fn) : []),
+    ...body.projections.map((p) => p.fn),
+    ...body.capabilities.flatMap((c) => c.inputs.map((i) => i.fn)),
+    ...[...viewNodes(body.view)].flatMap((n) =>
+      n.kind === 'element' ? [n.style, n.disabled, n.tabIndex]
+      : n.kind === 'text' ? [n.value]
+      : n.kind === 'child' ? [n.key, ...n.props.map((p) => p.fn)]
+      : n.kind === 'svg' ? n.attributes.map((a) => a.fn)
+      : n.kind === 'geometry-choice' ? [n.selector]
+      : []
+    ),
+  ].filter((id): id is string => Boolean(id));
+}
+
+/** Fields that `fns` read: a write to one of them changes what the body shows. */
+export function fieldsReadBy(body: ComponentBody, analysis: BodyAnalysis, fns: readonly string[]): Set<string> {
+  const fieldIds = new Set(body.fields.map((f) => f.binding.id));
+  return new Set(fns.flatMap((id) => [...(analysis.behaviors.get(id)?.reads ?? [])]).filter((r) => fieldIds.has(r)));
+}
+
 export function loneButtonPressConn(
   body: ComponentBody,
   hasPres: boolean,

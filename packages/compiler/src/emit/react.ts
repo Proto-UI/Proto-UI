@@ -37,11 +37,10 @@ import {
   quoteStr as q,
 } from './code-writer.ts';
 import {
-  NATIVE_CAPABILITIES,
-  PRES_CAPABILITIES,
   SCALAR_READ,
   allocDataUsage,
   anatomyCallCode,
+  bodyFacts,
   buildAnatomyFamilies,
   capInputFn,
   capObjLiteral,
@@ -66,14 +65,16 @@ import {
   emitPropsInterface,
   emitTraitAttachments,
   emitTsType,
+  fieldsReadBy,
   eventPropName,
   hasAwait,
-  loneButtonPressConn,
   mergeStyleRulesExpr,
   moduleTsContext,
   overlayKeepsExpr,
   rootA11yEntries,
   spanLit,
+  triggerBodyIds,
+  viewReadFns,
   type HostHooks,
 } from './ts-common.ts';
 
@@ -305,9 +306,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
   const unit = analyzeComponent(authored, 'react'),
     ir = unit.ir,
     bodies = componentBodies(ir);
-  const triggerBodies = new Set(
-    bodies.filter((b) => b.capabilities.some((c) => c.kind === 'trigger')).map((b) => b.id)
-  );
+  const triggerBodies = triggerBodyIds(bodies);
   const windowRenderers = collectWindowRenderers(bodies);
 
   const names = new NameAllocator();
@@ -455,8 +454,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       handleT = names.take(`${pub}Handle`);
 
     const cap = <K extends CapabilityKind>(k: K) => capabilityOf(body.capabilities, k);
-    const hasPres = body.capabilities.some((c) => PRES_CAPABILITIES.has(c.kind));
-    const nativeCap = body.capabilities.find((c) => NATIVE_CAPABILITIES.has(c.kind));
+    const { hasPres, nativeCap, loneBtn, conns, focusCmd, resetCmd, hasHandle, composesTrigger } = bodyFacts(body, triggerBodies);
     const focusCap = cap('focus'),
       accCap = cap('accessible'),
       trigCap = cap('trigger');
@@ -476,41 +474,9 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
     const fields = new Map(body.fields.map((f) => [f.binding.id, f]));
     const sigs = new Map(body.signals.map((s) => [s.id, s]));
 
-    // Single pass over view tree to collect read fields, trigger children, and activate handlers.
-    const viewFields = new Set<string>(),
-      activateIds: string[] = [];
-    let hasTriggerChild = false;
-    const markReads = (id?: string) => {
-      if (id)
-        for (const r of info.behaviors.get(id)?.reads ?? []) if (fields.has(r)) viewFields.add(r);
-    };
-    for (const n of viewNodes(body.view)) {
-      if (n.kind === 'element') {
-        markReads(n.style);
-        markReads(n.disabled);
-        markReads(n.tabIndex);
-        if (n.activate) activateIds.push(n.activate);
-      } else if (n.kind === 'text') markReads(n.value);
-      else if (n.kind === 'child') {
-        if (trigCap && triggerBodies.has(n.component)) hasTriggerChild = true;
-        markReads(n.key);
-        n.props.forEach((p) => markReads(p.fn));
-      } else if (n.kind === 'svg') n.attributes.forEach((a) => markReads(a.fn));
-      else if (n.kind === 'geometry-choice') markReads(n.selector);
-    }
-    body.provides.forEach((p) => markReads(p.fn));
-    body.projections.forEach((p) => markReads(p.fn));
-    body.capabilities.forEach((c) => c.inputs.forEach((i) => markReads(i.fn)));
-
-    const focusCmd = focusCap?.meta?.command;
-    const resetCmd = cap('file-picker')?.meta?.reset;
-    const hasHandle =
-      body.projections.length > 0 || body.actions.length > 0 || Boolean(focusCmd || resetCmd);
-
-    // A lone press.commit on a plain native <button> lowers directly to React onClick.
-    const allConns = body.connections ?? [];
-    const loneBtn = loneButtonPressConn(body, hasPres, Boolean(nativeCap));
-    const conns = loneBtn ? [] : allConns;
+    const viewFields = fieldsReadBy(body, info, viewReadFns(body, true));
+    const activateIds = [...viewNodes(body.view)].flatMap((n) => (n.kind === 'element' && n.activate ? [n.activate] : []));
+    const hasTriggerChild = Boolean(trigCap) && composesTrigger;
 
     const hasAttachSteps =
       hasPres ||
@@ -1274,7 +1240,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         ...body.created,
         ...(body.unmounted ?? []),
         ...(body.observers?.map((o) => o.fn) ?? []),
-        ...allConns.map((c) => c.fn),
+        ...(body.connections ?? []).map((c) => c.fn),
         ...activateIds,
         ...body.capabilities.flatMap(capabilityActionIds),
       ]);

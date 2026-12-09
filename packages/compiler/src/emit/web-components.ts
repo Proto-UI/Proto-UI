@@ -30,8 +30,6 @@ import { affectedObservers, analyzeComponent } from '../middle.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { CodeWriter, NameAllocator, memberAccessExpr, propKey, quoteStr } from './code-writer.ts';
 import {
-  NATIVE_CAPABILITIES,
-  PRES_CAPABILITIES,
   anatomyThunk,
   buildAnatomyFamilies,
   capInputFn,
@@ -60,11 +58,14 @@ import {
   emitTsType,
   hasAwait,
   inlinePredicateExpr,
-  loneButtonPressConn,
   mergeStyleRulesExpr,
   overlayKeepsExpr,
   rootA11yEntries,
   spanLit,
+  bodyFacts,
+  fieldsReadBy,
+  triggerBodyIds,
+  viewReadFns,
   type HostHooks,
   type TsEmitContext,
   type TsEmitOptions,
@@ -357,15 +358,13 @@ export function emitWebComponentsModule(
     const pubClassName = pubCompNames.get(body.id)!;
     const isDirectExport = className === pubClassName;
     const cap = <K extends CapabilityKind>(kind: K) => capabilityOf(caps, kind);
-    const hasPres = caps.some((c) => PRES_CAPABILITIES.has(c.kind));
-    const nativeCap = caps.find((c) => NATIVE_CAPABILITIES.has(c.kind));
+    const triggerBodies = triggerBodyIds(bodies);
+    const { hasPres, nativeCap, loneBtn, conns: activeConns, focusCmd, resetCmd, composesTrigger: hasTriggerChild } = bodyFacts(body, triggerBodies);
     const fixedProps = props.filter((p) => p.controlMode === 'fixed-instance');
     const hasTasks = tasks.length > 0;
     const hasCreated = created.length > 0;
     const nodes = [...viewNodes(view)];
     const composes = nodes.some((n) => n.kind === 'child');
-    const loneBtn = loneButtonPressConn(body, hasPres, Boolean(nativeCap));
-    const activeConns = loneBtn ? [] : connections;
 
     // Capability-reserved host properties (traits, preferences, material, window renderer).
     const matUpdate =
@@ -466,29 +465,8 @@ export function emitWebComponentsModule(
       helpers.push(fn);
     }
 
-    const viewReads = [
-      ...projections.map((p) => p.fn),
-      ...caps.flatMap((c) => c.inputs.map((i) => i.fn)),
-      ...nodes.flatMap((n) =>
-        n.kind === 'element'
-          ? [n.style, n.disabled, n.tabIndex].filter((x): x is string => Boolean(x))
-          : n.kind === 'text'
-            ? [n.value]
-            : n.kind === 'child'
-              ? [n.key, ...n.props.map((p) => p.fn)]
-              : n.kind === 'svg'
-                ? n.attributes.map((a) => a.fn)
-                : n.kind === 'geometry-choice'
-                  ? [n.selector]
-                  : []
-      ),
-    ];
-    const fieldIds = new Set(fields.map((f) => f.binding.id));
-    const rendered = new Set(
-      viewReads
-        .flatMap((id) => [...(analysis.behaviors.get(id)?.reads ?? [])])
-        .filter((r) => fieldIds.has(r))
-    );
+    const viewReads = viewReadFns(body, false);
+    const rendered = fieldsReadBy(body, analysis, viewReads);
 
     // HostHooks connect ts-common.ts expression/statement lowering to element private fields.
     let exec: ExecMode = { task: false, commit: false, post: false };
@@ -608,12 +586,6 @@ export function emitWebComponentsModule(
     const matCap = cap('material');
     const matRules = caps.filter((c) => c.kind === 'material-rule');
     const prefItems = prefCap?.meta?.items?.map((item) => item.key) ?? [];
-    const triggerBodies = new Set(
-      bodies.filter((b) => b.capabilities.some((c) => c.kind === 'trigger')).map((b) => b.id)
-    );
-    const hasTriggerChild = nodes.some((n) => n.kind === 'child' && triggerBodies.has(n.component));
-    const focusCmd = focusCap?.meta?.command;
-    const resetCmd = cap('file-picker')?.meta?.reset;
     const gatePres =
       view.kind !== 'slot' &&
       Boolean(capInputFn(cap('overlay'), 'open') || capInputFn(cap('presence'), 'present'));
