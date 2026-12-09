@@ -1,5 +1,5 @@
 import { asAccessible } from '@proto.ui/hooks';
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
+import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
 import { setupPopoverCommand } from './command';
 import {
   createPopoverPartId,
@@ -28,6 +28,15 @@ function setupPopoverTrigger(def: DefHandle<PopoverTriggerProps, PopoverTriggerE
   accessible.state('hasPopup', hasPopup);
   accessible.relation('controls', { target: controls });
 
+  const readPopoverContext = (run: RunHandle<PopoverTriggerProps>): PopoverContextValue | null => {
+    try {
+      return run.context.read(POPOVER_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
+      throw error;
+    }
+  };
+
   const syncPopoverFacts = (ctx: PopoverContextValue) => {
     expanded.set(ctx.open, 'reason: popover trigger expanded sync');
     controls.set(
@@ -36,24 +45,33 @@ function setupPopoverTrigger(def: DefHandle<PopoverTriggerProps, PopoverTriggerE
     );
   };
 
+  const sync = (run: RunHandle<PopoverTriggerProps>) => {
+    const ctx = readPopoverContext(run);
+    command.syncDisabled(!!run.props.get().disabled || !!ctx?.disabled);
+    if (ctx) {
+      syncPopoverFacts(ctx);
+    } else {
+      expanded.set(false, 'reason: popover trigger disconnected expanded reset');
+      controls.set('', 'reason: popover trigger disconnected controls reset');
+    }
+  };
+
   def.context.subscribe(POPOVER_CONTEXT, (run, next) => {
     command.syncDisabled(!!run.props.get().disabled || next.disabled);
     syncPopoverFacts(next);
   });
 
-  def.lifecycle.onCreated((run) => {
-    const ctx = run.context.read(POPOVER_CONTEXT);
-    command.syncDisabled(!!run.props.get().disabled || ctx.disabled);
-    syncPopoverFacts(ctx);
-  });
+  def.lifecycle.onCreated(sync);
+  def.lifecycle.onMounted(sync);
+  def.lifecycle.onUpdated(sync);
 
   def.props.watch(['disabled'], (run, next) => {
-    command.syncDisabled(!!next.disabled || run.context.read(POPOVER_CONTEXT).disabled);
+    command.syncDisabled(!!next.disabled || !!readPopoverContext(run)?.disabled);
   });
 
   def.event.on('press.commit', (run, ev) => {
-    const ctx = run.context.read(POPOVER_CONTEXT);
-    if (command.disabled.get()) return;
+    const ctx = readPopoverContext(run);
+    if (!ctx || command.disabled.get()) return;
     const openFocusReason: PopoverOpenFocusReason = ev?.key ? 'keyboard' : 'pointer';
     requestPopoverOpen(run, !ctx.open, 'trigger.press', openFocusReason);
   });
