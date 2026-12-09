@@ -303,4 +303,44 @@ describe('Accordion explicit material consumer, without native paint claims', ()
     expect(f.frames).toHaveLength(count);
     expect(f.port.exportMaterialFrame?.()).toEqual({ slot: null, candidates: [] });
   });
+
+  it('requests tint: style-fill on prominent rest/pressed candidates and omits tint on regular', async () => {
+    const prominent = await fixture(true, { prominence: 'prominent', material: 'auto' });
+    try {
+      expect(prominent.frames.at(-1)?.material.candidates).toEqual([
+        {
+          intent: 'liquid-glass',
+          tint: 'style-fill',
+          deformation: { kind: 'press', phase: 'rest', contact: 'pointer' },
+        },
+      ]);
+
+      prominent.target.dispatchEvent(new Event('pointer.down'));
+      expect(prominent.frames.at(-1)?.material.candidates).toEqual([
+        {
+          intent: 'liquid-glass',
+          tint: 'style-fill',
+          deformation: { kind: 'press', phase: 'pressed', contact: 'pointer' },
+        },
+      ]);
+
+      prominent.target.dispatchEvent(new Event('pointer.up'));
+      prominent.setRoot({ disabled: true });
+      expect(prominent.frames.at(-1)?.material.candidates).toEqual([]);
+    } finally {
+      await prominent.dispose();
+    }
+
+    const regular = await fixture(true, { prominence: 'regular', material: 'auto' });
+    try {
+      const candidate = regular.frames.at(-1)?.material.candidates[0];
+      expect(candidate).toEqual({
+        intent: 'liquid-glass',
+        deformation: { kind: 'press', phase: 'rest', contact: 'pointer' },
+      });
+      expect(candidate && 'tint' in candidate).toBe(false);
+    } finally {
+      await regular.dispose();
+    }
+  });
 });
