@@ -31,9 +31,13 @@ function setupLiquidGlassItemRules(
   defineStyledMenuItemProps(def, defaultInset);
   def.feedback.style.use(
     tw(
-      'relative flex min-w-0 w-full items-center gap-2 rounded-lg px-3 py-2 text-sm whitespace-normal wrap-anywhere text-start cursor-default select-none outline-none'
+      'relative flex min-w-0 w-full items-center gap-2 rounded-lg pr-3 py-2 text-sm whitespace-normal wrap-anywhere text-start cursor-default select-none outline-none'
     )
   );
+  def.rule({
+    when: (w) => w.prop('inset').eq(false),
+    intent: (i) => i.feedback.style.use(tw('pl-3')),
+  });
   def.rule({
     when: (w) => w.prop('inset').eq(true),
     intent: (i) => i.feedback.style.use(tw('pl-9')),
@@ -96,7 +100,11 @@ export function createLiquidGlassMenuExtensions(config: {
     slug: config.slug,
     hooks: config.hooks,
     setupLabel(def) {
-      def.feedback.style.use(tw('px-3 py-1 text-xs font-medium text-muted-foreground'));
+      def.feedback.style.use(tw('pr-3 py-1 text-xs font-medium text-muted-foreground'));
+      def.rule({
+        when: (w) => w.prop('inset').eq(false),
+        intent: (i) => i.feedback.style.use(tw('pl-3')),
+      });
       def.rule({
         when: (w) => w.prop('inset').eq(true),
         intent: (i) => i.feedback.style.use(tw('pl-9')),
