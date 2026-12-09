@@ -5283,7 +5283,13 @@ describe('lowered hook coverage', () => {
 
     it('withholds the rows for a conditional member of an imported array', async () => {
       await withLoopFixture(
-        { 'ids.ts': "export const NAMES = ['left', pick ? 'right' : 'center'] as const;" },
+        {
+          'flag.ts': 'export const pick = true;',
+          'ids.ts': [
+            "import { pick } from './flag';",
+            "export const NAMES = ['left', pick ? 'right' : 'center'] as const;",
+          ].join('\n'),
+        },
         loopConsumer(["import { NAMES } from './ids';"], 'NAMES'),
         async (scan, tokens) => {
           // The row-dependent comparison remains refused. The independent
@@ -5293,12 +5299,31 @@ describe('lowered hook coverage', () => {
           expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
           const extracted = await tokens();
           expect(extracted).toContain('data-[checked]:underline');
-          // The scanner refuses the complete row proof. The independent first
-          // literal still contributes to the collector's token inventory; the
-          // conditional member must not manufacture an exact comparison value.
+          // The scanner refuses the complete row proof. Because `pick` is a
+          // passive imported binding, the module has no unmodeled top-level
+          // effects: the independent first literal still contributes to the
+          // collector's token inventory, while the conditional member must not
+          // manufacture an exact comparison value.
           expect(extracted.filter((token) => token.startsWith('data-[direction='))).toEqual([
             'data-[direction=left]:bg-primary',
           ]);
+        }
+      );
+    });
+
+    it('withholds all rows when a conditional member reads an undeclared global', async () => {
+      await withLoopFixture(
+        { 'ids.ts': "export const NAMES = ['left', pick ? 'right' : 'center'] as const;" },
+        loopConsumer(["import { NAMES } from './ids';"], 'NAMES'),
+        async (scan, tokens) => {
+          // Reading an undeclared global can invoke a getter on globalThis, so
+          // the declaring module has unmodeled effects and the collector must
+          // withhold all rows while keeping the independent Checkbox rule.
+          expect(scan.usages).toEqual([{ hook: 'asCheckboxRoot', state: 'checked' }]);
+          expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
+          const extracted = await tokens();
+          expect(extracted).toContain('data-[checked]:underline');
+          expect(extracted.filter((token) => token.startsWith('data-[direction='))).toEqual([]);
         }
       );
     });

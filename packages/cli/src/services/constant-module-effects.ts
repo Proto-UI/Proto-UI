@@ -385,6 +385,13 @@ export function constantModuleHasUnmodeledEffects(source: ts.SourceFile): boolea
       return !modeledCall && importedNames.has(value.text);
     }
     if (modeledCoreCall(value)) return true;
+    if (ts.isConditionalExpression(value)) {
+      return (
+        literalData(value.condition, before, seen) &&
+        literalData(value.whenTrue, before, seen) &&
+        literalData(value.whenFalse, before, seen)
+      );
+    }
     if (ts.isTemplateExpression(value)) {
       return value.templateSpans.every((span) => primitiveValue(span.expression, before));
     }
