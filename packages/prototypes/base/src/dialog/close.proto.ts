@@ -1,4 +1,4 @@
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
+import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
 import { setupDialogCommand } from './command';
 import {
   DIALOG_CONTEXT,
@@ -13,17 +13,30 @@ function setupDialogClose(def: DefHandle<DialogCloseProps, DialogCloseExposes>):
   def.anatomy.claim(DIALOG_FAMILY, { role: 'close' });
   const command = setupDialogCommand(def, 'dialog close');
 
+  const readRootDisabled = (run: RunHandle<DialogCloseProps>): boolean => {
+    try {
+      return run.context.read(DIALOG_CONTEXT).disabled;
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
+      throw error;
+    }
+  };
+
+  const sync = (run: RunHandle<DialogCloseProps>) => {
+    command.syncDisabled(!!run.props.get().disabled || readRootDisabled(run));
+  };
+
   def.context.subscribe(DIALOG_CONTEXT, (run, next) => {
     // P-BASE-DIALOG-CLOSE-DISABLED
     command.syncDisabled(!!run.props.get().disabled || next.disabled);
   });
 
-  def.lifecycle.onCreated((run) => {
-    command.syncDisabled(!!run.props.get().disabled || run.context.read(DIALOG_CONTEXT).disabled);
-  });
+  def.lifecycle.onCreated(sync);
+  def.lifecycle.onMounted(sync);
+  def.lifecycle.onUpdated(sync);
 
   def.props.watch(['disabled'], (run, next) => {
-    command.syncDisabled(!!next.disabled || run.context.read(DIALOG_CONTEXT).disabled);
+    command.syncDisabled(!!next.disabled || readRootDisabled(run));
   });
 
   def.event.on('press.commit', (run, ev) => {
