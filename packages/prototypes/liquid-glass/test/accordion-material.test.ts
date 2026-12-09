@@ -331,6 +331,13 @@ describe('Accordion explicit material consumer, without native paint claims', ()
       await prominent.dispose();
     }
 
+    const opaqueProminent = await fixture(true, { prominence: 'prominent', material: 'opaque' });
+    try {
+      expect(opaqueProminent.frames.at(-1)?.material.candidates).toEqual([]);
+    } finally {
+      await opaqueProminent.dispose();
+    }
+
     const regular = await fixture(true, { prominence: 'regular', material: 'auto' });
     try {
       const candidate = regular.frames.at(-1)?.material.candidates[0];
