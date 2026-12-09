@@ -1,0 +1,1356 @@
+{
+  "schemaVersion": 1,
+  "rows": [
+    {
+      "from": "packages/prototypes/shadcn/src/popover/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/popover/trigger.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/popover",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/popover/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/popover/types.ts",
+      "specifier": "@proto.ui/prototypes-base/popover",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/popover/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/progress/indicator.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/progress/indicator.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/progress",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/progress/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/progress/label.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/progress/label.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/progress",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/progress/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/progress/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/progress/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/progress",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/progress/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/progress/track.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/progress/track.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/progress",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/progress/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/progress/types.ts",
+      "specifier": "@proto.ui/prototypes-base/progress",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/progress/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/progress/value.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/progress/value.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/progress",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/progress/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/progress/visual.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/radio-group/indicator.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/radio-group/indicator.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/radio-group",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/radio-group/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/radio-group/item.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/radio-group/item.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/radio-group",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/radio-group/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/radio-group/root-visual.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/radio-group/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/radio-group/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/radio-group",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/radio-group/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/radio-group/types.ts",
+      "specifier": "@proto.ui/prototypes-base/radio-group",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/radio-group/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/radio-group/visual.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/resizable/resizable.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/resizable/resizable.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/resizable",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/resizable/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/scroll-area/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/scroll-area/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/scroll-area",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/scroll-area/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/scroll-area/scrollbar.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/scroll-area/scrollbar.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/scroll-area",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/scroll-area/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/scroll-area/thumb.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/scroll-area/thumb.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/scroll-area",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/scroll-area/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/scroll-area/types.ts",
+      "specifier": "@proto.ui/prototypes-base/scroll-area",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/scroll-area/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/scroll-area/viewport.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/scroll-area/viewport.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/scroll-area/viewport.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/scroll-area",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/scroll-area/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/content.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/select",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/select/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/group.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/group.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/select",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/select/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/item-text.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/item-text.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/select",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/select/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/item.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/item.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/select",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/select/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/label.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/label.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/select",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/select/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/recipes.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/select",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/select/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/separator.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/separator.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/select",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/select/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/style.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/surface.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/surface.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/select",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/select/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/trigger-visual.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/trigger-visual.ts",
+      "specifier": "@proto.ui/prototypes-base/select",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/select/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/trigger.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/select",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/select/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/types.ts",
+      "specifier": "@proto.ui/prototypes-base/select",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/select/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/value.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/value.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/select",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/select/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/viewport.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/viewport.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/select",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/select/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/select/visual.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/separator/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/separator/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/separator",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/separator/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/separator/types.ts",
+      "specifier": "@proto.ui/prototypes-base/separator",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/separator/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/field-thumb.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/field-thumb.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/slider",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/slider/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/indicator.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/indicator.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/slider",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/slider/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/label.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/label.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/slider",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/slider/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/paint.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/paint.ts",
+      "specifier": "@proto.ui/prototypes-base/slider",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/slider/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/slider",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/slider/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/scalar-visual.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/scalar-visual.ts",
+      "specifier": "@proto.ui/prototypes-base/slider",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/slider/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/thumb.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/thumb.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/slider",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/slider/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/track.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/track.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/slider",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/slider/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/value.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/value.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/slider",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/slider/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/values-indicator.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/values-indicator.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/slider",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/slider/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/values-label.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/values-label.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/slider",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/slider/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/values-root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/values-root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/slider",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/slider/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/values-thumb.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/values-thumb.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/slider",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/slider/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/values-track.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/values-track.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/slider",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/slider/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/values-value.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/values-value.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/slider",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/slider/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/values-visual.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/slider/values-visual.ts",
+      "specifier": "@proto.ui/prototypes-base/slider",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/slider/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/style-scope/context.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/style-scope/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/style-scope/selection.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/surface/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/surface/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/surface",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/surface/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/switch/root-visual.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/switch/root-visual.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/switch/root-visual.ts",
+      "specifier": "@proto.ui/prototypes-base/switch",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/switch/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/switch/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/switch/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/switch",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/switch/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/switch/thumb.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/switch/thumb.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/switch",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/switch/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/switch/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/switch/types.ts",
+      "specifier": "@proto.ui/prototypes-base/switch",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/switch/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/switch/visual.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/table/caption.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/table/caption.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/table",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/table/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/table/cell.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/table/cell.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/table",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/table/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/table/header-cell.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/table/header-cell.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/table",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/table/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/table/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/table/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/table",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/table/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/table/row.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/table/row.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/table",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/table/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/table/types.ts",
+      "specifier": "@proto.ui/prototypes-base/table",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/table/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/table/visual.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tabs/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tabs/content.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/tabs",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/tabs/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tabs/indicator.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tabs/indicator.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/tabs",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/tabs/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tabs/list.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tabs/list.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/tabs",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/tabs/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tabs/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tabs/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/tabs",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/tabs/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tabs/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tabs/trigger.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/tabs",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/tabs/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tabs/types.ts",
+      "specifier": "@proto.ui/prototypes-base/tabs",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/tabs/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tabs/visual.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tabs/visual.ts",
+      "specifier": "@proto.ui/prototypes-base/tabs",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/tabs/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/text/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/text/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/text",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/text/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/textarea/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/textarea/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/textarea",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/textarea/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/textarea/types.ts",
+      "specifier": "@proto.ui/prototypes-base/textarea",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/textarea/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/textarea/visual.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/textarea/visual.ts",
+      "specifier": "@proto.ui/prototypes-base/textarea",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/textarea/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toast/action.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toast/action.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toast",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toast/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toast/close.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toast/close.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toast",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toast/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toast/description.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toast/description.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toast",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toast/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toast/recipes.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toast/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toast/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toast",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toast/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toast/title.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toast/title.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toast",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toast/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toast/types.ts",
+      "specifier": "@proto.ui/prototypes-base/toast",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toast/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toast/viewport.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toast/viewport.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toast",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toast/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toggle-group/item.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toggle-group/item.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toggle-group",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toggle-group/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toggle-group/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toggle-group/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toggle-group",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toggle-group/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toggle-group/types.ts",
+      "specifier": "@proto.ui/prototypes-base/toggle-group",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toggle-group/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toggle-group/visual.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toggle/toggle.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toggle/toggle.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toggle",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toggle/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toggle/types.ts",
+      "specifier": "@proto.ui/prototypes-base/toggle",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toggle/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toolbar/action-visual.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toolbar/button.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toolbar/button.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toolbar",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toolbar/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toolbar/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toolbar/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toolbar",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toolbar/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toolbar/separator.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toolbar/separator.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toolbar",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toolbar/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/toolbar/types.ts",
+      "specifier": "@proto.ui/prototypes-base/toolbar",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toolbar/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tooltip/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tooltip/content.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/tooltip",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/tooltip/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tooltip/group.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tooltip/group.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/tooltip",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/tooltip/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tooltip/recipes.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tooltip/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tooltip/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/tooltip",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/tooltip/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tooltip/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tooltip/trigger.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/tooltip",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/tooltip/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tooltip/types.ts",
+      "specifier": "@proto.ui/prototypes-base/tooltip",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/tooltip/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/transition/transition.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/transition/transition.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/transition",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/transition/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tree/tree.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/tree/tree.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/tree",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/tree/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/virtual-list/virtual-list.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/shadcn/src/virtual-list/virtual-list.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/virtual-list",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/virtual-list/index.ts",
+      "category": "core-src"
+    }
+  ]
+}

@@ -1,0 +1,1805 @@
+{
+  "schemaVersion": 1,
+  "rows": [
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideListPlusIcon",
+      "prototypeName": "lucide-list-plus-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideListRestartIcon",
+      "prototypeName": "lucide-list-restart-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideListStartIcon",
+      "prototypeName": "lucide-list-start-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideListTodoIcon",
+      "prototypeName": "lucide-list-todo-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideListTreeIcon",
+      "prototypeName": "lucide-list-tree-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideListVideoIcon",
+      "prototypeName": "lucide-list-video-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideListXIcon",
+      "prototypeName": "lucide-list-x-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideLoaderCircleIcon",
+      "prototypeName": "lucide-loader-circle-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideLoaderIcon",
+      "prototypeName": "lucide-loader-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideLoaderPinwheelIcon",
+      "prototypeName": "lucide-loader-pinwheel-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideLocateFixedIcon",
+      "prototypeName": "lucide-locate-fixed-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideLocateIcon",
+      "prototypeName": "lucide-locate-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideLocateOffIcon",
+      "prototypeName": "lucide-locate-off-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideLockIcon",
+      "prototypeName": "lucide-lock-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideLockKeyholeIcon",
+      "prototypeName": "lucide-lock-keyhole-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideLockKeyholeOpenIcon",
+      "prototypeName": "lucide-lock-keyhole-open-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideLockOpenIcon",
+      "prototypeName": "lucide-lock-open-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideLogInIcon",
+      "prototypeName": "lucide-log-in-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideLogOutIcon",
+      "prototypeName": "lucide-log-out-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideLogsIcon",
+      "prototypeName": "lucide-logs-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideLollipopIcon",
+      "prototypeName": "lucide-lollipop-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideLuggageIcon",
+      "prototypeName": "lucide-luggage-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMagnetIcon",
+      "prototypeName": "lucide-magnet-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMailCheckIcon",
+      "prototypeName": "lucide-mail-check-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMailIcon",
+      "prototypeName": "lucide-mail-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMailMinusIcon",
+      "prototypeName": "lucide-mail-minus-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMailOpenIcon",
+      "prototypeName": "lucide-mail-open-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMailPlusIcon",
+      "prototypeName": "lucide-mail-plus-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMailQuestionMarkIcon",
+      "prototypeName": "lucide-mail-question-mark-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMailSearchIcon",
+      "prototypeName": "lucide-mail-search-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMailWarningIcon",
+      "prototypeName": "lucide-mail-warning-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMailXIcon",
+      "prototypeName": "lucide-mail-x-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMailboxIcon",
+      "prototypeName": "lucide-mailbox-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMailsIcon",
+      "prototypeName": "lucide-mails-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMapIcon",
+      "prototypeName": "lucide-map-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMapMinusIcon",
+      "prototypeName": "lucide-map-minus-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMapPinCheckIcon",
+      "prototypeName": "lucide-map-pin-check-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMapPinCheckInsideIcon",
+      "prototypeName": "lucide-map-pin-check-inside-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMapPinHouseIcon",
+      "prototypeName": "lucide-map-pin-house-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMapPinIcon",
+      "prototypeName": "lucide-map-pin-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMapPinMinusIcon",
+      "prototypeName": "lucide-map-pin-minus-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMapPinMinusInsideIcon",
+      "prototypeName": "lucide-map-pin-minus-inside-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMapPinOffIcon",
+      "prototypeName": "lucide-map-pin-off-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMapPinPenIcon",
+      "prototypeName": "lucide-map-pin-pen-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMapPinPlusIcon",
+      "prototypeName": "lucide-map-pin-plus-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMapPinPlusInsideIcon",
+      "prototypeName": "lucide-map-pin-plus-inside-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMapPinSearchIcon",
+      "prototypeName": "lucide-map-pin-search-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMapPinXIcon",
+      "prototypeName": "lucide-map-pin-x-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMapPinXInsideIcon",
+      "prototypeName": "lucide-map-pin-x-inside-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMapPinnedIcon",
+      "prototypeName": "lucide-map-pinned-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMapPlusIcon",
+      "prototypeName": "lucide-map-plus-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMarsIcon",
+      "prototypeName": "lucide-mars-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMarsStrokeIcon",
+      "prototypeName": "lucide-mars-stroke-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMartiniIcon",
+      "prototypeName": "lucide-martini-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMaximize2Icon",
+      "prototypeName": "lucide-maximize-2-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMaximizeIcon",
+      "prototypeName": "lucide-maximize-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMedalIcon",
+      "prototypeName": "lucide-medal-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMegaphoneIcon",
+      "prototypeName": "lucide-megaphone-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMegaphoneOffIcon",
+      "prototypeName": "lucide-megaphone-off-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMehIcon",
+      "prototypeName": "lucide-meh-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMemoryStickIcon",
+      "prototypeName": "lucide-memory-stick-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMenuIcon",
+      "prototypeName": "lucide-menu-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMergeIcon",
+      "prototypeName": "lucide-merge-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageCircleCheckIcon",
+      "prototypeName": "lucide-message-circle-check-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageCircleCodeIcon",
+      "prototypeName": "lucide-message-circle-code-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageCircleDashedIcon",
+      "prototypeName": "lucide-message-circle-dashed-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageCircleHeartIcon",
+      "prototypeName": "lucide-message-circle-heart-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageCircleIcon",
+      "prototypeName": "lucide-message-circle-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageCircleMoreIcon",
+      "prototypeName": "lucide-message-circle-more-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageCircleOffIcon",
+      "prototypeName": "lucide-message-circle-off-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageCirclePlusIcon",
+      "prototypeName": "lucide-message-circle-plus-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageCircleQuestionMarkIcon",
+      "prototypeName": "lucide-message-circle-question-mark-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageCircleReplyIcon",
+      "prototypeName": "lucide-message-circle-reply-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageCircleWarningIcon",
+      "prototypeName": "lucide-message-circle-warning-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageCircleXIcon",
+      "prototypeName": "lucide-message-circle-x-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageSquareCheckIcon",
+      "prototypeName": "lucide-message-square-check-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageSquareCodeIcon",
+      "prototypeName": "lucide-message-square-code-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageSquareDashedIcon",
+      "prototypeName": "lucide-message-square-dashed-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageSquareDiffIcon",
+      "prototypeName": "lucide-message-square-diff-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageSquareDotIcon",
+      "prototypeName": "lucide-message-square-dot-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageSquareHeartIcon",
+      "prototypeName": "lucide-message-square-heart-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageSquareIcon",
+      "prototypeName": "lucide-message-square-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageSquareLockIcon",
+      "prototypeName": "lucide-message-square-lock-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageSquareMoreIcon",
+      "prototypeName": "lucide-message-square-more-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageSquareOffIcon",
+      "prototypeName": "lucide-message-square-off-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageSquarePlusIcon",
+      "prototypeName": "lucide-message-square-plus-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageSquareQuoteIcon",
+      "prototypeName": "lucide-message-square-quote-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageSquareReplyIcon",
+      "prototypeName": "lucide-message-square-reply-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageSquareShareIcon",
+      "prototypeName": "lucide-message-square-share-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageSquareTextIcon",
+      "prototypeName": "lucide-message-square-text-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageSquareWarningIcon",
+      "prototypeName": "lucide-message-square-warning-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessageSquareXIcon",
+      "prototypeName": "lucide-message-square-x-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMessagesSquareIcon",
+      "prototypeName": "lucide-messages-square-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMetronomeIcon",
+      "prototypeName": "lucide-metronome-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMicIcon",
+      "prototypeName": "lucide-mic-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMicOffIcon",
+      "prototypeName": "lucide-mic-off-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMicVocalIcon",
+      "prototypeName": "lucide-mic-vocal-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMicrochipIcon",
+      "prototypeName": "lucide-microchip-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMicroscopeIcon",
+      "prototypeName": "lucide-microscope-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMicrowaveIcon",
+      "prototypeName": "lucide-microwave-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMilestoneIcon",
+      "prototypeName": "lucide-milestone-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMilkIcon",
+      "prototypeName": "lucide-milk-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMilkOffIcon",
+      "prototypeName": "lucide-milk-off-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMinimize2Icon",
+      "prototypeName": "lucide-minimize-2-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMinimizeIcon",
+      "prototypeName": "lucide-minimize-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMinusIcon",
+      "prototypeName": "lucide-minus-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMirrorRectangularIcon",
+      "prototypeName": "lucide-mirror-rectangular-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMirrorRoundIcon",
+      "prototypeName": "lucide-mirror-round-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMonitorCheckIcon",
+      "prototypeName": "lucide-monitor-check-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMonitorCloudIcon",
+      "prototypeName": "lucide-monitor-cloud-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMonitorCogIcon",
+      "prototypeName": "lucide-monitor-cog-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMonitorDotIcon",
+      "prototypeName": "lucide-monitor-dot-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMonitorDownIcon",
+      "prototypeName": "lucide-monitor-down-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMonitorIcon",
+      "prototypeName": "lucide-monitor-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMonitorOffIcon",
+      "prototypeName": "lucide-monitor-off-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMonitorPauseIcon",
+      "prototypeName": "lucide-monitor-pause-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMonitorPlayIcon",
+      "prototypeName": "lucide-monitor-play-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMonitorSmartphoneIcon",
+      "prototypeName": "lucide-monitor-smartphone-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMonitorSpeakerIcon",
+      "prototypeName": "lucide-monitor-speaker-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMonitorStopIcon",
+      "prototypeName": "lucide-monitor-stop-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMonitorUpIcon",
+      "prototypeName": "lucide-monitor-up-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMonitorXIcon",
+      "prototypeName": "lucide-monitor-x-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMoonIcon",
+      "prototypeName": "lucide-moon-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMoonStarIcon",
+      "prototypeName": "lucide-moon-star-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMotorbikeIcon",
+      "prototypeName": "lucide-motorbike-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMountainIcon",
+      "prototypeName": "lucide-mountain-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMountainSnowIcon",
+      "prototypeName": "lucide-mountain-snow-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMouseIcon",
+      "prototypeName": "lucide-mouse-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMouseLeftIcon",
+      "prototypeName": "lucide-mouse-left-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMouseOffIcon",
+      "prototypeName": "lucide-mouse-off-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMousePointer2Icon",
+      "prototypeName": "lucide-mouse-pointer-2-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMousePointer2OffIcon",
+      "prototypeName": "lucide-mouse-pointer-2-off-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMousePointerBanIcon",
+      "prototypeName": "lucide-mouse-pointer-ban-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMousePointerClickIcon",
+      "prototypeName": "lucide-mouse-pointer-click-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMousePointerIcon",
+      "prototypeName": "lucide-mouse-pointer-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMouseRightIcon",
+      "prototypeName": "lucide-mouse-right-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMove3dIcon",
+      "prototypeName": "lucide-move-3d-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMoveDiagonal2Icon",
+      "prototypeName": "lucide-move-diagonal-2-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMoveDiagonalIcon",
+      "prototypeName": "lucide-move-diagonal-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMoveDownIcon",
+      "prototypeName": "lucide-move-down-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMoveDownLeftIcon",
+      "prototypeName": "lucide-move-down-left-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMoveDownRightIcon",
+      "prototypeName": "lucide-move-down-right-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMoveHorizontalIcon",
+      "prototypeName": "lucide-move-horizontal-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMoveIcon",
+      "prototypeName": "lucide-move-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMoveLeftIcon",
+      "prototypeName": "lucide-move-left-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMoveRightIcon",
+      "prototypeName": "lucide-move-right-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMoveUpIcon",
+      "prototypeName": "lucide-move-up-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMoveUpLeftIcon",
+      "prototypeName": "lucide-move-up-left-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMoveUpRightIcon",
+      "prototypeName": "lucide-move-up-right-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMoveVerticalIcon",
+      "prototypeName": "lucide-move-vertical-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMusic2Icon",
+      "prototypeName": "lucide-music-2-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMusic3Icon",
+      "prototypeName": "lucide-music-3-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMusic4Icon",
+      "prototypeName": "lucide-music-4-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideMusicIcon",
+      "prototypeName": "lucide-music-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideNavigation2Icon",
+      "prototypeName": "lucide-navigation-2-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideNavigation2OffIcon",
+      "prototypeName": "lucide-navigation-2-off-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideNavigationIcon",
+      "prototypeName": "lucide-navigation-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideNavigationOffIcon",
+      "prototypeName": "lucide-navigation-off-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideNetworkIcon",
+      "prototypeName": "lucide-network-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideNewspaperIcon",
+      "prototypeName": "lucide-newspaper-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideNfcIcon",
+      "prototypeName": "lucide-nfc-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideNonBinaryIcon",
+      "prototypeName": "lucide-non-binary-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideNotebookIcon",
+      "prototypeName": "lucide-notebook-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideNotebookPenIcon",
+      "prototypeName": "lucide-notebook-pen-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideNotebookTabsIcon",
+      "prototypeName": "lucide-notebook-tabs-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideNotebookTextIcon",
+      "prototypeName": "lucide-notebook-text-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideNotepadTextDashedIcon",
+      "prototypeName": "lucide-notepad-text-dashed-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideNotepadTextIcon",
+      "prototypeName": "lucide-notepad-text-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideNutIcon",
+      "prototypeName": "lucide-nut-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideNutOffIcon",
+      "prototypeName": "lucide-nut-off-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideOctagonAlertIcon",
+      "prototypeName": "lucide-octagon-alert-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideOctagonIcon",
+      "prototypeName": "lucide-octagon-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideOctagonMinusIcon",
+      "prototypeName": "lucide-octagon-minus-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideOctagonPauseIcon",
+      "prototypeName": "lucide-octagon-pause-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideOctagonXIcon",
+      "prototypeName": "lucide-octagon-x-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideOmegaIcon",
+      "prototypeName": "lucide-omega-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideOptionIcon",
+      "prototypeName": "lucide-option-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideOrbitIcon",
+      "prototypeName": "lucide-orbit-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideOrigamiIcon",
+      "prototypeName": "lucide-origami-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePackage2Icon",
+      "prototypeName": "lucide-package-2-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePackageCheckIcon",
+      "prototypeName": "lucide-package-check-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePackageIcon",
+      "prototypeName": "lucide-package-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePackageMinusIcon",
+      "prototypeName": "lucide-package-minus-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePackageOpenIcon",
+      "prototypeName": "lucide-package-open-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePackagePlusIcon",
+      "prototypeName": "lucide-package-plus-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePackageSearchIcon",
+      "prototypeName": "lucide-package-search-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePackageXIcon",
+      "prototypeName": "lucide-package-x-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePaintBucketIcon",
+      "prototypeName": "lucide-paint-bucket-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePaintRollerIcon",
+      "prototypeName": "lucide-paint-roller-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePaintbrushIcon",
+      "prototypeName": "lucide-paintbrush-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePaintbrushVerticalIcon",
+      "prototypeName": "lucide-paintbrush-vertical-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePaletteIcon",
+      "prototypeName": "lucide-palette-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePandaIcon",
+      "prototypeName": "lucide-panda-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePanelBottomCloseIcon",
+      "prototypeName": "lucide-panel-bottom-close-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePanelBottomDashedIcon",
+      "prototypeName": "lucide-panel-bottom-dashed-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePanelBottomIcon",
+      "prototypeName": "lucide-panel-bottom-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePanelBottomOpenIcon",
+      "prototypeName": "lucide-panel-bottom-open-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePanelLeftCloseIcon",
+      "prototypeName": "lucide-panel-left-close-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePanelLeftDashedIcon",
+      "prototypeName": "lucide-panel-left-dashed-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePanelLeftIcon",
+      "prototypeName": "lucide-panel-left-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePanelLeftOpenIcon",
+      "prototypeName": "lucide-panel-left-open-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePanelLeftRightDashedIcon",
+      "prototypeName": "lucide-panel-left-right-dashed-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePanelRightCloseIcon",
+      "prototypeName": "lucide-panel-right-close-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePanelRightDashedIcon",
+      "prototypeName": "lucide-panel-right-dashed-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePanelRightIcon",
+      "prototypeName": "lucide-panel-right-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePanelRightOpenIcon",
+      "prototypeName": "lucide-panel-right-open-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePanelTopBottomDashedIcon",
+      "prototypeName": "lucide-panel-top-bottom-dashed-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePanelTopCloseIcon",
+      "prototypeName": "lucide-panel-top-close-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePanelTopDashedIcon",
+      "prototypeName": "lucide-panel-top-dashed-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePanelTopIcon",
+      "prototypeName": "lucide-panel-top-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePanelTopOpenIcon",
+      "prototypeName": "lucide-panel-top-open-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePanelsLeftBottomIcon",
+      "prototypeName": "lucide-panels-left-bottom-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePanelsRightBottomIcon",
+      "prototypeName": "lucide-panels-right-bottom-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePanelsTopLeftIcon",
+      "prototypeName": "lucide-panels-top-left-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePaperclipIcon",
+      "prototypeName": "lucide-paperclip-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideParenthesesIcon",
+      "prototypeName": "lucide-parentheses-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideParkingMeterIcon",
+      "prototypeName": "lucide-parking-meter-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePartyPopperIcon",
+      "prototypeName": "lucide-party-popper-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePauseIcon",
+      "prototypeName": "lucide-pause-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePawPrintIcon",
+      "prototypeName": "lucide-paw-print-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePcCaseIcon",
+      "prototypeName": "lucide-pc-case-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePenIcon",
+      "prototypeName": "lucide-pen-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePenLineIcon",
+      "prototypeName": "lucide-pen-line-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePenOffIcon",
+      "prototypeName": "lucide-pen-off-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePenToolIcon",
+      "prototypeName": "lucide-pen-tool-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePencilIcon",
+      "prototypeName": "lucide-pencil-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePencilLineIcon",
+      "prototypeName": "lucide-pencil-line-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePencilOffIcon",
+      "prototypeName": "lucide-pencil-off-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePencilRulerIcon",
+      "prototypeName": "lucide-pencil-ruler-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePentagonIcon",
+      "prototypeName": "lucide-pentagon-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePercentIcon",
+      "prototypeName": "lucide-percent-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePersonStandingIcon",
+      "prototypeName": "lucide-person-standing-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePhilippinePesoIcon",
+      "prototypeName": "lucide-philippine-peso-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePhoneCallIcon",
+      "prototypeName": "lucide-phone-call-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePhoneForwardedIcon",
+      "prototypeName": "lucide-phone-forwarded-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePhoneIcon",
+      "prototypeName": "lucide-phone-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePhoneIncomingIcon",
+      "prototypeName": "lucide-phone-incoming-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePhoneMissedIcon",
+      "prototypeName": "lucide-phone-missed-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePhoneOffIcon",
+      "prototypeName": "lucide-phone-off-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePhoneOutgoingIcon",
+      "prototypeName": "lucide-phone-outgoing-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePiIcon",
+      "prototypeName": "lucide-pi-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePianoIcon",
+      "prototypeName": "lucide-piano-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePickaxeIcon",
+      "prototypeName": "lucide-pickaxe-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePictureInPicture2Icon",
+      "prototypeName": "lucide-picture-in-picture-2-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePictureInPictureIcon",
+      "prototypeName": "lucide-picture-in-picture-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePiggyBankIcon",
+      "prototypeName": "lucide-piggy-bank-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePilcrowIcon",
+      "prototypeName": "lucide-pilcrow-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePilcrowLeftIcon",
+      "prototypeName": "lucide-pilcrow-left-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePilcrowRightIcon",
+      "prototypeName": "lucide-pilcrow-right-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePillBottleIcon",
+      "prototypeName": "lucide-pill-bottle-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePillIcon",
+      "prototypeName": "lucide-pill-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePinIcon",
+      "prototypeName": "lucide-pin-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePinOffIcon",
+      "prototypeName": "lucide-pin-off-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePipetteIcon",
+      "prototypeName": "lucide-pipette-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePizzaIcon",
+      "prototypeName": "lucide-pizza-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePlaneIcon",
+      "prototypeName": "lucide-plane-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePlaneLandingIcon",
+      "prototypeName": "lucide-plane-landing-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePlaneTakeoffIcon",
+      "prototypeName": "lucide-plane-takeoff-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePlayIcon",
+      "prototypeName": "lucide-play-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePlug2Icon",
+      "prototypeName": "lucide-plug-2-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePlugIcon",
+      "prototypeName": "lucide-plug-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePlugZapIcon",
+      "prototypeName": "lucide-plug-zap-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePlusIcon",
+      "prototypeName": "lucide-plus-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePocketKnifeIcon",
+      "prototypeName": "lucide-pocket-knife-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePodcastIcon",
+      "prototypeName": "lucide-podcast-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePointerIcon",
+      "prototypeName": "lucide-pointer-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePointerOffIcon",
+      "prototypeName": "lucide-pointer-off-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePopcornIcon",
+      "prototypeName": "lucide-popcorn-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePopsicleIcon",
+      "prototypeName": "lucide-popsicle-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePoundSterlingIcon",
+      "prototypeName": "lucide-pound-sterling-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePowerIcon",
+      "prototypeName": "lucide-power-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePowerOffIcon",
+      "prototypeName": "lucide-power-off-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePresentationIcon",
+      "prototypeName": "lucide-presentation-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePrinterCheckIcon",
+      "prototypeName": "lucide-printer-check-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePrinterIcon",
+      "prototypeName": "lucide-printer-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePrinterXIcon",
+      "prototypeName": "lucide-printer-x-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideProjectorIcon",
+      "prototypeName": "lucide-projector-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideProportionsIcon",
+      "prototypeName": "lucide-proportions-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePuzzleIcon",
+      "prototypeName": "lucide-puzzle-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucidePyramidIcon",
+      "prototypeName": "lucide-pyramid-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideQrCodeIcon",
+      "prototypeName": "lucide-qr-code-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideQuoteIcon",
+      "prototypeName": "lucide-quote-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideRabbitIcon",
+      "prototypeName": "lucide-rabbit-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideRadarIcon",
+      "prototypeName": "lucide-radar-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideRadiationIcon",
+      "prototypeName": "lucide-radiation-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideRadicalIcon",
+      "prototypeName": "lucide-radical-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideRadioIcon",
+      "prototypeName": "lucide-radio-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideRadioOffIcon",
+      "prototypeName": "lucide-radio-off-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideRadioReceiverIcon",
+      "prototypeName": "lucide-radio-receiver-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideRadioTowerIcon",
+      "prototypeName": "lucide-radio-tower-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideRadiusIcon",
+      "prototypeName": "lucide-radius-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideRainbowIcon",
+      "prototypeName": "lucide-rainbow-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideRatIcon",
+      "prototypeName": "lucide-rat-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideRatioIcon",
+      "prototypeName": "lucide-ratio-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideReceiptCentIcon",
+      "prototypeName": "lucide-receipt-cent-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideReceiptEuroIcon",
+      "prototypeName": "lucide-receipt-euro-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideReceiptIcon",
+      "prototypeName": "lucide-receipt-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideReceiptIndianRupeeIcon",
+      "prototypeName": "lucide-receipt-indian-rupee-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideReceiptJapaneseYenIcon",
+      "prototypeName": "lucide-receipt-japanese-yen-icon"
+    },
+    {
+      "family": "lucide",
+      "group": "lucide",
+      "exportName": "lucideReceiptPoundSterlingIcon",
+      "prototypeName": "lucide-receipt-pound-sterling-icon"
+    }
+  ]
+}
