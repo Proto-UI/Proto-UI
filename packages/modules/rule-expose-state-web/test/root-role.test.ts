@@ -116,4 +116,74 @@ describe('Web Rule Root role lowering', () => {
     expect(readRootStyleEntries(queued.at(-1)!, 'setup')).toEqual(entries);
     await session.dispose();
   });
+
+  it('requests rule style reevaluation when optimization is revoked or attached while mounted', async () => {
+    const queued: StyleHandle[] = [];
+    const host = document.createElement('div');
+    let open!: OwnedStateHandle<boolean>;
+    let sessionWiring!: Parameters<
+      NonNullable<Parameters<typeof createRuntimeSession>[1]['onRuntimeReady']>
+    >[0];
+
+    const proto = definePrototype({
+      name: 'root-role-live-optimization-toggle',
+      setup(def) {
+        open = def.state.bool('pilot.open', true);
+        def.expose('open', open);
+        def.rule({
+          when: (w) => w.state(open).eq(true),
+          intent: (i) => i.feedback.style.use(tw('opacity-50')),
+        });
+      },
+    });
+
+    const session = createRuntimeSession(proto, {
+      prototypeName: proto.name,
+      getRawProps: () => ({}),
+      schedule: (task) => task(),
+      commit(_children, signal) {
+        signal?.done();
+      },
+      onRuntimeReady(wiring) {
+        sessionWiring = wiring;
+        wiring.attach('feedback', [
+          [EFFECTS_CAP, { queueStyle: (h: StyleHandle) => queued.push(h), requestFlush() {} }],
+        ]);
+        wiring.attach('expose-state-web', [[HOST_ELEMENT_CAP, host]]);
+        wiring.attach('rule-expose-state-web', [
+          [RULE_EXPOSE_STATE_WEB_NATIVE_VARIANT_POLICY_CAP, () => false],
+        ]);
+      },
+    });
+
+    try {
+      await session.mount();
+      // Initially lowered to selector variant; runtime fallback token is omitted.
+      expect(queued.at(-1)!.tokens).toEqual(['data-[pilot-open]:opacity-50']);
+
+      // Direction A: revoking optimization while mounted must immediately restore runtime fallback.
+      sessionWiring.reset('expose-state-web');
+      sessionWiring.reset('rule-expose-state-web');
+      expect(queued.at(-1)!.tokens).toEqual(['opacity-50']);
+
+      // Direction B: attaching optimization while mounted via onCapsEpoch must drop stale runtime token.
+      sessionWiring.attach('expose-state-web', [[HOST_ELEMENT_CAP, host]]);
+      sessionWiring.attach('rule-expose-state-web', [
+        [RULE_EXPOSE_STATE_WEB_NATIVE_VARIANT_POLICY_CAP, () => false],
+      ]);
+      expect(queued.at(-1)!.tokens).toEqual(['data-[pilot-open]:opacity-50']);
+
+      // Direction C: late lowering via afterRenderCommit (without rule-expose-state-web caps epoch)
+      // must also drop the stale runtime token.
+      sessionWiring.reset('expose-state-web');
+      sessionWiring.reset('rule-expose-state-web');
+      expect(queued.at(-1)!.tokens).toEqual(['opacity-50']);
+
+      sessionWiring.attach('expose-state-web', [[HOST_ELEMENT_CAP, host]]);
+      session.controller.update();
+      expect(queued.at(-1)!.tokens).toEqual(['data-[pilot-open]:opacity-50']);
+    } finally {
+      await session.dispose();
+    }
+  });
 });

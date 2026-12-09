@@ -193,9 +193,21 @@ class RuleExposeStateWebImpl extends ModuleBase {
     runAllSteps(this.contributionOffs.splice(0));
   }
 
+  private sameOptimizedIds(previous: ReadonlySet<number>): boolean {
+    if (previous.size !== this.optimizedIds.size) return false;
+    for (const id of previous) {
+      if (!this.optimizedIds.has(id)) return false;
+    }
+    return true;
+  }
+
   protected override onCapsEpoch(_epoch: number): void {
+    const previous = new Set(this.optimizedIds);
     this.clearOptimization();
-    this.tryApply();
+    this.tryApply(false);
+    if (!this.sameOptimizedIds(previous)) {
+      this.rulePort.requestStyleReevaluation?.();
+    }
   }
 
   afterRenderCommit(): void {
@@ -242,7 +254,7 @@ class RuleExposeStateWebImpl extends ModuleBase {
       : null;
   }
 
-  private tryApply(): void {
+  private tryApply(reevaluate = true): void {
     if (this.disposed) return;
     if (this.mountPhase === 'detached' || this.mountPhase === 'unmounting') return;
     // A pure-meta candidate resolves before the map is consulted, so an empty
@@ -288,6 +300,9 @@ class RuleExposeStateWebImpl extends ModuleBase {
     }
 
     for (const id of appliedIds) this.optimizedIds.add(id);
+    if (reevaluate && appliedIds.length > 0) {
+      this.rulePort.requestStyleReevaluation?.();
+    }
   }
 }
 
