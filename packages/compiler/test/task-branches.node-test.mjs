@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { emitReact } from '@proto.ui/compiler/targets/react';
+import { emitVue2 } from '@proto.ui/compiler/targets/vue2';
+import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 
 const fixture = new URL(
@@ -8,7 +10,11 @@ const fixture = new URL(
   import.meta.url
 );
 // No golden reaches an await inside a branch, so these counts pin the shared walker's split path.
-const targets = [['react', emitReact]];
+const targets = [
+  ['react', emitReact],
+  ['vue3', emitVue3],
+  ['vue2', emitVue2],
+];
 const count = (text, needle) => text.split(needle).length - 1;
 
 test('an await inside a branch resumes one join per split on every TypeScript target', () => {
