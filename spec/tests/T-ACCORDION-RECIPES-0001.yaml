@@ -25,7 +25,7 @@ cases:
       - P-LIQUID-GLASS-ACCORDION-ITEM-EVIDENCE
       - P-LIQUID-GLASS-ACCORDION-CONTENT-EVIDENCE
       - P-LIQUID-GLASS-ACCORDION-TRIGGER-MATERIAL
-    expectation: Item remains transparent with no material candidate; Trigger retains existing optical intent and opaque fallback; Content retains its own opaque background and corner radius. Runtime style evidence is not optical pixel acceptance.
+    expectation: Item remains transparent with no material candidate; Trigger retains existing optical intent (including style-fill tint on eligible prominent rest/pressed candidates, omitted tint on regular, and zero candidates on disabled, collapseBlocked, or material="opaque") and same-prominence opaque fallback; Content retains its own opaque background and corner radius. Runtime style evidence is not optical pixel acceptance.
   - id: T-ACCORDION-RECIPES-0001-CASE-SHADCN-FLOW
     title: Open Shadcn content owns block flow without overriding Base hidden or presence
     covers:
@@ -45,6 +45,8 @@ implementations:
       - P-LIQUID-GLASS-ACCORDION-ITEM
       - P-LIQUID-GLASS-ACCORDION-CONTENT
       - P-LIQUID-GLASS-ACCORDION-TRIGGER
+    notes:
+      - Covers transparent Item isolation, Trigger rest/pressed optical intent, prominence-conditional style-fill tint with regular tint omission, and disabled/collapseBlocked/opaque zero-candidate withdrawal. Runtime/unit evidence does not establish native optical paint.
   - id: source-host-recipes
     kind: module-test
     status: passing
@@ -108,11 +110,16 @@ exercises:
     - P-LIQUID-GLASS-ACCORDION-ITEM
     - P-LIQUID-GLASS-ACCORDION-CONTENT
 sources:
+  - path: packages/prototypes/liquid-glass/src/accordion/trigger.proto.ts
+  - path: packages/prototypes/liquid-glass/test/accordion-material.test.ts
   - path: https://ui.shadcn.com/r/styles/base-nova/accordion.json
     label: Static snapshot fetched 2026-10-10; deployed Git SHA not established; design reference only
   - path: https://github.com/ekmas/neobrutalism-components/blob/3306a802724874a85f93079702b2795370a279d4/src/components/ui/accordion.tsx
     label: MIT source; static inspection only
 revisions:
+  - version: 0.3.0
+    change: revised
+    summary: Record Accordion Trigger prominence-conditional style-fill tint, regular tint omission, and disabled/collapseBlocked/opaque withdrawal in the liquid-composition test mapping and sources.
   - version: 0.3.0-alpha.1
     change: clarified
     summary: Register pending Shadcn open-flow and retained-hidden regressions without changing existing historical pass records.
