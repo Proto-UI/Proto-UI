@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import { emitGpui } from '@proto.ui/compiler/targets/gpui';
-import { measurePosition } from '../src/support/overlay-position.ts';
+import { measurePosition } from '@proto.ui/module-positioning/web';
 
 const source = new URL('./fixtures/authoring-overlay/overlay.proto.ts.txt', import.meta.url);
 function wire(name) {
