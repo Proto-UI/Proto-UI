@@ -5,8 +5,8 @@
  * Waves 1-3 UI capability lowering.
  */
 import {
-  componentBodies, lookupDataType, viewNodes, walkStmts,
-  type Binding, type CapabilityUse, type ChildView, type ComponentIR,
+  capabilityOf, componentBodies, lookupDataType, viewNodes, walkStmts,
+  type Binding, type CapabilityKind, type CapabilityUse, type ChildView, type ComponentIR,
   type DataType, type Expr, type HtmlView, type LiteralValue,
   type SourceSpan, type Stmt, type ValueType, type ViewNode,
 } from '../ir.ts';
@@ -1350,7 +1350,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
   const texts: string[] = [];
   let nSeq = 0;
   let cSeq = 0;
-  const cap = (k: CapabilityUse['kind']) => body.capabilities.find((c) => c.kind === k);
+  const cap = <K extends CapabilityKind>(k: K) => capabilityOf(body.capabilities, k);
   const cin = (c: CapabilityUse | undefined, k: string) => c?.inputs.find((i) => i.name === k)?.fn;
 
   const emitNode = (node: ViewNode, inBtn: boolean, labels: string[]): string => {

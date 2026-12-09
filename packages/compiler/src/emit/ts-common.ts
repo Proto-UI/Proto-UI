@@ -1,7 +1,8 @@
 /** Shared TS expr/stmt/behavior/view/data emitter parameterized by HostHooks. */
-import { capabilityReservedProps } from '../capabilities.ts';
+import { capabilityReservedProps, portableMaterialSlot } from '../capabilities.ts';
 import {
   bitsToNumber,
+  capabilityOf,
   componentBodies,
   lookupDataType,
   viewNodes,
@@ -132,39 +133,9 @@ export function eventPropName(
   return `on${camel[0] ? camel[0].toUpperCase() + camel.slice(1) : ''}`;
 }
 
-export function materialSlotLit(raw: unknown): string {
-  const s = (raw && typeof raw === 'object' ? raw : {}) as {
-    source?: { kind?: string; slot?: string };
-    paintReservation?: string;
-  };
-  const kind = s.source?.kind ?? 'in-app-backdrop';
-  const src =
-    kind === 'owned-scene' && s.source?.slot
-      ? `{ kind: ${quoteStr(kind)}, slot: ${quoteStr(s.source.slot)} }`
-      : `{ kind: ${quoteStr(kind)} }`;
-  return `{ version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: ${src}, fallback: { fill: "style", foreground: "style" }${s.paintReservation ? `, paintReservation: ${quoteStr(s.paintReservation)}` : ''} }`;
-}
-
-export function materialCandidateLit(raw: unknown): string {
-  const c = (raw && typeof raw === 'object' ? raw : { intent: 'liquid-glass' }) as {
-    intent?: string;
-    variant?: string;
-    tint?: string;
-    tone?: string;
-    deformation?: { kind: string; phase: string; contact?: string };
-  };
-  const intent = c.intent ?? 'liquid-glass',
-    parts = [`intent: ${quoteStr(intent)}`];
-  if (intent === 'liquid-glass') {
-    if (c.variant) parts.push(`variant: ${quoteStr(c.variant)}`);
-    if (c.tint) parts.push(`tint: ${quoteStr(c.tint)}`);
-    if (c.deformation)
-      parts.push(
-        `deformation: { kind: ${quoteStr(c.deformation.kind)}, phase: ${quoteStr(c.deformation.phase)}${c.deformation.contact ? `, contact: ${quoteStr(c.deformation.contact)}` : ''} }`
-      );
-  } else if (c.tone) parts.push(`tone: ${quoteStr(c.tone)}`);
-  return `{ ${parts.join(', ')} }`;
-}
+/** Plain checked data (a material slot or candidate) as a TS literal, keys in their recorded order. */
+export const plainLit = (value: unknown): string =>
+  value && typeof value === 'object' ? `{ ${Object.entries(value).map(([k, v]) => `${propKey(k)}: ${plainLit(v)}`).join(', ')} }` : typeof value === 'string' ? quoteStr(value) : String(value);
 
 export function createTsEmitContext(
   unit: LoweredUnit,
@@ -895,32 +866,18 @@ export function collectAnatomyClaims(
   families: ReadonlyMap<string, FamilyEmit>,
   injectName: (family: FamilyEmit) => string
 ): AnatomyClaimEmit[] {
-  return body.capabilities
-    .filter(
-      (c) =>
-        c.kind === 'anatomy' &&
-        typeof c.meta?.family === 'string' &&
-        typeof c.meta?.role === 'string'
-    )
-    .map((c) => {
-      const family = families.get(c.meta!.family as string)!,
-        role = c.meta!.role as string;
-      const subs = (Array.isArray(c.meta?.subscriptions) ? c.meta.subscriptions : []).filter(
-        (x): x is { role: string; fn: string } =>
-          Boolean(
-            x &&
-            typeof x === 'object' &&
-            typeof (x as { role?: unknown }).role === 'string' &&
-            typeof (x as { fn?: unknown }).fn === 'string'
-          )
-      );
-      return {
+  return body.capabilities.flatMap((c) => {
+      if (c.kind !== 'anatomy' || c.meta?.role === undefined) return [];
+      const family = families.get(c.meta.family)!,
+        role = c.meta.role,
+        subs = c.meta.subscriptions ?? [];
+      return [{
         family,
         role,
         roleSpec: family.family.roles.find((r) => r.name === role)!,
         injected: injectName(family),
         subs,
-      };
+      }];
     });
 }
 
@@ -1078,7 +1035,7 @@ export function loneButtonPressConn(
 export function collectPresViewVals(
   body: ComponentBody,
   matCap: CapabilityUse | undefined,
-  matRules: readonly CapabilityUse[],
+  matRules: readonly CapabilityUse<'material-rule'>[],
   styleExpr: () => string | undefined,
   call: (fnId: string) => string,
   prefSource: string,
@@ -1166,7 +1123,7 @@ export interface PresentationAttachOps {
 export function emitPresentationAttachments(
   w: CodeWriter,
   body: ComponentBody,
-  matRules: readonly CapabilityUse[],
+  matRules: readonly CapabilityUse<'material-rule'>[],
   ops: PresentationAttachOps
 ): void {
   const geo = ops.geo ?? '$geometry',
@@ -1177,7 +1134,7 @@ export function emitPresentationAttachments(
   const presenceVar = ops.presenceVar ?? '$presence',
     materialVar = ops.materialVar ?? '$material';
   const refresh = ops.refresh ?? '$refresh';
-  const cap = (k: CapabilityKind) => body.capabilities.find((c) => c.kind === k);
+  const cap = <K extends CapabilityKind>(k: K) => capabilityOf(body.capabilities, k);
   for (const c of body.capabilities) {
     if (c.kind === 'overlay') {
       const ex = [
@@ -1193,15 +1150,13 @@ export function emitPresentationAttachments(
           return found ? [`${f}: ${capObjLiteral(found, ops.call)}`] : [];
         }),
       ];
-      const reg = c.meta?.regions as
-        | { family?: string; trigger?: string; anchor?: string }
-        | undefined;
+      const reg = c.kind === 'overlay' ? c.meta?.regions : undefined;
       const regs =
         reg?.family && ops.families.has(reg.family)
           ? (['trigger', 'anchor'] as const).flatMap((k) =>
               reg[k]
                 ? [
-                    `${k}: () => ${ops.familyDomain(ops.families.get(reg.family!)!.slot)}?.surfacesOf(${quoteStr(reg[k]!)}) ?? []`,
+                    `${k}: () => ${ops.familyDomain(ops.families.get(reg.family)!.slot)}?.surfacesOf(${quoteStr(reg[k]!)}) ?? []`,
                   ]
                 : []
             )
@@ -1232,11 +1187,11 @@ export function emitPresentationAttachments(
       const ps = matRules
         .map((r) => {
           const wh = capInputFn(r, 'when');
-          return `${wh ? `if (${ops.call(wh)}) ` : ''}$c.push(${materialCandidateLit(r.meta?.candidate)});`;
+          return `${wh ? `if (${ops.call(wh)}) ` : ''}$c.push(${plainLit(r.meta!.candidate)});`;
         })
         .join(' ');
       w.line(
-        `${materialVar}.attach(${geo}, ${root}, ${signal}, ${materialSlotLit(c.meta?.material ?? c.meta?.slot)}, ${ops.wrapMatCands(cT, ps)}, ${ops.rep('material')}, ${ops.prefSource ?? '$inputs.preferenceSource'}, ${ops.matProvider ?? '$inputs.materialProvider'});`
+        `${materialVar}.attach(${geo}, ${root}, ${signal}, ${plainLit(portableMaterialSlot(c.meta?.material))}, ${ops.wrapMatCands(cT, ps)}, ${ops.rep('material')}, ${ops.prefSource ?? '$inputs.preferenceSource'}, ${ops.matProvider ?? '$inputs.materialProvider'});`
       );
     }
   }
@@ -1308,15 +1263,15 @@ export interface TraitAttachOps {
   bindPress: () => string;
   enabledExpr: string;
   trigVar?: string;
-  focusCap?: CapabilityUse;
+  focusCap?: CapabilityUse<'focus'>;
   focusVar?: string;
   focusEnabled?: string;
-  prefCap?: CapabilityUse;
+  prefCap?: CapabilityUse<'preferences'>;
   prefVar?: string;
   prefItems: readonly string[];
   prefSource: string;
   prefArgSuffix?: string;
-  labelCap?: CapabilityUse;
+  labelCap?: CapabilityUse<'control-label'>;
   labelVar?: string;
   nativeCap?: CapabilityUse;
   nativeVar?: string;
@@ -1342,12 +1297,12 @@ export function emitTraitAttachments(w: CodeWriter, ops: TraitAttachOps): void {
         : `${ops.bindPress()}(${root}, ${signal}, ${cb}${ops.enabledExpr ? `, ${ops.enabledExpr}` : ''});`
     );
   }
-  if (ops.focusCap && typeof ops.focusCap.meta?.publish === 'string') {
+  if (ops.focusCap?.meta?.publish) {
     w.line(
       `${focusVar}.attach(${root}, ${signal}, (f, v) => { ${ops.actionCall(ops.focusCap.meta.publish, 'f, v')}; }, ${ops.focusEnabled || 'undefined'}${ops.trigCap ? `, ${trigVar}` : ''});`
     );
   }
-  if (ops.prefCap && typeof ops.prefCap.meta?.publish === 'string') {
+  if (ops.prefCap?.meta?.publish) {
     w.line(
       `${prefVar}.attach(${root}, ${signal}, ($v) => { ${ops.actionCall(ops.prefCap.meta.publish, ops.prefItems.map((_, i) => `$v[${i}]${ops.prefArgSuffix ?? ''}`).join(', '))}; }, ${ops.prefSource});`
     );
@@ -1378,12 +1333,12 @@ export function emitTraitAttachments(w: CodeWriter, ops: TraitAttachOps): void {
 }
 
 export function rootA11yEntries(
-  acc: CapabilityUse | undefined,
+  acc: CapabilityUse<'accessible'> | undefined,
   call: (fnId: string) => string
 ): { name: string; value: string; dynamic: boolean }[] {
   if (!acc) return [];
   const out: { name: string; value: string; dynamic: boolean }[] = [];
-  if (typeof acc.meta?.role === 'string')
+  if (acc.meta?.role !== undefined)
     out.push({ name: 'role', value: quoteStr(acc.meta.role), dynamic: false });
   const nameFn = capInputFn(acc, 'name');
   if (nameFn) out.push({ name: 'aria-label', value: call(nameFn), dynamic: true });

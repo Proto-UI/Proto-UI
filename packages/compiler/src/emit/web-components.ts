@@ -5,12 +5,13 @@
  */
 import ts from 'typescript';
 import {
-  capabilityActionIds,
   capabilityReservedProps,
   capabilityTag,
   svgAttributeName,
 } from '../capabilities.ts';
 import {
+  capabilityActionIds,
+  capabilityOf,
   lookupDataType,
   viewNodes,
   type Behavior,
@@ -324,7 +325,7 @@ export function emitWebComponentsModule(
     );
     const nc = body.capabilities.find((c) => c.kind === 'file-picker');
     const resetCmd = nc?.meta?.reset;
-    if (nc && typeof resetCmd === 'string')
+    if (nc && resetCmd !== undefined)
       check(resetCmd, nc.source, body.id, propNames.has(resetCmd));
   }
 
@@ -355,7 +356,7 @@ export function emitWebComponentsModule(
     const className = compNames.get(body.id)!;
     const pubClassName = pubCompNames.get(body.id)!;
     const isDirectExport = className === pubClassName;
-    const cap = (kind: CapabilityKind) => caps.find((c) => c.kind === kind);
+    const cap = <K extends CapabilityKind>(kind: K) => capabilityOf(caps, kind);
     const hasPres = caps.some((c) => PRES_CAPABILITIES.has(c.kind));
     const nativeCap = caps.find((c) => NATIVE_CAPABILITIES.has(c.kind));
     const fixedProps = props.filter((p) => p.controlMode === 'fixed-instance');
@@ -606,16 +607,13 @@ export function emitWebComponentsModule(
     const prefCap = cap('preferences');
     const matCap = cap('material');
     const matRules = caps.filter((c) => c.kind === 'material-rule');
-    const prefItems = Array.isArray(prefCap?.meta?.items)
-      ? (prefCap.meta.items as { key?: string }[]).map((x) => x.key ?? '').filter(Boolean)
-      : [];
+    const prefItems = prefCap?.meta?.items?.map((item) => item.key) ?? [];
     const triggerBodies = new Set(
       bodies.filter((b) => b.capabilities.some((c) => c.kind === 'trigger')).map((b) => b.id)
     );
     const hasTriggerChild = nodes.some((n) => n.kind === 'child' && triggerBodies.has(n.component));
-    const focusCmd =
-      typeof focusCap?.meta?.command === 'string' ? focusCap.meta.command : undefined;
-    const resetCmd = typeof nativeCap?.meta?.reset === 'string' ? nativeCap.meta.reset : undefined;
+    const focusCmd = focusCap?.meta?.command;
+    const resetCmd = cap('file-picker')?.meta?.reset;
     const gatePres =
       view.kind !== 'slot' &&
       Boolean(capInputFn(cap('overlay'), 'open') || capInputFn(cap('presence'), 'present'));

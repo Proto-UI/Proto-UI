@@ -2,6 +2,8 @@
  * Structured HIR (version 6) for Proto 0.4 components.
  * Uses tree-structured statements directly without CFG blocks or TypeScript AST nodes.
  */
+import type { MaterialCandidate, MaterialSlot as PortableMaterialSlot } from '@proto.ui/core';
+
 export const PROTO_TARGETS = ['react', 'gpui', 'vue2', 'vue3', 'web-components', 'flutter'] as const;
 export type ProtoTarget = (typeof PROTO_TARGETS)[number];
 export type ScalarType = 'bool' | 'number' | 'text' | 'unit' | 'tokens';
@@ -113,13 +115,45 @@ export interface PropFn extends WithSource { name: string; fn: string }
 export type CapabilityProp = PropFn;
 export type ChildProp = PropFn;
 
-export interface CapabilityUse extends WithSource {
-  kind: CapabilityKind;
+/** A behavior an anatomy family calls with the current parts of one role. */
+export interface PartSubscription extends WithSource { role: string; fn: string }
+/** The authored part of a material slot, in core's own literal domains; `portableMaterialSlot` fills in the fixed rest. */
+export type MaterialSlot = Partial<Pick<PortableMaterialSlot, 'source' | 'paintReservation'>>;
+export type { MaterialCandidate };
+
+/** What the producer records about one capability beyond its inputs; a kind absent here records nothing. */
+export interface CapabilityMetaByKind {
+  anatomy: { family: string; role?: string; subscriptions?: PartSubscription[] };
+  accessible: { role?: string; nameFromContent?: true };
+  'control-label': { kind?: 'label'; naming?: boolean; activation?: boolean };
+  focus: { publish?: string; command?: string };
+  preferences: { publish?: string; items?: { key: string }[] };
+  'file-picker': { reset?: string };
+  overlay: { regions?: { family: string; trigger?: string; anchor?: string } };
+  material: { material?: MaterialSlot };
+  'material-rule': { candidate: MaterialCandidate };
+}
+
+interface CapabilityUseOf<K extends CapabilityKind> extends WithSource {
+  kind: K;
   inputs: readonly CapabilityProp[];
   callback?: string;
   mode?: string;
   policies?: Readonly<Record<string, string>>;
-  meta?: Readonly<Record<string, unknown>>;
+  meta?: K extends keyof CapabilityMetaByKind ? CapabilityMetaByKind[K] : never;
+}
+export type CapabilityUse<K extends CapabilityKind = CapabilityKind> = { [P in K]: CapabilityUseOf<P> }[K];
+
+/** The first capability of one kind, typed by that kind. */
+export const capabilityOf = <K extends CapabilityKind>(caps: readonly CapabilityUse[], kind: K): CapabilityUse<K> | undefined =>
+  caps.find((cap) => cap.kind === kind) as CapabilityUse<K> | undefined;
+
+/** The behaviors a capability calls: its callback, a publisher and any part subscriptions. */
+export function capabilityActionIds(cap: CapabilityUse): string[] {
+  const out = cap.callback ? [cap.callback] : [];
+  if ((cap.kind === 'focus' || cap.kind === 'preferences') && cap.meta?.publish) out.push(cap.meta.publish);
+  if (cap.kind === 'anatomy') for (const sub of cap.meta?.subscriptions ?? []) out.push(sub.fn);
+  return out;
 }
 
 export const POINTER_EVENTS = ['pointer.down', 'pointer.move', 'pointer.up', 'pointer.cancel', 'pointer.enter', 'pointer.leave'] as const;
@@ -198,9 +232,7 @@ export function rootBehaviorIds(body: ComponentBody): string[] {
   for (const obs of body.observers ?? []) out.push(obs.fn, ...obs.watched);
   for (const conn of body.connections ?? []) { out.push(conn.fn); if (conn.response) out.push(conn.response.when); }
   for (const cap of body.capabilities) {
-    if (cap.callback) out.push(cap.callback);
-    if (typeof cap.meta?.publish === 'string') out.push(cap.meta.publish);
-    if (Array.isArray(cap.meta?.subscriptions)) for (const sub of cap.meta.subscriptions) if (typeof (sub as { fn?: unknown })?.fn === 'string') out.push((sub as { fn: string }).fn);
+    out.push(...capabilityActionIds(cap));
     for (const input of cap.inputs) out.push(input.fn);
   }
   for (const node of viewNodes(body.view)) {

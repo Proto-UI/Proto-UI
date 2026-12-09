@@ -1,5 +1,6 @@
 /** Declarative Capability Registry across all 21 capabilities and 6 Tier-1 targets. */
-import type { CapabilityKind, CapabilityUse, ProtoTarget, SvgTag, ValueType } from './ir.ts';
+import { snapshotMaterialCandidate, snapshotMaterialSlot, type MaterialSlot as PortableMaterialSlot } from '@proto.ui/core';
+import type { CapabilityKind, CapabilityUse, MaterialSlot, ProtoTarget, SvgTag, ValueType } from './ir.ts';
 
 export type CapabilityInputKind = 'bool' | 'number' | 'text' | 'text-list' | 'optional-text' | 'tokens';
 export type PreferenceKey = 'preference.reducedMotion' | 'preference.reducedTransparency' | 'preference.contrast' | 'preference.forcedColors';
@@ -63,15 +64,6 @@ export const CAPABILITY_REGISTRY: Readonly<Record<CapabilityKind, CapabilitySpec
 export const capabilityTag = (use: CapabilityUse): 'input' | 'textarea' | 'img' | undefined =>
   use.kind === 'image-view' ? 'img' : use.kind === 'text-control' ? (use.mode === 'multiline' ? 'textarea' : 'input') : use.kind === 'file-picker' ? 'input' : undefined;
 
-export function capabilityActionIds(cap: CapabilityUse): string[] {
-  const out = cap.callback ? [cap.callback] : [];
-  if (typeof cap.meta?.publish === 'string') out.push(cap.meta.publish);
-  if (Array.isArray(cap.meta?.subscriptions)) {
-    for (const sub of cap.meta.subscriptions) if (typeof (sub as { fn?: unknown })?.fn === 'string') out.push((sub as { fn: string }).fn);
-  }
-  return out;
-}
-
 export const capabilityReservedProps = (caps: readonly CapabilityUse[], target: ProtoTarget): string[] =>
   [...new Set(caps.flatMap((cap) => CAPABILITY_REGISTRY[cap.kind].targets[target]?.reservedProps ?? []))];
 
@@ -94,3 +86,20 @@ export function isSvgAttribute(tag: SvgTag, name: string, type: ValueType): bool
 }
 
 export const svgAttributeName = (name: string): string => (name === 'viewBox' ? name : name.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`));
+
+/** The portable slot an authored `def.view.material()` stands for: shape and fallback are fixed by the 0.4 material contract. */
+export const portableMaterialSlot = ({ source = { kind: 'in-app-backdrop' }, paintReservation }: MaterialSlot = {}): PortableMaterialSlot =>
+  ({ version: 2, shape: { kind: 'rounded-rect', geometry: 'style' }, source, fallback: { fill: 'style', foreground: 'style' }, ...(paintReservation ? { paintReservation } : {}) });
+
+/**
+ * Why a material slot or candidate is not portable, or undefined when it is. Core's snapshot is the one
+ * definition of a valid material, so the producer and the IR validator ask it instead of restating its domains.
+ */
+export function materialError(what: 'slot' | 'candidate', value: unknown): string | undefined {
+  try {
+    if (what === 'slot') snapshotMaterialSlot(portableMaterialSlot(value as MaterialSlot));
+    else snapshotMaterialCandidate(value);
+  } catch (error) {
+    return (error as Error).message;
+  }
+}
