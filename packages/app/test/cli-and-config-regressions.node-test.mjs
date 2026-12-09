@@ -98,3 +98,27 @@ test('pui dev closes the watcher in finally if host startup fails before waiting
   // Re-running a build/dev command cleanly confirms no lingering handle blocked cleanup.
   assert.equal(process.listenerCount('SIGHUP'), 0);
 });
+
+test('minimumReact reaches the React printer, and the printer decides what a floor is', async (t) => {
+  for (const bad of ['19', '17.0']) {
+    assert.throws(
+      () => parseConfig({ target: 'react', minimumReact: bad }, 'proto.config.ts'),
+      (error) => error instanceof ConfigError && /"minimumReact" is invalid/.test(error.message)
+    );
+  }
+  for (const [manifest, hooks] of [
+    [`{ target: 'react' }`, 'support/react/earlier'],
+    [`{ target: 'react', minimumReact: '19.2' }`, 'support/react/retained'],
+  ]) {
+    const root = createTempApp(t, manifest);
+    let stderr = '';
+    const status = await runCli(['build', '--root', root], {
+      cwd: root,
+      stdout: { write: () => {} },
+      stderr: { write: (text) => void (stderr += text) },
+    });
+    assert.equal(status, 0, stderr);
+    const output = readFileSync(path.join(root, 'src/generated/Badge.ts'), 'utf8');
+    assert.ok(output.includes(`@proto.ui/compiler/${hooks}"`), `${manifest} imports ${hooks}`);
+  }
+});

@@ -1297,5 +1297,11 @@ function serializeStyleTokens(tokens: string[]) {
 }
 
 function isFrameworkEventProp(key: string, value: unknown) {
-  return /^on[A-Z]/.test(key) && typeof value === 'function';
+  if (!/^on[A-Z]/.test(key)) return false;
+  if (typeof value === 'function') return true;
+  if (!Array.isArray(value) || value.length === 0) return false;
+  for (let i = 0; i < value.length; i += 1) {
+    if (typeof value[i] !== 'function') return false;
+  }
+  return true;
 }
