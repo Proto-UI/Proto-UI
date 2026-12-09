@@ -141,7 +141,7 @@ interface CompBuilder {
   fields: IR.InitialField[]; signals: IR.Binding[]; controlled: IR.ControlledPair[];
   capabilities: IR.CapabilityUse[]; behaviors: IR.Behavior[]; tasks: IR.TaskIR[];
   created: string[]; unmounted: string[]; observers: IR.ChangeObserver[];
-  connections: IR.EventConnection[]; projections: IR.NamedBehavior[]; actions: IR.NamedBehavior[]; exposed: Set<string>;
+  connections: IR.EventConnection[]; projections: IR.NamedBehavior[]; actions: IR.NamedBehavior[]; exposed: Map<string, string | undefined>;
   env: Map<ts.Symbol, HandleValue>; typesById: Map<string, IR.ValueType>; helperCache: Map<ts.Node, string>;
   hookCache?: Map<string, HandleValue | undefined>;
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
@@ -249,20 +249,23 @@ class ModuleProducer {
     return val?.kind === 'expr' ? readString(val.node) : undefined;
   }
 
-  /** An authored name must be static; a dynamic one is a source error at the part that is not. */
-  staticName(expr: ts.Expression, what: string): string {
-    const name = this.staticString(expr);
-    if (name !== undefined) return name;
-    const st = this.evalStatic(expr, this.staticEnv);
-    rejectSource('PUI_STATIC_NAME', 'name', st?.kind === 'expr' ? st.node : expr, `${what} name must be a static string.`);
-  }
-
-  /** Exposed keys follow the runtime expose contract: static, non-empty and unique within the component. */
+  /**
+   * Exposed keys follow the runtime expose contract: a key the runtime rejects (empty, or exposed twice) is
+   * source-invalid. A key the runtime accepts but the compiler cannot name natively (not known at compile time,
+   * blank, or repeated by a second install of one named hook, which the runtime skips) is compiler-missing.
+   */
   exposeKey(comp: CompBuilder, call: ts.CallExpression): string {
-    const arg = call.arguments[0]!, key = this.staticName(arg, 'Exposed');
-    if (!key.trim()) rejectSource('PUI_EXPOSE_KEY', 'expose', arg, 'Exposed name must not be blank.');
-    if (comp.exposed.has(key)) rejectSource('PUI_EXPOSE_KEY', 'expose', arg, `${key} is already exposed.`);
-    comp.exposed.add(key);
+    const arg = call.arguments[0]!, type = this.checker.getTypeAtLocation(arg);
+    const key = this.staticString(arg) ?? (type.isStringLiteral() ? type.value : undefined);
+    if (key === undefined) fail('producer/expose', arg, 'Exposed name is not known at compile time.');
+    if (!key) rejectSource('PUI_EXPOSE_KEY', 'expose', arg, 'Exposed name must not be empty.');
+    if (!key.trim()) fail('producer/expose', arg, 'Blank exposed names have no native spelling.');
+    if (comp.exposed.has(key)) {
+      const hook = comp.exposed.get(key);
+      if (hook !== undefined && hook === comp.currentHook) fail('producer/hook', arg, `Hook ${hook} is installed twice; the runtime keeps the first install.`);
+      rejectSource('PUI_EXPOSE_KEY', 'expose', arg, `${key} is already exposed.`);
+    }
+    comp.exposed.set(key, comp.currentHook);
     return key;
   }
 
@@ -937,7 +940,12 @@ class ModuleProducer {
         const hc = asObj(callee.arguments[0]), sm = hc && findObjectProp(hc, 'setup');
         const hfn = sm && (ts.isMethodDeclaration(sm) ? sm : getObjectPropExpr(hc!, 'setup') && this.resolveExpr(getObjectPropExpr(hc!, 'setup')!));
         const hNameExpr = hc && getObjectPropExpr(hc, 'name');
-        const hName = hNameExpr ? this.staticName(hNameExpr, 'Hook') : 'hook';
+        const hNameVal = hNameExpr ? this.staticString(hNameExpr) : 'hook';
+        if (hNameExpr && hNameVal === undefined) {
+          const st = this.evalStatic(hNameExpr, this.staticEnv);
+          rejectSource('PUI_STATIC_NAME', 'name', st?.kind === 'expr' ? st.node : hNameExpr, 'Hook name must be a static string.');
+        }
+        const hName = hNameVal ?? 'hook';
         const res = hfn && ts.isFunctionLike(hfn) && hfn.body ? this.evalSetupBody(comp, hfn, hfn.parameters[0] && ts.isIdentifier(hfn.parameters[0].name) ? this.symOf(hfn.parameters[0].name) : undefined, hName) : undefined;
         if (!callExpr.arguments.length) hCache.set(keyNode, res);
         return res;
@@ -952,12 +960,22 @@ class ModuleProducer {
     const sigDecl = this.checker.getResolvedSignature(callExpr)?.declaration;
     if (sigDecl && ts.isFunctionLike(sigDecl) && 'body' in sigDecl && sigDecl.body && !sigDecl.getSourceFile().isDeclarationFile) {
       let helperDef: ts.Symbol | undefined;
+      const statics: StaticEnv = new Map();
       sigDecl.parameters.forEach((p, i) => {
-        if (!ts.isIdentifier(p.name) || !callExpr.arguments[i]) return;
-        const ps = this.symOf(p.name)!, h = this.lookupHandle(comp, callExpr.arguments[i]!);
-        if (h?.kind === 'def') helperDef = ps; else if (h) comp.env.set(ps, h);
+        const arg = callExpr.arguments[i] ?? p.initializer;
+        if (!ts.isIdentifier(p.name) || !arg) return;
+        const ps = this.symOf(p.name)!, h = callExpr.arguments[i] && this.lookupHandle(comp, callExpr.arguments[i]);
+        if (h?.kind === 'def') helperDef = ps;
+        else if (h) comp.env.set(ps, h);
+        else {
+          // A literal argument stays static inside the helper, as it would if the helper were written inline.
+          const v = this.evalStatic(arg, this.staticEnv);
+          if (v?.kind === 'expr' && (readString(v.node) ?? readNumber(v.node) ?? readBool(v.node)) !== undefined) statics.set(ps, v);
+        }
       });
-      return this.evalSetupBody(comp, sigDecl, helperDef, comp.currentHook);
+      const savedEnv = this.staticEnv;
+      this.staticEnv = mergeStaticEnv(savedEnv, statics);
+      try { return this.evalSetupBody(comp, sigDecl, helperDef, comp.currentHook); } finally { this.staticEnv = savedEnv; }
     }
     if (!ts.isPropertyAccessExpression(callExpr.expression)) return undefined;
     const method = callExpr.expression.name.text, recv = unwrap(callExpr.expression.expression), recvH = this.resolveHandle(comp, recv);
@@ -1276,7 +1294,12 @@ class ModuleProducer {
     try {
     const cfg = call.arguments[0] && asObj(this.resolveExpr(call.arguments[0])) || fail('producer/prototype', call, 'definePrototype needs object.');
     const pNameExpr = getObjectPropExpr(cfg, 'name');
-    const protoName = pNameExpr ? this.staticName(pNameExpr, 'Prototype') : 'component';
+    const pNameVal = pNameExpr ? this.staticString(pNameExpr) : 'component';
+    if (pNameExpr && pNameVal === undefined) {
+      const st = this.evalStatic(pNameExpr, this.staticEnv);
+      rejectSource('PUI_STATIC_NAME', 'name', st?.kind === 'expr' ? st.node : pNameExpr, 'Prototype name must be a static string.');
+    }
+    const protoName = pNameVal ?? 'component';
     const sp = findObjectProp(cfg, 'setup');
     const setupFn = sp && (ts.isMethodDeclaration(sp) ? sp : getObjectPropExpr(cfg, 'setup') && this.resolveExpr(getObjectPropExpr(cfg, 'setup')!));
     if (!setupFn || !ts.isFunctionLike(setupFn) || !setupFn.body) fail('producer/prototype', call, 'Missing setup.');
@@ -1286,7 +1309,7 @@ class ModuleProducer {
     const comp: CompBuilder = {
       compId, seq: 0, nextId: (p) => `${p}:${++comp.seq}`,
       props: [], consumes: [], provides: [], fields: [], signals: [], controlled: [], capabilities: [], behaviors: [],
-      tasks: [], created: [], unmounted: [], observers: [], connections: [], projections: [], actions: [], exposed: new Set(),
+      tasks: [], created: [], unmounted: [], observers: [], connections: [], projections: [], actions: [], exposed: new Map(),
       env: new Map(), typesById: new Map(), helperCache: new Map(),
     };
     this.evalSetupBody(comp, setupFn, setupFn.parameters[0] && ts.isIdentifier(setupFn.parameters[0].name) ? this.symOf(setupFn.parameters[0].name) : undefined);

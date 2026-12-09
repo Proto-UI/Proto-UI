@@ -1252,12 +1252,17 @@ test('void TaskContext and ActionContext helpers specialize cleanly and preserve
   assert.equal(maybeHelper?.params.length, 0);
 });
 
-test('exposed names keep the runtime expose key contract: static, non-blank and unique', async (t) => {
+test('exposed names follow the runtime expose contract and name what the compiler cannot', async (t) => {
   const p = await project(t);
   const source = (body) => `
-    import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
+    import { asFocusable, defineAsHook, definePrototype, type Definition } from '@proto.ui/core/authoring';
     declare const dynamic: string;
-    const key = 'changed';
+    enum Names { Bumped = 'bumped' }
+    function exposeState(d: Definition, name: string, value: any) { d.expose.state(name, value); }
+    function flag(name: string) {
+      return defineAsHook({ name, setup(d) { const v = d.state.define<boolean>(name, { initialize: () => false }); d.expose.state(name, v); return v; } });
+    }
+    const left = flag('left'), again = flag('left');
     export default definePrototype({ name: 'exposed', setup(def) {
       const count = def.state.define<number>('count', { initialize: () => 0 });
       const bump = def.action('bump', (run) => run.set(count, run.get(count) + 1));
@@ -1267,27 +1272,31 @@ test('exposed names keep the runtime expose key contract: static, non-blank and 
     } });`;
   await p.write(
     'entry.ts',
-    source(`def.expose.event<string>(key); def.expose.method('focusSelf', focus.focusSelf);`)
+    source(
+      `exposeState(def, 'count', count); def.expose.action(Names.Bumped, bump); left(); def.expose.method('focusSelf', focus.focusSelf);`
+    )
   );
   const accepted = p.produce();
   assert.equal(accepted.status, 'produced', JSON.stringify(accepted.diagnostics));
+  const { projections, actions, capabilities } = accepted.component;
   assert.deepEqual(
-    accepted.component.signals.map((s) => s.name),
-    ['changed']
+    [projections.map((x) => x.name), actions.map((x) => x.name)],
+    [['count', 'left'], ['bumped']]
   );
-  for (const [body, code, category] of [
-    ['def.expose.event<string>(dynamic);', 'PUI_STATIC_NAME', 'source-invalid'],
-    [`def.expose.event<string>('');`, 'PUI_EXPOSE_KEY', 'source-invalid'],
-    [`def.expose.action(' ', bump);`, 'PUI_EXPOSE_KEY', 'source-invalid'],
-    [
-      `def.expose.state('count', count); def.expose.action('count', bump);`,
-      'PUI_EXPOSE_KEY',
-      'source-invalid',
-    ],
+  const clash = structuredClone(accepted.component);
+  clash.capabilities.find((c) => c.kind === 'focus').meta.command = 'count';
+  assert.throws(() => validateComponent(clash), /"count" is blank or not unique/);
+  assert.equal(capabilities.find((c) => c.kind === 'focus').meta.command, 'focusSelf');
+
+  for (const [body, code] of [
+    [`def.expose.event<string>('');`, 'PUI_EXPOSE_KEY'],
+    [`def.expose.state('count', count); def.expose.action('count', bump);`, 'PUI_EXPOSE_KEY'],
+    ['def.expose.event<string>(dynamic);', 'PUI_COMPILER_MISSING'],
+    [`def.expose.action(' ', bump);`, 'PUI_COMPILER_MISSING'],
+    ['left(); again();', 'PUI_COMPILER_MISSING'],
     [
       `def.expose.method('focusSelf', focus.focusSelf); def.expose.method('focus', focus.focusSelf);`,
       'PUI_COMPILER_MISSING',
-      'compiler-missing',
     ],
   ]) {
     await p.write('entry.ts', source(body));
@@ -1295,7 +1304,7 @@ test('exposed names keep the runtime expose key contract: static, non-blank and 
     assert.equal(rejected.status, 'unavailable', body);
     assert.deepEqual(
       rejected.diagnostics.map((d) => [d.code, d.category]),
-      [[code, category]],
+      [[code, code === 'PUI_EXPOSE_KEY' ? 'source-invalid' : 'compiler-missing']],
       body
     );
   }
