@@ -4,11 +4,30 @@ import { spawn } from 'node:child_process';
 import { createWriteStream, existsSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { corepackInvocation } from './runtime-test-plan.mjs';
+import {
+  GENERAL_SHARD_COUNT,
+  corepackInvocation,
+  selectGeneralShard,
+} from './runtime-test-plan.mjs';
 import { runtimeRoot, writeJson } from './runtime-ci.mjs';
 import { runtimeSourceSnapshot } from './runtime-observation.mjs';
 import { generalCheckPlan, generalJobPlan } from './general-check-plan.mjs';
 export { generalCheckPlan } from './general-check-plan.mjs';
+
+export function generalResultSlot(env = process.env) {
+  const slot = env.PROTO_UI_RUNTIME_SLOT;
+  if (slot !== undefined) {
+    const match = /^general-(\d+)-of-(\d+)$/.exec(slot);
+    const index = Number(match?.[1]);
+    const count = Number(match?.[2]);
+    if (count !== GENERAL_SHARD_COUNT || index < 1 || index > count)
+      throw new Error(`Expected general slot general-1-of-${GENERAL_SHARD_COUNT}`);
+    return slot;
+  }
+  const shard = env.PROTO_UI_RUNTIME_SHARD;
+  selectGeneralShard(shard);
+  return `general-${shard.replace('/', '-of-')}`;
+}
 
 export async function executeGeneralChecks(steps, execute, checkpoint = () => {}) {
   if (!steps.length) throw new Error('General checks cannot be empty');
@@ -44,7 +63,8 @@ async function runGeneralCi(directory) {
     job === 'combined'
       ? generalCheckPlan(manifest, specBase)
       : generalJobPlan(manifest, job, specBase);
-  const resultFile = path.join(directory, `result-${job === 'combined' ? 'general' : job}.json`);
+  const resultName = job === 'combined' ? 'general' : job === 'general' ? generalResultSlot() : job;
+  const resultFile = path.join(directory, `result-${resultName}.json`);
   rmSync(resultFile, { force: true });
   writeJson(path.join(directory, 'general-plan.json'), { sourceBefore, job, specBase, steps });
   const invocation = corepackInvocation();
