@@ -59,7 +59,7 @@ The baseline records every unique `@proto.ui/*` resolution with its source file,
 
 [`baseline.json`](../../internal/compiler/coverage/baseline.json) is the stable index. Its `ref` is the commit whose compiler/prototypes tree was measured. `sourceTree` also hashes the measurement script and config, so a ref change alone does not force a false mismatch when those bytes are unchanged.
 
-Family payloads live in `baseline-<family>.json` files. If a family exceeds the 200 KiB internal JSON budget, entry and resolution arrays are split into numbered parts listed by the index. Concatenating each family's `entries` and `resolutions` arrays in part order reconstructs the same logical baseline.
+Family payloads live in `baseline-<family>.json` files. If a family exceeds the 200 KiB internal JSON budget, its `entries`, `resolutions`, `authoringResolutions` and `registeredHostFiles` arrays are packed into numbered parts listed by the index. Concatenating each array in part order reconstructs the same logical baseline; each part also records its own counts.
 
 `--check` fails when the current measured source tree differs. If `HEAD` has advanced but `sourceTree` is unchanged, it compares against the stored envelope ref and reports the ref difference without failing. Two writes at the same ref and source tree are byte-identical. The baseline JSON files are excluded from Prettier for this reason.
 

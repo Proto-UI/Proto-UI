@@ -941,40 +941,76 @@ function stableJson(value) {
 }
 
 function familyParts(result, ref) {
-  const { entries, resolutions, ...metadata } = result;
-  const entryChunks = [];
-  for (let i = 0; i < entries.length; i += 100) entryChunks.push(entries.slice(i, i + 100));
-  if (!entryChunks.length) entryChunks.push([]);
-  const resolutionChunks = [];
-  for (let i = 0; i < resolutions.length; i += 500)
-    resolutionChunks.push(resolutions.slice(i, i + 500));
-  if (!resolutionChunks.length) resolutionChunks.push([]);
-  const count = Math.max(entryChunks.length, resolutionChunks.length);
-  const parts = [];
-  for (let i = 0; i < count; i++) {
-    const value = {
-      ...metadata,
-      ref,
-      part: i + 1,
-      parts: count,
-      entries: entryChunks[i] ?? [],
-      resolutions: resolutionChunks[i] ?? [],
-    };
+  const { entries, resolutions, assertions, ...metadata } = result;
+  const authoringResolutions = assertions.authoringResolutions;
+  const registeredHostFiles = assertions.closure.registeredHostFiles;
+  const partMetadata = {
+    ...metadata,
+    assertions: {
+      ...assertions,
+      authoring: {
+        ...assertions.authoring,
+        resolutionCount: authoringResolutions.length,
+        resolutionsRecordedInParts: true,
+      },
+      closure: {
+        ...assertions.closure,
+        registeredHostFileCount: registeredHostFiles.length,
+        hostFilesRecordedInParts: true,
+      },
+    },
+  };
+  delete partMetadata.assertions.authoringResolutions;
+  delete partMetadata.assertions.closure.registeredHostFiles;
+
+  const emptyPart = () => ({
+    ...partMetadata,
+    ref,
+    part: 1,
+    parts: 1,
+    entries: [],
+    resolutions: [],
+    authoringResolutions: [],
+    registeredHostFiles: [],
+  });
+  const values = [emptyPart()];
+  const append = (key, item) => {
+    let current = values[values.length - 1];
+    current[key].push(item);
+    if (Buffer.byteLength(stableJson(current)) <= MAX_JSON_BYTES) return;
+    current[key].pop();
+    if (!current[key].length) {
+      current = emptyPart();
+      values.push(current);
+      current[key].push(item);
+    }
+    if (Buffer.byteLength(stableJson(current)) > MAX_JSON_BYTES)
+      throw new Error(`A single ${key} item exceeds ${MAX_JSON_BYTES} bytes`);
+  };
+  for (const item of entries) append('entries', item);
+  for (const item of resolutions) append('resolutions', item);
+  for (const item of authoringResolutions) append('authoringResolutions', item);
+  for (const item of registeredHostFiles) append('registeredHostFiles', item);
+
+  return values.map((value, index) => {
+    value.part = index + 1;
+    value.parts = values.length;
     const file =
-      i === 0
+      index === 0
         ? `baseline-${result.family}.json`
-        : `baseline-${result.family}-part-${String(i + 1).padStart(2, '0')}.json`;
+        : `baseline-${result.family}-part-${String(index + 1).padStart(2, '0')}.json`;
     const text = stableJson(value);
     if (Buffer.byteLength(text) > MAX_JSON_BYTES)
       throw new Error(`${file} exceeds ${MAX_JSON_BYTES} bytes`);
-    parts.push({
+    return {
       file,
       text,
       entries: value.entries.length,
       resolutions: value.resolutions.length,
-    });
-  }
-  return parts;
+      authoringResolutions: value.authoringResolutions.length,
+      registeredHostFiles: value.registeredHostFiles.length,
+    };
+  });
 }
 
 function baselineFiles(results, ref) {
@@ -992,6 +1028,8 @@ function baselineFiles(results, ref) {
         bytes: Buffer.byteLength(part.text),
         entries: part.entries,
         resolutions: part.resolutions,
+        authoringResolutions: part.authoringResolutions,
+        registeredHostFiles: part.registeredHostFiles,
       });
     }
     families.push({ family: result.family, parts: records });
