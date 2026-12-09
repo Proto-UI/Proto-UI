@@ -179,10 +179,7 @@ test('Web Components declares inputs for a parts-only provider projection', asyn
   const generated = emitWebComponents(component);
   assert.match(generated, /(?:type|interface) \w+Inputs\b/);
   assert.match(generated, /#_in: \w+Inputs/);
-  assert.match(
-    generated,
-    /new ElementProvider\(this, [^,]+, \(\) => \{[\s\S]*?this\.#_with\(/
-  );
+  assert.match(generated, /new ElementProvider\(this, [^,]+, \(\) => \{[\s\S]*?this\.#_with\(/);
 });
 
 test('re-exported prototype and imported helper follow the actual source across revisions', async (t) => {
@@ -1253,4 +1250,67 @@ test('void TaskContext and ActionContext helpers specialize cleanly and preserve
   assert.equal(maybeHelper?.phase, 'action');
   assert.equal(maybeHelper?.binding.name, 'maybeWrite');
   assert.equal(maybeHelper?.params.length, 0);
+});
+
+test('exposed names follow the runtime expose contract, and a named hook installs once as at runtime', async (t) => {
+  const p = await project(t);
+  const source = (body) => `
+    import { asFocusable, defineAsHook, definePrototype, type Definition } from '@proto.ui/core/authoring';
+    declare const dynamic: string;
+    const BUMPED = 'bumped';
+    function exposeState(d: Definition, name: string, value: any) { d.expose.state(name, value); }
+    function flag(name: string) {
+      return defineAsHook({ name, setup(d) { const v = d.state.define<boolean>(name, { initialize: () => false }); d.expose.state(name, v); return v; } });
+    }
+    const left = flag('left'), again = flag('left');
+    const twice = defineAsHook({ name: 'twice', setup(d) { d.expose.event('t'); d.expose.event('t'); } });
+    const outer = defineAsHook({ name: 'outer', setup() { again(); } });
+    const base = { name: 'spread' };
+    const unnamed = defineAsHook({ ...base, setup(d) { d.expose.event('count'); } });
+    export default definePrototype({ name: 'exposed', setup(def) {
+      const count = def.state.define<number>('count', { initialize: () => 0 });
+      const bump = def.action('bump', (run) => run.set(count, run.get(count) + 1));
+      const focus = asFocusable();
+      ${body}
+      return (view) => view.el('span', {}, ['x']);
+    } });`;
+  await p.write(
+    'entry.ts',
+    source(
+      `def.expose.state('count', count); def.expose.action(BUMPED, bump); left(); again(); outer(); def.expose.event(' '); def.expose.method('focusSelf', focus.focusSelf);`
+    )
+  );
+  const accepted = p.produce();
+  assert.equal(accepted.status, 'produced', JSON.stringify(accepted.diagnostics));
+  const { projections, actions, signals, capabilities } = accepted.component;
+  assert.deepEqual(
+    [projections.map((x) => x.name), actions.map((x) => x.name), signals.map((x) => x.name)],
+    [['count', 'left'], ['bumped'], [' ']]
+  );
+  const clash = structuredClone(accepted.component);
+  clash.capabilities.find((c) => c.kind === 'focus').meta.command = 'count';
+  assert.throws(() => validateComponent(clash), /"count" is empty or not unique/);
+  assert.equal(capabilities.find((c) => c.kind === 'focus').meta.command, 'focusSelf');
+
+  for (const [body, code] of [
+    [`def.expose.event<string>('');`, 'PUI_EXPOSE_KEY'],
+    [`def.expose.state('count', count); def.expose.action('count', bump);`, 'PUI_EXPOSE_KEY'],
+    ['twice();', 'PUI_EXPOSE_KEY'],
+    ['def.expose.event<string>(dynamic);', 'PUI_COMPILER_MISSING'],
+    [`exposeState(def, 'shown', count);`, 'PUI_COMPILER_MISSING'],
+    [`def.expose.state('count', count); unnamed();`, 'PUI_COMPILER_MISSING'],
+    [
+      `def.expose.method('focusSelf', focus.focusSelf); def.expose.method('focus', focus.focusSelf);`,
+      'PUI_COMPILER_MISSING',
+    ],
+  ]) {
+    await p.write('entry.ts', source(body));
+    const rejected = p.produce();
+    assert.equal(rejected.status, 'unavailable', body);
+    assert.deepEqual(
+      rejected.diagnostics.map((d) => [d.code, d.category]),
+      [[code, code === 'PUI_EXPOSE_KEY' ? 'source-invalid' : 'compiler-missing']],
+      body
+    );
+  }
 });
