@@ -147,11 +147,11 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       if (next && (matches.length !== 1 || matches[0].data.disabled)) return false;
       // Record the actual intent before notifying synchronous owner callbacks.
       // Rejected controlled requests still count; distinct later requests remain valid.
-      requestRevision++;
+      const revision = ++requestRevision;
       if (!run.props.isProvided('value')) value.set(next, 'reason: menu active value request');
-      if (runNow !== run || viewEpoch !== epoch) return true;
+      if (runNow !== run || viewEpoch !== epoch || requestRevision !== revision) return true;
       publish(run);
-      if (runNow !== run || viewEpoch !== epoch) return true;
+      if (runNow !== run || viewEpoch !== epoch || requestRevision !== revision) return true;
       run.expose.emit('valueChange', { value: next, reason });
       return true;
     };
@@ -213,9 +213,12 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     def.lifecycle.onMounted((run) => sync(run));
     def.lifecycle.onUnmounted(() => {
       viewEpoch++;
+      requestRevision++;
       runNow = null;
     });
     def.lifecycle.onBeforeDispose(() => {
+      viewEpoch++;
+      requestRevision++;
       runNow = null;
     });
     def.props.watchAll((run) => sync(run));
