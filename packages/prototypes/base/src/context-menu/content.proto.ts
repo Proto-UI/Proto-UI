@@ -100,11 +100,6 @@ function setupContextMenuContent(
 
   const transition = asTransition();
   transition.configure({ enterDuration: 0, leaveDuration: 0 });
-  overlay.bindPresence({
-    enter: transition.controls.enter,
-    leave: transition.controls.leave,
-    present: transition.isPresent,
-  });
   transition.isPresent.watch((_run, event) => {
     if (event.type === 'next' && !event.next && !currentContext?.open) {
       overlay.registerInputAnchor(null);
@@ -280,6 +275,14 @@ function setupContextMenuContent(
     );
     syncPosition(run);
     updateOpen(run, ctx, 'reason: lifecycle.onCreated => contextMenu content sync');
+  });
+  // C-LIFECYCLE-0002-I: bind presence after onCreated has synced initial open
+  // from CONTEXT_MENU_CONTEXT so initially open transitions do not receive a
+  // spurious initial leave() before opening.
+  overlay.bindPresence({
+    enter: transition.controls.enter,
+    leave: transition.controls.leave,
+    present: transition.isPresent,
   });
   def.lifecycle.onMounted((run) => {
     logicalRun = run;

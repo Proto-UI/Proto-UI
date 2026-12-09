@@ -60,11 +60,6 @@ function setupDrawerMask(def: DefHandle<DrawerMaskProps, DrawerMaskExposes>): vo
       source: 'base-drawer-mask',
     });
   });
-  overlay.bindPresence({
-    enter: transition.controls.enter,
-    leave: transition.controls.leave,
-    present: transition.isPresent,
-  });
   const open = def.state.bool('open', false);
 
   let hitRegionDispose: ReturnType<typeof hitParticipation.registerSelfRegion> | null = null;
@@ -117,6 +112,15 @@ function setupDrawerMask(def: DefHandle<DrawerMaskProps, DrawerMaskExposes>): vo
 
   def.lifecycle.onCreated((run) => {
     syncOpenFromContext(run, 'reason: lifecycle.onCreated => drawer mask open sync');
+  });
+
+  // C-LIFECYCLE-0002-I: bind presence after onCreated has synced initial open
+  // from DRAWER_CONTEXT so initially open transitions do not receive a spurious
+  // initial leave() before opening.
+  overlay.bindPresence({
+    enter: transition.controls.enter,
+    leave: transition.controls.leave,
+    present: transition.isPresent,
   });
 
   def.lifecycle.onMounted((run) => {

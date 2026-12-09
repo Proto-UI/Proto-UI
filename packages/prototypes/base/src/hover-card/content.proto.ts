@@ -78,11 +78,6 @@ function setupHoverCardContent(
 
   // P-BASE-HOVER-CARD-CONTENT-PRESENCE
   const transition = asTransition();
-  overlay.bindPresence({
-    enter: transition.controls.enter,
-    leave: transition.controls.leave,
-    present: transition.isPresent,
-  });
 
   const open = def.state.bool('open', false);
   const hovered = def.state.bool('hovered', false);
@@ -127,6 +122,14 @@ function setupHoverCardContent(
     syncPosition(run);
     const ctx = run.context.read(HOVER_CARD_CONTEXT);
     updateOpen(ctx.open, 'reason: lifecycle.onCreated => hover-card content open sync');
+  });
+  // C-LIFECYCLE-0002-I: bind presence after onCreated has synced initial open
+  // from HOVER_CARD_CONTEXT so initially open transitions do not receive a
+  // spurious initial leave() before opening.
+  overlay.bindPresence({
+    enter: transition.controls.enter,
+    leave: transition.controls.leave,
+    present: transition.isPresent,
   });
   def.lifecycle.onMounted((run) => {
     interaction.mount(run);
