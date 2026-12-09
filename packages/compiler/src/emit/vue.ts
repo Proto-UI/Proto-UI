@@ -14,12 +14,11 @@ import {
   type CapabilityUse,
   type ComponentBody,
   type ComponentIR,
-  type DataRef,
   type InputBinding,
   type Stmt,
   type ValueType,
 } from '../ir.ts';
-import { affectedObservers, analyzeComponent } from '../middle.ts';
+import { affectedObservers, analyzeComponent, runReadsInputs } from '../middle.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import {
   CodeWriter,
@@ -30,6 +29,9 @@ import {
   quoteStr as q,
 } from './code-writer.ts';
 import {
+  allocDataUsage,
+  bodyTsContext,
+  moduleTsContext,
   NATIVE_CAPABILITIES,
   PRES_CAPABILITIES,
   anatomyThunk,
@@ -864,12 +866,7 @@ function emitComponent(
           const vt = wids.length
             ? `{ ${wids.map((id) => `${pk(fieldKeys.get(id)!)}: ${tsType(ctx.fieldsById.get(id)!.binding.type)}`).join('; ')} }`
             : 'undefined';
-          const needIn =
-            hasInputs &&
-            (f.readsInputs ||
-              affectedObservers(analysis.observers, wids).some((o) =>
-                o.watched.some((id) => analysis.behaviors.get(id)?.readsInputs)
-              ));
+          const needIn = hasInputs && runReadsInputs(analysis, f, wids);
           taskDecls.push({
             key,
             policy: task.policy,
@@ -1058,12 +1055,7 @@ function emitComponent(
                 })
               );
             }
-            const needsIn =
-              hasInputs &&
-              (Boolean(facts?.readsInputs) ||
-                affectedObservers(analysis.observers, written).some((o) =>
-                  o.watched.some((id) => analysis.behaviors.get(id)?.readsInputs)
-                ));
+            const needsIn = hasInputs && runReadsInputs(analysis, facts, written);
             const inParam = needsIn ? `$in: ${inputsType}` : '';
             const emitBody = () => {
               if (needsIn) w.line('$inputs = $in;');
@@ -1837,43 +1829,8 @@ export function emitVueModule(
   const unit = analyzeComponent(authored, target);
   const names = new NameAllocator();
   const imports = new ImportBag(names);
-  const dataUsage = new Map<
-    DataRef,
-    { alias: string; eqName: string; sameName: string; used: boolean; eq: boolean; same: boolean }
-  >();
-  unit.ir.types.forEach((_, i) => {
-    const alias = names.take(`Data${i}`);
-    dataUsage.set(`data:${i}`, {
-      alias,
-      eqName: names.take(`equal${alias}`),
-      sameName: names.take(`same${alias}`),
-      used: false,
-      eq: false,
-      same: false,
-    });
-  });
-  const baseCtx: TsEmitContext = {
-    unit,
-    ir: unit.ir,
-    body: unit.ir,
-    analysis: unit.bodies.get(unit.ir.id)!,
-    hooks: { target } as HostHooks,
-    names,
-    imports,
-    trustedHostTypes: options.trustedHostTypes ?? false,
-    bindings: options.bindings,
-    propsById: new Map(),
-    fieldsById: new Map(),
-    signalsById: new Map(),
-    contextsById: new Map(),
-    externsById: new Map(unit.ir.externs.map((e) => [e.binding.id, e])),
-    fnNames: new Map(),
-    localNames: new Map(),
-    dataUsage,
-    needTextFold: false,
-    needTextContains: false,
-    needSameTokens: false,
-  };
+  const dataUsage = allocDataUsage(unit.ir, names);
+  const baseCtx = moduleTsContext(unit, names, imports, dataUsage, { target } as HostHooks, options);
   const externs = emitExternImports(baseCtx, unit.reachedExterns);
   const keys = new Map(
     unit.ir.keys.map((k) => [k.binding.id, names.take(k.exportName ?? k.binding.name)])
@@ -1890,17 +1847,7 @@ export function emitVueModule(
 
   const bodyWriter = new CodeWriter();
   for (const b of bodies) {
-    const ctx: TsEmitContext = {
-      ...baseCtx,
-      body: b,
-      analysis: unit.bodies.get(b.id)!,
-      propsById: new Map(b.props.map((x) => [x.id, x])),
-      fieldsById: new Map(b.fields.map((x) => [x.binding.id, x])),
-      signalsById: new Map(b.signals.map((x) => [x.id, x])),
-      contextsById: new Map(b.consumes.map((x) => [x.binding.id, x])),
-      fnNames: new Map(),
-      localNames: new Map(),
-    };
+    const ctx = bodyTsContext(baseCtx, b);
     emitComponent(
       ctx,
       target,

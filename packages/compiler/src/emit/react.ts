@@ -24,7 +24,7 @@ import {
   type ViewNode,
 } from '../ir.ts';
 import { capabilityTag, PREFERENCE_KEYS } from '../capabilities.ts';
-import { affectedObservers, analyzeComponent } from '../middle.ts';
+import { affectedObservers, analyzeComponent, mapExpr, runReadsInputs } from '../middle.ts';
 import { requireExternBinding, type ReactExternBindings } from '../targets/extern-bindings.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import {
@@ -39,7 +39,10 @@ import {
 import {
   NATIVE_CAPABILITIES,
   PRES_CAPABILITIES,
+  SCALAR_READ,
+  allocDataUsage,
   anatomyCallCode,
+  buildAnatomyFamilies,
   capInputFn,
   capObjLiteral,
   checkChildParentTopology,
@@ -67,11 +70,11 @@ import {
   hasAwait,
   loneButtonPressConn,
   mergeStyleRulesExpr,
+  moduleTsContext,
   overlayKeepsExpr,
   rootA11yEntries,
   spanLit,
   type HostHooks,
-  type TsEmitContext,
 } from './ts-common.ts';
 
 export interface ReactEmitOptions {
@@ -84,13 +87,6 @@ export interface ReactEmitOptions {
 const RESERVED = new Set(['key', 'ref', '__self', '__source', '__proto__']);
 const VERSIONED = /^use(?:PublishedInputs|ProvidedContext|Retained|TaskLifetime)/;
 const SUP = '@proto.ui/compiler/support/';
-const READERS: Readonly<Record<string, string>> = {
-  bool: 'readBool',
-  number: 'readNumber',
-  text: 'readText',
-  unit: 'readUnit',
-  tokens: 'readTokens',
-};
 const PRES_CTRLS = [
   ['overlay', 'overlay', 'OverlaySurface', '$overlay'],
   ['window', 'viewport', 'WindowCoordinator', '$window'],
@@ -315,53 +311,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
   const windowRenderers = collectWindowRenderers(bodies);
 
   const names = new NameAllocator();
-  const reservedNames = [
-    'Error',
-    'RangeError',
-    'Object',
-    'Number',
-    'String',
-    'Symbol',
-    'Promise',
-    'ReturnType',
-    'HTMLElement',
-    'performance',
-    '$props',
-    '$ref',
-    '$inputs',
-    '$self',
-    '$owner',
-    '$handle',
-    '$view',
-    '$task',
-    '$tasks',
-    '$signal',
-    '$effects',
-    '$before',
-    '$after',
-    '$bindInputs',
-    '$run',
-    '$retireTasks',
-    '$geometry',
-    '$overlay',
-    '$window',
-    '$presence',
-    '$material',
-    '$preferences',
-    '$nativeControl',
-    '$focusTarget',
-    '$triggerRoute',
-    '$labelParticipant',
-    '$portalOwner',
-    '$setPortalOwner',
-    '$refresh',
-    '$revision',
-    '$windowRequest',
-    '$publishView',
-    '$updateNativeControl',
-    '$sample',
-    '$facts',
-  ];
+  const reservedNames = 'Error RangeError Object Number String Symbol Promise ReturnType HTMLElement performance $props $ref $inputs $self $owner $handle $view $task $tasks $signal $effects $before $after $bindInputs $run $retireTasks $geometry $overlay $window $presence $material $preferences $nativeControl $focusTarget $triggerRoute $labelParticipant $portalOwner $setPortalOwner $refresh $revision $windowRequest $publishView $updateNativeControl $sample $facts'.split(' ');
   for (const r of reservedNames) names.take(r);
 
   const imports = new ImportBag(names);
@@ -392,22 +342,8 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
     claimed.set(n, owner);
   };
 
-  const dataUsage = new Map<
-    DataRef,
-    { alias: string; eqName: string; sameName: string; used: boolean; eq: boolean; same: boolean }
-  >();
+  const dataUsage = allocDataUsage(ir, names);
   const neededReaders = new Set<number>();
-  ir.types.forEach((_, i) => {
-    const alias = names.take(`Data${i}`);
-    dataUsage.set(`data:${i}`, {
-      alias,
-      eqName: names.take(`equal${alias}`),
-      sameName: names.take(`same${alias}`),
-      used: false,
-      eq: false,
-      same: false,
-    });
-  });
 
   const usedKeys = new Set(
     bodies.flatMap((b) => [...b.consumes.map((c) => c.key), ...b.provides.map((p) => p.key)])
@@ -419,20 +355,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
     keys.set(k.binding.id, { key: k, name: names.take(k.exportName ?? k.binding.name) });
   }
 
-  const families = new Map(
-    (ir.families ?? []).map((f) => {
-      const base = cap1(f.debugName.replace(/[^a-zA-Z0-9_$]+/g, '_'));
-      return [
-        f.id,
-        {
-          family: f,
-          table: names.take(`${base}Parts`),
-          channel: names.take(`${base}Domain`),
-          slot: `part_${f.id.replace(/[^a-zA-Z0-9_]/g, '_')}`,
-        },
-      ] as const;
-    })
-  );
+  const families = buildAnatomyFamilies(ir, names);
 
   const externs = new Map<
     string,
@@ -482,28 +405,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
     })
   );
 
-  const tsCtx: TsEmitContext = {
-    unit,
-    ir,
-    body: ir,
-    analysis: unit.bodies.get(ir.id)!,
-    hooks: null as never,
-    names,
-    imports,
-    trustedHostTypes: trusted,
-    bindings: options.bindings,
-    propsById: new Map(),
-    fieldsById: new Map(),
-    signalsById: new Map(),
-    contextsById: new Map(),
-    externsById: new Map(ir.externs.map((e) => [e.binding.id, e])),
-    fnNames: new Map(),
-    localNames: new Map(),
-    dataUsage,
-    needTextFold: false,
-    needTextContains: false,
-    needSameTokens: false,
-  };
+  const tsCtx = moduleTsContext(unit, names, imports, dataUsage, null as never, { trustedHostTypes: trusted, bindings: options.bindings });
   const tsType = (t: ValueType) => emitTsType(tsCtx, t);
   const eqExpr = (t: ValueType | undefined, a: string, b: string, same = false) =>
     emitEquality(tsCtx, t, a, b, same);
@@ -511,7 +413,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
     if (!isData(t))
       return trustS && (t === 'bool' || t === 'number')
         ? raw
-        : `${useSup(READERS[t]!)}(${raw}, ${orig})`;
+        : `${useSup(SCALAR_READ[t]!)}(${raw}, ${orig})`;
     const dt = lookupDataType(ir.types, t)!;
     if (dt.kind === 'text-literal' && trustS) return raw;
     if (dt.kind === 'text-list') return `${useSup('readTextList')}(${raw}, ${orig})`;
@@ -727,22 +629,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       }
       if (e.kind === 'call')
         return { kind: 'call', fn: e.fn, args: [...capExprs(e.fn), ...e.args.map(bindExpr)] };
-      if (e.kind === 'bin') return { ...e, left: bindExpr(e.left), right: bindExpr(e.right) };
-      if (
-        e.kind === 'unary' ||
-        e.kind === 'field' ||
-        e.kind === 'tag' ||
-        e.kind === 'hasValue'
-      )
-        return { ...e, value: bindExpr(e.value) };
-      if (e.kind === 'record')
-        return { ...e, fields: e.fields.map((f) => ({ ...f, value: bindExpr(f.value) })) };
-      if (e.kind === 'tagged') return { ...e, payload: bindExpr(e.payload) };
-      if (e.kind === 'list') return { ...e, items: e.items.map(bindExpr) };
-      if (e.kind === 'cond')
-        return { ...e, test: bindExpr(e.test), then: bindExpr(e.then), else: bindExpr(e.else) };
-      if (e.kind === 'capOp') return { ...e, args: e.args.map(bindExpr) };
-      return e;
+      return mapExpr(e, bindExpr);
     };
 
     const makeHooks = (
@@ -1344,11 +1231,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
               const fn = fns.get(t.fn)!,
                 f = info.behaviors.get(t.fn)!,
                 tk = tasks.get(t.fn)!;
-              const needIn =
-                f.readsInputs ||
-                affectedObservers(info.observers, [...f.writes]).some((o) =>
-                  o.watched.some((id) => info.behaviors.get(id)?.readsInputs)
-                );
+              const needIn = runReadsInputs(info, f, [...f.writes]);
               w.block(
                 `${pk(tk.key)}: new ${useMod('owned-tasks', 'OwnedTaskGroup')}<${tk.viewT}, ${tsType(fn.binding.type)}>(${q(t.policy)}, ($enter) => ${useSup('dispatchAction')}($owner, (${needIn ? '$inputs' : ''}) => $enter(($body) => {`,
                 () => {
