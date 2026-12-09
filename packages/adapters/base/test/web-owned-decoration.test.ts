@@ -76,6 +76,9 @@ describe('draft owned decoration physical staging', () => {
   it('rejects nonempty/focusable nodes and physical replacement', () => {
     const f = fixture(1);
     expect(() => f.stage.ref(f.targets[0])(document.createElement('span'))).toThrow('rebind');
+    expect(() =>
+      f.stage.ref(f.targets[0])(undefined as unknown as Element)
+    ).toThrow('invalid physical leaf');
     f.nodes[0].tabIndex = 0;
     expect(() => f.stage.bind(f.host, vi.fn())).toThrow('invalid physical');
   });
