@@ -72,6 +72,7 @@ export class ScrollModuleImpl extends ModuleBase {
   private offAnatomyOrder: Unsubscribe | null = null;
   private offAnatomyTargets: Unsubscribe | null = null;
   private lease: ScrollSurfaceHostLease | null = null;
+  private resolvedProjection: Exclude<ScrollResolvedProjection, 'unresolved'> | null = null;
   private mounted = false;
   private disposed = false;
   private availabilitySession: {
@@ -218,7 +219,12 @@ export class ScrollModuleImpl extends ModuleBase {
     this.composedChromeBinding = binding;
     if (!this.offAnatomyOrder) {
       const refresh = () => {
-        if (!this.mounted || !this.lease) return;
+        if (
+          !this.mounted ||
+          !this.lease ||
+          (this.availabilitySession && !this.bindingIsCurrent(this.leaseEpoch, this.currentBinding))
+        )
+          return;
         this.lease.update(this.createHostAttachment());
       };
       this.offAnatomyOrder = this.anatomyPort.subscribeOrder(binding.anatomy, refresh);
@@ -493,6 +499,7 @@ export class ScrollModuleImpl extends ModuleBase {
     this.acquiringEpoch = null;
     const previous = this.lease;
     this.lease = null;
+    this.resolvedProjection = null;
     this.retire([() => this.resetFacts(epoch, true), () => previous?.dispose()]);
     if (
       epoch !== this.leaseEpoch ||
@@ -536,10 +543,18 @@ export class ScrollModuleImpl extends ModuleBase {
         throw new Error(
           '[Scroll] missing-initial-snapshot: available host must synchronously report initial facts.'
         );
+      this.resolvedProjection = projection;
       this.lease = returned;
       admitted = true;
       this.attachingLease = attaching;
       this.applySnapshot(initial);
+      if (
+        this.lease === returned &&
+        this.bindingIsCurrent(epoch, binding) &&
+        this.projectionOwned.get() === 'unresolved'
+      ) {
+        this.set(this.projectionOwned, initial.projection);
+      }
       this.drainAttaching(attaching, returned, () => this.bindingIsCurrent(epoch, binding));
     } catch (error) {
       if (epoch === this.leaseEpoch) {
@@ -548,6 +563,7 @@ export class ScrollModuleImpl extends ModuleBase {
         this.currentBinding = null;
         this.acquiringEpoch = null;
         this.lease = null;
+        this.resolvedProjection = null;
         this.attachingLease = null;
         const failedEpoch = this.leaseEpoch;
         const failedLease = returned;
@@ -580,6 +596,7 @@ export class ScrollModuleImpl extends ModuleBase {
     this.attachingLease = null;
     const previous = this.lease;
     this.lease = null;
+    this.resolvedProjection = null;
     previous?.dispose();
     if (epoch !== this.leaseEpoch || !this.mounted) return;
     const host = this.getHost();
@@ -595,6 +612,7 @@ export class ScrollModuleImpl extends ModuleBase {
     const attaching = { epoch, requests: [] as LeaseCommand[] };
     this.attachingLease = attaching;
     try {
+      this.resolvedProjection = projection;
       this.set(this.projectionOwned, projection);
       if (epoch !== this.leaseEpoch || !this.mounted) return;
       const attachment = this.createHostAttachment(epoch);
@@ -611,6 +629,7 @@ export class ScrollModuleImpl extends ModuleBase {
       // rather than overtaking requests emitted by earlier fact watchers.
       this.drainAttaching(attaching, lease, () => epoch === this.leaseEpoch);
     } finally {
+      if (!this.lease && epoch === this.leaseEpoch) this.resolvedProjection = null;
       if (this.attachingLease === attaching) this.attachingLease = null;
       if (this.acquiringEpoch === epoch) this.acquiringEpoch = null;
     }
@@ -630,7 +649,8 @@ export class ScrollModuleImpl extends ModuleBase {
 
   private createHostAttachment(
     epoch = this.leaseEpoch,
-    projection = this.projectionOwned.get() as Exclude<ScrollResolvedProjection, 'unresolved'>,
+    projection = this.resolvedProjection ??
+      (this.projectionOwned.get() as Exclude<ScrollResolvedProjection, 'unresolved'>),
     onFacts?: (snapshot: ScrollSurfaceSnapshot) => void
   ): ScrollSurfaceHostAttachment {
     const composedChrome = this.resolveComposedChrome();
@@ -777,6 +797,7 @@ export class ScrollModuleImpl extends ModuleBase {
     this.acquiringEpoch = null;
     const previous = this.lease;
     this.lease = null;
+    this.resolvedProjection = null;
     const session = this.availabilitySession;
     this.availabilitySession = null;
     this.retire([

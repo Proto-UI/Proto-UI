@@ -577,13 +577,15 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
     let surface: HTMLElement | null = null;
     let view: number | null = null;
     const drop = (nextView: number) => {
+      if (!sink || (view !== null && view !== nextView)) return;
       const current = sink;
       sink = surface = view = null;
-      current?.release(nextView);
+      current.release(nextView);
     };
     return {
       get: () => sink,
       commit(frame: Frame) {
+        if (view !== null && frame.view < view) return;
         const nextSurface = getFeedbackSurface();
         if (!nextSurface) {
           if (sink) drop(view ?? frame.view);
@@ -593,11 +595,19 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
         }
         if (surface !== nextSurface) {
           if (sink) drop(view ?? frame.view);
+          const nextSink = create(nextSurface);
           surface = nextSurface;
-          sink = create(nextSurface);
+          sink = nextSink;
         }
+        const activeSink = sink!;
+        const prevView = view;
         view = frame.view;
-        sink!.commit(frame);
+        try {
+          activeSink.commit(frame);
+        } catch (error) {
+          if (sink === activeSink && view === frame.view) view = prevView;
+          throw error;
+        }
       },
       release: drop,
       diagnostics: () => sink?.diagnostics?.() ?? [],

@@ -106,3 +106,17 @@ it('preserves the resolver original input, inline result, and fresh-node ownersh
   expect(root.childNodes).toHaveLength(0);
   expect(root.getAttribute('data-pui-style')).toBe('caller-root');
 });
+
+it('commits SVG attributes whose keys collide with Object.prototype properties without throwing', () => {
+  const root = document.createElement('div');
+  commitChildren(root, {
+    kind: 'svg-node',
+    tag: 'svg',
+    props: { strokeWidth: 2, toString: 'custom-svg-attr' } as any,
+    children: null,
+  });
+  const svg = root.firstElementChild as SVGSVGElement | null;
+  expect(svg).not.toBeNull();
+  expect(svg!.getAttribute('stroke-width')).toBe('2');
+  expect(svg!.getAttribute('toString')).toBe('custom-svg-attr');
+});

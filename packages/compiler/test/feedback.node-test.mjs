@@ -133,6 +133,23 @@ test('registry keys keep their finite domain through renderer locals and pure co
   for (const emit of Object.values(targets)) assert.ok(emit(ir).includes('M1 2L9 10'));
 });
 
+test('SVG attributes lower string-literal unions and statically indexed spread arrays', () => {
+  const source = changed(`import { definePrototype } from '@proto.ui/core/authoring';
+    const strokeLinecap = 'round' as 'round' | 'butt';
+    const first = [8] as const;
+    const sizes = [...first, 12, 16] as const;
+    export const StaticSvg = definePrototype({ name: 'static-svg', setup(def) {
+      return view => view.svg.root({ viewBox: '0 0 16 16', width: sizes[1], height: sizes[2], strokeLinecap }, [
+        view.svg.path({ d: 'M0 0L12 12' }),
+      ]);
+    } });`);
+  const ir = checked('StaticSvg', source);
+  const markup = targets.react(ir);
+  assert.match(markup, /width: 12/);
+  assert.match(markup, /height: 16/);
+  assert.match(markup, /strokeLinecap: "round"/);
+});
+
 test('all portable shape tags retain typed geometry and compound pure reads', () => {
   const source = changed(
     original

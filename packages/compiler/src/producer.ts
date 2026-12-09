@@ -279,7 +279,13 @@ class ModuleProducer {
       return { kind: 'obj', props };
     }
     if (ts.isArrayLiteralExpression(inner)) {
-      return { kind: 'arr', items: inner.elements.map((el) => this.evalStatic(el as ts.Expression, env, depth + 1, stack, active) ?? { kind: 'expr', node: el as ts.Expression, env }) };
+      const items: StaticVal[] = [];
+      for (const el of inner.elements) {
+        const spread = ts.isSpreadElement(el) ? this.evalStatic(el.expression, env, depth + 1, stack, active) : undefined;
+        if (spread?.kind === 'arr') items.push(...spread.items);
+        else items.push(this.evalStatic(el as ts.Expression, env, depth + 1, stack, active) ?? { kind: 'expr', node: el as ts.Expression, env });
+      }
+      return { kind: 'arr', items };
     }
     if (ts.isPropertyAccessExpression(inner)) {
       const base = this.evalStatic(inner.expression, env, depth + 1, stack, active);
@@ -570,6 +576,15 @@ class ModuleProducer {
         const test = lowerExpr(expr.condition, 'bool'), tVal = lowerExpr(expr.whenTrue, expected), fVal = lowerExpr(expr.whenFalse, expected ?? tVal.type);
         return { expr: { kind: 'cond', test: test.expr, then: tVal.expr, else: fVal.expr }, type: expected ?? tVal.type };
       }
+      if (ts.isElementAccessExpression(expr)) {
+        const stv = this.evalStatic(expr, this.staticEnv);
+        if (stv?.kind === 'expr' && stv.node !== expr) {
+          const savedEnv = this.staticEnv;
+          if (stv.env) this.staticEnv = stv.env;
+          try { return lowerExpr(stv.node, expected); } finally { this.staticEnv = savedEnv; }
+        }
+        fail('producer/element-access', expr, 'Only statically indexed arrays are supported.');
+      }
       if (ts.isPropertyAccessExpression(expr)) {
         const stv = this.evalStatic(expr, this.staticEnv);
         if (stv?.kind === 'expr' && stv.node !== expr) {
@@ -777,8 +792,34 @@ class ModuleProducer {
             out.push({ kind: 'match', mode: dt.kind === 'presence' ? 'presence' : 'tagged', discriminant: matchInfo.disc, value: { kind: 'ref', id: matchInfo.srcId }, cases: tags.map((tag) => ({ tag, body: lowerStmts((matchInfo!.neg ? tag !== matchInfo!.tag : tag === matchInfo!.tag) ? thenS : elseS) })), source: this.spanOf(stmt) });
           } else out.push({ kind: 'if', test: lowerExpr(stmt.expression, 'bool').expr, then: lowerStmts(thenS), else: lowerStmts(elseS), source: this.spanOf(stmt) });
         } else if (ts.isSwitchStatement(stmt)) {
-          const disc = discOf(stmt.expression) ?? fail('producer/switch', stmt, 'Switch requires tagged discriminant.');
-          out.push({ kind: 'match', mode: lookupDataType(this.types, disc.srcType)?.kind === 'presence' ? 'presence' : 'tagged', discriminant: disc.disc, value: { kind: 'ref', id: disc.srcId }, cases: stmt.caseBlock.clauses.filter(ts.isCaseClause).map((c) => ({ tag: readString(c.expression) ?? fail('producer/switch', c, 'Case needs string literal.'), body: lowerStmts(c.statements.filter((x) => !ts.isBreakStatement(x))) })), source: this.spanOf(stmt) });
+          const disc = discOf(stmt.expression);
+          if (disc) {
+            out.push({ kind: 'match', mode: lookupDataType(this.types, disc.srcType)?.kind === 'presence' ? 'presence' : 'tagged', discriminant: disc.disc, value: { kind: 'ref', id: disc.srcId }, cases: stmt.caseBlock.clauses.filter(ts.isCaseClause).map((c) => ({ tag: readString(c.expression) ?? fail('producer/switch', c, 'Case needs string literal.'), body: lowerStmts(c.statements.filter((x) => !ts.isBreakStatement(x))) })), source: this.spanOf(stmt) });
+          } else {
+            const staticDisc = this.evalStatic(stmt.expression, this.staticEnv);
+            const staticNode = staticDisc?.kind === 'expr' ? staticDisc.node : stmt.expression;
+            if (readString(resolveConstExpr(this.checker, staticNode)) === undefined) fail('producer/switch', stmt, 'Switch requires tagged discriminant.');
+            type StaticCase = { tag: string; statements: ts.Statement[] };
+            const cases: StaticCase[] = [];
+            let fallthrough: ts.Statement[] = [], defaultBody: ts.Statement[] | undefined;
+            for (const clause of [...stmt.caseBlock.clauses].reverse()) {
+              if (!ts.isCaseClause(clause) && !ts.isDefaultClause(clause)) fail('producer/switch', clause, 'Switch clauses must be cases or default.');
+              const tag = ts.isCaseClause(clause) ? readString(resolveConstExpr(this.checker, clause.expression)) : undefined;
+              if (ts.isCaseClause(clause) && tag === undefined) fail('producer/switch', clause, 'Static switch cases need string literals.');
+              const statements = clause.statements.filter((x) => !ts.isBreakStatement(x));
+              const body = [...statements, ...fallthrough];
+              if (tag === undefined) defaultBody = body;
+              else cases.unshift({ tag, statements: body });
+              fallthrough = body;
+            }
+            let lowered: IR.Stmt[] = defaultBody ? lowerStmts(defaultBody) : [];
+            for (const item of cases.reverse()) lowered = [{
+              kind: 'if',
+              test: { kind: 'bin', op: 'eq', operandType: 'text', left: lowerExpr(stmt.expression, 'text').expr, right: { kind: 'lit', value: { kind: 'text', value: item.tag } } },
+              then: lowerStmts(item.statements), else: lowered, source: this.spanOf(stmt),
+            }];
+            out.push(...lowered);
+          }
         } else if (ts.isBlock(stmt)) out.push(...lowerStmts(stmt.statements));
         else if (ts.isExpressionStatement(stmt)) {
           const inner = unwrap(stmt.expression);
