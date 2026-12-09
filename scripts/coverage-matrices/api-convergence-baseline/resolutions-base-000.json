@@ -1,0 +1,2105 @@
+{
+  "schemaVersion": 1,
+  "rows": [
+    {
+      "from": "packages/hooks/src/as-accessible.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/hooks/src/as-axis-input.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/hooks/src/as-boundary.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/hooks/src/as-collection-item.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/hooks/src/as-collection-item.ts",
+      "specifier": "@proto.ui/module-collection",
+      "package": "@proto.ui/module-collection",
+      "resolvedPath": "packages/modules/collection/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/hooks/src/as-collection.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/hooks/src/as-collection.ts",
+      "specifier": "@proto.ui/module-collection",
+      "package": "@proto.ui/module-collection",
+      "resolvedPath": "packages/modules/collection/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/hooks/src/as-context-menu-input.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/hooks/src/as-control-label.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/hooks/src/as-focus-entry.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/hooks/src/as-focus-roving.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/hooks/src/as-focus-scope.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/hooks/src/as-focusable.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/hooks/src/as-hit-participation.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/hooks/src/as-image-view.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/hooks/src/as-native-link.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/hooks/src/as-overlay.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/hooks/src/as-scroll-surface.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/hooks/src/as-table-structure.ts",
+      "specifier": "@proto.ui/module-table-structure",
+      "package": "@proto.ui/module-table-structure",
+      "resolvedPath": "packages/modules/table-structure/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/hooks/src/as-text-control.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/hooks/src/collection/use-collection-item.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/hooks/src/collection/use-collection.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/hooks/src/privileged.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/hooks/src/privileged.ts",
+      "specifier": "@proto.ui/core/internal",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/internal.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/a11y/src/caps.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/a11y/src/create.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/a11y/src/create.ts",
+      "specifier": "@proto.ui/module-anatomy",
+      "package": "@proto.ui/module-anatomy",
+      "resolvedPath": "packages/modules/anatomy/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/a11y/src/create.ts",
+      "specifier": "@proto.ui/module-base",
+      "package": "@proto.ui/module-base",
+      "resolvedPath": "packages/modules/base/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/a11y/src/create.ts",
+      "specifier": "@proto.ui/module-state",
+      "package": "@proto.ui/module-state",
+      "resolvedPath": "packages/modules/state/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/a11y/src/part-relationships.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/a11y/src/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/a11y/src/web-attributes.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/a11y/src/web.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/anatomy/src/caps.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/anatomy/src/create.ts",
+      "specifier": "@proto.ui/module-base",
+      "package": "@proto.ui/module-base",
+      "resolvedPath": "packages/modules/base/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/anatomy/src/create.ts",
+      "specifier": "@proto.ui/module-expose",
+      "package": "@proto.ui/module-expose",
+      "resolvedPath": "packages/modules/expose/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/anatomy/src/impl.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/anatomy/src/impl.ts",
+      "specifier": "@proto.ui/module-base",
+      "package": "@proto.ui/module-base",
+      "resolvedPath": "packages/modules/base/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/anatomy/src/impl.ts",
+      "specifier": "@proto.ui/module-expose",
+      "package": "@proto.ui/module-expose",
+      "resolvedPath": "packages/modules/expose/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/anatomy/src/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/base/src/caps-vault/vault.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/base/src/create-module.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/base/src/module-base.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/base/src/system-caps.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/collection/src/create.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/collection/src/create.ts",
+      "specifier": "@proto.ui/module-anatomy",
+      "package": "@proto.ui/module-anatomy",
+      "resolvedPath": "packages/modules/anatomy/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/collection/src/create.ts",
+      "specifier": "@proto.ui/module-base",
+      "package": "@proto.ui/module-base",
+      "resolvedPath": "packages/modules/base/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/collection/src/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/expose/src/create.ts",
+      "specifier": "@proto.ui/module-base",
+      "package": "@proto.ui/module-base",
+      "resolvedPath": "packages/modules/base/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/expose/src/impl.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/expose/src/impl.ts",
+      "specifier": "@proto.ui/module-base",
+      "package": "@proto.ui/module-base",
+      "resolvedPath": "packages/modules/base/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/expose/src/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/image-view/src/caps.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/image-view/src/create.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/image-view/src/create.ts",
+      "specifier": "@proto.ui/module-base",
+      "package": "@proto.ui/module-base",
+      "resolvedPath": "packages/modules/base/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/image-view/src/declaration.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/image-view/src/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/image-view/src/web.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/state/src/create.ts",
+      "specifier": "@proto.ui/module-base",
+      "package": "@proto.ui/module-base",
+      "resolvedPath": "packages/modules/base/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/state/src/impl.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/state/src/impl.ts",
+      "specifier": "@proto.ui/module-base",
+      "package": "@proto.ui/module-base",
+      "resolvedPath": "packages/modules/base/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/state/src/kernel.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/state/src/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/table-structure/src/create.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/table-structure/src/create.ts",
+      "specifier": "@proto.ui/module-a11y",
+      "package": "@proto.ui/module-a11y",
+      "resolvedPath": "packages/modules/a11y/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/table-structure/src/create.ts",
+      "specifier": "@proto.ui/module-anatomy",
+      "package": "@proto.ui/module-anatomy",
+      "resolvedPath": "packages/modules/anatomy/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/table-structure/src/create.ts",
+      "specifier": "@proto.ui/module-base",
+      "package": "@proto.ui/module-base",
+      "resolvedPath": "packages/modules/base/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/table-structure/src/create.ts",
+      "specifier": "@proto.ui/module-state",
+      "package": "@proto.ui/module-state",
+      "resolvedPath": "packages/modules/state/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/table-structure/src/family.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/table-structure/src/projection.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/table-structure/src/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/text-control/src/caps.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/text-control/src/create.ts",
+      "specifier": "@proto.ui/module-base",
+      "package": "@proto.ui/module-base",
+      "resolvedPath": "packages/modules/base/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/text-control/src/declaration.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/text-control/src/impl.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/text-control/src/impl.ts",
+      "specifier": "@proto.ui/module-base",
+      "package": "@proto.ui/module-base",
+      "resolvedPath": "packages/modules/base/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/text-control/src/index.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/text-control/src/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/modules/text-control/src/web.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/accordion/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/accordion/content.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/accordion/heading.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/accordion/heading.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/accordion/item.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/accordion/item.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/accordion/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/accordion/root.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/accordion/shared.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/accordion/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/accordion/trigger.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/accordion/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/alert-dialog/action.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/alert-dialog/cancel.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/alert-dialog/command.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/alert-dialog/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/alert-dialog/content.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/alert-dialog/description.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/alert-dialog/description.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/alert-dialog/overlay.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/alert-dialog/overlay.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/alert-dialog/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/alert-dialog/shared.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/alert-dialog/title.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/alert-dialog/title.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/alert-dialog/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/alert-dialog/trigger.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/alert-dialog/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/async-region/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/async-region/root.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/async-region/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/behaviors/command-substrate.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/behaviors/command-substrate.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/behaviors/use-typeahead-navigation.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/button/button.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/button/button.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/button/focus-retained-visibility.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/button/focus-retained-visibility.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/button/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/calendar/calendar.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/calendar/day-setup.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/calendar/day-setup.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/calendar/parts-setup.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/calendar/parts-setup.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/calendar/root-setup.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/calendar/root-setup.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/calendar/shared.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/calendar/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/carousel/carousel.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/carousel/carousel.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/carousel/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/checkbox-group/all.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/checkbox-group/item-setup.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/checkbox-group/item-setup.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/checkbox-group/item.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/checkbox-group/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/checkbox-group/root.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/checkbox-group/shared.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/checkbox-group/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/checkbox/indicator.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/checkbox/indicator.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/checkbox/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/checkbox/root.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/checkbox/shared.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/checkbox/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/collapsible/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/collapsible/content.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/collapsible/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/collapsible/shared.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/collapsible/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/collapsible/trigger.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/collapsible/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/collection-controls/shared.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/context-menu/command.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/context-menu/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/context-menu/content.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/context-menu/item.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/context-menu/item.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/context-menu/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/context-menu/root.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/context-menu/shared.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/context-menu/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/context-menu/trigger.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/context-menu/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/data-table/data-table.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/data-table/data-table.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/data-table/header-row.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/data-table/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/date-picker/date-picker.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/date-picker/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dialog/close.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dialog/command.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dialog/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dialog/content.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dialog/description.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dialog/description.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dialog/overlay.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dialog/overlay.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dialog/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dialog/shared.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dialog/title.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dialog/title.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dialog/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dialog/trigger.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dialog/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/accepted-side.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/close.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/command.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/content.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/description.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/description.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/extent-model.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/footer.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/handle.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/handle.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/header.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/overlay.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/overlay.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/presentation-context.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/shared.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/side-observation.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/snap.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/title.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/title.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/trigger.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/drawer/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dropdown/command.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dropdown/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dropdown/content.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dropdown/group.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dropdown/group.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dropdown/item.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dropdown/item.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dropdown/label.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dropdown/label.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dropdown/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dropdown/root.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dropdown/separator.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dropdown/separator.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dropdown/shared.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dropdown/shortcut.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dropdown/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dropdown/trigger.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/dropdown/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/field/checkbox.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/field/choice-report.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/field/control-binding.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/field/control-binding.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/field/control.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/field/control.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/field/control.proto.ts",
+      "specifier": "@proto.ui/module-text-control",
+      "package": "@proto.ui/module-text-control",
+      "resolvedPath": "packages/modules/text-control/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/field/controlled-edit-report.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/field/description.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/field/description.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/field/error.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/field/error.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/field/label.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/field/label.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/field/radio-group.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/field/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/field/select-trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/field/shared.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/field/switch.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/field/textarea.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/field/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/field/validity.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/fieldset/description.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/fieldset/description.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/fieldset/legend.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/fieldset/legend.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/fieldset/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/fieldset/root.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/fieldset/shared.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/fieldset/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/form/action-setup.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/form/action-setup.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/form/field.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/form/reset.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/form/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/form/root.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/form/shared.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/form/submit.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/form/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/hover-card/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/hover-card/content.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/hover-card/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/hover-card/shared.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/hover-card/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/hover-card/trigger.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/hover-card/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/image/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/image/root.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/image/root.proto.ts",
+      "specifier": "@proto.ui/module-image-view",
+      "package": "@proto.ui/module-image-view",
+      "resolvedPath": "packages/modules/image-view/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/image/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/input-otp/control.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/input-otp/control.proto.ts",
+      "specifier": "@proto.ui/module-text-control",
+      "package": "@proto.ui/module-text-control",
+      "resolvedPath": "packages/modules/text-control/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/input-otp/input.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/input-otp/input.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/input-otp/input.proto.ts",
+      "specifier": "@proto.ui/module-text-control",
+      "package": "@proto.ui/module-text-control",
+      "resolvedPath": "packages/modules/text-control/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/input-otp/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/input-otp/separator.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/input-otp/separator.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/input-otp/shared.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/input-otp/slot.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/input-otp/slot.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/input-otp/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/input/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/input/root.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/input/root.proto.ts",
+      "specifier": "@proto.ui/module-text-control",
+      "package": "@proto.ui/module-text-control",
+      "resolvedPath": "packages/modules/text-control/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/input/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/label/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/label/root.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/label/types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/live-region/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/live-region/root.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/menu-primitives/extensions-item-helpers.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/menu-primitives/extensions-item-helpers.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/base/src/menu-primitives/extensions-types.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    }
+  ]
+}

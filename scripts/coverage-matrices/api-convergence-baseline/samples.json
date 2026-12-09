@@ -1,0 +1,2723 @@
+{
+  "schemaVersion": 1,
+  "rows": [
+    {
+      "id": "fixture-badge",
+      "family": "fixture",
+      "group": "nonLucide",
+      "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+      "exportName": "default",
+      "publicName": "AuthoringBadge",
+      "project": "internal/compiler/examples/tsconfig.json",
+      "targets": [
+        {
+          "target": "react",
+          "group": "nonLucide",
+          "productionStatus": "produced",
+          "diagnosticCount": 0,
+          "diagnostics": [],
+          "validationError": null,
+          "emittedBytes": 2556,
+          "state": "compiled"
+        },
+        {
+          "target": "gpui",
+          "group": "nonLucide",
+          "productionStatus": "produced",
+          "diagnosticCount": 0,
+          "diagnostics": [],
+          "validationError": null,
+          "emittedBytes": 4242,
+          "state": "compiled"
+        },
+        {
+          "target": "vue2",
+          "group": "nonLucide",
+          "productionStatus": "produced",
+          "diagnosticCount": 0,
+          "diagnostics": [],
+          "validationError": null,
+          "emittedBytes": 3440,
+          "state": "compiled"
+        },
+        {
+          "target": "vue3",
+          "group": "nonLucide",
+          "productionStatus": "produced",
+          "diagnosticCount": 0,
+          "diagnostics": [],
+          "validationError": null,
+          "emittedBytes": 3220,
+          "state": "compiled"
+        },
+        {
+          "target": "web-components",
+          "group": "nonLucide",
+          "productionStatus": "produced",
+          "diagnosticCount": 0,
+          "diagnostics": [],
+          "validationError": null,
+          "emittedBytes": 4768,
+          "state": "compiled"
+        },
+        {
+          "target": "flutter",
+          "group": "nonLucide",
+          "productionStatus": "produced",
+          "diagnosticCount": 0,
+          "diagnostics": [],
+          "validationError": null,
+          "emittedBytes": 1910,
+          "state": "compiled"
+        }
+      ],
+      "state": "compiled"
+    },
+    {
+      "id": "base-button",
+      "family": "base",
+      "group": "nonLucide",
+      "file": "packages/prototypes/base/src/button/button.proto.ts",
+      "exportName": "default",
+      "publicName": "Button",
+      "project": "tsconfig.json",
+      "targets": [
+        {
+          "target": "react",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "gpui",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "vue2",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "vue3",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "web-components",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "flutter",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        }
+      ],
+      "state": "blocked"
+    },
+    {
+      "id": "shadcn-button",
+      "family": "shadcn",
+      "group": "nonLucide",
+      "file": "packages/prototypes/shadcn/src/button/button.proto.ts",
+      "exportName": "default",
+      "publicName": "Button",
+      "project": "tsconfig.json",
+      "targets": [
+        {
+          "target": "react",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 456,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "gpui",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 456,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "vue2",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 456,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "vue3",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 456,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "web-components",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 456,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "flutter",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 456,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        }
+      ],
+      "state": "blocked"
+    },
+    {
+      "id": "brutalist-button",
+      "family": "brutalist",
+      "group": "nonLucide",
+      "file": "packages/prototypes/brutalist/src/button/button.proto.ts",
+      "exportName": "default",
+      "publicName": "Button",
+      "project": "tsconfig.json",
+      "targets": [
+        {
+          "target": "react",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "gpui",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "vue2",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "vue3",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "web-components",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "flutter",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        }
+      ],
+      "state": "blocked"
+    },
+    {
+      "id": "duostrap-button",
+      "family": "duostrap",
+      "group": "nonLucide",
+      "file": "packages/prototypes/duostrap/src/button/button.proto.ts",
+      "exportName": "default",
+      "publicName": "Button",
+      "project": "tsconfig.json",
+      "targets": [
+        {
+          "target": "react",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "gpui",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "vue2",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "vue3",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "web-components",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "flutter",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        }
+      ],
+      "state": "blocked"
+    },
+    {
+      "id": "liquid-glass-button",
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "file": "packages/prototypes/liquid-glass/src/button/button.proto.ts",
+      "exportName": "default",
+      "publicName": "Button",
+      "project": "tsconfig.json",
+      "targets": [
+        {
+          "target": "react",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "gpui",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "vue2",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "vue3",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "web-components",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "flutter",
+          "group": "nonLucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 454,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        }
+      ],
+      "state": "blocked"
+    },
+    {
+      "id": "lucide-icon",
+      "family": "lucide",
+      "group": "lucide",
+      "file": "packages/prototypes/lucide/src/icon/icon.proto.ts",
+      "exportName": "default",
+      "publicName": "LucideIcon",
+      "project": "tsconfig.json",
+      "targets": [
+        {
+          "target": "react",
+          "group": "lucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 57,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "gpui",
+          "group": "lucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 57,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "vue2",
+          "group": "lucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 57,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "vue3",
+          "group": "lucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 57,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "web-components",
+          "group": "lucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 57,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "flutter",
+          "group": "lucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 57,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        }
+      ],
+      "state": "blocked"
+    },
+    {
+      "id": "lucide-activity",
+      "family": "lucide",
+      "group": "lucide",
+      "file": "packages/prototypes/lucide/src/icons/activity.ts",
+      "exportName": "lucideActivityIcon",
+      "publicName": "LucideActivityIcon",
+      "project": "tsconfig.json",
+      "targets": [
+        {
+          "target": "react",
+          "group": "lucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 57,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "gpui",
+          "group": "lucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 57,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "vue2",
+          "group": "lucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 57,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "vue3",
+          "group": "lucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 57,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "web-components",
+          "group": "lucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 57,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        },
+        {
+          "target": "flutter",
+          "group": "lucide",
+          "productionStatus": "unavailable",
+          "diagnosticCount": 57,
+          "diagnostics": [
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 107,
+                "column": 8,
+                "length": 4
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 110,
+                "column": 8,
+                "length": 10
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 113,
+                "column": 8,
+                "length": 15
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 130,
+                "column": 20,
+                "length": 13
+              }
+            },
+            {
+              "code": "PUI_BOOL_CONDITION",
+              "category": "source-invalid",
+              "location": {
+                "file": "packages/core/src/anatomy.ts",
+                "line": 166,
+                "column": 16,
+                "length": 14
+              }
+            }
+          ],
+          "validationError": null,
+          "emittedBytes": 0,
+          "state": "blocked"
+        }
+      ],
+      "state": "blocked"
+    }
+  ]
+}
