@@ -315,3 +315,187 @@ describe('OverlaySurface capture scroll rAF coalescing', () => {
     expect(raf.scheduledIds).toEqual([1]);
   });
 });
+
+describe('OverlaySurface Shadow DOM focus scope and restoration', () => {
+  const cleanups: Array<() => void> = [];
+
+  afterEach(() => {
+    while (cleanups.length > 0) cleanups.pop()!();
+    FakeResizeObserver.instances = [];
+    document.body.innerHTML = '';
+  });
+
+  function makeMeasurable(el: HTMLElement, width = 100, height = 30) {
+    el.style.visibility = 'visible';
+    const rect = makeRect(0, 0, width, height);
+    vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(rect);
+    vi.spyOn(el, 'getClientRects').mockReturnValue([rect] as unknown as DOMRectList);
+  }
+
+  function setupShadowOverlay(initialInputs: OverlayLayerInputs, triggers: HTMLElement[] = []) {
+    const origResizeObserver = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = FakeResizeObserver as unknown as typeof ResizeObserver;
+    const controller = new AbortController();
+    cleanups.push(() => {
+      controller.abort();
+      globalThis.ResizeObserver = origResizeObserver;
+    });
+
+    const host = document.createElement('div');
+    document.body.append(host);
+    const shadow = host.attachShadow({ mode: 'open' });
+    const opener = document.createElement('button');
+    const trigger2 = document.createElement('button');
+    const outside = document.createElement('button');
+    const owner = document.createElement('div');
+    const root = document.createElement('div');
+    const btn1 = document.createElement('button');
+    const btn2 = document.createElement('button');
+    for (const el of [opener, trigger2, outside, root, btn1, btn2]) makeMeasurable(el);
+    for (const btn of [opener, trigger2, outside, btn1, btn2]) btn.tabIndex = 0;
+    root.append(btn1, btn2);
+    owner.append(root);
+    shadow.append(opener, trigger2, outside, owner);
+
+    let currentInputs = initialInputs;
+    const geometry = new ViewGeometry();
+    geometry.attach(root, controller.signal);
+    const surface = new OverlaySurface();
+    surface.attach(geometry, root, owner, controller.signal, () => currentInputs, {
+      trigger: () => (triggers.length ? triggers : [opener, trigger2]),
+    });
+
+    const commit = (rev: number) => {
+      geometry.publish(rev);
+      geometry.commit(rev);
+    };
+
+    return {
+      host,
+      shadow,
+      opener,
+      trigger2,
+      outside,
+      root,
+      btn1,
+      btn2,
+      surface,
+      commit,
+      setInputs(next: OverlayLayerInputs) {
+        currentInputs = next;
+      },
+    };
+  }
+
+  it('tracks shadowRoot.activeElement for Tab trap and loop navigation inside Shadow DOM', () => {
+    const { shadow, btn1, btn2, outside, commit, setInputs } = setupShadowOverlay({
+      open: true,
+      shown: true,
+      portal: false,
+      scope: { trap: true, loop: true, entry: 'manual', restore: 'none' },
+    });
+    commit(1);
+
+    // Focus btn1 inside ShadowRoot: Tab must NOT be prevented so focus can advance to btn2.
+    btn1.focus();
+    expect(shadow.activeElement).toBe(btn1);
+    const tabFromFirst = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      bubbles: true,
+      cancelable: true,
+    });
+    document.dispatchEvent(tabFromFirst);
+    expect(tabFromFirst.defaultPrevented).toBe(false);
+
+    // Focus btn2 (last tabbable): Tab must preventDefault and wrap to btn1.
+    btn2.focus();
+    const tabFromLast = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      bubbles: true,
+      cancelable: true,
+    });
+    document.dispatchEvent(tabFromLast);
+    expect(tabFromLast.defaultPrevented).toBe(true);
+    expect(shadow.activeElement).toBe(btn1);
+
+    // Shift+Tab on btn1 must preventDefault and wrap to btn2.
+    const shiftTabFromFirst = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    document.dispatchEvent(shiftTabFromFirst);
+    expect(shiftTabFromFirst.defaultPrevented).toBe(true);
+    expect(shadow.activeElement).toBe(btn2);
+
+    // Under { trap: false, loop: true }, Tab on btn2 wraps to btn1, while Tab on outside is untouched.
+    setInputs({
+      open: true,
+      shown: true,
+      portal: false,
+      scope: { trap: false, loop: true, entry: 'manual', restore: 'none' },
+    });
+    btn2.focus();
+    const loopTab = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      bubbles: true,
+      cancelable: true,
+    });
+    document.dispatchEvent(loopTab);
+    expect(loopTab.defaultPrevented).toBe(true);
+    expect(shadow.activeElement).toBe(btn1);
+
+    outside.focus();
+    const outsideTab = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      bubbles: true,
+      cancelable: true,
+    });
+    document.dispatchEvent(outsideTab);
+    expect(outsideTab.defaultPrevented).toBe(false);
+  });
+
+  it('captures and restores the focused Shadow DOM element for restore=previous and restore=trigger', () => {
+    const s1 = setupShadowOverlay({
+      open: false,
+      shown: false,
+      portal: false,
+      scope: { trap: true, loop: true, entry: 'container', restore: 'previous' },
+    });
+    s1.opener.focus();
+    expect(s1.shadow.activeElement).toBe(s1.opener);
+    s1.setInputs({
+      open: true,
+      shown: true,
+      portal: false,
+      scope: { trap: true, loop: true, entry: 'container', restore: 'previous' },
+    });
+    s1.commit(1);
+    expect(s1.shadow.activeElement).toBe(s1.root);
+
+    s1.surface.close();
+    expect(s1.shadow.activeElement).toBe(s1.opener);
+
+    // When multiple triggers exist and trigger2 opened the layer, restore='trigger' must prefer trigger2 over trigger1.
+    const s2 = setupShadowOverlay({
+      open: false,
+      shown: false,
+      portal: false,
+      scope: { trap: true, loop: true, entry: 'container', restore: 'trigger' },
+    });
+    s2.trigger2.focus();
+    expect(s2.shadow.activeElement).toBe(s2.trigger2);
+    s2.setInputs({
+      open: true,
+      shown: true,
+      portal: false,
+      scope: { trap: true, loop: true, entry: 'container', restore: 'trigger' },
+    });
+    s2.commit(1);
+    expect(s2.shadow.activeElement).toBe(s2.root);
+
+    s2.surface.close();
+    expect(s2.shadow.activeElement).toBe(s2.trigger2);
+  });
+});
