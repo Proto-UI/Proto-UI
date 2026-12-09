@@ -152,6 +152,8 @@ interface CompBuilder {
   unread?: string;
   env: Map<ts.Symbol, HandleValue>; typesById: Map<string, IR.ValueType>; helperCache: Map<ts.Node, string>;
   hookCache?: Map<string, HandleValue | undefined>;
+  /** Setup helpers being evaluated, and whether the next call's return value is the prototype's renderer. */
+  helpersActive?: Set<ts.Node>; rendersNext?: boolean;
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
   renderFn?: ts.FunctionLikeDeclaration; currentHook?: string;
   focusFields?: { focused: string; focusVisible: string };
@@ -922,6 +924,8 @@ class ModuleProducer {
   }
 
   evalSetupCall(comp: CompBuilder, callExpr: ts.CallExpression): HandleValue | undefined {
+    const renders = comp.rendersNext ?? false;
+    comp.rendersNext = false;
     const builtIn = this.authName(callExpr.expression);
     if (builtIn && Object.hasOwn(TRAIT_CAPS, builtIn)) {
       const trait = TRAIT_CAPS[builtIn]!;
@@ -978,13 +982,21 @@ class ModuleProducer {
     }
     const sigDecl = this.checker.getResolvedSignature(callExpr)?.declaration;
     if (sigDecl && ts.isFunctionLike(sigDecl) && 'body' in sigDecl && sigDecl.body && !sigDecl.getSourceFile().isDeclarationFile) {
+      const active = (comp.helpersActive ??= new Set());
+      if (active.has(sigDecl)) {
+        // A recursive call computes a value, unless it is handed the definition: then it would define once per level.
+        if (callExpr.arguments.some((a) => this.lookupHandle(comp, a)?.kind === 'def')) fail('producer/helper', callExpr, 'Recursive setup helpers are not supported.');
+        return undefined;
+      }
       let helperDef: ts.Symbol | undefined;
       sigDecl.parameters.forEach((p, i) => {
-        if (!ts.isIdentifier(p.name) || !callExpr.arguments[i]) return;
-        const ps = this.symOf(p.name)!, h = this.lookupHandle(comp, callExpr.arguments[i]!);
-        if (h?.kind === 'def') helperDef = ps; else if (h) comp.env.set(ps, h);
+        if (!ts.isIdentifier(p.name)) return;
+        const ps = this.symOf(p.name)!, arg = callExpr.arguments[i], h = arg && this.lookupHandle(comp, arg);
+        // A parameter holds only what this call passes; a binding left by an earlier call would read the wrong handle.
+        if (h?.kind === 'def') helperDef = ps; else if (h) comp.env.set(ps, h); else comp.env.delete(ps);
       });
-      return this.evalSetupBody(comp, sigDecl, helperDef, comp.currentHook);
+      active.add(sigDecl);
+      try { return this.evalSetupBody(comp, sigDecl, helperDef, comp.currentHook, renders); } finally { active.delete(sigDecl); }
     }
     if (!ts.isPropertyAccessExpression(callExpr.expression)) return this.passOver(comp, callExpr);
     const method = callExpr.expression.name.text, recv = unwrap(callExpr.expression.expression), recvH = this.resolveHandle(comp, recv);
@@ -1096,7 +1108,8 @@ class ModuleProducer {
       if (method === 'claim') {
         if (meta.role !== undefined) rejectSource('PUI_ANATOMY_CLAIM', 'anatomy', callExpr, `Duplicate claim for family ${fam.debugName}.`);
         const opts = asObj(callExpr.arguments[1]);
-        const role = opts && this.staticString(getObjectPropExpr(opts, 'role'));
+        const roleExpr = opts && getObjectPropExpr(opts, 'role'), role = roleExpr && this.staticString(roleExpr);
+        if (roleExpr && role === undefined) fail('producer/anatomy', roleExpr, 'Anatomy role is not known at compile time.');
         if (!role || !fam.roles.some((r) => r.name === role)) {
           rejectSource('PUI_ANATOMY_ROLE', 'anatomy', callExpr, `Unknown role ${role ?? ''}.`);
         }
@@ -1269,13 +1282,24 @@ class ModuleProducer {
     return undefined;
   }
 
-  evalSetupBody(comp: CompBuilder, fn: ts.FunctionLikeDeclaration, defSym?: ts.Symbol, hookName?: string): HandleValue | undefined {
+  /** `renders` marks a body whose return value is the prototype's renderer: the setup itself, or a helper it returns. */
+  evalSetupBody(comp: CompBuilder, fn: ts.FunctionLikeDeclaration, defSym?: ts.Symbol, hookName?: string, renders = false): HandleValue | undefined {
     const prev = comp.currentHook;
     comp.currentHook = hookName;
     try {
       if (defSym) comp.env.set(defSym, { kind: 'def' });
-      if (!ts.isBlock(fn.body!)) comp.unread ??= 'The compiler does not read an expression-bodied setup function.';
-      for (const stmt of ts.isBlock(fn.body!) ? fn.body.statements : []) {
+      // What a setup body returns: the render function of a prototype, or the handle a hook or helper hands back.
+      const returned = (expr: ts.Expression) => {
+        if (renders) {
+          const ret = this.resolveExpr(expr);
+          if (ts.isFunctionLike(ret)) { comp.renderFn = ret; return undefined; }
+          comp.rendersNext = ts.isCallExpression(unwrap(expr));
+        }
+        try { return this.resolveHandle(comp, expr); } finally { comp.rendersNext = false; }
+      };
+      // An expression body is its own return statement; walking only block statements dropped every def call in it.
+      if (!ts.isBlock(fn.body!)) return returned(fn.body as ts.Expression);
+      for (const stmt of fn.body.statements) {
         if (ts.isVariableStatement(stmt)) {
           if (!(stmt.declarationList.flags & ts.NodeFlags.Const)) fail('producer/mutable-local', stmt, 'Mutable setup binding unsupported.');
           for (const decl of stmt.declarationList.declarations) {
@@ -1296,12 +1320,8 @@ class ModuleProducer {
             comp.env.set(this.symOf(decl.name)!, this.resolveHandle(comp, init) ?? { kind: 'const', node: init, type: decl.type ? this.lowerType(this.checker.getTypeFromTypeNode(decl.type), decl) : this.exprType(init) });
           }
         } else if (ts.isExpressionStatement(stmt) && ts.isCallExpression(unwrap(stmt.expression))) this.evalSetupCall(comp, unwrap(stmt.expression) as ts.CallExpression);
-        else if (ts.isReturnStatement(stmt)) {
-          // A bare return ends setup like any other; what follows it never runs.
-          if (!stmt.expression) return undefined;
-          if (!hookName) { const ret = this.resolveExpr(stmt.expression); if (ts.isFunctionLike(ret)) { comp.renderFn = ret; return undefined; } }
-          return this.resolveHandle(comp, stmt.expression);
-        } else if (!(ts.isFunctionDeclaration(stmt) || ts.isInterfaceDeclaration(stmt) || ts.isTypeAliasDeclaration(stmt) || ts.isEmptyStatement(stmt))) {
+        else if (ts.isReturnStatement(stmt) && stmt.expression) return returned(stmt.expression);
+        else if (!(ts.isFunctionDeclaration(stmt) || ts.isInterfaceDeclaration(stmt) || ts.isTypeAliasDeclaration(stmt) || ts.isEmptyStatement(stmt))) {
           comp.unread ??= 'The compiler skips a setup statement, which may return early or install a hook first.';
         }
       }
@@ -1333,7 +1353,7 @@ class ModuleProducer {
       tasks: [], created: [], unmounted: [], observers: [], connections: [], projections: [], actions: [], exposed: new Map(),
       env: new Map(), typesById: new Map(), helperCache: new Map(),
     };
-    this.evalSetupBody(comp, setupFn, setupFn.parameters[0] && ts.isIdentifier(setupFn.parameters[0].name) ? this.symOf(setupFn.parameters[0].name) : undefined);
+    this.evalSetupBody(comp, setupFn, setupFn.parameters[0] && ts.isIdentifier(setupFn.parameters[0].name) ? this.symOf(setupFn.parameters[0].name) : undefined, undefined, true);
     for (const cap of comp.capabilities) {
       if (cap.kind !== 'anatomy') continue;
       const capNode = comp.capNodes?.get(cap) ?? call;

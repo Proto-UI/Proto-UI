@@ -1314,3 +1314,68 @@ test('exposed names follow the runtime expose contract, and a named hook install
     );
   }
 });
+
+test('an expression-bodied setup, hook helper or setup helper is its own return statement', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `
+    import { definePrototype, type Definition } from '@proto.ui/core/authoring';
+    const announce = (d: Definition) => d.expose.event<string>('announced');
+    const counter = (d: Definition) => d.state.define<number>('count', { initialize: () => 0 });
+    const Inner = definePrototype({ name: 'inner', setup: () => (view) => view.el('i', {}, ['inner']) });
+    export default definePrototype({ name: 'outer', setup(def) {
+      announce(def);
+      const count = counter(def);
+      def.expose.state('count', count);
+      return (view) => view.el('span', {}, [view.child(Inner, { key: 'inner', props: {} })]);
+    } });`
+  );
+  const result = p.produce();
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const { signals, projections, fields, components } = result.component;
+  assert.deepEqual(
+    [signals.map((s) => s.name), projections.map((x) => x.name), fields.map((f) => f.binding.name)],
+    [['announced'], ['count'], ['count']]
+  );
+  assert.equal(components.length, 1);
+});
+
+test('a setup helper renders only from tail position, binds only what each call passes and stops at recursion', async (t) => {
+  const p = await project(t);
+  const source = (body) => `
+    import { createAnatomyFamily, defineAsHook, definePrototype, type Definition, type Renderer, type StateHandle } from '@proto.ui/core/authoring';
+    const fam = createAnatomyFamily('f', { roles: { root: {}, member: {} } });
+    function depth(n: number): number { if (n <= 0) { return 0; } const rest = depth(n - 1); return rest + 1; }
+    const depthOf = (n: number) => depth(n);
+    const view = (d: Definition) => (r: Renderer) => r.el('i', {}, [depthOf(3) > 2 ? 'deep' : 'shallow']);
+    const useView = defineAsHook({ name: 'view', setup: () => (r: Renderer) => r.el('b', {}, ['hook']) });
+    const mirror = (d: Definition, s: StateHandle<number>) => d.derive<number>('m', (read) => read.get(s) * 2);
+    const claim = (d: Definition, role: 'root' | 'member') => d.anatomy.claim(fam, { role });
+    export default definePrototype({ name: 'p', setup(def) {
+      const a = def.state.define<number>('a', { initialize: () => 1 });
+      ${body}
+    } });`;
+  await p.write('entry.ts', source(`def.expose.state('ma', mirror(def, a)); return view(def);`));
+  const accepted = p.produce();
+  assert.equal(accepted.status, 'produced', JSON.stringify(accepted.diagnostics));
+  assert.equal(accepted.component.view.tag, 'i');
+
+  for (const [body, message] of [
+    [`view(def); return useView();`, /setup must return renderer/],
+    [
+      `mirror(def, a); const mb = mirror(def, def.state.define<number>('b', { initialize: () => 5 })); def.expose.state('mb', mb); return view(def);`,
+      /read\.get\(s\)/,
+    ],
+    [`claim(def, 'root'); return view(def);`, /Anatomy role is not known/],
+  ]) {
+    await p.write('entry.ts', source(body));
+    const rejected = p.produce();
+    assert.deepEqual(
+      rejected.diagnostics.map((d) => d.category),
+      ['compiler-missing'],
+      body
+    );
+    assert.match(rejected.diagnostics[0].message, message, body);
+  }
+});
