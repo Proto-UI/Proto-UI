@@ -13,6 +13,7 @@ import {
   type Binding,
   type CapabilityKind,
   type CapabilityUse,
+  type ChangeObserver,
   type ChildView,
   type ComponentBody,
   type ComponentIR,
@@ -393,6 +394,56 @@ export function emitEquality(
   }
   usage.eq = true;
   return `${usage.eqName}(${left}, ${right})`;
+}
+
+/** How one printer names, reads and fires in {@link observeDiff}. */
+export interface ObserveDiffHooks {
+  /** Names the old value of the `i`th distinct watched value `fn`, or with `chg` its change flag. */
+  name: (chg: boolean, fn: Behavior, i: number) => string;
+  /** Reads watched value `id` before the write, or with `after` after it. */
+  read: (id: string, after: boolean, i: number) => string;
+  /** Names a temporary that holds the new value for the comparison. */
+  next?: (i: number) => string;
+  /** The statement that fires observer function `fn`. */
+  fire: (fn: string) => string;
+  /** Old values are `let` and advance to the new ones after each diff, for a commit that runs again. */
+  roll?: boolean;
+  /** The printer already holds the old values, so no snapshot is printed. */
+  held?: boolean;
+}
+
+/**
+ * Observer diffing around a write. Prints `const <old> = <value>;` now for each distinct value the
+ * affected observers `obs` watch, and returns the printer to call after the write: per value
+ * `const <changed> = !<equal>;`, then per observer `if (<changed> || ...) <fire>;`.
+ */
+export function observeDiff(
+  w: CodeWriter,
+  ctx: TsEmitContext,
+  fns: ReadonlyMap<string, Behavior>,
+  obs: readonly ChangeObserver[],
+  h: ObserveDiffHooks
+): () => void {
+  const ids = [...new Set(obs.flatMap((o) => o.watched))];
+  const old = ids.map((id, i) => {
+    const o = h.name(false, fns.get(id)!, i);
+    if (!h.held) w.line(`${h.roll ? 'let' : 'const'} ${o} = ${h.read(id, false, i)};`);
+    return o;
+  });
+  return () => {
+    const chg = ids.map((id, i) => {
+      const f = fns.get(id)!,
+        c = h.name(true, f, i),
+        n = h.next?.(i),
+        v = h.read(id, true, i);
+      w.line(
+        `const ${n ? `${n} = ${v}, ` : ''}${c} = !${emitEquality(ctx, f.binding.type, old[i]!, n ?? v, true)};${h.roll ? ` ${old[i]} = ${n};` : ''}`
+      );
+      return c;
+    });
+    for (const o of obs)
+      w.line(`if (${o.watched.map((id) => chg[ids.indexOf(id)]).join(' || ')}) ${h.fire(o.fn)};`);
+  };
 }
 
 export function emitExpr(ctx: TsEmitContext, expr: Expr): string {
