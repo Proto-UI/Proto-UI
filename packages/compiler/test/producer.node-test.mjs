@@ -1341,7 +1341,7 @@ test('an expression-bodied setup, hook helper or setup helper is its own return 
   assert.equal(components.length, 1);
 });
 
-test('a setup helper renders only from tail position, binds only what each call passes and stops at recursion', async (t) => {
+test('a setup helper runs only when its callee names it, renders only from tail position and stops at recursion into setup', async (t) => {
   const p = await project(t);
   const source = (body) => `
     import { createAnatomyFamily, defineAsHook, definePrototype, type Definition, type Renderer, type StateHandle } from '@proto.ui/core/authoring';
@@ -1352,11 +1352,18 @@ test('a setup helper renders only from tail position, binds only what each call 
     const useView = defineAsHook({ name: 'view', setup: () => (r: Renderer) => r.el('b', {}, ['hook']) });
     const mirror = (d: Definition, s: StateHandle<number>) => d.derive<number>('m', (read) => read.get(s) * 2);
     const claim = (d: Definition, role: 'root' | 'member') => d.anatomy.claim(fam, { role });
+    const pref = (d: Definition, k: 'preference.contrast') => d.meta.preference(k);
+    const mk = (d: Definition) => { d.expose.state('s', d.state.define<number>('s', { initialize: () => 3 })); return () => (r: Renderer) => r.el('u', {}, ['mk']); };
     export default definePrototype({ name: 'p', setup(def) {
       const a = def.state.define<number>('a', { initialize: () => 1 });
       ${body}
     } });`;
-  await p.write('entry.ts', source(`def.expose.state('ma', mirror(def, a)); return view(def);`));
+  await p.write(
+    'entry.ts',
+    source(
+      `def.expose.state('ma', mirror(def, a)); const o = { role: 'root' } as const; def.anatomy.claim(fam, o); return view(def);`
+    )
+  );
   const accepted = p.produce();
   assert.equal(accepted.status, 'produced', JSON.stringify(accepted.diagnostics));
   assert.equal(accepted.component.view.tag, 'i');
@@ -1368,6 +1375,12 @@ test('a setup helper renders only from tail position, binds only what each call 
       /read\.get\(s\)/,
     ],
     [`claim(def, 'root'); return view(def);`, /Anatomy role is not known/],
+    [`pref(def, 'preference.contrast'); return view(def);`, /Preference key is not known/],
+    [`return mk(def)();`, /cannot tell which setup helper/],
+    [
+      `const inc = def.action('inc', (run) => run.set(a, run.get(a) + 1)); function times(k: number): void { if (k <= 0) { return; } def.lifecycle.onCreated(inc); times(k - 1); } times(2); return view(def);`,
+      /Recursive setup helpers/,
+    ],
   ]) {
     await p.write('entry.ts', source(body));
     const rejected = p.produce();

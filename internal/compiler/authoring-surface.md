@@ -20,6 +20,12 @@ The design examples alone do not establish a registered Shenko migration, Adapte
 
 The entry remains `definePrototype({ name, setup(def) })`. Existing `@proto.ui/core` consumers retain their historical API until a verified common-source migration is ready. Legal helpers remain ordinary authored functions; the compiler resolves and analyzes their bodies instead of requiring every declaration to appear directly inside one setup body.
 
+The compiler runs a setup helper only where the callee names that function through identifiers and member reads. These are compiler-missing:
+
+- a call on a call's result, or a callee whose value the compiler cannot pin down;
+- recursion that reaches setup;
+- a literal the compiler cannot fold where it needs one, such as a preference key, a material request or anatomy claim options.
+
 | Author operation | Meaning in this input design | Governing foundation criteria |
 | --- | --- | --- |
 | `def.props.define(schema)` | Declare typed readonly handles; fields select a default or explicit optional presence | `VALUES`, `RESULTS`, `PHASES` |
