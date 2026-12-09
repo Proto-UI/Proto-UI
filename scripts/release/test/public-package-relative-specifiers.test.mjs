@@ -92,3 +92,84 @@ void [parent, child, result, eventual];
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('directory specifiers resolve to index.js even when a sibling <dir>.js file exists', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'pui-relative-specifiers-sibling-'));
+  try {
+    mkdirSync(path.join(dir, 'src', 'child', 'sub'), { recursive: true });
+    writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ type: 'module' }));
+    writeFileSync(path.join(dir, 'src/child.ts'), 'export const siblingFile = "file";\n');
+    writeFileSync(path.join(dir, 'src/child/index.ts'), 'export const dirIndex = "dir";\n');
+    writeFileSync(
+      path.join(dir, 'src/index.ts'),
+      `
+import { siblingFile } from './child';
+import { dirIndex as slashDir } from './child/';
+import { dirIndex as dotDir } from './child/.';
+export const rootValue = [siblingFile, slashDir, dotDir].join(':');
+`
+    );
+    writeFileSync(
+      path.join(dir, 'src/child/leaf.ts'),
+      `
+import { dirIndex } from '.';
+export type LeafDir = typeof import('.').dirIndex;
+export const leafValue = dirIndex;
+`
+    );
+    writeFileSync(
+      path.join(dir, 'src/child/sub/deep.ts'),
+      `
+import { dirIndex } from '..';
+import { dirIndex as viaDotDot } from '../sub/..';
+export type DeepDir = typeof import('..').dirIndex;
+export const deepValue = [dirIndex, viaDotDot].join(':');
+`
+    );
+    const pkg = {
+      name: '@proto.ui/relative-specifiers-sibling-test',
+      dir,
+      manifest: {
+        exports: {
+          '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+          './child/leaf': { types: './dist/child/leaf.d.ts', import: './dist/child/leaf.js' },
+          './child/sub/deep': {
+            types: './dist/child/sub/deep.d.ts',
+            import: './dist/child/sub/deep.js',
+          },
+        },
+      },
+    };
+    buildPublicPackage(pkg);
+    const indexJs = readFileSync(path.join(dir, 'dist/index.js'), 'utf8');
+    const leafJs = readFileSync(path.join(dir, 'dist/child/leaf.js'), 'utf8');
+    const deepJs = readFileSync(path.join(dir, 'dist/child/sub/deep.js'), 'utf8');
+    const leafDts = readFileSync(path.join(dir, 'dist/child/leaf.d.ts'), 'utf8');
+    const deepDts = readFileSync(path.join(dir, 'dist/child/sub/deep.d.ts'), 'utf8');
+    assert.match(indexJs, /from ['"]\.\/child\.js['"]/);
+    assert.match(indexJs, /from ['"]\.\/child\/index\.js['"]/);
+    assert.match(leafJs, /from ['"]\.\/index\.js['"]/);
+    assert.match(deepJs, /from ['"]\.\.\/index\.js['"]/);
+    assert.match(leafDts, /import\(['"]\.\/index\.js['"]\)/);
+    assert.match(deepDts, /import\(['"]\.\.\/index\.js['"]\)/);
+    const runtime = spawnSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '--eval',
+        `
+import { rootValue } from './dist/index.js';
+import { leafValue } from './dist/child/leaf.js';
+import { deepValue } from './dist/child/sub/deep.js';
+if (rootValue !== 'file:dir:dir' || leafValue !== 'dir' || deepValue !== 'dir:dir') {
+  throw new Error('unexpected values: ' + JSON.stringify({ rootValue, leafValue, deepValue }));
+}
+`,
+      ],
+      { cwd: dir, encoding: 'utf8' }
+    );
+    assert.equal(runtime.status, 0, runtime.stderr);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
