@@ -191,6 +191,8 @@ function setupHoverCardRoot(def: DefHandle<HoverCardRootProps, HoverCardRootExpo
     if (next.requestVersion > lastRequestVersion) {
       // P-BASE-HOVER-CARD-OPEN-CHANGE, P-BASE-HOVER-CARD-CONTROLLED-OWNER
       lastRequestVersion = next.requestVersion;
+      lastInteractionVersion = next.interactionVersion;
+      cancelPending();
       if (!current.controlled) {
         open?.set(current.open, 'reason: hover-card request => uncontrolled sync');
       }
@@ -222,6 +224,10 @@ function setupHoverCardRoot(def: DefHandle<HoverCardRootProps, HoverCardRootExpo
     if (event.type !== 'next') return;
     if (pendingIntent === event.next) cancelPending();
     syncContext(run);
+  });
+
+  def.lifecycle.onUnmounted(() => {
+    cancelPending();
   });
 
   def.lifecycle.onBeforeDispose(() => {
