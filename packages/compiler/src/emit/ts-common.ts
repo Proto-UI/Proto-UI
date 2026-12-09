@@ -953,9 +953,6 @@ export const stmtHas = (stmts: readonly Stmt[], pred: (s: Stmt) => boolean): boo
   return hit;
 };
 
-export const hasAwait = (stmts: readonly Stmt[]): boolean =>
-  stmtHas(stmts, (s) => s.kind === 'await');
-
 export interface AnatomyClaimEmit {
   readonly family: FamilyEmit;
   readonly role: string;

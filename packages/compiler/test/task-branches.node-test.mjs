@@ -3,6 +3,7 @@ import test from 'node:test';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { emitVue2 } from '@proto.ui/compiler/targets/vue2';
 import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
+import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 
 const fixture = new URL(
@@ -14,6 +15,7 @@ const targets = [
   ['react', emitReact],
   ['vue3', emitVue3],
   ['vue2', emitVue2],
+  ['web-components', emitWebComponents],
 ];
 const count = (text, needle) => text.split(needle).length - 1;
 
