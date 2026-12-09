@@ -352,7 +352,7 @@ export class AnatomyModuleImpl extends ModuleBase {
   private readonly exposePort: ExposePort;
   private readonly instanceOrder = AnatomyModuleImpl.nextInstanceOrder++;
   private disposed = false;
-  private claimFamilies = new Set<AnatomyFamily>();
+  private claimFamilies = new Map<AnatomyFamily, AnatomyInstanceToken>();
   private orderDispatch: AnatomyOrderCallbackDispatcher = (fn) => fn(undefined);
   private orderListeners = new Map<AnatomyFamily, Map<AnatomyOrderChangeCb, string | undefined>>();
   private targetListeners = new Map<AnatomyFamily, Set<AnatomyOrderChangeCb>>();
@@ -424,7 +424,7 @@ export class AnatomyModuleImpl extends ModuleBase {
       getParent: this.caps.has(ANATOMY_PARENT_CAP) ? this.getParentGetter() : null,
       invoke: (fn) => this.orderDispatch(fn),
     });
-    this.claimFamilies.add(family);
+    this.claimFamilies.set(family, instance);
   }
 
   has(family: AnatomyFamily, role: string): boolean {
@@ -591,7 +591,7 @@ export class AnatomyModuleImpl extends ModuleBase {
 
   readonly port = {
     syncStructure: (): void => {
-      for (const family of this.claimFamilies) {
+      for (const family of this.claimFamilies.keys()) {
         CENTER.pruneRetiredBoundaries(family);
         AnatomyModuleImpl.notifyStructuralChange(family);
         AnatomyModuleImpl.notifyTargetChange(family);
@@ -599,7 +599,7 @@ export class AnatomyModuleImpl extends ModuleBase {
     },
     getDiagnostics: (): readonly AnatomyDiagnostic[] => {
       const out: AnatomyDiagnostic[] = [];
-      for (const family of this.claimFamilies) {
+      for (const family of this.claimFamilies.keys()) {
         out.push(...this.computeDiagnostics(family));
       }
       return out;
@@ -721,7 +721,7 @@ export class AnatomyModuleImpl extends ModuleBase {
       this.port.syncStructure();
     }
     if (phase === 'unmounted') {
-      for (const family of this.claimFamilies) AnatomyModuleImpl.notifyTargetChange(family);
+      for (const family of this.claimFamilies.keys()) AnatomyModuleImpl.notifyTargetChange(family);
       this.dispose();
     }
   }
@@ -729,7 +729,7 @@ export class AnatomyModuleImpl extends ModuleBase {
   override onMountPhase(phase: MountPhase, epoch: number): void {
     super.onMountPhase(phase, epoch);
     if (phase === 'unmounting' || phase === 'detached') {
-      for (const family of this.claimFamilies) AnatomyModuleImpl.notifyTargetChange(family);
+      for (const family of this.claimFamilies.keys()) AnatomyModuleImpl.notifyTargetChange(family);
       for (const family of Array.from(this.observedOrderRoots.keys())) {
         this.teardownOrderObserver(family);
       }
@@ -738,14 +738,12 @@ export class AnatomyModuleImpl extends ModuleBase {
     if (phase === 'mounted') {
       this.refreshOwnRootObservers();
       for (const family of this.orderListeners.keys()) this.ensureOrderObserver(family);
-      for (const family of this.claimFamilies) AnatomyModuleImpl.notifyTargetChange(family);
+      for (const family of this.claimFamilies.keys()) AnatomyModuleImpl.notifyTargetChange(family);
     }
   }
 
   private refreshOwnRootObservers(): void {
-    if (!this.caps.has(ANATOMY_INSTANCE_TOKEN_CAP)) return;
-    const instance = this.getSelfToken();
-    for (const family of this.claimFamilies) {
+    for (const [family, instance] of this.claimFamilies) {
       if (CENTER.getClaim(instance, family)?.role === 'root') {
         AnatomyModuleImpl.refreshSharedOrderObserver(family, instance);
       }
@@ -757,18 +755,15 @@ export class AnatomyModuleImpl extends ModuleBase {
     // A retained owner may temporarily lose its view capabilities. Keep its
     // last valid logical getter (not a cached parent result) through that gap;
     // replace it only when the new host supplies a valid bridge.
-    if (this.caps.has(ANATOMY_INSTANCE_TOKEN_CAP)) {
-      const instance = this.getSelfToken();
-      const getParent = this.caps.has(ANATOMY_PARENT_CAP) ? this.getParentGetter() : null;
-      const getRootTarget = this.getRootTargetGetter();
-      for (const family of this.claimFamilies) {
-        const claim = CENTER.getClaim(instance, family);
-        if (!claim) continue;
-        if (getParent) claim.getParent = getParent;
-        claim.getRootTarget = getRootTarget;
-      }
+    const getParent = this.caps.has(ANATOMY_PARENT_CAP) ? this.getParentGetter() : null;
+    const getRootTarget = this.getRootTargetGetter();
+    for (const [family, instance] of this.claimFamilies) {
+      const claim = CENTER.getClaim(instance, family);
+      if (!claim) continue;
+      if (getParent) claim.getParent = getParent;
+      claim.getRootTarget = getRootTarget;
     }
-    for (const family of this.claimFamilies) AnatomyModuleImpl.notifyTargetChange(family);
+    for (const family of this.claimFamilies.keys()) AnatomyModuleImpl.notifyTargetChange(family);
     if (this.mountPhase === 'mounted') {
       for (const family of Array.from(this.observedOrderRoots.keys())) {
         this.teardownOrderObserver(family);
@@ -794,15 +789,25 @@ export class AnatomyModuleImpl extends ModuleBase {
     this.orderSignatures.clear();
     this.targetListeners.clear();
     if (this.claimFamilies.size === 0) return;
-    if (!this.caps.has(ANATOMY_INSTANCE_TOKEN_CAP)) return;
 
-    const instance = this.caps.get(ANATOMY_INSTANCE_TOKEN_CAP) as AnatomyInstanceToken;
-    const families = [...this.claimFamilies];
+    const familiesByToken = new Map<AnatomyInstanceToken, AnatomyFamily[]>();
+    const allFamilies: AnatomyFamily[] = [];
+    for (const [family, instance] of this.claimFamilies) {
+      allFamilies.push(family);
+      let list = familiesByToken.get(instance);
+      if (!list) {
+        list = [];
+        familiesByToken.set(instance, list);
+      }
+      list.push(family);
+    }
     this.claimFamilies.clear();
     // Revoke every family before the first callback can inspect another one.
     // Descendant modules retain their own claims until their own terminal path.
-    CENTER.retireClaims(instance, families);
-    for (const family of families) AnatomyModuleImpl.notifyStructuralChange(family);
+    for (const [instance, families] of familiesByToken) {
+      CENTER.retireClaims(instance, families);
+    }
+    for (const family of allFamilies) AnatomyModuleImpl.notifyStructuralChange(family);
   }
 
   private getOrderedClaimsOf(family: AnatomyFamily, role: string): ClaimRecord[] {
@@ -1014,6 +1019,7 @@ export class AnatomyModuleImpl extends ModuleBase {
         impl.mountPhase === 'mounted' &&
         !impl.observedOrderRoots.has(family) &&
         impl.caps.has(ANATOMY_INSTANCE_TOKEN_CAP) &&
+        impl.caps.has(ANATOMY_PARENT_CAP) &&
         impl.findDomainRoot(impl.getSelfToken(), family) === rootInstance
       ) {
         impl.ensureOrderObserver(family, rootInstance, reads);
@@ -1030,6 +1036,13 @@ export class AnatomyModuleImpl extends ModuleBase {
     const observedRoot = this.observedOrderRoots.get(family);
     if (currentRoot === undefined && observedRoot !== undefined) return;
     if (!this.caps.has(ANATOMY_ORDER_OBSERVER_CAP)) return;
+    if (
+      currentRoot === undefined &&
+      (!this.caps.has(ANATOMY_INSTANCE_TOKEN_CAP) || !this.caps.has(ANATOMY_PARENT_CAP))
+    ) {
+      if (observedRoot !== undefined) this.teardownOrderObserver(family, reads);
+      return;
+    }
 
     const rootInstance =
       currentRoot === undefined ? this.findDomainRoot(this.getSelfToken(), family) : currentRoot;
@@ -1354,6 +1367,12 @@ export class AnatomyModuleImpl extends ModuleBase {
     strict = true,
     domains?: Map<AnatomyParentGetter, NotificationDomains>
   ): CurrentDomain {
+    if (
+      !strict &&
+      (!this.caps.has(ANATOMY_INSTANCE_TOKEN_CAP) || !this.caps.has(ANATOMY_PARENT_CAP))
+    ) {
+      return { rootInstance: null, claims: [] };
+    }
     const instance = this.getSelfToken();
     const getParent = this.getParentGetter();
     let cached = domains?.get(getParent);
