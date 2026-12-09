@@ -453,11 +453,6 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     });
     const transition = asTransition();
     transition.configure({ enterDuration: 0, leaveDuration: 0 });
-    overlay.bindPresence({
-      enter: transition.controls.enter,
-      leave: transition.controls.leave,
-      present: transition.isPresent,
-    });
     const boundary = asBoundary();
     boundary.observe('pointer.press');
     let runNow: RunHandle<T.MenuContentProps> | null = null;
@@ -546,6 +541,14 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     };
     def.context.subscribe(context, sync);
     def.lifecycle.onCreated((run) => sync(run, run.context.read(context)));
+    // C-LIFECYCLE-0002-I: bind presence after onCreated has synced initial open
+    // from menu context so initially open transitions do not receive a spurious
+    // initial leave() before opening.
+    overlay.bindPresence({
+      enter: transition.controls.enter,
+      leave: transition.controls.leave,
+      present: transition.isPresent,
+    });
     def.lifecycle.onMounted((run) => {
       runNow = run;
       anchor(run);

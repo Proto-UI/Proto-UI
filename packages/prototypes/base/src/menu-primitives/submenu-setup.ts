@@ -398,11 +398,6 @@ export function setupMenuSubContent<ParentCtx extends Record<string, any>>(
   });
   const transition = asTransition();
   transition.configure({ enterDuration: 0, leaveDuration: 0 });
-  overlay.bindPresence({
-    enter: transition.controls.enter,
-    leave: transition.controls.leave,
-    present: transition.isPresent,
-  });
 
   let logicalRun: RunHandle<MenuSubContentProps> | null = null;
   let mountedRun: RunHandle<MenuSubContentProps> | null = null;
@@ -512,6 +507,14 @@ export function setupMenuSubContent<ParentCtx extends Record<string, any>>(
     logicalRun = run;
     syncPosition(run);
     updateOpen(run, readSub(run));
+  });
+  // C-LIFECYCLE-0002-I: bind presence after onCreated has synced initial open
+  // from submenu context so initially open transitions do not receive a
+  // spurious initial leave() before opening.
+  overlay.bindPresence({
+    enter: transition.controls.enter,
+    leave: transition.controls.leave,
+    present: transition.isPresent,
   });
   def.lifecycle.onMounted((run) => {
     logicalRun = run;

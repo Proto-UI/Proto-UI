@@ -62,11 +62,6 @@ function setupDialogMask(def: DefHandle<DialogMaskProps, DialogMaskExposes>): vo
       source: 'base-dialog-mask',
     });
   });
-  overlay.bindPresence({
-    enter: transition.controls.enter,
-    leave: transition.controls.leave,
-    present: transition.isPresent,
-  });
   const open = def.state.bool('open', false);
   let hitRegionDispose: (() => void) | null = null;
   let hitSyncDisposed = false;
@@ -112,6 +107,15 @@ function setupDialogMask(def: DefHandle<DialogMaskProps, DialogMaskExposes>): vo
   def.lifecycle.onCreated((run) => {
     const ctx = run.context.read(DIALOG_CONTEXT);
     updateOpen(ctx.open, 'reason: lifecycle.onCreated => dialog mask open sync');
+  });
+
+  // C-LIFECYCLE-0002-I: bind presence after onCreated has synced initial open
+  // from DIALOG_CONTEXT so initially open transitions do not receive a spurious
+  // initial leave() before opening.
+  overlay.bindPresence({
+    enter: transition.controls.enter,
+    leave: transition.controls.leave,
+    present: transition.isPresent,
   });
 
   def.lifecycle.onMounted((run) => {

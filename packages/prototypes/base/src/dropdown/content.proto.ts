@@ -95,11 +95,6 @@ function setupDropdownContent(def: DefHandle<DropdownContentProps, DropdownConte
   // P-BASE-DROPDOWN-MENU-CONTENT-PRESENCE
   const transition = asTransition();
   transition.configure({ enterDuration: 0, leaveDuration: 0 });
-  overlay.bindPresence({
-    enter: transition.controls.enter,
-    leave: transition.controls.leave,
-    present: transition.isPresent,
-  });
 
   const open = def.state.bool('open', false);
   def.expose.state('open', open);
@@ -254,6 +249,14 @@ function setupDropdownContent(def: DefHandle<DropdownContentProps, DropdownConte
     contentId.set(createDropdownContentId(ctx.rootId), 'reason: dropdown content identity init');
     syncPosition(run);
     updateOpen(run, ctx, 'reason: lifecycle.onCreated => dropdown content sync');
+  });
+  // C-LIFECYCLE-0002-I: bind presence after onCreated has synced initial open
+  // from DROPDOWN_CONTEXT so initially open transitions do not receive a
+  // spurious initial leave() before opening.
+  overlay.bindPresence({
+    enter: transition.controls.enter,
+    leave: transition.controls.leave,
+    present: transition.isPresent,
   });
   def.lifecycle.onMounted((run) => {
     logicalRun = run;

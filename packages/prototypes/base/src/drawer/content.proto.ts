@@ -94,11 +94,6 @@ function setupDrawerContent(def: DefHandle<DrawerContentProps, DrawerContentExpo
   focusScope.configure({ trap: true, loop: true });
 
   const transition = asTransition();
-  overlay.bindPresence({
-    enter: transition.controls.enter,
-    leave: transition.controls.leave,
-    present: transition.isPresent,
-  });
 
   def.props.define({ side: { type: 'string', empty: 'fallback' } });
   def.props.setDefaults({ side: 'bottom' });
@@ -245,6 +240,15 @@ function setupDrawerContent(def: DefHandle<DrawerContentProps, DrawerContentExpo
         focusReason: ctx.open ? ctx.openFocusReason : ctx.returnFocusReason,
       }
     );
+  });
+
+  // C-LIFECYCLE-0002-I: bind presence after onCreated has synced initial open
+  // from DRAWER_CONTEXT so initially open transitions do not receive a spurious
+  // initial leave() before opening.
+  overlay.bindPresence({
+    enter: transition.controls.enter,
+    leave: transition.controls.leave,
+    present: transition.isPresent,
   });
 
   def.lifecycle.onMounted((run) => {
