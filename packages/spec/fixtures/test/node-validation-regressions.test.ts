@@ -197,6 +197,20 @@ describe('spec-engine node validation regressions', () => {
         })
       );
       await writeFile(
+        path.join(specDir, 'C-IMPLICIT-AT-REMOVAL-0001.yaml'),
+        JSON.stringify({
+          id: 'C-IMPLICIT-AT-REMOVAL-0001',
+          type: 'contract',
+          title: 'Implicit relation on source removed at introduction',
+          status: 'removed',
+          since: '0.2.0',
+          removedSince: '0.2.0',
+          dependsOn: {
+            contracts: [{ id: 'C-TARGET-0001' }],
+          },
+        })
+      );
+      await writeFile(
         path.join(specDir, 'C-VALID-WINDOW-0001.yaml'),
         JSON.stringify({
           id: 'C-VALID-WINDOW-0001',
@@ -215,6 +229,7 @@ describe('spec-engine node validation regressions', () => {
       expect(loaded.issues.map((i) => i.message)).toEqual([
         'C-AFTER-REMOVAL-0001 dependsOn.contracts relation to C-TARGET-0001 starts at or after the source removal version.',
         'C-AFTER-REMOVAL-0001 dependsOn.contracts relation to C-TARGET-0001 starts at or after the source removal version.',
+        'C-IMPLICIT-AT-REMOVAL-0001 dependsOn.contracts relation to C-TARGET-0001 starts at or after the source removal version.',
         'C-IMPLICIT-INVERTED-0001 dependsOn.contracts relation to C-TARGET-0001 has until <= since.',
         'C-IMPLICIT-INVERTED-0001 dependsOn.contracts relation to C-TARGET-0001 has until <= since.',
       ]);

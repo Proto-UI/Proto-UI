@@ -392,9 +392,8 @@ function validateRelationGroup(
       }
 
       if (
-        target.since &&
         entry.entity.removedSince &&
-        compareSpecVersions(target.since, entry.entity.removedSince) >= 0
+        compareSpecVersions(relationSince, entry.entity.removedSince) >= 0
       ) {
         issues.push({
           filePath: entry.filePath,
