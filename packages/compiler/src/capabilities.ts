@@ -22,51 +22,42 @@ export interface CapabilitySpec {
   targets: Partial<Record<ProtoTarget, CapabilityTargetBinding>>;
 }
 
-const INPUT_KINDS: Record<string, CapabilityInputKind> = { b: 'bool', n: 'number', t: 'text', l: 'text-list', o: 'optional-text', k: 'tokens' };
-const CATEGORIES: Record<string, CapabilitySpec['category']> = { p: 'presentation', n: 'native', t: 'trait', a: 'anatomy', r: 'rule' };
-// Columns: kind | cat | inputs | required | modes | policies | callback | web(sync[:reserved]) | reactWcReserved
-const CAPABILITY_ROWS = `
-overlay|p|open:b,portal:b,container:t|open|||||
-positioning|p|x:n,y:n,sideOffset:n,alignOffset:n,avoidCollisions:b,collisionPadding:n|||placement:top/right/bottom/left;align:start/center/end;strategy:fixed/absolute|onSample||
-boundary|p|closeOnEscape:b,closeOnOutsidePress:b,closeOnFocusOutside:b||||onDismiss||
-focusScope|p|trap:b,loop:b|||entry:first/container/manual;restore:trigger/previous/none|||
-geometry|p|revision:n,request:n|revision|exact/at-least||onSample||
-axis|p|reverse:b,disabled:b||horizontal/vertical/both||onSample||
-scroll|p|preserveAnchor:b,position:n||vertical/horizontal||onSample||
-window|p|keys:l,itemExtent:n,overscan:n,limit:n|keys,itemExtent|||onSample||renderItem
-presence|p|present:b,duration:n|present|transition/immediate||onSample||
-material|p|||||onSample|:preferenceSource,materialProvider|
-text-control|n|value:o,defaultValue:t,disabled:b,readOnly:b,placeholder:t,maxLength:n,name:t||single/multiline||onEdit||
-image-view|n|src:t,alt:t,decorative:b,fit:t||||onStatus||
-file-picker|n|accept:t,multiple:b,disabled:b||||onSelection||
-focus|t|disabled:b|||||1|
-accessible|t|name:t,pressed:b,disabled:b||||activate||
-trigger|t||||||:puiTriggerParent|
-control-label|t|||||activate|:instanceAssociations|
-preferences|t||||||:preferenceSource|
-anatomy|a||||||1|
-style-rule|r|when:b,style:k|when,style|||||
-material-rule|r|when:b|when|||||
-`.trim().split('\n');
+/** The four JavaScript-family hosts share one binding; React and Web Components may reserve further props. */
+const jsHosts = (web: CapabilityTargetBinding, reactWc: CapabilityTargetBinding = web): CapabilitySpec['targets'] => ({
+  react: reactWc, vue3: web, vue2: web, 'web-components': reactWc,
+});
 
+type CapabilityRow = Omit<CapabilitySpec, 'kind' | 'singleton' | 'targets'> & Partial<Pick<CapabilitySpec, 'targets'>>;
+
+const CAPABILITY_ROWS = {
+  overlay: { category: 'presentation', inputs: { open: 'bool', portal: 'bool', container: 'text' }, required: ['open'] },
+  positioning: { category: 'presentation', inputs: { x: 'number', y: 'number', sideOffset: 'number', alignOffset: 'number', avoidCollisions: 'bool', collisionPadding: 'number' }, policies: { placement: ['top', 'right', 'bottom', 'left'], align: ['start', 'center', 'end'], strategy: ['fixed', 'absolute'] }, callbackKey: 'onSample' },
+  boundary: { category: 'presentation', inputs: { closeOnEscape: 'bool', closeOnOutsidePress: 'bool', closeOnFocusOutside: 'bool' }, callbackKey: 'onDismiss' },
+  focusScope: { category: 'presentation', inputs: { trap: 'bool', loop: 'bool' }, policies: { entry: ['first', 'container', 'manual'], restore: ['trigger', 'previous', 'none'] } },
+  geometry: { category: 'presentation', inputs: { revision: 'number', request: 'number' }, required: ['revision'], modes: ['exact', 'at-least'], callbackKey: 'onSample' },
+  axis: { category: 'presentation', inputs: { reverse: 'bool', disabled: 'bool' }, modes: ['horizontal', 'vertical', 'both'], callbackKey: 'onSample' },
+  scroll: { category: 'presentation', inputs: { preserveAnchor: 'bool', position: 'number' }, modes: ['vertical', 'horizontal'], callbackKey: 'onSample' },
+  window: { category: 'presentation', inputs: { keys: 'text-list', itemExtent: 'number', overscan: 'number', limit: 'number' }, required: ['keys', 'itemExtent'], callbackKey: 'onSample', targets: jsHosts({}, { reservedProps: ['renderItem'] }) },
+  presence: { category: 'presentation', inputs: { present: 'bool', duration: 'number' }, required: ['present'], modes: ['transition', 'immediate'], callbackKey: 'onSample' },
+  material: { category: 'presentation', inputs: {}, callbackKey: 'onSample', targets: jsHosts({ reservedProps: ['preferenceSource', 'materialProvider'] }) },
+  'text-control': { category: 'native', inputs: { value: 'optional-text', defaultValue: 'text', disabled: 'bool', readOnly: 'bool', placeholder: 'text', maxLength: 'number', name: 'text' }, modes: ['single', 'multiline'], callbackKey: 'onEdit' },
+  'image-view': { category: 'native', inputs: { src: 'text', alt: 'text', decorative: 'bool', fit: 'text' }, callbackKey: 'onStatus' },
+  'file-picker': { category: 'native', inputs: { accept: 'text', multiple: 'bool', disabled: 'bool' }, callbackKey: 'onSelection' },
+  focus: { category: 'trait', inputs: { disabled: 'bool' }, targets: jsHosts({ needsSyncRecord: true }) },
+  accessible: { category: 'trait', inputs: { name: 'text', pressed: 'bool', disabled: 'bool' }, callbackKey: 'activate' },
+  trigger: { category: 'trait', inputs: {}, targets: jsHosts({ reservedProps: ['puiTriggerParent'] }) },
+  'control-label': { category: 'trait', inputs: {}, callbackKey: 'activate', targets: jsHosts({ reservedProps: ['instanceAssociations'] }) },
+  preferences: { category: 'trait', inputs: {}, targets: jsHosts({ reservedProps: ['preferenceSource'] }) },
+  anatomy: { category: 'anatomy', inputs: {}, targets: jsHosts({ needsSyncRecord: true }) },
+  'style-rule': { category: 'rule', inputs: { when: 'bool', style: 'tokens' }, required: ['when', 'style'] },
+  'material-rule': { category: 'rule', inputs: { when: 'bool' }, required: ['when'] },
+} satisfies Record<CapabilityKind, CapabilityRow>;
+
+/** Rules and anatomy may appear several times on one component; every other capability at most once. */
 export const CAPABILITY_REGISTRY: Readonly<Record<CapabilityKind, CapabilitySpec>> = Object.freeze(
-  Object.fromEntries(CAPABILITY_ROWS.map((row) => {
-    const [kind, catCode, inputSpec, reqSpec, modeSpec, policySpec, callbackKey, webSpec, reactWcReserved] = row.split('|');
-    const targets: Partial<Record<ProtoTarget, CapabilityTargetBinding>> = {};
-    if (webSpec || reactWcReserved) {
-      const [syncFlag, reserved] = webSpec.split(':');
-      const web: CapabilityTargetBinding = { ...(syncFlag ? { needsSyncRecord: true } : {}), ...(reserved ? { reservedProps: reserved.split(',') } : {}) };
-      const reactWc = reactWcReserved ? { ...web, reservedProps: reactWcReserved.split(',') } : web;
-      targets.react = reactWc; targets.vue3 = web; targets.vue2 = web; targets['web-components'] = reactWc;
-    }
-    const inputs = Object.fromEntries(inputSpec ? inputSpec.split(',').map((entry) => { const [name, code] = entry.split(':'); return [name!, INPUT_KINDS[code!]!]; }) : []);
-    const policies = policySpec ? Object.fromEntries(policySpec.split(';').map((entry) => { const [name, vals] = entry.split(':'); return [name!, vals!.split('/')]; })) : undefined;
-    return [kind!, {
-      kind: kind as CapabilityKind, category: CATEGORIES[catCode!]!, singleton: catCode !== 'r' && catCode !== 'a', inputs,
-      ...(reqSpec ? { required: reqSpec.split(',') } : {}), ...(modeSpec ? { modes: modeSpec.split('/') } : {}),
-      ...(policies ? { policies } : {}), ...(callbackKey ? { callbackKey } : {}), targets,
-    }];
-  })) as unknown as Record<CapabilityKind, CapabilitySpec>,
+  Object.fromEntries(Object.entries(CAPABILITY_ROWS).map(([kind, row]: [string, CapabilityRow]) => [kind, {
+    kind, singleton: row.category !== 'rule' && row.category !== 'anatomy', targets: {}, ...row,
+  }])) as Record<CapabilityKind, CapabilitySpec>,
 );
 
 export const capabilityTag = (use: CapabilityUse): 'input' | 'textarea' | 'img' | undefined =>
