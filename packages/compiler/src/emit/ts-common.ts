@@ -1,5 +1,5 @@
 /** Shared TS expr/stmt/behavior/view/data emitter parameterized by HostHooks. */
-import { capabilityReservedProps } from '../capabilities.ts';
+import { capabilityReservedProps, portableMaterialSlot } from '../capabilities.ts';
 import {
   bitsToNumber,
   capabilityOf,
@@ -26,8 +26,6 @@ import {
   type InitialField,
   type InputBinding,
   type LiteralValue,
-  type MaterialCandidate,
-  type MaterialSlot,
   type SlotView,
   type SourceSpan,
   type Stmt,
@@ -135,28 +133,9 @@ export function eventPropName(
   return `on${camel[0] ? camel[0].toUpperCase() + camel.slice(1) : ''}`;
 }
 
-export function materialSlotLit(slot: MaterialSlot = {}): string {
-  const kind = slot.source?.kind ?? 'in-app-backdrop';
-  const src =
-    kind === 'owned-scene' && slot.source?.slot
-      ? `{ kind: ${quoteStr(kind)}, slot: ${quoteStr(slot.source.slot)} }`
-      : `{ kind: ${quoteStr(kind)} }`;
-  return `{ version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: ${src}, fallback: { fill: "style", foreground: "style" }${slot.paintReservation ? `, paintReservation: ${quoteStr(slot.paintReservation)}` : ''} }`;
-}
-
-export function materialCandidateLit(c: MaterialCandidate): string {
-  const parts = [`intent: ${quoteStr(c.intent)}`];
-  if (c.intent === 'liquid-glass') {
-    if (c.variant) parts.push(`variant: ${quoteStr(c.variant)}`);
-    if (c.tint) parts.push(`tint: ${quoteStr(c.tint)}`);
-    const d = c.deformation;
-    if (d) {
-      const fields = (['kind', 'phase', 'contact'] as const).flatMap((k) => (d[k] === undefined ? [] : [`${k}: ${quoteStr(d[k])}`]));
-      parts.push(`deformation: { ${fields.join(', ')} }`);
-    }
-  } else if (c.tone) parts.push(`tone: ${quoteStr(c.tone)}`);
-  return `{ ${parts.join(', ')} }`;
-}
+/** Plain checked data (a material slot or candidate) as a TS literal, keys in their recorded order. */
+export const plainLit = (value: unknown): string =>
+  value && typeof value === 'object' ? `{ ${Object.entries(value).map(([k, v]) => `${propKey(k)}: ${plainLit(v)}`).join(', ')} }` : typeof value === 'string' ? quoteStr(value) : String(value);
 
 export function createTsEmitContext(
   unit: LoweredUnit,
@@ -1208,11 +1187,11 @@ export function emitPresentationAttachments(
       const ps = matRules
         .map((r) => {
           const wh = capInputFn(r, 'when');
-          return `${wh ? `if (${ops.call(wh)}) ` : ''}$c.push(${materialCandidateLit(r.meta!.candidate)});`;
+          return `${wh ? `if (${ops.call(wh)}) ` : ''}$c.push(${plainLit(r.meta!.candidate)});`;
         })
         .join(' ');
       w.line(
-        `${materialVar}.attach(${geo}, ${root}, ${signal}, ${materialSlotLit(c.meta?.material)}, ${ops.wrapMatCands(cT, ps)}, ${ops.rep('material')}, ${ops.prefSource ?? '$inputs.preferenceSource'}, ${ops.matProvider ?? '$inputs.materialProvider'});`
+        `${materialVar}.attach(${geo}, ${root}, ${signal}, ${plainLit(portableMaterialSlot(c.meta?.material))}, ${ops.wrapMatCands(cT, ps)}, ${ops.rep('material')}, ${ops.prefSource ?? '$inputs.preferenceSource'}, ${ops.matProvider ?? '$inputs.materialProvider'});`
       );
     }
   }

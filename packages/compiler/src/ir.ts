@@ -2,6 +2,8 @@
  * Structured HIR (version 6) for Proto 0.4 components.
  * Uses tree-structured statements directly without CFG blocks or TypeScript AST nodes.
  */
+import type { MaterialCandidate, MaterialSlot as PortableMaterialSlot } from '@proto.ui/core';
+
 export const PROTO_TARGETS = ['react', 'gpui', 'vue2', 'vue3', 'web-components', 'flutter'] as const;
 export type ProtoTarget = (typeof PROTO_TARGETS)[number];
 export type ScalarType = 'bool' | 'number' | 'text' | 'unit' | 'tokens';
@@ -115,11 +117,9 @@ export type ChildProp = PropFn;
 
 /** A behavior an anatomy family calls with the current parts of one role. */
 export interface PartSubscription extends WithSource { role: string; fn: string }
-/** Where a material samples its backdrop, and whether it must reserve paint. */
-export interface MaterialSlot { source?: { kind: string; slot?: string }; paintReservation?: string }
-export type MaterialCandidate =
-  | { intent: 'liquid-glass'; variant?: string; tint?: string; deformation?: { kind?: string; phase?: string; contact?: string } }
-  | { intent: 'adaptive-blur'; tone?: string };
+/** The authored part of a material slot, in core's own literal domains; `portableMaterialSlot` fills in the fixed rest. */
+export type MaterialSlot = Partial<Pick<PortableMaterialSlot, 'source' | 'paintReservation'>>;
+export type { MaterialCandidate };
 
 /** What the producer records about one capability beyond its inputs; a kind absent here records nothing. */
 export interface CapabilityMetaByKind {

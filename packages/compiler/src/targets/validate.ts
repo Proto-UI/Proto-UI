@@ -1,5 +1,5 @@
 /** Compact structural IR checks and extern reachability validator for HIR v6. */
-import { CAPABILITY_REGISTRY, isSvgAttribute, isSvgTag, SVG_REQUIRED } from '../capabilities.ts';
+import { CAPABILITY_REGISTRY, isSvgAttribute, isSvgTag, materialError, SVG_REQUIRED } from '../capabilities.ts';
 import {
   componentBodies, lookupDataType, PROTO_TARGETS, viewNodes, walkReachable,
   type ComponentIR, type Expr, type ExternIR, type SourceSpan, type Stmt, type ValueType, type ViewNode,
@@ -177,10 +177,8 @@ export function validateComponent(ir: ComponentIR, _options?: ValidateOptions): 
           reject('ir-shape', cap.source, 'Invalid overlay region declaration.', [body.id]);
         }
       }
-      if (cap.kind === 'material-rule') {
-        const intent = (cap.meta?.candidate as { intent?: unknown } | undefined)?.intent;
-        if (intent !== 'liquid-glass' && intent !== 'adaptive-blur') reject('ir-shape', cap.source, 'Material rule requires a liquid-glass or adaptive-blur candidate.', [body.id]);
-      }
+      const materialWhy = cap.kind === 'material-rule' ? materialError('candidate', cap.meta?.candidate) : cap.kind === 'material' ? materialError('slot', cap.meta?.material) : undefined;
+      if (materialWhy) reject('ir-shape', cap.source, `${cap.kind === 'material' ? 'Material slot' : 'Material rule candidate'} is not portable: ${materialWhy}.`, [body.id]);
       if (cap.kind === 'boundary' && !cap.callback) reject('ir-shape', cap.source, 'Boundary capability requires callback.', [body.id]);
       if (cap.kind === 'axis' && !cap.callback) reject('ir-shape', cap.source, 'Axis capability requires callback.', [body.id]);
       if (cap.callback) {

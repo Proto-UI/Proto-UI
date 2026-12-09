@@ -4,7 +4,7 @@
  */
 import path from 'node:path';
 import ts from 'typescript';
-import { CAPABILITY_REGISTRY, isSvgTag, PREFERENCE_KEYS, type CapabilityInputKind } from './capabilities.ts';
+import { CAPABILITY_REGISTRY, isSvgTag, materialError, PREFERENCE_KEYS, type CapabilityInputKind } from './capabilities.ts';
 import {
   analyzeProtoProgram, AUTHORING_DECLARATIONS, findObjectProp, getAuthoringExports,
   getAuthoringName, getObjectPropExpr, isAuthHandle, nodeLoc, PRELUDE_PATH,
@@ -65,6 +65,13 @@ const readBool = (expr?: ts.Expression): boolean | undefined => {
   if (ts.isPrefixUnaryExpression(u) && u.operator === SK.ExclamationToken) { const v = readBool(u.operand); return v === undefined ? undefined : !v; }
   return undefined;
 };
+
+/** An authored literal as plain data for a check such as core's material snapshot; anything but a string or a plain object literal becomes NaN, which no literal domain admits. */
+function plainValue(expr: ts.Expression): unknown {
+  const obj = asObj(expr), entries = obj && objectEntries(obj);
+  if (!obj) return readString(expr) ?? NaN;
+  return entries!.length === obj.properties.length ? Object.fromEntries(entries!.map((e) => [e.name, plainValue(e.expr)])) : NaN;
+}
 
 function objectEntries(obj: ts.ObjectLiteralExpression) {
   const out: { name: string; expr: ts.Expression; node: ts.ObjectLiteralElementLike }[] = [];
@@ -1028,12 +1035,11 @@ class ModuleProducer {
         const fam = famExpr && this.resolveAnatomyFamily(famExpr);
         this.lowerCap(comp, 'overlay', callExpr, opts, fam ? { regions: { family: fam.id, ...(trig ? { trigger: this.staticString(trig) } : {}), ...(anch ? { anchor: this.staticString(anch) } : {}) } } : undefined);
       } else if (method === 'material') {
-        const src = opts && asObj(getObjectPropExpr(opts, 'source'));
-        const sKind = src && readString(getObjectPropExpr(src, 'kind'));
-        const sSlot = src && readString(getObjectPropExpr(src, 'slot'));
-        if (sKind === 'owned-scene' && !(sSlot?.trim())) rejectSource('PUI_MATERIAL_SLOT', 'material-slot', src!, 'owned-scene material source requires a non-empty slot.');
-        const resv = opts && readString(getObjectPropExpr(opts, 'paintReservation'));
-        this.lowerCap(comp, 'material', callExpr, opts, { material: { ...(sKind ? { source: { kind: sKind, ...(sKind === 'owned-scene' && sSlot ? { slot: sSlot } : {}) } } : {}), ...(resv ? { paintReservation: resv } : {}) } });
+        const srcExpr = opts && getObjectPropExpr(opts, 'source'), resvExpr = opts && getObjectPropExpr(opts, 'paintReservation');
+        const material = { ...(srcExpr ? { source: plainValue(srcExpr) } : {}), ...(resvExpr ? { paintReservation: plainValue(resvExpr) } : {}) } as IR.MaterialSlot;
+        const why = materialError('slot', material);
+        if (why) rejectSource('PUI_MATERIAL_SLOT', 'material-slot', srcExpr ?? resvExpr ?? callExpr, `${why}.`);
+        this.lowerCap(comp, 'material', callExpr, opts, { material });
       } else this.lowerCap(comp, method as IR.CapabilityKind, callExpr, opts);
       return undefined;
     }
@@ -1118,15 +1124,9 @@ class ModuleProducer {
         let candidate: IR.MaterialCandidate | undefined;
         if (matExpr) {
           if (!comp.capabilities.some((c) => c.kind === 'material')) rejectSource('PUI_MATERIAL_SLOT', 'material-slot', callExpr, 'Material rules require def.view.material().');
-          const matObj = asObj(matExpr), intent = matObj && readString(getObjectPropExpr(matObj, 'intent'));
-          const allowed = intent === 'liquid-glass' ? /^(intent|variant|tint|deformation)$/ : intent === 'adaptive-blur' ? /^(intent|tone)$/ : undefined;
-          if (!matObj || !allowed || objectEntries(matObj).some((e) => !allowed.test(e.name))) rejectSource('PUI_MATERIAL_CANDIDATE', 'material-candidate', matExpr, 'Invalid material rule candidate.');
-          const text = (obj: ts.ObjectLiteralExpression, key: string) => { const val = getObjectPropExpr(obj, key); return (val && readString(val)) || undefined; };
-          const present = <T extends Record<string, string | undefined>>(fields: T) => Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined)) as Partial<T>;
-          const defObj = asObj(getObjectPropExpr(matObj, 'deformation'));
-          candidate = intent === 'adaptive-blur'
-            ? { intent, ...present({ tone: text(matObj, 'tone') }) }
-            : { intent: 'liquid-glass', ...present({ variant: text(matObj, 'variant'), tint: text(matObj, 'tint') }), ...(defObj ? { deformation: present({ kind: text(defObj, 'kind'), phase: text(defObj, 'phase'), contact: text(defObj, 'contact') }) } : {}) };
+          candidate = plainValue(matExpr) as IR.MaterialCandidate;
+          const why = materialError('candidate', candidate);
+          if (why) rejectSource('PUI_MATERIAL_CANDIDATE', 'material-candidate', matExpr, `${why}.`);
         } else if (!styleExpr) rejectSource('PUI_MATERIAL_CANDIDATE', 'material-candidate', ruleObj, 'A rule needs a style or a material candidate.');
         if (whenFn && ts.isFunctionLike(whenFn)) comp.behaviors.push(this.lowerBehavior(comp, wid, 'when', 'pure', whenFn, 'bool'));
         const when: IR.CapabilityProp = { name: 'when', fn: wid, source: this.spanOf(ruleObj) };
