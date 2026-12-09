@@ -101,7 +101,15 @@ export function protoSourceFiles(pkg) {
         const base = resolve(dirname(filename), specifier);
         if (!inside(root, base))
           throw new Error(`${pkg.name}: relative source ${specifier} escapes its package.`);
-        const candidates = [base, `${base}.ts`, `${base}.proto.ts`, resolve(base, 'index.ts')];
+        const isDirectorySpecifier =
+          specifier === '.' ||
+          specifier === '..' ||
+          specifier.endsWith('/') ||
+          specifier.endsWith('/.') ||
+          specifier.endsWith('/..');
+        const candidates = isDirectorySpecifier
+          ? [resolve(base, 'index.ts')]
+          : [base, `${base}.ts`, `${base}.proto.ts`, resolve(base, 'index.ts')];
         let target;
         for (const candidate of candidates) {
           try {
