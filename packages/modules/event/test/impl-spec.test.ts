@@ -485,6 +485,57 @@ describe('EventModuleImpl (contract-ish)', () => {
     expect(prevented).toHaveLength(1);
   });
 
+  it('deduplicates default-action requests across distinct adapter wrappers sharing one nativeEvent', () => {
+    const sys = createSysCaps();
+    const root = new FakeEventTarget();
+    const global = new FakeEventTarget();
+    const prevented: unknown[] = [];
+    const caps = makeCaps({
+      sys,
+      getRootTarget: () => root as any,
+      getGlobalTarget: () => global as any,
+      cancelDefaultAction: (request: unknown) => prevented.push(request),
+    });
+    const impl = new EventModuleImpl(caps, 'p-x');
+    sys.__setExecPhase('setup');
+    const tRootKey = impl.on('key.down' as any);
+    const tGlobalKey = impl.onGlobal('key.down' as any);
+    const tPress = impl.on('press.commit' as any);
+
+    sys.__setExecPhase('callback');
+    const seenSamples: unknown[] = [];
+    impl.bind((id, ev) => {
+      if (
+        id === (tRootKey as any).id ||
+        id === (tGlobalKey as any).id ||
+        id === (tPress as any).id
+      ) {
+        seenSamples.push(impl.getInputContext(ev as any)?.sample ?? null);
+        (ev as any).control.requestDefaultActionPrevention({ reason: id });
+      }
+    });
+
+    const native1 = { type: 'keydown', key: 'Enter' };
+    root.dispatch('key.down', { type: 'key.down', key: 'Enter', nativeEvent: native1 } as any);
+    global.dispatch('key.down', { detail: { key: 'Enter', nativeEvent: native1 } } as any);
+    root.dispatch('press.commit', { detail: { key: 'Enter' }, nativeEvent: native1 } as any);
+
+    // Distinct wrappers over one host sample => one host default-action request
+    // and identical opaque input sample tokens.
+    expect(prevented).toHaveLength(1);
+    expect((prevented[0] as any).event).toBe(native1);
+    expect(seenSamples).toHaveLength(3);
+    expect(seenSamples[0]).not.toBeNull();
+    expect(seenSamples[1]).toBe(seenSamples[0]);
+    expect(seenSamples[2]).toBe(seenSamples[0]);
+
+    // A second distinct native host sample is not suppressed by the first.
+    const native2 = { type: 'keydown', key: ' ' };
+    root.dispatch('key.down', { type: 'key.down', key: ' ', nativeEvent: native2 } as any);
+    expect(prevented).toHaveLength(2);
+    expect((prevented[1] as any).event).toBe(native2);
+  });
+
   it('bind(): rolls back earlier attachments when a later one throws', () => {
     const sys = createSysCaps();
     const good = new FakeEventTarget();
