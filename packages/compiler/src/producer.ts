@@ -144,8 +144,12 @@ interface CompBuilder {
   connections: IR.EventConnection[]; projections: IR.NamedBehavior[]; actions: IR.NamedBehavior[];
   /** Each exposed key, with why the runtime may not run that expose (see `replay`). */
   exposed: Map<string, string | undefined>;
-  /** Hook names evaluated so far, and why the hook install being evaluated now may not run at runtime. */
-  hooksInstalled?: Set<string>; replay?: string;
+  /** What each named hook's first install returned, as the runtime hands it to every later call of that name. */
+  hookResults?: Map<string, HandleValue | undefined>; hooksInstalling?: Set<string>;
+  /** Why the hook install being evaluated may not run at runtime: its name is not known, so it may repeat an earlier one. */
+  replay?: string;
+  /** Why the compiler may have passed over setup code the runtime runs, which could return early or install a hook first. */
+  unread?: string;
   env: Map<ts.Symbol, HandleValue>; typesById: Map<string, IR.ValueType>; helperCache: Map<ts.Node, string>;
   hookCache?: Map<string, HandleValue | undefined>;
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
@@ -254,19 +258,19 @@ class ModuleProducer {
   }
 
   /**
-   * Exposed keys follow the runtime expose contract: a key the runtime rejects (empty, or exposed twice) is
-   * source-invalid. A key the runtime accepts but the compiler cannot name natively (not known at compile time, or
-   * blank) is compiler-missing, and so is a repeat from a hook install the runtime may skip.
+   * Exposed keys follow the runtime expose contract: a key the runtime rejects (missing, empty, or exposed twice) is
+   * source-invalid, and a key the compiler cannot fold is compiler-missing. Whether a target can spell a key is the
+   * target's question. A key the runtime would reject is compiler-missing instead when the runtime may never run
+   * that expose: its install may be one the runtime skips, or setup code the compiler passed over may come first.
    */
   exposeKey(comp: CompBuilder, call: ts.CallExpression): string {
-    const arg = call.arguments[0]!, key = this.staticString(arg);
-    if (key === undefined) fail('producer/expose', arg, 'Exposed name is not known at compile time.');
-    if (!key) rejectSource('PUI_EXPOSE_KEY', 'expose', arg, 'Exposed name must not be empty.');
-    if (!key.trim()) fail('producer/expose', arg, 'Blank exposed names have no native spelling.');
-    if (comp.exposed.has(key)) {
-      const why = comp.replay ?? comp.exposed.get(key);
-      if (why) fail('producer/hook', arg, why);
-      rejectSource('PUI_EXPOSE_KEY', 'expose', arg, `${key} is already exposed.`);
+    const arg = call.arguments[0], key = arg ? this.staticString(arg) : '';
+    if (key === undefined) fail('producer/expose', arg!, 'Exposed name is not known at compile time.');
+    const replay = comp.replay || (key ? comp.exposed.get(key) : undefined);
+    if (!key || comp.exposed.has(key)) {
+      if (replay) fail('producer/hook', arg ?? call, replay);
+      if (comp.unread) fail('producer/setup', arg ?? call, comp.unread);
+      rejectSource('PUI_EXPOSE_KEY', 'expose', arg ?? call, key ? `${key} is already exposed.` : 'Exposed name must be a non-empty string.');
     }
     comp.exposed.set(key, comp.replay);
     return key;
@@ -940,8 +944,10 @@ class ModuleProducer {
       const savedEnv = this.staticEnv;
       this.staticEnv = mergeStaticEnv(savedEnv, hEnv);
       try {
-        const hc = asObj(callee.arguments[0]), sm = hc && findObjectProp(hc, 'setup');
-        const hfn = sm && (ts.isMethodDeclaration(sm) ? sm : getObjectPropExpr(hc!, 'setup') && this.resolveExpr(getObjectPropExpr(hc!, 'setup')!));
+        const hc = asObj(callee.arguments[0]), sm = hc && findObjectProp(hc, 'setup'), setupExpr = hc && getObjectPropExpr(hc, 'setup');
+        const setupVal = setupExpr && this.evalStatic(setupExpr, this.staticEnv);
+        const hfn = sm && (ts.isMethodDeclaration(sm) ? sm : setupVal?.kind === 'fn' ? setupVal.decl : setupExpr && this.resolveExpr(setupExpr));
+        if (sm && !(hfn && ts.isFunctionLike(hfn) && hfn.body)) fail('producer/hook', sm, 'Hook setup is not a function the compiler can read.');
         const hNameExpr = hc && getObjectPropExpr(hc, 'name');
         const hNameVal = hNameExpr ? this.staticString(hNameExpr) : 'hook';
         if (hNameExpr && hNameVal === undefined) {
@@ -949,13 +955,17 @@ class ModuleProducer {
           rejectSource('PUI_STATIC_NAME', 'name', st?.kind === 'expr' ? st.node : hNameExpr, 'Hook name must be a static string.');
         }
         const hName = hNameVal ?? 'hook';
-        // The runtime installs a named hook once and hands later calls the first result; this evaluates every call.
-        const installed = (comp.hooksInstalled ??= new Set()), prevReplay = comp.replay;
-        comp.replay ??= !hNameExpr ? 'Hook name is not known at compile time, so the runtime may skip this install.'
-          : installed.has(hName) ? `Hook ${hName} is installed twice; the runtime keeps the first install.` : undefined;
-        if (hNameExpr) installed.add(hName);
+        // As at runtime, a named hook installs once: every later call of that name gets the first install's result.
+        const results = (comp.hookResults ??= new Map()), installing = (comp.hooksInstalling ??= new Set());
+        if (hNameExpr && results.has(hName)) return results.get(hName);
+        if (hNameExpr && installing.has(hName)) fail('producer/hook', callExpr, `Hook ${hName} is called again before its first install completes.`);
+        const prevReplay = comp.replay;
+        comp.replay ??= hNameExpr ? undefined : 'Hook name is not known at compile time, so the runtime may skip this install.';
+        if (hNameExpr) installing.add(hName);
         let res: HandleValue | undefined;
-        try { res = hfn && ts.isFunctionLike(hfn) && hfn.body ? this.evalSetupBody(comp, hfn, hfn.parameters[0] && ts.isIdentifier(hfn.parameters[0].name) ? this.symOf(hfn.parameters[0].name) : undefined, hName) : undefined; } finally { comp.replay = prevReplay; }
+        const setupFn = hfn as ts.FunctionLikeDeclaration | undefined;
+        try { res = setupFn ? this.evalSetupBody(comp, setupFn, setupFn.parameters[0] && ts.isIdentifier(setupFn.parameters[0].name) ? this.symOf(setupFn.parameters[0].name) : undefined, hName) : undefined; } finally { comp.replay = prevReplay; installing.delete(hName); }
+        if (hNameExpr) results.set(hName, res);
         if (!callExpr.arguments.length) hCache.set(keyNode, res);
         return res;
       } finally { this.staticEnv = savedEnv; }
@@ -976,7 +986,7 @@ class ModuleProducer {
       });
       return this.evalSetupBody(comp, sigDecl, helperDef, comp.currentHook);
     }
-    if (!ts.isPropertyAccessExpression(callExpr.expression)) return undefined;
+    if (!ts.isPropertyAccessExpression(callExpr.expression)) return this.passOver(comp, callExpr);
     const method = callExpr.expression.name.text, recv = unwrap(callExpr.expression.expression), recvH = this.resolveHandle(comp, recv);
     if (recvH?.kind === 'focus' && method === 'configure') {
       const dis = asObj(callExpr.arguments[0]) && getObjectPropExpr(asObj(callExpr.arguments[0])!, 'disabled');
@@ -1113,6 +1123,13 @@ class ModuleProducer {
         }
       }
     }
+    return this.passOver(comp, callExpr);
+  }
+
+  /** A call the compiler does not read may still run calls in its arguments, such as a hook install. */
+  passOver(comp: CompBuilder, callExpr: ts.CallExpression): undefined {
+    const runsCall = (n: ts.Node): boolean => !ts.isFunctionLike(n) && (ts.isCallExpression(n) || ts.isNewExpression(n) || !!ts.forEachChild(n, runsCall));
+    if (callExpr.arguments.some(runsCall)) comp.unread ??= 'The compiler does not read calls inside the arguments of a call it does not know.';
     return undefined;
   }
 
@@ -1257,6 +1274,7 @@ class ModuleProducer {
     comp.currentHook = hookName;
     try {
       if (defSym) comp.env.set(defSym, { kind: 'def' });
+      if (!ts.isBlock(fn.body!)) comp.unread ??= 'The compiler does not read an expression-bodied setup function.';
       for (const stmt of ts.isBlock(fn.body!) ? fn.body.statements : []) {
         if (ts.isVariableStatement(stmt)) {
           if (!(stmt.declarationList.flags & ts.NodeFlags.Const)) fail('producer/mutable-local', stmt, 'Mutable setup binding unsupported.');
@@ -1278,9 +1296,13 @@ class ModuleProducer {
             comp.env.set(this.symOf(decl.name)!, this.resolveHandle(comp, init) ?? { kind: 'const', node: init, type: decl.type ? this.lowerType(this.checker.getTypeFromTypeNode(decl.type), decl) : this.exprType(init) });
           }
         } else if (ts.isExpressionStatement(stmt) && ts.isCallExpression(unwrap(stmt.expression))) this.evalSetupCall(comp, unwrap(stmt.expression) as ts.CallExpression);
-        else if (ts.isReturnStatement(stmt) && stmt.expression) {
+        else if (ts.isReturnStatement(stmt)) {
+          // A bare return ends setup like any other; what follows it never runs.
+          if (!stmt.expression) return undefined;
           if (!hookName) { const ret = this.resolveExpr(stmt.expression); if (ts.isFunctionLike(ret)) { comp.renderFn = ret; return undefined; } }
           return this.resolveHandle(comp, stmt.expression);
+        } else if (!(ts.isFunctionDeclaration(stmt) || ts.isInterfaceDeclaration(stmt) || ts.isTypeAliasDeclaration(stmt) || ts.isEmptyStatement(stmt))) {
+          comp.unread ??= 'The compiler skips a setup statement, which may return early or install a hook first.';
         }
       }
       return undefined;

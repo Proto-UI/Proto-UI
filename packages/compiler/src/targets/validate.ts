@@ -129,7 +129,7 @@ export function validateComponent(ir: ComponentIR, _options?: ValidateOptions): 
       return slot && meta && slot in meta ? [{ name: meta[slot], source: cap.source }] : [];
     });
     for (const { name, source } of [...body.projections.map((p) => ({ name: p.name, source: body.source })), ...body.actions.map((a) => ({ name: a.name, source: body.source })), ...body.signals, ...commands]) {
-      if (typeof name !== 'string' || !name.trim() || exposed.has(name)) reject('ir-shape', source, `Exposed name ${JSON.stringify(name)} is blank or not unique.`, [body.id]);
+      if (typeof name !== 'string' || !name || exposed.has(name)) reject('ir-shape', source, `Exposed name ${JSON.stringify(name)} is empty or not unique.`, [body.id]);
       exposed.add(name);
     }
     for (const act of body.actions) {
@@ -215,6 +215,7 @@ export function validateComponent(ir: ComponentIR, _options?: ValidateOptions): 
       }
       if (cap.kind === 'image-view' && !cap.inputs.some((i) => i.name === 'src')) reject('ir-shape', cap.source, 'image-view requires src.', [body.id]);
       if (cap.kind === 'file-picker') {
+        if (cap.meta && 'reset' in cap.meta && (typeof cap.meta.reset !== 'string' || !cap.meta.reset.trim())) reject('ir-shape', cap.source, 'Invalid file-picker reset command.', [body.id]);
         const cb = cap.callback ? fns.get(cap.callback) : undefined;
         const rec = cb?.params[0] ? lookupDataType(ir.types, cb.params[0].type) : undefined;
         const nf = rec?.kind === 'record' ? rec.fields.find((f) => f.name === 'names') : undefined;
