@@ -48,7 +48,6 @@ import {
   emitEquality,
   emitExpr,
   emitExternImports,
-  emitLiteral,
   emitPartAliases,
   emitPresentationAttachments,
   emitProjectionInterface,
@@ -62,6 +61,7 @@ import {
   mergeStyleRulesExpr,
   observeDiff,
   overlayKeepsExpr,
+  propPresence,
   rootA11yEntries,
   spanLit,
   bodyFacts,
@@ -1517,25 +1517,11 @@ export function emitWebComponentsModule(
             'return {',
             () => {
               for (const p of props) {
-                const dt = lookupDataType(ir.types, p.type);
                 const raw = `this.#${idOf(p.id, 'p')}`;
                 const origin = `${body.name}.${p.name}`;
-                const val = readHostValue(
-                  dt?.kind === 'presence' ? dt.value : p.type,
-                  raw,
-                  origin,
-                  p.options,
-                  options.trustedHostTypes === true
-                );
-                const omit =
-                  dt?.kind === 'presence'
-                    ? useValues('omittedInput')
-                    : p.default !== undefined
-                      ? emitLiteral(p.default)
-                      : `${useValues('missingInput')}(${quoteStr(origin)})`;
-                const present =
-                  dt?.kind === 'presence' ? `${useValues('presentInput')}(${val})` : val;
-                out.line(`${propKey(p.name)}: ${raw} === undefined ? ${omit} : ${present},`);
+                const { inner, present, omitted } = propPresence(ir, p, quoteStr(origin), useValues);
+                const val = readHostValue(inner, raw, origin, p.options, options.trustedHostTypes === true);
+                out.line(`${propKey(p.name)}: ${raw} === undefined ? ${omitted()} : ${present(val)},`);
               }
               traitProps.forEach(([name]) => out.line(`${propKey(name)}: this.#_t_${name},`));
               if (projections.length) {

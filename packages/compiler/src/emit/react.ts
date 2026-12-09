@@ -59,7 +59,6 @@ import {
   emitEquality,
   emitExpr as emitTsExpr,
   emitHandleInterface,
-  emitLiteral,
   emitPartAliases,
   emitPresentationAttachments,
   emitProjectionInterface,
@@ -73,6 +72,7 @@ import {
   moduleTsContext,
   observeDiff,
   overlayKeepsExpr,
+  propPresence,
   rootA11yEntries,
   spanLit,
   triggerBodyIds,
@@ -626,10 +626,9 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       emitExpr(args.length ? { kind: 'call', fn: id, args } : { kind: 'derived', id }, h);
 
     const readProp = (p: InputBinding): string => {
-      const pres = lookupDataType(ir.types, p.type),
-        inner = pres?.kind === 'presence' ? pres.value : p.type;
       const raw = mem('$props', p.name),
-        orig = q(`${pub}.${p.name}`);
+        orig = q(`${pub}.${p.name}`),
+        { pres, inner, missing, present, omitted } = propPresence(ir, p, orig, useSup);
       const trustS =
         trusted &&
         (inner === 'bool' ||
@@ -639,19 +638,11 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         ? `${useSup('readEnum')}(${raw}, [${p.options.map(q).join(', ')}], ${orig})`
         : readVal(inner, raw, orig, trustS);
       const own = p.controlMode === 'dynamic' ? undefined : `Object.hasOwn($props, ${q(p.name)})`;
-      if (trusted && pres?.kind !== 'presence' && (!own || p.default === undefined)) return val;
-      const miss = () => `${useSup('missingInput')}(${orig})`;
-      if (own && trustS) val = `(${raw} ?? ${miss()})`;
-      const present = pres?.kind === 'presence' ? `${useSup('presentInput')}(${val})` : val;
-      const omitted =
-        pres?.kind === 'presence'
-          ? useSup('omittedInput')
-          : p.default !== undefined
-            ? emitLiteral(p.default)
-            : miss();
+      if (trusted && !pres && (!own || p.default === undefined)) return val;
+      if (own && trustS) val = `(${raw} ?? ${missing()})`;
       return own
-        ? `(${own} ? ${present} : ${omitted})`
-        : `(${raw} === undefined ? ${omitted} : ${present})`;
+        ? `(${own} ? ${present(val)} : ${omitted()})`
+        : `(${raw} === undefined ? ${omitted()} : ${present(val)})`;
     };
 
     // Emit component public TypeScript interfaces and input reader.
