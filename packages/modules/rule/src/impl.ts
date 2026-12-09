@@ -23,6 +23,22 @@ type RuleExecutorDeps<Props extends PropsBaseType> = {
   contextFacade?: ContextFacade;
 };
 
+function readContextValue(contextFacade: ContextFacade | undefined, key: any): unknown {
+  if (!contextFacade) return undefined;
+  for (const reader of [contextFacade.tryRead, contextFacade.read, contextFacade.tryReadAncestor]) {
+    if (typeof reader !== 'function') continue;
+    try {
+      return reader.call(contextFacade, key) ?? undefined;
+    } catch (error) {
+      const code = (error as { code?: unknown } | null)?.code;
+      if (code === 'CONTEXT_SUBSCRIPTION_REQUIRED') continue;
+      if (code === 'CONTEXT_DISCONNECTED' || code === 'CONTEXT_PROVIDER_MISSING') return undefined;
+      throw error;
+    }
+  }
+  return undefined;
+}
+
 export class RuleModuleImpl<Props extends PropsBaseType> {
   private rules: RuleIR<Props>[] = [];
   private extensions: RuleExtension<Props>[] = [];
@@ -249,7 +265,7 @@ export class RuleModuleImpl<Props extends PropsBaseType> {
 
     const res = this.evaluate({
       props: (propsFacade?.get?.() ?? {}) as Props,
-      readContext: (key: any) => contextFacade?.tryRead(key as any) ?? undefined,
+      readContext: (key: any) => readContextValue(contextFacade, key),
     } as RuleEvalCtx<Props>);
     if (!this.driverActive || this.disposed || epoch !== this.driverEpoch) return;
 
