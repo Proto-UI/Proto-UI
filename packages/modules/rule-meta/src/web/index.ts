@@ -256,6 +256,7 @@ export class PreferenceObserver {
     this.#signal?.removeEventListener('abort', this.#onAbort);
     this.#unsub?.();
     this.#unsub = this.#root = this.#signal = this.#publish = undefined;
+    this.#last = this.#keys.map(() => 'unknown');
   }
 
   #activeSource(): WebPreferenceSource | undefined {
@@ -275,7 +276,7 @@ export class PreferenceObserver {
       active ? normalizePreference(key, active.get(key)) : ('unknown' as const)
     );
     if (next.length === this.#last.length && next.every((v, i) => v === this.#last[i])) return;
-    this.#publish(next);
     this.#last = next;
+    this.#publish(next);
   }
 }

@@ -568,7 +568,7 @@ function checkPureCallable(checker: ts.TypeChecker, decl: ts.SignatureDeclaratio
         if (callee?.getSourceFile().fileName === AUTHORING_DECLARATIONS) {
           const iface = ts.isMethodSignature(callee) && ts.isInterfaceDeclaration(callee.parent) ? callee.parent.name.text : '';
           const method = ts.isMethodSignature(callee) ? callee.name.getText() : '';
-          const ok = ((iface === 'InputReadContext' || iface === 'ReadContext') && method === 'get') || (iface === 'TextOperations' && !isResp) || (ts.isFunctionDeclaration(callee) && /^(equals|tw)$/.test(callee.name?.text ?? ''));
+          const ok = ((iface === 'InputReadContext' || iface === 'ReadContext') && method === 'get') || iface === 'TextOperations' || (ts.isFunctionDeclaration(callee) && /^(equals|tw)$/.test(callee.name?.text ?? ''));
           if (!ok) report(node, 'Pure function cannot perform side effects.');
         } else if (!callee && ts.isPropertyAccessExpression(node.expression) && /^(set|emit|start|cancel)$/.test(node.expression.name.text)) report(node, 'Pure function cannot perform side effects.');
         else check(callee, node);
