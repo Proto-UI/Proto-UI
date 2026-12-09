@@ -28,7 +28,7 @@ The entry remains `definePrototype({ name, setup(def) })`. Existing `@proto.ui/c
 | `read.get(handle)` / `renderer.get(handle)` | Read a typed value from the appropriate consistent view | `VALUES`, `DEPENDENCIES` |
 | `def.action(name, (run, ...args) => body)` | Declare an action and its concrete argument/outcome types | `PHASES`, `TRANSACTIONS`, `PUBLIC` |
 | `run.get(handle)` / `run.set(state, value)` | Read the current segment, including its pending writes, or stage an owned write | `TRANSACTIONS`, `CAPTURES` |
-| `def.expose.state(name, handle)` / `def.expose.action(name, action)` | Publish readonly projections and declared actions under semantic names | `PUBLIC`, `CONTROLLED`, `STYLE` |
+| `def.expose.state(name, handle)` / `def.expose.action(name, action)` | Publish readonly projections and declared actions under semantic names. As at runtime, every exposed name is static, non-blank and unique in the prototype | `PUBLIC`, `CONTROLLED`, `STYLE` |
 | `def.expose.event<Payload>(name)` / `run.emit(event, payload)` | Declare a typed event and publish it only after successful segment completion | `CONTROLLED`, `FAILURE`, `EFFECTS`, `REENTRY` |
 | `def.expose.controlled(prop, event)` | Pair an optional controlled prop with the declared event that requests its next value | `CONTROLLED`, `PUBLIC`, `IR` |
 | `def.event.on(eventName, action)` / `def.lifecycle.onCreated(action)` | Explicitly connect owned input or creation to an action. The compiler lowers `press.commit` on a button root and the six `pointer.*` medium events on any root; the [library coverage](library-coverage.md) lists the rest | `PHASES`, `REENTRY`, `LIFETIME` |

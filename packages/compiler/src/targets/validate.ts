@@ -204,10 +204,13 @@ export function validateComponent(ir: ComponentIR, _options?: ValidateOptions): 
         if (!cap.inputs.some((i) => i.name === req)) reject('ir-shape', cap.source, `${cap.kind} requires input ${req}.`, [body.id]);
       }
       if (cap.kind === 'image-view' && !cap.inputs.some((i) => i.name === 'src')) reject('ir-shape', cap.source, 'image-view requires src.', [body.id]);
+      // An exposed command is a handle method: a non-empty name no exposed action already takes.
+      const slot = cap.kind === 'focus' ? 'command' : cap.kind === 'file-picker' ? 'reset' : undefined, meta = cap.meta as Partial<Record<'command' | 'reset', unknown>> | undefined;
+      if (slot && meta && slot in meta) {
+        const name = meta[slot];
+        if (typeof name !== 'string' || !name.trim() || body.actions.some((a) => a.name === name)) reject('ir-shape', cap.source, `Invalid ${cap.kind} command.`, [body.id]);
+      }
       if (cap.kind === 'file-picker') {
-        if (cap.meta && 'reset' in cap.meta && (typeof cap.meta.reset !== 'string' || !cap.meta.reset.trim() || body.actions.some((a) => a.name === cap.meta!.reset))) {
-          reject('ir-shape', cap.source, 'Invalid file-picker reset command.', [body.id]);
-        }
         const cb = cap.callback ? fns.get(cap.callback) : undefined;
         const rec = cb?.params[0] ? lookupDataType(ir.types, cb.params[0].type) : undefined;
         const nf = rec?.kind === 'record' ? rec.fields.find((f) => f.name === 'names') : undefined;

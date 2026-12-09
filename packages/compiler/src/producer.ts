@@ -141,7 +141,7 @@ interface CompBuilder {
   fields: IR.InitialField[]; signals: IR.Binding[]; controlled: IR.ControlledPair[];
   capabilities: IR.CapabilityUse[]; behaviors: IR.Behavior[]; tasks: IR.TaskIR[];
   created: string[]; unmounted: string[]; observers: IR.ChangeObserver[];
-  connections: IR.EventConnection[]; projections: IR.NamedBehavior[]; actions: IR.NamedBehavior[];
+  connections: IR.EventConnection[]; projections: IR.NamedBehavior[]; actions: IR.NamedBehavior[]; exposed: Set<string>;
   env: Map<ts.Symbol, HandleValue>; typesById: Map<string, IR.ValueType>; helperCache: Map<ts.Node, string>;
   hookCache?: Map<string, HandleValue | undefined>;
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
@@ -247,6 +247,23 @@ class ModuleProducer {
     if (!expr) return undefined;
     const val = this.evalStatic(expr, this.staticEnv);
     return val?.kind === 'expr' ? readString(val.node) : undefined;
+  }
+
+  /** An authored name must be static; a dynamic one is a source error at the part that is not. */
+  staticName(expr: ts.Expression, what: string): string {
+    const name = this.staticString(expr);
+    if (name !== undefined) return name;
+    const st = this.evalStatic(expr, this.staticEnv);
+    rejectSource('PUI_STATIC_NAME', 'name', st?.kind === 'expr' ? st.node : expr, `${what} name must be a static string.`);
+  }
+
+  /** Exposed keys follow the runtime expose contract: static, non-empty and unique within the component. */
+  exposeKey(comp: CompBuilder, call: ts.CallExpression): string {
+    const arg = call.arguments[0]!, key = this.staticName(arg, 'Exposed');
+    if (!key.trim()) rejectSource('PUI_EXPOSE_KEY', 'expose', arg, 'Exposed name must not be blank.');
+    if (comp.exposed.has(key)) rejectSource('PUI_EXPOSE_KEY', 'expose', arg, `${key} is already exposed.`);
+    comp.exposed.add(key);
+    return key;
   }
 
   staticNumber(expr?: ts.Expression): number | undefined {
@@ -920,12 +937,7 @@ class ModuleProducer {
         const hc = asObj(callee.arguments[0]), sm = hc && findObjectProp(hc, 'setup');
         const hfn = sm && (ts.isMethodDeclaration(sm) ? sm : getObjectPropExpr(hc!, 'setup') && this.resolveExpr(getObjectPropExpr(hc!, 'setup')!));
         const hNameExpr = hc && getObjectPropExpr(hc, 'name');
-        const hNameVal = hNameExpr ? this.staticString(hNameExpr) : 'hook';
-        if (hNameExpr && hNameVal === undefined) {
-          const st = this.evalStatic(hNameExpr, this.staticEnv);
-          rejectSource('PUI_STATIC_NAME', 'name', st?.kind === 'expr' ? st.node : hNameExpr, 'Hook name must be a static string.');
-        }
-        const hName = hNameVal ?? 'hook';
+        const hName = hNameExpr ? this.staticName(hNameExpr, 'Hook') : 'hook';
         const res = hfn && ts.isFunctionLike(hfn) && hfn.body ? this.evalSetupBody(comp, hfn, hfn.parameters[0] && ts.isIdentifier(hfn.parameters[0].name) ? this.symOf(hfn.parameters[0].name) : undefined, hName) : undefined;
         if (!callExpr.arguments.length) hCache.set(keyNode, res);
         return res;
@@ -992,16 +1004,7 @@ class ModuleProducer {
       return { kind: 'state', id, type: vt };
     }
     if (ns === 'expose') {
-      const name = this.staticString(callExpr.arguments[0]) ?? '';
-      if (method === 'state') { const h = this.resolveHandle(comp, callExpr.arguments[1]!); if (h && ('id' in h || h.kind === 'pref')) comp.projections.push({ name, fn: h.kind === 'derived' ? h.id : this.makeRead(comp, `proj_${name}`, callExpr.arguments[1]!, (h.kind === 'pref' ? (h.key.startsWith('focus.') ? 'bool' : 'text') : comp.typesById.get(h.id)) ?? 'text') }); }
-      else if (method === 'action') { const h = this.resolveHandle(comp, callExpr.arguments[1]!); if (h?.kind === 'action') comp.actions.push({ name, fn: h.id }); }
-      else if (method === 'method') {
-        const h = this.lookupHandle(comp, callExpr.arguments[1]!);
-        if (h?.kind === 'focus-cmd') (h.cap.meta ??= {}).command = name;
-        else if (h?.kind === 'picker-reset') (h.cap.meta ??= {}).reset = name;
-      }
-      else if (method === 'event') { const vt = this.lowerTypeArg(callExpr, 0, () => 'unit'), id = comp.nextId(`ev_${name}`); comp.signals.push({ id, name, type: vt, source: this.spanOf(callExpr) }); return { kind: 'event', id, type: vt }; }
-      else if (method === 'controlled') {
+      if (method === 'controlled') {
         const pr = this.lookupHandle(comp, callExpr.arguments[0]!), sg = this.lookupHandle(comp, callExpr.arguments[1]!), lc = callExpr.arguments[2] ? this.lookupHandle(comp, callExpr.arguments[2]) : undefined;
         if (pr?.kind !== 'prop' || sg?.kind !== 'event' || (callExpr.arguments[2] && lc?.kind !== 'state')) fail('producer/controlled', callExpr, 'Invalid controlled binding.');
         const prop = comp.props.find((x) => x.id === pr.id), pt = lookupDataType(this.types, pr.type)?.kind === 'presence' ? (lookupDataType(this.types, pr.type) as Extract<IR.DataType, { kind: 'presence' }>).value : pr.type;
@@ -1011,7 +1014,18 @@ class ModuleProducer {
           else if ((prop.controlMode === 'fixed-instance') !== !lc) fail('producer/controlled', callExpr, 'Controlled prop controlMode conflicts with local state.');
         }
         comp.controlled.push({ prop: pr.id, signal: sg.id, ...(lc?.kind === 'state' ? { local: lc.id } : {}), source: this.spanOf(callExpr) });
+        return undefined;
       }
+      const name = this.exposeKey(comp, callExpr);
+      if (method === 'state') { const h = this.resolveHandle(comp, callExpr.arguments[1]!); if (h && ('id' in h || h.kind === 'pref')) comp.projections.push({ name, fn: h.kind === 'derived' ? h.id : this.makeRead(comp, `proj_${name}`, callExpr.arguments[1]!, (h.kind === 'pref' ? (h.key.startsWith('focus.') ? 'bool' : 'text') : comp.typesById.get(h.id)) ?? 'text') }); }
+      else if (method === 'action') { const h = this.resolveHandle(comp, callExpr.arguments[1]!); if (h?.kind === 'action') comp.actions.push({ name, fn: h.id }); }
+      else if (method === 'method') {
+        const h = this.lookupHandle(comp, callExpr.arguments[1]!);
+        const twice = () => fail('producer/expose', callExpr, 'One command exposed under two names.');
+        if (h?.kind === 'focus-cmd') { const m = (h.cap.meta ??= {}); if (m.command !== undefined) twice(); m.command = name; }
+        else if (h?.kind === 'picker-reset') { const m = (h.cap.meta ??= {}); if (m.reset !== undefined) twice(); m.reset = name; }
+      }
+      else if (method === 'event') { const vt = this.lowerTypeArg(callExpr, 0, () => 'unit'), id = comp.nextId(`ev_${name}`); comp.signals.push({ id, name, type: vt, source: this.spanOf(callExpr) }); return { kind: 'event', id, type: vt }; }
       return undefined;
     }
     if (ns === 'event' && (method === 'on' || method === 'onGlobal')) return this.lowerEventConnection(comp, method, callExpr);
@@ -1262,12 +1276,7 @@ class ModuleProducer {
     try {
     const cfg = call.arguments[0] && asObj(this.resolveExpr(call.arguments[0])) || fail('producer/prototype', call, 'definePrototype needs object.');
     const pNameExpr = getObjectPropExpr(cfg, 'name');
-    const pNameVal = pNameExpr ? this.staticString(pNameExpr) : 'component';
-    if (pNameExpr && pNameVal === undefined) {
-      const st = this.evalStatic(pNameExpr, this.staticEnv);
-      rejectSource('PUI_STATIC_NAME', 'name', st?.kind === 'expr' ? st.node : pNameExpr, 'Prototype name must be a static string.');
-    }
-    const protoName = pNameVal ?? 'component';
+    const protoName = pNameExpr ? this.staticName(pNameExpr, 'Prototype') : 'component';
     const sp = findObjectProp(cfg, 'setup');
     const setupFn = sp && (ts.isMethodDeclaration(sp) ? sp : getObjectPropExpr(cfg, 'setup') && this.resolveExpr(getObjectPropExpr(cfg, 'setup')!));
     if (!setupFn || !ts.isFunctionLike(setupFn) || !setupFn.body) fail('producer/prototype', call, 'Missing setup.');
@@ -1277,7 +1286,7 @@ class ModuleProducer {
     const comp: CompBuilder = {
       compId, seq: 0, nextId: (p) => `${p}:${++comp.seq}`,
       props: [], consumes: [], provides: [], fields: [], signals: [], controlled: [], capabilities: [], behaviors: [],
-      tasks: [], created: [], unmounted: [], observers: [], connections: [], projections: [], actions: [],
+      tasks: [], created: [], unmounted: [], observers: [], connections: [], projections: [], actions: [], exposed: new Set(),
       env: new Map(), typesById: new Map(), helperCache: new Map(),
     };
     this.evalSetupBody(comp, setupFn, setupFn.parameters[0] && ts.isIdentifier(setupFn.parameters[0].name) ? this.symOf(setupFn.parameters[0].name) : undefined);
