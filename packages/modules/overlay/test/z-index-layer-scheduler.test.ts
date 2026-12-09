@@ -17,7 +17,12 @@ describe('overlay z-index layer scheduler', () => {
         const scheduler = createZIndexOverlayLayerScheduler();
         const targets = new Map(roles.map((role) => [role, document.createElement('div')]));
         const releases = order.map((role) =>
-          scheduler.attach(targets.get(role)!, { role })
+          scheduler.attach(targets.get(role)!, {
+            role,
+            offset: 0,
+            modal: false,
+            portal: false,
+          })
         );
         const mask = Number(targets.get(`${family}-mask`)!.style.zIndex);
         const content = Number(targets.get(`${family}-content`)!.style.zIndex);
