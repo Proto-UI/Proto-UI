@@ -169,6 +169,11 @@ const REVIEWED_WEBSITE_CONTROL_ADAPTER_MODULES = new Set([
   // public-entry closure is admitted; legacy optical/program modules stay lazy.
   'packages/adapters/base/src/material/shader-webgl2.ts',
   'packages/adapters/base/src/material/shader-webgl2-host.ts',
+  // Reviewed DOM-only leaf shared by the existing Base/WC control entries:
+  // isDomNode/isHtmlElement/isShadowRoot only inspect nodeType, namespaceURI,
+  // ownerDocument and getRootNode; observeDomDetach creates a MutationObserver
+  // only when available and observes childList/subtree without writing DOM.
+  'packages/adapters/base/src/platform/dom.ts',
   'packages/adapters/base/src/platform/focus-entry.ts',
   'packages/adapters/base/src/platform/focus-order.ts',
   'packages/adapters/base/src/platform/instance-tree.ts',
