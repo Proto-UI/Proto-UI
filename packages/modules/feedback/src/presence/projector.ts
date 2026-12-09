@@ -511,10 +511,6 @@ export function createPresencePresentationProjector(
       complete(candidate, accepted ? 'finished' : 'projection-failed', token, animated);
       return;
     }
-    if (candidate.owner.durationMs === 0) {
-      settle('zero-duration');
-      return;
-    }
     // An initially visible view may never have published an entered frame.
     // Its first leave starts at the semantic entered endpoint, not its target.
     // Once a sample exists, leaving must not require fresh intrinsic geometry.
@@ -529,6 +525,10 @@ export function createPresencePresentationProjector(
       : acknowledged;
     if (!initial) {
       settle('unresolved-units');
+      return;
+    }
+    if (candidate.owner.durationMs === 0) {
+      settle('zero-duration');
       return;
     }
     const now = host.now();

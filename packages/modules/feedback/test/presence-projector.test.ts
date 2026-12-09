@@ -339,3 +339,10 @@ it('projects static entered endpoint without failing on unresolved closed endpoi
   expect(f.sink.diagnostics?.()).not.toContain('unresolved-units');
   expect(f.samples.at(-1)?.opacity).toBe(1);
 });
+
+it('reports unresolved-units before zero-duration for animated entering attempts with unresolved closed endpoint units', () => {
+  const f = fixture();
+  f.env.value = { ...f.env.value, width: null, height: null, rootFontPx: null };
+  f.commit({ phase: 'entering', durationMs: 0 });
+  expect(f.results).toEqual(['unresolved-units']);
+});
