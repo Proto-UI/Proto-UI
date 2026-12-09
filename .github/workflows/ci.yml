@@ -440,6 +440,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
+      general_matrix: ${{ steps.plan.outputs.general_matrix }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -529,7 +530,8 @@ jobs:
     if: ${{ github.event_name != 'pull_request' }}
     env:
       PROTO_UI_RUNTIME_PHASE: general
-      PROTO_UI_RUNTIME_SLOT: general
+      PROTO_UI_RUNTIME_SHARD: ${{ matrix.shard }}
+      PROTO_UI_RUNTIME_SLOT: ${{ matrix.slot }}
       PROTO_UI_GENERAL_JOB: general
       COVERAGE_BASE_REVISION: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.sha }}
       COVERAGE_HEAD_REVISION: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
@@ -537,6 +539,10 @@ jobs:
     # Keep the runtime host unchanged. The real decoder gate remains in the
     # independent governance job and still blocks the combined Tests gate.
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${{ fromJSON(needs.test-plan.outputs.general_matrix) }}
     # Full general inventory, isolated from the governance chain. Keep the
     # worker count and every authored test deadline. Build packages/styles
     # here instead of borrowing another job's outputs.

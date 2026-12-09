@@ -14,17 +14,19 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { RUNTIME_TEST_INCLUDES } from './runtime-inventory.mjs';
 import { assertGeneralCheckEvidence } from './general-check-plan.mjs';
 import {
   BROWSER_SHARD_COUNT,
-  BROWSER_SUITES,
+  GENERAL_SHARD_COUNT,
   PRODUCTION_BROWSER_SUITES,
   assertBrowserInventory,
   assertBrowserShardCapacity,
   browserShardCosts,
   browserShards,
+  discoverGeneralSuites,
+  generalShards,
   selectBrowserShard,
+  selectGeneralShard,
 } from './runtime-test-plan.mjs';
 
 export const runtimeRoot = fileURLToPath(new URL('../../', import.meta.url));
@@ -68,21 +70,14 @@ export function assertRuntimeInventory(root = runtimeRoot) {
 
 export function createCiPlan(sha = checkoutSha()) {
   assertRuntimeInventory();
+  const general = discoverGeneralSuites(runtimeRoot);
+  const generalPartitions = generalShards(general);
   const browser = browserShards();
   assertBrowserShardCapacity(browser);
   return {
     checkoutSha: sha,
-    general: [
-      ...new Set(
-        globSync([...RUNTIME_TEST_INCLUDES], {
-          cwd: runtimeRoot,
-          exclude: ['**/node_modules/**', '**/dist/**'],
-        })
-      ),
-    ]
-      .map((file) => file.replaceAll('\\', '/'))
-      .filter((file) => ![...BROWSER_SUITES, ...PRODUCTION_BROWSER_SUITES].includes(file))
-      .sort(),
+    general,
+    generalShards: generalPartitions,
     browser,
     browserCosts: browserShardCosts(browser),
     productionExcluded: [...PRODUCTION_BROWSER_SUITES],
@@ -91,8 +86,11 @@ export function createCiPlan(sha = checkoutSha()) {
 
 export function runtimeSelection(phase, shard, plan = createCiPlan()) {
   assert.ok(['general', 'browser'].includes(phase), 'Unknown CI runtime phase');
-  assert.ok(phase === 'browser' || shard === undefined, 'General phase cannot have a shard');
-  const suites = phase === 'browser' ? selectBrowserShard(shard) : plan.general;
+  assert.ok(phase === 'browser' || shard !== undefined, 'General phase requires a shard');
+  const suites =
+    phase === 'browser'
+      ? selectBrowserShard(shard)
+      : selectGeneralShard(shard, plan.generalShards);
   assert.ok(suites.length > 0, 'CI runtime selection must not be empty');
   return { checkoutSha: plan.checkoutSha, phase, shard: shard ?? null, suites };
 }
@@ -149,7 +147,9 @@ export function assertRuntimeGate(needs, plan, receipts, sha = checkoutSha()) {
     'Plan must match the gate checkout and complete current inventory'
   );
   const expected = [
-    runtimeSelection('general', undefined, plan),
+    ...plan.generalShards.map((_, index) =>
+      runtimeSelection('general', `${index + 1}/${GENERAL_SHARD_COUNT}`, plan)
+    ),
     ...plan.browser.map((_, index) =>
       runtimeSelection('browser', `${index + 1}/${BROWSER_SHARD_COUNT}`, plan)
     ),
@@ -210,7 +210,10 @@ export function ciContext(env = process.env, actualSha = checkoutSha()) {
 
 export const runtimeSlots = [
   'plan',
-  'general',
+  ...Array.from(
+    { length: GENERAL_SHARD_COUNT },
+    (_, index) => `general-${index + 1}-of-${GENERAL_SHARD_COUNT}`
+  ),
   ...Array.from(
     { length: BROWSER_SHARD_COUNT },
     (_, index) => `browser-${index + 1}-of-${BROWSER_SHARD_COUNT}`
@@ -290,7 +293,7 @@ export function assertCiGate(needs, artifacts, context = ciContext()) {
       .map(({ slot, payload }) => {
         const expectedSlot =
           payload.phase === 'general'
-            ? 'general'
+            ? `general-${payload.shard?.replace('/', '-of-')}`
             : `browser-${payload.shard?.replace('/', '-of-')}`;
         assert.equal(slot, expectedSlot, 'Receipt payload must belong to its logical slot');
         return payload;
@@ -335,7 +338,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (process.env.GITHUB_OUTPUT)
       appendFileSync(
         process.env.GITHUB_OUTPUT,
-        `matrix=${JSON.stringify({ include: plan.browser.map((_, index) => ({ shard: `${index + 1}/${BROWSER_SHARD_COUNT}`, slot: `browser-${index + 1}-of-${BROWSER_SHARD_COUNT}` })) })}\n`
+        `matrix=${JSON.stringify({ include: plan.browser.map((_, index) => ({ shard: `${index + 1}/${BROWSER_SHARD_COUNT}`, slot: `browser-${index + 1}-of-${BROWSER_SHARD_COUNT}` })) })}\n` +
+          `general_matrix=${JSON.stringify({ include: plan.generalShards.map((_, index) => ({ shard: `${index + 1}/${GENERAL_SHARD_COUNT}`, slot: `general-${index + 1}-of-${GENERAL_SHARD_COUNT}` })) })}\n`
       );
   } else if (command === 'finish' && directory) {
     finishCiSlot(directory, process.env.PROTO_UI_RUNTIME_SLOT, process.env.RUNTIME_CI_OUTCOME);
@@ -352,7 +356,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     });
     assertCiGate(JSON.parse(process.env.RUNTIME_CI_NEEDS ?? '{}'), artifacts, context);
     console.log(
-      `Runtime gate passed for run ${context.runId} attempt ${context.attempt} event/checkout ${context.checkoutSha}: complete governance, general and ${BROWSER_SHARD_COUNT} browser shards`
+      `Runtime gate passed for run ${context.runId} attempt ${context.attempt} event/checkout ${context.checkoutSha}: complete governance, ${GENERAL_SHARD_COUNT} general shards and ${BROWSER_SHARD_COUNT} browser shards`
     );
   } else {
     throw new Error(
