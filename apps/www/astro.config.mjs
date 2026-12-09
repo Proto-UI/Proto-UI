@@ -46,9 +46,13 @@ function websiteManualChunk(id) {
     modulePath === 'apps/www/src/data/concepts.ts'
   )
     return 'site-concepts';
-  // Only the lazy React/Vue/Vue2 adapters use this reserved-input helper.
-  // Do not pull it into every WC site shell through the broad Base grouping.
-  if (modulePath === 'packages/adapters/base/src/host/instance-associations.ts') return;
+  // Only the lazy React/Vue/Vue2 adapters use these helpers.
+  // Do not pull them into every WC site shell through the broad Base grouping.
+  if (
+    modulePath === 'packages/adapters/base/src/host/instance-associations.ts' ||
+    modulePath === 'packages/adapters/base/src/platform/web-overlay-target-host.ts'
+  )
+    return;
   // These two reviewed, idle-until-declared providers belong to the public WC
   // entry. Keep their exact owner chain in the existing site-control bridge.
   if (
