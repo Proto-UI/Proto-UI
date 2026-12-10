@@ -34,12 +34,18 @@ export default definePrototype<BrutalistAlertDialogContentProps, AlertDialogCont
     });
     const { open } = behavior.stateHandles;
     def.rule({
-      when: (w) => w.state(open).eq(true),
+      when: (w) =>
+        w.all(w.state(open).eq(true), w.not(w.meta('preference.reducedMotion').eq('reduce'))),
       intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95')),
     });
     def.rule({
-      when: (w) => w.state(open).eq(false),
+      when: (w) =>
+        w.all(w.state(open).eq(false), w.not(w.meta('preference.reducedMotion').eq('reduce'))),
       intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95')),
+    });
+    def.rule({
+      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
+      intent: (i) => i.feedback.style.use(tw('animate-none transition-none')),
     });
     behavior.asTransition.configure({ enterDuration: 150, leaveDuration: 150 });
   },

@@ -1,0 +1,1805 @@
+{
+  "schemaVersion": 1,
+  "rows": [
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "accordionContent",
+      "prototypeName": "brutalist-accordion-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "accordionHeading",
+      "prototypeName": "brutalist-accordion-heading"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "accordionItem",
+      "prototypeName": "brutalist-accordion-item"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "accordionRoot",
+      "prototypeName": "brutalist-accordion-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "accordionTrigger",
+      "prototypeName": "brutalist-accordion-trigger"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "alertDialogAction",
+      "prototypeName": "brutalist-alert-dialog-action"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "alertDialogCancel",
+      "prototypeName": "brutalist-alert-dialog-cancel"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "alertDialogContent",
+      "prototypeName": "brutalist-alert-dialog-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "alertDialogDescription",
+      "prototypeName": "brutalist-alert-dialog-description"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "alertDialogFooter",
+      "prototypeName": "brutalist-alert-dialog-footer"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "alertDialogHeader",
+      "prototypeName": "brutalist-alert-dialog-header"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "alertDialogMask",
+      "prototypeName": "brutalist-alert-dialog-mask"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "alertDialogRoot",
+      "prototypeName": "brutalist-alert-dialog-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "alertDialogTitle",
+      "prototypeName": "brutalist-alert-dialog-title"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "alertDialogTrigger",
+      "prototypeName": "brutalist-alert-dialog-trigger"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "autocompleteContent",
+      "prototypeName": "brutalist-autocomplete-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "autocompleteEmpty",
+      "prototypeName": "brutalist-autocomplete-empty"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "autocompleteGroup",
+      "prototypeName": "brutalist-autocomplete-group"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "autocompleteInput",
+      "prototypeName": "brutalist-autocomplete-input"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "autocompleteItem",
+      "prototypeName": "brutalist-autocomplete-item"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "autocompleteLabel",
+      "prototypeName": "brutalist-autocomplete-label"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "autocompleteRoot",
+      "prototypeName": "brutalist-autocomplete-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "autocompleteSeparator",
+      "prototypeName": "brutalist-autocomplete-separator"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "autocompleteTextarea",
+      "prototypeName": "brutalist-autocomplete-textarea"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "autocompleteTrigger",
+      "prototypeName": "brutalist-autocomplete-trigger"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistButton",
+      "prototypeName": "brutalist-button"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistCalendarCaption",
+      "prototypeName": "brutalist-calendar-caption"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistCalendarDay",
+      "prototypeName": "brutalist-calendar-day"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistCalendarGrid",
+      "prototypeName": "brutalist-calendar-grid"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistCalendarHeading",
+      "prototypeName": "brutalist-calendar-heading"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistCalendarNext",
+      "prototypeName": "brutalist-calendar-next"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistCalendarPrevious",
+      "prototypeName": "brutalist-calendar-previous"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistCalendarRoot",
+      "prototypeName": "brutalist-calendar-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistCalendarRow",
+      "prototypeName": "brutalist-calendar-row"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistCalendarWeekday",
+      "prototypeName": "brutalist-calendar-weekday"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistCalendarWeekdays",
+      "prototypeName": "brutalist-calendar-weekdays"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistCarouselNext",
+      "prototypeName": "brutalist-carousel-next"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistCarouselPrevious",
+      "prototypeName": "brutalist-carousel-previous"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistCarouselRoot",
+      "prototypeName": "brutalist-carousel-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistCarouselSlide",
+      "prototypeName": "brutalist-carousel-slide"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistCarouselViewport",
+      "prototypeName": "brutalist-carousel-viewport"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistCollapsibleContent",
+      "prototypeName": "brutalist-collapsible-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistCollapsibleRoot",
+      "prototypeName": "brutalist-collapsible-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistCollapsibleTrigger",
+      "prototypeName": "brutalist-collapsible-trigger"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDataTableCaption",
+      "prototypeName": "brutalist-data-table-caption"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDataTableCell",
+      "prototypeName": "brutalist-data-table-cell"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDataTableHeader",
+      "prototypeName": "brutalist-data-table-header"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDataTableHeaderRow",
+      "prototypeName": "brutalist-data-table-header-row"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDataTableNext",
+      "prototypeName": "brutalist-data-table-next"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDataTablePrevious",
+      "prototypeName": "brutalist-data-table-previous"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDataTableRoot",
+      "prototypeName": "brutalist-data-table-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDataTableRow",
+      "prototypeName": "brutalist-data-table-row"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDatePickerContent",
+      "prototypeName": "brutalist-date-picker-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDatePickerDay",
+      "prototypeName": "brutalist-date-picker-day"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDatePickerRoot",
+      "prototypeName": "brutalist-date-picker-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDatePickerTrigger",
+      "prototypeName": "brutalist-date-picker-trigger"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDatePickerValue",
+      "prototypeName": "brutalist-date-picker-value"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDialogClose",
+      "prototypeName": "brutalist-dialog-close"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDialogCloseIcon",
+      "prototypeName": "brutalist-dialog-close-icon"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDialogContent",
+      "prototypeName": "brutalist-dialog-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDialogDescription",
+      "prototypeName": "brutalist-dialog-description"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDialogFooter",
+      "prototypeName": "brutalist-dialog-footer"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDialogHeader",
+      "prototypeName": "brutalist-dialog-header"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDialogMask",
+      "prototypeName": "brutalist-dialog-mask"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDialogRoot",
+      "prototypeName": "brutalist-dialog-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDialogTitle",
+      "prototypeName": "brutalist-dialog-title"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDialogTrigger",
+      "prototypeName": "brutalist-dialog-trigger"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDropdownContent",
+      "prototypeName": "brutalist-dropdown-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDropdownItem",
+      "prototypeName": "brutalist-dropdown-item"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDropdownRoot",
+      "prototypeName": "brutalist-dropdown-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistDropdownTrigger",
+      "prototypeName": "brutalist-dropdown-trigger"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistFieldCheckbox",
+      "prototypeName": "brutalist-field-checkbox"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistFieldControl",
+      "prototypeName": "brutalist-field-control"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistFieldDescription",
+      "prototypeName": "brutalist-field-description"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistFieldError",
+      "prototypeName": "brutalist-field-error"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistFieldLabel",
+      "prototypeName": "brutalist-field-label"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistFieldRadioGroup",
+      "prototypeName": "brutalist-field-radio-group"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistFieldRoot",
+      "prototypeName": "brutalist-field-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistFieldSwitch",
+      "prototypeName": "brutalist-field-switch"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistFieldTextarea",
+      "prototypeName": "brutalist-field-textarea"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistFieldValidity",
+      "prototypeName": "brutalist-field-validity"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistHoverCardContent",
+      "prototypeName": "brutalist-hover-card-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistHoverCardRoot",
+      "prototypeName": "brutalist-hover-card-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistHoverCardTrigger",
+      "prototypeName": "brutalist-hover-card-trigger"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistInputRoot",
+      "prototypeName": "brutalist-input-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistMessageScrollerJump",
+      "prototypeName": "brutalist-message-scroller-jump"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistMessageScrollerRoot",
+      "prototypeName": "brutalist-message-scroller-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistMessageScrollerViewport",
+      "prototypeName": "brutalist-message-scroller-viewport"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistResizableHandle",
+      "prototypeName": "brutalist-resizable-handle"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistResizablePanel",
+      "prototypeName": "brutalist-resizable-panel"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistResizableRoot",
+      "prototypeName": "brutalist-resizable-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistSelectContent",
+      "prototypeName": "brutalist-select-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistSelectItem",
+      "prototypeName": "brutalist-select-item"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistSelectRoot",
+      "prototypeName": "brutalist-select-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistSelectTrigger",
+      "prototypeName": "brutalist-select-trigger"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistSelectValue",
+      "prototypeName": "brutalist-select-value"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistSwitchRoot",
+      "prototypeName": "brutalist-switch-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistSwitchThumb",
+      "prototypeName": "brutalist-switch-thumb"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistTableCaption",
+      "prototypeName": "brutalist-table-caption"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistTableCell",
+      "prototypeName": "brutalist-table-cell"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistTableHeaderCell",
+      "prototypeName": "brutalist-table-header-cell"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistTableRoot",
+      "prototypeName": "brutalist-table-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistTableRow",
+      "prototypeName": "brutalist-table-row"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistTabsContent",
+      "prototypeName": "brutalist-tabs-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistTabsList",
+      "prototypeName": "brutalist-tabs-list"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistTabsRoot",
+      "prototypeName": "brutalist-tabs-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistTabsTrigger",
+      "prototypeName": "brutalist-tabs-trigger"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistTextareaRoot",
+      "prototypeName": "brutalist-textarea-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistToggle",
+      "prototypeName": "brutalist-toggle"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistToggleGroupItem",
+      "prototypeName": "brutalist-toggle-group-item"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistToggleGroupRoot",
+      "prototypeName": "brutalist-toggle-group-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistTransition",
+      "prototypeName": "brutalist-transition"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistTreeGroup",
+      "prototypeName": "brutalist-tree-group"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistTreeItem",
+      "prototypeName": "brutalist-tree-item"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistTreeRoot",
+      "prototypeName": "brutalist-tree-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistTreeToggle",
+      "prototypeName": "brutalist-tree-toggle"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistVirtualListContent",
+      "prototypeName": "brutalist-virtual-list-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistVirtualListRoot",
+      "prototypeName": "brutalist-virtual-list-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "brutalistVirtualListViewport",
+      "prototypeName": "brutalist-virtual-list-viewport"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "checkboxGroupAll",
+      "prototypeName": "brutalist-checkbox-group-all"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "checkboxGroupItem",
+      "prototypeName": "brutalist-checkbox-group-item"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "checkboxGroupRoot",
+      "prototypeName": "brutalist-checkbox-group-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "comboboxChip",
+      "prototypeName": "brutalist-combobox-chip"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "comboboxChipRemove",
+      "prototypeName": "brutalist-combobox-chip-remove"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "comboboxChips",
+      "prototypeName": "brutalist-combobox-chips"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "comboboxContent",
+      "prototypeName": "brutalist-combobox-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "comboboxEmpty",
+      "prototypeName": "brutalist-combobox-empty"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "comboboxGroup",
+      "prototypeName": "brutalist-combobox-group"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "comboboxInput",
+      "prototypeName": "brutalist-combobox-input"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "comboboxItem",
+      "prototypeName": "brutalist-combobox-item"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "comboboxLabel",
+      "prototypeName": "brutalist-combobox-label"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "comboboxRoot",
+      "prototypeName": "brutalist-combobox-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "comboboxSeparator",
+      "prototypeName": "brutalist-combobox-separator"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "comboboxTrigger",
+      "prototypeName": "brutalist-combobox-trigger"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "commandContent",
+      "prototypeName": "brutalist-command-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "commandDialogContent",
+      "prototypeName": "brutalist-command-dialog-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "commandEmpty",
+      "prototypeName": "brutalist-command-empty"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "commandGroup",
+      "prototypeName": "brutalist-command-group"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "commandInput",
+      "prototypeName": "brutalist-command-input"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "commandItem",
+      "prototypeName": "brutalist-command-item"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "commandLabel",
+      "prototypeName": "brutalist-command-label"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "commandRoot",
+      "prototypeName": "brutalist-command-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "commandSeparator",
+      "prototypeName": "brutalist-command-separator"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "contextMenuCheckboxItem",
+      "prototypeName": "brutalist-context-menu-checkbox-item"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "contextMenuContent",
+      "prototypeName": "brutalist-context-menu-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "contextMenuGroup",
+      "prototypeName": "brutalist-context-menu-group"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "contextMenuItem",
+      "prototypeName": "brutalist-context-menu-item"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "contextMenuLabel",
+      "prototypeName": "brutalist-context-menu-label"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "contextMenuRadioGroup",
+      "prototypeName": "brutalist-context-menu-radio-group"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "contextMenuRadioItem",
+      "prototypeName": "brutalist-context-menu-radio-item"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "contextMenuRoot",
+      "prototypeName": "brutalist-context-menu-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "contextMenuSeparator",
+      "prototypeName": "brutalist-context-menu-separator"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "contextMenuSub",
+      "prototypeName": "brutalist-context-menu-sub"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "contextMenuSubContent",
+      "prototypeName": "brutalist-context-menu-sub-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "contextMenuSubTrigger",
+      "prototypeName": "brutalist-context-menu-sub-trigger"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "contextMenuTrigger",
+      "prototypeName": "brutalist-context-menu-trigger"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "drawerClose",
+      "prototypeName": "brutalist-drawer-close"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "drawerContent",
+      "prototypeName": "brutalist-drawer-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "drawerDescription",
+      "prototypeName": "brutalist-drawer-description"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "drawerFooter",
+      "prototypeName": "brutalist-drawer-footer"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "drawerHandle",
+      "prototypeName": "brutalist-drawer-handle"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "drawerHeader",
+      "prototypeName": "brutalist-drawer-header"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "drawerMask",
+      "prototypeName": "brutalist-drawer-mask"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "drawerRoot",
+      "prototypeName": "brutalist-drawer-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "drawerTitle",
+      "prototypeName": "brutalist-drawer-title"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "drawerTrigger",
+      "prototypeName": "brutalist-drawer-trigger"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "dropdownCheckboxItem",
+      "prototypeName": "brutalist-dropdown-checkbox-item"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "dropdownGroup",
+      "prototypeName": "brutalist-dropdown-group"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "dropdownLabel",
+      "prototypeName": "brutalist-dropdown-label"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "dropdownRadioGroup",
+      "prototypeName": "brutalist-dropdown-radio-group"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "dropdownRadioItem",
+      "prototypeName": "brutalist-dropdown-radio-item"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "dropdownSeparator",
+      "prototypeName": "brutalist-dropdown-separator"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "dropdownShortcut",
+      "prototypeName": "brutalist-dropdown-shortcut"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "dropdownSub",
+      "prototypeName": "brutalist-dropdown-sub"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "dropdownSubContent",
+      "prototypeName": "brutalist-dropdown-sub-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "dropdownSubTrigger",
+      "prototypeName": "brutalist-dropdown-sub-trigger"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "fieldsetDescription",
+      "prototypeName": "brutalist-fieldset-description"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "fieldsetLegend",
+      "prototypeName": "brutalist-fieldset-legend"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "fieldsetRoot",
+      "prototypeName": "brutalist-fieldset-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "formField",
+      "prototypeName": "brutalist-form-field"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "formReset",
+      "prototypeName": "brutalist-form-reset"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "formRoot",
+      "prototypeName": "brutalist-form-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "formSubmit",
+      "prototypeName": "brutalist-form-submit"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "inputOtpControl",
+      "prototypeName": "brutalist-input-otp-control"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "inputOtpInput",
+      "prototypeName": "brutalist-input-otp-input"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "inputOtpRoot",
+      "prototypeName": "brutalist-input-otp-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "inputOtpSeparator",
+      "prototypeName": "brutalist-input-otp-separator"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "inputOtpSlot",
+      "prototypeName": "brutalist-input-otp-slot"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "labelRoot",
+      "prototypeName": "brutalist-label-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "menubarCheckboxItem",
+      "prototypeName": "brutalist-menubar-checkbox-item"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "menubarContent",
+      "prototypeName": "brutalist-menubar-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "menubarGroup",
+      "prototypeName": "brutalist-menubar-group"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "menubarItem",
+      "prototypeName": "brutalist-menubar-item"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "menubarLabel",
+      "prototypeName": "brutalist-menubar-label"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "menubarRadioGroup",
+      "prototypeName": "brutalist-menubar-radio-group"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "menubarRadioItem",
+      "prototypeName": "brutalist-menubar-radio-item"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "menubarRoot",
+      "prototypeName": "brutalist-menubar-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "menubarSeparator",
+      "prototypeName": "brutalist-menubar-separator"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "menubarSub",
+      "prototypeName": "brutalist-menubar-sub"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "menubarSubContent",
+      "prototypeName": "brutalist-menubar-sub-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "menubarSubTrigger",
+      "prototypeName": "brutalist-menubar-sub-trigger"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "menubarTrigger",
+      "prototypeName": "brutalist-menubar-trigger"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "meterIndicator",
+      "prototypeName": "brutalist-meter-indicator"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "meterLabel",
+      "prototypeName": "brutalist-meter-label"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "meterRoot",
+      "prototypeName": "brutalist-meter-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "meterTrack",
+      "prototypeName": "brutalist-meter-track"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "meterValue",
+      "prototypeName": "brutalist-meter-value"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "navigationMenuContent",
+      "prototypeName": "brutalist-navigation-menu-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "navigationMenuItem",
+      "prototypeName": "brutalist-navigation-menu-item"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "navigationMenuLink",
+      "prototypeName": "brutalist-navigation-menu-link"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "navigationMenuRoot",
+      "prototypeName": "brutalist-navigation-menu-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "navigationMenuTrigger",
+      "prototypeName": "brutalist-navigation-menu-trigger"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "numberFieldControl",
+      "prototypeName": "brutalist-number-field-control"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "numberFieldDecrement",
+      "prototypeName": "brutalist-number-field-decrement"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "numberFieldIncrement",
+      "prototypeName": "brutalist-number-field-increment"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "numberFieldInput",
+      "prototypeName": "brutalist-number-field-input"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "numberFieldLabel",
+      "prototypeName": "brutalist-number-field-label"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "numberFieldRoot",
+      "prototypeName": "brutalist-number-field-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "popoverClose",
+      "prototypeName": "brutalist-popover-close"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "popoverContent",
+      "prototypeName": "brutalist-popover-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "popoverDescription",
+      "prototypeName": "brutalist-popover-description"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "popoverRoot",
+      "prototypeName": "brutalist-popover-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "popoverTitle",
+      "prototypeName": "brutalist-popover-title"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "popoverTrigger",
+      "prototypeName": "brutalist-popover-trigger"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "progressIndicator",
+      "prototypeName": "brutalist-progress-indicator"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "progressLabel",
+      "prototypeName": "brutalist-progress-label"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "progressRoot",
+      "prototypeName": "brutalist-progress-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "progressTrack",
+      "prototypeName": "brutalist-progress-track"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "progressValue",
+      "prototypeName": "brutalist-progress-value"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "sliderFieldThumb",
+      "prototypeName": "brutalist-slider-field-thumb"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "sliderIndicator",
+      "prototypeName": "brutalist-slider-indicator"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "sliderLabel",
+      "prototypeName": "brutalist-slider-label"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "sliderRoot",
+      "prototypeName": "brutalist-slider-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "sliderThumb",
+      "prototypeName": "brutalist-slider-thumb"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "sliderTrack",
+      "prototypeName": "brutalist-slider-track"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "sliderValue",
+      "prototypeName": "brutalist-slider-value"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "sliderValuesIndicator",
+      "prototypeName": "brutalist-slider-values-indicator"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "sliderValuesLabel",
+      "prototypeName": "brutalist-slider-values-label"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "sliderValuesRoot",
+      "prototypeName": "brutalist-slider-values-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "sliderValuesThumb",
+      "prototypeName": "brutalist-slider-values-thumb"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "sliderValuesTrack",
+      "prototypeName": "brutalist-slider-values-track"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "sliderValuesValue",
+      "prototypeName": "brutalist-slider-values-value"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "toastAction",
+      "prototypeName": "brutalist-toast-action"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "toastClose",
+      "prototypeName": "brutalist-toast-close"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "toastDescription",
+      "prototypeName": "brutalist-toast-description"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "toastRoot",
+      "prototypeName": "brutalist-toast-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "toastTitle",
+      "prototypeName": "brutalist-toast-title"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "toastViewport",
+      "prototypeName": "brutalist-toast-viewport"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "toolbarButton",
+      "prototypeName": "brutalist-toolbar-button"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "toolbarRoot",
+      "prototypeName": "brutalist-toolbar-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "toolbarSeparator",
+      "prototypeName": "brutalist-toolbar-separator"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "DuostrapSurfaceRoot",
+      "prototypeName": "duostrap-surface-root"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "DuostrapTextRoot",
+      "prototypeName": "duostrap-text-root"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "accordionContent",
+      "prototypeName": "duostrap-accordion-content"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "accordionHeading",
+      "prototypeName": "duostrap-accordion-heading"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "accordionItem",
+      "prototypeName": "duostrap-accordion-item"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "accordionRoot",
+      "prototypeName": "duostrap-accordion-root"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "accordionTrigger",
+      "prototypeName": "duostrap-accordion-trigger"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "alertDialogAction",
+      "prototypeName": "duostrap-alert-dialog-action"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "alertDialogCancel",
+      "prototypeName": "duostrap-alert-dialog-cancel"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "alertDialogContent",
+      "prototypeName": "duostrap-alert-dialog-content"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "alertDialogDescription",
+      "prototypeName": "duostrap-alert-dialog-description"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "alertDialogFooter",
+      "prototypeName": "duostrap-alert-dialog-footer"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "alertDialogMask",
+      "prototypeName": "duostrap-alert-dialog-mask"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "alertDialogRoot",
+      "prototypeName": "duostrap-alert-dialog-root"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "alertDialogTitle",
+      "prototypeName": "duostrap-alert-dialog-title"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "alertDialogTrigger",
+      "prototypeName": "duostrap-alert-dialog-trigger"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "asyncRegionRoot",
+      "prototypeName": "duostrap-async-region-root"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "autocompleteContent",
+      "prototypeName": "duostrap-autocomplete-content"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "autocompleteEmpty",
+      "prototypeName": "duostrap-autocomplete-empty"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "autocompleteGroup",
+      "prototypeName": "duostrap-autocomplete-group"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "autocompleteInput",
+      "prototypeName": "duostrap-autocomplete-input"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "autocompleteItem",
+      "prototypeName": "duostrap-autocomplete-item"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "autocompleteLabel",
+      "prototypeName": "duostrap-autocomplete-label"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "autocompleteRoot",
+      "prototypeName": "duostrap-autocomplete-root"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "autocompleteSeparator",
+      "prototypeName": "duostrap-autocomplete-separator"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "autocompleteTextarea",
+      "prototypeName": "duostrap-autocomplete-textarea"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "autocompleteTrigger",
+      "prototypeName": "duostrap-autocomplete-trigger"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "calendarCaption",
+      "prototypeName": "duostrap-calendar-caption"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "calendarDay",
+      "prototypeName": "duostrap-calendar-day"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "calendarGrid",
+      "prototypeName": "duostrap-calendar-grid"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "calendarHeading",
+      "prototypeName": "duostrap-calendar-heading"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "calendarNext",
+      "prototypeName": "duostrap-calendar-next"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "calendarPrevious",
+      "prototypeName": "duostrap-calendar-previous"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "calendarRoot",
+      "prototypeName": "duostrap-calendar-root"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "calendarRow",
+      "prototypeName": "duostrap-calendar-row"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "calendarWeekday",
+      "prototypeName": "duostrap-calendar-weekday"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "calendarWeekdays",
+      "prototypeName": "duostrap-calendar-weekdays"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "carouselNext",
+      "prototypeName": "duostrap-carousel-next"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "carouselPrevious",
+      "prototypeName": "duostrap-carousel-previous"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "carouselRoot",
+      "prototypeName": "duostrap-carousel-root"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "carouselSlide",
+      "prototypeName": "duostrap-carousel-slide"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "carouselViewport",
+      "prototypeName": "duostrap-carousel-viewport"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "checkboxGroupAll",
+      "prototypeName": "duostrap-checkbox-group-all"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "checkboxGroupItem",
+      "prototypeName": "duostrap-checkbox-group-item"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "checkboxGroupRoot",
+      "prototypeName": "duostrap-checkbox-group-root"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "checkboxIndicator",
+      "prototypeName": "duostrap-checkbox-indicator"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "checkboxRoot",
+      "prototypeName": "duostrap-checkbox-root"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "collapsibleContent",
+      "prototypeName": "duostrap-collapsible-content"
+    },
+    {
+      "family": "duostrap",
+      "group": "nonLucide",
+      "exportName": "collapsibleRoot",
+      "prototypeName": "duostrap-collapsible-root"
+    }
+  ]
+}

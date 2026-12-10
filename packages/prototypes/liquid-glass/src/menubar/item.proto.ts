@@ -26,9 +26,13 @@ export default definePrototype<MenubarItemProps, MenubarItemExposes>({
     const focusVisible = behavior.getState!('focusVisible')!;
     def.feedback.style.use(
       tw(
-        'relative flex min-w-0 cursor-default select-none items-center gap-2 rounded-xl px-3 py-1.5 text-sm font-medium text-secondary-foreground outline-none break-words'
+        'relative flex min-w-0 cursor-default select-none items-center gap-2 rounded-xl pr-3 py-1.5 text-sm font-medium text-secondary-foreground outline-none break-words'
       )
     );
+    def.rule({
+      when: (w) => w.prop('inset').eq(false),
+      intent: (i) => i.feedback.style.use(tw('pl-3')),
+    });
     def.rule({
       when: (w) => w.prop('inset').eq(true),
       intent: (i) => i.feedback.style.use(tw('pl-8')),

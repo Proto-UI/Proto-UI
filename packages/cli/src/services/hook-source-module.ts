@@ -1,7 +1,7 @@
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
-import { unwrap } from './ast-utils.js';
+import { nodeWithin, outerTransparent, unwrap } from './ast-utils.js';
 
 /** A parsed authored module and its physical source identity. */
 export type HookSourceModule = { file: string; source: ts.SourceFile };
@@ -95,6 +95,53 @@ function isConstantDeclaration(declaration: ts.VariableDeclaration): boolean {
   );
 }
 
+function memberWriteOperation(access: ts.Node): ts.Node | null {
+  const target = outerTransparent(access);
+  let current: ts.Node = target;
+  while (current.parent) {
+    const parent = current.parent;
+    if (ts.isBinaryExpression(parent)) {
+      return parent.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+        parent.operatorToken.kind <= ts.SyntaxKind.LastAssignment &&
+        nodeWithin(target, parent.left)
+        ? parent
+        : null;
+    }
+    if (ts.isForInStatement(parent) || ts.isForOfStatement(parent)) {
+      return nodeWithin(target, parent.initializer) ? parent : null;
+    }
+    if (
+      (ts.isPrefixUnaryExpression(parent) || ts.isPostfixUnaryExpression(parent)) &&
+      parent.operand === current
+    ) {
+      return parent.operator === ts.SyntaxKind.PlusPlusToken ||
+        parent.operator === ts.SyntaxKind.MinusMinusToken
+        ? parent
+        : null;
+    }
+    if (ts.isDeleteExpression(parent)) return parent.expression === current ? parent : null;
+    if (
+      ts.isParenthesizedExpression(parent) ||
+      ((ts.isAsExpression(parent) ||
+        ts.isTypeAssertionExpression(parent) ||
+        ts.isNonNullExpression(parent) ||
+        ts.isSatisfiesExpression(parent)) &&
+        parent.expression === current) ||
+      ts.isArrayLiteralExpression(parent) ||
+      ts.isObjectLiteralExpression(parent) ||
+      ts.isPropertyAssignment(parent) ||
+      ts.isShorthandPropertyAssignment(parent) ||
+      ts.isSpreadElement(parent) ||
+      ts.isSpreadAssignment(parent)
+    ) {
+      current = parent;
+      continue;
+    }
+    return null;
+  }
+  return null;
+}
+
 /**
  * Whether anything in the owning source can replace `name` on this exact
  * binding after its initializer. A `const` name whose object member is written
@@ -135,15 +182,7 @@ function hasConflictingWrite(
         return false;
       if (ts.isArrowFunction(current)) continue;
       if (!ts.isFunctionLike(current)) continue;
-      let member: ts.Node = current;
-      while (
-        member.parent &&
-        (ts.isParenthesizedExpression(member.parent) ||
-          ts.isAsExpression(member.parent) ||
-          ts.isTypeAssertionExpression(member.parent) ||
-          ts.isNonNullExpression(member.parent))
-      )
-        member = member.parent;
+      let member: ts.Node = outerTransparent(current);
       if (member.parent && ts.isPropertyAssignment(member.parent)) member = member.parent;
       return member.parent === holderObject;
     }
@@ -193,66 +232,7 @@ function hasConflictingWrite(
     for (const node of syntaxFor(lexicalIndex, candidate).conflict) {
       if (conflict) return;
       if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
-        let targetNode: ts.Node = node;
-        while (
-          targetNode.parent &&
-          (ts.isParenthesizedExpression(targetNode.parent) ||
-            ts.isAsExpression(targetNode.parent) ||
-            ts.isTypeAssertionExpression(targetNode.parent) ||
-            ts.isNonNullExpression(targetNode.parent))
-        )
-          targetNode = targetNode.parent;
-        const contains = (ancestor: ts.Node, descendant: ts.Node): boolean => {
-          let current: ts.Node | undefined = descendant;
-          while (current) {
-            if (current === ancestor) return true;
-            current = current.parent;
-          }
-          return false;
-        };
-        const writeOperation = (access: ts.Node): ts.Node | null => {
-          let current: ts.Node = access;
-          while (current.parent) {
-            const parent = current.parent;
-            if (ts.isBinaryExpression(parent)) {
-              return parent.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
-                parent.operatorToken.kind <= ts.SyntaxKind.LastAssignment &&
-                contains(parent.left, access)
-                ? parent
-                : null;
-            }
-            if (ts.isForInStatement(parent) || ts.isForOfStatement(parent)) {
-              return contains(parent.initializer, access) ? parent : null;
-            }
-            if (ts.isPrefixUnaryExpression(parent) || ts.isPostfixUnaryExpression(parent)) {
-              return parent.operand === current &&
-                (parent.operator === ts.SyntaxKind.PlusPlusToken ||
-                  parent.operator === ts.SyntaxKind.MinusMinusToken)
-                ? parent
-                : null;
-            }
-            if (ts.isDeleteExpression(parent)) return parent.expression === current ? parent : null;
-            if (
-              ts.isParenthesizedExpression(parent) ||
-              ts.isAsExpression(parent) ||
-              ts.isTypeAssertionExpression(parent) ||
-              ts.isNonNullExpression(parent) ||
-              ts.isArrayLiteralExpression(parent) ||
-              ts.isObjectLiteralExpression(parent) ||
-              ts.isPropertyAssignment(parent) ||
-              ts.isShorthandPropertyAssignment(parent) ||
-              ts.isSpreadElement(parent) ||
-              ts.isSpreadAssignment(parent)
-            ) {
-              current = parent;
-              continue;
-            }
-            return null;
-          }
-          return null;
-        };
-        const operation = writeOperation(targetNode);
-        if (operation) {
+        if (memberWriteOperation(node)) {
           const rootName = root(node.expression);
           const written = memberName(node);
           const rootValue = unwrap(node.expression);
@@ -279,7 +259,7 @@ function hasConflictingWrite(
           })
         )
           conflict = true;
-        const expression = node.expression;
+        const expression = unwrap(node.expression);
         if (ts.isPropertyAccessExpression(expression) || ts.isElementAccessExpression(expression)) {
           const receiver = expression.expression;
           const receiverRoot = root(receiver);
@@ -1887,62 +1867,11 @@ export function createHookSourceModuleContext(): HookSourceModuleContext {
     name: string,
     module: HookSourceModule
   ): boolean => {
-    const contains = (ancestor: ts.Node, descendant: ts.Node): boolean => {
-      let current: ts.Node | undefined = descendant;
-      while (current) {
-        if (current === ancestor) return true;
-        current = current.parent;
-      }
-      return false;
-    };
-    const writeOperation = (access: ts.Node): ts.Node | null => {
-      let current: ts.Node = access;
-      while (current.parent) {
-        const parent = current.parent;
-        if (ts.isBinaryExpression(parent)) {
-          return parent.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
-            parent.operatorToken.kind <= ts.SyntaxKind.LastAssignment &&
-            contains(parent.left, access)
-            ? parent
-            : null;
-        }
-        if (ts.isForInStatement(parent) || ts.isForOfStatement(parent)) {
-          return contains(parent.initializer, access) ? parent : null;
-        }
-        if (
-          (ts.isPrefixUnaryExpression(parent) || ts.isPostfixUnaryExpression(parent)) &&
-          parent.operand === current
-        ) {
-          return parent.operator === ts.SyntaxKind.PlusPlusToken ||
-            parent.operator === ts.SyntaxKind.MinusMinusToken
-            ? parent
-            : null;
-        }
-        if (ts.isDeleteExpression(parent)) return parent.expression === current ? parent : null;
-        if (
-          ts.isParenthesizedExpression(parent) ||
-          ts.isAsExpression(parent) ||
-          ts.isTypeAssertionExpression(parent) ||
-          ts.isNonNullExpression(parent) ||
-          ts.isArrayLiteralExpression(parent) ||
-          ts.isObjectLiteralExpression(parent) ||
-          ts.isPropertyAssignment(parent) ||
-          ts.isShorthandPropertyAssignment(parent) ||
-          ts.isSpreadElement(parent) ||
-          ts.isSpreadAssignment(parent)
-        ) {
-          current = parent;
-          continue;
-        }
-        return null;
-      }
-      return null;
-    };
     let conflict = false;
     for (const node of syntaxFor(lexicalIndex, module.source).conflict) {
       if (conflict) break;
       if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
-        if (writeOperation(node)) {
+        if (memberWriteOperation(node)) {
           const root = unwrap(node.expression);
           const rootSymbol = ts.isIdentifier(root) ? resolveReference(root, module) : null;
           const member = ts.isPropertyAccessExpression(node)
@@ -1964,7 +1893,7 @@ export function createHookSourceModuleContext(): HookSourceModuleContext {
           const rootSymbol = ts.isIdentifier(root) ? resolveReference(root, module) : null;
           if (rootSymbol && sameSourceValue(rootSymbol, target)) conflict = true;
         }
-        const expression = node.expression;
+        const expression = unwrap(node.expression);
         if (ts.isPropertyAccessExpression(expression) || ts.isElementAccessExpression(expression)) {
           const root = unwrap(expression.expression);
           const rootSymbol = ts.isIdentifier(root) ? resolveReference(root, module) : null;

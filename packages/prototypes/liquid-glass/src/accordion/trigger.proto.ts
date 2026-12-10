@@ -43,23 +43,31 @@ export default definePrototype<LiquidGlassAccordionTriggerProps, AccordionTrigge
     // underneath the pressed Rule, and no button profile is inferred by name.
     // Reduced transparency, forced colors, disabled, collapseBlocked, and
     // material="opaque" withdraw optical candidates while preserving opaque readability.
-    for (const pressed of [false, true]) {
-      def.rule({
-        when: (w) =>
-          w.all(
-            w.prop('material').eq('auto'),
-            w.not(w.meta('preference.reducedTransparency').eq('reduce')),
-            w.not(w.meta('preference.forcedColors').eq('active')),
-            w.state(state.pressed).eq(pressed),
-            w.state(state.disabled).eq(false),
-            w.state(state.collapseBlocked).eq(false)
-          ),
-        intent: (i) =>
-          i.feedback.material.use({
-            intent: 'liquid-glass',
-            deformation: { kind: 'press', phase: pressed ? 'pressed' : 'rest', contact: 'pointer' },
-          }),
-      });
+    for (const prominence of ['regular', 'prominent'] as const) {
+      for (const pressed of [false, true]) {
+        def.rule({
+          when: (w) =>
+            w.all(
+              w.prop('prominence').eq(prominence),
+              w.prop('material').eq('auto'),
+              w.not(w.meta('preference.reducedTransparency').eq('reduce')),
+              w.not(w.meta('preference.forcedColors').eq('active')),
+              w.state(state.pressed).eq(pressed),
+              w.state(state.disabled).eq(false),
+              w.state(state.collapseBlocked).eq(false)
+            ),
+          intent: (i) =>
+            i.feedback.material.use({
+              intent: 'liquid-glass',
+              ...(prominence === 'prominent' ? { tint: 'style-fill' as const } : {}),
+              deformation: {
+                kind: 'press',
+                phase: pressed ? 'pressed' : 'rest',
+                contact: 'pointer',
+              },
+            }),
+        });
+      }
     }
     def.feedback.style.use(
       tw(

@@ -888,3 +888,81 @@ it('suppresses item select, valueChange, and close on a readOnly Select for clic
   expect(root.getExposes().value.get()).toBe('alpha');
   expect(root.getExposes().open.get()).toBe(true);
 });
+
+it('syncs controlled/uncontrolled open ownership when open transitions without changing boolean value (closed)', async () => {
+  vi.useFakeTimers();
+  const { root, trigger } = createSelect();
+  await settle();
+  const openChanges: Array<{ open: boolean }> = [];
+  root.addEventListener('openChange', (event: Event) =>
+    openChanges.push((event as CustomEvent).detail)
+  );
+
+  // Uncontrolled closed -> controlled closed (open stays false).
+  setElementProps(root, { open: false });
+  await flush();
+  trigger.click();
+  await settle();
+  expect(openChanges.map((entry) => entry.open)).toEqual([true]);
+  expect(root.getExposes().open.get()).toBe(false);
+
+  // Controlled closed -> uncontrolled closed (open stays false, clears pendingOpen).
+  setElementProps(root, {});
+  await flush();
+  trigger.click();
+  await settle();
+  expect(openChanges.map((entry) => entry.open)).toEqual([true, true]);
+  expect(root.getExposes().open.get()).toBe(true);
+});
+
+it('syncs controlled/uncontrolled open ownership when open transitions without changing boolean value (open)', async () => {
+  vi.useFakeTimers();
+  const { root, trigger, items } = createSelect({ root: { open: true } });
+  await settle();
+  const openChanges: Array<{ open: boolean }> = [];
+  root.addEventListener('openChange', (event: Event) =>
+    openChanges.push((event as CustomEvent).detail)
+  );
+
+  // Controlled open -> uncontrolled open (open stays true).
+  setElementProps(root, {});
+  await flush();
+  items[0].focus();
+  items[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await settle();
+  expect(openChanges.map((entry) => entry.open)).toEqual([false]);
+  expect(root.getExposes().open.get()).toBe(false);
+
+  // Reopen uncontrolled, then switch to controlled open (open stays true).
+  trigger.click();
+  await settle();
+  expect(root.getExposes().open.get()).toBe(true);
+  setElementProps(root, { open: true });
+  await flush();
+  items[0].focus();
+  items[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await settle();
+  expect(openChanges.map((entry) => entry.open)).toEqual([false, true, false]);
+  expect(root.getExposes().open.get()).toBe(true);
+});
+
+it('preserves selected textValue when open ownership transitions while closed with controlled value', async () => {
+  vi.useFakeTimers();
+  const { root, trigger } = createSelect({ root: { open: true, value: 'beta' } });
+  await settle();
+  expect(root.getExposes().textValue.get()).toBe('Beta');
+
+  setElementProps(root, { open: false, value: 'beta' });
+  await settle();
+  expect(root.getExposes().open.get()).toBe(false);
+  expect(root.getExposes().textValue.get()).toBe('Beta');
+
+  // Release open control while keeping controlled value unchanged.
+  setElementProps(root, { value: 'beta' });
+  await flush();
+  expect(root.getExposes().textValue.get()).toBe('Beta');
+
+  trigger.click();
+  await settle();
+  expect(root.getExposes().open.get()).toBe(true);
+});

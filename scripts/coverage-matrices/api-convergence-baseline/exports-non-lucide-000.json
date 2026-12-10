@@ -1,0 +1,1805 @@
+{
+  "schemaVersion": 1,
+  "rows": [
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "BaseSurfaceRoot",
+      "prototypeName": "base-surface-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "accordionContent",
+      "prototypeName": "base-accordion-content"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "accordionHeading",
+      "prototypeName": "base-accordion-heading"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "accordionItem",
+      "prototypeName": "base-accordion-item"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "accordionRoot",
+      "prototypeName": "base-accordion-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "accordionTrigger",
+      "prototypeName": "base-accordion-trigger"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "alertDialogAction",
+      "prototypeName": "base-alert-dialog-action"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "alertDialogCancel",
+      "prototypeName": "base-alert-dialog-cancel"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "alertDialogContent",
+      "prototypeName": "base-alert-dialog-content"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "alertDialogDescription",
+      "prototypeName": "base-alert-dialog-description"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "alertDialogMask",
+      "prototypeName": "base-alert-dialog-mask"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "alertDialogRoot",
+      "prototypeName": "base-alert-dialog-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "alertDialogTitle",
+      "prototypeName": "base-alert-dialog-title"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "alertDialogTrigger",
+      "prototypeName": "base-alert-dialog-trigger"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "asyncRegionRoot",
+      "prototypeName": "base-async-region-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "autocompleteContent",
+      "prototypeName": "base-autocomplete-content"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "autocompleteEmpty",
+      "prototypeName": "base-autocomplete-empty"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "autocompleteGroup",
+      "prototypeName": "base-autocomplete-group"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "autocompleteInput",
+      "prototypeName": "base-autocomplete-input"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "autocompleteItem",
+      "prototypeName": "base-autocomplete-item"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "autocompleteLabel",
+      "prototypeName": "base-autocomplete-label"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "autocompleteRoot",
+      "prototypeName": "base-autocomplete-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "autocompleteSeparator",
+      "prototypeName": "base-autocomplete-separator"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "autocompleteTextarea",
+      "prototypeName": "base-autocomplete-textarea"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "autocompleteTrigger",
+      "prototypeName": "base-autocomplete-trigger"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "button",
+      "prototypeName": "base-button"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "calendarCaption",
+      "prototypeName": "base-calendar-caption"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "calendarDay",
+      "prototypeName": "base-calendar-day"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "calendarGrid",
+      "prototypeName": "base-calendar-grid"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "calendarHeading",
+      "prototypeName": "base-calendar-heading"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "calendarNext",
+      "prototypeName": "base-calendar-next"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "calendarPrevious",
+      "prototypeName": "base-calendar-previous"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "calendarRoot",
+      "prototypeName": "base-calendar-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "calendarRow",
+      "prototypeName": "base-calendar-row"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "calendarWeekday",
+      "prototypeName": "base-calendar-weekday"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "calendarWeekdays",
+      "prototypeName": "base-calendar-weekdays"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "carouselNext",
+      "prototypeName": "base-carousel-next"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "carouselPrevious",
+      "prototypeName": "base-carousel-previous"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "carouselRoot",
+      "prototypeName": "base-carousel-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "carouselSlide",
+      "prototypeName": "base-carousel-slide"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "carouselViewport",
+      "prototypeName": "base-carousel-viewport"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "checkboxGroupAll",
+      "prototypeName": "base-checkbox-group-all"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "checkboxGroupItem",
+      "prototypeName": "base-checkbox-group-item"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "checkboxGroupRoot",
+      "prototypeName": "base-checkbox-group-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "checkboxIndicator",
+      "prototypeName": "base-checkbox-indicator"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "checkboxRoot",
+      "prototypeName": "base-checkbox-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "collapsibleContent",
+      "prototypeName": "base-collapsible-content"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "collapsibleRoot",
+      "prototypeName": "base-collapsible-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "collapsibleTrigger",
+      "prototypeName": "base-collapsible-trigger"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "comboboxChip",
+      "prototypeName": "base-combobox-chip"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "comboboxChipRemove",
+      "prototypeName": "base-combobox-chip-remove"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "comboboxChips",
+      "prototypeName": "base-combobox-chips"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "comboboxContent",
+      "prototypeName": "base-combobox-content"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "comboboxEmpty",
+      "prototypeName": "base-combobox-empty"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "comboboxGroup",
+      "prototypeName": "base-combobox-group"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "comboboxInput",
+      "prototypeName": "base-combobox-input"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "comboboxItem",
+      "prototypeName": "base-combobox-item"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "comboboxLabel",
+      "prototypeName": "base-combobox-label"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "comboboxRoot",
+      "prototypeName": "base-combobox-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "comboboxSeparator",
+      "prototypeName": "base-combobox-separator"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "comboboxTrigger",
+      "prototypeName": "base-combobox-trigger"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "commandContent",
+      "prototypeName": "base-command-content"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "commandEmpty",
+      "prototypeName": "base-command-empty"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "commandGroup",
+      "prototypeName": "base-command-group"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "commandInput",
+      "prototypeName": "base-command-input"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "commandItem",
+      "prototypeName": "base-command-item"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "commandLabel",
+      "prototypeName": "base-command-label"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "commandRoot",
+      "prototypeName": "base-command-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "commandSeparator",
+      "prototypeName": "base-command-separator"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "contextMenuCheckboxItem",
+      "prototypeName": "base-context-menu-checkbox-item"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "contextMenuContent",
+      "prototypeName": "base-context-menu-content"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "contextMenuGroup",
+      "prototypeName": "base-context-menu-group"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "contextMenuItem",
+      "prototypeName": "base-context-menu-item"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "contextMenuLabel",
+      "prototypeName": "base-context-menu-label"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "contextMenuRadioGroup",
+      "prototypeName": "base-context-menu-radio-group"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "contextMenuRadioItem",
+      "prototypeName": "base-context-menu-radio-item"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "contextMenuRoot",
+      "prototypeName": "base-context-menu-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "contextMenuSeparator",
+      "prototypeName": "base-context-menu-separator"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "contextMenuSub",
+      "prototypeName": "base-context-menu-sub"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "contextMenuSubContent",
+      "prototypeName": "base-context-menu-sub-content"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "contextMenuSubTrigger",
+      "prototypeName": "base-context-menu-sub-trigger"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "contextMenuTrigger",
+      "prototypeName": "base-context-menu-trigger"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dataTableCaption",
+      "prototypeName": "base-data-table-caption"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dataTableCell",
+      "prototypeName": "base-data-table-cell"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dataTableHeader",
+      "prototypeName": "base-data-table-header"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dataTableHeaderRow",
+      "prototypeName": "base-data-table-header-row"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dataTableNext",
+      "prototypeName": "base-data-table-next"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dataTablePrevious",
+      "prototypeName": "base-data-table-previous"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dataTableRoot",
+      "prototypeName": "base-data-table-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dataTableRow",
+      "prototypeName": "base-data-table-row"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "datePickerContent",
+      "prototypeName": "base-date-picker-content"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "datePickerDay",
+      "prototypeName": "base-date-picker-day"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "datePickerRoot",
+      "prototypeName": "base-date-picker-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "datePickerTrigger",
+      "prototypeName": "base-date-picker-trigger"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "datePickerValue",
+      "prototypeName": "base-date-picker-value"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dialog",
+      "prototypeName": "base-dialog-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dialogClose",
+      "prototypeName": "base-dialog-close"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dialogContent",
+      "prototypeName": "base-dialog-content"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dialogDescription",
+      "prototypeName": "base-dialog-description"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dialogMask",
+      "prototypeName": "base-dialog-mask"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dialogTitle",
+      "prototypeName": "base-dialog-title"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dialogTrigger",
+      "prototypeName": "base-dialog-trigger"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "drawerClose",
+      "prototypeName": "base-drawer-close"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "drawerContent",
+      "prototypeName": "base-drawer-content"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "drawerDescription",
+      "prototypeName": "base-drawer-description"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "drawerFooter",
+      "prototypeName": "base-drawer-footer"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "drawerHandle",
+      "prototypeName": "base-drawer-handle"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "drawerHeader",
+      "prototypeName": "base-drawer-header"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "drawerMask",
+      "prototypeName": "base-drawer-mask"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "drawerRoot",
+      "prototypeName": "base-drawer-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "drawerTitle",
+      "prototypeName": "base-drawer-title"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "drawerTrigger",
+      "prototypeName": "base-drawer-trigger"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dropdown",
+      "prototypeName": "base-dropdown-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dropdownCheckboxItem",
+      "prototypeName": "base-dropdown-checkbox-item"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dropdownContent",
+      "prototypeName": "base-dropdown-content"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dropdownGroup",
+      "prototypeName": "base-dropdown-group"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dropdownItem",
+      "prototypeName": "base-dropdown-item"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dropdownLabel",
+      "prototypeName": "base-dropdown-label"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dropdownRadioGroup",
+      "prototypeName": "base-dropdown-radio-group"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dropdownRadioItem",
+      "prototypeName": "base-dropdown-radio-item"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dropdownSeparator",
+      "prototypeName": "base-dropdown-separator"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dropdownShortcut",
+      "prototypeName": "base-dropdown-shortcut"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dropdownSub",
+      "prototypeName": "base-dropdown-sub"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dropdownSubContent",
+      "prototypeName": "base-dropdown-sub-content"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dropdownSubTrigger",
+      "prototypeName": "base-dropdown-sub-trigger"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "dropdownTrigger",
+      "prototypeName": "base-dropdown-trigger"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "fieldCheckbox",
+      "prototypeName": "base-field-checkbox"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "fieldControl",
+      "prototypeName": "base-field-control"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "fieldDescription",
+      "prototypeName": "base-field-description"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "fieldError",
+      "prototypeName": "base-field-error"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "fieldLabel",
+      "prototypeName": "base-field-label"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "fieldRadioGroup",
+      "prototypeName": "base-field-radio-group"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "fieldRoot",
+      "prototypeName": "base-field-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "fieldSelectTrigger",
+      "prototypeName": "base-field-select-trigger"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "fieldSwitch",
+      "prototypeName": "base-field-switch"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "fieldTextarea",
+      "prototypeName": "base-field-textarea"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "fieldValidity",
+      "prototypeName": "base-field-validity"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "fieldsetDescription",
+      "prototypeName": "base-fieldset-description"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "fieldsetLegend",
+      "prototypeName": "base-fieldset-legend"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "fieldsetRoot",
+      "prototypeName": "base-fieldset-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "formField",
+      "prototypeName": "base-form-field"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "formReset",
+      "prototypeName": "base-form-reset"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "formRoot",
+      "prototypeName": "base-form-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "formSubmit",
+      "prototypeName": "base-form-submit"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "hoverCard",
+      "prototypeName": "base-hover-card-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "hoverCardContent",
+      "prototypeName": "base-hover-card-content"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "hoverCardTrigger",
+      "prototypeName": "base-hover-card-trigger"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "imageRoot",
+      "prototypeName": "base-image-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "inputOtpControl",
+      "prototypeName": "base-input-otp-control"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "inputOtpInput",
+      "prototypeName": "base-input-otp-input"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "inputOtpRoot",
+      "prototypeName": "base-input-otp-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "inputOtpSeparator",
+      "prototypeName": "base-input-otp-separator"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "inputOtpSlot",
+      "prototypeName": "base-input-otp-slot"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "inputRoot",
+      "prototypeName": "base-input-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "labelRoot",
+      "prototypeName": "base-label-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "liveRegionRoot",
+      "prototypeName": "base-live-region-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "menubarCheckboxItem",
+      "prototypeName": "base-menubar-checkbox-item"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "menubarContent",
+      "prototypeName": "base-menubar-content"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "menubarGroup",
+      "prototypeName": "base-menubar-group"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "menubarItem",
+      "prototypeName": "base-menubar-item"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "menubarLabel",
+      "prototypeName": "base-menubar-label"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "menubarRadioGroup",
+      "prototypeName": "base-menubar-radio-group"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "menubarRadioItem",
+      "prototypeName": "base-menubar-radio-item"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "menubarRoot",
+      "prototypeName": "base-menubar-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "menubarSeparator",
+      "prototypeName": "base-menubar-separator"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "menubarSub",
+      "prototypeName": "base-menubar-sub"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "menubarSubContent",
+      "prototypeName": "base-menubar-sub-content"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "menubarSubTrigger",
+      "prototypeName": "base-menubar-sub-trigger"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "menubarTrigger",
+      "prototypeName": "base-menubar-trigger"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "messageScrollerJump",
+      "prototypeName": "base-message-scroller-jump"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "messageScrollerRoot",
+      "prototypeName": "base-message-scroller-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "messageScrollerViewport",
+      "prototypeName": "base-message-scroller-viewport"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "meterIndicator",
+      "prototypeName": "base-meter-indicator"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "meterLabel",
+      "prototypeName": "base-meter-label"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "meterRoot",
+      "prototypeName": "base-meter-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "meterTrack",
+      "prototypeName": "base-meter-track"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "meterValue",
+      "prototypeName": "base-meter-value"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "nativeFileInput",
+      "prototypeName": "base-native-file-input"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "navigationMenuContent",
+      "prototypeName": "base-navigation-menu-content"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "navigationMenuItem",
+      "prototypeName": "base-navigation-menu-item"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "navigationMenuLink",
+      "prototypeName": "base-navigation-menu-link"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "navigationMenuRoot",
+      "prototypeName": "base-navigation-menu-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "navigationMenuTrigger",
+      "prototypeName": "base-navigation-menu-trigger"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "numberFieldControl",
+      "prototypeName": "base-number-field-control"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "numberFieldDecrement",
+      "prototypeName": "base-number-field-decrement"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "numberFieldIncrement",
+      "prototypeName": "base-number-field-increment"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "numberFieldInput",
+      "prototypeName": "base-number-field-input"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "numberFieldLabel",
+      "prototypeName": "base-number-field-label"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "numberFieldRoot",
+      "prototypeName": "base-number-field-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "popoverClose",
+      "prototypeName": "base-popover-close"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "popoverContent",
+      "prototypeName": "base-popover-content"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "popoverDescription",
+      "prototypeName": "base-popover-description"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "popoverRoot",
+      "prototypeName": "base-popover-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "popoverTitle",
+      "prototypeName": "base-popover-title"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "popoverTrigger",
+      "prototypeName": "base-popover-trigger"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "progressIndicator",
+      "prototypeName": "base-progress-indicator"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "progressLabel",
+      "prototypeName": "base-progress-label"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "progressRoot",
+      "prototypeName": "base-progress-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "progressTrack",
+      "prototypeName": "base-progress-track"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "progressValue",
+      "prototypeName": "base-progress-value"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "radioGroupIndicator",
+      "prototypeName": "base-radio-group-indicator"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "radioGroupItem",
+      "prototypeName": "base-radio-group-item"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "radioGroupRoot",
+      "prototypeName": "base-radio-group-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "resizableHandle",
+      "prototypeName": "base-resizable-handle"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "resizablePanel",
+      "prototypeName": "base-resizable-panel"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "resizableRoot",
+      "prototypeName": "base-resizable-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "scrollAreaRoot",
+      "prototypeName": "base-scroll-area-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "scrollAreaScrollbar",
+      "prototypeName": "base-scroll-area-scrollbar"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "scrollAreaThumb",
+      "prototypeName": "base-scroll-area-thumb"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "scrollAreaViewport",
+      "prototypeName": "base-scroll-area-viewport"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "select",
+      "prototypeName": "base-select-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "selectContent",
+      "prototypeName": "base-select-content"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "selectGroup",
+      "prototypeName": "base-select-group"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "selectItem",
+      "prototypeName": "base-select-item"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "selectItemText",
+      "prototypeName": "base-select-item-text"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "selectLabel",
+      "prototypeName": "base-select-label"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "selectSeparator",
+      "prototypeName": "base-select-separator"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "selectSurface",
+      "prototypeName": "base-select-surface"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "selectTrigger",
+      "prototypeName": "base-select-trigger"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "selectValue",
+      "prototypeName": "base-select-value"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "selectViewport",
+      "prototypeName": "base-select-viewport"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "selectableRow",
+      "prototypeName": "base-selectable-row"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "separatorRoot",
+      "prototypeName": "base-separator-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "sliderFieldThumb",
+      "prototypeName": "base-slider-field-thumb"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "sliderIndicator",
+      "prototypeName": "base-slider-indicator"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "sliderLabel",
+      "prototypeName": "base-slider-label"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "sliderRoot",
+      "prototypeName": "base-slider-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "sliderThumb",
+      "prototypeName": "base-slider-thumb"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "sliderTrack",
+      "prototypeName": "base-slider-track"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "sliderValue",
+      "prototypeName": "base-slider-value"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "sliderValuesIndicator",
+      "prototypeName": "base-slider-values-indicator"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "sliderValuesLabel",
+      "prototypeName": "base-slider-values-label"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "sliderValuesRoot",
+      "prototypeName": "base-slider-values-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "sliderValuesThumb",
+      "prototypeName": "base-slider-values-thumb"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "sliderValuesTrack",
+      "prototypeName": "base-slider-values-track"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "sliderValuesValue",
+      "prototypeName": "base-slider-values-value"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "switchRoot",
+      "prototypeName": "base-switch-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "switchThumb",
+      "prototypeName": "base-switch-thumb"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "tableCaption",
+      "prototypeName": "base-table-caption"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "tableCell",
+      "prototypeName": "base-table-cell"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "tableHeaderCell",
+      "prototypeName": "base-table-header-cell"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "tableRoot",
+      "prototypeName": "base-table-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "tableRow",
+      "prototypeName": "base-table-row"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "tabsContent",
+      "prototypeName": "base-tabs-content"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "tabsIndicator",
+      "prototypeName": "base-tabs-indicator"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "tabsList",
+      "prototypeName": "base-tabs-list"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "tabsRoot",
+      "prototypeName": "base-tabs-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "tabsTrigger",
+      "prototypeName": "base-tabs-trigger"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "textRoot",
+      "prototypeName": "base-text-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "textareaRoot",
+      "prototypeName": "base-textarea-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "toastAction",
+      "prototypeName": "base-toast-action"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "toastClose",
+      "prototypeName": "base-toast-close"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "toastDescription",
+      "prototypeName": "base-toast-description"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "toastRoot",
+      "prototypeName": "base-toast-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "toastTitle",
+      "prototypeName": "base-toast-title"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "toastViewport",
+      "prototypeName": "base-toast-viewport"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "toggle",
+      "prototypeName": "base-toggle"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "toggleGroupItem",
+      "prototypeName": "base-toggle-group-item"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "toggleGroupRoot",
+      "prototypeName": "base-toggle-group-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "toolbarButton",
+      "prototypeName": "base-toolbar-button"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "toolbarRoot",
+      "prototypeName": "base-toolbar-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "toolbarSeparator",
+      "prototypeName": "base-toolbar-separator"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "tooltip",
+      "prototypeName": "base-tooltip-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "tooltipContent",
+      "prototypeName": "base-tooltip-content"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "tooltipGroup",
+      "prototypeName": "base-tooltip-group"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "tooltipTrigger",
+      "prototypeName": "base-tooltip-trigger"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "transition",
+      "prototypeName": "base-transition"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "treeGroup",
+      "prototypeName": "base-tree-group"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "treeItem",
+      "prototypeName": "base-tree-item"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "treeRoot",
+      "prototypeName": "base-tree-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "treeToggle",
+      "prototypeName": "base-tree-toggle"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "virtualListContent",
+      "prototypeName": "base-virtual-list-content"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "virtualListRoot",
+      "prototypeName": "base-virtual-list-root"
+    },
+    {
+      "family": "base",
+      "group": "nonLucide",
+      "exportName": "virtualListViewport",
+      "prototypeName": "base-virtual-list-viewport"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistAsyncRegionRoot",
+      "prototypeName": "brutalist-async-region-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistBadgeRoot",
+      "prototypeName": "brutalist-badge-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistCardContent",
+      "prototypeName": "brutalist-card-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistCardFooter",
+      "prototypeName": "brutalist-card-footer"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistCardHeader",
+      "prototypeName": "brutalist-card-header"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistCardRoot",
+      "prototypeName": "brutalist-card-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistCheckboxIndicator",
+      "prototypeName": "brutalist-checkbox-indicator"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistCheckboxRoot",
+      "prototypeName": "brutalist-checkbox-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistImageRoot",
+      "prototypeName": "brutalist-image-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistLiveRegionRoot",
+      "prototypeName": "brutalist-live-region-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistRadioGroupIndicator",
+      "prototypeName": "brutalist-radio-group-indicator"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistRadioGroupItem",
+      "prototypeName": "brutalist-radio-group-item"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistRadioGroupRoot",
+      "prototypeName": "brutalist-radio-group-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistScrollAreaRoot",
+      "prototypeName": "brutalist-scroll-area-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistScrollAreaScrollbar",
+      "prototypeName": "brutalist-scroll-area-scrollbar"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistScrollAreaThumb",
+      "prototypeName": "brutalist-scroll-area-thumb"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistScrollAreaViewport",
+      "prototypeName": "brutalist-scroll-area-viewport"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistSeparatorRoot",
+      "prototypeName": "brutalist-separator-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistSkeletonRoot",
+      "prototypeName": "brutalist-skeleton-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistSpinnerRoot",
+      "prototypeName": "brutalist-spinner-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistSurfaceRoot",
+      "prototypeName": "brutalist-surface-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistTextRoot",
+      "prototypeName": "brutalist-text-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistTooltipContent",
+      "prototypeName": "brutalist-tooltip-content"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistTooltipGroup",
+      "prototypeName": "brutalist-tooltip-group"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistTooltipRoot",
+      "prototypeName": "brutalist-tooltip-root"
+    },
+    {
+      "family": "brutalist",
+      "group": "nonLucide",
+      "exportName": "BrutalistTooltipTrigger",
+      "prototypeName": "brutalist-tooltip-trigger"
+    }
+  ]
+}

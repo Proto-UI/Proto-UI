@@ -1,3 +1,4 @@
+import type { RunHandle } from '@proto.ui/core';
 import { defineAsHook, definePrototype, tw, type DefHandle } from '@proto.ui/core';
 import { asHitParticipation, asOverlay } from '@proto.ui/hooks';
 import { asTransition } from '../tools';
@@ -63,21 +64,17 @@ function setupDialogMask(def: DefHandle<DialogMaskProps, DialogMaskExposes>): vo
     });
   });
   const open = def.state.bool('open', false);
-  let hitRegionDispose: (() => void) | null = null;
+  let hitRegionDispose: ReturnType<typeof hitParticipation.registerSelfRegion> | null = null;
   let hitSyncDisposed = false;
 
-  const syncHitParticipation = (run: any) => {
+  const syncHitParticipation = (run: RunHandle<DialogMaskProps>) => {
     // P-BASE-DIALOG-MASK-PASSTHROUGH
     if (hitSyncDisposed) return;
-
-    const target = run.host?.get?.() ?? null;
 
     hitRegionDispose?.();
     hitRegionDispose = null;
 
-    if (!target) return;
-
-    hitRegionDispose = hitParticipation.registerRegion(target, {
+    hitRegionDispose = hitParticipation.registerSelfRegion({
       role: 'mask',
       mode: run.props.get().passthrough ? 'passthrough' : 'participating',
       meta: {
@@ -104,9 +101,21 @@ function setupDialogMask(def: DefHandle<DialogMaskProps, DialogMaskExposes>): vo
     syncHitParticipation(run);
   });
 
+  const syncOpenFromContext = (run: RunHandle<DialogMaskProps>, reason: string) => {
+    try {
+      const ctx = run.context.read(DIALOG_CONTEXT);
+      updateOpen(ctx.open, reason);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') {
+        updateOpen(false, reason);
+        return;
+      }
+      throw error;
+    }
+  };
+
   def.lifecycle.onCreated((run) => {
-    const ctx = run.context.read(DIALOG_CONTEXT);
-    updateOpen(ctx.open, 'reason: lifecycle.onCreated => dialog mask open sync');
+    syncOpenFromContext(run, 'reason: lifecycle.onCreated => dialog mask open sync');
   });
 
   // C-LIFECYCLE-0002-I: bind presence after onCreated has synced initial open
@@ -121,10 +130,11 @@ function setupDialogMask(def: DefHandle<DialogMaskProps, DialogMaskExposes>): vo
   def.lifecycle.onMounted((run) => {
     hitSyncDisposed = false;
     syncHitParticipation(run);
-    updateOpen(
-      run.context.read(DIALOG_CONTEXT).open,
-      'reason: lifecycle.onMounted => dialog mask open sync'
-    );
+    syncOpenFromContext(run, 'reason: lifecycle.onMounted => dialog mask open sync');
+  });
+
+  def.lifecycle.onUpdated((run) => {
+    syncOpenFromContext(run, 'reason: lifecycle.onUpdated => dialog mask open sync');
   });
 
   def.lifecycle.onUnmounted(() => {
