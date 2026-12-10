@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-production-suites-${{ github.ref }}-${{ github.run_id }}
+  group: ci-production-suites-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
