@@ -28,11 +28,11 @@ criteria:
   - id: P-BRUTALIST-DROPDOWN-MENU-CONTENT-TRANSITION
     text:
       en: >-
-        The content must configure `asTransition` with `enterDuration: 150` and `leaveDuration: 100`. When `transitionState` is `entering` or `entered` it applies `animate-in fade-in-0 zoom-in-95`; when `open` is false it applies `animate-out fade-out-0 zoom-out-95`. Side-based slide-in is applied alongside the open animation: `bottom` → `slide-in-from-top-2`, `top` → `slide-in-from-bottom-2`, `left` → `slide-in-from-right-2`, `right` → `slide-in-from-left-2`.
+        The content must configure `asTransition` with `enterDuration: 150` and `leaveDuration: 100`. Unless `preference.reducedMotion` is `reduce`, when `transitionState` is `entering` or `entered` it applies `animate-in fade-in-0 zoom-in-95`, when `open` is false it applies `animate-out fade-out-0 zoom-out-95`, and side-based slide-in is applied alongside the open animation: `bottom` → `slide-in-from-top-2`, `top` → `slide-in-from-bottom-2`, `left` → `slide-in-from-right-2`, `right` → `slide-in-from-left-2`. When `preference.reducedMotion` is `reduce`, those motion tokens are omitted and `animate-none transition-none` is applied instead.
 
 
       zh-CN: >-
-        content 必须将 `asTransition` 配置为 `enterDuration: 150` 与 `leaveDuration: 100`。当 `transitionState` 为 `entering` 或 `entered` 时应用 `animate-in fade-in-0 zoom-in-95`；当 `open` 为 false 时应用 `animate-out fade-out-0 zoom-out-95`。开启动画之外再按方向施加 slide-in：`bottom` → `slide-in-from-top-2`、`top` → `slide-in-from-bottom-2`、`left` → `slide-in-from-right-2`、`right` → `slide-in-from-left-2`。
+        content 必须将 `asTransition` 配置为 `enterDuration: 150` 与 `leaveDuration: 100`。除 `preference.reducedMotion` 为 `reduce` 外，当 `transitionState` 为 `entering` 或 `entered` 时应用 `animate-in fade-in-0 zoom-in-95`，当 `open` 为 false 时应用 `animate-out fade-out-0 zoom-out-95`，并在开启动画之外按方向施加 slide-in：`bottom` → `slide-in-from-top-2`、`top` → `slide-in-from-bottom-2`、`left` → `slide-in-from-right-2`、`right` → `slide-in-from-left-2`。当 `preference.reducedMotion` 为 `reduce` 时省略上述动效 token，改为应用 `animate-none transition-none`。
 
 
   - id: P-BRUTALIST-DROPDOWN-MENU-CONTENT-VISUAL-GRAMMAR
@@ -70,6 +70,9 @@ inherits:
     - id: P-BASE-DROPDOWN-MENU-CONTENT
 verifies: { tests: [T-BRUTALIST-DROPDOWN-MENU-0001] }
 revisions:
+  - version: 0.3.0
+    change: revised
+    summary: Suppress enter, leave, and slide-in motion tokens with animate-none transition-none when preference.reducedMotion is reduce.
   - version: 0.3.0-alpha.1
     change: revised
     summary: Aligned draft visual grammar with neobrutalism-components 3306a802; preserved Base semantics and documented Proto UI extensions.
