@@ -60,6 +60,7 @@ import {
   emitReadValue,
   emitStmt,
   emitStmts,
+  emitStmtList,
   emitTraitAttachments,
   emitTsType,
   emitView,
@@ -831,82 +832,34 @@ function emitComponent(
                 writeState: (id, val) => `${mem('$tv', fieldKeys.get(id)!)} = ${val}`,
               };
               const fnMap = emitStagedPures(fn.binding.id, wSet, tHooks, sc);
-              const seq = (
-                stmts: readonly Stmt[],
-                i: number,
-                cur: NameAllocator,
-                done: () => void
-              ): void => {
-                if (i >= stmts.length) {
-                  done();
-                  return;
-                }
-                const st = stmts[i]!,
-                  rest = stmts.slice(i + 1);
-                const mkCont = () => {
-                  if (!rest.length) return done;
-                  const cn = cur.take('cont');
-                  w.block(
-                    `const ${cn} = ($nv: ${vt}, $nt: ${TC}<${vt}, ${ret}>): ${TE}<${vt}, ${ret}> => {`,
-                    () => {
-                      w.line('$tv = $nv; $task = $nt;');
-                      seq(rest, 0, cur.scope(), done);
-                    },
-                    '};'
-                  );
-                  return () => w.line(`return ${cn}($tv, $task);`);
-                };
-                if (st.kind === 'await') {
-                  const ext = ctx.externsById.get(st.extern)!;
-                  const avs = st.args.map((arg) => {
-                    const v = cur.take('arg');
-                    w.line(`const ${v} = ${emitExpr(ctx, arg)};`);
-                    return v;
-                  });
-                  const cmd =
-                    ext.intrinsic === 'delay'
-                      ? `${sup('owned-tasks', 'ownedDelay')}(${avs[0]!}, $sig)`
-                      : `${chk}(${externs.get(ext.binding.id)!}(${[...avs, '$sig'].join(', ')}), ($v) => ${emitReadValue(ctx, ext.binding.type, '$v', q(ext.name))})`;
-                  const rn = st.binding ? cur.take(st.binding.name) : '_r';
-                  if (st.binding) ctx.localNames.set(st.binding.id, rn);
-                  w.block(
-                    `return $task.await(($sig) => ${cmd}, ($nv, $nt, ${rn}) => {`,
-                    () => {
-                      w.line('$tv = $nv; $task = $nt;');
-                      seq(stmts, i + 1, cur, done);
-                    },
-                    '});'
-                  );
-                } else if (st.kind === 'return')
-                  w.line(
-                    `return $task.complete(${st.value ? emitExpr(ctx, st.value) : 'undefined'});`
-                  );
-                else if (st.kind === 'fail')
-                  w.line(
-                    `throw new (${sup('actions', 'ActionFailure')})(${q(st.reason)}, ${spanLit(st.source)});`
-                  );
-                else if (
-                  (st.kind === 'if' || st.kind === 'match') &&
-                  stmtHas(
-                    [st],
-                    (x) => x.kind === 'await' || x.kind === 'return' || x.kind === 'fail'
-                  )
-                ) {
-                  const isAsync = stmtHas([st], (x) => x.kind === 'await');
-                  const end = isAsync ? mkCont() : () => {};
-                  emitBranch(ctx, st, w, cur, (b, s) => seq(b, 0, s, end), isAsync, !isAsync);
-                  if (isAsync && st.kind === 'match' && st.mode !== 'presence')
-                    w.line(`return $task.complete(undefined as unknown as ${ret});`);
-                  if (!isAsync) seq(stmts, i + 1, cur, done);
-                } else {
-                  emitStmt(ctx, st, w, cur);
-                  seq(stmts, i + 1, cur, done);
-                }
-              };
               withEnv(ctx, tHooks, fnMap, () =>
-                seq(fn.body, 0, sc.scope(), () =>
-                  w.line(`return $task.complete(undefined as unknown as ${ret});`)
-                )
+                emitStmtList(ctx, w, fn.body, sc.scope(), {
+                  fail: (st) =>
+                    w.line(
+                      `throw new (${sup('actions', 'ActionFailure')})(${q(st.reason)}, ${spanLit(st.source)});`
+                    ),
+                  task: {
+                    plan: f.task!,
+                    view: '$tv',
+                    rebind: true,
+                    discard: '_r',
+                    done: `undefined as unknown as ${ret}`,
+                    joinSig: () => `($nv: ${vt}, $nt: ${TC}<${vt}, ${ret}>): ${TE}<${vt}, ${ret}>`,
+                    command: (st, s) => {
+                      const ext = ctx.externsById.get(st.extern)!;
+                      const avs = st.args.map((arg) => {
+                        const v = s.take('arg');
+                        w.line(`const ${v} = ${emitExpr(ctx, arg)};`);
+                        return v;
+                      });
+                      return `($sig) => ${
+                        ext.intrinsic === 'delay'
+                          ? `${sup('owned-tasks', 'ownedDelay')}(${avs[0]!}, $sig)`
+                          : `${chk}(${externs.get(ext.binding.id)!}(${[...avs, '$sig'].join(', ')}), ($v) => ${emitReadValue(ctx, ext.binding.type, '$v', q(ext.name))})`
+                      }`;
+                    },
+                  },
+                })
               );
             },
             '};'

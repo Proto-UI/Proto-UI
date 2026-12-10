@@ -569,6 +569,15 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
+    id: 'source/authoring-task-branches/branches.TaskBranches',
+    kind: 'source',
+    origin: 'task-branches.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-task-branches/tsconfig.json',
+    publicName: 'TaskBranches',
+    exportName: 'default',
+  },
+  {
     id: 'source/authoring-task-helper/task-helper.TaskHelperTransaction',
     kind: 'source',
     origin: 'task-helper-react.node-test.mjs',
