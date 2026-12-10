@@ -294,6 +294,10 @@ class ModuleProducer {
     const p = v.atEnv === env ? v.at : undefined;
     return p && ts.isPropertyAssignment(p) ? p.initializer : p && ts.isShorthandPropertyAssignment(p) ? p.name : fail('producer/options', nodeOf(v), 'The compiler cannot read this option.');
   }
+  /** Spreads as nothing: `null`, the global `undefined` or `void` of a literal. */
+  nil(n?: ts.Node): boolean {
+    return !!n && (n.kind === SK.NullKeyword || (ts.isVoidExpression(n) ? ts.isLiteralExpression(unwrap(n.expression)) : ts.isIdentifier(n) && n.text === 'undefined' && !this.symOf(n)?.declarations?.length));
+  }
 
   staticString(expr?: ts.Expression): string | undefined {
     const direct = readString(expr);
@@ -370,8 +374,7 @@ class ModuleProducer {
         if (k !== undefined && k !== '__proto__' && v) props.set(k, { ...(ev(v) ?? { kind: 'expr', node: v, env }), at: p, atEnv: env });
         else if (k !== undefined && ts.isMethodDeclaration(p) && p.body) props.set(k, { kind: 'fn', decl: p, env, at: p });
         else if (spread?.kind === 'obj' && !spread.partial) spread.props.forEach((x, key) => props.set(key, x));
-        // Spreading `undefined` or `null` adds nothing.
-        else if (!spread || (!undef(spread) && leaf(spread)?.kind !== SK.NullKeyword)) { if (k === undefined) props.clear(); else props.delete(k); partial = p; }
+        else if (!spread || !this.nil(leaf(spread))) { if (k === undefined) props.clear(); else props.delete(k); partial = p; }
       }
       return { kind: 'obj', props, partial, node: inner };
     }
@@ -1004,13 +1007,13 @@ class ModuleProducer {
       const map = new Map<string, HandleValue>();
       let partial: ts.Node | undefined;
       for (const p of inner.properties) {
-        const k = p.name && this.keyOf(p.name), e = ts.isPropertyAssignment(p) ? p.initializer : ts.isShorthandPropertyAssignment(p) && p.name, s = ts.isSpreadAssignment(p) && this.resolveHandle(comp, p.expression);
+        const k = p.name && this.keyOf(p.name), e = ts.isPropertyAssignment(p) ? p.initializer : ts.isShorthandPropertyAssignment(p) && p.name, x = ts.isSpreadAssignment(p) && p.expression, s = x && this.resolveHandle(comp, x);
         if (e && k !== undefined) {
           const h = this.resolveHandle(comp, e);
           if (h && ts.isCallExpression(unwrap(e))) (comp.boundCalls ??= new Map()).set(unwrap(e), h);
           map.set(k, h ?? { kind: 'const', node: e, type: this.exprType(e) });
         } else if (ts.isMethodDeclaration(p) && k !== undefined) map.delete(k);
-        else {
+        else if (!x || !this.nil(unwrap(x))) {
           const bag = s && s.kind === 'bag' ? s : undefined;
           if (!bag || bag.partial) { map.clear(); partial = bag?.partial ?? p; }
           bag?.map.forEach((h, key) => map.set(key, h));
@@ -1179,8 +1182,7 @@ class ModuleProducer {
         const fv = this.opt(opts, 'family'), fam = fv && this.resolveAnatomyFamily(nodeOf(fv) as ts.Expression, fv), trigger = fam && val('trigger'), anchor = fam && val('anchor');
         this.lowerCap(comp, 'overlay', callExpr, opts, fam ? { regions: { family: fam.id, ...(trigger ? { trigger } : {}), ...(anchor ? { anchor } : {}) } } : undefined);
       } else if (method === 'material') {
-        const source = val('source'), paintReservation = val('paintReservation');
-        const material = { ...(source !== undefined ? { source } : {}), ...(paintReservation !== undefined ? { paintReservation } : {}) } as IR.MaterialSlot;
+        const material = Object.fromEntries(['source', 'paintReservation'].map((k) => [k, val(k)]).filter((e) => e[1] !== undefined)) as IR.MaterialSlot;
         const why = materialError('slot', material), sv = this.opt(opts, 'source') ?? this.opt(opts, 'paintReservation');
         if (why) rejectSource('PUI_MATERIAL_SLOT', 'material-slot', sv ? nodeOf(sv) : callExpr, `${why}.`);
         this.lowerCap(comp, 'material', callExpr, opts, { material });
@@ -1474,12 +1476,12 @@ class ModuleProducer {
       if (rEnv) this.staticEnv = mergeStaticEnv(saved, rEnv);
       try { return this.makeRead(comp, n, e, t, renderSym); } finally { this.staticEnv = saved; }
     };
-    // An option lowers from the expression its entry is written as.
-    const optRead = (o: StaticObj | undefined, k: string, t: IR.ValueType, rEnv: StaticEnv, n = k) => { const v = this.opt(o, k); return undef(v) ? undefined : vRead(n, this.written(v!, rEnv), t, rEnv); };
-    const optReads = (o: StaticObj | undefined, pre: string, rEnv: StaticEnv) => this.entries(o).map(([name, v]) => {
-      const e = this.written(v, rEnv);
-      return { name, fn: vRead(`${pre}${name}`, e, this.exprType(e), rEnv), source: this.spanOf(v.at!) };
-    });
+    // An entry the renderer's own body wrote lowers there, wherever a helper forwards it.
+    const lo = (n: string, v: StaticVal, rEnv: StaticEnv, t?: IR.ValueType) => { const at = v.atEnv === topRenderEnv ? v.atEnv : rEnv, e = this.written(v, at); return vRead(n, e, t ?? this.exprType(e), at); };
+    // Any statement but a const or the return could change what the inliner reads.
+    const plain = (st: ts.Statement) => ts.isFunctionDeclaration(st) || fail('producer/view', st, 'The compiler cannot read this statement.');
+    const optRead = (o: StaticObj | undefined, k: string, t: IR.ValueType, rEnv: StaticEnv, n = k) => { const v = this.opt(o, k); return undef(v) ? undefined : lo(n, v!, rEnv, t); };
+    const optReads = (o: StaticObj | undefined, pre: string, rEnv: StaticEnv) => this.entries(o).map(([name, v]) => ({ name, fn: lo(pre + name, v, rEnv), source: this.spanOf(v.at!) }));
 
     type RChoice = { kind: 'choice'; selector: ts.Expression; selEnv: StaticEnv; cases: readonly [string, ts.FunctionLikeDeclaration, StaticEnv][] };
     const evalRenderArg = (arg: ts.Expression, callerEnv: StaticEnv): StaticVal => {
@@ -1488,7 +1490,9 @@ class ModuleProducer {
     };
     let slotCount = 0;
     const childExprs = new Map<IR.ChildView, ts.Expression>();
-    const svgVal = (env: StaticEnv): StaticVal => ({ kind: 'expr', node: ts.factory.createIdentifier('__svg__'), env });
+    const SVG = ts.factory.createIdentifier('__svg__'), svgVal = (env: StaticEnv): StaticVal => ({ kind: 'expr', node: SVG, env });
+    // `view.svg` or a binding of it.
+    const isSvg = (e: ts.Expression, rEnv: StaticEnv) => { const r = unwrap(e), v = ts.isIdentifier(r) && rEnv.get(this.symOf(r)!); return ts.isPropertyAccessExpression(r) ? r.name.text === 'svg' : !!v && v.kind === 'expr' && v.node === SVG; };
     const inlineShape = (expr: ts.Expression, rEnv: StaticEnv, nestedSvg = false): { svgNodes?: IR.Geometry[]; viewNode?: IR.ViewNode } => {
       const u = unwrap(expr);
       if (ts.isIdentifier(u)) {
@@ -1497,12 +1501,7 @@ class ModuleProducer {
         if (v?.kind === 'expr') return inlineShape(v.node, v.env ?? rEnv, nestedSvg);
       }
       if (ts.isCallExpression(u)) {
-        if (ts.isPropertyAccessExpression(u.expression)) {
-          const recv = unwrap(u.expression.expression);
-          if (ts.isPropertyAccessExpression(recv) && recv.name.text === 'svg') return { svgNodes: [lowerSvg(u, rEnv, nestedSvg)] };
-          const recvSt = ts.isIdentifier(recv) ? rEnv.get(this.symOf(recv)!) : undefined;
-          if (recvSt?.kind === 'expr' && ts.isIdentifier(recvSt.node) && recvSt.node.text === '__svg__') return { svgNodes: [lowerSvgTag(u.expression.name.text, u, rEnv, nestedSvg)] };
-        }
+        if (ts.isPropertyAccessExpression(u.expression) && isSvg(u.expression.expression, rEnv)) return { svgNodes: [lowerSvgTag(u.expression.name.text, u, rEnv, nestedSvg)] };
         const cal = ts.isIdentifier(u.expression) ? (rEnv.get(this.symOf(u.expression)!) ?? this.evalStatic(u.expression, rEnv)) : this.evalStatic(u.expression, rEnv);
         if (cal && (cal as unknown as RChoice).kind === 'choice') {
           const ch = cal as unknown as RChoice;
@@ -1565,7 +1564,7 @@ class ModuleProducer {
                 return { viewNode: lowerView(retU, sub) };
               }
               return inlineShape(retU, sub);
-            }
+            } else plain(st);
           }
           if (!ts.isBlock(sig.body)) return inlineShape(sig.body, sub);
         }
@@ -1603,10 +1602,8 @@ class ModuleProducer {
         if (v?.kind === 'expr') return lowerView(v.node, v.env ?? rEnv);
       }
       if (ts.isCallExpression(expr) && ts.isPropertyAccessExpression(expr.expression)) {
-        const method = expr.expression.name.text, recv = unwrap(expr.expression.expression);
-        if (ts.isPropertyAccessExpression(recv) && recv.name.text === 'svg') return lowerSvg(expr, rEnv);
-        const recvSt = ts.isIdentifier(recv) ? rEnv.get(this.symOf(recv)!) : undefined;
-        if (recvSt?.kind === 'expr' && ts.isIdentifier(recvSt.node) && recvSt.node.text === '__svg__') return lowerSvgTag(method, expr, rEnv);
+        const method = expr.expression.name.text;
+        if (isSvg(expr.expression.expression, rEnv)) return lowerSvgTag(method, expr, rEnv);
         if (method === 'slot') {
           if (++slotCount > 1) rejectSource('PUI_SLOT_DUPLICATE', 'slot-duplicate', expr, 'Component allows at most one view.slot().');
           return { kind: 'slot', source: this.spanOf(expr) };
@@ -1640,7 +1637,6 @@ class ModuleProducer {
           const children: IR.ViewNode[] = kids.map((k) => {
             const ke = unwrap(k as ts.Expression);
             if (ts.isCallExpression(ke) && ts.isPropertyAccessExpression(ke.expression) && /^(el|slot|child|nativeControl)$/.test(ke.expression.name.text)) return lowerView(ke, rEnv);
-            if (ts.isCallExpression(ke) && ts.isPropertyAccessExpression(ke.expression) && ts.isPropertyAccessExpression(ke.expression.expression) && ke.expression.expression.name.text === 'svg') return lowerSvg(ke, rEnv);
             if (ts.isCallExpression(ke)) {
               const ex = inlineShape(ke, rEnv);
               if (ex.svgNodes?.[0]) return ex.svgNodes[0];
@@ -1675,7 +1671,7 @@ class ModuleProducer {
         } else if (ts.isReturnStatement(st) && st.expression) {
           rootExpr = st.expression;
           break;
-        }
+        } else plain(st);
       }
       if (!rootExpr) fail('producer/view', comp.renderFn, 'Renderer missing return.');
     } else {
