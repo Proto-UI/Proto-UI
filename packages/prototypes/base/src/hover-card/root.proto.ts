@@ -86,10 +86,15 @@ function setupHoverCardRoot(def: DefHandle<HoverCardRootProps, HoverCardRootExpo
   // P-BASE-HOVER-CARD-CONTEXT
   def.context.provide(HOVER_CARD_CONTEXT, initialContext);
 
+  let mounted = false;
+  let disposed = false;
+  let mountEpoch = 0;
+
   // P-BASE-HOVER-CARD-OPEN-EXPOSE, P-BASE-HOVER-CARD-CONTROLLED-OWNER
   const openState = useOpenState({
     exposeOpenMethodKey: 'openHoverCard',
     requestOpen(run, nextOpen, reason) {
+      if (disposed) return;
       const ctx = run.context.read(HOVER_CARD_CONTEXT);
       if (ctx.disabled) return;
       requestHoverCardOpen(run, nextOpen, reason);
@@ -105,6 +110,7 @@ function setupHoverCardRoot(def: DefHandle<HoverCardRootProps, HoverCardRootExpo
   def.expose.method('releaseInteraction', (part, contributionId) => {
     if (
       !cleanupRun ||
+      disposed ||
       (part !== 'trigger' && part !== 'content') ||
       !Number.isSafeInteger(contributionId) ||
       contributionId <= 0
@@ -142,6 +148,7 @@ function setupHoverCardRoot(def: DefHandle<HoverCardRootProps, HoverCardRootExpo
   };
 
   const syncContext = (run: any) => {
+    if (disposed) return;
     // P-BASE-HOVER-CARD-CONTEXT
     const current: HoverCardContextValue = run.context.read(HOVER_CARD_CONTEXT);
     const props = run.props.get();
@@ -165,6 +172,10 @@ function setupHoverCardRoot(def: DefHandle<HoverCardRootProps, HoverCardRootExpo
 
   const scheduleInteractionRequest = (run: any, nextOpen: boolean, reason: string) => {
     // P-BASE-HOVER-CARD-DELAYS, P-BASE-HOVER-CARD-INTERACTION-INTENT
+    if (!mounted || disposed) {
+      cancelPending();
+      return;
+    }
     const current: HoverCardContextValue = run.context.read(HOVER_CARD_CONTEXT);
     if (current.disabled || nextOpen === (open?.get() ?? false)) {
       cancelPending();
@@ -173,10 +184,11 @@ function setupHoverCardRoot(def: DefHandle<HoverCardRootProps, HoverCardRootExpo
     if (pendingDelay && pendingIntent === nextOpen) return;
     cancelPending();
 
+    const epoch = mountEpoch;
     const duration = nextOpen ? current.openDelay : current.closeDelay;
     pendingIntent = nextOpen;
     pendingDelay = delay(duration, () => {
-      if (pendingIntent !== nextOpen) return;
+      if (!mounted || disposed || epoch !== mountEpoch || pendingIntent !== nextOpen) return;
       pendingDelay = null;
       pendingIntent = null;
       const latest = run.context.read(HOVER_CARD_CONTEXT);
@@ -186,6 +198,7 @@ function setupHoverCardRoot(def: DefHandle<HoverCardRootProps, HoverCardRootExpo
   };
 
   def.context.subscribe(HOVER_CARD_CONTEXT, (run, next) => {
+    if (disposed) return;
     const current = run.context.read(HOVER_CARD_CONTEXT);
 
     if (next.requestVersion > lastRequestVersion) {
@@ -193,9 +206,11 @@ function setupHoverCardRoot(def: DefHandle<HoverCardRootProps, HoverCardRootExpo
       lastRequestVersion = next.requestVersion;
       lastInteractionVersion = next.interactionVersion;
       cancelPending();
+      const epoch = mountEpoch;
       if (!current.controlled) {
         open?.set(current.open, 'reason: hover-card request => uncontrolled sync');
       }
+      if (disposed || epoch !== mountEpoch) return;
       run.expose.emit('openChange', {
         open: next.requestedOpen,
         reason: next.requestReason,
@@ -221,16 +236,34 @@ function setupHoverCardRoot(def: DefHandle<HoverCardRootProps, HoverCardRootExpo
   def.props.watch(['open', 'disabled', 'openDelay', 'closeDelay'], syncContext);
 
   open?.watch((run, event) => {
-    if (event.type !== 'next') return;
+    if (event.type !== 'next' || disposed) return;
     if (pendingIntent === event.next) cancelPending();
     syncContext(run);
   });
 
+  def.lifecycle.onMounted((run) => {
+    if (disposed) return;
+    cleanupRun = run;
+    mounted = true;
+    const epoch = ++mountEpoch;
+    syncContext(run);
+    if (!mounted || disposed || epoch !== mountEpoch) return;
+    const latest: HoverCardContextValue = run.context.read(HOVER_CARD_CONTEXT);
+    if (deriveHoverCardInteractionOpen(latest)) {
+      scheduleInteractionRequest(run, true, latest.interactionReason ?? 'interaction');
+    }
+  });
+
   def.lifecycle.onUnmounted(() => {
+    mounted = false;
+    mountEpoch += 1;
     cancelPending();
   });
 
   def.lifecycle.onBeforeDispose(() => {
+    disposed = true;
+    mounted = false;
+    mountEpoch += 1;
     cleanupRun = null;
     cancelPending();
   });
