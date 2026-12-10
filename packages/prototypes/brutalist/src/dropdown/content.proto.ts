@@ -30,28 +30,56 @@ const dropdownContent = definePrototype<
     // P-BRUTALIST-DROPDOWN-MENU-CONTENT-TRANSITION
     def.rule({
       when: (w) =>
-        w.any(w.state(transitionState).eq('entering'), w.state(transitionState).eq('entered')),
+        w.all(
+          w.any(w.state(transitionState).eq('entering'), w.state(transitionState).eq('entered')),
+          w.not(w.meta('preference.reducedMotion').eq('reduce'))
+        ),
       intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95')),
     });
     def.rule({
-      when: (w) => w.state(open).eq(false),
+      when: (w) =>
+        w.all(w.state(open).eq(false), w.not(w.meta('preference.reducedMotion').eq('reduce'))),
       intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95')),
     });
     def.rule({
-      when: (w) => w.all(w.state(open).eq(true), w.prop('side').eq('bottom')),
+      when: (w) =>
+        w.all(
+          w.state(open).eq(true),
+          w.prop('side').eq('bottom'),
+          w.not(w.meta('preference.reducedMotion').eq('reduce'))
+        ),
       intent: (i) => i.feedback.style.use(tw('slide-in-from-top-2')),
     });
     def.rule({
-      when: (w) => w.all(w.state(open).eq(true), w.prop('side').eq('top')),
+      when: (w) =>
+        w.all(
+          w.state(open).eq(true),
+          w.prop('side').eq('top'),
+          w.not(w.meta('preference.reducedMotion').eq('reduce'))
+        ),
       intent: (i) => i.feedback.style.use(tw('slide-in-from-bottom-2')),
     });
     def.rule({
-      when: (w) => w.all(w.state(open).eq(true), w.prop('side').eq('left')),
+      when: (w) =>
+        w.all(
+          w.state(open).eq(true),
+          w.prop('side').eq('left'),
+          w.not(w.meta('preference.reducedMotion').eq('reduce'))
+        ),
       intent: (i) => i.feedback.style.use(tw('slide-in-from-right-2')),
     });
     def.rule({
-      when: (w) => w.all(w.state(open).eq(true), w.prop('side').eq('right')),
+      when: (w) =>
+        w.all(
+          w.state(open).eq(true),
+          w.prop('side').eq('right'),
+          w.not(w.meta('preference.reducedMotion').eq('reduce'))
+        ),
       intent: (i) => i.feedback.style.use(tw('slide-in-from-left-2')),
+    });
+    def.rule({
+      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
+      intent: (i) => i.feedback.style.use(tw('animate-none transition-none')),
     });
   },
 });

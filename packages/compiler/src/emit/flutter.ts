@@ -34,6 +34,9 @@ const CLASS_RESERVED = wordSet(
   new Set([...KEYWORDS, ...DATA_MEMBERS])
 );
 const LOCAL_RESERVED = [...KEYWORDS, ...OBJECT_MEMBERS, 'widget', 'context', 'mounted', 'setState'];
+const SUPPORTED_CAPS = wordSet(
+  'overlay positioning boundary focusScope geometry axis scroll window presence material material-rule text-control image-view focus accessible preferences style-rule'
+);
 
 const BIN_OPS: Record<string, string> = {
   add: '+', sub: '-', mul: '*', div: '/', mod: '%',
@@ -289,6 +292,11 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
   // Lower each component body (root plus nested ChildView components).
   const fnReserved = [...LOCAL_RESERVED, ...claimed.keys(), ...extPrefixes.values()];
   for (const body of allBodies) {
+    for (const cap of body.capabilities) {
+      if (!SUPPORTED_CAPS.has(cap.kind)) {
+        reject('host-lowering', cap.source, `Flutter does not support native lowering for capability ${cap.kind}.`, [body.id]);
+      }
+    }
     // Reject keyed ChildView instances split across distinct Flutter parent widgets.
     const seenParents = new Map<string, readonly [parent: number, key: string]>();
     let nextParent = 0;
@@ -538,7 +546,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
           }
           if (expr.cap === 'focus') return focusedField || 'false';
           if (expr.cap === 'preferences') return `${useSupport('protoPreference')}(context, ${dartString(expr.op)})`;
-          return 'null';
+          return reject('host-lowering', expr.source ?? body.source, `Unsupported Flutter capability operation ${expr.cap}.${expr.op}.`, [body.id]);
         }
       }
     };
@@ -595,6 +603,8 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
               writer.line(`${group}.start((g) => ${memberOf.get(stmt.fn)!}(${['g', ...args].join(', ')}));`);
             } else if (stmt.effect === 'cancel' && group) {
               writer.line(`${group}.cancel();`);
+            } else if (stmt.effect === 'cap') {
+              reject('host-lowering', stmt.source, `Unsupported Flutter capability call ${stmt.cap ?? 'cap'}.${stmt.op ?? stmt.fn}.`, [body.id]);
             } else if (!stmt.effect || stmt.effect === 'invoke') {
               writer.line(`${memberOf.get(stmt.fn) ?? stmt.fn}(${args.join(', ')});`);
             }
@@ -722,6 +732,9 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
       }
       if (node.kind === 'svg' || node.kind === 'geometry-choice') {
         reject('host-lowering', node.source, 'Inline SVG is not supported on Flutter.', [body.id]);
+      }
+      if (node.tabIndex !== undefined) {
+        reject('host-lowering', node.source, 'Focus tabIndex is not supported on Flutter.', [body.id]);
       }
       if (node.tag === 'native-control') {
         if (textCap && textCtrl) {
@@ -1067,8 +1080,8 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
         updateLines.push(`${syncObserversFn}();`);
       }
       const prefCap = capOf('preferences');
-      if (prefCap?.meta?.publish && prefCap.meta.items) {
-        const pKeys = prefCap.meta.items.map((item) => item.key);
+      if (prefCap && typeof prefCap.meta?.publish === 'string' && Array.isArray(prefCap.meta.items)) {
+        const pKeys = (prefCap.meta.items as { key?: string }[]).map((x) => x.key ?? '').filter(Boolean);
         depLines.push(
           `${memberOf.get(prefCap.meta.publish)!}(${pKeys.map((k) => `${useSupport('protoPreference')}(context, ${dartString(k)})`).join(', ')});`
         );

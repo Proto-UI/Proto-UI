@@ -114,4 +114,68 @@ describe('Boundary focus observation lifetime', () => {
     expect(f.outside).not.toHaveBeenCalled();
     f.boundary.onProtoPhase('unmounted');
   });
+
+  it('does not self-dismiss a newly stack-activated boundary on a pre-existing pointerdown gesture', () => {
+    const caps = new CapsVault();
+    const listeners = new Map<string, ((event: unknown) => void)[]>();
+    const scope = {};
+    caps.attachBase([[SYS_CAP, { ensureSetup() {} } as any]]);
+    caps.attach([
+      [
+        BOUNDARY_HOST_BRIDGE_CAP,
+        {
+          classify: () => 'outside',
+          sampleFocus: (event: unknown) => ({ type: 'focusin', target: {}, nativeEvent: event }),
+        },
+      ],
+    ]);
+    const event = {
+      getGlobalInputScope: () => scope,
+      onGlobal(type: string, cb: (event: unknown) => void) {
+        listeners.set(type, [...(listeners.get(type) ?? []), cb]);
+        return {};
+      },
+    };
+    const emit = (type: string, ev = {}) => listeners.get(type)?.forEach((cb) => cb(ev));
+
+    // Boundary 1: mounted overlay observing focus.move, initially closed (stackActive === false).
+    const boundary = new BoundaryModuleImpl(caps, 'boundary-newly-opened', event as any);
+    const outside = vi.fn();
+    boundary.observe('focus.move');
+    boundary.subscribeOutside(outside);
+    boundary.onMountPhase('mounted', 1);
+
+    // Boundary 2: mounted overlay observing pointer.press, activated synchronously during the same pointerdown.
+    const second = new BoundaryModuleImpl(caps, 'boundary-newly-opened-press', event as any);
+    const secondOutside = vi.fn();
+    second.observe('pointer.press');
+    second.subscribeOutside(secondOutside);
+    second.onMountPhase('mounted', 1);
+
+    try {
+      const pressEvent = {};
+      // 1. pointerdown begins while no boundary is stack-active -> caches null owner for pressEvent.
+      listeners.get('host:pointerdown')![0]!(pressEvent);
+      // 2. External trigger activates both boundaries during that pointerdown.
+      boundary.setStackActive(true);
+      second.setStackActive(true);
+      // 3a. Remaining pointerdown listener on newly opened `second` must NOT dismiss on the opening press.
+      listeners.get('host:pointerdown')![1]!(pressEvent);
+      expect(secondOutside).not.toHaveBeenCalled();
+      // 3b. Subsequent focusin from the same opening press must NOT self-dismiss `boundary` or `second`.
+      emit('host:focusin', {});
+      expect(outside).not.toHaveBeenCalled();
+      expect(secondOutside).not.toHaveBeenCalled();
+
+      // 4. Once the opening press ends, a fresh focusin or pointerdown dismisses the topmost active boundary (`second`).
+      emit('host:pointerup', {});
+      second.setStackActive(false);
+      emit('host:focusin', {});
+      expect(outside).toHaveBeenCalledTimes(1);
+      expect(outside.mock.calls[0][0].observation).toBe('focus.move');
+    } finally {
+      boundary.onProtoPhase('unmounted');
+      second.onProtoPhase('unmounted');
+    }
+  });
 });

@@ -17,8 +17,8 @@ criteria:
       en: All behavior follows the common definition; source recipes and actual paint require separate acceptance, and fallback does not prove optical material completion.
   - id: P-LIQUID-GLASS-DROPDOWN-MENU-TRIGGER-MATERIAL-INTENT
     text:
-      zh-CN: Trigger 声明一个共享 V2 rounded-rect/in-app-backdrop 材质槽，geometry 与完整不透明 fallback 来自最终 style；借用已有 Dropdown pressed 状态选择互斥 rest/pressed 候选，不新增 press 或状态 owner。禁用与取消仍由 Base 管理。不可用的 host/source/preferences 保留可读 fallback，不以 native blur 冒充显式玻璃。 仅可交互时唯一候选包含既有 pointer self-contact；disabled 时保留 slot 和可读 fallback，但提交零候选。这不代表已实现跟随指针的 hover 光学。
-      en: Trigger declares one shared V2 rounded-rect/in-app-backdrop material slot with geometry and complete opaque fallback from final style. Existing Dropdown pressed state selects mutually exclusive rest/pressed candidates without another press or state owner. Base retains disabled and cancellation semantics. Unavailable host/source/preferences preserve readable fallback, never native blur substituted for explicit glass. Exactly one candidate includes existing pointer self-contact only while eligible; disabled contributes zero candidates while retaining the slot and readable fallback. This does not grant pointer-following hover optics.
+      zh-CN: Trigger 声明一个共享 V2 rounded-rect/in-app-backdrop 材质槽，geometry 与完整不透明 fallback 来自最终 style；借用已有 Dropdown pressed 状态选择互斥 rest/pressed 候选，不新增 press 或状态 owner。在启用且 material="auto" 时，prominence="prominent" 在 rest 与 pressed 唯一完整候选中附带 tint:"style-fill"（以受治理的 primary 填充与前景作为着色源与同状态不透明 fallback）；prominence="regular" 省略 tint 属性（不得显式赋 undefined）。禁用与取消仍由 Base 管理；disabled 与 material="opaque" 保留 slot 与同 prominence 可读不透明 fallback，但提交零候选。不可用的 host/source/tint 支持或限制性 preferences 保留同 prominence 可读不透明 fallback，不以 native blur 或无色中性玻璃静默替代。仅可交互时唯一候选包含既有 pointer self-contact；这不代表已实现跟随指针的 hover 光学。
+      en: Trigger declares one shared V2 rounded-rect/in-app-backdrop material slot with geometry and complete opaque fallback from final style. Existing Dropdown pressed state selects mutually exclusive rest/pressed candidates without another press or state owner. While enabled with material="auto", prominence="prominent" includes tint:"style-fill" on both rest and pressed complete candidates (using the governed primary fill and foreground as tint source and same-state opaque fallback), while prominence="regular" omits the tint property without assigning undefined. Base retains disabled and cancellation semantics; disabled and material="opaque" contribute zero candidates while retaining the slot and same-prominence readable opaque fallback. Unavailable host, source, or provider tint support and restrictive preferences retain the same-prominence opaque fallback rather than substituting native blur or untinted neutral glass. Exactly one candidate includes existing pointer self-contact only while eligible; this does not grant pointer-following hover optics.
   - id: P-LIQUID-GLASS-DROPDOWN-MENU-TRIGGER-COMMAND-INTERACTION
     text:
       en: Follow the bounded shared command recipe; eligible static hover is independent of pressed, persistent selection and focus-visible. Base owns all transient and semantic state; the family only projects data-only physical tokens through Rules in its owning setup. Disabled commands retain readable same-state opaque fallback without whole-host opacity. Exact-head native images and current contact footprint acceptance remain required.
@@ -43,6 +43,9 @@ sources:
   - path: packages/prototypes/liquid-glass/src/dropdown/trigger.proto.ts
   - path: packages/prototypes/liquid-glass/test/dropdown-material.test.ts
 revisions:
+  - version: 0.3.0
+    change: revised
+    summary: Define prominence-conditional style-fill tint on enabled auto rest/pressed candidates while preserving regular tint omission and disabled/opaque/provider-tint fallback boundaries.
   - version: 0.3.0-alpha.1
     change: revised
     summary: Bind independent static hover, focus, quiet disabled paint and existing self-contact to the shared six-part draft recipe without introducing input ownership or claiming Apple-native equivalence.

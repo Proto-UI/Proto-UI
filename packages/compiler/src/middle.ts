@@ -6,7 +6,7 @@
  */
 import { CAPABILITY_REGISTRY } from './capabilities.ts';
 import {
-  componentBodies, rootBehaviorIds, walkStmts,
+  rootBehaviorIds, walkStmts,
   type CapabilityKind, type ChangeObserver, type ComponentBody,
   type ComponentIR, type Expr, type ProtoTarget, type SourceSpan, type Stmt,
 } from './ir.ts';
@@ -324,7 +324,11 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
       if (node.kind === 'prop' || node.kind === 'state' || node.kind === 'capture' || node.kind === 'context') raw.reads.add(node.id);
       else if (node.kind === 'derived') raw.calls.add(node.id);
       else if (node.kind === 'call') raw.calls.add(node.fn);
-      else if (node.kind === 'capOp') raw.capOps.add(`${node.cap}.${node.op}`);
+      else if (node.kind === 'capOp') {
+        raw.capOps.add(`${node.cap}.${node.op}`);
+        if (node.cap === 'anatomy' && (node.op === 'partsOf' || node.op === 'indexOfSelf') && node.args[0]?.kind === 'lit' && node.args[0].value.kind === 'text')
+          raw.capOps.add(`anatomy:${node.args[0].value.value}`);
+      }
     });
     const walkLive = (stmts: readonly Stmt[]): boolean => {
       for (const stmt of stmts) {
@@ -366,7 +370,7 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
   const queue: string[] = [];
   const enqueue = (id?: string) => { if (id && byId.has(id) && !reachedBehaviors.has(id)) { reachedBehaviors.add(id); queue.push(id); } };
   rootBehaviorIds(body).forEach(enqueue);
-  for (let i = 0; i < queue.length; i++) { const facts = rawMap.get(queue[i]!); if (facts) { facts.calls.forEach(enqueue); facts.starts.forEach(enqueue); } }
+  for (let i = 0; i < queue.length; i++) { const facts = rawMap.get(queue[i]!); if (facts) { facts.calls.forEach(enqueue); facts.starts.forEach(enqueue); facts.cancels.forEach(enqueue); } }
 
   const behaviors = new Map<string, BehaviorFacts>(), writtenFields = new Set<string>(), emittedSignals = new Set<string>();
   for (const id of reachedBehaviors) {
@@ -395,8 +399,9 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
   for (const fnId of [...body.projections.map((p) => p.fn), ...body.provides.map((p) => p.fn), ...(body.connections?.flatMap((c) => (c.response ? [c.response.when] : [])) ?? [])]) {
     for (const id of behaviors.get(fnId)?.reads ?? []) if (fieldIds.has(id)) observedFields.add(id);
   }
+  const reachedTasks = body.tasks.filter((task) => reachedBehaviors.has(task.fn));
   const usedCapabilities = new Set<CapabilityKind>(body.capabilities.map((cap) => cap.kind));
-  const needsSyncRecord = body.tasks.length > 0 || obsList.length > 0 || body.provides.length > 0 || dynamicProps.size > 0
+  const needsSyncRecord = reachedTasks.length > 0 || obsList.length > 0 || body.provides.length > 0 || dynamicProps.size > 0
     || body.capabilities.some((cap) => CAPABILITY_REGISTRY[cap.kind].targets[target]?.needsSyncRecord === true)
     || [...behaviors.values()].some((facts) => [...facts.writes].filter((id) => observedFields.has(id)).length > 1 || (facts.mayFail && facts.writes.size > 0));
 
@@ -410,13 +415,16 @@ export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react',
   const reachedExterns = validateComponent(ir);
   const lowered = lowerControlledInputs(options.skipInline ? ir : expandAsHooks(ir));
   const bodies = new Map<string, BodyAnalysis>();
-  for (const body of componentBodies(lowered)) {
+  const prune = <T extends ComponentBody>(body: T): T => {
     const analysis = analyzeBody(body, target);
     if (options.enforceOrdering && analysis.orderingDiagnostics.length > 0) {
       const diag = analysis.orderingDiagnostics[0]!;
       throw new ComponentIRDiagnostic(diag.code, diag.source, diag.message, [diag.behaviorId]);
     }
     bodies.set(body.id, analysis);
-  }
-  return { ir: lowered, target, profile: TARGET_PROFILES[target], reachedExterns, bodies };
+    const tasks = body.tasks.filter((task) => analysis.reachedBehaviors.has(task.fn));
+    return tasks.length === body.tasks.length ? body : { ...body, tasks };
+  };
+  const root = prune(lowered);
+  return { ir: { ...root, components: lowered.components.map(prune) }, target, profile: TARGET_PROFILES[target], reachedExterns, bodies };
 }

@@ -7,7 +7,7 @@ import {
 } from '@proto.ui/compiler/frontend';
 import { produceComponentIR, type ComponentProduction } from '@proto.ui/compiler/producer';
 import { ComponentIRDiagnostic, validateComponent } from '@proto.ui/compiler/targets/validate';
-import type { ExternBindingDocument, ProtoTarget } from './config.ts';
+import type { ProtoTarget } from './config.ts';
 import type { Project, Unit } from './project.ts';
 
 /** What a failure means for the command's exit status: 1, 2 or 64. */
@@ -64,36 +64,37 @@ type Component = Extract<ComponentProduction, { status: 'produced' }>['component
 const emitters: {
   [Target in ProtoTarget]: (
     component: Component,
-    bindings: ExternBindingDocument,
+    project: Pick<Project, 'bindings' | 'minimumReact'>,
     trustedHostTypes: boolean
   ) => Promise<string>;
 } = {
-  react: async (component, bindings, trustedHostTypes) =>
+  react: async (component, { bindings, minimumReact }, trustedHostTypes) =>
     (await import('@proto.ui/compiler/targets/react')).emitReact(component, {
       bindings: bindings.react,
       trustedHostTypes,
+      ...(minimumReact === undefined ? {} : { minimumReact }),
     }),
-  vue3: async (component, bindings, trustedHostTypes) =>
+  vue3: async (component, { bindings }, trustedHostTypes) =>
     (await import('@proto.ui/compiler/targets/vue3')).emitVue3(component, {
       bindings: bindings.vue3,
       trustedHostTypes,
     }),
-  vue2: async (component, bindings, trustedHostTypes) =>
+  vue2: async (component, { bindings }, trustedHostTypes) =>
     (await import('@proto.ui/compiler/targets/vue2')).emitVue2(component, {
       bindings: bindings.vue2,
       trustedHostTypes,
     }),
-  'web-components': async (component, bindings, trustedHostTypes) =>
+  'web-components': async (component, { bindings }, trustedHostTypes) =>
     (await import('@proto.ui/compiler/targets/web-components')).emitWebComponents(component, {
       bindings: bindings['web-components'],
       trustedHostTypes,
     }),
   // Direct TS -> GPUI Rust emitter on Structured HIR v6.
-  gpui: async (component, bindings) =>
+  gpui: async (component, { bindings }) =>
     (await import('@proto.ui/compiler/targets/gpui')).emitGpui(component, {
       bindings: bindings.gpui,
     }),
-  flutter: async (component, bindings) =>
+  flutter: async (component, { bindings }) =>
     (await import('@proto.ui/compiler/targets/flutter')).emitFlutter(component, {
       bindings: bindings.flutter,
     }),
@@ -177,7 +178,7 @@ export async function compileUnit(
       return { ...paths, ok: false, failure: invalid ? 'compile' : 'unavailable', diagnostics };
     }
     const component = result.component;
-    const text = await emitters[unit.target](component, project.bindings, unit.trustedHostTypes);
+    const text = await emitters[unit.target](component, project, unit.trustedHostTypes);
     const boundExterns =
       audit && component.externs.length
         ? [

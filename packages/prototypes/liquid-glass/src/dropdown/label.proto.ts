@@ -17,7 +17,11 @@ export default definePrototype<DropdownLabelProps>({
     });
     def.props.setDefaults({ inset: false });
     const behavior = asDropdownLabel();
-    def.feedback.style.use(tw('px-3 py-1 text-xs font-medium text-muted-foreground'));
+    def.feedback.style.use(tw('pr-3 py-1 text-xs font-medium text-muted-foreground'));
+    def.rule({
+      when: (w) => w.prop('inset').eq(false),
+      intent: (i) => i.feedback.style.use(tw('pl-3')),
+    });
     def.rule({
       when: (w) => w.prop('inset').eq(true),
       intent: (i) => i.feedback.style.use(tw('pl-9')),

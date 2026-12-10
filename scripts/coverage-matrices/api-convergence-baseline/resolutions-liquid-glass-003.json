@@ -1,0 +1,621 @@
+{
+  "schemaVersion": 1,
+  "rows": [
+    {
+      "from": "packages/prototypes/liquid-glass/src/slider/values-indicator.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/slider",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/slider/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/slider/values-label.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/slider/values-label.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/slider",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/slider/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/slider/values-root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/slider/values-root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/slider",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/slider/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/slider/values-thumb.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/slider/values-thumb.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/slider",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/slider/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/slider/values-track.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/slider/values-track.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/slider",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/slider/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/slider/values-value.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/slider/values-value.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/slider",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/slider/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/surface/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/surface/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/surface",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/surface/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/switch/root-visual.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/switch/root-visual.ts",
+      "specifier": "@proto.ui/prototypes-base/switch",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/switch/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/switch/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/switch/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/switch",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/switch/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/switch/thumb.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/switch/thumb.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/switch",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/switch/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/switch/types.ts",
+      "specifier": "@proto.ui/prototypes-base/switch",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/switch/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/table/caption.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/table/caption.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/table",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/table/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/table/cell.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/table/cell.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/table",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/table/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/table/header-cell.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/table/header-cell.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/table",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/table/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/table/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/table/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/table",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/table/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/table/row.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/table/row.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/table",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/table/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/table/types.ts",
+      "specifier": "@proto.ui/prototypes-base/table",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/table/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/tabs/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/tabs/content.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/tabs",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/tabs/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/tabs/indicator.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/tabs/indicator.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/tabs",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/tabs/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/tabs/list.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/tabs/list.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/tabs",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/tabs/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/tabs/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/tabs/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/tabs",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/tabs/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/tabs/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/tabs/trigger.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/tabs",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/tabs/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/text/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/text/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/text",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/text/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/textarea/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/textarea/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/textarea",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/textarea/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/textarea/visual.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/textarea/visual.ts",
+      "specifier": "@proto.ui/prototypes-base/textarea",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/textarea/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toast/action.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toast/action.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toast",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toast/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toast/close.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toast/close.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toast",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toast/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toast/description.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toast/description.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toast",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toast/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toast/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toast/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toast",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toast/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toast/title.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toast/title.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toast",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toast/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toast/viewport.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toast/viewport.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toast",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toast/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toggle-group/item.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toggle-group/item.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toggle-group",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toggle-group/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toggle-group/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toggle-group/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toggle-group",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toggle-group/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toggle-group/types.ts",
+      "specifier": "@proto.ui/prototypes-base/toggle-group",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toggle-group/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toggle-group/visual.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toggle/toggle.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toggle/toggle.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toggle",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toggle/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toggle/types.ts",
+      "specifier": "@proto.ui/prototypes-base/toggle",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toggle/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toolbar/button.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toolbar/button.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toolbar",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toolbar/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toolbar/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toolbar/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toolbar",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toolbar/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toolbar/separator.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/toolbar/separator.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/toolbar",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/toolbar/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/tooltip/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/tooltip/content.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/tooltip",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/tooltip/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/tooltip/group.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/tooltip/group.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/tooltip",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/tooltip/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/tooltip/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/tooltip/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/tooltip",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/tooltip/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/tooltip/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/tooltip/trigger.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/tooltip",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/tooltip/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/transition/transition.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/transition/transition.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/transition",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/transition/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/tree/tree.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/tree/tree.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/tree",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/tree/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/virtual-list/virtual-list.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/liquid-glass/src/virtual-list/virtual-list.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/virtual-list",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/virtual-list/index.ts",
+      "category": "core-src"
+    }
+  ]
+}

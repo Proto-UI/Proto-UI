@@ -149,4 +149,92 @@ describe('spec-engine node validation regressions', () => {
       await rm(specDir, { recursive: true, force: true });
     }
   });
+
+  it('rejects empty/inverted relation bounds when target.since is omitted or starts at/after source removedSince', async () => {
+    const specDir = await mkdtemp(path.join(os.tmpdir(), 'proto-ui-spec-rel-bounds-'));
+    try {
+      await writeFile(
+        path.join(specDir, 'C-TARGET-0001.yaml'),
+        JSON.stringify({
+          id: 'C-TARGET-0001',
+          type: 'contract',
+          title: 'Target contract',
+          status: 'active',
+          since: '0.1.0',
+        })
+      );
+      await writeFile(
+        path.join(specDir, 'C-IMPLICIT-INVERTED-0001.yaml'),
+        JSON.stringify({
+          id: 'C-IMPLICIT-INVERTED-0001',
+          type: 'contract',
+          title: 'Relation until <= implicit source since',
+          status: 'draft',
+          since: '0.2.0',
+          dependsOn: {
+            contracts: [
+              { id: 'C-TARGET-0001', until: '0.2.0' },
+              { id: 'C-TARGET-0001', until: '0.1.0' },
+            ],
+          },
+        })
+      );
+      await writeFile(
+        path.join(specDir, 'C-AFTER-REMOVAL-0001.yaml'),
+        JSON.stringify({
+          id: 'C-AFTER-REMOVAL-0001',
+          type: 'contract',
+          title: 'Relation starts at or after source removedSince',
+          status: 'removed',
+          since: '0.1.0',
+          removedSince: '0.2.0',
+          dependsOn: {
+            contracts: [
+              { id: 'C-TARGET-0001', since: '0.2.0' },
+              { id: 'C-TARGET-0001', since: '0.3.0' },
+            ],
+          },
+        })
+      );
+      await writeFile(
+        path.join(specDir, 'C-IMPLICIT-AT-REMOVAL-0001.yaml'),
+        JSON.stringify({
+          id: 'C-IMPLICIT-AT-REMOVAL-0001',
+          type: 'contract',
+          title: 'Implicit relation on source removed at introduction',
+          status: 'removed',
+          since: '0.2.0',
+          removedSince: '0.2.0',
+          dependsOn: {
+            contracts: [{ id: 'C-TARGET-0001' }],
+          },
+        })
+      );
+      await writeFile(
+        path.join(specDir, 'C-VALID-WINDOW-0001.yaml'),
+        JSON.stringify({
+          id: 'C-VALID-WINDOW-0001',
+          type: 'contract',
+          title: 'Valid bounded relation',
+          status: 'removed',
+          since: '0.1.0',
+          removedSince: '0.3.0',
+          dependsOn: {
+            contracts: [{ id: 'C-TARGET-0001', since: '0.1.0', until: '0.2.0' }],
+          },
+        })
+      );
+
+      const loaded = await loadSpecWorkspaceFromDirectory(specDir);
+      expect(loaded.issues.map((i) => i.message)).toEqual([
+        'C-AFTER-REMOVAL-0001 dependsOn.contracts relation to C-TARGET-0001 starts at or after the source removal version.',
+        'C-AFTER-REMOVAL-0001 dependsOn.contracts relation to C-TARGET-0001 starts at or after the source removal version.',
+        'C-IMPLICIT-AT-REMOVAL-0001 dependsOn.contracts relation to C-TARGET-0001 starts at or after the source removal version.',
+        'C-IMPLICIT-INVERTED-0001 dependsOn.contracts relation to C-TARGET-0001 has until <= since.',
+        'C-IMPLICIT-INVERTED-0001 dependsOn.contracts relation to C-TARGET-0001 has until <= since.',
+      ]);
+    } finally {
+      await rm(specDir, { recursive: true, force: true });
+    }
+  });
 });

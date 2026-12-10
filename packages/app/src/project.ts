@@ -33,6 +33,8 @@ export interface Project {
   target: ProtoTarget;
   trustedHostTypes: boolean;
   bindings: ExternBindingDocument;
+  /** The manifest's `minimumReact`; React units print for this floor. */
+  minimumReact: string | undefined;
   /** The host's own commands from the manifest. */
   host: { dev: string | undefined };
   /** True when the manifest lists no components: units follow `*.proto.ts` under `src`. */
@@ -197,6 +199,7 @@ export async function loadProject(
     ...base,
     tsconfig,
     bindings: config.bindings,
+    minimumReact: config.minimumReact,
     host: config.host,
     discover: config.components === undefined,
     units:

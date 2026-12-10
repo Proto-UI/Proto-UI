@@ -1,0 +1,2105 @@
+{
+  "schemaVersion": 1,
+  "rows": [
+    {
+      "from": "packages/prototypes/brutalist/src/badge/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/button/button.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/button/button.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/button",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/button/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/button/types.ts",
+      "specifier": "@proto.ui/prototypes-base/button",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/button/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/calendar/calendar.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/calendar/calendar.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/calendar",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/calendar/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/card/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/card/footer.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/card/header.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/card/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/card/visual.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/carousel/carousel.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/carousel/carousel.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/carousel",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/carousel/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/checkbox-group/all.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/checkbox-group/all.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/checkbox-group",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/checkbox-group/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/checkbox-group/indicator-paint.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/checkbox-group/indicator-paint.ts",
+      "specifier": "@proto.ui/prototypes-base/checkbox-group",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/checkbox-group/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/checkbox-group/item.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/checkbox-group/item.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/checkbox-group",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/checkbox-group/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/checkbox-group/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/checkbox-group/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/checkbox-group",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/checkbox-group/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/checkbox/indicator.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/checkbox/indicator.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/checkbox",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/checkbox/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/checkbox/root-visual.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/checkbox/root-visual.ts",
+      "specifier": "@proto.ui/prototypes-base/checkbox",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/checkbox/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/checkbox/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/checkbox/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/checkbox",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/checkbox/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/checkbox/types.ts",
+      "specifier": "@proto.ui/prototypes-base/checkbox",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/checkbox/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/collapsible/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/collapsible/content.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/collapsible",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/collapsible/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/collapsible/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/collapsible/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/collapsible",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/collapsible/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/collapsible/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/collapsible/trigger.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/collapsible",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/collapsible/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/collapsible/types.ts",
+      "specifier": "@proto.ui/prototypes-base/collapsible",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/collapsible/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/combobox/chip-remove.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/combobox/chip-remove.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/combobox",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/combobox/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/combobox/chip.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/combobox/chip.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/combobox",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/combobox/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/combobox/chips.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/combobox/chips.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/combobox",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/combobox/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/combobox/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/combobox/content.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/combobox",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/combobox/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/combobox/empty.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/combobox/empty.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/combobox",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/combobox/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/combobox/input.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/combobox/input.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/combobox",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/combobox/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/combobox/item.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/combobox/item.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/combobox",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/combobox/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/combobox/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/combobox/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/combobox",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/combobox/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/combobox/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/combobox/trigger.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/combobox",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/combobox/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/command/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/command/content.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/command",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/command/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/command/dialog-content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/command/dialog-content.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/dialog",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/dialog/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/command/empty.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/command/empty.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/command",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/command/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/command/input.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/command/input.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/command",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/command/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/command/item.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/command/item.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/command",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/command/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/command/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/command/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/command",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/command/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/context-menu/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/context-menu/content.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/context-menu",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/context-menu/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/context-menu/item.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/context-menu/item.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/context-menu",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/context-menu/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/context-menu/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/context-menu/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/context-menu",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/context-menu/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/context-menu/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/context-menu/trigger.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/context-menu",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/context-menu/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/data-table/data-table.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/data-table/data-table.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/data-table",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/data-table/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/data-table/header-row.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/data-table/header-row.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/data-table",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/data-table/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/date-picker/date-picker.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/date-picker/date-picker.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/date-picker",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/date-picker/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dialog/close-icon.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dialog/close-icon.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dialog/close-icon.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/dialog",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/dialog/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dialog/close.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dialog/close.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/dialog",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/dialog/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dialog/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dialog/content.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/dialog",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/dialog/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dialog/description.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dialog/description.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/dialog",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/dialog/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dialog/footer.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dialog/footer.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/dialog",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/dialog/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dialog/header.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dialog/header.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/dialog",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/dialog/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dialog/overlay.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dialog/overlay.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/dialog",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/dialog/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dialog/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dialog/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/dialog",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/dialog/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dialog/title.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dialog/title.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/dialog",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/dialog/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dialog/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dialog/trigger.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/dialog",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/dialog/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dialog/types.ts",
+      "specifier": "@proto.ui/prototypes-base/dialog",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/dialog/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/drawer/close.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/drawer/close.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/drawer",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/drawer/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/drawer/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/drawer/content.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/drawer",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/drawer/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/drawer/description.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/drawer/description.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/drawer",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/drawer/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/drawer/footer.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/drawer/footer.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/drawer",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/drawer/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/drawer/handle.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/drawer/handle.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/drawer",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/drawer/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/drawer/header.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/drawer/header.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/drawer",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/drawer/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/drawer/mask.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/drawer/mask.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/drawer",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/drawer/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/drawer/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/drawer/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/drawer",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/drawer/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/drawer/title.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/drawer/title.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/drawer",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/drawer/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/drawer/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/drawer/trigger.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/drawer",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/drawer/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dropdown/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dropdown/content.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/dropdown",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/dropdown/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dropdown/group.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dropdown/group.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/dropdown",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/dropdown/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dropdown/item.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dropdown/item.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/dropdown",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/dropdown/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dropdown/label.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dropdown/label.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/dropdown",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/dropdown/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dropdown/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dropdown/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/dropdown",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/dropdown/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dropdown/separator.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dropdown/separator.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/dropdown",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/dropdown/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dropdown/shortcut.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dropdown/shortcut.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/dropdown",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/dropdown/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dropdown/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dropdown/trigger.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/dropdown",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/dropdown/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/dropdown/types.ts",
+      "specifier": "@proto.ui/prototypes-base/dropdown",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/dropdown/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/field/checkbox.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/field/checkbox.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/field",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/field/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/field/control.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/field/control.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/field",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/field/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/field/description.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/field/description.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/field",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/field/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/field/error.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/field/error.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/field",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/field/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/field/label.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/field/label.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/field",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/field/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/field/radio-group.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/field/radio-group.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/field",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/field/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/field/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/field/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/field",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/field/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/field/switch.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/field/switch.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/field",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/field/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/field/textarea.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/field/textarea.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/field",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/field/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/field/validity.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/field/validity.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/field",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/field/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/fieldset/description.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/fieldset/description.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/fieldset",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/fieldset/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/fieldset/legend.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/fieldset/legend.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/fieldset",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/fieldset/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/fieldset/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/fieldset/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/fieldset",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/fieldset/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/form/field.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/form/field.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/form",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/form/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/form/reset.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/form/reset.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/form",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/form/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/form/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/form/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/form",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/form/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/form/submit.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/form/submit.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/form",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/form/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/hover-card/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/hover-card/content.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/hover-card",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/hover-card/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/hover-card/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/hover-card/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/hover-card",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/hover-card/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/hover-card/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/hover-card/trigger.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/hover-card",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/hover-card/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/hover-card/types.ts",
+      "specifier": "@proto.ui/prototypes-base/hover-card",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/hover-card/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/image/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/image/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/image",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/image/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/image/types.ts",
+      "specifier": "@proto.ui/prototypes-base/image",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/image/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/input-otp/control.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/input-otp/control.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/input-otp",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/input-otp/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/input-otp/input.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/input-otp/input.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/field",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/field/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/input-otp/input.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/input-otp",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/input-otp/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/input-otp/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/input-otp/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/field",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/field/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/input-otp/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/input-otp",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/input-otp/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/input-otp/separator.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/input-otp/separator.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/input-otp",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/input-otp/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/input-otp/slot.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/input-otp/slot.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/field",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/field/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/input-otp/slot.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/input-otp",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/input-otp/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/input-otp/visual.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/input-otp/visual.ts",
+      "specifier": "@proto.ui/prototypes-base/input-otp",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/input-otp/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/input/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/input/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/input",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/input/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/input/types.ts",
+      "specifier": "@proto.ui/prototypes-base/input",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/input/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/label/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/label/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/label",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/label/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/live-region/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/live-region/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/live-region",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/live-region/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/live-region/types.ts",
+      "specifier": "@proto.ui/prototypes-base/live-region",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/live-region/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/menubar/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/menubar/content.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/menubar",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/menubar/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/menubar/item.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/menubar/item.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/menubar",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/menubar/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/menubar/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/menubar/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/menubar",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/menubar/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/menubar/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/menubar/trigger.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/menubar",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/menubar/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/message-scroller/message-scroller.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/message-scroller/message-scroller.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/message-scroller",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/message-scroller/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/meter/indicator.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/meter/indicator.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/meter",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/meter/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/meter/label.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/meter/label.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/meter",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/meter/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/meter/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/meter/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/meter",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/meter/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/meter/track.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/meter/track.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/meter",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/meter/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/meter/value.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/meter/value.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/meter",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/meter/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/navigation-menu/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/navigation-menu/content.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/navigation-menu",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/navigation-menu/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/navigation-menu/item.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/navigation-menu/item.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/navigation-menu",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/navigation-menu/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/navigation-menu/link.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/navigation-menu/link.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/navigation-menu",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/navigation-menu/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/navigation-menu/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/navigation-menu/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/navigation-menu",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/navigation-menu/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/navigation-menu/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/navigation-menu/trigger.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/navigation-menu",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/navigation-menu/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/number-field/control.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/number-field/control.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/number-field",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/number-field/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/number-field/decrement.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/number-field/decrement.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/number-field",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/number-field/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/number-field/increment.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/number-field/increment.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/number-field",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/number-field/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/number-field/input.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/number-field/input.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/number-field",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/number-field/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/number-field/label.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/number-field/label.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/number-field",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/number-field/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/number-field/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/number-field/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/number-field",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/number-field/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/number-field/step-visual.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/number-field/step-visual.ts",
+      "specifier": "@proto.ui/prototypes-base/number-field",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/number-field/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/popover/close.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/popover/close.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/popover",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/popover/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/popover/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/popover/content.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/popover",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/popover/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/popover/description.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/popover/description.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/popover",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/popover/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/popover/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/popover/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/popover",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/popover/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/popover/title.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/popover/title.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/popover",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/popover/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/popover/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/popover/trigger.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/popover",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/popover/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/popover/types.ts",
+      "specifier": "@proto.ui/prototypes-base/popover",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/popover/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/progress/indicator.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/progress/indicator.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/progress",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/progress/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/progress/label.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/progress/label.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/progress",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/progress/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/progress/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/progress/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/progress",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/progress/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/progress/track.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/progress/track.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/progress",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/progress/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/progress/types.ts",
+      "specifier": "@proto.ui/prototypes-base/progress",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/progress/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/progress/value.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/progress/value.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/progress",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/progress/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/radio-group/indicator.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/radio-group/indicator.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/radio-group",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/radio-group/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/radio-group/item.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/radio-group/item.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/radio-group",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/radio-group/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/radio-group/root-visual.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/radio-group/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/radio-group/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/radio-group",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/radio-group/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/radio-group/types.ts",
+      "specifier": "@proto.ui/prototypes-base/radio-group",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/radio-group/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/resizable/resizable.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/resizable/resizable.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/resizable",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/resizable/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/scroll-area/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/scroll-area/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/scroll-area",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/scroll-area/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/scroll-area/scrollbar.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/scroll-area/scrollbar.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/scroll-area",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/scroll-area/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/scroll-area/thumb.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/scroll-area/thumb.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/scroll-area",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/scroll-area/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/scroll-area/types.ts",
+      "specifier": "@proto.ui/prototypes-base/scroll-area",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/scroll-area/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/scroll-area/viewport.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/scroll-area/viewport.proto.ts",
+      "specifier": "@proto.ui/hooks",
+      "package": "@proto.ui/hooks",
+      "resolvedPath": "packages/hooks/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/scroll-area/viewport.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/scroll-area",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/scroll-area/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/select/content.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/select/content.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/select",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/select/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/select/item.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/select/item.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/select",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/select/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/select/root.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/select/root.proto.ts",
+      "specifier": "@proto.ui/prototypes-base/select",
+      "package": "@proto.ui/prototypes-base",
+      "resolvedPath": "packages/prototypes/base/src/select/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/brutalist/src/select/trigger.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    }
+  ]
+}

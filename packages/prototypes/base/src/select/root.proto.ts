@@ -238,7 +238,13 @@ function setupSelectRoot(def: DefHandle<SelectRootProps, SelectRootExposes>): vo
       focusHandoffBaseline: snapshot.open
         ? snapshot.focusHandoffBaseline
         : (snapshot.focusHandoff ?? 0),
-      activeValue: request.open ? (snapshot.open ? snapshot.activeValue : snapshot.value) : '',
+      activeValue: snapshot.controlledOpen
+        ? snapshot.activeValue
+        : request.open
+          ? snapshot.open
+            ? snapshot.activeValue
+            : snapshot.value
+          : '',
       requestReason: request.reason,
       requestFocusReason: request.focusReason,
       requestEntry: request.open ? (request.entry ?? 'selected-or-first') : null,
@@ -418,6 +424,10 @@ function setupSelectRoot(def: DefHandle<SelectRootProps, SelectRootExposes>): vo
   };
   def.lifecycle.onUnmounted(retireView);
   def.lifecycle.onBeforeDispose(retireView);
+
+  def.props.watch(['open'], (run) => {
+    syncContext(run);
+  });
 
   def.props.watch(['value', 'disabled', 'readOnly', 'closeOnSelect'], (run, next) => {
     const previousValue = value.get();

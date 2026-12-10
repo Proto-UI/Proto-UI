@@ -56,11 +56,11 @@ test('Search splitting preserves the complete retained inventory and fixed worke
     'apps/www/test/docs/site-search-layout.browser.test.ts',
     'apps/www/test/docs/site-search-menu.browser.test.ts',
   ]);
-  assert.equal(BROWSER_SHARD_COUNT, 20);
+  assert.equal(BROWSER_SHARD_COUNT, 22);
   assert.equal(BROWSER_EXECUTION_BUDGET_SECONDS, 900);
   assert.equal(BROWSER_SETUP_RESERVE_SECONDS, 180);
   const shards = browserShards();
-  assert.equal(shards.length, 20);
+  assert.equal(shards.length, 22);
   assert.deepEqual([...shards.flat()].sort(), [...BROWSER_SUITES].sort());
   assert.equal(new Set(shards.flat()).size, BROWSER_SUITES.length);
   assert.ok(
@@ -88,7 +88,10 @@ test('every selected worker owns a suite even when terminal durations round to z
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const entry = path.join(dir, 'runtime-test-plan.mjs');
   copyFileSync(new URL('./runtime-test-plan.mjs', import.meta.url), entry);
-  copyFileSync(new URL('./runtime-inventory.mjs', import.meta.url), path.join(dir, 'runtime-inventory.mjs'));
+  copyFileSync(
+    new URL('./runtime-inventory.mjs', import.meta.url),
+    path.join(dir, 'runtime-inventory.mjs')
+  );
   cpSync(new URL('./fixtures/', import.meta.url), path.join(dir, 'fixtures'), { recursive: true });
   const fixture = path.join(dir, 'fixtures/browser-suite-costs-47537360168.json');
   const evidence = JSON.parse(readFileSync(fixture, 'utf8'));
@@ -179,7 +182,7 @@ test('malformed or duplicated timing observations cannot bypass capacity admissi
 });
 
 test('current browser shard allocation satisfies shard capacity', () => {
-  assert.equal(BROWSER_SHARD_COUNT, 20);
+  assert.equal(BROWSER_SHARD_COUNT, 22);
   assert.doesNotThrow(() => assertBrowserShardCapacity());
 });
 
@@ -396,7 +399,10 @@ test('governance and general runtime have separate execution budgets and both bl
   const general = jobs['test-general'];
   assert.equal(general.needs, 'test-plan');
   assert.deepEqual(governance.needs, ['test-plan', 'cycle-plan']);
-  assert.equal(jobs['test-plan'].outputs.general_matrix, '${{ steps.plan.outputs.general_matrix }}');
+  assert.equal(
+    jobs['test-plan'].outputs.general_matrix,
+    '${{ steps.plan.outputs.general_matrix }}'
+  );
   assert.equal(governance.env.PROTO_UI_RUNTIME_SLOT, 'governance');
   assert.equal(general.env.PROTO_UI_RUNTIME_SLOT, '${{ matrix.slot }}');
   assert.equal(general.env.PROTO_UI_RUNTIME_SHARD, '${{ matrix.shard }}');
