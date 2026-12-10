@@ -13,6 +13,7 @@ import {
 } from './frontend.ts';
 import { INPUT_EVENTS, inputFields, lookupDataType, numberBits, PROTO_TARGETS } from './ir.ts';
 import type * as IR from './ir.ts';
+import { SetupRun } from './setup-run.ts';
 
 export { AUTHORING_DECLARATIONS };
 export interface ComponentEntry { fileName: string; exportName?: string; publicName?: string }
@@ -89,9 +90,7 @@ const isContextParam = (type: ts.Type) => /^(ReadContext|ActionContext|TaskConte
 type StaticEnv = Map<ts.Symbol, StaticVal>;
 /** `at` is the object entry a value was written in; `partial` is the entry that hides keys the compiler cannot read. */
 type StaticVal = (
-  | { kind: 'expr'; node: ts.Expression; env?: StaticEnv; allocKey?: string }
-  | { kind: 'proto'; call: ts.CallExpression; env: StaticEnv; key: string }
-  | { kind: 'hook'; call: ts.CallExpression; env: StaticEnv }
+  | { kind: 'expr'; node: ts.Expression; env?: StaticEnv }
   | { kind: 'obj'; props: Map<string, StaticVal>; node: ts.Expression; partial?: ts.Node }
   | { kind: 'arr'; items: StaticVal[]; node: ts.Expression }
   | { kind: 'fn'; decl: ts.FunctionLikeDeclaration; env: StaticEnv }
@@ -99,7 +98,7 @@ type StaticVal = (
 ) & { at?: ts.Node; atEnv?: StaticEnv };
 type StaticObj = Extract<StaticVal, { kind: 'obj' }>;
 /** Where a static value was written: what a diagnostic points at, and what a read lowered at the call lowers. */
-const nodeOf = (v: StaticVal): ts.Node => (v.kind === 'fn' ? v.at ?? v.decl : v.kind === 'mod' ? v.at ?? v.sym.declarations![0]! : 'call' in v ? v.call : (v.kind === 'obj' && v.partial) || v.node);
+const nodeOf = (v: StaticVal): ts.Node => (v.kind === 'fn' ? v.at ?? v.decl : v.kind === 'mod' ? v.at ?? v.sym.declarations![0]! : (v.kind === 'obj' && v.partial) || v.node);
 const leaf = (v?: StaticVal) => (v?.kind === 'expr' ? unwrap(v.node) : undefined);
 /** Any statement but these, a const or the return could change what a fold reads. */
 const plain = (st: ts.Statement) => [SK.FunctionDeclaration, SK.InterfaceDeclaration, SK.TypeAliasDeclaration, SK.EmptyStatement].includes(st.kind);
@@ -120,18 +119,26 @@ function mergeStaticEnv(a?: StaticEnv, b?: StaticEnv): StaticEnv {
 }
 
 type HandleValue =
-  | { kind: 'def' }
-  | { kind: 'prop' | 'state' | 'capture' | 'context' | 'derived' | 'event'; id: string; type: IR.ValueType }
-  | { kind: 'props'; map: Map<string, { id: string; type: IR.ValueType }> }
+  | { kind: 'prop' | 'state' | 'context' | 'derived' | 'event'; id: string; type: IR.ValueType }
   | { kind: 'action' | 'task'; id: string }
-  | { kind: 'focus' | 'focus-cmd'; cap: IR.CapabilityUse<'focus'> }
-  | { kind: 'accessible'; cap: IR.CapabilityUse<'accessible'> }
-  | { kind: 'control-label'; cap: IR.CapabilityUse<'control-label'> }
-  | { kind: 'file-picker' | 'picker-reset'; cap: IR.CapabilityUse<'file-picker'> }
+  | { kind: 'focus-cmd'; cap: IR.CapabilityUse<'focus'> }
+  | { kind: 'picker-reset'; cap: IR.CapabilityUse<'file-picker'> }
   | { kind: 'sub-cancel'; subs: { role: string; fn: string }[]; entry: { role: string; fn: string } }
-  | { kind: 'pref'; key: string }
-  | { kind: 'const'; node: ts.Expression; type: IR.ValueType }
-  | { kind: 'bag'; map: Map<string, HandleValue>; partial?: ts.Node };
+  /** Any other value setup made or a function closes over. */
+  | { kind: 'value'; value: unknown };
+/** What an authoring call made, with the call it is written at. */
+type Made =
+  | { kind: 'proto'; site: ts.CallExpression; decl: unknown }
+  | { kind: 'key'; site: ts.CallExpression; name: unknown }
+  | { kind: 'family'; site: ts.CallExpression; name: unknown; spec: unknown }
+  | { kind: 'extern'; site: ts.CallExpression; decl: unknown }
+  | { kind: 'delay' };
+class Tokens { readonly values: string[]; constructor(values: string[]) { this.values = values; } }
+const READS = /^(prop|state|context|derived)$/;
+const DEF_NS = ['view', 'native', 'anatomy', 'props', 'state', 'expose', 'event', 'lifecycle', 'context', 'meta'], DEF_FNS = ['rule', 'observe', 'derive', 'action', 'task'];
+const pick = (o: unknown, k: string): unknown => (o !== null && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined);
+/** The value an entry writes, for spans of what it reads. */
+const init = (n: ts.Node): ts.Node => (ts.isPropertyAssignment(n) ? n.initializer : n);
 
 interface CompBuilder {
   compId: string; seq: number; nextId: (prefix: string) => string;
@@ -141,16 +148,11 @@ interface CompBuilder {
   created: string[]; unmounted: string[]; observers: IR.ChangeObserver[];
   connections: IR.EventConnection[]; projections: IR.NamedBehavior[]; actions: IR.NamedBehavior[];
   exposed: Set<string>;
-  /** What each named hook's first install returned, as the runtime hands it to every later call of that name. */
-  hookResults?: Map<string, HandleValue | undefined>; hooksInstalling?: Set<string>;
-  /** Why the compiler may have passed over setup code the runtime runs, which could return early or install a hook first. */
-  unread?: string;
+  /** The `def` setup runs with, and what each named hook's first install returned, as the runtime hands it to every later call. */
+  def?: object; hookResults?: Map<string, unknown>; hooksInstalling?: Set<string>;
+  /** What the renderer closes over. */
   env: Map<ts.Symbol, HandleValue>; typesById: Map<string, IR.ValueType>; helperCache: Map<ts.Node, string>;
-  /** Setup helpers being evaluated, and whether the next call's return value is the prototype's renderer. */
-  helpersActive?: Set<ts.Node>; rendersNext?: boolean;
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
-  /** Handles made by calls in a bound object, so reading it does not run them again. */
-  boundCalls?: Map<ts.Node, HandleValue>;
   renderFn?: ts.FunctionLikeDeclaration; currentHook?: string;
   focusFields?: { focused: string; focusVisible: string };
   prefFields?: Map<string, string>; prefPub?: IR.Behavior;
@@ -164,16 +166,22 @@ class ModuleProducer {
   readonly types: IR.DataType[] = [];
   readonly typeKeys = new Map<string, IR.DataRef>();
   readonly keys: IR.ContextKeyIR[] = [];
-  readonly keyCache = new Map<ts.Node, IR.ContextKeyIR>();
+  readonly keyCache = new Map<Made, IR.ContextKeyIR>();
   readonly externs: IR.ExternIR[] = [];
   readonly externCache = new Map<unknown, IR.ExternIR>();
   readonly families: IR.AnatomyFamilyIR[] = [];
-  readonly familyCache = new Map<string, IR.AnatomyFamilyIR>();
+  readonly familyCache = new Map<Made, IR.AnatomyFamilyIR>();
   readonly components: IR.ComponentBody[] = [];
-  readonly componentCache = new Map<string, string>();
+  readonly componentCache = new Map<Made, string>();
   readonly usedCompIds = new Set<string>();
   readonly entryExports = new Map<ts.Symbol, string>();
   staticEnv: StaticEnv = new Map();
+  readonly handles = new WeakMap<object, HandleValue>();
+  readonly made = new WeakMap<object, Made>();
+  readonly run: SetupRun;
+  /** The component whose setup is running. */
+  cur?: CompBuilder;
+  lib?: object;
   globalSeq = 0;
 
   constructor(program: ts.Program, entryFile: ts.SourceFile, rootDir: string) {
@@ -181,6 +189,7 @@ class ModuleProducer {
     this.entryFile = entryFile;
     this.rootDir = rootDir;
     this.authExports = getAuthoringExports(program);
+    this.run = new SetupRun(this.checker, (n) => this.symOf(n), (sf) => (sf.fileName === AUTHORING_DECLARATIONS ? this.library() : undefined));
     const modSym = this.checker.getSymbolAtLocation(entryFile);
     if (modSym) {
       for (const exp of this.checker.getExportsOfModule(modSym)) {
@@ -227,28 +236,6 @@ class ModuleProducer {
   }
   typeOf(node: ts.Node) { return this.checker.getTypeAtLocation(node); }
   authName(expr: ts.Expression) { return getAuthoringName(this.checker, this.authExports, expr); }
-  resolveExpr(expr: ts.Expression) {
-    const val = this.evalStatic(expr, this.staticEnv);
-    return val?.kind === 'expr' ? val.node : val?.kind === 'proto' || val?.kind === 'hook' ? val.call : resolveConstExpr(this.checker, expr);
-  }
-
-  staticFp(val: StaticVal, seen = new Set<StaticVal>()): string {
-    if (seen.has(val)) return '*';
-    seen.add(val);
-    if (val.kind === 'expr') return ts.isIdentifier(val.node) ? val.node.text : val.node.getText();
-    if (val.kind === 'fn') return `fn@${val.decl.pos}:${val.decl.end}`;
-    if (val.kind === 'proto' || val.kind === 'hook') return `${val.kind}@${val.call.pos}`;
-    if (val.kind === 'mod') return `mod@${val.sym.name}`;
-    if (val.kind === 'arr') return `[${val.items.map((x) => this.staticFp(x, seen)).join(',')}]`;
-    // A render choice the inliner keeps in its env.
-    if (!('props' in val)) return `choice@${(val as { selector: ts.Node }).selector.pos}`;
-    return `{${[...val.props].map(([k, v]) => `${k}:${this.staticFp(v, seen)}`).join(',')}}`;
-  }
-
-  envFp(env: StaticEnv): string {
-    return [...env].map(([s, v]) => `${s.name}=${this.staticFp(v)}`).join(';');
-  }
-
   /** The plain data `expr` folds to, else compiler-missing. */
   known(expr: ts.Expression, what: string): unknown {
     return this.data(this.evalStatic(expr, this.staticEnv) ?? { kind: 'expr', node: expr }, what);
@@ -284,17 +271,6 @@ class ModuleProducer {
     const fn = this.ownFn(this.evalStatic(call.expression, this.staticEnv));
     return fn ?? (local(this.checker.getResolvedSignature(call)?.declaration) ? fail('producer/helper', call, 'The compiler cannot tell which helper this call runs.') : undefined);
   }
-  /** The function an option holds: a method, a function expression or one a name holds. */
-  fn(v: StaticVal | undefined, what: string): ts.FunctionLikeDeclaration | undefined {
-    return !v ? undefined : this.ownFn(v) ?? fail('producer/options', nodeOf(v), `${what} is not a function the compiler can read.`);
-  }
-  /** A declaration's setup, entering the scope it closes over, as at runtime. */
-  setupOf(o: StaticObj | undefined, at: ts.Node): ts.FunctionLikeDeclaration {
-    const v = this.opt(o, 'setup');
-    if (v?.kind !== 'fn') fail('producer/setup', v ? nodeOf(v) : at, 'Setup is not a function the compiler can read.');
-    this.staticEnv = mergeStaticEnv(this.staticEnv, v.env);
-    return v.decl;
-  }
   /**
    * The expression an option is written as in its entry, for a read lowered at the call: a handle is named there, while
    * evalStatic folds a handle const to the call that made it. Only an entry written in the scope being lowered names its
@@ -313,19 +289,9 @@ class ModuleProducer {
     return readString(leaf(expr && this.evalStatic(expr, this.staticEnv)));
   }
 
-  /**
-   * Exposed keys follow the runtime expose contract: a key the runtime rejects (missing, empty, or exposed twice) is
-   * source-invalid, and a key the compiler cannot fold is compiler-missing. Whether a target can spell a key is the
-   * target's question. A key the runtime would reject is compiler-missing instead when setup code the compiler
-   * passed over may come first.
-   */
-  exposeKey(comp: CompBuilder, call: ts.CallExpression): string {
-    const arg = call.arguments[0], key = arg ? this.staticString(arg) : '';
-    if (key === undefined) fail('producer/expose', arg!, 'Exposed name is not known at compile time.');
-    if (!key || comp.exposed.has(key)) {
-      if (comp.unread) fail('producer/setup', arg ?? call, comp.unread);
-      rejectSource('PUI_EXPOSE_KEY', 'expose', arg ?? call, key ? `${key} is already exposed.` : 'Exposed name must be a non-empty string.');
-    }
+  /** An exposed key: one the runtime rejects (not a non-empty string, or exposed twice) is source-invalid. */
+  exposeKey(comp: CompBuilder, key: unknown, site: ts.CallExpression): string {
+    if (typeof key !== 'string' || !key || comp.exposed.has(key)) rejectSource('PUI_EXPOSE_KEY', 'expose', site.arguments[0] ?? site, typeof key === 'string' && key ? `${key} is already exposed.` : 'Exposed name must be a non-empty string.');
     comp.exposed.add(key);
     return key;
   }
@@ -360,10 +326,10 @@ class ModuleProducer {
     return x && this.symVal(unalias(this.checker, x)!, env, ev);
   }
 
-  evalStatic(expr: ts.Expression, env: StaticEnv, depth = 0, stack = '', active = new Set<ts.FunctionLikeDeclaration>()): StaticVal | undefined {
+  evalStatic(expr: ts.Expression, env: StaticEnv, depth = 0, active = new Set<ts.FunctionLikeDeclaration>()): StaticVal | undefined {
     if (depth > 24) return undefined;
     const inner = unwrap(expr);
-    const ev = (x: ts.Expression) => this.evalStatic(x, env, depth + 1, stack, active);
+    const ev = (x: ts.Expression) => this.evalStatic(x, env, depth + 1, active);
     if (ts.isIdentifier(inner)) {
       const sym = this.symOf(inner);
       return sym && (env.get(sym) ?? this.symVal(sym, env, ev));
@@ -404,11 +370,7 @@ class ModuleProducer {
     }
     if (ts.isCallExpression(inner)) {
       const an = this.authName(inner.expression);
-      if (an === 'definePrototype') return { kind: 'proto', call: inner, env, key: `${inner.pos}:${this.envFp(env)}` };
-      if (an === 'defineAsHook') return { kind: 'hook', call: inner, env };
-      if (an && /^(createContextKey|createAnatomyFamily|declareExtern|tw|equals|asFocusable|asAccessible|asTrigger|asControlLabel|asFocusScope)$/.test(an)) {
-        return { kind: 'expr', node: inner, env, ...(an === 'createAnatomyFamily' ? { allocKey: `${inner.pos}:${stack}` } : {}) };
-      }
+      if (an && /^(definePrototype|defineAsHook|createContextKey|createAnatomyFamily|declareExtern|tw|equals|asFocusable|asAccessible|asTrigger|asControlLabel|asFocusScope)$/.test(an)) return { kind: 'expr', node: inner, env };
       // Fold the body the callee holds, not the checker's type-picked signature.
       const callee = ev(inner.expression), body = callee?.kind === 'fn' ? callee.decl.body : undefined;
       if (callee?.kind === 'fn' && body) {
@@ -426,7 +388,6 @@ class ModuleProducer {
         if (active.has(sig)) rejectSource('PUI_RENDER_CYCLE', 'view', inner, 'Recursive helper call is unsupported.');
         active.add(sig);
         try {
-          const nextStack = `${stack}/${inner.pos}`;
           const sub = new Map(baseEnv), names = (n: ts.BindingName): ts.Identifier[] => (ts.isIdentifier(n) ? [n] : n.elements.flatMap((e) => (ts.isBindingElement(e) ? names(e.name) : [])));
           paramsOf(sig).forEach((p, i) => {
             // Parameters bind afresh: an unknown one hides another call's binding in the env.
@@ -434,7 +395,7 @@ class ModuleProducer {
             const ps = ts.isIdentifier(p.name) ? this.symOf(p.name) : undefined;
             // A missing argument is `undefined`.
             const v = p.dotDotDotToken ? { kind: 'arr' as const, items: args.slice(i), node: p.name as ts.Identifier } : args[i] ?? { kind: 'expr' as const, node: ts.factory.createIdentifier('undefined') };
-            if (ps && p.initializer && undef(v)) sub.set(ps, this.evalStatic(p.initializer, sub, depth + 1, nextStack, active) ?? { kind: 'expr', node: p.initializer, env: sub });
+            if (ps && p.initializer && undef(v)) sub.set(ps, this.evalStatic(p.initializer, sub, depth + 1, active) ?? { kind: 'expr', node: p.initializer, env: sub });
             else if (ps && v && !(p.initializer && mayUnset(v))) sub.set(ps, v);
           });
           if (ts.isBlock(body)) {
@@ -443,16 +404,16 @@ class ModuleProducer {
                 for (const d of st.declarationList.declarations) {
                   if (ts.isIdentifier(d.name) && d.initializer) {
                     const ds = this.symOf(d.name);
-                    if (ds) sub.set(ds, this.evalStatic(d.initializer, sub, depth + 1, nextStack, active) ?? { kind: 'expr', node: d.initializer, env: sub });
+                    if (ds) sub.set(ds, this.evalStatic(d.initializer, sub, depth + 1, active) ?? { kind: 'expr', node: d.initializer, env: sub });
                   }
                 }
               } else if (ts.isReturnStatement(st) && st.expression) {
-                return this.evalStatic(st.expression, sub, depth + 1, nextStack, active) ?? { kind: 'expr', node: st.expression, env: sub };
+                return this.evalStatic(st.expression, sub, depth + 1, active) ?? { kind: 'expr', node: st.expression, env: sub };
               } else if (!plain(st)) return undefined;
             }
             return undefined;
           }
-          return this.evalStatic(body, sub, depth + 1, nextStack, active) ?? { kind: 'expr', node: body, env: sub };
+          return this.evalStatic(body, sub, depth + 1, active) ?? { kind: 'expr', node: body, env: sub };
         } finally {
           active.delete(sig);
         }
@@ -552,94 +513,100 @@ class ModuleProducer {
     return expected && (type.flags & (TF.NumberLiteral | TF.BooleanLiteral | TF.StringLiteral)) ? expected : this.lowerType(type, expr, true);
   }
 
-  resolveContextKey(expr: ts.Expression): IR.ContextKeyIR {
-    const call = this.resolveExpr(expr);
-    if (!ts.isCallExpression(call) || this.authName(call.expression) !== 'createContextKey') fail('producer/context-key', expr, 'Expected createContextKey.');
-    let key = this.keyCache.get(call);
+  /** What an authoring call made `v`, if of one of `kinds`; else `code` at `at`. */
+  madeOf<K extends Made['kind']>(v: unknown, kinds: readonly K[], at: ts.Node, code: string, what: string): Extract<Made, { kind: K }> {
+    const m = v !== null && (typeof v === 'object' || typeof v === 'function') ? this.made.get(v) : undefined;
+    return m && (kinds as readonly string[]).includes(m.kind) ? (m as Extract<Made, { kind: K }>) : fail(code, at, `Expected ${what}.`);
+  }
+
+  ctxKeyOf(v: unknown, at: ts.Node): IR.ContextKeyIR {
+    const m = this.madeOf(v, ['key'], at, 'producer/context-key', 'createContextKey');
+    let key = this.keyCache.get(m);
     if (!key) {
-      const vt = this.lowerTypeArg(call, 0, () => 'text'), debugName = readString(call.arguments[0]) ?? `ctx_${++this.globalSeq}`;
-      const localName = this.localBindingName(call) ?? debugName;
-      const exportName = this.exportNameOf(call);
-      key = {
-        binding: { id: `ctxk:${this.keys.length}`, name: localName, type: vt, source: this.spanOf(call) },
-        debugName,
-        ...(exportName ? { exportName } : {}),
-      };
-      this.keys.push(key); this.keyCache.set(call, key);
+      const call = m.site, vt = this.lowerTypeArg(call, 0, () => 'text'), debugName = typeof m.name === 'string' ? m.name : `ctx_${++this.globalSeq}`, exportName = this.exportNameOf(call);
+      key = { binding: { id: `ctxk:${this.keys.length}`, name: this.localBindingName(call) ?? debugName, type: vt, source: this.spanOf(call) }, debugName, ...(exportName ? { exportName } : {}) };
+      this.keys.push(key); this.keyCache.set(m, key);
     }
     return key;
   }
 
-  resolveExtern(expr: ts.Expression): IR.ExternIR {
-    const inner = unwrap(expr);
-    if (this.authName(inner) === 'delay') {
-      const key = this.symOf(inner)!;
-      if (this.externCache.has(key)) return this.externCache.get(key)!;
-      const source = this.spanOf(inner);
+  /** The extern a value is; each `declareExtern` call declares its own. */
+  externOf(v: unknown, at: ts.Node): IR.ExternIR {
+    const m = this.madeOf(v, ['extern', 'delay'], at, 'producer/extern', 'declareExtern or delay'), done = this.externCache.get(m);
+    if (done) return done;
+    let ext: IR.ExternIR;
+    if (m.kind === 'delay') {
+      const source = this.spanOf(at);
       const okPayload = this.internRecord([{ name: 'value', type: 'number', source }], source);
       const errLit = this.internType('lit:invalid-duration', () => ({ kind: 'text-literal', value: 'invalid-duration', source }));
       const errPayload = this.internRecord([{ name: 'error', type: errLit, source }], source);
       const resType = this.internType(`tag:kind:err=${errPayload}|ok=${okPayload}`, () => ({ kind: 'tagged', discriminant: 'kind', cases: [{ tag: 'err', payload: errPayload, source }, { tag: 'ok', payload: okPayload, source }], source }));
-      const ext: IR.ExternIR = { intrinsic: 'delay', binding: { id: `ext:${this.externs.length}`, name: 'delay', type: resType, source }, name: 'delay', params: [{ id: 'ms', name: 'milliseconds', type: 'number', source }], effect: 'after-state-commit', lifetime: 'task', async: true, targets: [...PROTO_TARGETS] };
-      this.externs.push(ext); this.externCache.set(key, ext);
-      return ext;
+      ext = { intrinsic: 'delay', binding: { id: `ext:${this.externs.length}`, name: 'delay', type: resType, source }, name: 'delay', params: [{ id: 'ms', name: 'milliseconds', type: 'number', source }], effect: 'after-state-commit', lifetime: 'task', async: true, targets: [...PROTO_TARGETS] };
+    } else {
+      const call = m.site, name = pick(m.decl, 'name'), targets = [this.dataOf(pick(m.decl, 'targets'), 'The extern targets', call) ?? []].flat().filter((t) => PROTO_TARGETS.includes(t as IR.ProtoTarget)) as IR.ProtoTarget[];
+      if (typeof name !== 'string') fail('producer/extern', call, 'declareExtern requires name.');
+      const params: IR.Binding[] = call.typeArguments?.[0] && ts.isTupleTypeNode(call.typeArguments[0])
+        ? call.typeArguments[0].elements.map((el, i) => ({ id: `p${i}`, name: ts.isNamedTupleMember(el) ? el.name.text : `arg${i}`, type: this.lowerType(this.checker.getTypeFromTypeNode(ts.isNamedTupleMember(el) ? el.type : el), el), source: this.spanOf(el) })) : [];
+      const id0 = ts.isIdentifier(at) ? at.text : `ext_${this.externs.length}`, id = this.externs.some((e) => e.binding.id === id0) ? `${id0}_${this.externs.length}` : id0;
+      ext = { binding: { id, name: id, type: this.lowerTypeArg(call, 1, () => 'unit'), source: this.spanOf(call) }, name, params, effect: 'after-state-commit', lifetime: 'task', async: true, targets };
     }
-    // Read where the declaration runs: each factory call declares its own extern.
-    const st = this.evalStatic(inner, this.staticEnv), call = st?.kind === 'expr' ? unwrap(st.node) : this.resolveExpr(inner);
-    if (!ts.isCallExpression(call) || this.authName(call.expression) !== 'declareExtern') fail('producer/extern', expr, 'Expected declareExtern or delay.');
-    const cfg = this.opts(call.arguments[0], st?.kind === 'expr' ? st.env : undefined), name = this.data(this.opt(cfg, 'name'), 'The extern name');
-    if (typeof name !== 'string') fail('producer/extern', call, 'declareExtern requires name.');
-    const cacheKey = `${call.getSourceFile().fileName}:${call.pos}:${this.staticFp(cfg!)}`, targets = [this.data(this.opt(cfg, 'targets'), 'The extern targets') ?? []].flat().filter((t) => PROTO_TARGETS.includes(t as IR.ProtoTarget)) as IR.ProtoTarget[];
-    if (this.externCache.has(cacheKey)) return this.externCache.get(cacheKey)!;
-    const params: IR.Binding[] = call.typeArguments?.[0] && ts.isTupleTypeNode(call.typeArguments[0])
-      ? call.typeArguments[0].elements.map((el, i) => ({ id: `p${i}`, name: ts.isNamedTupleMember(el) ? el.name.text : `arg${i}`, type: this.lowerType(this.checker.getTypeFromTypeNode(ts.isNamedTupleMember(el) ? el.type : el), el), source: this.spanOf(el) })) : [];
-    const id0 = ts.isIdentifier(inner) ? inner.text : `ext_${this.externs.length}`, id = this.externs.some((e) => e.binding.id === id0) ? `${id0}_${this.externs.length}` : id0;
-    const ext: IR.ExternIR = { binding: { id, name: id, type: this.lowerTypeArg(call, 1, () => 'unit'), source: this.spanOf(call) }, name, params, effect: 'after-state-commit', lifetime: 'task', async: true, targets };
-    this.externs.push(ext); this.externCache.set(cacheKey, ext);
+    this.externs.push(ext); this.externCache.set(m, ext);
     return ext;
   }
 
-  resolveAnatomyFamily(expr: ts.Expression, st = this.evalStatic(expr, this.staticEnv)): IR.AnatomyFamilyIR {
-    const call = st?.kind === 'expr' ? unwrap(st.node) : this.resolveExpr(expr);
-    if (!ts.isCallExpression(call) || this.authName(call.expression) !== 'createAnatomyFamily') fail('producer/anatomy', expr, 'Expected createAnatomyFamily.');
-    const cacheKey = st?.kind === 'expr' && st.allocKey ? st.allocKey : `${call.pos}`;
-    let fam = this.familyCache.get(cacheKey);
+  familyOf(v: unknown, at: ts.Node): IR.AnatomyFamilyIR {
+    const m = this.madeOf(v, ['family'], at, 'producer/anatomy', 'createAnatomyFamily');
+    let fam = this.familyCache.get(m);
     if (!fam) {
-      const debugName = readString(call.arguments[0]) ?? `fam_${this.families.length}`, scalar = new Map<unknown, IR.ValueType>([['boolean', 'bool'], ['number', 'number'], ['string', 'text']]);
-      const roles: IR.AnatomyRole[] = this.entries(this.obj(this.opt(this.opts(call.arguments[1], st?.kind === 'expr' ? st.env : undefined), 'roles'))).map(([name, rv]) => {
-        const ro = this.obj(rv), part = <T>(k: string, f: (d: unknown, s: (x: unknown) => IR.ValueType) => T) => this.entries(this.obj(this.opt(ro, k))).map(([n, v]) => ({
-          name: n, ...f(this.data(v, `The ${k} of role ${name}`), (x) => scalar.get(x) ?? fail('producer/anatomy', v.at!, `Role ${name} needs part scalars.`)), source: this.spanOf(v.at!),
-        }));
-        return { name, states: part('states', (d, s) => ({ type: s(d) })), actions: part('actions', (d, s) => ({ params: [d].flat().map(s) })), focusSelf: !!this.data(this.opt(ro, 'focusSelf'), 'focusSelf'), source: this.spanOf(rv.at!) };
+      const call = m.site, debugName = typeof m.name === 'string' ? m.name : `fam_${this.families.length}`, scalar = new Map<unknown, IR.ValueType>([['boolean', 'bool'], ['number', 'number'], ['string', 'text']]), rolesV = pick(m.spec, 'roles');
+      this.dataOf(rolesV, 'The roles', call);
+      const roles: IR.AnatomyRole[] = Object.entries(rolesV ?? {}).map(([name, ro]) => {
+        const part = <T>(k: string, f: (d: unknown, s: (x: unknown) => IR.ValueType) => T) => Object.entries(pick(ro, k) ?? {}).map(([n, d]) => {
+          const pAt = this.at(pick(ro, k), n, call);
+          return { name: n, ...f(d, (x) => scalar.get(x) ?? fail('producer/anatomy', pAt, `Role ${name} needs part scalars.`)), source: this.spanOf(pAt) };
+        });
+        return { name, states: part('states', (d, s) => ({ type: s(d) })), actions: part('actions', (d, s) => ({ params: [d].flat().map(s) })), focusSelf: !!pick(ro, 'focusSelf'), source: this.spanOf(this.at(rolesV, name, call)) };
       });
       fam = { id: `fam:${this.families.length}`, debugName, roles, source: this.spanOf(call) };
-      this.families.push(fam); this.familyCache.set(cacheKey, fam);
+      this.families.push(fam); this.familyCache.set(m, fam);
     }
     return fam;
   }
 
-  lookupHandle(comp: CompBuilder, expr: ts.Expression, bound?: Map<ts.Symbol, HandleValue>): HandleValue | undefined {
+  /** What an expression names among setup's values: a handle, or any other value reached through names and constant keys. */
+  refOf(comp: CompBuilder, expr: ts.Expression, bound?: Map<ts.Symbol, HandleValue>): HandleValue | undefined {
     const inner = unwrap(expr);
-    if (ts.isIdentifier(inner)) { const sym = this.symOf(inner); return sym ? (bound?.get(sym) ?? comp.env.get(sym)) : undefined; }
-    if (ts.isCallExpression(inner)) return comp.boundCalls?.get(inner);
-    if (ts.isPropertyAccessExpression(inner)) {
-      const base = this.lookupHandle(comp, inner.expression, bound);
-      if (base?.kind === 'props') { const item = base.map.get(inner.name.text); return item ? { kind: 'prop', id: item.id, type: item.type } : undefined; }
-      if (base?.kind === 'bag') return base.map.get(inner.name.text) ?? (base.partial ? fail('producer/options', inner, `The compiler cannot read an entry that may set ${inner.name.text}.`) : undefined);
-      if (base?.kind === 'focus' && (inner.name.text === 'focused' || inner.name.text === 'focusVisible')) {
-        const fid = this.ensureFocusFields(comp, inner)[inner.name.text];
-        return { kind: 'state', id: fid, type: 'bool' };
-      }
-      if (base?.kind === 'focus' && inner.name.text === 'focusSelf') return { kind: 'focus-cmd', cap: base.cap };
-      if (base?.kind === 'file-picker' && inner.name.text === 'reset') return { kind: 'picker-reset', cap: base.cap };
-    }
-    return undefined;
+    if (ts.isIdentifier(inner)) { const sym = this.symOf(inner); return sym && (bound?.get(sym) ?? comp.env.get(sym)); }
+    const key = ts.isPropertyAccessExpression(inner) ? inner.name.text : ts.isElementAccessExpression(inner) ? readString(inner.argumentExpression) ?? readNumber(inner.argumentExpression)?.toString() : undefined;
+    const base = key === undefined ? undefined : this.refOf(comp, (inner as ts.PropertyAccessExpression).expression, bound);
+    return base?.kind === 'value' && base.value !== null && (typeof base.value === 'object' || typeof base.value === 'function') ? this.asHandle((base.value as Record<string, unknown>)[key!]) : undefined;
+  }
+  lookupHandle(comp: CompBuilder, expr: ts.Expression, bound?: Map<ts.Symbol, HandleValue>): HandleValue | undefined {
+    const h = this.refOf(comp, expr, bound);
+    return h?.kind === 'value' ? undefined : h;
+  }
+  valueAt(comp: CompBuilder, expr: ts.Expression, bound?: Map<ts.Symbol, HandleValue>): unknown {
+    const h = this.refOf(comp, expr, bound);
+    return h?.kind === 'value' ? h.value : undefined;
+  }
+  /** A literal for a primitive setup value or style tokens. */
+  litOf(v: unknown, expected?: IR.ValueType): { expr: IR.Expr; type: IR.ValueType } | undefined {
+    if (typeof v === 'boolean') return { expr: { kind: 'lit', value: { kind: 'bool', value: v } }, type: 'bool' };
+    if (typeof v === 'number') return { expr: { kind: 'lit', value: { kind: 'number', bits: numberBits(v) } }, type: 'number' };
+    if (typeof v === 'string') return { expr: { kind: 'lit', value: { kind: 'text', value: v } }, type: expected && lookupDataType(this.types, expected)?.kind === 'text-literal' ? expected : 'text' };
+    return v instanceof Tokens ? { expr: { kind: 'lit', value: { kind: 'tokens', values: v.values } }, type: 'tokens' } : undefined;
   }
 
   lowerBehavior(
     comp: CompBuilder, id: string, name: string, phase: IR.Behavior['phase'], fn: ts.FunctionLikeDeclaration, retType: IR.ValueType,
-    opts: { ctxSym?: ts.Symbol; bound?: Map<ts.Symbol, HandleValue>; hookOrigin?: string; argTypes?: IR.ValueType[] } = {},
+    opts: { ctxSym?: ts.Symbol; bound?: Map<ts.Symbol, HandleValue>; env?: StaticEnv; hookOrigin?: string; argTypes?: IR.ValueType[] } = {},
   ): IR.Behavior {
+    // A function setup made reads its own captures first: two closures of one helper differ in them.
+    if (opts.env) {
+      const saved = this.staticEnv;
+      this.staticEnv = mergeStaticEnv(saved, opts.env);
+      try { return this.lowerBehavior(comp, id, name, phase, fn, retType, { ...opts, env: undefined }); } finally { this.staticEnv = saved; }
+    }
     const deps = new Set<string>(), params: IR.Binding[] = [];
     const locals = new Map<ts.Symbol, { id: string; type: IR.ValueType; discAlias?: { srcId: string; srcType: IR.ValueType; disc: string } }>();
     const ctxSyms = new Set<ts.Symbol>(opts.ctxSym ? [opts.ctxSym] : []), bound = new Map<ts.Symbol, HandleValue>(opts.bound);
@@ -670,9 +637,8 @@ class ModuleProducer {
         const sym = this.symOf(expr);
         if (sym) {
           const local = locals.get(sym); if (local) return { expr: { kind: 'ref', id: local.id }, type: local.type };
-          const handle = bound.get(sym) ?? comp.env.get(sym);
-          if (handle?.kind === 'capture') { deps.add(handle.id); return { expr: { kind: 'capture', id: handle.id }, type: handle.type }; }
-          if (handle?.kind === 'const') return lowerExpr(handle.node, expected ?? handle.type);
+          const handle = bound.get(sym) ?? comp.env.get(sym), lit = handle?.kind === 'value' ? this.litOf(handle.value, expected) : undefined;
+          if (lit) return lit;
           const sv = this.staticEnv.get(sym);
           if (sv?.kind === 'expr') {
             const savedEnv = this.staticEnv;
@@ -694,6 +660,10 @@ class ModuleProducer {
       if (ts.isConditionalExpression(expr)) {
         const test = lowerExpr(expr.condition, 'bool'), tVal = lowerExpr(expr.whenTrue, expected), fVal = lowerExpr(expr.whenFalse, expected ?? tVal.type);
         return { expr: { kind: 'cond', test: test.expr, then: tVal.expr, else: fVal.expr }, type: expected ?? tVal.type };
+      }
+      if (ts.isPropertyAccessExpression(expr) || ts.isElementAccessExpression(expr)) {
+        const v = this.refOf(comp, expr, bound), lit = v?.kind === 'value' ? this.litOf(v.value, expected) : undefined;
+        if (lit) return lit;
       }
       if (ts.isElementAccessExpression(expr)) {
         const stv = this.evalStatic(expr, this.staticEnv);
@@ -743,7 +713,7 @@ class ModuleProducer {
           const anat = ts.isPropertyAccessExpression(recv) && recv.name.text === 'order' ? unwrap(recv.expression) : undefined;
           const anatRoot = anat && ts.isPropertyAccessExpression(anat) && anat.name.text === 'anatomy' ? unwrap(anat.expression) : undefined;
           if (anatRoot && ts.isIdentifier(anatRoot) && ctxSyms.has(this.symOf(anatRoot)!)) {
-            const fam = this.resolveAnatomyFamily(expr.arguments[0]!);
+            const fam = this.familyOf(this.valueAt(comp, expr.arguments[0]!, bound), expr.arguments[0]!);
             if (!comp.capabilities.some((c) => c.kind === 'anatomy' && c.meta?.family === fam.id && typeof c.meta?.role === 'string')) {
               rejectSource('PUI_ANATOMY_SCOPE', 'anatomy', expr, `Component must claim ${fam.debugName} before accessing anatomy order.`);
             }
@@ -759,9 +729,7 @@ class ModuleProducer {
             if (method === 'get') {
               const handle = this.lookupHandle(comp, expr.arguments[0]!, bound);
               if (handle) {
-                if (handle.kind === 'prop' || handle.kind === 'state' || handle.kind === 'capture' || handle.kind === 'context' || handle.kind === 'derived') { deps.add(handle.id); return { expr: { kind: handle.kind, id: handle.id }, type: handle.type }; }
-                if (handle.kind === 'pref') { const f = handle.key.startsWith('focus.'); return { expr: { kind: 'capOp', cap: f ? 'focus' : 'preferences', op: f ? handle.key.slice(6) : handle.key, args: [], source: this.spanOf(expr) }, type: f ? 'bool' : 'text' }; }
-                if (handle.kind === 'const') return lowerExpr(handle.node, handle.type);
+                if (handle.kind === 'prop' || handle.kind === 'state' || handle.kind === 'context' || handle.kind === 'derived') { deps.add(handle.id); return { expr: { kind: handle.kind, id: handle.id }, type: handle.type }; }
               }
             }
             if (method === 'now') {
@@ -824,10 +792,12 @@ class ModuleProducer {
         comp.behaviors.push(helper); helper.dependencies.forEach((d) => deps.add(d));
         return { fn: specId, args: valArgs };
       }
-      let helperId = helperPhase === 'pure' ? comp.helperCache.get(sigDecl) : undefined;
+      // One lowering serves every call only when the helper reads nothing a call of an enclosing function binds.
+      const shared = helperPhase === 'pure' && !this.readsLocals(sigDecl);
+      let helperId = shared ? comp.helperCache.get(sigDecl) : undefined;
       if (!helperId) {
         helperId = comp.nextId(`fn_${fnLabel}`);
-        if (helperPhase === 'pure') comp.helperCache.set(sigDecl, helperId);
+        if (shared) comp.helperCache.set(sigDecl, helperId);
         const helper = this.lowerBehavior(comp, helperId, fnLabel, helperPhase, sigDecl, rt);
         comp.behaviors.push(helper); helper.dependencies.forEach((d) => deps.add(d));
       }
@@ -837,7 +807,7 @@ class ModuleProducer {
     const lowerAwait = (aw: ts.AwaitExpression, target?: ts.Identifier) => {
       const inner = unwrap(aw.expression);
       if (!ts.isCallExpression(inner) || !ts.isPropertyAccessExpression(inner.expression) || inner.expression.name.text !== 'await') fail('producer/await', aw, 'Expected task.await.');
-      const ext = this.resolveExtern(inner.arguments[0]!), args = inner.arguments.slice(1).map((a, i) => lowerExpr(a, ext.params[i]?.type).expr);
+      const ext = this.externOf(this.valueAt(comp, inner.arguments[0]!, bound), unwrap(inner.arguments[0]!)), args = inner.arguments.slice(1).map((a, i) => lowerExpr(a, ext.params[i]?.type).expr);
       const bid = target ? comp.nextId(`aw_${target.text}`) : '', binding = target ? { id: bid, name: target.text, type: ext.binding.type, source: this.spanOf(target) } : undefined;
       return { stmt: { kind: 'await', ...(binding ? { binding } : {}), extern: ext.binding.id, args, source: this.spanOf(aw) } as IR.Stmt, id: bid, type: ext.binding.type };
     };
@@ -968,18 +938,19 @@ class ModuleProducer {
   }
 
   makeRead(comp: CompBuilder, name: string, expr: ts.Expression, expected: IR.ValueType, ctxSym?: ts.Symbol): string {
-    const id = comp.nextId(name), h = !ctxSym ? this.lookupHandle(comp, expr) : undefined;
-    if (h && (h.kind === 'prop' || h.kind === 'state' || h.kind === 'capture' || h.kind === 'context' || h.kind === 'derived')) {
-      comp.behaviors.push({ binding: { id, name, type: h.type, source: this.spanOf(expr) }, phase: 'pure', params: [], dependencies: [h.id], body: [{ kind: 'return', value: { kind: h.kind, id: h.id }, source: this.spanOf(expr) }] });
-      return id;
-    }
-    if (h?.kind === 'pref') {
-      const f = h.key.startsWith('focus.');
-      comp.behaviors.push({ binding: { id, name, type: f ? 'bool' : 'text', source: this.spanOf(expr) }, phase: 'pure', params: [], dependencies: [], body: [{ kind: 'return', value: { kind: 'capOp', cap: f ? 'focus' : 'preferences', op: f ? h.key.slice(6) : h.key, args: [], source: this.spanOf(expr) }, source: this.spanOf(expr) }] });
-      return id;
-    }
-    const fakeFn = { kind: SK.ArrowFunction, body: expr, parameters: ctxSym ? comp.renderFn!.parameters : [], getSourceFile: () => expr.getSourceFile(), getStart: () => expr.getStart(), getEnd: () => expr.getEnd() } as unknown as ts.FunctionLikeDeclaration;
+    const h = !ctxSym ? this.lookupHandle(comp, expr) : undefined;
+    if (h && READS.test(h.kind)) return this.readOf(comp, name, h, expected, expr);
+    const id = comp.nextId(name), fakeFn = { kind: SK.ArrowFunction, body: expr, parameters: ctxSym ? comp.renderFn!.parameters : [], getSourceFile: () => expr.getSourceFile(), getStart: () => expr.getStart(), getEnd: () => expr.getEnd() } as unknown as ts.FunctionLikeDeclaration;
     comp.behaviors.push(this.lowerBehavior(comp, id, name, 'pure', fakeFn, expected, { ctxSym }));
+    return id;
+  }
+
+  /** A pure behaviour returning what a setup value holds: a handle's value, or the value itself. */
+  readOf(comp: CompBuilder, name: string, h: HandleValue, expected: IR.ValueType, at: ts.Node): string {
+    const id = comp.nextId(name), source = this.spanOf(at), r = READS.test(h.kind) ? (h as { kind: 'prop'; id: string; type: IR.ValueType }) : undefined;
+    const lit = r ? undefined : (h.kind === 'value' && this.litOf(h.value, expected)) || fail('producer/value', at, `The compiler cannot read ${name} as a value.`);
+    const body: IR.Stmt[] = [{ kind: 'return', value: r ? { kind: r.kind, id: r.id } : lit!.expr, source }];
+    comp.behaviors.push(r ? { binding: { id, name, type: r.type, source }, phase: 'pure', params: [], dependencies: [r.id], body } : { binding: { id, name, type: expected, source }, phase: 'pure', params: [], body, dependencies: [] });
     return id;
   }
 
@@ -987,14 +958,16 @@ class ModuleProducer {
     return kind === 'bool' ? 'bool' : kind === 'number' ? 'number' : kind === 'tokens' ? 'tokens' : kind === 'text-list' ? this.internTextList(this.spanOf(at)) : 'text';
   }
 
-  lowerCap<K extends IR.CapabilityKind>(comp: CompBuilder, kind: K, callNode: ts.CallExpression, o?: StaticObj, meta?: IR.CapabilityUse<K>['meta']): IR.CapabilityUse<K> {
+  lowerCap<K extends IR.CapabilityKind>(comp: CompBuilder, kind: K, callNode: ts.Node, o?: unknown, meta?: IR.CapabilityUse<K>['meta']): IR.CapabilityUse<K> {
     const spec = CAPABILITY_REGISTRY[kind], inputs: IR.CapabilityProp[] = [], policies: Record<string, string> = {};
     let callback: string | undefined, mode: string | undefined;
-    for (const [name, v] of this.entries(o)) {
-      if (spec.modes && name === (kind === 'text-control' ? 'lineMode' : 'mode')) mode = this.data(v, `The ${name}`) as string;
-      else if (spec.policies && Object.hasOwn(spec.policies, name)) { const p = this.data(v, `Policy ${name}`) as string; if (p) policies[name] = p; }
-      else if (name === spec.callbackKey) { const e = this.written(v), h = this.lookupHandle(comp, e) ?? this.resolveHandle(comp, e); if (h?.kind === 'action') callback = h.id; }
-      else if (Object.hasOwn(spec.inputs, name)) inputs.push({ name, fn: this.makeRead(comp, `${kind}_${name}`, this.written(v), this.capInputType(spec.inputs[name]!, callNode)), source: this.spanOf(v.at!) });
+    for (const [name, v] of Object.entries(o !== null && typeof o === 'object' ? o : {})) {
+      const entry = this.at(o, name, callNode), at = init(entry);
+      if (v === undefined) continue;
+      if (spec.modes && name === (kind === 'text-control' ? 'lineMode' : 'mode')) mode = this.dataOf(v, `The ${name}`, at) as string;
+      else if (spec.policies && Object.hasOwn(spec.policies, name)) { const p = this.dataOf(v, `Policy ${name}`, at) as string; if (p) policies[name] = p; }
+      else if (name === spec.callbackKey) { const h = this.asHandle(v); if (h.kind === 'action') callback = h.id; }
+      else if (Object.hasOwn(spec.inputs, name)) inputs.push({ name, fn: this.readOf(comp, `${kind}_${name}`, this.asHandle(v), this.capInputType(spec.inputs[name]!, callNode), at), source: this.spanOf(entry) });
     }
     // The casts only restate `kind`: TypeScript cannot relate the per-kind union to a generic key.
     const use = { kind, source: this.spanOf(callNode), inputs, ...(callback ? { callback } : {}), ...(mode ? { mode } : {}), ...(Object.keys(policies).length ? { policies } : {}), ...(meta ? { meta } : {}) } as IR.CapabilityUse;
@@ -1002,294 +975,341 @@ class ModuleProducer {
     return use as IR.CapabilityUse<K>;
   }
 
-  resolveHandle(comp: CompBuilder, expr: ts.Expression): HandleValue | undefined {
-    const inner = unwrap(expr);
-    if (ts.isCallExpression(inner)) return this.evalSetupCall(comp, inner);
-    // Later entries win; a spread merges a bag, a method holds none, any other entry hides earlier ones.
-    if (ts.isObjectLiteralExpression(inner)) {
-      const map = new Map<string, HandleValue>();
-      let partial: ts.Node | undefined;
-      for (const p of inner.properties) {
-        const k = p.name && this.keyOf(p.name), e = ts.isPropertyAssignment(p) ? p.initializer : ts.isShorthandPropertyAssignment(p) && p.name, x = ts.isSpreadAssignment(p) && p.expression, s = x && this.resolveHandle(comp, x);
-        if (e && k !== undefined) {
-          const h = this.resolveHandle(comp, e);
-          if (h && ts.isCallExpression(unwrap(e))) (comp.boundCalls ??= new Map()).set(unwrap(e), h);
-          map.set(k, h ?? { kind: 'const', node: e, type: this.exprType(e) });
-        } else if (ts.isMethodDeclaration(p) && k !== undefined) map.delete(k);
-        else if (!x || !this.nil(unwrap(x))) {
-          const bag = s && s.kind === 'bag' ? s : undefined;
-          if (!bag || bag.partial) { map.clear(); partial = bag?.partial ?? p; }
-          bag?.map.forEach((h, key) => map.set(key, h));
-        }
-      }
-      return { kind: 'bag', map, partial };
+  /** The handle a setup value is, else the value itself. */
+  asHandle(v: unknown): HandleValue {
+    return (v !== null && (typeof v === 'object' || typeof v === 'function') && this.handles.get(v)) || { kind: 'value', value: v };
+  }
+  handle<T extends object>(h: HandleValue, obj: T = Object.freeze({}) as T): T { this.handles.set(obj, h); return obj; }
+  make(m: Made): object { const o = Object.freeze({}); this.made.set(o, m); return o; }
+  /** Where an object entry is written: the last entry with that key in its literal, else `fallback`. */
+  at(o: unknown, key: string, fallback: ts.Node): ts.Node {
+    return this.run.objNode(o)?.properties.findLast((p) => p.name && this.keyOf(p.name) === key) ?? fallback;
+  }
+  /** Plain data a setup value holds, copied out of the sandbox; compiler-missing at any other value. */
+  dataOf(v: unknown, what: string, at: ts.Node): unknown {
+    if (v === null || /^(string|number|boolean|undefined)$/.test(typeof v)) return v;
+    if (Array.isArray(v)) return v.map((x) => this.dataOf(x, what, at));
+    const proto = typeof v === 'object' ? Object.getPrototypeOf(v) : undefined;
+    if (proto !== undefined && (proto === null || Object.getPrototypeOf(proto) === null) && !this.handles.has(v as object) && !this.made.has(v as object)) return Object.fromEntries(Object.entries(v as object).map(([k, x]) => [k, this.dataOf(x, what, at)]));
+    return fail('producer/static', at, `${what} is not plain data.`);
+  }
+  returnType(decl: ts.FunctionLikeDeclaration): IR.ValueType { return this.lowerType(this.typeOf(decl).getCallSignatures()[0]!.getReturnType(), decl, true); }
+  /** The body a function value runs and what it closes over; undefined when absent, `code` for any other value. */
+  fnOf(v: unknown, at: ts.Node, code: string, msg: string): { decl: ts.FunctionLikeDeclaration; bound: Map<ts.Symbol, HandleValue>; env: StaticEnv } | undefined {
+    if (v === undefined) return undefined;
+    const info = this.run.fnInfo(v) ?? fail(code, at, msg);
+    return { decl: info.decl, bound: this.boundOf(v, at), env: this.protoEnv(v, at) };
+  }
+  /** Whether a function reads a name declared in a function around it, which two closures of one declaration may hold differently. */
+  readsLocals(fn: ts.FunctionLikeDeclaration): boolean {
+    const visit = (n: ts.Node): boolean => {
+      const d = ts.isIdentifier(n) ? this.checker.getSymbolAtLocation(n)?.valueDeclaration : undefined;
+      if (d && !(d.pos >= fn.pos && d.end <= fn.end) && ts.findAncestor(d.parent, ts.isFunctionLike)) return true;
+      return !!ts.forEachChild(n, visit);
+    };
+    return !!ts.forEachChild(fn, visit);
+  }
+  /** What a function closes over, read now; a name not yet initialised is left out, and a mutable binding is compiler-missing. */
+  captured(fn: unknown, at: ts.Node): Map<ts.Symbol, unknown> {
+    const out = new Map<ts.Symbol, unknown>();
+    for (const [sym, read] of this.run.fnInfo(fn)?.captures ?? []) {
+      const d = sym.valueDeclaration;
+      if (d && ts.isVariableDeclaration(d) && ts.isVariableDeclarationList(d.parent) && !(d.parent.flags & ts.NodeFlags.Const)) fail('producer/mutable-capture', at, `${sym.name} can change after setup, and a function here reads it.`);
+      try { out.set(sym, read()); } catch { /* not yet initialised */ }
     }
-    return this.lookupHandle(comp, inner);
+    return out;
+  }
+  boundOf(fn: unknown, at: ts.Node): Map<ts.Symbol, HandleValue> {
+    return new Map([...this.captured(fn, at)].map(([s, v]) => [s, this.asHandle(v)]));
+  }
+  /**
+   * Parameters as the static evaluator holds them, read from the run, such as a factory's arguments: a function keeps
+   * the ones it closes over, and the flat map holds every one that has a single value.
+   */
+  protoEnv(setup: unknown, at: ts.Node): StaticEnv {
+    const memo = new Map<unknown, StaticVal | undefined>(), flat: StaticEnv = new Map(), raw = new Map<ts.Symbol, unknown>(), clash = new Set<ts.Symbol>();
+    const conv = (v: unknown, anchor: ts.Node): StaticVal | undefined => {
+      if (v !== null && (typeof v === 'object' || typeof v === 'function')) {
+        if (memo.has(v)) return memo.get(v);
+        const info = this.run.fnInfo(v);
+        if (info) { const sv: StaticVal = { kind: 'fn', decl: info.decl, env: new Map() }; memo.set(v, sv); envOf(v, sv.env); return sv; }
+        memo.set(v, undefined);
+        if (this.handles.has(v) || this.made.has(v) || (!Array.isArray(v) && Object.getPrototypeOf(Object.getPrototypeOf(v) ?? Object.prototype) !== null)) return undefined;
+        const sv: StaticVal = Array.isArray(v) ? { kind: 'arr', items: v.map((x) => conv(x, anchor) ?? { kind: 'expr', node: anchor as ts.Expression }), node: anchor as ts.Expression }
+          : { kind: 'obj', props: new Map(Object.entries(v).flatMap(([k, x]) => { const c = conv(x, anchor); return c ? [[k, c]] : []; })), node: anchor as ts.Expression };
+        memo.set(v, sv);
+        return sv;
+      }
+      const lit = typeof v === 'string' ? ts.factory.createStringLiteral(v) : typeof v === 'number' && v >= 0 ? ts.factory.createNumericLiteral(v) : typeof v === 'boolean' ? (v ? ts.factory.createTrue() : ts.factory.createFalse()) : undefined;
+      if (!lit) return undefined;
+      ts.setTextRange(lit, anchor);
+      (lit as { parent?: ts.Node }).parent = anchor.parent;
+      return { kind: 'expr', node: lit };
+    };
+    const envOf = (fn: unknown, env: StaticEnv) => {
+      for (const [sym, v] of this.captured(fn, at)) {
+        // Only a parameter needs the run: the evaluator reads any other name through its declaration, though a function
+        // read that way may still close over parameters.
+        const d = sym.valueDeclaration ?? at, param = !!ts.findAncestor(d, ts.isParameter), sv = (param || this.run.fnInfo(v)) && conv(v, d);
+        if (!sv || !param) continue;
+        env.set(sym, sv);
+        if (clash.has(sym) || (raw.has(sym) && !Object.is(raw.get(sym), v))) { clash.add(sym); flat.delete(sym); } else if (!raw.has(sym)) { raw.set(sym, v); flat.set(sym, sv); }
+      }
+    };
+    envOf(setup, new Map());
+    return flat;
   }
 
-  evalSetupCall(comp: CompBuilder, callExpr: ts.CallExpression): HandleValue | undefined {
-    const renders = comp.rendersNext ?? false;
-    comp.rendersNext = false;
-    const builtIn = this.authName(callExpr.expression);
-    if (builtIn && Object.hasOwn(TRAIT_CAPS, builtIn)) {
-      const trait = TRAIT_CAPS[builtIn]!;
-      const existing = trait.kind !== 'focusScope' ? comp.capabilities.find((c) => c.kind === trait.kind) : undefined;
-      const cap = existing ?? this.lowerCap(comp, trait.kind, callExpr, trait.takesConfig ? this.opts(callExpr.arguments[0]) : undefined);
-      switch (cap.kind) {
-        case 'focus': this.ensureFocusFields(comp, callExpr, cap); return { kind: 'focus', cap };
-        case 'accessible': return { kind: 'accessible', cap };
-        case 'control-label': return { kind: 'control-label', cap };
-        default: return undefined;
-      }
+  /**
+   * Runs author code; a compiler error inside it wins even if author code caught it. What author code throws is
+   * compiler-missing; an error the host made, other than the time limit or a full stack, is a compiler fault and stays one.
+   */
+  exec<T>(at: ts.Node, f: () => T): T {
+    let out: T;
+    try { out = f(); } catch (e) {
+      if (this.run.issue) throw this.run.issue;
+      const err = e as { code?: string; message?: unknown } | undefined;
+      if (e instanceof ProducerIssue || (e instanceof Error && err?.code !== 'ERR_SCRIPT_EXECUTION_TIMEOUT' && !(e instanceof RangeError))) throw e;
+      const u = this.run.unset;
+      fail('producer/setup', u && u.error === e ? u.at : at, err?.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT' ? 'Setup did not finish within the time limit.' : `Setup threw: ${String(err?.message ?? e)}`);
     }
-    const calleeVal = this.evalStatic(callExpr.expression, this.staticEnv);
-    const callee = calleeVal?.kind === 'hook' ? calleeVal.call : this.resolveExpr(callExpr.expression);
-    if (ts.isCallExpression(callee) && this.authName(callee.expression) === 'defineAsHook') {
-      const hEnv = calleeVal?.kind === 'hook' ? calleeVal.env : this.staticEnv;
-      const savedEnv = this.staticEnv;
-      this.staticEnv = mergeStaticEnv(savedEnv, hEnv);
+    if (this.run.issue) throw this.run.issue;
+    return out;
+  }
+  /**
+   * An authoring function. It runs at the call written for it: one author code makes directly, so that call's type
+   * arguments and span are its own. The first compiler error it raises is kept, since author code may catch it.
+   */
+  authFn(label: string, impl: (site: ts.CallExpression, ...a: unknown[]) => unknown): (...a: unknown[]) => unknown {
+    const fn = (...a: unknown[]): unknown => {
       try {
-        const hc = this.opts(callee.arguments[0]), hName = this.declName(this.opt(hc, 'name'), callee, 'Hook');
-        // As at runtime, a named hook installs once: every later call of that name gets the first install's result.
-        const results = (comp.hookResults ??= new Map()), installing = (comp.hooksInstalling ??= new Set());
-        if (results.has(hName)) return results.get(hName);
-        if (installing.has(hName)) fail('producer/hook', callExpr, `Hook ${hName} is called again before its first install completes.`);
-        const hfn = this.setupOf(hc, callee);
-        installing.add(hName);
-        let res: HandleValue | undefined;
-        try { res = this.evalSetupBody(comp, hfn, hfn.parameters[0] && ts.isIdentifier(hfn.parameters[0].name) ? this.symOf(hfn.parameters[0].name) : undefined, hName); } finally { installing.delete(hName); }
-        results.set(hName, res);
-        return res;
-      } finally { this.staticEnv = savedEnv; }
-    }
-    if (unionOf(this.typeOf(callExpr.expression)).some((t) => this.handleKindOf(t) === 'as-hook')) fail('producer/hook', callExpr, 'The compiler cannot tell which hook this call installs.');
-    const callH = this.lookupHandle(comp, callExpr.expression);
-    if (callH?.kind === 'sub-cancel') {
-      const idx = callH.subs.indexOf(callH.entry);
-      if (idx >= 0) callH.subs.splice(idx, 1);
-      return undefined;
-    }
-    // Run the body the callee holds if it closes over no binding this setup lacks, such as a factory's arguments.
-    const fn = this.calleeOf(callExpr);
-    if (fn || callExpr.arguments.some((a) => this.lookupHandle(comp, a)?.kind === 'def')) {
-      if (!fn) fail('producer/helper', callExpr, 'The compiler cannot tell which helper this call runs.');
-      const active = (comp.helpersActive ??= new Set());
-      if (active.has(fn)) {
-        // A recursive call computes a value unless it reaches setup through a handle passed in, closed over or read through a call.
-        const live = (h?: HandleValue): boolean => !!h && h.kind !== 'const' && (h.kind !== 'bag' || [...h.map.values()].some(live)), seen = new Set<ts.Node>();
-        // Parameters and locals bind afresh per call, so their earlier bindings are not reached.
-        const reaches = (n: ts.Node, scopes: readonly ts.Node[]): boolean => {
-          const sym = ts.isIdentifier(n) ? this.symOf(n) : undefined, d = sym?.valueDeclaration, within = (s: ts.Node) => !!d && !!ts.findAncestor(d, (x) => x === s);
-          if (local(d) && !within(fn) && !seen.has(d) && seen.add(d) && reaches(d.body!, [...scopes, d])) return true;
-          return (live(sym && comp.env.get(sym)) && !scopes.some(within)) || !!ts.forEachChild(n, (c) => reaches(c, scopes));
-        };
-        if (callExpr.arguments.some((a) => reaches(a, [])) || reaches(fn.body!, [fn])) fail('producer/helper', callExpr, 'Recursive setup helpers are not supported.');
-        return undefined;
+        return impl(this.run.callee === fn ? this.run.site! : fail('producer/setup', this.run.site ?? this.entryFile, `The compiler cannot tell where ${label} is called.`), ...a);
+      } catch (e) {
+        if (e instanceof ProducerIssue) this.run.issue ??= e;
+        throw e;
       }
-      let helperDef: ts.Symbol | undefined;
-      paramsOf(fn).forEach((p, i) => {
-        if (!ts.isIdentifier(p.name)) return;
-        const ps = this.symOf(p.name)!, arg = callExpr.arguments[i], h = arg && this.lookupHandle(comp, arg);
-        // A parameter holds only what this call passes; a binding left by an earlier call would read the wrong handle.
-        if (h?.kind === 'def') helperDef = ps; else if (h) comp.env.set(ps, h); else comp.env.delete(ps);
-      });
-      active.add(fn);
-      try { return this.evalSetupBody(comp, fn, helperDef, comp.currentHook, renders); } finally { active.delete(fn); }
-    }
-    if (!ts.isPropertyAccessExpression(callExpr.expression)) return this.passOver(comp, callExpr);
-    const method = callExpr.expression.name.text, recv = unwrap(callExpr.expression.expression), recvH = this.resolveHandle(comp, recv);
-    if (recvH?.kind === 'focus' && method === 'configure') {
-      const dv = this.opt(this.opts(callExpr.arguments[0]), 'disabled'), dis = dv && this.written(dv);
-      if (dis) (recvH.cap.inputs as IR.CapabilityProp[]).push({ name: 'disabled', fn: this.makeRead(comp, 'focus_disabled', dis, 'bool'), source: this.spanOf(dis) });
-      return undefined;
-    }
-    if (recvH?.kind === 'accessible') {
-      const cap = recvH.cap;
-      const capInputs = cap.inputs as IR.CapabilityProp[];
-      if (method === 'role' && callExpr.arguments[0]) (cap.meta ??= {}).role = readString(callExpr.arguments[0]);
-      else if (method === 'nameFromContent') (cap.meta ??= {}).nameFromContent = true;
-      else if (method === 'name' && callExpr.arguments[0]) capInputs.push({ name: 'name', fn: this.makeRead(comp, 'acc_name', callExpr.arguments[0], 'text'), source: this.spanOf(callExpr) });
-      else if (method === 'state' && callExpr.arguments[1]) { const k = readString(callExpr.arguments[0]); if (k) capInputs.push({ name: k, fn: this.makeRead(comp, `acc_${k}`, callExpr.arguments[1], 'bool'), source: this.spanOf(callExpr) }); }
-      else if (method === 'action' && callExpr.arguments[1]) { const a = this.resolveHandle(comp, callExpr.arguments[1]); if (a?.kind === 'action') cap.callback = a.id; }
-      return undefined;
-    }
-    if (recvH?.kind === 'control-label') {
-      const meta = recvH.cap.meta ??= {};
-      if (method === 'target' && callExpr.arguments[0]) { const a = this.resolveHandle(comp, callExpr.arguments[0]); if (a?.kind === 'action') recvH.cap.callback = a.id; }
-      else if (method === 'label') {
-        const cfg = callExpr.arguments[0] && (this.known(callExpr.arguments[0], 'The label options') as { naming?: boolean; activation?: boolean });
-        meta.kind = 'label';
-        meta.naming = !!cfg?.naming;
-        meta.activation = !!cfg?.activation;
-      }
-      return undefined;
-    }
+    };
+    return fn;
+  }
 
-    const isDef = (e: ts.Expression) => this.lookupHandle(comp, e)?.kind === 'def';
-    const ns = ts.isPropertyAccessExpression(recv) && isDef(recv.expression) ? recv.name.text : undefined;
-    if (isDef(recv)) return this.evalDefMethod(comp, method, callExpr);
-    if (ns === 'props' && method === 'define') return this.lowerPropsDefine(comp, callExpr);
-    if (ns === 'state' && method === 'define') {
-      const name = this.staticString(callExpr.arguments[0]) ?? 'state', initFn = this.fn(this.opt(this.opts(callExpr.arguments[1]), 'initialize'), 'initialize') ?? fail('producer/state', callExpr, 'Missing initialize.');
-      const vt = this.lowerTypeArg(callExpr, 0, () => this.lowerType(this.typeOf(initFn).getCallSignatures()[0]!.getReturnType(), initFn, true));
-      const id = comp.nextId(`st_${name}`), initId = comp.nextId(`init_${name}`);
-      comp.behaviors.push(this.lowerBehavior(comp, initId, `init_${name}`, 'init', initFn, vt, { hookOrigin: comp.currentHook }));
-      comp.fields.push({ kind: 'state', binding: { id, name, type: vt, source: this.spanOf(callExpr) }, init: initId });
-      comp.typesById.set(id, vt);
-      return { kind: 'state', id, type: vt };
+  /** The authoring module as setup runs it: each call lowers what it makes when it runs. */
+  library(): object {
+    return (this.lib ??= Object.freeze({
+      definePrototype: this.authFn('definePrototype', (site, decl) => this.make({ kind: 'proto', site, decl })),
+      defineAsHook: this.authFn('defineAsHook', (hsite, decl) => this.authFn('a hook', (site) => this.installHook(decl, hsite, site))),
+      createContextKey: this.authFn('createContextKey', (site, name) => this.make({ kind: 'key', site, name })),
+      createAnatomyFamily: this.authFn('createAnatomyFamily', (site, name, spec) => this.make({ kind: 'family', site, name, spec })),
+      declareExtern: this.authFn('declareExtern', (site, decl) => this.make({ kind: 'extern', site, decl })),
+      delay: this.make({ kind: 'delay' }),
+      tw: (t: unknown) => new Tokens(String(t).trim() ? String(t).trim().split(/\s+/) : []),
+      equals: (x: unknown, y: unknown) => Object.is(x, y),
+      ...Object.fromEntries(Object.keys(TRAIT_CAPS).map((n) => [n, this.authFn(n, (site, ...a) => this.trait(n, a, site))])),
+    }));
+  }
+
+  /** A named hook installs once per component: every later call of that name gets the first install's result. */
+  installHook(decl: unknown, hsite: ts.CallExpression, site: ts.CallExpression): unknown {
+    const comp = this.cur ?? fail('producer/hook', site, 'A hook runs outside setup.'), hName = this.declName(pick(decl, 'name'), this.at(decl, 'name', hsite), 'Hook');
+    const results = (comp.hookResults ??= new Map()), installing = (comp.hooksInstalling ??= new Set()), setup = pick(decl, 'setup'), prev = comp.currentHook;
+    if (results.has(hName)) return results.get(hName);
+    if (installing.has(hName)) fail('producer/hook', site, `Hook ${hName} is called again before its first install completes.`);
+    if (typeof setup !== 'function') fail('producer/setup', this.at(decl, 'setup', hsite), 'Setup is not a function the compiler can read.');
+    installing.add(hName);
+    comp.currentHook = hName;
+    try { const r = Reflect.apply(setup, undefined, [comp.def]); results.set(hName, r); return r; } finally { installing.delete(hName); comp.currentHook = prev; }
+  }
+
+  trait(name: string, a: unknown[], site: ts.CallExpression): unknown {
+    const comp = this.cur ?? fail('producer/setup', site, `${name} runs outside setup.`), trait = TRAIT_CAPS[name]!;
+    const cap = (trait.kind !== 'focusScope' && comp.capabilities.find((c) => c.kind === trait.kind)) || this.lowerCap(comp, trait.kind, site, trait.takesConfig ? a[0] : undefined);
+    const m = (n: string, f: (s: ts.CallExpression, ...x: unknown[]) => void) => this.authFn(n, f);
+    const action = (v: unknown) => { const h = this.asHandle(v); return h.kind === 'action' ? h.id : undefined; };
+    if (cap.kind === 'focus') {
+      const f = this.ensureFocusFields(comp, site, cap), st = (id: string) => this.handle({ kind: 'state', id, type: 'bool' });
+      return Object.freeze({
+        get focused() { return st(f.focused); }, get focusVisible() { return st(f.focusVisible); },
+        focusSelf: this.handle({ kind: 'focus-cmd', cap }),
+        configure: m('configure', (s, o) => { const d = pick(o, 'disabled'), at = init(this.at(o, 'disabled', s)); if (d !== undefined) (cap.inputs as IR.CapabilityProp[]).push({ name: 'disabled', fn: this.readOf(comp, 'focus_disabled', this.asHandle(d), 'bool', at), source: this.spanOf(at) }); }),
+      });
     }
+    if (cap.kind === 'accessible') {
+      const ins = cap.inputs as IR.CapabilityProp[];
+      return Object.freeze({
+        role: m('role', (_, r) => { if (r !== undefined) (cap.meta ??= {}).role = typeof r === 'string' ? r : undefined; }),
+        nameFromContent: m('nameFromContent', () => { (cap.meta ??= {}).nameFromContent = true; }),
+        name: m('name', (s, x) => { if (x !== undefined) ins.push({ name: 'name', fn: this.readOf(comp, 'acc_name', this.asHandle(x), 'text', s.arguments[0] ?? s), source: this.spanOf(s) }); }),
+        state: m('state', (s, k, x) => { if (x !== undefined && typeof k === 'string' && k) ins.push({ name: k, fn: this.readOf(comp, `acc_${k}`, this.asHandle(x), 'bool', s.arguments[1] ?? s), source: this.spanOf(s) }); }),
+        action: m('action', (_, __, x) => { const id = action(x); if (id) cap.callback = id; }),
+      });
+    }
+    if (cap.kind === 'control-label') {
+      return Object.freeze({
+        target: m('target', (_, x) => { cap.meta ??= {}; const id = action(x); if (id) cap.callback = id; }),
+        label: m('label', (_, cfg) => { const meta = (cap.meta ??= {}); meta.kind = 'label'; meta.naming = !!pick(cfg, 'naming'); meta.activation = !!pick(cfg, 'activation'); }),
+      });
+    }
+    return undefined;
+  }
+
+  /** The `def` a setup receives: each call lowers what it registers as it runs, in the order the runtime registers it. */
+  defOf(comp: CompBuilder): object {
+    const fns = new Map<string, (...a: unknown[]) => unknown>();
+    const call = (path: string) => fns.get(path) ?? fns.set(path, this.authFn(`def.${path}`, (site, ...a) => this.defCall(comp, path, a, site))).get(path)!;
+    const ns = (n: string) => new Proxy({}, { get: (_, m) => (typeof m === 'string' ? call(`${n}.${m}`) : undefined) });
+    return Object.freeze(Object.fromEntries([...DEF_NS.map((n) => [n, ns(n)]), ...DEF_FNS.map((n) => [n, call(n)])]));
+  }
+
+  defCall(comp: CompBuilder, path: string, a: unknown[], site: ts.CallExpression): unknown {
+    const [ns, method] = path.includes('.') ? (path.split('.') as [string, string]) : ['', path];
+    const h = (i: number) => this.asHandle(a[i]), str = (i: number, d: string) => (typeof a[i] === 'string' ? (a[i] as string) : d);
+    const need = (v: unknown, code: string, msg: string) => this.fnOf(v, site, code, msg) ?? fail(code, site, msg);
+    const hookOrigin = comp.currentHook;
+    if (path === 'derive') {
+      const name = str(0, 'derived'), fn = need(a[1], 'producer/derive', 'derive needs function.');
+      const rt = this.lowerTypeArg(site, 0, () => this.returnType(fn.decl)), id = comp.nextId(`drv_${name}`);
+      comp.behaviors.push(this.lowerBehavior(comp, id, name, 'pure', fn.decl, rt, { hookOrigin, bound: fn.bound, env: fn.env }));
+      comp.typesById.set(id, rt);
+      return this.handle({ kind: 'derived', id, type: rt });
+    }
+    if (path === 'action') {
+      const name = str(0, 'action'), fn = need(a[1], 'producer/action', 'action needs function.'), t0 = site.typeArguments?.[0];
+      const argTypes = t0 && ts.isTupleTypeNode(t0) ? t0.elements.map((el) => this.lowerType(this.checker.getTypeFromTypeNode(ts.isNamedTupleMember(el) ? el.type : el), el)) : undefined;
+      const id = comp.nextId(`act_${name}`);
+      comp.behaviors.push(this.lowerBehavior(comp, id, name, 'action', fn.decl, this.lowerTypeArg(site, 1, () => 'unit'), { hookOrigin, argTypes, bound: fn.bound, env: fn.env }));
+      return this.handle({ kind: 'action', id });
+    }
+    if (path === 'task') {
+      const name = str(0, 'task'), policy = this.dataOf(pick(a[1], 'policy'), 'The task policy', this.at(a[1], 'policy', site)) ?? 'latest', fn = need(a[2], 'producer/task', 'task needs a function.');
+      const id = comp.nextId(`tsk_${name}`);
+      comp.behaviors.push(this.lowerBehavior(comp, id, name, 'task', fn.decl, 'unit', { hookOrigin, bound: fn.bound, env: fn.env }));
+      comp.tasks.push({ fn: id, policy: policy as IR.TaskIR['policy'], source: this.spanOf(site) });
+      return this.handle({ kind: 'task', id });
+    }
+    if (path === 'observe') {
+      const act = h(1);
+      if (act.kind !== 'action') fail('producer/observe', site, 'observe needs action.');
+      const actFn = comp.behaviors.find((b) => b.binding.id === act.id), items = Array.isArray(a[0]) ? a[0] : [a[0]];
+      if (actFn && actFn.params.length > 0) fail('producer/observe', site, 'observe action takes no arguments.');
+      if (!items.length) fail('producer/observe', site, 'observe needs at least one target.');
+      const arg = ts.isCallExpression(site) ? site.arguments[0] : undefined, argAt = (i: number) => (arg && ts.isArrayLiteralExpression(arg) ? arg.elements[i] : arg) ?? site;
+      comp.observers.push({ watched: items.map((x, i) => this.readOf(comp, `obs_${i}`, this.asHandle(x), 'text', argAt(i))), fn: act.id, source: this.spanOf(site) });
+      return undefined;
+    }
+    if (path === 'rule') {
+      const r = a[0], rAt = this.run.objNode(r) ?? site, style = pick(r, 'style'), mv = pick(r, 'material'), sAt = init(this.at(r, 'style', site)), mAt = init(this.at(r, 'material', site));
+      if (r === undefined) return undefined;
+      const whenFn = this.fnOf(pick(r, 'when'), this.at(r, 'when', site), 'producer/options', 'when is not a function the compiler can read.'), wid = comp.nextId('rule_when');
+      let candidate: IR.MaterialCandidate | undefined;
+      if (mv !== undefined) {
+        if (!comp.capabilities.some((c) => c.kind === 'material')) rejectSource('PUI_MATERIAL_SLOT', 'material-slot', site, 'Material rules require def.view.material().');
+        candidate = this.dataOf(mv, 'Material candidate', mAt) as IR.MaterialCandidate;
+        const why = materialError('candidate', candidate);
+        if (why) rejectSource('PUI_MATERIAL_CANDIDATE', 'material-candidate', mAt, `${why}.`);
+      } else if (style === undefined) rejectSource('PUI_MATERIAL_CANDIDATE', 'material-candidate', rAt, 'A rule needs a style or a material candidate.');
+      if (whenFn) comp.behaviors.push(this.lowerBehavior(comp, wid, 'when', 'pure', whenFn.decl, 'bool', { bound: whenFn.bound, env: whenFn.env }));
+      const when: IR.CapabilityProp = { name: 'when', fn: wid, source: this.spanOf(rAt) };
+      comp.capabilities.push(style !== undefined
+        ? { kind: 'style-rule', source: this.spanOf(site), inputs: [when, { name: 'style', fn: this.readOf(comp, 'rule_style', this.asHandle(style), 'tokens', sAt), source: this.spanOf(sAt) }] }
+        : { kind: 'material-rule', source: this.spanOf(site), inputs: [when], meta: { candidate: candidate! } });
+      return undefined;
+    }
+    if (path === 'state.define') {
+      const name = str(0, 'state'), init = this.fnOf(pick(a[1], 'initialize'), this.at(a[1], 'initialize', site), 'producer/options', 'initialize is not a function the compiler can read.') ?? fail('producer/state', site, 'Missing initialize.');
+      const vt = this.lowerTypeArg(site, 0, () => this.returnType(init.decl)), id = comp.nextId(`st_${name}`), initId = comp.nextId(`init_${name}`);
+      comp.behaviors.push(this.lowerBehavior(comp, initId, `init_${name}`, 'init', init.decl, vt, { hookOrigin, bound: init.bound, env: init.env }));
+      comp.fields.push({ kind: 'state', binding: { id, name, type: vt, source: this.spanOf(site) }, init: initId });
+      comp.typesById.set(id, vt);
+      return this.handle({ kind: 'state', id, type: vt });
+    }
+    if (path === 'props.define') return this.lowerProps(comp, a[0], site);
     if (ns === 'expose') {
       if (method === 'controlled') {
-        const pr = this.lookupHandle(comp, callExpr.arguments[0]!), sg = this.lookupHandle(comp, callExpr.arguments[1]!), lc = callExpr.arguments[2] ? this.lookupHandle(comp, callExpr.arguments[2]) : undefined;
-        if (pr?.kind !== 'prop' || sg?.kind !== 'event' || (callExpr.arguments[2] && lc?.kind !== 'state')) fail('producer/controlled', callExpr, 'Invalid controlled binding.');
-        const prop = comp.props.find((x) => x.id === pr.id), pt = lookupDataType(this.types, pr.type)?.kind === 'presence' ? (lookupDataType(this.types, pr.type) as Extract<IR.DataType, { kind: 'presence' }>).value : pr.type;
-        if (lc?.kind === 'state' && comp.typesById.get(lc.id) !== pt) fail('producer/controlled', callExpr, 'Controlled local state type mismatch.');
+        const pr = h(0), sg = h(1), lc = a[2] === undefined ? undefined : h(2);
+        if (pr.kind !== 'prop' || sg.kind !== 'event' || (lc && lc.kind !== 'state')) fail('producer/controlled', site, 'Invalid controlled binding.');
+        const prop = comp.props.find((x) => x.id === pr.id), pd = lookupDataType(this.types, pr.type), pt = pd?.kind === 'presence' ? pd.value : pr.type;
+        if (lc?.kind === 'state' && comp.typesById.get(lc.id) !== pt) fail('producer/controlled', site, 'Controlled local state type mismatch.');
         if (prop) {
           if (!prop.controlMode) prop.controlMode = lc ? 'dynamic' : 'fixed-instance';
-          else if ((prop.controlMode === 'fixed-instance') !== !lc) fail('producer/controlled', callExpr, 'Controlled prop controlMode conflicts with local state.');
+          else if ((prop.controlMode === 'fixed-instance') !== !lc) fail('producer/controlled', site, 'Controlled prop controlMode conflicts with local state.');
         }
-        comp.controlled.push({ prop: pr.id, signal: sg.id, ...(lc?.kind === 'state' ? { local: lc.id } : {}), source: this.spanOf(callExpr) });
+        comp.controlled.push({ prop: pr.id, signal: sg.id, ...(lc?.kind === 'state' ? { local: lc.id } : {}), source: this.spanOf(site) });
         return undefined;
       }
-      const name = this.exposeKey(comp, callExpr);
-      if (method === 'state') { const h = this.resolveHandle(comp, callExpr.arguments[1]!); if (h && ('id' in h || h.kind === 'pref')) comp.projections.push({ name, fn: h.kind === 'derived' ? h.id : this.makeRead(comp, `proj_${name}`, callExpr.arguments[1]!, (h.kind === 'pref' ? (h.key.startsWith('focus.') ? 'bool' : 'text') : comp.typesById.get(h.id)) ?? 'text') }); }
-      else if (method === 'action') { const h = this.resolveHandle(comp, callExpr.arguments[1]!); if (h?.kind === 'action') comp.actions.push({ name, fn: h.id }); }
-      else if (method === 'method') {
-        const h = this.lookupHandle(comp, callExpr.arguments[1]!);
-        const twice = () => fail('producer/expose', callExpr, 'One command exposed under two names.');
-        if (h?.kind === 'focus-cmd') { const m = (h.cap.meta ??= {}); if (m.command !== undefined) twice(); m.command = name; }
-        else if (h?.kind === 'picker-reset') { const m = (h.cap.meta ??= {}); if (m.reset !== undefined) twice(); m.reset = name; }
+      const name = this.exposeKey(comp, a[0], site), x = h(1);
+      if (method === 'event') {
+        const vt = this.lowerTypeArg(site, 0, () => 'unit'), id = comp.nextId(`ev_${name}`);
+        comp.signals.push({ id, name, type: vt, source: this.spanOf(site) });
+        return this.handle({ kind: 'event', id, type: vt });
       }
-      else if (method === 'event') { const vt = this.lowerTypeArg(callExpr, 0, () => 'unit'), id = comp.nextId(`ev_${name}`); comp.signals.push({ id, name, type: vt, source: this.spanOf(callExpr) }); return { kind: 'event', id, type: vt }; }
+      if (method === 'state' && 'id' in x) comp.projections.push({ name, fn: x.kind === 'derived' ? x.id : this.readOf(comp, `proj_${name}`, x, comp.typesById.get(x.id) ?? 'text', site.arguments[1] ?? site) });
+      else if (method === 'action' && x.kind === 'action') comp.actions.push({ name, fn: x.id });
+      else if (method === 'method' && (x.kind === 'focus-cmd' || x.kind === 'picker-reset')) {
+        const m = (x.cap.meta ??= {}) as { command?: string; reset?: string }, k = x.kind === 'focus-cmd' ? 'command' : 'reset';
+        if (m[k] !== undefined) fail('producer/expose', site, 'One command exposed under two names.');
+        m[k] = name;
+      }
       return undefined;
     }
-    if (ns === 'event' && (method === 'on' || method === 'onGlobal')) return this.lowerEventConnection(comp, method, callExpr);
-    if (ns === 'lifecycle') { const a = this.resolveHandle(comp, callExpr.arguments[0]!); if (a?.kind === 'action') (method === 'onCreated' ? comp.created : comp.unmounted).push(a.id); return undefined; }
+    if (ns === 'event' && (method === 'on' || method === 'onGlobal')) return this.lowerEventConnection(comp, method, a, site);
+    if (ns === 'lifecycle') { const x = h(0); if (x.kind === 'action') (method === 'onCreated' ? comp.created : comp.unmounted).push(x.id); return undefined; }
     if (ns === 'context') {
-      const key = this.resolveContextKey(callExpr.arguments[0]!);
-      if (method === 'consume') { const id = comp.nextId(`ctx_${key.debugName}`); comp.consumes.push({ key: key.binding.id, binding: { id, name: key.debugName, type: key.binding.type, source: this.spanOf(callExpr) } }); comp.typesById.set(id, key.binding.type); return { kind: 'context', id, type: key.binding.type }; }
-      if (method === 'provide') { const pf = this.resolveExpr(callExpr.arguments[1]!); if (ts.isFunctionLike(pf)) { const id = comp.nextId(`prov_${key.debugName}`); comp.behaviors.push(this.lowerBehavior(comp, id, `provide_${key.debugName}`, 'pure', pf, key.binding.type)); comp.provides.push({ key: key.binding.id, fn: id, source: this.spanOf(callExpr) }); } }
+      const key = this.ctxKeyOf(a[0], site.arguments[0] ?? site);
+      if (method === 'consume') {
+        const id = comp.nextId(`ctx_${key.debugName}`);
+        comp.consumes.push({ key: key.binding.id, binding: { id, name: key.debugName, type: key.binding.type, source: this.spanOf(site) } });
+        comp.typesById.set(id, key.binding.type);
+        return this.handle({ kind: 'context', id, type: key.binding.type });
+      }
+      const pf = method === 'provide' ? this.fnOf(a[1], site, 'producer/context', 'provide needs a function.') : undefined;
+      if (pf) { const id = comp.nextId(`prov_${key.debugName}`); comp.behaviors.push(this.lowerBehavior(comp, id, `provide_${key.debugName}`, 'pure', pf.decl, key.binding.type, { bound: pf.bound, env: pf.env })); comp.provides.push({ key: key.binding.id, fn: id, source: this.spanOf(site) }); }
       return undefined;
     }
-    if (ns === 'meta' && method === 'preference') {
-      const pkExpr = callExpr.arguments[0], pk = pkExpr && (this.known(pkExpr, 'Preference key') as string);
-      if (!pk || !PREFERENCE_KEYS.includes(pk as (typeof PREFERENCE_KEYS)[number])) rejectSource('PUI_PREFERENCE_KEY', 'preference-key', callExpr, `Unsupported preference key ${pk ?? ''}.`);
-      const fid = this.ensurePrefField(comp, pk, callExpr);
-      return { kind: 'state', id: fid, type: 'text' };
+    if (path === 'meta.preference') {
+      const pk = a[0];
+      if (typeof pk !== 'string' || !PREFERENCE_KEYS.includes(pk as (typeof PREFERENCE_KEYS)[number])) rejectSource('PUI_PREFERENCE_KEY', 'preference-key', site, `Unsupported preference key ${typeof pk === 'string' ? pk : ''}.`);
+      return this.handle({ kind: 'state', id: this.ensurePrefField(comp, pk, site), type: 'text' });
     }
     if (ns === 'view' && Object.hasOwn(CAPABILITY_REGISTRY, method)) {
-      const opts = this.opts(callExpr.arguments[0]), val = (k: string) => this.data(this.opt(opts, k), `The ${k}`) as never;
+      const o = a[0], val = (k: string) => this.dataOf(pick(o, k), `The ${k}`, this.at(o, k, site)) as never;
       if (method === 'overlay') {
-        const fv = this.opt(opts, 'family'), fam = fv && this.resolveAnatomyFamily(nodeOf(fv) as ts.Expression, fv), trigger = fam && val('trigger'), anchor = fam && val('anchor');
-        this.lowerCap(comp, 'overlay', callExpr, opts, fam ? { regions: { family: fam.id, ...(trigger ? { trigger } : {}), ...(anchor ? { anchor } : {}) } } : undefined);
+        const fv = pick(o, 'family'), fam = fv === undefined ? undefined : this.familyOf(fv, this.at(o, 'family', site)), trigger = fam && val('trigger'), anchor = fam && val('anchor');
+        this.lowerCap(comp, 'overlay', site, o, fam ? { regions: { family: fam.id, ...(trigger ? { trigger } : {}), ...(anchor ? { anchor } : {}) } } : undefined);
       } else if (method === 'material') {
-        const material = Object.fromEntries(['source', 'paintReservation'].map((k) => [k, val(k)]).filter((e) => e[1] !== undefined)) as IR.MaterialSlot;
-        const why = materialError('slot', material), sv = this.opt(opts, 'source') ?? this.opt(opts, 'paintReservation');
-        if (why) rejectSource('PUI_MATERIAL_SLOT', 'material-slot', sv ? nodeOf(sv) : callExpr, `${why}.`);
-        this.lowerCap(comp, 'material', callExpr, opts, { material });
-      } else this.lowerCap(comp, method as IR.CapabilityKind, callExpr, opts);
+        const material = Object.fromEntries(['source', 'paintReservation'].map((k) => [k, val(k)]).filter((e) => e[1] !== undefined)) as IR.MaterialSlot, why = materialError('slot', material);
+        if (why) rejectSource('PUI_MATERIAL_SLOT', 'material-slot', this.at(o, pick(o, 'source') !== undefined ? 'source' : 'paintReservation', site), `${why}.`);
+        this.lowerCap(comp, 'material', site, o, { material });
+      } else this.lowerCap(comp, method as IR.CapabilityKind, site, o);
       return undefined;
     }
     if (ns === 'native' && Object.hasOwn(NATIVE_CAPS, method)) {
-      const cap = this.lowerCap(comp, NATIVE_CAPS[method]!, callExpr, this.opts(callExpr.arguments[0]));
-      return cap.kind === 'file-picker' ? { kind: 'file-picker', cap } : undefined;
+      const cap = this.lowerCap(comp, NATIVE_CAPS[method]!, site, a[0]);
+      return cap.kind === 'file-picker' ? Object.freeze({ reset: this.handle({ kind: 'picker-reset', cap }) }) : undefined;
     }
-    if (ns === 'anatomy') {
-      const fam = this.resolveAnatomyFamily(callExpr.arguments[0]!);
-      const cap = comp.capabilities.find((c): c is IR.CapabilityUse<'anatomy'> => c.kind === 'anatomy' && c.meta?.family === fam.id)
-        ?? this.lowerCap(comp, 'anatomy', callExpr, undefined, { family: fam.id });
+    if (ns === 'anatomy' && (method === 'claim' || method === 'subscribeParts')) {
+      const fam = this.familyOf(a[0], site.arguments[0] ?? site);
+      const cap = comp.capabilities.find((c): c is IR.CapabilityUse<'anatomy'> => c.kind === 'anatomy' && c.meta?.family === fam.id) ?? this.lowerCap(comp, 'anatomy', site, undefined, { family: fam.id });
       const meta = cap.meta!;
       if (method === 'claim') {
-        if (meta.role !== undefined) rejectSource('PUI_ANATOMY_CLAIM', 'anatomy', callExpr, `Duplicate claim for family ${fam.debugName}.`);
-        const optsArg = callExpr.arguments[1], folded = optsArg && (this.known(optsArg, 'Anatomy claim') as { role?: unknown } | null)?.role;
-        const role = typeof folded === 'string' ? folded : undefined;
-        if (!role || !fam.roles.some((r) => r.name === role)) {
-          rejectSource('PUI_ANATOMY_ROLE', 'anatomy', callExpr, `Unknown role ${role ?? ''}.`);
-        }
+        const role = pick(a[1], 'role');
+        if (meta.role !== undefined) rejectSource('PUI_ANATOMY_CLAIM', 'anatomy', site, `Duplicate claim for family ${fam.debugName}.`);
+        if (typeof role !== 'string' || !fam.roles.some((r) => r.name === role)) rejectSource('PUI_ANATOMY_ROLE', 'anatomy', site, `Unknown role ${typeof role === 'string' ? role : ''}.`);
         meta.role = role;
-        (comp.capNodes ??= new Map()).set(cap, callExpr);
-      } else if (method === 'subscribeParts') {
-        const role = this.staticString(callExpr.arguments[1]) ?? '';
-        const arg2 = callExpr.arguments[2]!;
-        const fnExpr = this.resolveExpr(arg2);
-        let fnId: string | undefined;
-        if (ts.isFunctionLike(fnExpr)) {
-          fnId = comp.nextId(`sub_${role}`);
-          const partsT = this.internType(`parts:${fam.id}:${role}`, () => ({ kind: 'parts', family: fam.id, role, source: this.spanOf(callExpr) }));
-          comp.behaviors.push(this.lowerBehavior(comp, fnId, `sub_${role}`, 'action', fnExpr, 'unit', { argTypes: [partsT] }));
-        } else {
-          const ah = this.resolveHandle(comp, arg2);
-          if (ah?.kind === 'action') fnId = ah.id;
-        }
-        if (fnId) {
-          const subs = (meta.subscriptions ??= []);
-          const entry = { role, fn: fnId, source: this.spanOf(callExpr) };
-          subs.push(entry);
-          return { kind: 'sub-cancel', subs, entry };
-        }
+        (comp.capNodes ??= new Map()).set(cap, site);
+        return undefined;
       }
+      const role = str(1, ''), fn = this.run.fnInfo(a[2]) && this.fnOf(a[2], site, 'producer/anatomy', 'subscribeParts needs a function.');
+      let fnId: string | undefined;
+      if (fn) {
+        fnId = comp.nextId(`sub_${role}`);
+        const partsT = this.internType(`parts:${fam.id}:${role}`, () => ({ kind: 'parts', family: fam.id, role, source: this.spanOf(site) }));
+        comp.behaviors.push(this.lowerBehavior(comp, fnId, `sub_${role}`, 'action', fn.decl, 'unit', { argTypes: [partsT], bound: fn.bound, env: fn.env }));
+      } else { const ah = h(2); if (ah.kind === 'action') fnId = ah.id; }
+      if (!fnId) return undefined;
+      const subs = (meta.subscriptions ??= []), entry = { role, fn: fnId, source: this.spanOf(site) };
+      subs.push(entry);
+      return this.handle({ kind: 'sub-cancel', subs, entry }, () => { const i = subs.indexOf(entry); if (i >= 0) subs.splice(i, 1); });
     }
-    return this.passOver(comp, callExpr);
-  }
-
-  /** A call the compiler does not read may still run calls in its arguments, such as a hook install. */
-  passOver(comp: CompBuilder, callExpr: ts.CallExpression): undefined {
-    const runsCall = (n: ts.Node): boolean => !ts.isFunctionLike(n) && (ts.isCallExpression(n) || ts.isNewExpression(n) || !!ts.forEachChild(n, runsCall));
-    if (callExpr.arguments.some(runsCall)) comp.unread ??= 'The compiler does not read calls inside the arguments of a call it does not know.';
-    return undefined;
-  }
-
-  evalDefMethod(comp: CompBuilder, method: string, callExpr: ts.CallExpression): HandleValue | undefined {
-    if (method === 'derive') {
-      const name = this.staticString(callExpr.arguments[0]) ?? 'derived', fnExpr = this.resolveExpr(callExpr.arguments[1]!);
-      if (!ts.isFunctionLike(fnExpr)) fail('producer/derive', callExpr, 'derive needs function.');
-      const rt = this.lowerTypeArg(callExpr, 0, () => this.lowerType(this.typeOf(fnExpr).getCallSignatures()[0]!.getReturnType(), fnExpr, true)), id = comp.nextId(`drv_${name}`);
-      comp.behaviors.push(this.lowerBehavior(comp, id, name, 'pure', fnExpr, rt, { hookOrigin: comp.currentHook }));
-      comp.typesById.set(id, rt); return { kind: 'derived', id, type: rt };
-    }
-    if (method === 'action') {
-      const name = this.staticString(callExpr.arguments[0]) ?? 'action', fnExpr = this.resolveExpr(callExpr.arguments[1]!);
-      if (!ts.isFunctionLike(fnExpr)) fail('producer/action', callExpr, 'action needs function.');
-      const argTypes = callExpr.typeArguments?.[0] && ts.isTupleTypeNode(callExpr.typeArguments[0]) ? callExpr.typeArguments[0].elements.map((el) => this.lowerType(this.checker.getTypeFromTypeNode(ts.isNamedTupleMember(el) ? el.type : el), el)) : undefined;
-      const id = comp.nextId(`act_${name}`);
-      comp.behaviors.push(this.lowerBehavior(comp, id, name, 'action', fnExpr, this.lowerTypeArg(callExpr, 1, () => 'unit'), { hookOrigin: comp.currentHook, argTypes }));
-      return { kind: 'action', id };
-    }
-    if (method === 'task') {
-      const name = readString(callExpr.arguments[0]) ?? 'task', policy = this.data(this.opt(this.opts(callExpr.arguments[1]), 'policy'), 'The task policy') ?? 'latest', fnExpr = this.resolveExpr(callExpr.arguments[2]!);
-      if (!ts.isFunctionLike(fnExpr)) fail('producer/task', callExpr, 'task needs a function.');
-      const id = comp.nextId(`tsk_${name}`);
-      comp.behaviors.push(this.lowerBehavior(comp, id, name, 'task', fnExpr, 'unit', { hookOrigin: comp.currentHook }));
-      comp.tasks.push({ fn: id, policy: policy as IR.TaskIR['policy'], source: this.spanOf(callExpr) });
-      return { kind: 'task', id };
-    }
-    if (method === 'observe') {
-      const watched = unwrap(callExpr.arguments[0]!), act = this.resolveHandle(comp, callExpr.arguments[1]!);
-      if (act?.kind !== 'action') fail('producer/observe', callExpr, 'observe needs action.');
-      const actFn = comp.behaviors.find((b) => b.binding.id === act.id);
-      if (actFn && actFn.params.length > 0) fail('producer/observe', callExpr, 'observe action takes no arguments.');
-      const items = ts.isArrayLiteralExpression(watched) ? [...watched.elements] : [watched];
-      if (!items.length) fail('producer/observe', callExpr, 'observe needs at least one target.');
-      comp.observers.push({ watched: items.map((x, i) => this.makeRead(comp, `obs_${i}`, x as ts.Expression, 'text')), fn: act.id, source: this.spanOf(callExpr) });
-    } else if (method === 'rule') {
-      const ruleObj = this.opts(callExpr.arguments[0]);
-      if (ruleObj) {
-        const whenFn = this.fn(this.opt(ruleObj, 'when'), 'when'), sv = this.opt(ruleObj, 'style'), styleExpr = sv && this.written(sv), mv = this.opt(ruleObj, 'material'), wid = comp.nextId('rule_when');
-        let candidate: IR.MaterialCandidate | undefined;
-        if (mv) {
-          if (!comp.capabilities.some((c) => c.kind === 'material')) rejectSource('PUI_MATERIAL_SLOT', 'material-slot', callExpr, 'Material rules require def.view.material().');
-          candidate = this.data(mv, 'Material candidate') as IR.MaterialCandidate;
-          const why = materialError('candidate', candidate);
-          if (why) rejectSource('PUI_MATERIAL_CANDIDATE', 'material-candidate', nodeOf(mv), `${why}.`);
-        } else if (!styleExpr) rejectSource('PUI_MATERIAL_CANDIDATE', 'material-candidate', ruleObj.node, 'A rule needs a style or a material candidate.');
-        if (whenFn) comp.behaviors.push(this.lowerBehavior(comp, wid, 'when', 'pure', whenFn, 'bool'));
-        const when: IR.CapabilityProp = { name: 'when', fn: wid, source: this.spanOf(ruleObj.node) };
-        comp.capabilities.push(styleExpr
-          ? { kind: 'style-rule', source: this.spanOf(callExpr), inputs: [when, { name: 'style', fn: this.makeRead(comp, 'rule_style', styleExpr, 'tokens'), source: this.spanOf(styleExpr) }] }
-          : { kind: 'material-rule', source: this.spanOf(callExpr), inputs: [when], meta: { candidate: candidate! } });
-      }
-    }
-    return undefined;
+    return fail('producer/setup', site, `The compiler does not know def.${path}.`);
   }
 
   addSynthField(comp: CompBuilder, name: string, type: IR.ValueType, lit: IR.LiteralValue, node: ts.Node): string {
@@ -1340,98 +1360,47 @@ class ModuleProducer {
     return fid;
   }
 
-  lowerPropsDefine(comp: CompBuilder, callExpr: ts.CallExpression): HandleValue {
-    const map = new Map<string, { id: string; type: IR.ValueType }>();
-    for (const [name, pv] of this.entries(this.opts(callExpr.arguments[0]))) {
-      const { type: pt, optional, controlMode: cm, default: d, options: o } = (this.data(pv, `Prop ${name}`) ?? fail('producer/props', nodeOf(pv), `Prop ${name} needs a spec.`)) as { type?: string; optional?: boolean; controlMode?: IR.InputBinding['controlMode']; default?: unknown; options?: string[] }, source = this.spanOf(pv.at!);
+  lowerProps(comp: CompBuilder, spec: unknown, site: ts.CallExpression): object {
+    const out: Record<string, object> = {};
+    for (const [name, pv] of Object.entries(spec !== null && typeof spec === 'object' ? spec : {})) {
+      const at = this.at(spec, name, site), source = this.spanOf(at);
+      const { type: pt, optional, controlMode: cm, default: d, options: o } = (this.dataOf(pv, `Prop ${name}`, at) ?? fail('producer/props', at, `Prop ${name} needs a spec.`)) as { type?: string; optional?: boolean; controlMode?: IR.InputBinding['controlMode']; default?: unknown; options?: string[] };
       let vt: IR.ValueType = pt === 'boolean' ? 'bool' : pt === 'number' ? 'number' : pt === 'string-list' ? this.internTextList(source) : 'text';
       const options = pt === 'enum' ? o : undefined;
       if (optional) vt = this.internType(`pres:${vt}`, () => ({ kind: 'presence', value: vt, source }));
-      const defVal: IR.LiteralValue | undefined = typeof d === 'boolean' ? { kind: 'bool', value: d } : typeof d === 'number' ? { kind: 'number', bits: numberBits(d) } : typeof d === 'string' ? { kind: 'text', value: d } : d === undefined ? undefined : fail('producer/props', pv.at!, `The compiler cannot carry the default of prop ${name}.`);
+      const defVal: IR.LiteralValue | undefined = typeof d === 'boolean' ? { kind: 'bool', value: d } : typeof d === 'number' ? { kind: 'number', bits: numberBits(d) } : typeof d === 'string' ? { kind: 'text', value: d } : d === undefined ? undefined : fail('producer/props', at, `The compiler cannot carry the default of prop ${name}.`);
       const id = `prop:${name}`;
       comp.props.push({ id, name, type: vt, source, ...(defVal ? { default: defVal } : {}), ...(options ? { options } : {}), ...(cm ? { controlMode: cm } : {}) });
-      map.set(name, { id, type: vt }); comp.typesById.set(id, vt);
+      comp.typesById.set(id, vt);
+      out[name] = this.handle({ kind: 'prop', id, type: vt });
     }
-    return { kind: 'props', map };
+    return Object.freeze(out);
   }
 
-  lowerEventConnection(comp: CompBuilder, method: string, callExpr: ts.CallExpression): undefined {
-    const ev = readString(callExpr.arguments[0]) as IR.InputEventType, act = this.resolveHandle(comp, callExpr.arguments[1]!);
-    if (!INPUT_EVENTS.includes(ev) || act?.kind !== 'action') fail('producer/event', callExpr, `Unsupported event ${ev}.`);
-    const source = this.spanOf(callExpr), exp = inputFields(ev), actionBeh = comp.behaviors.find((b) => b.binding.id === act.id)!;
+  lowerEventConnection(comp: CompBuilder, method: string, a: unknown[], site: ts.CallExpression): undefined {
+    const ev = a[0] as IR.InputEventType, act = this.asHandle(a[1]);
+    if (!INPUT_EVENTS.includes(ev) || act.kind !== 'action') fail('producer/event', site, `Unsupported event ${String(ev)}.`);
+    const source = this.spanOf(site), exp = inputFields(ev), actionBeh = comp.behaviors.find((b) => b.binding.id === act.id)!, resp = a[2];
     let payload: IR.DataRef | undefined;
-    const resp = this.opts(callExpr.arguments[2]);
-    if (exp && (actionBeh.params.length > 0 || resp)) {
-      payload = this.internRecord(Object.entries(exp).sort(([a], [b]) => (a < b ? -1 : 1)).map(([n, t]) => ({ name: n, type: t, source })), source);
+    if (exp && (actionBeh.params.length > 0 || resp !== undefined)) {
+      payload = this.internRecord(Object.entries(exp).sort(([x], [y]) => (x < y ? -1 : 1)).map(([n, t]) => ({ name: n, type: t, source })), source);
     }
     let response: IR.EventConnection['response'];
-    const pfn = this.fn(this.opt(resp, 'preventDefault'), 'preventDefault');
-    if (pfn) { const wid = comp.nextId('resp_pd'); comp.behaviors.push(this.lowerBehavior(comp, wid, 'preventDefault', 'pure', pfn, 'bool', { argTypes: payload ? [payload] : [] })); response = { kind: 'prevent-default', when: wid }; }
+    const pfn = this.fnOf(pick(resp, 'preventDefault'), this.at(resp, 'preventDefault', site), 'producer/options', 'preventDefault is not a function the compiler can read.');
+    if (pfn) { const wid = comp.nextId('resp_pd'); comp.behaviors.push(this.lowerBehavior(comp, wid, 'preventDefault', 'pure', pfn.decl, 'bool', { argTypes: payload ? [payload] : [], bound: pfn.bound, env: pfn.env })); response = { kind: 'prevent-default', when: wid }; }
     comp.connections.push({ event: ev, ...(method === 'onGlobal' ? { scope: 'global' } : {}), ...(payload ? { payload } : {}), fn: act.id, ...(response ? { response } : {}), source });
     return undefined;
   }
 
-  /** `renders` marks a body whose return value is the prototype's renderer: the setup itself, or a helper it returns. */
-  evalSetupBody(comp: CompBuilder, fn: ts.FunctionLikeDeclaration, defSym?: ts.Symbol, hookName?: string, renders = false): HandleValue | undefined {
-    const prev = comp.currentHook;
-    comp.currentHook = hookName;
-    try {
-      if (defSym) comp.env.set(defSym, { kind: 'def' });
-      // What a setup body returns: the render function of a prototype, or the handle a hook or helper hands back.
-      const returned = (expr: ts.Expression) => {
-        if (renders) {
-          const ret = this.resolveExpr(expr);
-          if (ts.isFunctionLike(ret)) { comp.renderFn = ret; return undefined; }
-          comp.rendersNext = ts.isCallExpression(unwrap(expr));
-        }
-        try { return this.resolveHandle(comp, expr); } finally { comp.rendersNext = false; }
-      };
-      // An expression body is its own return statement; walking only block statements dropped every def call in it.
-      if (!ts.isBlock(fn.body!)) return returned(fn.body as ts.Expression);
-      for (const stmt of fn.body.statements) {
-        if (ts.isVariableStatement(stmt)) {
-          if (!(stmt.declarationList.flags & ts.NodeFlags.Const)) fail('producer/mutable-local', stmt, 'Mutable setup binding unsupported.');
-          for (const decl of stmt.declarationList.declarations) {
-            if (!decl.initializer) fail('producer/setup-decl', decl, 'Expected const initializer.');
-            const init = unwrap(decl.initializer);
-            if (ts.isObjectBindingPattern(decl.name)) {
-              const val = this.resolveHandle(comp, init);
-              for (const el of decl.name.elements) {
-                if (!ts.isIdentifier(el.name) || el.dotDotDotToken) fail('producer/setup-decl', el, 'Unsupported destructured binding.');
-                const key = el.propertyName ? staticPropertyName(el.propertyName) : el.name.text;
-                const resolved = key && val?.kind === 'bag' ? val.map.get(key) : key && val?.kind === 'props' ? (() => { const item = val.map.get(key); return item ? { kind: 'prop' as const, id: item.id, type: item.type } : undefined; })() : undefined;
-                if (!resolved) fail('producer/setup-decl', el, `Unresolved destructured binding ${el.name.text}.`);
-                comp.env.set(this.symOf(el.name)!, resolved);
-              }
-              continue;
-            }
-            if (!ts.isIdentifier(decl.name)) fail('producer/setup-decl', decl, 'Expected const initializer.');
-            comp.env.set(this.symOf(decl.name)!, this.resolveHandle(comp, init) ?? { kind: 'const', node: init, type: decl.type ? this.lowerType(this.checker.getTypeFromTypeNode(decl.type), decl) : this.exprType(init) });
-          }
-        } else if (ts.isExpressionStatement(stmt) && ts.isCallExpression(unwrap(stmt.expression))) this.evalSetupCall(comp, unwrap(stmt.expression) as ts.CallExpression);
-        else if (ts.isReturnStatement(stmt)) {
-          // A bare return ends setup like any other; what follows it never runs.
-          return stmt.expression ? returned(stmt.expression) : undefined;
-        } else if (!(ts.isFunctionDeclaration(stmt) || ts.isInterfaceDeclaration(stmt) || ts.isTypeAliasDeclaration(stmt) || ts.isEmptyStatement(stmt))) {
-          comp.unread ??= 'The compiler skips a setup statement, which may return early or install a hook first.';
-        }
-      }
-      return undefined;
-    } finally { comp.currentHook = prev; }
+  /** A prototype's or hook's name: the runtime rejects one that is not a non-empty string. */
+  declName(v: unknown, at: ts.Node, what: string): string {
+    return typeof v === 'string' && v ? v : rejectSource('PUI_STATIC_NAME', 'name', at, `${what} name must be a non-empty string.`);
   }
 
-  /** A prototype's or hook's name: the runtime rejects a missing or empty one. */
-  declName(v: StaticVal | undefined, at: ts.Node, what: string): string {
-    const s = readString(leaf(v));
-    return s || (undef(v) || s === '' ? rejectSource('PUI_STATIC_NAME', 'name', v ? nodeOf(v) : at, `${what} name must be a non-empty string.`) : fail('producer/name', nodeOf(v!), `${what} name is not known at compile time.`));
-  }
-
-  compilePrototype(call: ts.CallExpression, publicName?: string, protoEnv?: StaticEnv): IR.ComponentBody {
-    const savedStatic = this.staticEnv;
-    this.staticEnv = mergeStaticEnv(savedStatic, protoEnv);
-    try {
-    const cfg = this.opts(call.arguments[0]), protoName = this.declName(this.opt(cfg, 'name'), call, 'Prototype');
-    const setupFn = this.setupOf(cfg, call);
+  /** Runs a prototype's setup with a live `def`, then lowers the renderer it returns. */
+  compilePrototype(p: Extract<Made, { kind: 'proto' }>, publicName?: string): IR.ComponentBody {
+    const call = p.site, protoName = this.declName(pick(p.decl, 'name'), this.at(p.decl, 'name', call), 'Prototype'), setup = pick(p.decl, 'setup');
+    if (typeof setup !== 'function') fail('producer/setup', this.at(p.decl, 'setup', call), 'Setup is not a function the compiler can read.');
     const name = publicName ?? this.exportNameOf(call) ?? this.localBindingName(call) ?? defaultComponentName(call.getSourceFile().fileName);
     const compId = this.usedCompIds.has(name) ? `${name}_${++this.globalSeq}` : name;
     this.usedCompIds.add(compId);
@@ -1441,7 +1410,15 @@ class ModuleProducer {
       tasks: [], created: [], unmounted: [], observers: [], connections: [], projections: [], actions: [], exposed: new Set(),
       env: new Map(), typesById: new Map(), helperCache: new Map(),
     };
-    this.evalSetupBody(comp, setupFn, setupFn.parameters[0] && ts.isIdentifier(setupFn.parameters[0].name) ? this.symOf(setupFn.parameters[0].name) : undefined, undefined, true);
+    const prev = this.cur, savedStatic = this.staticEnv, def = (comp.def = this.defOf(comp));
+    this.staticEnv = this.protoEnv(setup, call);
+    this.cur = comp;
+    let render: unknown;
+    try { render = this.exec(call, () => this.run.call(setup, def)); } finally { this.cur = prev; }
+    try {
+    comp.renderFn = this.run.fnInfo(render)?.decl;
+    if (!comp.renderFn?.body) fail('producer/view', call, 'setup must return renderer.');
+    comp.env = this.boundOf(render, call);
     for (const cap of comp.capabilities) {
       if (cap.kind !== 'anatomy') continue;
       const capNode = comp.capNodes?.get(cap) ?? call;
@@ -1470,7 +1447,6 @@ class ModuleProducer {
         }
       }
     }
-    if (!comp.renderFn?.body) fail('producer/view', call, 'setup must return renderer.');
     const renderSym = comp.renderFn.parameters[0] && ts.isIdentifier(comp.renderFn.parameters[0].name) ? this.symOf(comp.renderFn.parameters[0].name) : undefined;
     const vRead = (n: string, e: ts.Expression, t: IR.ValueType, rEnv?: StaticEnv) => {
       const saved = this.staticEnv;
@@ -1569,21 +1545,20 @@ class ModuleProducer {
         }
         if (method === 'nativeControl') return { kind: 'element', tag: 'native-control', children: [], source: this.spanOf(expr) };
         if (method === 'child') {
-          const argNode = unwrap(expr.arguments[0]!);
-          const sv = this.evalStatic(argNode, mergeStaticEnv(this.staticEnv, rEnv));
-          const pc = sv?.kind === 'proto' ? sv.call : this.resolveExpr(argNode);
-          if (!ts.isCallExpression(pc) || this.authName(pc.expression) !== 'definePrototype') fail('producer/child', expr, 'Expected Prototype.');
-          const cEnv = sv?.kind === 'proto' ? sv.env : undefined;
-          const cacheKey = sv?.kind === 'proto' ? sv.key : `${pc.pos}`;
-          let cid = this.componentCache.get(cacheKey);
+          // The prototype is the value the renderer closes over, or one a render helper is handed.
+          const argNode = unwrap(expr.arguments[0]!), sv = this.evalStatic(argNode, rEnv);
+          const v = this.valueAt(comp, argNode) ?? (sv?.kind === 'expr' ? this.valueAt(comp, sv.node) : undefined);
+          const pm = v !== null && typeof v === 'object' ? this.made.get(v) : undefined;
+          if (pm?.kind !== 'proto') fail('producer/child', expr, 'Expected Prototype.');
+          let cid = this.componentCache.get(pm);
           if (!cid) {
             const argSym = ts.isIdentifier(argNode) ? this.symOf(argNode) : undefined;
             const hint = (argSym ? this.entryExports.get(argSym) : undefined)
               ?? (ts.isIdentifier(argNode) ? argNode.text : undefined)
-              ?? this.exportNameOf(pc)
-              ?? this.localBindingName(pc);
-            const cb = this.compilePrototype(pc, hint, cEnv);
-            cid = cb.id; this.componentCache.set(cacheKey, cid); this.components.push(cb);
+              ?? this.exportNameOf(pm.site)
+              ?? this.localBindingName(pm.site);
+            const cb = this.compilePrototype(pm, hint);
+            cid = cb.id; this.componentCache.set(pm, cid); this.components.push(cb);
           }
           const opts = this.opts(expr.arguments[1], rEnv), key = optRead(opts, 'key', 'text', rEnv, 'child_key') ?? fail('producer/child', expr, 'The compiler cannot read a key for this child.');
           const node: IR.ChildView = { kind: 'child', component: cid, key, props: optReads(this.obj(this.opt(opts, 'props')), 'cp_', rEnv), source: this.spanOf(expr) };
@@ -1705,16 +1680,12 @@ export function produceComponentIR(program: ts.Program, entry: ComponentEntry): 
     const modSym = prod.checker.getSymbolAtLocation(entryFile), exportName = entry.exportName ?? 'default';
     const exportDecl = unalias(prod.checker, modSym && prod.checker.getExportsOfModule(modSym).find((s) => s.name === exportName))?.valueDeclaration;
     const targetExpr = exportDecl && ts.isExportAssignment(exportDecl) && !exportDecl.isExportEquals ? exportDecl.expression : exportDecl && ts.isVariableDeclaration(exportDecl) ? exportDecl.initializer : undefined;
-    const pv = targetExpr ? prod.evalStatic(targetExpr, prod.staticEnv) : undefined;
-    const protoCall = pv?.kind === 'proto' ? pv.call : targetExpr && prod.resolveExpr(targetExpr);
-    if (!protoCall || !ts.isCallExpression(protoCall) || prod.authName(protoCall.expression) !== 'definePrototype') {
-      const sym = protoCall && ts.isCallExpression(protoCall) ? prod.symOf(protoCall.expression) : undefined;
-      const declFile = sym?.declarations?.[0]?.getSourceFile().fileName;
-      const isAltAuth = sym?.name === 'definePrototype' && declFile && declFile !== AUTHORING_DECLARATIONS;
-      fail(isAltAuth ? 'producer/authoring-origin' : 'producer/entry', exportDecl ?? entryFile, isAltAuth ? 'definePrototype must resolve to @proto.ui/core/authoring.' : `Export ${exportName} is not a Prototype.`);
-    }
+    const callee = targetExpr && ts.isCallExpression(unwrap(targetExpr)) ? prod.symOf((unwrap(targetExpr) as ts.CallExpression).expression) : undefined;
+    if (callee?.name === 'definePrototype' && callee.declarations?.[0]?.getSourceFile().fileName !== AUTHORING_DECLARATIONS) fail('producer/authoring-origin', exportDecl!, 'definePrototype must resolve to @proto.ui/core/authoring.');
+    const ex = prod.exec(entryFile, () => prod.run.exportsOf(entryFile))[exportName], pm = ex !== null && typeof ex === 'object' ? prod.made.get(ex) : undefined;
+    if (pm?.kind !== 'proto') fail('producer/entry', exportDecl ?? entryFile, `Export ${exportName} is not a Prototype.`);
     const rootName = entry.publicName ?? (exportName === 'default' ? defaultComponentName(filePath) : exportName);
-    const root = prod.compilePrototype(protoCall, rootName, pv?.kind === 'proto' ? pv.env : undefined);
+    const root = prod.compilePrototype(pm, rootName);
     return { status: 'produced', sourceClosure, component: { version: 6, ...root, ...(prod.families.length ? { families: prod.families } : {}), types: prod.types, keys: prod.keys, externs: prod.externs, components: prod.components }, diagnostics: [] };
   } catch (error) {
     if (error instanceof ProducerIssue) {

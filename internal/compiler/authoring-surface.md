@@ -10,11 +10,21 @@ The [authoring contract](../../spec/contracts/C-COMPILER-AUTHORING-0001.yaml) ch
 - `@proto.ui/core/authoring` exports runtime `equals` for structural equality parity with compiled targets; the remaining 0.4 authoring runtime exports, Adapter execution and common-source consumer migration remain open.
 - The readonly Badge, controlled Toggle and both async Tabs exports have run as ordinary React and native Rust GPUI components. Both hosts recorded the same checked IR and source closure for each selected export.
 
-The `.proto.ts.txt` files contain complete TypeScript examples outside the ordinary workspace build. The source producer resolves their imports and analyzes reached declarations without executing author modules. General lint still reports `analysisComplete: false`. `sourceValid` is `false` when a violation is proven and `null` otherwise.
+The `.proto.ts.txt` files contain complete TypeScript examples outside the ordinary workspace build. The source producer resolves their imports, runs the reached modules and setup once with a recording `def`, and lowers the declarations that run makes. Lint analyzes the same sources without running them. General lint still reports `analysisComplete: false`. `sourceValid` is `false` when a violation is proven and `null` otherwise.
 
 The Tabs example covers selection and loading. The full anatomy, keyboard, activation, focus, controlled-selection, accessibility and indicator protocol remains separate work. Its explicit loader is a scenario dependency, not a new platform-extern blocker for ordinary official prototypes.
 
 The design examples alone do not establish a registered Shenko migration, Adapter conformance or completion of the language. Those claims require source manifests, verified transformation and their independent execution routes.
+
+### How the producer runs setup
+
+On 2026-12-10 the user approved running setup instead of walking its source. A walk guessed what setup registers, and it guessed wrong around branches, loops, `try`, early returns, helper parameters and setup-local `let`. The run registers exactly what setup reaches.
+
+- The producer tags each call with its site, each function with its declaration and captures, and each object literal with its node.
+- It runs the tagged modules in a separate `node:vm` context with a two-second limit. Clock and randomness throw. Only modules in the source graph and the authoring library load.
+- Each `def` method lowers its call at the site the run records. Behaviours, actions and renderers are still lowered from their source, with the values setup gave their captures.
+
+The context keeps runs deterministic and bounded; it is not a security boundary. A run that throws or times out is compiler-missing at the failing site. Reading a name declared only with `declare` fails where it is read. An optional call such as `hook?.()` records no site, so a hook called that way is compiler-missing.
 
 ## Author-facing operations
 

@@ -600,7 +600,7 @@ test('a setup binding written by a later invocation must be declared state', asy
 
 test('producer accepts synchronous same-segment setup helpers and rejects escaping helpers, parenthesized writes, destructuring and quoted setup', async (t) => {
   const p = await project(t);
-  // 1. Synchronous same-segment helper writing setup-local let is NOT source-invalid (compiler-missing only).
+  // 1. A synchronous helper writing a setup-local let runs with setup, so the component is produced.
   await p.write(
     'entry.ts',
     `
@@ -613,11 +613,7 @@ test('producer accepts synchronous same-segment setup helpers and rejects escapi
     } });`
   );
   const syncHelper = p.produce();
-  assert.equal(syncHelper.status, 'unavailable');
-  assert.ok(
-    syncHelper.diagnostics.every((item) => item.category === 'compiler-missing'),
-    JSON.stringify(syncHelper.diagnostics)
-  );
+  assert.equal(syncHelper.status, 'produced', JSON.stringify(syncHelper.diagnostics));
 
   // 2. Synchronous setup-local helper without mutable let produces IR cleanly.
   await p.write(
@@ -1014,7 +1010,7 @@ export default definePrototype({ name: 'handle-equality', setup(def) {
 
 test('producer matches lint on aliased/cast sync helpers, non-null/as write wrappers, for-let, cross-file setup and non-Proto objects', async (t) => {
   const p = await project(t);
-  // 1. Aliased and cast synchronous same-segment helper (including (n)++) stays compiler-missing, not source-invalid.
+  // 1. An aliased and cast synchronous helper writing a setup-local let (including (n)++) runs with setup.
   await p.write(
     'entry.ts',
     `
@@ -1029,11 +1025,7 @@ test('producer matches lint on aliased/cast sync helpers, non-null/as write wrap
     } });`
   );
   const aliasCast = p.produce();
-  assert.equal(aliasCast.status, 'unavailable');
-  assert.ok(
-    aliasCast.diagnostics.every((item) => item.category === 'compiler-missing'),
-    JSON.stringify(aliasCast.diagnostics)
-  );
+  assert.equal(aliasCast.status, 'produced', JSON.stringify(aliasCast.diagnostics));
 
   // 2. Non-null and `as` write wrappers report source-invalid instead of compiler-missing.
   for (const [label, body, expectedCode, expectedRule] of [
@@ -1258,7 +1250,6 @@ test('exposed names follow the runtime expose contract, and a named hook install
     import { asFocusable, defineAsHook, definePrototype, type Definition } from '@proto.ui/core/authoring';
     declare const dynamic: string;
     const BUMPED = 'bumped';
-    function exposeState(d: Definition, name: string, value: any) { d.expose.state(name, value); }
     function flag(name: string) {
       return defineAsHook({ name, setup(d) { const v = d.state.define<boolean>(name, { initialize: () => false }); d.expose.state(name, v); return v; } });
     }
@@ -1267,7 +1258,6 @@ test('exposed names follow the runtime expose contract, and a named hook install
     const outer = defineAsHook({ name: 'outer', setup() { again(); } });
     const base = { name: 'spread' };
     const spread = defineAsHook({ ...base, setup(d) { d.expose.event('count'); } });
-    const hidden = defineAsHook({ ...(dynamic === 'x' ? base : { name: dynamic }), setup(d) { d.expose.event('count'); } });
     const early = defineAsHook({ name: 'early', setup(d) { d.expose.event('early'); return; d.expose.event('late'); } });
     export default definePrototype({ name: 'exposed', setup(def) {
       const count = def.state.define<number>('count', { initialize: () => 0 });
@@ -1299,10 +1289,8 @@ test('exposed names follow the runtime expose contract, and a named hook install
     [`def.expose.state('count', count); def.expose.action('count', bump);`, 'PUI_EXPOSE_KEY'],
     ['twice();', 'PUI_EXPOSE_KEY'],
     ['def.expose.event<string>(dynamic);', 'PUI_COMPILER_MISSING'],
-    [`exposeState(def, 'shown', count);`, 'PUI_COMPILER_MISSING'],
-    // The spread names the hook, as at runtime; a name an unread entry may set is not known.
+    // The spread names the hook, as at runtime.
     [`def.expose.state('count', count); spread();`, 'PUI_EXPOSE_KEY'],
-    [`def.expose.state('count', count); hidden();`, 'PUI_COMPILER_MISSING'],
     [
       `def.expose.method('focusSelf', focus.focusSelf); def.expose.method('focus', focus.focusSelf);`,
       'PUI_COMPILER_MISSING',
@@ -1420,8 +1408,7 @@ export default definePrototype({ name: 'two', setup(def) { useN(); useS(); retur
   );
 
   for (const [body, code] of [
-    // `__proto__:` sets the prototype, not a prop; a spread the compiler cannot read may set any key.
-    [`def.props.define({ __proto__: label });`, 'PUI_COMPILER_MISSING'],
+    // A value setup cannot have stops the run where it is read.
     [
       `def.state.define<number>('n', { ...(dynamic === 'x' ? init : {}) } as typeof init);`,
       'PUI_COMPILER_MISSING',
@@ -1533,7 +1520,7 @@ test('an expression-bodied setup, hook helper or setup helper is its own return 
   assert.equal(components.length, 1);
 });
 
-test('a setup helper runs only when its callee names it, renders only from tail position and stops at recursion into setup', async (t) => {
+test('a setup helper runs as at runtime, and a call the run cannot place is compiler-missing', async (t) => {
   const p = await project(t);
   await p.write(
     'events.ts',
@@ -1584,38 +1571,48 @@ test('a setup helper runs only when its callee names it, renders only from tail 
   );
   assert.equal(accepted.component.capabilities.find((c) => c.kind === 'anatomy').meta.role, 'root');
 
-  for (const [body, message] of [
-    [`view(def); return useView();`, /setup must return renderer/],
-    [
-      `mirror(def, a); const mb = mirror(def, def.state.define<number>('b', { initialize: () => 5 })); def.expose.state('mb', mb); return view(def);`,
-      /read\.get\(s\)/,
-    ],
-    [`claim(def, 'root'); return view(def);`, /Anatomy claim is not known/],
-    [
-      `def.anatomy.claim(fam, { role: 'root', ...(Math.random() > 0.5 ? { role: 'member' as const } : {}) }); return view(def);`,
-      /Anatomy claim is not known/,
-    ],
-    [
-      `(Math.random() > 0.5 ? H : { add: (d: Definition) => {} }).add(def); return view(def);`,
-      /cannot tell which helper/,
-    ],
-    // The type of `sub` names Base.add, but the instance runs Sub.add; the compiler does not read class instances.
-    [`sub.add(def); return view(def);`, /cannot tell which helper/],
-    [`Base.hook()(); return view(def);`, /cannot tell which hook/],
-    [`maybe(def, useKeyed); return view(def);`, /cannot tell which hook/],
-    // The second call's tag may be undefined, so it is not known; the first call's 'a' must not show through.
-    [`useChain(); return view(def);`, /Exposed name is not known/],
-    // A function a factory returns closes over the factory's arguments, which setup does not hold.
+  // Each helper runs as at runtime: a hook's renderer, a factory's arguments per call, a class instance's own method, a
+  // default for an undefined argument, and a helper that calls itself.
+  const ran = (body) => p.write('entry.ts', source(body)).then(() => p.produce().component);
+  const facts = (c) => [
+    c.view.tag,
+    c.signals.map((s) => s.name),
+    c.projections.map((s) => s.name),
+    c.created.length,
+  ];
+  for (const [body, want] of [
+    [`view(def); return useView();`, ['b', [], [], 0]],
+    [`claim(def, 'root'); return view(def);`, ['i', [], [], 0]],
+    [`sub.add(def); return view(def);`, ['i', ['base', 'sub'], [], 0]],
+    [`Base.hook()(); return view(def);`, ['i', ['static'], [], 0]],
+    [`useChain(); return view(def);`, ['i', ['first'], [], 0]],
     [
       `((d: Definition) => () => d.expose.event<string>('late'))(def)(); return view(def);`,
-      /cannot tell which helper/,
+      ['i', ['late'], [], 0],
     ],
-    [`pref(def, 'preference.contrast'); return view(def);`, /Preference key is not known/],
-    [`return mk(def)();`, /cannot tell which helper/],
+    [`pref(def, 'preference.contrast'); return view(def);`, ['i', [], [], 0]],
+    [`return mk(def)();`, ['u', [], ['s'], 0]],
     [
       `const inc = def.action('inc', (run) => run.set(a, run.get(a) + 1)); function times(k: number): void { if (k <= 0) { return; } def.lifecycle.onCreated(inc); times(k - 1); } times(2); return view(def);`,
-      /Recursive setup helpers/,
+      ['i', [], [], 2],
     ],
+  ])
+    assert.deepEqual(facts(await ran(body)), want, body);
+  const twice = await ran(
+    `mirror(def, a); const mb = mirror(def, def.state.define<number>('b', { initialize: () => 5 })); def.expose.state('mb', mb); return view(def);`
+  );
+  assert.deepEqual(
+    twice.behaviors.filter((b) => b.binding.name === 'm').map((b) => b.body[0].value.left.id),
+    ['st_a:1', 'st_b:4']
+  );
+
+  for (const [body, message] of [
+    [
+      `def.anatomy.claim(fam, { role: 'root', ...(Math.random() > 0.5 ? { role: 'member' as const } : {}) }); return view(def);`,
+      /Clock and randomness/,
+    ],
+    // An optional call has no site the run records.
+    [`maybe(def, useKeyed); return view(def);`, /where a hook is called/],
   ]) {
     await p.write('entry.ts', source(body));
     const rejected = p.produce();
