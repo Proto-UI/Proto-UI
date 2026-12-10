@@ -37,14 +37,23 @@ Folding a call binds its arguments as the runtime does:
 - under a default, an argument whose type admits `undefined` leaves the parameter unknown;
 - each call binds its parameters afresh, so an unknown parameter never reads a value from another call.
 
-A folded object keeps runtime order: a later entry wins. A computed key folds when its expression does, an enum member included. An entry the compiler cannot read, such as a spread of an unknown value, an accessor or a computed key that does not fold, hides the entries before it. A record or tagged literal lowered for the runtime reads its fields the same way, and an entry it cannot read is compiler-missing.
+A folded object keeps runtime order: a later entry wins. A computed key folds when its expression does, an enum member included. An entry the compiler cannot read, such as a spread of an unknown value, an accessor or a computed key that does not fold, hides the entries before it; a spread of `null`, `undefined` or `void 0` adds nothing.
 
-Authoring options fold the same way, as the runtime builds them: a declaration's `name` and `setup`, prop schemas, `state.define`, `task` and `declareExtern` options, anatomy family roles, focus and label options, rule options and event responses.
+A record or tagged literal lowered for the runtime reads its fields the same way, and an entry it cannot read is compiler-missing.
+
+Authoring options fold the same way, as the runtime builds them: a declaration's `name` and `setup`, prop schemas, `state.define`, `task` and `declareExtern` options, anatomy family roles, focus and label options, capability options, render options (`el` and `child` options, SVG attributes), rule options and event responses.
 
 - An option that an entry the compiler cannot read may set is compiler-missing, and so is a `__proto__:` entry, which sets the prototype.
 - A setup runs in the scope it closes over, as at runtime. Any other function option runs only when it closes over no binding setup lacks, as a called helper does.
 - A missing or empty prototype or hook name is source-invalid (`PUI_STATIC_NAME`), as at runtime. A name the compiler cannot fold is compiler-missing.
 - An extern's or anatomy family's options are read where its call runs, so a factory reads its own arguments, and a factory called twice declares two.
+- A capability's mode and policies fold, and so do an overlay's regions when it names a family, and a material slot. A text control's mode is its `lineMode`, the other kinds read `mode`, and a key the runtime does not read for that kind is ignored.
+- A capability's inputs and callback, and focus `disabled`, lower at the call, so they must be written in the setup or in a module const. A handle that the setup already made is read there, not made again. Inputs that a helper builds are compiler-missing.
+- Render options lower at the render call in the same way, and may also be written in the renderer. A render helper may forward options that the renderer's own body wrote. An entry that another helper or a folded call wrote is compiler-missing when forwarded. An element's children must be an array literal or `undefined`; other children are compiler-missing.
+- A helper in setup, a renderer or a behavior is a function the compiler reads through its declaration; its `this` parameter takes no argument. A callee picked at run time, such as a table entry indexed by state, a conditional or a method of an instance, is not one; calling it is compiler-missing. A render helper is also called without a spread argument.
+- A renderer, render helper or geometry case body may hold only const, function and type declarations and its return. Any other statement, such as an `if` or an assignment, is compiler-missing. A helper that returns text may branch.
+- An object a setup const holds, or a setup or hook returns, reads its handles the same way: a later entry wins, a spread of such an object merges its handles, and a method holds none. A spread of `null`, `undefined` or `void 0` adds nothing.
+- Any other spread in a handle object, or a computed key that does not fold, hides the handles before it, so reading one is compiler-missing. A spread call runs as setup code.
 
 | Author operation | Meaning in this input design | Governing foundation criteria |
 | --- | --- | --- |
