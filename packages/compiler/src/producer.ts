@@ -143,7 +143,7 @@ interface CompBuilder {
   /** Setup helpers being evaluated, and whether the next call's return value is the prototype's renderer. */
   helpersActive?: Set<ts.Node>; rendersNext?: boolean;
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
-  /** Handles that calls in a bound object made, so a read of the object does not run them again. */
+  /** Handles made by calls in a bound object, so reading it does not run them again. */
   boundCalls?: Map<ts.Node, HandleValue>;
   renderFn?: ts.FunctionLikeDeclaration; currentHook?: string;
   focusFields?: { focused: string; focusVisible: string };
@@ -257,7 +257,7 @@ class ModuleProducer {
     return undef(v) ? undefined : readString(n) ?? readNumber(n) ?? readBool(n) ?? (n?.kind === SK.NullKeyword ? null : fail('producer/static', nodeOf(v!), `${what} is not known at compile time.`));
   }
 
-  /** Options as the runtime builds them at the call; options or a key the compiler cannot fold are compiler-missing, not fewer keys. */
+  /** Options as the runtime builds them at the call; what the compiler cannot fold is compiler-missing, not fewer keys. */
   opts(arg: ts.Expression | undefined, env = this.staticEnv): StaticObj | undefined {
     return arg && this.obj(this.evalStatic(arg, env) ?? { kind: 'expr', node: arg }, arg);
   }
@@ -365,13 +365,13 @@ class ModuleProducer {
       let partial: ts.Node | undefined;
       for (const p of inner.properties) {
         const k = p.name && this.keyOf(p.name, env, depth), v = ts.isPropertyAssignment(p) ? p.initializer : ts.isShorthandPropertyAssignment(p) ? p.name : undefined;
-        const spread = ts.isSpreadAssignment(p) ? ev(p.expression) : undefined;
+        const spread = ts.isSpreadAssignment(p) ? ev(p.expression) ?? { kind: 'expr' as const, node: p.expression } : undefined;
         // `__proto__:` sets the prototype, which the compiler does not follow.
         if (k !== undefined && k !== '__proto__' && v) props.set(k, { ...(ev(v) ?? { kind: 'expr', node: v, env }), at: p, atEnv: env });
         else if (k !== undefined && ts.isMethodDeclaration(p) && p.body) props.set(k, { kind: 'fn', decl: p, env, at: p });
         else if (spread?.kind === 'obj' && !spread.partial) spread.props.forEach((x, key) => props.set(key, x));
-        // Spreading `undefined` adds nothing.
-        else if (!spread || !undef(spread)) { if (k === undefined) props.clear(); else props.delete(k); partial = p; }
+        // Spreading `undefined` or `null` adds nothing.
+        else if (!spread || (!undef(spread) && leaf(spread)?.kind !== SK.NullKeyword)) { if (k === undefined) props.clear(); else props.delete(k); partial = p; }
       }
       return { kind: 'obj', props, partial, node: inner };
     }
@@ -999,7 +999,7 @@ class ModuleProducer {
   resolveHandle(comp: CompBuilder, expr: ts.Expression): HandleValue | undefined {
     const inner = unwrap(expr);
     if (ts.isCallExpression(inner)) return this.evalSetupCall(comp, inner);
-    // A bag of handles: later entries win, a spread merges a bag, a method holds none and any other entry hides those before it.
+    // Later entries win; a spread merges a bag, a method holds none, any other entry hides earlier ones.
     if (ts.isObjectLiteralExpression(inner)) {
       const map = new Map<string, HandleValue>();
       let partial: ts.Node | undefined;
@@ -1474,7 +1474,7 @@ class ModuleProducer {
       if (rEnv) this.staticEnv = mergeStaticEnv(saved, rEnv);
       try { return this.makeRead(comp, n, e, t, renderSym); } finally { this.staticEnv = saved; }
     };
-    // Render options, each lowered from the expression its entry is written as.
+    // An option lowers from the expression its entry is written as.
     const optRead = (o: StaticObj | undefined, k: string, t: IR.ValueType, rEnv: StaticEnv, n = k) => { const v = this.opt(o, k); return undef(v) ? undefined : vRead(n, this.written(v!, rEnv), t, rEnv); };
     const optReads = (o: StaticObj | undefined, pre: string, rEnv: StaticEnv) => this.entries(o).map(([name, v]) => {
       const e = this.written(v, rEnv);
@@ -1636,7 +1636,7 @@ class ModuleProducer {
         }
         if (method === 'el') {
           const tag = (readString(expr.arguments[0]) ?? 'div') as IR.HtmlView['tag'], opts = this.opts(expr.arguments[1], rEnv), ka = expr.arguments[2] && unwrap(expr.arguments[2]);
-          const kids = !ka || undef(this.evalStatic(ka, rEnv) ?? { kind: 'expr', node: ka }) ? [] : ts.isArrayLiteralExpression(ka) ? ka.elements : fail('producer/view', ka, 'The compiler cannot read these children.');
+          const kids = !ka || undef(evalRenderArg(ka, rEnv)) ? [] : ts.isArrayLiteralExpression(ka) ? ka.elements : fail('producer/view', ka, 'The compiler cannot read these children.');
           const children: IR.ViewNode[] = kids.map((k) => {
             const ke = unwrap(k as ts.Expression);
             if (ts.isCallExpression(ke) && ts.isPropertyAccessExpression(ke.expression) && /^(el|slot|child|nativeControl)$/.test(ke.expression.name.text)) return lowerView(ke, rEnv);

@@ -1344,7 +1344,7 @@ test('authoring options read as the runtime builds them, else the compiler says 
   await p.write(
     'entry.ts',
     source(`def.props.define({ label, size: { ...num, default: 2 } }); def.state.define<number>('n', init); def.task('load', SERIAL, async () => {}); useA(); useB(); useC(); useMade();
-    const O = { ...SCROLL, preserveAnchor: true, onSample: def.action<[ScrollSample], void>('on', () => {}) }; def.expose.action('on', O.onSample); def.view.scroll(O);
+    const O = { ...SCROLL, ...null, ...(undefined as { mode?: 'vertical' } | undefined), preserveAnchor: true, onSample: def.action<[ScrollSample], void>('on', () => {}) }; def.expose.action('on', O.onSample); def.view.scroll(O);
     const bag = useBag(); def.expose.state('bagged', bag.a);`)
   );
   const accepted = p.produce();
