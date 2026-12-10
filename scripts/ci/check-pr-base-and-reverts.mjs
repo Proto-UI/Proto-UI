@@ -47,8 +47,17 @@ export function evaluate({ cwd, headSha, targetRef, labels = [] }) {
     const paths = git(cwd, ['diff', '--no-renames', '--name-only', '-z', target, merged]);
     for (const path of paths.split('\0').filter(Boolean)) {
       const parent = git(cwd, [
-        '--literal-pathspecs', 'log', '--first-parent', '-1', '--format=%P', target, '--', path,
-      ]).trim().split(' ')[0];
+        '--literal-pathspecs',
+        'log',
+        '--first-parent',
+        '-1',
+        '--format=%P',
+        target,
+        '--',
+        path,
+      ])
+        .trim()
+        .split(' ')[0];
       if (parent && treeEntry(cwd, parent, path) === treeEntry(cwd, merged, path))
         revertedPaths.push(path);
     }
@@ -125,7 +134,9 @@ function main() {
   }
 
   for (const path of result.revertedPaths)
-    console.error(`[pr-guard] ${JSON.stringify(path)} restores the previous target version. Review the change and label deliberate reverts '${INTENDED_REVERT_LABEL}'.`);
+    console.error(
+      `[pr-guard] ${JSON.stringify(path)} restores the previous target version. Review the change and label deliberate reverts '${INTENDED_REVERT_LABEL}'.`
+    );
   process.exit(result.revertedPaths.length ? 1 : 0);
 }
 
