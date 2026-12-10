@@ -1322,7 +1322,7 @@ test('exposed names follow the runtime expose contract, and a named hook install
 test('authoring options read as the runtime builds them, else the compiler says it cannot read them', async (t) => {
   const p = await project(t);
   const source = (body) => `
-    import { createAnatomyFamily, declareExtern, defineAsHook, definePrototype, tw, type Definition } from '@proto.ui/core/authoring';
+    import { createAnatomyFamily, declareExtern, defineAsHook, definePrototype, tw, type Definition, type Renderer, type ScrollSample } from '@proto.ui/core/authoring';
     declare const dynamic: string;
     const label = { type: 'string', default: 'a' } as const, num = { type: 'number', default: 1 } as const;
     const SERIAL = { policy: 'serial' } as const, init = { initialize: () => 0 };
@@ -1334,17 +1334,69 @@ test('authoring options read as the runtime builds them, else the compiler says 
     const useA = useLoader('a', 'a.load'), useB = useLoader('b', 'b.load'), useC = useLoader('c', 'a.load', ['react', 'gpui']);
     const made = (tag: string) => (d: Definition) => { d.expose.event<string>(tag); }, useMade = defineAsHook({ name: 'made', setup: made('made') });
     const bad = createAnatomyFamily('bad', { roles: { root: { states: { open: undefined } } } } as never);
+    const SPAN = { tabIndex: 0 }, KID = { key: 'k', props: {} }, PATH = { d: 'M0 0' };
+    function mark(n: number) { if (n > 0) return 'y'; return 'n'; }
+    function box(this: void, v: Renderer, o: { tabIndex: number }) { return v.el('b', o, [mark(o.tabIndex)]); }
+    const Kid = definePrototype({ name: 'kid', setup: () => (view) => view.el('i', {}, ['k']) });
+    const SCROLL = { mode: 'vertical', lineMode: 'single' } as const, useBag = defineAsHook({ name: 'bag', setup(d) { const base = { a: d.state.define<number>('a', init) }; return { ...base, ...undefined, ...null, ...(void 0) }; } });
     export default definePrototype({ name: 'opts', setup(def) {
       ${body}
-      return (view) => view.el('span', {}, ['x']);
+      return (view) => { const svg = view.svg; return view.el('span', SPAN, ['x', view.child(Kid, KID), svg.root({ viewBox: '0 0 1 1' }, [svg.path(PATH)]), box(view, { tabIndex: 1 })]); };
     } });`;
-  await p.write('entry.ts', source(`def.props.define({ label, size: { ...num, default: 2 } }); def.state.define<number>('n', init); def.task('load', SERIAL, async () => {}); useA(); useB(); useC(); useMade();`));
+  await p.write(
+    'entry.ts',
+    source(`def.props.define({ label, size: { ...num, default: 2 } }); def.state.define<number>('n', init); def.task('load', SERIAL, async () => {}); useA(); useB(); useC(); useMade();
+    const O = { ...SCROLL, ...null, ...(undefined as { mode?: 'vertical' } | undefined), preserveAnchor: true, onSample: def.action<[ScrollSample], void>('on', () => {}) }; def.expose.action('on', O.onSample); def.view.scroll(O);
+    const bag = useBag(); def.expose.state('bagged', bag.a);`)
+  );
   const accepted = p.produce();
   assert.equal(accepted.status, 'produced', JSON.stringify(accepted.diagnostics));
-  const { props, tasks, externs, signals } = accepted.component;
+  const { props, tasks, externs, signals, capabilities, projections, fields, actions, view } =
+    accepted.component;
   assert.deepEqual(
-    [props.map((x) => [x.name, x.type, x.default.kind]), tasks.map((x) => x.policy), externs.map((x) => [x.name, ...x.targets]), signals.map((x) => x.name)],
-    [[['label', 'text', 'text'], ['size', 'number', 'number']], ['serial', 'latest', 'latest', 'latest'], [['a.load', 'react'], ['b.load', 'react'], ['a.load', 'react', 'gpui']], ['made']]
+    [
+      props.map((x) => [x.name, x.type, x.default.kind]),
+      tasks.map((x) => x.policy),
+      externs.map((x) => [x.name, ...x.targets]),
+      signals.map((x) => x.name),
+    ],
+    [
+      [
+        ['label', 'text', 'text'],
+        ['size', 'number', 'number'],
+      ],
+      ['serial', 'latest', 'latest', 'latest'],
+      [
+        ['a.load', 'react'],
+        ['b.load', 'react'],
+        ['a.load', 'react', 'gpui'],
+      ],
+      ['made'],
+    ]
+  );
+  // Scroll reads `mode`, not `lineMode`. A bag reuses the handles its setup made: `on` and `a` are made once.
+  assert.deepEqual(
+    [
+      capabilities.map((x) => [x.kind, x.mode, x.inputs.map((i) => i.name)]),
+      projections.map((x) => x.name),
+      fields.map((f) => f.binding.name),
+      actions.map((x) => x.fn),
+    ],
+    [
+      [['scroll', 'vertical', ['preserveAnchor']]],
+      ['bagged'],
+      ['n', 'a'],
+      [capabilities[0].callback],
+    ]
+  ); // Render options read the same way, beside a renderer-local `svg` and through a helper that forwards them.
+  assert.deepEqual(
+    [
+      !!view.tabIndex,
+      view.children.map((c) => c.kind),
+      view.children[2].children[0].attributes.map((a) => a.name),
+      !!view.children[3].tabIndex,
+    ],
+    [true, ['text', 'child', 'svg', 'element'], ['d'], true]
   );
 
   // Two modules may declare an extern of the same name at the same offset; each keeps its own signature.
@@ -1353,25 +1405,55 @@ const load = declareExtern<[], ${t}>({ name: 'shared.load', effect: 'after-state
 export const use = defineAsHook({ name: 'h${t}', setup(d) { d.task('f${t}', { policy: 'latest' }, async (t) => { await t.await(load); }); } });`;
   await p.write('ext-n.ts', ext('number'));
   await p.write('ext-s.ts', ext('string'));
-  await p.write('entry.ts', `import { definePrototype } from '@proto.ui/core/authoring'; import { use as useN } from './ext-n'; import { use as useS } from './ext-s';
-export default definePrototype({ name: 'two', setup(def) { useN(); useS(); return (view) => view.el('span', {}, ['x']); } });`);
+  await p.write(
+    'entry.ts',
+    `import { definePrototype } from '@proto.ui/core/authoring'; import { use as useN } from './ext-n'; import { use as useS } from './ext-s';
+export default definePrototype({ name: 'two', setup(def) { useN(); useS(); return (view) => view.el('span', {}, ['x']); } });`
+  );
   const two = p.produce();
-  assert.deepEqual(two.component?.externs.map((x) => x.binding.type), ['number', 'text'], JSON.stringify(two.diagnostics));
+  assert.deepEqual(
+    two.component?.externs.map((x) => x.binding.type),
+    ['number', 'text'],
+    JSON.stringify(two.diagnostics)
+  );
 
   for (const [body, code] of [
     // `__proto__:` sets the prototype, not a prop; a spread the compiler cannot read may set any key.
     [`def.props.define({ __proto__: label });`, 'PUI_COMPILER_MISSING'],
-    [`def.state.define<number>('n', { ...(dynamic === 'x' ? init : {}) } as typeof init);`, 'PUI_COMPILER_MISSING'],
+    [
+      `def.state.define<number>('n', { ...(dynamic === 'x' ? init : {}) } as typeof init);`,
+      'PUI_COMPILER_MISSING',
+    ],
     [`def.props.define({ label: { type: 'string', default: dynamic } });`, 'PUI_COMPILER_MISSING'],
     [`def.anatomy.claim(bad, { role: 'root' });`, 'PUI_COMPILER_MISSING'],
     [`def.rule({ when: () => true, style: tw(dynamic) });`, 'PUI_COMPILER_MISSING'],
+    [`def.view.scroll({ mode: dynamic as 'vertical' });`, 'PUI_COMPILER_MISSING'],
+    // A spread the compiler cannot read hides the handle before it.
+    [
+      `const a = def.state.define<number>('a', init), held = { a, ...(dynamic === 'x' ? { a } : {}) }; def.expose.state('x', held.a);`,
+      'PUI_COMPILER_MISSING',
+    ],
+    // The inliner reads const declarations and the return; an `if` could change what they read.
+    [
+      `return (view) => { if (dynamic === 'x') return view.el('b', {}, []); return view.el('i', {}, []); };`,
+      'PUI_COMPILER_MISSING',
+    ],
+    // A render helper the compiler cannot pick before run time.
+    [
+      `return (view) => view.el('i', {}, [{ box }[dynamic as 'box'](view, SPAN)]);`,
+      'PUI_COMPILER_MISSING',
+    ],
     // The runtime rejects a missing name; one the compiler cannot fold may be valid.
     [`defineAsHook({ setup() {} } as never)();`, 'PUI_STATIC_NAME'],
     [`defineAsHook({ name: dynamic, setup() {} })();`, 'PUI_COMPILER_MISSING'],
   ]) {
     await p.write('entry.ts', source(body));
     const rejected = p.produce();
-    assert.deepEqual(rejected.diagnostics.map((d) => [d.code, d.category]), [[code, code === 'PUI_STATIC_NAME' ? 'source-invalid' : 'compiler-missing']], body);
+    assert.deepEqual(
+      rejected.diagnostics.map((d) => [d.code, d.category]),
+      [[code, code === 'PUI_STATIC_NAME' ? 'source-invalid' : 'compiler-missing']],
+      body
+    );
   }
 });
 
