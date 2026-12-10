@@ -49,9 +49,10 @@ const edge = (body, op) => {
   return hit;
 };
 
-test('family identity follows each allocation, including repeated calls of the same factory', () => {
+test('family identity follows each allocation, including repeated calls of the same factory and its default', () => {
   const text = `import {createAnatomyFamily,definePrototype} from '@proto.ui/core/authoring';
-  function make() { return createAnatomyFamily('same', { roles: {root:{},member:{}} }); }
+  function fresh() { return createAnatomyFamily('same', { roles: {root:{},member:{}} }); }
+  function make(family = fresh()) { return family; }
   const first = make(); const second = make(); const alias = first;
   export default definePrototype({name:'foreign',setup(def){
     def.anatomy.claim(alias,{role:'root'}); def.anatomy.claim(second,{role:'member'});

@@ -1267,6 +1267,7 @@ test('exposed names follow the runtime expose contract, and a named hook install
     const outer = defineAsHook({ name: 'outer', setup() { again(); } });
     const base = { name: 'spread' };
     const unnamed = defineAsHook({ ...base, setup(d) { d.expose.event('count'); } });
+    const early = defineAsHook({ name: 'early', setup(d) { d.expose.event('early'); return; d.expose.event('late'); } });
     export default definePrototype({ name: 'exposed', setup(def) {
       const count = def.state.define<number>('count', { initialize: () => 0 });
       const bump = def.action('bump', (run) => run.set(count, run.get(count) + 1));
@@ -1277,7 +1278,7 @@ test('exposed names follow the runtime expose contract, and a named hook install
   await p.write(
     'entry.ts',
     source(
-      `def.expose.state('count', count); def.expose.action(BUMPED, bump); left(); again(); outer(); def.expose.event(' '); def.expose.method('focusSelf', focus.focusSelf);`
+      `def.expose.state('count', count); def.expose.action(BUMPED, bump); left(); again(); outer(); early(); def.expose.event(' '); def.expose.method('focusSelf', focus.focusSelf);`
     )
   );
   const accepted = p.produce();
@@ -1285,7 +1286,7 @@ test('exposed names follow the runtime expose contract, and a named hook install
   const { projections, actions, signals, capabilities } = accepted.component;
   assert.deepEqual(
     [projections.map((x) => x.name), actions.map((x) => x.name), signals.map((x) => x.name)],
-    [['count', 'left'], ['bumped'], [' ']]
+    [['count', 'left'], ['bumped'], ['early', ' ']]
   );
   const clash = structuredClone(accepted.component);
   clash.capabilities.find((c) => c.kind === 'focus').meta.command = 'count';
@@ -1341,25 +1342,56 @@ test('an expression-bodied setup, hook helper or setup helper is its own return 
   assert.equal(components.length, 1);
 });
 
-test('a setup helper renders only from tail position, binds only what each call passes and stops at recursion', async (t) => {
+test('a setup helper runs only when its callee names it, renders only from tail position and stops at recursion into setup', async (t) => {
   const p = await project(t);
+  await p.write(
+    'events.ts',
+    `import type { Definition } from '@proto.ui/core/authoring';\nexport function add(d: Definition) { d.expose.event<string>('ns'); }\n`
+  );
   const source = (body) => `
-    import { createAnatomyFamily, defineAsHook, definePrototype, type Definition, type Renderer, type StateHandle } from '@proto.ui/core/authoring';
+    import { createAnatomyFamily, defineAsHook, definePrototype, type AsHook, type Definition, type Renderer, type StateHandle } from '@proto.ui/core/authoring';
+    import * as events from './events';
     const fam = createAnatomyFamily('f', { roles: { root: {}, member: {} } });
+    const H = { add(d: Definition) { d.expose.event<string>('method'); }, more: (d: Definition) => d.expose.event<string>('more') };
+    const { more } = H;
+    class Base { add(d: Definition) { d.expose.event<string>('base'); } static hook() { return defineAsHook({ name: 'static', setup(d) { d.expose.event<string>('static'); } }); } }
+    class Sub extends Base { override add(d: Definition) { super.add(d); d.expose.event<string>('sub'); } }
+    const sub = new Sub() as Base;
+    function keyed(key = 'hook', tone = 'quiet') { const add = (d: Definition) => d.expose.event<string>(key); return defineAsHook({ name: 'keyed', setup(d) { add(d); } }); }
+    const useKeyed = keyed(undefined, 'lo' + 'ud');
+    const opt: { x?: string } = {};
+    function chain(tag = 'first') { return { use: defineAsHook({ name: 'chain', setup(d) { d.expose.event<string>(tag); } }), chain }; }
+    const useChain = chain('a').chain(opt.x).use;
+    function maybe(d: Definition, extra?: AsHook<void>) { extra?.(); }
+    function walk(n: number, o: { s: string }): void { if (n > 0) walk(n - 1, o); }
     function depth(n: number): number { if (n <= 0) { return 0; } const rest = depth(n - 1); return rest + 1; }
     const depthOf = (n: number) => depth(n);
     const view = (d: Definition) => (r: Renderer) => r.el('i', {}, [depthOf(3) > 2 ? 'deep' : 'shallow']);
     const useView = defineAsHook({ name: 'view', setup: () => (r: Renderer) => r.el('b', {}, ['hook']) });
     const mirror = (d: Definition, s: StateHandle<number>) => d.derive<number>('m', (read) => read.get(s) * 2);
     const claim = (d: Definition, role: 'root' | 'member') => d.anatomy.claim(fam, { role });
+    const pref = (d: Definition, k: 'preference.contrast') => d.meta.preference(k);
+    const mk = (d: Definition) => { d.expose.state('s', d.state.define<number>('s', { initialize: () => 3 })); return () => (r: Renderer) => r.el('u', {}, ['mk']); };
     export default definePrototype({ name: 'p', setup(def) {
       const a = def.state.define<number>('a', { initialize: () => 1 });
       ${body}
     } });`;
-  await p.write('entry.ts', source(`def.expose.state('ma', mirror(def, a)); return view(def);`));
+  await p.write(
+    'entry.ts',
+    source(
+      `def.expose.state('ma', mirror(def, a)); events.add(def); H.add(def); more(def); useKeyed(); walk(2, { s: 'x' }); const o = { role: 'root' } as const; def.anatomy.claim(fam, { role: 'member', ...o }); return view(def);`
+    )
+  );
   const accepted = p.produce();
   assert.equal(accepted.status, 'produced', JSON.stringify(accepted.diagnostics));
   assert.equal(accepted.component.view.tag, 'i');
+  // Namespace members, object methods and destructured members name their functions, a factory's default parameter binds, a
+  // helper local to a hook factory runs in the hook it made, and a later spread wins, as at runtime.
+  assert.deepEqual(
+    accepted.component.signals.map((s) => s.name),
+    ['ns', 'method', 'more', 'hook']
+  );
+  assert.equal(accepted.component.capabilities.find((c) => c.kind === 'anatomy').meta.role, 'root');
 
   for (const [body, message] of [
     [`view(def); return useView();`, /setup must return renderer/],
@@ -1367,7 +1399,32 @@ test('a setup helper renders only from tail position, binds only what each call 
       `mirror(def, a); const mb = mirror(def, def.state.define<number>('b', { initialize: () => 5 })); def.expose.state('mb', mb); return view(def);`,
       /read\.get\(s\)/,
     ],
-    [`claim(def, 'root'); return view(def);`, /Anatomy role is not known/],
+    [`claim(def, 'root'); return view(def);`, /Anatomy claim is not known/],
+    [
+      `def.anatomy.claim(fam, { role: 'root', ...(Math.random() > 0.5 ? { role: 'member' as const } : {}) }); return view(def);`,
+      /Anatomy claim is not known/,
+    ],
+    [
+      `(Math.random() > 0.5 ? H : { add: (d: Definition) => {} }).add(def); return view(def);`,
+      /cannot tell which setup helper/,
+    ],
+    // The type of `sub` names Base.add, but the instance runs Sub.add; the compiler does not read class instances.
+    [`sub.add(def); return view(def);`, /cannot tell which setup helper/],
+    [`Base.hook()(); return view(def);`, /cannot tell which hook/],
+    [`maybe(def, useKeyed); return view(def);`, /cannot tell which hook/],
+    // The second call's tag may be undefined, so it is not known; the first call's 'a' must not show through.
+    [`useChain(); return view(def);`, /Exposed name is not known/],
+    // A function a factory returns closes over the factory's arguments, which setup does not hold.
+    [
+      `((d: Definition) => () => d.expose.event<string>('late'))(def)(); return view(def);`,
+      /cannot tell which setup helper/,
+    ],
+    [`pref(def, 'preference.contrast'); return view(def);`, /Preference key is not known/],
+    [`return mk(def)();`, /cannot tell which setup helper/],
+    [
+      `const inc = def.action('inc', (run) => run.set(a, run.get(a) + 1)); function times(k: number): void { if (k <= 0) { return; } def.lifecycle.onCreated(inc); times(k - 1); } times(2); return view(def);`,
+      /Recursive setup helpers/,
+    ],
   ]) {
     await p.write('entry.ts', source(body));
     const rejected = p.produce();
