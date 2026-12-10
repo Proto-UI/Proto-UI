@@ -1,7 +1,7 @@
 // Workflow event and schedule inventory audit.
 //
 // Enforces the regression scheduling policy in source:
-//   - only the regression owner runs on pushes to main;
+//   - no workflow may declare a `push` trigger;
 //   - `.github/workflows/ci.yml` is the single regression-cycle owner, with
 //     exactly the three daily slots 0:00/8:00/16:00 UTC;
 //   - no other workflow may carry a regression-cycle schedule; existing
@@ -82,7 +82,6 @@ export function collectViolations(dir = path.join(repoRoot, WORKFLOW_DIR), sourc
     const triggers = extractTriggers(on);
 
     for (const trigger of FORBIDDEN_TRIGGERS) {
-      if (trigger === 'push' && file === REGRESSION_OWNER) continue;
       if (triggers.includes(trigger)) {
         violations.push({
           file,
@@ -185,15 +184,11 @@ export function collectViolations(dir = path.join(repoRoot, WORKFLOW_DIR), sourc
     });
   }
   const ownerTriggers = extractTriggers(ownerOn);
-  if (
-    JSON.stringify(ownerOn.push) !== JSON.stringify({ branches: ['main'] }) ||
-    !ownerTriggers.includes('workflow_dispatch') ||
-    !ownerTriggers.includes('pull_request')
-  ) {
+  if (!ownerTriggers.includes('workflow_dispatch') || !ownerTriggers.includes('pull_request')) {
     violations.push({
       file: REGRESSION_OWNER,
       rule: 'regression-owner-triggers',
-      detail: 'ci.yml must run each main push, pull_request and workflow_dispatch',
+      detail: 'ci.yml must keep pull_request and workflow_dispatch triggers',
     });
   }
   const metadataJobs = new Set([
@@ -208,11 +203,6 @@ export function collectViolations(dir = path.join(repoRoot, WORKFLOW_DIR), sourc
   const prOnly = "github.event_name == 'pull_request'";
   for (const [job, config] of Object.entries(ownerDoc.jobs ?? {})) {
     if (metadataJobs.has(job)) continue;
-    if (
-      job === 'pr-required' &&
-      config.if === "${{ always() && github.event_name == 'pull_request' }}"
-    )
-      continue;
     const condition = String(config.if ?? '')
       .replace(/^\$\{\{\s*|\s*\}\}$/g, '')
       .trim();
@@ -339,6 +329,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.exit(1);
   }
   console.log(
-    '[ci-schedule] OK: scoped main push trigger, single 3-slot regression owner, guarded event contexts'
+    '[ci-schedule] OK: no push triggers, single 3-slot regression owner, guarded event contexts'
   );
 }

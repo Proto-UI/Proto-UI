@@ -1,0 +1,17 @@
+FROM docker.io/library/node:24-bookworm-slim AS node
+FROM docker.io/library/ubuntu:24.04
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
+ENV CARGO_HOME=/usr/local/cargo RUSTUP_HOME=/usr/local/rustup PATH=/usr/local/cargo/bin:$PATH
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential ca-certificates curl ffmpeg fontconfig git jq libssl-dev pkg-config python3-yaml sudo unzip \
+    && curl -fsSLo /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb \
+    && apt-get install -y /tmp/chrome.deb && rm /tmp/chrome.deb && rm -rf /var/lib/apt/lists/* \
+    && printf '%s\n' https://archive.ubuntu.com/ubuntu/ > /etc/apt/apt-mirrors.txt
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+    && ln -s ../lib/node_modules/corepack/dist/corepack.js /usr/local/bin/corepack \
+    && corepack enable && corepack prepare pnpm@10.32.1 --activate \
+    && curl --proto =https --tlsv1.2 -fsSLo /tmp/rustup-init https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init \
+    && chmod +x /tmp/rustup-init && /tmp/rustup-init -y --profile minimal && rm /tmp/rustup-init \
+    && rustup default stable && rustup component add clippy rustfmt
