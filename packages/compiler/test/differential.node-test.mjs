@@ -14,8 +14,8 @@ import { emitReact } from '@proto.ui/compiler/targets/react';
 
 // Each case runs twice: as plain JavaScript against the reference authoring
 // surface, and through the compiler to React. The first render must match, or
-// the compiler must decline the source. A case with `debt` names a finding in
-// internal/compiler/review-rules.md that the compiler still gets wrong; `expect`
+// the compiler must decline the source. A case with `debt` names the rule in
+// internal/compiler/review-rules.md that the compiler still breaks; `expect`
 // pins that wrong outcome, so the fix fails here and removes both marks.
 const head = `import { definePrototype, defineAsHook, type Definition, type Renderer } from '@proto.ui/core/authoring';\n`;
 const proto = (setup, prelude = '') =>
@@ -51,7 +51,7 @@ const useTitle = defineAsHook({ name: 'title', setup: (d: Definition) => d.deriv
     }`,
       `const row = (v: Renderer, ...kids: string[]) => v.el('u', {}, [kids.length === 2 ? 'two' : 'one']);`
     ),
-    debt: '#1 the render inliner binds a rest parameter to the first argument',
+    debt: 'fix 1: the render inliner binds a rest parameter to its first argument',
     expect: 'differs',
   },
   {
@@ -64,7 +64,7 @@ const useTitle = defineAsHook({ name: 'title', setup: (d: Definition) => d.deriv
       `function tagged(tag: string) { const fmt = (x: string) => tag + x; return defineAsHook({ name: tag, setup(d: Definition) { return d.derive<string>(tag, () => fmt('!')); } }); }
 const A = tagged('a'), B = tagged('b');`
     ),
-    debt: '#0 helper cache keyed by declaration',
+    debt: 'R1-cache-keyed-by-declaration',
     expect: 'differs',
   },
   {
@@ -79,7 +79,7 @@ const A = tagged('a'), B = tagged('b');`
 const mine: ReadContext = { get: () => 5 };
 function f(c: ReadContext) { return c.get(); }`
     ),
-    debt: '#12 the read context is picked by type name',
+    debt: 'R1-type-name-picks-role',
     expect: 'throws',
   },
   {
@@ -92,7 +92,7 @@ function f(c: ReadContext) { return c.get(); }`
     }`,
       `function add(a: number, b: number = 10): number { return a + b; }`
     ),
-    debt: '#3 text helper binds arguments by position',
+    debt: 'R3-produce-validates: a text helper binds arguments by position',
     expect: 'throws',
   },
   {
@@ -101,7 +101,7 @@ function f(c: ReadContext) { return c.get(); }`
       const n = def.state.define<number>('n', { initialize: () => 2 });
       return (view) => view.el('i', {}, [view.get(n) > 1 ? 'big' : 'small']);
     }`),
-    debt: '#4 a raw parameters[0] read takes `this` for the definition',
+    debt: 'R1-raw-parameter-position: `this` is read as the definition',
     expect: 'declined',
   },
   {
@@ -114,8 +114,19 @@ function f(c: ReadContext) { return c.get(); }`
       `function run<R>(f: () => R): R { return f(); }
 const useTitle = defineAsHook({ name: 'title', setup: (d: Definition) => d.derive<string>('title', () => 'ok') });`
     ),
-    debt: '#11 the hook callee check reads the type, not the value',
+    debt: 'R1: the hook callee check reads the type, not the value',
     expect: 'declined',
+  },
+  {
+    name: 'a tag read through a const',
+    source: proto(
+      `(def) {
+      return (view) => view.el(TAG, {}, ['x']);
+    }`,
+      `const TAG = 'button';`
+    ),
+    debt: 'R2: an unread tag falls back to div',
+    expect: 'differs',
   },
 ];
 
