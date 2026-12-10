@@ -376,78 +376,107 @@ export function createWebTextControl(
   containEvents = false,
   checkText: (value: unknown, origin: string) => string = (v) => String(v)
 ) {
-  let editor: WebTextControl | undefined;
   let lease: TextControlHostLease | undefined;
   let inputs: WebTextInputs | undefined;
-  let update: (next: WebTextInputs) => void = (next) => {
-    inputs = next;
-    if (editor && lease) lease.update(toPatch(editor, next));
-  };
+  let syncActive: ((next: WebTextInputs) => void) | undefined;
+  let detachActive: (() => void) | undefined;
   return Object.freeze({
-    update: (next: WebTextInputs) => update(next),
+    update(next: WebTextInputs) {
+      inputs = next;
+      syncActive?.(next);
+    },
     attach(root: HTMLElement, signal: AbortSignal, publish?: (facts: WebTextFacts) => void) {
+      if (signal.aborted) return;
+      detachActive?.();
       const target = root as WebTextControl;
-      editor = target;
       let prev: WebTextInputs | undefined;
+      let active = true;
       const mountLease = (initialInputs?: WebTextInputs) => {
-        lease = createWebTextControlHost(() => target, {
+        const mountedLease = createWebTextControlHost(() => target, {
           stopPropagation: containEvents,
           directSelectionOnly: true,
         }).attach({
           patch: initialInputs ? toPatch(target, initialInputs) : { valueMode: 'uncontrolled' },
           onEvent(ev) {
-            if (signal.aborted) return;
+            if (!active || signal.aborted) return;
             const type = EVENT_MAP[ev.type];
-            const value = checkText(target.value, 'text-control.value');
+            const value = checkText(canonicalText(target, ev.value), 'text-control.value');
             publish?.(
               Object.freeze({
                 type,
                 value,
                 composing: ev.composing,
                 selection: opt(ev.selection ? Object.freeze({ ...ev.selection }) : undefined),
-                data: opt(ev.data !== null ? checkText(ev.data, 'text-control.data') : undefined),
+                data: opt(
+                  ev.data !== null
+                    ? checkText(canonicalText(target, ev.data), 'text-control.data')
+                    : undefined
+                ),
                 inputType: opt(ev.inputType),
               })
             );
-            if ((type === 'input' || type === 'change') && inputs?.value?.kind === 'present') {
+            const mustRestore =
+              active &&
+              !signal.aborted &&
+              inputs?.value?.kind === 'present' &&
+              (((type === 'input' || type === 'change') && !ev.composing) ||
+                type === 'compositionEnd');
+            if (mustRestore) {
               queueMicrotask(() => {
-                if (!signal.aborted && inputs?.value?.kind === 'present')
-                  lease?.update(toPatch(target, inputs));
+                if (
+                  active &&
+                  !signal.aborted &&
+                  lease === mountedLease &&
+                  inputs?.value?.kind === 'present'
+                ) {
+                  mountedLease.update(toPatch(target, inputs));
+                }
               });
             }
           },
         });
+        lease = mountedLease;
       };
       const sync = (next: WebTextInputs) => {
+        if (!active || signal.aborted) return;
         if (!lease) {
-          prev = inputs = next;
+          prev = next;
           mountLease(next);
           return;
         }
-        const controlledChanged =
-          next.value?.kind === 'present' &&
-          (prev?.value?.kind !== 'present' || prev.value.value !== next.value.value);
-        prev = inputs = next;
         const patch = toPatch(target, next);
+        const controlledChanged =
+          patch.valueMode === 'controlled' &&
+          (prev?.value?.kind !== 'present' ||
+            canonicalText(target, prev.value.value) !== patch.value);
+        prev = next;
         if (!controlledChanged && patch.valueMode === 'controlled') {
           lease.update({ ...patch, value: undefined });
           return;
         }
         lease.update(patch);
       };
-      update = sync;
-      if (inputs) {
-        prev = inputs;
-        mountLease(inputs);
+      const detach = () => {
+        if (!active) return;
+        active = false;
+        signal.removeEventListener('abort', detach);
+        if (syncActive === sync) syncActive = undefined;
+        if (detachActive === detach) detachActive = undefined;
+        lease?.dispose();
+        lease = undefined;
+      };
+      syncActive = sync;
+      detachActive = detach;
+      try {
+        if (inputs) {
+          prev = inputs;
+          mountLease(inputs);
+        }
+      } catch (error) {
+        detach();
+        throw error;
       }
-      signal.addEventListener(
-        'abort',
-        () => {
-          lease?.dispose();
-          lease = editor = undefined;
-        },
-        { once: true }
-      );
+      signal.addEventListener('abort', detach, { once: true });
     },
   });
 }
@@ -485,11 +514,12 @@ export function createWebFilePicker(
       }
     },
     attach(root: HTMLElement, signal: AbortSignal, publish?: (facts: WebFileFacts) => void) {
+      if (signal.aborted) return;
       const target = root as HTMLInputElement;
       input = target;
       target.type = 'file';
       update(inputs);
-      report = () => {
+      const onReport = () => {
         if (!publish || signal.aborted) return;
         const files = Array.from(target.files ?? []);
         publish(
@@ -500,16 +530,23 @@ export function createWebFilePicker(
           })
         );
       };
+      report = onReport;
       if (containEvents) target.addEventListener('input', (e) => e.stopPropagation(), { signal });
       target.addEventListener(
         'change',
         (e) => {
           if (containEvents) e.stopPropagation();
-          if (!target.disabled) report?.();
+          if (!target.disabled) onReport();
         },
         { signal }
       );
-      signal.addEventListener('abort', () => (input = report = undefined), { once: true });
+      signal.addEventListener(
+        'abort',
+        () => {
+          if (input === target && report === onReport) input = report = undefined;
+        },
+        { once: true }
+      );
     },
   });
 }

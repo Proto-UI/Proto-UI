@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { TextControlEvent } from '@proto.ui/core';
-import { createWebTextControlHost, resolveWebTextControlLocalName } from '../src/web';
+import {
+  createWebFilePicker,
+  createWebTextControl,
+  createWebTextControlHost,
+  resolveWebTextControlLocalName,
+  type WebTextFacts,
+} from '../src/web';
 
 // Retain exact assertions for the pre-existing value/composition surface while
 // the independently specified selection surface is checked in selection.test.ts.
@@ -667,5 +673,191 @@ describe('module-text-control single-line web bridge', () => {
 
     lease.dispose();
     input.remove();
+  });
+});
+
+describe('createWebTextControl and createWebFilePicker', () => {
+  it('does not remount or leak DOM leases on post-abort update() or pre-aborted attach()', () => {
+    const first = document.createElement('input');
+    const second = document.createElement('input');
+    const publishedFirst: WebTextFacts[] = [];
+    const publishedSecond: WebTextFacts[] = [];
+    const control = createWebTextControl();
+
+    const ac1 = new AbortController();
+    control.update({ value: { kind: 'present', value: 'initial' }, placeholder: 'before' });
+    control.attach(first, ac1.signal, (facts) => publishedFirst.push(facts));
+    expect(first.value).toBe('initial');
+    expect(first.placeholder).toBe('before');
+
+    ac1.abort();
+    const addSpyFirst = vi.spyOn(first, 'addEventListener');
+    control.update({ value: { kind: 'present', value: 'after-abort' }, placeholder: 'stale' });
+    expect(addSpyFirst).not.toHaveBeenCalled();
+    expect(first.value).toBe('initial');
+    expect(first.placeholder).toBe('before');
+
+    first.value = 'typed-after-abort';
+    first.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    expect(publishedFirst).toHaveLength(0);
+
+    // Pre-aborted signal must be a complete no-op and never leak listeners or mutate target.
+    const preAborted = document.createElement('input');
+    const addSpyPre = vi.spyOn(preAborted, 'addEventListener');
+    control.attach(preAborted, AbortSignal.abort(), (facts) => publishedFirst.push(facts));
+    control.update({ value: { kind: 'present', value: 'buffered' }, placeholder: 'next' });
+    expect(addSpyPre).not.toHaveBeenCalled();
+    expect(preAborted.value).toBe('');
+    expect(preAborted.placeholder).toBe('');
+
+    // Re-attaching with a fresh live signal projects the latest buffered inputs cleanly.
+    const ac2 = new AbortController();
+    control.attach(second, ac2.signal, (facts) => publishedSecond.push(facts));
+    expect(second.value).toBe('buffered');
+    expect(second.placeholder).toBe('next');
+
+    // Re-attaching onto a third element without aborting ac2 first detaches second cleanly,
+    // and aborting the superseded ac2 later must not detach third.
+    const third = document.createElement('input');
+    const ac3 = new AbortController();
+    const publishedThird: WebTextFacts[] = [];
+    control.attach(third, ac3.signal, (facts) => publishedThird.push(facts));
+    expect(third.value).toBe('buffered');
+
+    second.value = 'stale-second';
+    second.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    expect(publishedSecond).toHaveLength(0);
+
+    ac2.abort();
+    third.value = 'live-third';
+    third.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    expect(publishedThird).toHaveLength(1);
+    expect(publishedThird[0]?.value).toBe('live-third');
+
+    ac3.abort();
+  });
+
+  it('ignores pre-aborted signals in createWebFilePicker without mutating the target', () => {
+    const fileInput = document.createElement('input');
+    const picker = createWebFilePicker();
+    picker.update({ accept: '.png', multiple: true, disabled: true });
+    picker.attach(fileInput, AbortSignal.abort());
+    picker.update({ accept: '.jpg', multiple: false, disabled: false });
+    picker.reset();
+
+    expect(fileInput.type).toBe('text');
+    expect(fileInput.accept).toBe('');
+    expect(fileInput.multiple).toBe(false);
+    expect(fileInput.disabled).toBe(false);
+  });
+
+  it('canonicalizes CR/LF and line-mode payloads and compares controlled values canonically', () => {
+    const textarea = document.createElement('textarea');
+    let rawTextareaValue = 'a\r\nb';
+    Object.defineProperty(textarea, 'value', {
+      configurable: true,
+      get: () => rawTextareaValue,
+      set: (v: string) => {
+        rawTextareaValue = v;
+      },
+    });
+    const textareaFacts: WebTextFacts[] = [];
+    const textareaControl = createWebTextControl();
+    const acTextarea = new AbortController();
+    textareaControl.update({ value: { kind: 'present', value: 'a\nb' } });
+    textareaControl.attach(textarea, acTextarea.signal, (facts) => textareaFacts.push(facts));
+
+    rawTextareaValue = 'a\r\nb\r\nc';
+    const textareaInput = new InputEvent('input', { bubbles: true });
+    Object.defineProperty(textareaInput, 'data', { value: 'x\r\ny' });
+    textarea.dispatchEvent(textareaInput);
+
+    expect(textareaFacts).toHaveLength(1);
+    expect(textareaFacts[0]?.value).toBe('a\nb\nc');
+    expect(textareaFacts[0]?.data).toEqual({ kind: 'some', value: 'x\ny' });
+
+    // Re-syncing an equivalent non-canonical controlled owner value ('a\r\nb' === 'a\nb')
+    // must not immediately overwrite the live candidate before the restore boundary.
+    textareaControl.update({ value: { kind: 'present', value: 'a\r\nb' }, placeholder: 'hint' });
+    expect(rawTextareaValue).toBe('a\r\nb\r\nc');
+    expect(textarea.placeholder).toBe('hint');
+    acTextarea.abort();
+
+    const input = document.createElement('input');
+    let rawInputValue = '';
+    Object.defineProperty(input, 'value', {
+      configurable: true,
+      get: () => rawInputValue,
+      set: (v: string) => {
+        rawInputValue = v;
+      },
+    });
+    const inputFacts: WebTextFacts[] = [];
+    const inputControl = createWebTextControl();
+    const acInput = new AbortController();
+    inputControl.update({ defaultValue: '' });
+    inputControl.attach(input, acInput.signal, (facts) => inputFacts.push(facts));
+
+    rawInputValue = 'line1\r\nline2';
+    const singleInput = new InputEvent('input', { bubbles: true });
+    Object.defineProperty(singleInput, 'data', { value: 'p\nq' });
+    input.dispatchEvent(singleInput);
+
+    expect(inputFacts).toHaveLength(1);
+    expect(inputFacts[0]?.value).toBe('line1line2');
+    expect(inputFacts[0]?.data).toEqual({ kind: 'some', value: 'pq' });
+    acInput.abort();
+  });
+
+  it('defers controlled restoration until compositionend and restores unaccepted composition proposals', async () => {
+    // 1. Unaccepted composition ending with compositionend (no subsequent change event) restores owner value.
+    const textarea = document.createElement('textarea');
+    const controlA = createWebTextControl();
+    const acA = new AbortController();
+    controlA.update({ value: { kind: 'present', value: 'owner' } });
+    controlA.attach(textarea, acA.signal);
+
+    textarea.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    textarea.value = '候选';
+    textarea.dispatchEvent(new CompositionEvent('compositionupdate', { bubbles: true }));
+    textarea.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+
+    // Still holds candidate synchronously before microtask boundary, then restores owner value.
+    expect(textarea.value).toBe('候选');
+    await Promise.resolve();
+    expect(textarea.value).toBe('owner');
+    acA.abort();
+
+    // 2. Composing input events must not schedule a restore that prematurely clobbers
+    // target.value synchronously on compositionend before the owner can accept.
+    const input = document.createElement('input');
+    const controlB = createWebTextControl();
+    const acB = new AbortController();
+    controlB.update({ value: { kind: 'present', value: 'owner' } });
+    controlB.attach(input, acB.signal);
+
+    input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    input.value = '候选';
+    const composingInput = new InputEvent('input', { bubbles: true });
+    Object.defineProperties(composingInput, {
+      data: { value: '选' },
+      inputType: { value: 'insertCompositionText' },
+      isComposing: { value: true },
+    });
+    input.dispatchEvent(composingInput);
+
+    // Drain microtasks while still composing (user pausing mid-IME session).
+    await Promise.resolve();
+    expect(input.value).toBe('候选');
+
+    // End composition: owner has NOT yet rejected; target.value must NOT be clobbered synchronously.
+    input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+    expect(input.value).toBe('候选');
+
+    // Owner accepts before the post-compositionend restore microtask runs -> value stays accepted.
+    controlB.update({ value: { kind: 'present', value: '候选' } });
+    await Promise.resolve();
+    expect(input.value).toBe('候选');
+    acB.abort();
   });
 });
