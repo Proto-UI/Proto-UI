@@ -84,4 +84,38 @@ describe('defineAsHook and defineHook recovery after failed initial setup()', ()
       await session.dispose();
     }
   });
+
+  it('retries projection after a caught failure without caching the incomplete handle', async () => {
+    let projections = 0;
+    let setups = 0;
+    const useProjected = defineAsHook({
+      name: 'recoverable-ashook-projection',
+      setup(def) {
+        setups++;
+        def.state.bool('ok', true);
+      },
+      projectHandle(result: any) {
+        projections++;
+        if (projections === 1) throw new Error('transient-projection');
+        return { ok: result.getState('ok').get() };
+      },
+    });
+    const proto = definePrototype({
+      name: 'hook-projection-retry-recovery',
+      setup() {
+        expect(() => useProjected()).toThrow('transient-projection');
+        expect(useProjected()).toEqual({ ok: true });
+        expect(useProjected()).toEqual({ ok: true });
+        return (r) => r.el('div', 'ok');
+      },
+    });
+    const session = createRuntimeSession(proto, makeImmediateHost(proto.name));
+    await session.mount();
+    try {
+      expect(setups).toBe(2);
+      expect(projections).toBe(2);
+    } finally {
+      await session.dispose();
+    }
+  });
 });

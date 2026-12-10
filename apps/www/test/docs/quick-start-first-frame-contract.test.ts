@@ -66,7 +66,7 @@ describe('first-frame harness load-gate contract', () => {
     expect(finalFacts).toBeGreaterThan(wait);
     expect(source).toContain("from './quick-start-first-frame-ownership'");
   });
-  const start = source.indexOf('await page.locator(targets.noteBody)');
+  const start = source.indexOf('await page.locator(targets.releaseBody).waitFor(');
   const release = source.indexOf('release();', start);
   const gated = source.slice(start, release);
   it('does not await document completion while deferred module requests are paused', () => {
