@@ -11,6 +11,7 @@ The catalog is the sole normative source:
 - [Independent conformance cases](../../spec/tests/T-COMPILER-FOUNDATION-0001.yaml) define the expected traces for each implementation.
 - [Shared-source and lint contract](../../spec/contracts/C-COMPILER-LINT-0001.yaml) separates source validity, analysis completeness and target compilability; [its implementation notes](source-compatibility-and-lint.md) explain migration and the complete consumer inventory.
 - [Review rules](review-rules.md) are required reading for every compiler change: what must not drift, how a change is checked against the runtime, and the debt that may only fall.
+- [Setup execution](setup-execution.md) records the decision to run `setup` with a recording `def`, and the slices that replace the static setup walker.
 - [Authoring contract](../../spec/contracts/C-COMPILER-AUTHORING-0001.yaml) owns the explicit 0.4 API spellings and their boundary behavior. Its [three complete design inputs](authoring-surface.md) do not by themselves implement the Adapter or compiler.
 
 These decisions and contracts stay draft while implementation and consumer evidence are incomplete.

@@ -100,4 +100,4 @@ Each fix removes one duplicate and routes its callers through the survivor, with
 6. IR as a checked contract: bind inlined state arguments with `let`, fix `switch` lowering, carry each expression's type, and validate after every middle-end pass.
 7. Close the operation vocabulary and order writes before effects in the middle end, so every target prints one meaning.
 
-Executing setup in a sandbox with a recording `def` would delete more of the evaluator than step 1 and 2. It reverses the recorded decision to compile without executing author modules (see [authoring-surface.md](authoring-surface.md)), so it is the owner's decision.
+On 2026-12-10 the owner decided that the compiler executes `setup` with a recording `def`. [Setup execution](setup-execution.md) records the design and its slices. They replace steps 0 and 2, and narrow step 1 to helper calls inside behaviour bodies. It supersedes the recorded decision to compile without executing author modules once its first slice lands.
