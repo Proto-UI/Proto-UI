@@ -54,11 +54,11 @@ import {
   emitAnatomyInterfaces,
   emitBranch,
   emitDataDecls,
+  emitDispatchShell,
   emitDomEventConnection,
   emitEquality,
   emitExpr as emitTsExpr,
   emitHandleInterface,
-  emitLiteral,
   emitPartAliases,
   emitPresentationAttachments,
   emitProjectionInterface,
@@ -70,7 +70,9 @@ import {
   hasAwait,
   mergeStyleRulesExpr,
   moduleTsContext,
+  observeDiff,
   overlayKeepsExpr,
+  propPresence,
   rootA11yEntries,
   spanLit,
   triggerBodyIds,
@@ -636,10 +638,9 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       emitExpr(args.length ? { kind: 'call', fn: id, args } : { kind: 'derived', id }, h);
 
     const readProp = (p: InputBinding): string => {
-      const pres = lookupDataType(ir.types, p.type),
-        inner = pres?.kind === 'presence' ? pres.value : p.type;
       const raw = mem('$props', p.name),
-        orig = q(`${pub}.${p.name}`);
+        orig = q(`${pub}.${p.name}`),
+        { pres, inner, missing, present, omitted } = propPresence(ir, p, orig, useSup);
       const trustS =
         trusted &&
         (inner === 'bool' ||
@@ -649,19 +650,11 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         ? `${useSup('readEnum')}(${raw}, [${p.options.map(q).join(', ')}], ${orig})`
         : readVal(inner, raw, orig, trustS);
       const own = p.controlMode === 'dynamic' ? undefined : `Object.hasOwn($props, ${q(p.name)})`;
-      if (trusted && pres?.kind !== 'presence' && (!own || p.default === undefined)) return val;
-      const miss = () => `${useSup('missingInput')}(${orig})`;
-      if (own && trustS) val = `(${raw} ?? ${miss()})`;
-      const present = pres?.kind === 'presence' ? `${useSup('presentInput')}(${val})` : val;
-      const omitted =
-        pres?.kind === 'presence'
-          ? useSup('omittedInput')
-          : p.default !== undefined
-            ? emitLiteral(p.default)
-            : miss();
+      if (trusted && !pres && (!own || p.default === undefined)) return val;
+      if (own && trustS) val = `(${raw} ?? ${missing()})`;
       return own
-        ? `(${own} ? ${present} : ${omitted})`
-        : `(${raw} === undefined ? ${omitted} : ${present})`;
+        ? `(${own} ? ${present(val)} : ${omitted()})`
+        : `(${raw} === undefined ? ${omitted()} : ${present(val)})`;
     };
 
     // Emit component public TypeScript interfaces and input reader.
@@ -998,10 +991,10 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
             addP = (ph: string, cb: string) =>
               (presses.get(ph) ?? presses.set(ph, []).get(ph)!).push(cb);
           for (const c of conns) {
-            const fn = fns.get(c.fn)!,
-              pred = c.response ? fns.get(c.response.when) : undefined,
+            const pred = c.response ? fns.get(c.response.when) : undefined,
               steps: string[] = [];
             const snap = new Map<string, string>(),
+              at = (id: string) => snap.get(id)!,
               sc = names.scope();
             if (pred) {
               if (info.behaviors.get(pred.binding.id)?.readsInputs && hasIn)
@@ -1016,24 +1009,18 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
                 );
               }
             }
-            if (c.payload)
-              steps.push(
-                `const $facts = ${useMod('elements', c.event.startsWith('key.') ? 'keyFacts' : 'pointerFacts')}($sample); if ($signal.aborted) return;`
-              );
-            if (pred) {
-              const pH: ExprHooks = {
-                locals: new Map(),
-                prop: (p) => snap.get(p.id)!,
-                field: (id) => snap.get(id)!,
-                ctx: (id) => snap.get(id)!,
-              };
-              steps.push(
-                `if (${callPure(pred.binding.id, pH, pred.params.length ? [{ kind: 'ref', id: '$facts' }] : [])} && $sample.cancelable) $sample.preventDefault(); if ($signal.aborted) return;`
-              );
-            }
-            steps.push(`${obsCall(c.fn, fn.params.length ? '$facts' : '')};`);
-            const handler = `(${c.payload || pred ? '$sample: any' : ''}) => { ${steps.join(' ')} }`;
-            emitDomEventConnection(w, c.event, c.scope, handler, presses);
+            const pH: ExprHooks = { locals: new Map(), prop: (p) => at(p.id), field: at, ctx: at };
+            emitDomEventConnection(
+              w,
+              imports,
+              c,
+              steps,
+              pred &&
+                callPure(pred.binding.id, pH, pred.params.length ? [{ kind: 'ref', id: '$facts' }] : []),
+              fns.get(c.fn),
+              (a) => obsCall(c.fn, a),
+              presses
+            );
           }
           const elig = (ids: (string | undefined)[]) => {
             const gs = [...new Set(ids.filter((x): x is string => Boolean(x)))];
@@ -1178,32 +1165,13 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         publish: () => void,
         s: NameAllocator
       ) => {
-        const obs = affectedObservers(info.observers, written);
-        if (!obs.length) {
-          publish();
-          return;
-        }
-        const priors = new Map<string, string>(),
-          chgs = new Map<string, string>();
-        for (const o of obs)
-          for (const id of o.watched)
-            if (!priors.has(id)) {
-              const pn = s.take(`prev_${fns.get(id)!.binding.name}`);
-              priors.set(id, pn);
-              w.line(`const ${pn} = ${callPure(id, before)};`);
-            }
+        const diff = observeDiff(w, tsCtx, fns, affectedObservers(info.observers, written), {
+          name: (c, f) => s.take(`${c ? 'chg' : 'prev'}_${f.binding.name}`),
+          read: (id, a) => callPure(id, a ? after : before),
+          fire: (fn) => `${useSup('observeCallback')}(${actNames.get(fn)!}())`,
+        });
         publish();
-        for (const [id, pn] of priors) {
-          const cn = s.take(`chg_${fns.get(id)!.binding.name}`);
-          chgs.set(id, cn);
-          w.line(
-            `const ${cn} = !${eqExpr(fns.get(id)!.binding.type, pn, callPure(id, after), true)};`
-          );
-        }
-        for (const o of obs)
-          w.line(
-            `if (${o.watched.map((id) => chgs.get(id)!).join(' || ')}) ${useSup('observeCallback')}(${actNames.get(o.fn)!}());`
-          );
+        diff();
       };
 
       // 6. Instantiate owned task groups and lifetime retirement.
@@ -1380,23 +1348,8 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
           () => {
             if (checks.length)
               w.block('if ($owner.active()) {', () => checks.forEach((c) => w.line(c)));
-            if (reenter)
-              w.block(
-                `return ${cleanup ? sched : useSup('dispatchAction')}($owner, (${readsIn ? '$inputs' : ''}) => {`,
-                emitInner,
-                '});'
-              );
-            else {
-              w.line(`if (!$owner.active()) return ${useSup('disposed')};`);
-              w.block(
-                `const $run = (${readsIn ? `$inputs: ${hasIn ? inputsT : 'undefined'}` : ''}) => {`,
-                emitInner,
-                '};'
-              );
-              const defer = useSup('deferAction');
-              w.line(`if (${defer}) return ${defer}($owner, $run);`);
-              w.line(`return $run(${readsIn ? '$owner.read()' : ''}) ?? ${useSup('committed')};`);
-            }
+            const param = !readsIn ? '' : reenter ? '$inputs' : `$inputs: ${hasIn ? inputsT : 'undefined'}`;
+            emitDispatchShell(w, { reenter, sup: useSup, via: sched, param }, emitInner);
           }
         );
       }

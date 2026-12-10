@@ -13,6 +13,7 @@ import {
   type Binding,
   type CapabilityKind,
   type CapabilityUse,
+  type ChangeObserver,
   type ChildView,
   type ComponentBody,
   type ComponentIR,
@@ -393,6 +394,92 @@ export function emitEquality(
   }
   usage.eq = true;
   return `${usage.eqName}(${left}, ${right})`;
+}
+
+/** How one printer names, reads and fires in {@link observeDiff}. */
+export interface ObserveDiffHooks {
+  /** Names the old value of the `i`th distinct watched value `fn`, or with `chg` its change flag. */
+  name: (chg: boolean, fn: Behavior, i: number) => string;
+  /** Reads watched value `id` before the write, or with `after` after it. */
+  read: (id: string, after: boolean, i: number) => string;
+  /** Names a temporary that holds the new value for the comparison. */
+  next?: (i: number) => string;
+  /** The statement that fires observer function `fn`. */
+  fire: (fn: string) => string;
+  /** Old values are `let` and advance to the new ones after each diff, for a commit that runs again. */
+  roll?: boolean;
+  /** The printer already holds the old values, so no snapshot is printed. */
+  held?: boolean;
+}
+
+/**
+ * Observer diffing around a write. Prints `const <old> = <value>;` now for each distinct value the
+ * affected observers `obs` watch, and returns the printer to call after the write: per value
+ * `const <changed> = !<equal>;`, then per observer `if (<changed> || ...) <fire>;`.
+ */
+export function observeDiff(
+  w: CodeWriter,
+  ctx: TsEmitContext,
+  fns: ReadonlyMap<string, Behavior>,
+  obs: readonly ChangeObserver[],
+  h: ObserveDiffHooks
+): () => void {
+  const ids = [...new Set(obs.flatMap((o) => o.watched))];
+  const old = ids.map((id, i) => {
+    const o = h.name(false, fns.get(id)!, i);
+    if (!h.held) w.line(`${h.roll ? 'let' : 'const'} ${o} = ${h.read(id, false, i)};`);
+    return o;
+  });
+  return () => {
+    const chg = ids.map((id, i) => {
+      const f = fns.get(id)!,
+        c = h.name(true, f, i),
+        n = h.next?.(i),
+        v = h.read(id, true, i);
+      w.line(
+        `const ${n ? `${n} = ${v}, ` : ''}${c} = !${emitEquality(ctx, f.binding.type, old[i]!, n ?? v, true)};${h.roll ? ` ${old[i]} = ${n};` : ''}`
+      );
+      return c;
+    });
+    for (const o of obs)
+      w.line(`if (${o.watched.map((id) => chg[ids.indexOf(id)]).join(' || ')}) ${h.fire(o.fn)};`);
+  };
+}
+
+/** How a printer runs an action in {@link emitDispatchShell}. */
+export interface DispatchShell {
+  /** Runs the body at once in the dispatcher instead of handing `$run` to `deferAction`. */
+  reenter: boolean;
+  /** Owner expression, `$owner` by default. */
+  owner?: string;
+  /** Local name of a support export. */
+  sup: (name: string) => string;
+  /** A local dispatcher in place of `dispatchAction`. */
+  via?: string | false;
+  /** Callback parameters; a `$run` with any is passed `<owner>.read()`. */
+  param: string;
+  /** The disposed guard is already printed. */
+  guarded?: boolean;
+  /** Reads the inputs before a `$run` without parameters. */
+  touch?: boolean;
+}
+
+/**
+ * The action dispatch shell around `body`: with `reenter` `return <dispatcher>(<owner>, (<param>) =>
+ * {`, else the disposed guard, `const $run = (<param>) => {`, the `deferAction` hand-off and
+ * `return $run(<owner>.read()?) ?? committed;`.
+ */
+export function emitDispatchShell(w: CodeWriter, s: DispatchShell, body: () => void): void {
+  const { owner: o = '$owner', sup, param: p } = s;
+  if (s.reenter) w.block(`return ${s.via || sup('dispatchAction')}(${o}, (${p}) => {`, body, '});');
+  else {
+    if (!s.guarded) w.line(`if (!${o}.active()) return ${sup('disposed')};`);
+    w.block(`const $run = (${p}) => {`, body, '};');
+    const defer = sup('deferAction');
+    w.line(`if (${defer}) return ${defer}(${o}, $run);`);
+    if (s.touch && !p) w.line(`${o}.read();`);
+    w.line(`return $run(${p && `${o}.read()`}) ?? ${sup('committed')};`);
+  }
 }
 
 export function emitExpr(ctx: TsEmitContext, expr: Expr): string {
@@ -982,6 +1069,25 @@ export function emitReadValue(
   return wrapObj(`{ switch (${disc}) { ${arms} } }`);
 }
 
+/**
+ * Arms of reading host prop `p`, printed on call so only used `sup` (values) exports are imported:
+ * `inner` is the host value's type (presence payload or declared type); `present(val)` is the read
+ * `val`, in presentInput for a presence prop; `omitted()` is omittedInput, the declared default or
+ * `missing()`, missingInput(orig).
+ */
+export function propPresence(ir: ComponentIR, p: InputBinding, orig: string, sup: (exp: string) => string) {
+  const dt = lookupDataType(ir.types, p.type),
+    pres = dt?.kind === 'presence',
+    missing = () => `${sup('missingInput')}(${orig})`;
+  return {
+    pres,
+    inner: pres ? dt.value : p.type,
+    missing,
+    present: (val: string) => (pres ? `${sup('presentInput')}(${val})` : val),
+    omitted: () => (pres ? sup('omittedInput') : p.default ? emitLiteral(p.default) : missing()),
+  };
+}
+
 export const PRES_CAPABILITIES = new Set<CapabilityKind>([
   'overlay',
   'positioning',
@@ -1435,15 +1541,36 @@ export function collectWindowRenderers(bodies: readonly ComponentBody[]): Set<st
   return out;
 }
 
+/**
+ * Binds input connection `c`: a handler running `pre`, the key/pointer facts read for a payload,
+ * `preventDefault` when the response predicate `pred` holds and `call` of the action, passed the
+ * facts when `act` takes any; it takes the sample unless only `call` runs. `press.*` handlers
+ * queue on `presses`; others listen on the root.
+ * Locals take prefix `v`: React and Vue `$` with an `any` sample, Web Components none with a cast.
+ */
 export function emitDomEventConnection(
   w: CodeWriter,
-  event: string,
-  scope: string | undefined,
-  handler: string,
+  imports: ImportBag,
+  c: EventConnection,
+  pre: readonly string[],
+  pred: string | undefined,
+  act: Behavior | undefined,
+  call: (args: string) => string,
   presses: Map<string, string[]>,
-  root = '$root',
-  signal = '$signal'
+  v = '$'
 ): void {
+  const { event, scope } = c,
+    s = `${v}sample`,
+    signal = `${v}signal`,
+    stop = ` if (${signal}.aborted) return;`,
+    ls = [...pre];
+  if (c.payload)
+    ls.push(
+      `const ${v}facts = ${imports.add('@proto.ui/compiler/support/elements', event.startsWith('key.') ? 'keyFacts' : 'pointerFacts')}(${v ? s : `${s} as any`});${stop}`
+    );
+  if (pred) ls.push(`if (${pred} && ${s}.cancelable) ${s}.preventDefault();${stop}`);
+  ls.push(`${call(act?.params.length ? `${v}facts` : '')};`);
+  const handler = `(${c.payload || pred || pre.length ? (v ? `${s}: any` : s) : ''}) => { ${ls.join(' ')} }`;
   if (event.startsWith('press.')) {
     const phase = event.slice(6);
     (presses.get(phase) ?? presses.set(phase, []).get(phase)!).push(handler);
@@ -1452,7 +1579,7 @@ export function emitDomEventConnection(
   const gl = scope === 'global';
   const capture = gl && (event === 'pointer.enter' || event === 'pointer.leave');
   w.line(
-    `${gl ? `${root}.ownerDocument.defaultView?.` : `${root}.`}addEventListener(${quoteStr(event.replace('.', ''))}, ${handler}, ${capture ? `{ signal: ${signal}, capture: true }` : `{ signal: ${signal} }`});`
+    `${v}root${gl ? '.ownerDocument.defaultView?.' : '.'}addEventListener(${quoteStr(event.replace('.', ''))}, ${handler}, ${capture ? `{ signal: ${signal}, capture: true }` : `{ signal: ${signal} }`});`
   );
 }
 
