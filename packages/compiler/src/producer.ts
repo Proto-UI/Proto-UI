@@ -1381,8 +1381,10 @@ class ModuleProducer {
             comp.env.set(this.symOf(decl.name)!, this.resolveHandle(comp, init) ?? { kind: 'const', node: init, type: decl.type ? this.lowerType(this.checker.getTypeFromTypeNode(decl.type), decl) : this.exprType(init) });
           }
         } else if (ts.isExpressionStatement(stmt) && ts.isCallExpression(unwrap(stmt.expression))) this.evalSetupCall(comp, unwrap(stmt.expression) as ts.CallExpression);
-        else if (ts.isReturnStatement(stmt) && stmt.expression) return returned(stmt.expression);
-        else if (!(ts.isFunctionDeclaration(stmt) || ts.isInterfaceDeclaration(stmt) || ts.isTypeAliasDeclaration(stmt) || ts.isEmptyStatement(stmt))) {
+        else if (ts.isReturnStatement(stmt)) {
+          // A bare return ends setup like any other; what follows it never runs.
+          return stmt.expression ? returned(stmt.expression) : undefined;
+        } else if (!(ts.isFunctionDeclaration(stmt) || ts.isInterfaceDeclaration(stmt) || ts.isTypeAliasDeclaration(stmt) || ts.isEmptyStatement(stmt))) {
           comp.unread ??= 'The compiler skips a setup statement, which may return early or install a hook first.';
         }
       }

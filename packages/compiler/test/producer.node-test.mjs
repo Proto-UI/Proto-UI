@@ -1267,6 +1267,7 @@ test('exposed names follow the runtime expose contract, and a named hook install
     const outer = defineAsHook({ name: 'outer', setup() { again(); } });
     const base = { name: 'spread' };
     const unnamed = defineAsHook({ ...base, setup(d) { d.expose.event('count'); } });
+    const early = defineAsHook({ name: 'early', setup(d) { d.expose.event('early'); return; d.expose.event('late'); } });
     export default definePrototype({ name: 'exposed', setup(def) {
       const count = def.state.define<number>('count', { initialize: () => 0 });
       const bump = def.action('bump', (run) => run.set(count, run.get(count) + 1));
@@ -1277,7 +1278,7 @@ test('exposed names follow the runtime expose contract, and a named hook install
   await p.write(
     'entry.ts',
     source(
-      `def.expose.state('count', count); def.expose.action(BUMPED, bump); left(); again(); outer(); def.expose.event(' '); def.expose.method('focusSelf', focus.focusSelf);`
+      `def.expose.state('count', count); def.expose.action(BUMPED, bump); left(); again(); outer(); early(); def.expose.event(' '); def.expose.method('focusSelf', focus.focusSelf);`
     )
   );
   const accepted = p.produce();
@@ -1285,7 +1286,7 @@ test('exposed names follow the runtime expose contract, and a named hook install
   const { projections, actions, signals, capabilities } = accepted.component;
   assert.deepEqual(
     [projections.map((x) => x.name), actions.map((x) => x.name), signals.map((x) => x.name)],
-    [['count', 'left'], ['bumped'], [' ']]
+    [['count', 'left'], ['bumped'], ['early', ' ']]
   );
   const clash = structuredClone(accepted.component);
   clash.capabilities.find((c) => c.kind === 'focus').meta.command = 'count';
