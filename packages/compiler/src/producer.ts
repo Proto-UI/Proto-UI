@@ -108,6 +108,8 @@ type StaticVal =
   | { kind: 'fn'; decl: ts.FunctionLikeDeclaration; env: StaticEnv }
   | { kind: 'mod'; sym: ts.Symbol };
 
+const unionOf = (t: ts.Type): ts.Type[] => (t.isUnion() ? t.types : [t]);
+
 function mergeStaticEnv(a?: StaticEnv, b?: StaticEnv): StaticEnv {
   const out = new Map<ts.Symbol, StaticVal>();
   a?.forEach((v, k) => out.set(k, v));
@@ -246,7 +248,7 @@ class ModuleProducer {
     return [...env].map(([s, v]) => `${s.name}=${this.staticFp(v)}`).join(';');
   }
 
-  /** The plain data `expr` folds to; compiler-missing when any part of it is not known at compile time. */
+  /** The plain data `expr` folds to, else compiler-missing. */
   known(expr: ts.Expression, what: string): unknown {
     const fold = (v?: StaticVal): unknown => {
       if (v?.kind === 'obj' && !v.partial) return Object.fromEntries([...v.props].map(([k, x]) => [k, fold(x)]));
@@ -300,7 +302,7 @@ class ModuleProducer {
     return val?.kind === 'expr' ? readBool(val.node) : undefined;
   }
 
-  /** A property name as the runtime spells it: written, or a computed key that folds to a string, a number or an enum member. */
+  /** A property name as the runtime spells it, a computed key that folds included. */
   keyOf(name: ts.PropertyName, env = this.staticEnv, depth = 0): string | undefined {
     if (!ts.isComputedPropertyName(name)) return staticPropertyName(name);
     const v = this.evalStatic(name.expression, env, depth + 1), n = v?.kind === 'expr' ? unwrap(v.node) : undefined, e = unwrap(name.expression);
@@ -309,11 +311,7 @@ class ModuleProducer {
     return k === undefined ? undefined : String(k);
   }
 
-  /**
-   * What a name holds, read through its value declaration as the runtime reads it, never through its type: a const binding or a const
-   * object pattern holds what its initializer holds, an overloaded function runs its implementation, and an `import * as` or namespace
-   * name holds a module's exports. Undefined when the binding can change or the compiler cannot read it.
-   */
+  /** What a name holds, read through its declaration, never its type; undefined when it can change or is not readable. */
   symVal(sym: ts.Symbol, env: StaticEnv, ev: (x: ts.Expression) => StaticVal | undefined): StaticVal | undefined {
     const d = sym.declarations?.find((x) => ts.isFunctionLike(x) && 'body' in x && x.body) ?? sym.valueDeclaration;
     const bound = (b: ts.Node): StaticVal | undefined => {
@@ -344,8 +342,7 @@ class ModuleProducer {
     }
     if (ts.isFunctionExpression(inner) || ts.isArrowFunction(inner)) return inner.body ? { kind: 'fn', decl: inner, env } : undefined;
     if (ts.isObjectLiteralExpression(inner)) {
-      // Later entries win, as at runtime. An entry the compiler cannot read (a spread or computed key it cannot fold, or an accessor)
-      // may set its key or any key, so it hides what came before it and leaves the object `partial`.
+      // Later entries win; an entry the compiler cannot read hides the ones before it and leaves the object `partial`.
       const props = new Map<string, StaticVal>();
       let partial: true | undefined;
       for (const p of inner.properties) {
@@ -383,15 +380,15 @@ class ModuleProducer {
       if (an && /^(createContextKey|createAnatomyFamily|declareExtern|tw|equals|asFocusable|asAccessible|asTrigger|asControlLabel|asFocusScope)$/.test(an)) {
         return { kind: 'expr', node: inner, env, ...(an === 'createAnatomyFamily' ? { allocKey: `${inner.pos}:${stack}` } : {}) };
       }
-      // Fold only the body the callee holds; the checker's signature is picked from types and may name another body.
+      // Fold the body the callee holds, not the checker's type-picked signature.
       const callee = ev(inner.expression), body = callee?.kind === 'fn' ? callee.decl.body : undefined;
       if (callee?.kind === 'fn' && body) {
         const sig = callee.decl, baseEnv = callee.env;
-        // Arguments bind as at runtime (spread, `this`, rest, defaults); under a default, an argument whose type admits undefined
-        // leaves the parameter unknown.
+        // Arguments bind as at runtime; under a default, an argument whose type admits undefined
+        // leaves the parameter unknown. The svg factories are a made-up node with no type.
         const args: StaticVal[] = [], leaf = (v?: StaticVal) => (v?.kind === 'expr' ? unwrap(v.node) : undefined);
-        const unset = (v?: StaticVal) => !v || leaf(v)?.getText() === 'undefined' || (!!leaf(v) && ts.isVoidExpression(leaf(v)!));
-        const mayUnset = (v?: StaticVal) => !!leaf(v) && [this.typeOf(leaf(v)!)].flatMap((t) => (t.isUnion() ? t.types : [t])).some((t) => t.flags & (TF.Undefined | TF.Void | TF.Any | TF.Unknown | TF.TypeVariable));
+        const unset = (v?: StaticVal) => !v || (!!leaf(v) && ((ts.isIdentifier(leaf(v)!) && (leaf(v) as ts.Identifier).text === 'undefined') || ts.isVoidExpression(leaf(v)!)));
+        const mayUnset = (v?: StaticVal) => !!leaf(v) && leaf(v)!.pos >= 0 && unionOf(this.typeOf(leaf(v)!)).some((t) => t.flags & (TF.Undefined | TF.Void | TF.Any | TF.Unknown | TF.TypeVariable));
         for (const a of inner.arguments) {
           const v = ev(ts.isSpreadElement(a) ? a.expression : a) ?? { kind: 'expr', node: a, env };
           if (!ts.isSpreadElement(a)) args.push(v);
@@ -403,11 +400,13 @@ class ModuleProducer {
         active.add(sig);
         try {
           const nextStack = `${stack}/${inner.pos}`;
-          const sub = new Map(baseEnv);
+          const sub = new Map(baseEnv), names = (n: ts.BindingName): ts.Identifier[] => (ts.isIdentifier(n) ? [n] : n.elements.flatMap((e) => (ts.isBindingElement(e) ? names(e.name) : [])));
           params.forEach((p, i) => {
+            // Parameters bind afresh: an unknown one hides another call's binding in the env.
+            for (const id of names(p.name)) sub.set(this.symOf(id)!, { kind: 'expr', node: id, env: new Map() });
             const ps = ts.isIdentifier(p.name) ? this.symOf(p.name) : undefined;
             const v = p.dotDotDotToken ? { kind: 'arr' as const, items: args.slice(i) } : args[i];
-            if (ps && p.initializer && unset(v)) sub.set(ps, this.evalStatic(p.initializer, sub, depth + 1, stack, active) ?? { kind: 'expr', node: p.initializer, env: sub });
+            if (ps && p.initializer && unset(v)) sub.set(ps, this.evalStatic(p.initializer, sub, depth + 1, nextStack, active) ?? { kind: 'expr', node: p.initializer, env: sub });
             else if (ps && v && !(p.initializer && mayUnset(v))) sub.set(ps, v);
           });
           if (ts.isBlock(body)) {
@@ -695,7 +694,7 @@ class ModuleProducer {
       }
       if (ts.isObjectLiteralExpression(expr)) {
         const vt = expected ?? this.lowerType(this.typeOf(expr), expr), dt = lookupDataType(this.types, vt), lit = expr;
-        // A field reads as at runtime: the last entry with its key. An entry the compiler cannot read could set any key.
+        // The last entry with the key wins; an entry the compiler cannot read could set any key.
         const field = (name: string) => lit.properties.reduce<ts.Expression | undefined>((v, p) => {
           const k = ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p) ? this.keyOf(p.name) : undefined;
           if (k === undefined) fail('producer/object', p, 'The compiler cannot read this entry of a data literal.');
@@ -1043,24 +1042,24 @@ class ModuleProducer {
         return res;
       } finally { this.staticEnv = savedEnv; }
     }
-    if (this.handleKindOf(this.typeOf(callExpr.expression)) === 'as-hook') fail('producer/hook', callExpr, 'The compiler cannot tell which hook this call installs.');
+    if (unionOf(this.typeOf(callExpr.expression)).some((t) => this.handleKindOf(t) === 'as-hook')) fail('producer/hook', callExpr, 'The compiler cannot tell which hook this call installs.');
     const callH = this.lookupHandle(comp, callExpr.expression);
     if (callH?.kind === 'sub-cancel') {
       const idx = callH.subs.indexOf(callH.entry);
       if (idx >= 0) callH.subs.splice(idx, 1);
       return undefined;
     }
-    // Run the body the callee holds, not the signature the checker picks from types, and only when it closes over no binding
-    // this setup lacks, such as a factory's arguments.
+    // Run the body the callee holds, not the checker's type-picked signature, if it closes over no binding this setup lacks,
+    // such as a factory's arguments.
     const local = (d?: ts.Node): d is ts.FunctionLikeDeclaration => !!d && ts.isFunctionLike(d) && 'body' in d && !!d.body && !d.getSourceFile().isDeclarationFile;
     const cv = this.evalStatic(callExpr.expression, this.staticEnv), fn = cv?.kind === 'fn' && [...cv.env].every(([s, v]) => this.staticEnv.get(s) === v) ? cv.decl : undefined;
     if (local(fn) || local(this.checker.getResolvedSignature(callExpr)?.declaration) || callExpr.arguments.some((a) => this.lookupHandle(comp, a)?.kind === 'def')) {
       if (!local(fn)) fail('producer/helper', callExpr, 'The compiler cannot tell which setup helper this call runs.');
       const active = (comp.helpersActive ??= new Set());
       if (active.has(fn)) {
-        // A recursive call computes a value, unless it reaches setup through a handle it is passed, closes over or reads through a function it calls.
+        // A recursive call computes a value unless it reaches setup through a handle passed in, closed over or read through a call.
         const live = (h?: HandleValue): boolean => !!h && h.kind !== 'const' && (h.kind !== 'bag' || [...h.map.values()].some(live)), seen = new Set<ts.Node>();
-        // A function's own parameters and locals bind afresh on each call, so a binding they hold from an earlier call is not reached.
+        // Parameters and locals bind afresh per call, so their earlier bindings are not reached.
         const reaches = (n: ts.Node, scopes: readonly ts.Node[]): boolean => {
           const sym = ts.isIdentifier(n) ? this.symOf(n) : undefined, d = sym?.valueDeclaration, within = (s: ts.Node) => !!d && !!ts.findAncestor(d, (x) => x === s);
           if (local(d) && !within(fn) && !seen.has(d) && seen.add(d) && reaches(d.body!, [...scopes, d])) return true;

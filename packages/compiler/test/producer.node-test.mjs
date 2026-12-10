@@ -1349,7 +1349,7 @@ test('a setup helper runs only when its callee names it, renders only from tail 
     `import type { Definition } from '@proto.ui/core/authoring';\nexport function add(d: Definition) { d.expose.event<string>('ns'); }\n`
   );
   const source = (body) => `
-    import { createAnatomyFamily, defineAsHook, definePrototype, type Definition, type Renderer, type StateHandle } from '@proto.ui/core/authoring';
+    import { createAnatomyFamily, defineAsHook, definePrototype, type AsHook, type Definition, type Renderer, type StateHandle } from '@proto.ui/core/authoring';
     import * as events from './events';
     const fam = createAnatomyFamily('f', { roles: { root: {}, member: {} } });
     const H = { add(d: Definition) { d.expose.event<string>('method'); }, more: (d: Definition) => d.expose.event<string>('more') };
@@ -1359,6 +1359,10 @@ test('a setup helper runs only when its callee names it, renders only from tail 
     const sub = new Sub() as Base;
     function keyed(key = 'hook', tone = 'quiet') { const add = (d: Definition) => d.expose.event<string>(key); return defineAsHook({ name: 'keyed', setup(d) { add(d); } }); }
     const useKeyed = keyed(undefined, 'lo' + 'ud');
+    const opt: { x?: string } = {};
+    function chain(tag = 'first') { return { use: defineAsHook({ name: 'chain', setup(d) { d.expose.event<string>(tag); } }), chain }; }
+    const useChain = chain('a').chain(opt.x).use;
+    function maybe(d: Definition, extra?: AsHook<void>) { extra?.(); }
     function walk(n: number, o: { s: string }): void { if (n > 0) walk(n - 1, o); }
     function depth(n: number): number { if (n <= 0) { return 0; } const rest = depth(n - 1); return rest + 1; }
     const depthOf = (n: number) => depth(n);
@@ -1407,6 +1411,9 @@ test('a setup helper runs only when its callee names it, renders only from tail 
     // The type of `sub` names Base.add, but the instance runs Sub.add; the compiler does not read class instances.
     [`sub.add(def); return view(def);`, /cannot tell which setup helper/],
     [`Base.hook()(); return view(def);`, /cannot tell which hook/],
+    [`maybe(def, useKeyed); return view(def);`, /cannot tell which hook/],
+    // The second call's tag may be undefined, so it is not known; the first call's 'a' must not show through.
+    [`useChain(); return view(def);`, /Exposed name is not known/],
     // A function a factory returns closes over the factory's arguments, which setup does not hold.
     [
       `((d: Definition) => () => d.expose.event<string>('late'))(def)(); return view(def);`,

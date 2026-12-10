@@ -30,7 +30,12 @@ A member is read from the value its receiver holds, never through the receiver's
 - recursion that reaches setup, through a handle passed in, a handle closed over, or a function it calls;
 - a value the compiler cannot fold where it needs a literal, such as a preference key, a material source or paint reservation, or anatomy claim options.
 
-Folding a call binds its arguments as the runtime does: a `this` parameter takes none, a rest parameter takes the rest, a spread of a known array expands, and a default replaces a missing or `undefined` argument. Under a default, an argument whose type admits `undefined` leaves the parameter unknown.
+Folding a call binds its arguments as the runtime does:
+
+- a `this` parameter takes none, a rest parameter takes the rest, and a spread of a known array expands;
+- a default replaces a missing or `undefined` argument, and runs again on every call, with any allocation in it;
+- under a default, an argument whose type admits `undefined` leaves the parameter unknown;
+- each call binds its parameters afresh, so an unknown parameter never reads a value from another call.
 
 A folded object keeps runtime order: a later entry wins. A computed key folds when its expression does, an enum member included. An entry the compiler cannot read, such as a spread of an unknown value, an accessor or a computed key that does not fold, hides the entries before it. A record or tagged literal lowered for the runtime reads its fields the same way, and an entry it cannot read is compiler-missing.
 
