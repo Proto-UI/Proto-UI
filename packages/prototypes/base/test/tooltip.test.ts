@@ -234,6 +234,102 @@ describe('prototypes/base: tooltip', () => {
     await advance(0);
     expect(root.getExposes().open.get()).toBe(false);
   });
+
+  it('clears content hover when disabled so re-enabling does not leave tooltip stuck open', async () => {
+    vi.useFakeTimers();
+    const { root, trigger, content } = createTooltip({ openDelay: 0, closeDelay: 50 });
+    await flushViewReconciliation();
+
+    trigger.dispatchEvent(new Event('pointerenter'));
+    await advance(0);
+    expect(root.getExposes().open.get()).toBe(true);
+
+    // Move pointer from trigger onto content so contentHovered keeps the tooltip open.
+    trigger.dispatchEvent(new Event('pointerleave'));
+    content.dispatchEvent(new Event('pointerenter'));
+    await advance(60);
+    expect(root.getExposes().open.get()).toBe(true);
+
+    // Disabling root closes the tooltip and must clear contentHovered without a pointerleave.
+    setElementProps(root, { disabled: true, openDelay: 0, closeDelay: 50 });
+    await advance(0);
+    expect(root.getExposes().open.get()).toBe(false);
+
+    // Re-enabling and later leaving trigger must close normally rather than staying stuck open.
+    setElementProps(root, { disabled: false, openDelay: 0, closeDelay: 50 });
+    await advance(0);
+    expect(root.getExposes().open.get()).toBe(false);
+
+    trigger.dispatchEvent(new Event('pointerenter'));
+    await advance(0);
+    expect(root.getExposes().open.get()).toBe(true);
+
+    trigger.dispatchEvent(new Event('pointerleave'));
+    await advance(50);
+    expect(root.getExposes().open.get()).toBe(false);
+  });
+
+  it('ignores content pointerenter while disabled so re-enabling does not keep tooltip stuck open', async () => {
+    vi.useFakeTimers();
+    // Uncontrolled: disabled while leaving (content still present) must ignore content pointerenter.
+    const { root, trigger, content } = createTooltip({
+      defaultOpen: true,
+      openDelay: 0,
+      closeDelay: 50,
+    });
+    await flushViewReconciliation();
+    await completeTransition(content);
+    expect(root.getExposes().open.get()).toBe(true);
+
+    setElementProps(root, { defaultOpen: true, disabled: true, openDelay: 0, closeDelay: 50 });
+    await advance(0);
+    expect(root.getExposes().open.get()).toBe(false);
+    expect(content.getExposes().isPresent.get()).toBe(true);
+
+    content.dispatchEvent(new Event('pointerenter'));
+    await advance(0);
+    expect(root.getExposes().open.get()).toBe(false);
+
+    setElementProps(root, { defaultOpen: true, disabled: false, openDelay: 0, closeDelay: 50 });
+    await advance(0);
+    expect(root.getExposes().open.get()).toBe(false);
+
+    trigger.dispatchEvent(new Event('pointerenter'));
+    await advance(0);
+    expect(root.getExposes().open.get()).toBe(true);
+
+    trigger.dispatchEvent(new Event('pointerleave'));
+    await advance(50);
+    expect(root.getExposes().open.get()).toBe(false);
+
+    // Controlled open while disabled must also ignore content pointerenter.
+    const controlled = createTooltip({
+      open: true,
+      disabled: true,
+      openDelay: 0,
+      closeDelay: 0,
+    });
+    const requests = collectRequests(controlled.root);
+    await flushViewReconciliation();
+    requests.length = 0;
+
+    controlled.content.dispatchEvent(new Event('pointerenter'));
+    await advance(0);
+
+    setElementProps(controlled.root, {
+      open: true,
+      disabled: false,
+      openDelay: 0,
+      closeDelay: 0,
+    });
+    await advance(0);
+
+    controlled.trigger.dispatchEvent(new Event('pointerenter'));
+    await advance(0);
+    controlled.trigger.dispatchEvent(new Event('pointerleave'));
+    await advance(0);
+    expect(requests.at(-1)).toMatchObject({ open: false, reason: 'trigger.pointerleave' });
+  });
 });
 
 describe('prototypes/base: tooltip group', () => {

@@ -41,10 +41,14 @@ function setupTooltipIntent(
   });
 
   const interaction = createTooltipInteraction('trigger');
+  let interactionMounted = false;
+  let pendingFocused: boolean | null = null;
+  let disposed = false;
 
   const syncContext = (run: RunHandle<TooltipTriggerProps>, ctx: TooltipContextValue) => {
     const nextDisabled = !!run.props.get().disabled || ctx.disabled;
     disabled.set(nextDisabled, 'reason: tooltip trigger disabled sync');
+    if (nextDisabled) pendingFocused = null;
     if (ownsFocus) focusable.setDisabled(nextDisabled);
     const contentPresent = run.anatomy.partsOf(TOOLTIP_FAMILY, 'content').length > 0;
     descriptionKey.set(
@@ -72,16 +76,34 @@ function setupTooltipIntent(
   def.props.watch(['disabled'], (run) => syncContext(run, run.context.read(TOOLTIP_CONTEXT)));
   def.lifecycle.onCreated((run) => syncContext(run, run.context.read(TOOLTIP_CONTEXT)));
   def.lifecycle.onMounted((run) => {
+    if (disposed) return;
     interaction.mount(run);
+    interactionMounted = true;
     syncContext(run, run.context.read(TOOLTIP_CONTEXT));
+    // C-AS-FOCUSABLE-0001-G can fulfill pending focus before this author callback.
+    // Consume only observed next events, never an old retained focused.get().
+    const observed = pendingFocused;
+    pendingFocused = null;
+    if (observed !== null && !disabled.get()) {
+      interaction.update(
+        run,
+        { triggerFocused: observed },
+        observed ? 'trigger.focus' : 'trigger.blur'
+      );
+    }
   });
 
   const releaseTriggerInteraction = () => {
+    interactionMounted = false;
+    pendingFocused = null;
     hovered.set(false, 'reason: tooltip trigger unmounted');
     interaction.release();
   };
   def.lifecycle.onUnmounted(releaseTriggerInteraction);
-  def.lifecycle.onBeforeDispose(releaseTriggerInteraction);
+  def.lifecycle.onBeforeDispose(() => {
+    disposed = true;
+    releaseTriggerInteraction();
+  });
 
   def.event.on('pointer.enter', (run) => {
     if (disabled.get()) return;
@@ -94,10 +116,18 @@ function setupTooltipIntent(
   });
 
   focused.watch((run, event) => {
-    if (event.type !== 'next') return;
+    if (event.type !== 'next' || disposed) return;
+    if (disabled.get()) {
+      pendingFocused = null;
+      return;
+    }
+    if (!interactionMounted) {
+      pendingFocused = event.next;
+      return;
+    }
     interaction.update(
       run,
-      { triggerFocused: event.next && !disabled.get() },
+      { triggerFocused: event.next },
       event.next ? 'trigger.focus' : 'trigger.blur'
     );
   });

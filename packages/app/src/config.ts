@@ -1,4 +1,5 @@
 import { PROTO_TARGETS, type ProtoTarget } from '@proto.ui/compiler/frontend';
+import { supportsEarlierReact } from '@proto.ui/compiler/targets/react';
 import {
   selectExternBindings,
   type ExternBindingDocument,
@@ -24,6 +25,10 @@ export interface ProtoConfig {
   /** Target of every unit that does not name its own. */
   target: ProtoTarget;
   trustedHostTypes?: boolean;
+  /** The earliest React release the application runs on, as `major.minor`, such as `"19.2"`. React units
+   * from 19.2 on use React's own retained-instance hooks; earlier floors import the 18.3–19.1 shims.
+   * Default: `"18.3"`. */
+  minimumReact?: string;
   /** Directory that receives generated source, relative to the project root. Default: `src/generated`. */
   outDir?: string;
   /** A tsconfig path, relative to the project root. Default: the nearest tsconfig.json of each source. */
@@ -66,6 +71,7 @@ export interface ResolvedComponent {
 export interface ResolvedConfig {
   target: ProtoTarget;
   trustedHostTypes: boolean;
+  minimumReact: string | undefined;
   outDir: string;
   project: string | undefined;
   /** `undefined` selects every `*.proto.ts` under `src`. */
@@ -77,6 +83,7 @@ export interface ResolvedConfig {
 const configKeys = [
   'target',
   'trustedHostTypes',
+  'minimumReact',
   'outDir',
   'project',
   'components',
@@ -146,6 +153,16 @@ export function parseConfig(value: unknown, label: string): ResolvedConfig {
       );
     }
   };
+  const minimumReact =
+    value.minimumReact === undefined ? undefined : text(value.minimumReact, 'minimumReact');
+  if (minimumReact !== undefined) {
+    // The React printer owns what a floor means, so the manifest asks it rather than restating it.
+    try {
+      supportsEarlierReact(minimumReact);
+    } catch (error) {
+      fail(`"minimumReact" is invalid. ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
   const outDir = value.outDir === undefined ? 'src/generated' : text(value.outDir, 'outDir');
   const project = value.project === undefined ? undefined : text(value.project, 'project');
 
@@ -205,6 +222,7 @@ export function parseConfig(value: unknown, label: string): ResolvedConfig {
   return {
     target: defaultTarget,
     trustedHostTypes,
+    minimumReact,
     outDir,
     project,
     components,

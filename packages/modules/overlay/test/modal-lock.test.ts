@@ -46,6 +46,8 @@ afterEach(() => {
   restore?.();
   restore = null;
   document.body.style.removeProperty('overflow');
+  document.body.style.removeProperty('overflow-x');
+  document.body.style.removeProperty('overflow-y');
   document.body.style.removeProperty('padding-right');
   document.body.style.removeProperty('padding-left');
 });
@@ -155,4 +157,42 @@ it('does not compensate viewport growth when a stable root border box retains th
   expect(root.clientWidth).toBe(1000);
   expect(document.body.style.paddingRight).toBe('');
   modal.unlock();
+});
+
+it('overrides and restores pre-existing inline overflow-x and overflow-y without wiping them', () => {
+  restore = stubScrollbarWidth(0);
+  document.body.style.setProperty('overflow-x', 'clip', 'important');
+  document.body.style.setProperty('overflow-y', 'scroll');
+
+  // Mirror real-browser CSSOM shorthand behavior where removeProperty('overflow')
+  // clears both overflow-x and overflow-y longhands.
+  const origRemove = document.body.style.removeProperty.bind(document.body.style);
+  const removeSpy = vi
+    .spyOn(document.body.style, 'removeProperty')
+    .mockImplementation((prop: string) => {
+      const result = origRemove(prop);
+      if (prop === 'overflow') {
+        origRemove('overflow-x');
+        origRemove('overflow-y');
+      }
+      return result;
+    });
+
+  try {
+    const modal = createWebOverlayModal(document);
+    modal.lock();
+    expect(document.body.style.getPropertyValue('overflow')).toBe('hidden');
+    expect(document.body.style.getPropertyPriority('overflow')).toBe('important');
+    expect(document.body.style.getPropertyValue('overflow-x')).toBe('hidden');
+    expect(document.body.style.getPropertyValue('overflow-y')).toBe('hidden');
+
+    modal.unlock();
+    expect(document.body.style.getPropertyValue('overflow')).toBe('');
+    expect(document.body.style.getPropertyValue('overflow-x')).toBe('clip');
+    expect(document.body.style.getPropertyPriority('overflow-x')).toBe('important');
+    expect(document.body.style.getPropertyValue('overflow-y')).toBe('scroll');
+    expect(document.body.style.getPropertyPriority('overflow-y')).toBe('');
+  } finally {
+    removeSpy.mockRestore();
+  }
 });

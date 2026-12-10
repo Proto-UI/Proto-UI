@@ -396,4 +396,83 @@ describe('HoverCard consumes real Focus readiness transitions', () => {
       await f.cleanup();
     }
   });
+
+  it('does not schedule closeDelay or emit openChange when parent Root unmounts before Trigger releases interaction', async () => {
+    const f = await fixture({ openDelay: 0, closeDelay: 20 });
+    try {
+      f.fire('host:focus');
+      f.tick(0);
+      expect(f.snapshot().open).toBe(true);
+      expect(f.root.requests).toEqual([['openChange', { open: true, reason: 'trigger.focus' }]]);
+
+      // Parent unmounts before child releases its interaction contribution.
+      await f.root.session.unmount();
+      f.flush();
+      await f.trigger.session.unmount();
+      f.flush();
+
+      expect(f.snapshot().context.triggerFocused).toBe(false);
+      expect(f.snapshot().context.triggerInteractionOwner).toBe(null);
+
+      // Advancing past closeDelay while Root is unmounted must not mutate open or emit openChange.
+      f.tick(50);
+      expect(f.snapshot().open).toBe(true);
+      expect(f.root.requests).toEqual([['openChange', { open: true, reason: 'trigger.focus' }]]);
+
+      // Remounting Root retains open without a stale timer from the unmounted epoch closing it.
+      await f.mount(f.root);
+      f.tick(50);
+      expect(f.snapshot().open).toBe(true);
+      expect(f.root.requests).toEqual([['openChange', { open: true, reason: 'trigger.focus' }]]);
+    } finally {
+      await f.cleanup();
+    }
+  });
+
+  it.each(['unmount', 'dispose'] as const)(
+    'suppresses stale openChange emission after synchronous state-observer %s',
+    async (operation) => {
+      const f = await fixture();
+      try {
+        let handled = false;
+        f.root.record.open.subscribe((event: any) => {
+          if (handled || event.type !== 'next' || !event.next) return;
+          handled = true;
+          void f.root.session[operation]();
+        });
+        f.root.session.invokeInCallbackScope(() => f.root.record.openHoverCard());
+        f.flush();
+        expect(handled).toBe(true);
+        expect(f.root.requests).toEqual([]);
+      } finally {
+        await f.cleanup();
+      }
+    }
+  );
+
+  it('waits until Root mounts to schedule interaction when Trigger mounts first (child-first mount order)', async () => {
+    const f = await fixture({ openDelay: 10, closeDelay: 20 });
+    try {
+      await f.root.session.unmount();
+      await f.preparePending();
+      f.flush();
+
+      // Trigger mounts with fulfilled pending focus before Root mounts.
+      await f.mount(f.trigger);
+      f.tick(50);
+      expect(f.snapshot().context.triggerFocused).toBe(true);
+      expect(f.snapshot().open).toBe(false);
+      expect(f.root.requests).toEqual([]);
+
+      // Mounting Root reconciles the active interaction through openDelay.
+      await f.mount(f.root);
+      f.tick(9);
+      expect(f.snapshot().open).toBe(false);
+      f.tick(1);
+      expect(f.snapshot().open).toBe(true);
+      expect(f.root.requests).toEqual([['openChange', { open: true, reason: 'trigger.focus' }]]);
+    } finally {
+      await f.cleanup();
+    }
+  });
 });

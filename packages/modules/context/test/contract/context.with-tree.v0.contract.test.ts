@@ -244,6 +244,104 @@ describe('context-module: contract v0 (with-tree)', () => {
     );
   });
 
+  it('CTX-MOD-V0-1401: rejects non-finite numbers, symbol keys, array subclasses, non-enumerable properties, accessors, and sparse/extra-prop arrays', () => {
+    const parentMap = new Map<any, any>();
+    const getParent = (i: unknown) => parentMap.get(i) ?? null;
+    const sys = createSysCaps();
+    sys.__setExecPhase('setup');
+
+    const providerToken = { id: 'provider-json-boundary' };
+    const provider = new ContextModuleImpl(
+      makeCaps({ sys, instanceToken: providerToken, getParent }) as any,
+      'proto-provider-json-boundary'
+    );
+
+    const expectInvalidValue = (fn: () => void) => {
+      let caught: any;
+      try {
+        fn();
+      } catch (err) {
+        caught = err;
+      }
+      expect(caught).toBeInstanceOf(Error);
+      expect(caught?.code).toBe('CONTEXT_VALUE_INVALID');
+    };
+
+    class SubArray extends Array<number> {}
+    const symbolKey = Symbol('leak');
+    const symbolArray = Object.assign([1], { [symbolKey]: () => {} });
+    const extraPropArray = Object.assign([1], { extra: () => {} });
+    const sparseArray: unknown[] = [];
+    sparseArray[1] = 1;
+    const sparsePlusExtra = Object.assign([1, , 3], { extra: 2 });
+    const hiddenFnObj = Object.defineProperty({ value: 1 }, 'secret', {
+      value: () => {},
+      enumerable: false,
+    });
+    const hiddenDataObj = Object.defineProperty({ value: 1 }, 'hidden', {
+      value: 2,
+      enumerable: false,
+    });
+    let getterCalls = 0;
+    const objAccessor = Object.defineProperty({ value: 1 }, 'computed', {
+      get: () => {
+        getterCalls += 1;
+        return 1;
+      },
+      enumerable: true,
+    });
+    const arrEnumAccessor = Object.defineProperty([0], 0, {
+      get: () => {
+        getterCalls += 1;
+        return 1;
+      },
+      enumerable: true,
+    });
+    const arrHiddenAccessor = Object.defineProperty([0], 0, {
+      get: () => {
+        getterCalls += 1;
+        return 1;
+      },
+      enumerable: false,
+    });
+    const arrHiddenIndex = Object.defineProperty([1], 0, { value: 1, enumerable: false });
+
+    expectInvalidValue(() => provider.provide(KEY, { value: Number.NaN }));
+    expectInvalidValue(() => provider.provide(KEY, { value: Number.POSITIVE_INFINITY }));
+    expectInvalidValue(() => provider.provide(KEY, { value: Number.NEGATIVE_INFINITY }));
+    expectInvalidValue(() => provider.provide(KEY, { value: 1, [symbolKey]: () => {} } as any));
+    expectInvalidValue(() => provider.provide(KEY, { value: 1, items: new SubArray(1, 2) } as any));
+    expectInvalidValue(() => provider.provide(KEY, { value: 1, items: symbolArray } as any));
+    expectInvalidValue(() => provider.provide(KEY, { value: 1, items: extraPropArray } as any));
+    expectInvalidValue(() => provider.provide(KEY, { value: 1, items: sparseArray } as any));
+    expectInvalidValue(() => provider.provide(KEY, { value: 1, items: sparsePlusExtra } as any));
+    expectInvalidValue(() => provider.provide(KEY, hiddenFnObj as any));
+    expectInvalidValue(() => provider.provide(KEY, hiddenDataObj as any));
+    expectInvalidValue(() => provider.provide(KEY, objAccessor as any));
+    expectInvalidValue(() => provider.provide(KEY, { value: 1, items: arrEnumAccessor } as any));
+    expectInvalidValue(() => provider.provide(KEY, { value: 1, items: arrHiddenAccessor } as any));
+    expectInvalidValue(() => provider.provide(KEY, { value: 1, items: arrHiddenIndex } as any));
+    expect(getterCalls).toBe(0);
+
+    // Valid finite numbers, plain arrays, and nested records still succeed.
+    provider.provide(KEY, { value: 0, list: [1, -0, 3.14, null, 'ok', { nested: true }] } as any);
+    provider.subscribe(KEY);
+    sys.__setExecPhase('callback');
+
+    expectInvalidValue(() => provider.update(KEY, { value: Number.NaN }));
+    expectInvalidValue(() =>
+      provider.update(KEY, { value: 1, list: [Number.POSITIVE_INFINITY] } as any)
+    );
+    expectInvalidValue(() => provider.update(KEY, { value: 1, [symbolKey]: 'hidden' } as any));
+    expectInvalidValue(() => provider.update(KEY, { value: 1, list: new SubArray(1) } as any));
+    expectInvalidValue(() => provider.update(KEY, hiddenFnObj as any));
+    expectInvalidValue(() => provider.update(KEY, objAccessor as any));
+    expectInvalidValue(() => provider.update(KEY, { value: 1, list: arrEnumAccessor } as any));
+    expect(getterCalls).toBe(0);
+
+    provider.dispose();
+  });
+
   it('CTX-MOD-V0-1500: consumer can rebind to a new provider via tree change', () => {
     const parentMap = new Map<any, any>();
     const getParent = (i: unknown) => parentMap.get(i) ?? null;

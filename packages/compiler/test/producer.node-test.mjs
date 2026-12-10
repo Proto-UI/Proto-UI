@@ -179,10 +179,7 @@ test('Web Components declares inputs for a parts-only provider projection', asyn
   const generated = emitWebComponents(component);
   assert.match(generated, /(?:type|interface) \w+Inputs\b/);
   assert.match(generated, /#_in: \w+Inputs/);
-  assert.match(
-    generated,
-    /new ElementProvider\(this, [^,]+, \(\) => \{[\s\S]*?this\.#_with\(/
-  );
+  assert.match(generated, /new ElementProvider\(this, [^,]+, \(\) => \{[\s\S]*?this\.#_with\(/);
 });
 
 test('re-exported prototype and imported helper follow the actual source across revisions', async (t) => {
@@ -1253,4 +1250,132 @@ test('void TaskContext and ActionContext helpers specialize cleanly and preserve
   assert.equal(maybeHelper?.phase, 'action');
   assert.equal(maybeHelper?.binding.name, 'maybeWrite');
   assert.equal(maybeHelper?.params.length, 0);
+});
+
+test('exposed names follow the runtime expose contract, and a named hook installs once as at runtime', async (t) => {
+  const p = await project(t);
+  const source = (body) => `
+    import { asFocusable, defineAsHook, definePrototype, type Definition } from '@proto.ui/core/authoring';
+    declare const dynamic: string;
+    const BUMPED = 'bumped';
+    function exposeState(d: Definition, name: string, value: any) { d.expose.state(name, value); }
+    function flag(name: string) {
+      return defineAsHook({ name, setup(d) { const v = d.state.define<boolean>(name, { initialize: () => false }); d.expose.state(name, v); return v; } });
+    }
+    const left = flag('left'), again = flag('left');
+    const twice = defineAsHook({ name: 'twice', setup(d) { d.expose.event('t'); d.expose.event('t'); } });
+    const outer = defineAsHook({ name: 'outer', setup() { again(); } });
+    const base = { name: 'spread' };
+    const unnamed = defineAsHook({ ...base, setup(d) { d.expose.event('count'); } });
+    export default definePrototype({ name: 'exposed', setup(def) {
+      const count = def.state.define<number>('count', { initialize: () => 0 });
+      const bump = def.action('bump', (run) => run.set(count, run.get(count) + 1));
+      const focus = asFocusable();
+      ${body}
+      return (view) => view.el('span', {}, ['x']);
+    } });`;
+  await p.write(
+    'entry.ts',
+    source(
+      `def.expose.state('count', count); def.expose.action(BUMPED, bump); left(); again(); outer(); def.expose.event(' '); def.expose.method('focusSelf', focus.focusSelf);`
+    )
+  );
+  const accepted = p.produce();
+  assert.equal(accepted.status, 'produced', JSON.stringify(accepted.diagnostics));
+  const { projections, actions, signals, capabilities } = accepted.component;
+  assert.deepEqual(
+    [projections.map((x) => x.name), actions.map((x) => x.name), signals.map((x) => x.name)],
+    [['count', 'left'], ['bumped'], [' ']]
+  );
+  const clash = structuredClone(accepted.component);
+  clash.capabilities.find((c) => c.kind === 'focus').meta.command = 'count';
+  assert.throws(() => validateComponent(clash), /"count" is empty or not unique/);
+  assert.equal(capabilities.find((c) => c.kind === 'focus').meta.command, 'focusSelf');
+
+  for (const [body, code] of [
+    [`def.expose.event<string>('');`, 'PUI_EXPOSE_KEY'],
+    [`def.expose.state('count', count); def.expose.action('count', bump);`, 'PUI_EXPOSE_KEY'],
+    ['twice();', 'PUI_EXPOSE_KEY'],
+    ['def.expose.event<string>(dynamic);', 'PUI_COMPILER_MISSING'],
+    [`exposeState(def, 'shown', count);`, 'PUI_COMPILER_MISSING'],
+    [`def.expose.state('count', count); unnamed();`, 'PUI_COMPILER_MISSING'],
+    [
+      `def.expose.method('focusSelf', focus.focusSelf); def.expose.method('focus', focus.focusSelf);`,
+      'PUI_COMPILER_MISSING',
+    ],
+  ]) {
+    await p.write('entry.ts', source(body));
+    const rejected = p.produce();
+    assert.equal(rejected.status, 'unavailable', body);
+    assert.deepEqual(
+      rejected.diagnostics.map((d) => [d.code, d.category]),
+      [[code, code === 'PUI_EXPOSE_KEY' ? 'source-invalid' : 'compiler-missing']],
+      body
+    );
+  }
+});
+
+test('an expression-bodied setup, hook helper or setup helper is its own return statement', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `
+    import { definePrototype, type Definition } from '@proto.ui/core/authoring';
+    const announce = (d: Definition) => d.expose.event<string>('announced');
+    const counter = (d: Definition) => d.state.define<number>('count', { initialize: () => 0 });
+    const Inner = definePrototype({ name: 'inner', setup: () => (view) => view.el('i', {}, ['inner']) });
+    export default definePrototype({ name: 'outer', setup(def) {
+      announce(def);
+      const count = counter(def);
+      def.expose.state('count', count);
+      return (view) => view.el('span', {}, [view.child(Inner, { key: 'inner', props: {} })]);
+    } });`
+  );
+  const result = p.produce();
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const { signals, projections, fields, components } = result.component;
+  assert.deepEqual(
+    [signals.map((s) => s.name), projections.map((x) => x.name), fields.map((f) => f.binding.name)],
+    [['announced'], ['count'], ['count']]
+  );
+  assert.equal(components.length, 1);
+});
+
+test('a setup helper renders only from tail position, binds only what each call passes and stops at recursion', async (t) => {
+  const p = await project(t);
+  const source = (body) => `
+    import { createAnatomyFamily, defineAsHook, definePrototype, type Definition, type Renderer, type StateHandle } from '@proto.ui/core/authoring';
+    const fam = createAnatomyFamily('f', { roles: { root: {}, member: {} } });
+    function depth(n: number): number { if (n <= 0) { return 0; } const rest = depth(n - 1); return rest + 1; }
+    const depthOf = (n: number) => depth(n);
+    const view = (d: Definition) => (r: Renderer) => r.el('i', {}, [depthOf(3) > 2 ? 'deep' : 'shallow']);
+    const useView = defineAsHook({ name: 'view', setup: () => (r: Renderer) => r.el('b', {}, ['hook']) });
+    const mirror = (d: Definition, s: StateHandle<number>) => d.derive<number>('m', (read) => read.get(s) * 2);
+    const claim = (d: Definition, role: 'root' | 'member') => d.anatomy.claim(fam, { role });
+    export default definePrototype({ name: 'p', setup(def) {
+      const a = def.state.define<number>('a', { initialize: () => 1 });
+      ${body}
+    } });`;
+  await p.write('entry.ts', source(`def.expose.state('ma', mirror(def, a)); return view(def);`));
+  const accepted = p.produce();
+  assert.equal(accepted.status, 'produced', JSON.stringify(accepted.diagnostics));
+  assert.equal(accepted.component.view.tag, 'i');
+
+  for (const [body, message] of [
+    [`view(def); return useView();`, /setup must return renderer/],
+    [
+      `mirror(def, a); const mb = mirror(def, def.state.define<number>('b', { initialize: () => 5 })); def.expose.state('mb', mb); return view(def);`,
+      /read\.get\(s\)/,
+    ],
+    [`claim(def, 'root'); return view(def);`, /Anatomy role is not known/],
+  ]) {
+    await p.write('entry.ts', source(body));
+    const rejected = p.produce();
+    assert.deepEqual(
+      rejected.diagnostics.map((d) => d.category),
+      ['compiler-missing'],
+      body
+    );
+    assert.match(rejected.diagnostics[0].message, message, body);
+  }
 });

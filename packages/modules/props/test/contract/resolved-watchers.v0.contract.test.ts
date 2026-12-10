@@ -334,4 +334,101 @@ describe('props: resolved watchers (T-PROPS-0007)', () => {
       expect(releases).toBe(1);
     }
   );
+
+  it('skips watchers unsubscribed earlier within the same consumeTasks() batch', () => {
+    type P = { value: number };
+    const pm = createModule<P>();
+    pm.define({ value: { type: 'number' } } satisfies PropsSpecMap<P>);
+
+    const seen: string[] = [];
+    let unsubRaw: (() => void) | undefined;
+    let unsubResolved: (() => void) | undefined;
+    let unsubAll: (() => void) | undefined;
+
+    pm.watchRawAllKeys(() => {
+      seen.push('raw-all');
+      unsubRaw?.();
+    }, false);
+    unsubRaw = pm.watchRawKeys(
+      ['value'],
+      () => {
+        seen.push('raw-key');
+      },
+      false
+    );
+    pm.watchKeys(['value'], () => {
+      seen.push('resolved-1');
+      unsubResolved?.();
+      unsubAll?.();
+    });
+    unsubResolved = pm.watchKeys(['value'], () => {
+      seen.push('resolved-2');
+    });
+    unsubAll = pm.watchAllKeys(() => {
+      seen.push('resolved-all');
+    });
+
+    pm.applyRaw({ value: 1 });
+    expect(drain(pm)).toEqual([]);
+
+    pm.applyRaw({ value: 2 });
+    const run = { kind: 'run' } as any;
+    for (const task of drain(pm)) {
+      task.cb(run, task.next as any, task.prev as any, task.info as any);
+    }
+
+    expect(seen).toEqual(['raw-all', 'resolved-1']);
+  });
+
+  it('skips remaining queued watcher tasks when an earlier callback disposes the module', () => {
+    type P = { value: number };
+    const pm = createModule<P>();
+    pm.define({ value: { type: 'number' } } satisfies PropsSpecMap<P>);
+
+    const seen: string[] = [];
+    pm.watchRawAllKeys(() => {
+      seen.push('raw-1');
+      pm.dispose();
+    }, false);
+    pm.watchRawKeys(
+      ['value'],
+      () => {
+        seen.push('raw-2');
+      },
+      false
+    );
+    pm.watchKeys(['value'], () => {
+      seen.push('resolved-1');
+    });
+
+    pm.applyRaw({ value: 1 });
+    expect(drain(pm)).toEqual([]);
+
+    pm.applyRaw({ value: 2 });
+    const run = { kind: 'run' } as any;
+    for (const task of drain(pm)) {
+      task.cb(run, task.next as any, task.prev as any, task.info as any);
+    }
+
+    expect(seen).toEqual(['raw-1']);
+  });
+
+  it('ignores applyRaw() and emits no watcher tasks after dispose()', () => {
+    type P = { value: number };
+    const pm = createModule<P>();
+    pm.define({ value: { type: 'number' } } satisfies PropsSpecMap<P>);
+
+    const seen: number[] = [];
+    pm.watchKeys(['value'], (_run, next) => seen.push(next.value));
+
+    pm.applyRaw({ value: 1 });
+    expect(drain(pm)).toEqual([]);
+
+    pm.dispose();
+    pm.applyRaw({ value: 2 });
+    pm.applyRaw({ value: 3 });
+    const tasks = drain(pm);
+    expect(tasks).toEqual([]);
+    expect(seen).toEqual([]);
+  });
 });

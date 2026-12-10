@@ -122,6 +122,16 @@ export function validateComponent(ir: ComponentIR, _options?: ValidateOptions): 
       const fn = fns.get(proj.fn);
       if (fn && containsPart(fn.binding.type)) reject('type-mismatch', fn.binding.source, `Public projection ${proj.name} cannot expose part.`, [body.id]);
     }
+    // One runtime expose registry holds every public name: projections, actions, events and handle commands.
+    const exposed = new Set<string>();
+    const commands = body.capabilities.flatMap((cap) => {
+      const slot = cap.kind === 'focus' ? 'command' : cap.kind === 'file-picker' ? 'reset' : undefined, meta = cap.meta as Partial<Record<'command' | 'reset', unknown>> | undefined;
+      return slot && meta && slot in meta ? [{ name: meta[slot], source: cap.source }] : [];
+    });
+    for (const { name, source } of [...body.projections.map((p) => ({ name: p.name, source: body.source })), ...body.actions.map((a) => ({ name: a.name, source: body.source })), ...body.signals, ...commands]) {
+      if (typeof name !== 'string' || !name || exposed.has(name)) reject('ir-shape', source, `Exposed name ${JSON.stringify(name)} is empty or not unique.`, [body.id]);
+      exposed.add(name);
+    }
     for (const act of body.actions) {
       const fn = fns.get(act.fn);
       if (fn && (containsPart(fn.binding.type) || fn.params.some((p) => containsPart(p.type)))) {
@@ -210,9 +220,7 @@ export function validateComponent(ir: ComponentIR, _options?: ValidateOptions): 
       }
       if (cap.kind === 'image-view' && !cap.inputs.some((i) => i.name === 'src')) reject('ir-shape', cap.source, 'image-view requires src.', [body.id]);
       if (cap.kind === 'file-picker') {
-        if (cap.meta && 'reset' in cap.meta && (typeof cap.meta.reset !== 'string' || !cap.meta.reset.trim() || body.actions.some((a) => a.name === cap.meta!.reset))) {
-          reject('ir-shape', cap.source, 'Invalid file-picker reset command.', [body.id]);
-        }
+        if (cap.meta && 'reset' in cap.meta && (typeof cap.meta.reset !== 'string' || !cap.meta.reset.trim())) reject('ir-shape', cap.source, 'Invalid file-picker reset command.', [body.id]);
         const cb = cap.callback ? fns.get(cap.callback) : undefined;
         const rec = cb?.params[0] ? lookupDataType(ir.types, cb.params[0].type) : undefined;
         const nf = rec?.kind === 'record' ? rec.fields.find((f) => f.name === 'names') : undefined;

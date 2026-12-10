@@ -165,11 +165,7 @@ export class TextControlModuleImpl extends ModuleBase {
     try {
       const host = this.lease?.snapshot();
       if (host && this.canonicalize(host.value) === this.value) {
-        selection = canonicalizeTextControlSelection(
-          host.selection,
-          host.value,
-          this.declaration?.lineMode ?? 'multiline'
-        );
+        selection = canonicalizeTextControlSelection(host.selection, host.value, this.lineMode());
       }
     } catch {
       // An unavailable selection observation does not invalidate canonical value ownership.
@@ -248,24 +244,20 @@ export class TextControlModuleImpl extends ModuleBase {
     const controlledEdit =
       this.valueMode === 'controlled' &&
       (event.type === 'input' || event.type === 'change' || event.type === 'compositionend');
+    const canonicalValue = this.canonicalize(event.value);
     const observation =
-      (event.type === 'selectionchange' || controlledEdit) &&
-      this.canonicalize(event.value) !== this.value
+      (event.type === 'selectionchange' || controlledEdit) && canonicalValue !== this.value
         ? { epoch, ownerValue: this.value }
         : null;
     if (observation) this.candidateObservation = observation;
     // Canonicalize CR/LF to LF at the module boundary before state, snapshot, and listener routing.
     const canonicalEvent: TextControlEvent = Object.freeze({
       type: event.type,
-      value: this.canonicalize(event.value),
+      value: canonicalValue,
       composing: event.composing,
       data: typeof event.data === 'string' ? this.canonicalize(event.data) : event.data,
       inputType: event.inputType,
-      selection: canonicalizeTextControlSelection(
-        event.selection,
-        event.value,
-        this.declaration?.lineMode ?? 'multiline'
-      ),
+      selection: canonicalizeTextControlSelection(event.selection, event.value, this.lineMode()),
     });
     // CallbackScope may drain older props before it invokes our listener.
     // Protect both a starting composition and a finishing native candidate
@@ -292,29 +284,11 @@ export class TextControlModuleImpl extends ModuleBase {
         const releasePrelude = () => {
           if (this.callbackPrelude === prelude) this.callbackPrelude = previousPrelude;
         };
-        let callbackRan = false;
         try {
           runInCallback(() => {
             releasePrelude();
-            if (epoch === this.leaseEpoch) {
-              callbackRan = true;
-              callback();
-            }
+            if (epoch === this.leaseEpoch) callback();
           });
-        } catch (error) {
-          // An interrupted end event must not strand the provisional `||=`
-          // above: settle the composing state the callback would have
-          // assigned so a controlled owner regains the completed candidate.
-          // A newer event owns the state now; never roll it back.
-          if (
-            !callbackRan &&
-            epoch === this.leaseEpoch &&
-            generation === this.eventGeneration &&
-            this.composing !== canonicalEvent.composing
-          ) {
-            this.composing = canonicalEvent.composing;
-          }
-          throw error;
         } finally {
           releasePrelude();
         }
@@ -352,8 +326,11 @@ export class TextControlModuleImpl extends ModuleBase {
     }
   }
 
+  private lineMode(): TextControlLineMode {
+    return this.declaration?.lineMode ?? 'multiline';
+  }
+
   private canonicalize(value: string): string {
-    const lineMode: TextControlLineMode = this.declaration?.lineMode ?? 'multiline';
-    return canonicalizeTextControlValue(value, lineMode);
+    return canonicalizeTextControlValue(value, this.lineMode());
   }
 }

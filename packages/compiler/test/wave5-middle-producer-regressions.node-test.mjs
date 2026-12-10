@@ -1,0 +1,250 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { createProtoProgram } from '@proto.ui/compiler/frontend';
+import { produceComponentIR } from '@proto.ui/compiler/producer';
+import { emitReact } from '@proto.ui/compiler/targets/react';
+import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
+import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
+
+const fixtureFile = fileURLToPath(
+  new URL('./fixtures/authoring-input/input.proto.ts.txt', import.meta.url)
+);
+const fixtureProject = fileURLToPath(
+  new URL('./fixtures/authoring-input/tsconfig.json', import.meta.url)
+);
+
+function compileSource(source) {
+  const program = createProtoProgram({
+    rootNames: [fixtureFile],
+    project: fixtureProject,
+    sourceOverrides: { [fixtureFile]: source },
+  });
+  return produceComponentIR(program, { fileName: fixtureFile, exportName: 'default' });
+}
+
+test('inlineExpressionCalls and inlineExpression never duplicate, drop, or reorder context reads', () => {
+  const source = `
+    import { createContextKey, definePrototype } from '@proto.ui/core/authoring';
+    const A = createContextKey<number>('a');
+    const B = createContextKey<number>('b');
+    function dbl(x: number): number { return x + x; }
+    function drop(_a: number, b: number): number { return b; }
+    function diff(a: number, b: number): number { return b - a; }
+    export default definePrototype({
+      name: 'wave5-inline-ctx',
+      setup(def) {
+        const a = def.context.consume(A);
+        const b = def.context.consume(B);
+        const out = def.state.define<number>('out', { initialize: () => 0 });
+        const runDbl = def.action('runDbl', (run) => { run.set(out, dbl(run.get(a))); });
+        const runDrop = def.action('runDrop', (run) => { run.set(out, drop(run.get(a), 1)); });
+        const runDiff = def.action('runDiff', (run) => { run.set(out, diff(run.get(a), run.get(b))); });
+        def.expose.action('runDbl', runDbl);
+        def.expose.action('runDrop', runDrop);
+        def.expose.action('runDiff', runDiff);
+        def.expose.state('out', out);
+        return (view) => view.el('div');
+      },
+    });
+  `;
+  const produced = compileSource(source, 'InlineCtx');
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+
+  const reactCode = emitReact(produced.component);
+  // Extract each action body and verify context getSnapshot() semantics.
+  const dblBody = reactCode.slice(
+    reactCode.indexOf('function runDbl'),
+    reactCode.indexOf('function runDrop')
+  );
+  const dropBody = reactCode.slice(
+    reactCode.indexOf('function runDrop'),
+    reactCode.indexOf('function runDiff')
+  );
+  const diffBody = reactCode.slice(
+    reactCode.indexOf('function runDiff'),
+    reactCode.indexOf('const $view')
+  );
+
+  assert.equal(
+    (dblBody.match(/getSnapshot\(\)/g) ?? []).length,
+    1,
+    `dbl duplicated getSnapshot:\n${dblBody}`
+  );
+  assert.equal(
+    (dropBody.match(/getSnapshot\(\)/g) ?? []).length,
+    1,
+    `drop erased getSnapshot:\n${dropBody}`
+  );
+  const posA = diffBody.indexOf('$c0.getSnapshot()');
+  const posB = diffBody.indexOf('$c1.getSnapshot()');
+  assert.ok(posA >= 0 && posB >= 0 && posA < posB, `diff reordered context reads:\n${diffBody}`);
+});
+
+test('empty conditionals, presence checks, and tagged matches with observable context reads remain in emitted targets', () => {
+  const source = `
+    import { createContextKey, definePrototype, type Presence, type Result } from '@proto.ui/core/authoring';
+    const Flag = createContextKey<boolean>('flag');
+    const Maybe = createContextKey<Presence<number>>('maybe');
+    const Outcome = createContextKey<Result<number, string>>('outcome');
+    export default definePrototype({
+      name: 'wave5-prune-ctx',
+      setup(def) {
+        const flag = def.context.consume(Flag);
+        const maybe = def.context.consume(Maybe);
+        const outcome = def.context.consume(Outcome);
+        const out = def.state.define<number>('out', { initialize: () => 0 });
+        const probe = def.action('probe', (run) => {
+          if (run.get(flag)) {
+          }
+          const m = run.get(maybe);
+          if (m.kind === 'present') {
+          }
+          const o = run.get(outcome);
+          if (o.kind === 'ok') {
+          } else {
+          }
+          run.set(out, 1);
+        });
+        def.expose.action('probe', probe);
+        def.expose.state('out', out);
+        return (view) => view.el('div');
+      },
+    });
+  `;
+  const produced = compileSource(source, 'PruneCtx');
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+
+  const reactCode = emitReact(produced.component);
+  const probeReact = reactCode.slice(
+    reactCode.indexOf('function probe'),
+    reactCode.indexOf('const $view')
+  );
+  assert.equal(
+    (probeReact.match(/getSnapshot\(\)/g) ?? []).length,
+    3,
+    `emitted React dropped observable context read(s):\n${probeReact}`
+  );
+  const vueCode = emitVue3(produced.component);
+  assert.match(vueCode, /if\s*\(/, `emitted Vue 3 dropped empty conditional:\n${vueCode}`);
+  const wcCode = emitWebComponents(produced.component);
+  assert.match(wcCode, /if\s*\(/, `emitted Web Components dropped empty conditional:\n${wcCode}`);
+});
+
+test('native button with aria-disabled keeps press.commit on bindPress instead of unguarded view.activate', () => {
+  const source = `
+    import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'wave5-aria-disabled-btn',
+      setup(def) {
+        const props = def.props.define({ disabled: { type: 'boolean', default: false } });
+        const count = def.state.define<number>('count', { initialize: () => 0 });
+        const accessible = asAccessible();
+        accessible.role('button');
+        accessible.state('disabled', props.disabled);
+        const inc = def.action('inc', (run) => { run.set(count, run.get(count) + 1); });
+        def.event.on('press.commit', inc);
+        def.expose.state('count', count);
+        return (view) => view.el('button');
+      },
+    });
+  `;
+  const produced = compileSource(source, 'AriaDisabledBtn');
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+
+  assert.equal(produced.component.view.activate, undefined);
+  assert.ok(
+    produced.component.connections?.some((c) => c.event === 'press.commit'),
+    'press.commit should remain in connections when accessible.disabled is present'
+  );
+  for (const [label, code] of [
+    ['react', emitReact(produced.component)],
+    ['vue3', emitVue3(produced.component)],
+  ]) {
+    assert.match(code, /bindPress\(/, `[${label}] should emit guarded bindPress`);
+    assert.doesNotMatch(code, /onClick:/, `[${label}] should not emit unguarded native onClick`);
+  }
+});
+
+test('value-returning clock helper reports structured producer/effectful-result instead of invalid pure IR', () => {
+  const source = `
+    import { definePrototype, type ActionContext } from '@proto.ui/core/authoring';
+    function stamp(run: ActionContext): number {
+      return run.now();
+    }
+    export default definePrototype({
+      name: 'wave5-clock-helper',
+      setup(def) {
+        const last = def.state.define<number>('last', { initialize: () => 0 });
+        const mark = def.action('mark', (run) => {
+          run.set(last, stamp(run));
+        });
+        def.expose.action('mark', mark);
+        def.expose.state('last', last);
+        return (view) => view.el('div');
+      },
+    });
+  `;
+  const produced = compileSource(source, 'ClockHelper');
+  assert.equal(produced.status, 'unavailable');
+  assert.ok(
+    produced.diagnostics.some((d) => d.capabilityKey === 'producer/effectful-result'),
+    `expected producer/effectful-result diagnostic, got: ${JSON.stringify(produced.diagnostics)}`
+  );
+  assert.ok(
+    !produced.diagnostics.some((d) => d.ruleId === 'proto/checked-ir'),
+    `must not fail with internal checked-ir error: ${JSON.stringify(produced.diagnostics)}`
+  );
+});
+
+test('non-generic type alias of Presence<TaggedUnion> compiles cleanly while true Presence cycles remain rejected', () => {
+  const validAliasSource = `
+    import { definePrototype, type Presence, type Result } from '@proto.ui/core/authoring';
+    type MaybeResult = Presence<Result<number, string>>;
+    export default definePrototype({
+      name: 'wave5-presence-alias',
+      setup(def) {
+        def.expose.event<MaybeResult>('done');
+        return (view) => view.el('div');
+      },
+    });
+  `;
+  const directSource = `
+    import { definePrototype, type Presence, type Result } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'wave5-presence-direct',
+      setup(def) {
+        def.expose.event<Presence<Result<number, string>>>('done');
+        return (view) => view.el('div');
+      },
+    });
+  `;
+  const cyclicSource = `
+    import { definePrototype, type Presence } from '@proto.ui/core/authoring';
+    interface Node { readonly next: Presence<Node>; }
+    type Loop = Presence<Node>;
+    export default definePrototype({
+      name: 'wave5-presence-cycle',
+      setup(def) {
+        def.expose.event<Loop>('done');
+        return (view) => view.el('div');
+      },
+    });
+  `;
+
+  const aliased = compileSource(validAliasSource, 'PresenceAlias');
+  const direct = compileSource(directSource, 'PresenceDirect');
+  assert.equal(aliased.status, 'produced', JSON.stringify(aliased.diagnostics));
+  assert.equal(direct.status, 'produced', JSON.stringify(direct.diagnostics));
+  assert.deepEqual(
+    aliased.component.types.map((t) => t.kind),
+    direct.component.types.map((t) => t.kind)
+  );
+
+  const cyclic = compileSource(cyclicSource, 'PresenceCycle');
+  assert.equal(cyclic.status, 'unavailable');
+  assert.ok(
+    cyclic.diagnostics.some((d) => d.capabilityKey === 'producer/recursive-data'),
+    `expected producer/recursive-data for cyclic alias, got: ${JSON.stringify(cyclic.diagnostics)}`
+  );
+});

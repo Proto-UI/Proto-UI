@@ -1,0 +1,801 @@
+{
+  "schemaVersion": 1,
+  "rows": [
+    {
+      "code": "PUI_BOOL_CONDITION",
+      "ruleId": "proto/explicit-bool-condition",
+      "category": "source-invalid",
+      "criterion": ["C-COMPILER-FOUNDATION-0001-VALUES"],
+      "count": 5317,
+      "evidence": [
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/anatomy.ts",
+          "line": 107,
+          "column": 8
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/anatomy.ts",
+          "line": 110,
+          "column": 8
+        },
+        { "owner": "census:base", "file": "packages/core/src/anatomy.ts", "line": 113, "column": 8 }
+      ],
+      "capabilityKeys": []
+    },
+    {
+      "code": "PUI_COMPILER_MISSING",
+      "ruleId": "proto/complete-analysis",
+      "category": "compiler-missing",
+      "criterion": ["C-COMPILER-FOUNDATION-0001-COMPLETE"],
+      "count": 25501,
+      "evidence": [
+        { "owner": "census:base", "file": "packages/core/src/a11y.ts", "line": 22, "column": 10 },
+        { "owner": "census:base", "file": "packages/core/src/a11y.ts", "line": 22, "column": 39 },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/anatomy.ts",
+          "line": 124,
+          "column": 21
+        }
+      ],
+      "capabilityKeys": [
+        "frontend/addition-domains",
+        "frontend/comparison-domains",
+        "frontend/condition-domain",
+        "frontend/equality-domain-compatibility",
+        "frontend/numeric-operand-domain",
+        "frontend/short-circuit-value-semantics",
+        "frontend/text-ordering"
+      ]
+    },
+    {
+      "code": "PUI_COMPOSITE_MUTATION",
+      "ruleId": "proto/composite-value-semantics",
+      "category": "source-invalid",
+      "criterion": ["C-COMPILER-FOUNDATION-0001-VALUES", "C-COMPILER-FOUNDATION-0001-EQUALITY"],
+      "count": 1988,
+      "evidence": [
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/errors/codes.ts",
+          "line": 9,
+          "column": 5
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/errors/codes.ts",
+          "line": 10,
+          "column": 5
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/hit-participation.ts",
+          "line": 31,
+          "column": 7
+        }
+      ],
+      "capabilityKeys": []
+    },
+    {
+      "code": "PUI_COMPOSITE_OPERATOR_EQUALITY",
+      "ruleId": "proto/composite-value-semantics",
+      "category": "source-invalid",
+      "criterion": ["C-COMPILER-FOUNDATION-0001-VALUES", "C-COMPILER-FOUNDATION-0001-EQUALITY"],
+      "count": 1257,
+      "evidence": [
+        {
+          "owner": "census:base",
+          "file": "packages/modules/a11y/src/create.ts",
+          "line": 178,
+          "column": 50
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/modules/a11y/src/create.ts",
+          "line": 189,
+          "column": 13
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/modules/a11y/src/create.ts",
+          "line": 206,
+          "column": 11
+        }
+      ],
+      "capabilityKeys": []
+    },
+    {
+      "code": "PUI_IMPLICIT_COERCION",
+      "ruleId": "proto/no-implicit-coercion",
+      "category": "source-invalid",
+      "criterion": ["C-COMPILER-FOUNDATION-0001-VALUES", "C-COMPILER-FOUNDATION-0001-EQUALITY"],
+      "count": 58,
+      "evidence": [
+        {
+          "owner": "census:base",
+          "file": "packages/modules/state/src/validate.ts",
+          "line": 61,
+          "column": 11
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/modules/state/src/validate.ts",
+          "line": 62,
+          "column": 11
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/modules/state/src/validate.ts",
+          "line": 63,
+          "column": 11
+        }
+      ],
+      "capabilityKeys": []
+    },
+    {
+      "code": "PUI_PERSISTENT_CAPTURE",
+      "ruleId": "proto/persistent-capture-state",
+      "category": "source-invalid",
+      "criterion": ["C-COMPILER-FOUNDATION-0001-CAPTURES"],
+      "count": 114,
+      "evidence": [
+        { "owner": "census:base", "file": "packages/core/src/handle.ts", "line": 59, "column": 11 },
+        {
+          "owner": "census:base",
+          "file": "packages/modules/a11y/src/web.ts",
+          "line": 1174,
+          "column": 11
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/prototypes/base/src/alert-dialog/shared.ts",
+          "line": 23,
+          "column": 3
+        }
+      ],
+      "capabilityKeys": []
+    },
+    {
+      "code": "PUI_TEXT_API",
+      "ruleId": "proto/text-api",
+      "category": "source-invalid",
+      "criterion": ["C-COMPILER-FOUNDATION-0001-TEXT"],
+      "count": 180,
+      "evidence": [
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/anatomy.ts",
+          "line": 172,
+          "column": 40
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/spec/feedback/tokens.ts",
+          "line": 9,
+          "column": 31
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/spec/feedback/tokens.ts",
+          "line": 10,
+          "column": 23
+        }
+      ],
+      "capabilityKeys": []
+    },
+    {
+      "code": "PUI_TYPESCRIPT_18046",
+      "ruleId": "proto/typescript-capability",
+      "category": "compiler-missing",
+      "criterion": [
+        "C-COMPILER-FOUNDATION-0001-LANGUAGE",
+        "C-COMPILER-FOUNDATION-0001-DIAGNOSTICS"
+      ],
+      "count": 120,
+      "evidence": [
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/presence-presentation.ts",
+          "line": 146,
+          "column": 5
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/resident-motion.ts",
+          "line": 27,
+          "column": 34
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/resident-motion.ts",
+          "line": 28,
+          "column": 33
+        }
+      ],
+      "capabilityKeys": ["frontend/typescript-18046"]
+    },
+    {
+      "code": "PUI_TYPESCRIPT_18047",
+      "ruleId": "proto/typescript-capability",
+      "category": "compiler-missing",
+      "criterion": [
+        "C-COMPILER-FOUNDATION-0001-LANGUAGE",
+        "C-COMPILER-FOUNDATION-0001-DIAGNOSTICS"
+      ],
+      "count": 39,
+      "evidence": [
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/spec/owned-template-blueprint.ts",
+          "line": 262,
+          "column": 27
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/spec/owned-template-blueprint.ts",
+          "line": 262,
+          "column": 57
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/prototypes/base/src/calendar/day-setup.ts",
+          "line": 172,
+          "column": 7
+        }
+      ],
+      "capabilityKeys": ["frontend/typescript-18047"]
+    },
+    {
+      "code": "PUI_TYPESCRIPT_18048",
+      "ruleId": "proto/typescript-capability",
+      "category": "compiler-missing",
+      "criterion": [
+        "C-COMPILER-FOUNDATION-0001-LANGUAGE",
+        "C-COMPILER-FOUNDATION-0001-DIAGNOSTICS"
+      ],
+      "count": 15,
+      "evidence": [
+        {
+          "owner": "census:base",
+          "file": "packages/modules/anatomy/src/impl.ts",
+          "line": 333,
+          "column": 23
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/prototypes/base/src/field/shared.ts",
+          "line": 66,
+          "column": 31
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/prototypes/base/src/field/shared.ts",
+          "line": 68,
+          "column": 27
+        }
+      ],
+      "capabilityKeys": ["frontend/typescript-18048"]
+    },
+    {
+      "code": "PUI_TYPESCRIPT_18049",
+      "ruleId": "proto/typescript-capability",
+      "category": "compiler-missing",
+      "criterion": [
+        "C-COMPILER-FOUNDATION-0001-LANGUAGE",
+        "C-COMPILER-FOUNDATION-0001-DIAGNOSTICS"
+      ],
+      "count": 35,
+      "evidence": [
+        {
+          "owner": "census:base",
+          "file": "packages/modules/a11y/src/web.ts",
+          "line": 453,
+          "column": 25
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/modules/a11y/src/web.ts",
+          "line": 491,
+          "column": 11
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/modules/a11y/src/web.ts",
+          "line": 491,
+          "column": 39
+        }
+      ],
+      "capabilityKeys": ["frontend/typescript-18049"]
+    },
+    {
+      "code": "PUI_TYPESCRIPT_2304",
+      "ruleId": "proto/typescript-capability",
+      "category": "compiler-missing",
+      "criterion": [
+        "C-COMPILER-FOUNDATION-0001-LANGUAGE",
+        "C-COMPILER-FOUNDATION-0001-DIAGNOSTICS"
+      ],
+      "count": 5270,
+      "evidence": [
+        { "owner": "census:base", "file": "packages/core/src/a11y.ts", "line": 77, "column": 40 },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/anatomy.ts",
+          "line": 31,
+          "column": 17
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/anatomy.ts",
+          "line": 108,
+          "column": 15
+        }
+      ],
+      "capabilityKeys": ["frontend/typescript-2304"]
+    },
+    {
+      "code": "PUI_TYPESCRIPT_2318",
+      "ruleId": "proto/typescript-capability",
+      "category": "compiler-missing",
+      "criterion": [
+        "C-COMPILER-FOUNDATION-0001-LANGUAGE",
+        "C-COMPILER-FOUNDATION-0001-DIAGNOSTICS"
+      ],
+      "count": 5,
+      "evidence": [],
+      "capabilityKeys": ["frontend/typescript-2318"]
+    },
+    {
+      "code": "PUI_TYPESCRIPT_2322",
+      "ruleId": "proto/typescript-type",
+      "category": "source-invalid",
+      "criterion": [
+        "C-COMPILER-FOUNDATION-0001-LANGUAGE",
+        "C-COMPILER-FOUNDATION-0001-DIAGNOSTICS"
+      ],
+      "count": 175,
+      "evidence": [
+        {
+          "owner": "census:base",
+          "file": "packages/modules/a11y/src/create.ts",
+          "line": 693,
+          "column": 30
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/prototypes/base/src/input-otp/input.proto.ts",
+          "line": 201,
+          "column": 3
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/prototypes/base/src/input-otp/input.proto.ts",
+          "line": 206,
+          "column": 3
+        }
+      ],
+      "capabilityKeys": []
+    },
+    {
+      "code": "PUI_TYPESCRIPT_2339",
+      "ruleId": "proto/typescript-capability",
+      "category": "compiler-missing",
+      "criterion": [
+        "C-COMPILER-FOUNDATION-0001-LANGUAGE",
+        "C-COMPILER-FOUNDATION-0001-DIAGNOSTICS"
+      ],
+      "count": 2079,
+      "evidence": [
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/hit-participation.ts",
+          "line": 25,
+          "column": 15
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/internal.ts",
+          "line": 42,
+          "column": 24
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/internal.ts",
+          "line": 46,
+          "column": 24
+        }
+      ],
+      "capabilityKeys": ["frontend/typescript-2339"]
+    },
+    {
+      "code": "PUI_TYPESCRIPT_2345",
+      "ruleId": "proto/typescript-type",
+      "category": "source-invalid",
+      "criterion": [
+        "C-COMPILER-FOUNDATION-0001-LANGUAGE",
+        "C-COMPILER-FOUNDATION-0001-DIAGNOSTICS"
+      ],
+      "count": 108,
+      "evidence": [
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/presence-presentation.ts",
+          "line": 153,
+          "column": 49
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/resident-motion.ts",
+          "line": 28,
+          "column": 65
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/prototypes/base/src/field/checkbox.proto.ts",
+          "line": 23,
+          "column": 37
+        }
+      ],
+      "capabilityKeys": []
+    },
+    {
+      "code": "PUI_TYPESCRIPT_2488",
+      "ruleId": "proto/typescript-capability",
+      "category": "compiler-missing",
+      "criterion": [
+        "C-COMPILER-FOUNDATION-0001-LANGUAGE",
+        "C-COMPILER-FOUNDATION-0001-DIAGNOSTICS"
+      ],
+      "count": 1012,
+      "evidence": [
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/anatomy.ts",
+          "line": 119,
+          "column": 45
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/anatomy.ts",
+          "line": 133,
+          "column": 46
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/anatomy.ts",
+          "line": 140,
+          "column": 62
+        }
+      ],
+      "capabilityKeys": ["frontend/typescript-2488"]
+    },
+    {
+      "code": "PUI_TYPESCRIPT_2503",
+      "ruleId": "proto/typescript-capability",
+      "category": "compiler-missing",
+      "criterion": [
+        "C-COMPILER-FOUNDATION-0001-LANGUAGE",
+        "C-COMPILER-FOUNDATION-0001-DIAGNOSTICS"
+      ],
+      "count": 10,
+      "evidence": [
+        {
+          "owner": "census:base",
+          "file": "packages/prototypes/base/src/calendar/model.ts",
+          "line": 62,
+          "column": 12
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/prototypes/base/src/number-field/types.ts",
+          "line": 4,
+          "column": 5
+        },
+        {
+          "owner": "census:shadcn",
+          "file": "packages/prototypes/base/src/calendar/model.ts",
+          "line": 62,
+          "column": 12
+        }
+      ],
+      "capabilityKeys": ["frontend/typescript-2503"]
+    },
+    {
+      "code": "PUI_TYPESCRIPT_2540",
+      "ruleId": "proto/typescript-capability",
+      "category": "compiler-missing",
+      "criterion": [
+        "C-COMPILER-FOUNDATION-0001-LANGUAGE",
+        "C-COMPILER-FOUNDATION-0001-DIAGNOSTICS"
+      ],
+      "count": 10,
+      "evidence": [
+        {
+          "owner": "census:base",
+          "file": "packages/modules/a11y/src/web.ts",
+          "line": 406,
+          "column": 19
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/modules/state/src/kernel.ts",
+          "line": 195,
+          "column": 20
+        },
+        {
+          "owner": "census:shadcn",
+          "file": "packages/modules/a11y/src/web.ts",
+          "line": 406,
+          "column": 19
+        }
+      ],
+      "capabilityKeys": ["frontend/typescript-2540"]
+    },
+    {
+      "code": "PUI_TYPESCRIPT_2542",
+      "ruleId": "proto/typescript-capability",
+      "category": "compiler-missing",
+      "criterion": [
+        "C-COMPILER-FOUNDATION-0001-LANGUAGE",
+        "C-COMPILER-FOUNDATION-0001-DIAGNOSTICS"
+      ],
+      "count": 70,
+      "evidence": [
+        {
+          "owner": "census:base",
+          "file": "packages/modules/anatomy/src/impl.ts",
+          "line": 1264,
+          "column": 7
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/prototypes/base/src/resizable/model.ts",
+          "line": 104,
+          "column": 7
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/prototypes/base/src/resizable/model.ts",
+          "line": 137,
+          "column": 5
+        }
+      ],
+      "capabilityKeys": ["frontend/typescript-2542"]
+    },
+    {
+      "code": "PUI_TYPESCRIPT_2550",
+      "ruleId": "proto/typescript-capability",
+      "category": "compiler-missing",
+      "criterion": [
+        "C-COMPILER-FOUNDATION-0001-LANGUAGE",
+        "C-COMPILER-FOUNDATION-0001-DIAGNOSTICS"
+      ],
+      "count": 482,
+      "evidence": [
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/hit-participation.ts",
+          "line": 16,
+          "column": 33
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/internal.ts",
+          "line": 50,
+          "column": 36
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/internal.ts",
+          "line": 66,
+          "column": 37
+        }
+      ],
+      "capabilityKeys": ["frontend/typescript-2550"]
+    },
+    {
+      "code": "PUI_TYPESCRIPT_2583",
+      "ruleId": "proto/typescript-capability",
+      "category": "compiler-missing",
+      "criterion": [
+        "C-COMPILER-FOUNDATION-0001-LANGUAGE",
+        "C-COMPILER-FOUNDATION-0001-DIAGNOSTICS"
+      ],
+      "count": 1315,
+      "evidence": [
+        { "owner": "census:base", "file": "packages/core/src/a11y.ts", "line": 11, "column": 32 },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/control-label.ts",
+          "line": 19,
+          "column": 15
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/control-label.ts",
+          "line": 37,
+          "column": 26
+        }
+      ],
+      "capabilityKeys": ["frontend/typescript-2583"]
+    },
+    {
+      "code": "PUI_TYPESCRIPT_2584",
+      "ruleId": "proto/typescript-capability",
+      "category": "compiler-missing",
+      "criterion": [
+        "C-COMPILER-FOUNDATION-0001-LANGUAGE",
+        "C-COMPILER-FOUNDATION-0001-DIAGNOSTICS"
+      ],
+      "count": 48,
+      "evidence": [
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/prototype.ts",
+          "line": 398,
+          "column": 20
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/prototype.ts",
+          "line": 398,
+          "column": 54
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/prototype.ts",
+          "line": 399,
+          "column": 11
+        }
+      ],
+      "capabilityKeys": ["frontend/typescript-2584"]
+    },
+    {
+      "code": "PUI_TYPESCRIPT_2693",
+      "ruleId": "proto/typescript-capability",
+      "category": "compiler-missing",
+      "criterion": [
+        "C-COMPILER-FOUNDATION-0001-LANGUAGE",
+        "C-COMPILER-FOUNDATION-0001-DIAGNOSTICS"
+      ],
+      "count": 3812,
+      "evidence": [
+        { "owner": "census:base", "file": "packages/core/src/a11y.ts", "line": 14, "column": 17 },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/anatomy.ts",
+          "line": 117,
+          "column": 17
+        },
+        { "owner": "census:base", "file": "packages/core/src/anatomy.ts", "line": 118, "column": 5 }
+      ],
+      "capabilityKeys": ["frontend/typescript-2693"]
+    },
+    {
+      "code": "PUI_TYPESCRIPT_7006",
+      "ruleId": "proto/typescript-capability",
+      "category": "compiler-missing",
+      "criterion": [
+        "C-COMPILER-FOUNDATION-0001-LANGUAGE",
+        "C-COMPILER-FOUNDATION-0001-DIAGNOSTICS"
+      ],
+      "count": 2444,
+      "evidence": [
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/material.ts",
+          "line": 39,
+          "column": 18
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/material.ts",
+          "line": 47,
+          "column": 26
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/presence-presentation.ts",
+          "line": 124,
+          "column": 37
+        }
+      ],
+      "capabilityKeys": ["frontend/typescript-7006"]
+    },
+    {
+      "code": "PUI_TYPESCRIPT_7017",
+      "ruleId": "proto/typescript-capability",
+      "category": "compiler-missing",
+      "criterion": [
+        "C-COMPILER-FOUNDATION-0001-LANGUAGE",
+        "C-COMPILER-FOUNDATION-0001-DIAGNOSTICS"
+      ],
+      "count": 5,
+      "evidence": [
+        {
+          "owner": "census:base",
+          "file": "packages/modules/a11y/src/web.ts",
+          "line": 160,
+          "column": 77
+        },
+        {
+          "owner": "census:shadcn",
+          "file": "packages/modules/a11y/src/web.ts",
+          "line": 160,
+          "column": 77
+        },
+        {
+          "owner": "census:brutalist",
+          "file": "packages/modules/a11y/src/web.ts",
+          "line": 160,
+          "column": 77
+        }
+      ],
+      "capabilityKeys": ["frontend/typescript-7017"]
+    },
+    {
+      "code": "PUI_TYPESCRIPT_7031",
+      "ruleId": "proto/typescript-capability",
+      "category": "compiler-missing",
+      "criterion": [
+        "C-COMPILER-FOUNDATION-0001-LANGUAGE",
+        "C-COMPILER-FOUNDATION-0001-DIAGNOSTICS"
+      ],
+      "count": 331,
+      "evidence": [
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/anatomy.ts",
+          "line": 119,
+          "column": 46
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/anatomy.ts",
+          "line": 119,
+          "column": 52
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/anatomy.ts",
+          "line": 133,
+          "column": 47
+        }
+      ],
+      "capabilityKeys": ["frontend/typescript-7031"]
+    },
+    {
+      "code": "PUI_TYPESCRIPT_7053",
+      "ruleId": "proto/typescript-capability",
+      "category": "compiler-missing",
+      "criterion": [
+        "C-COMPILER-FOUNDATION-0001-LANGUAGE",
+        "C-COMPILER-FOUNDATION-0001-DIAGNOSTICS"
+      ],
+      "count": 468,
+      "evidence": [
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/hit-participation.ts",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/core/src/spec/owned-template-blueprint.ts",
+          "line": 262,
+          "column": 57
+        },
+        {
+          "owner": "census:base",
+          "file": "packages/modules/a11y/src/part-relationships.ts",
+          "line": 62,
+          "column": 71
+        }
+      ],
+      "capabilityKeys": ["frontend/typescript-7053"]
+    }
+  ]
+}

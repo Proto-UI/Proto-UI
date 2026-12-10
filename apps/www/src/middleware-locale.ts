@@ -58,10 +58,14 @@ export function detectLocale(request: Request): SiteLocale {
   return DEFAULT_LOCALE;
 }
 
+const ASSET_PREFIXES = ['/_astro', '/assets', '/api'] as const;
+
+function hasPathPrefix(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
 export function isAssetPath(pathname: string): boolean {
-  if (pathname.startsWith('/_astro')) return true;
-  if (pathname.startsWith('/assets')) return true;
-  if (pathname.startsWith('/api')) return true;
+  if (ASSET_PREFIXES.some((prefix) => hasPathPrefix(pathname, prefix))) return true;
   if (pathname === '/favicon.ico') return true;
   if (pathname === '/robots.txt') return true;
   if (pathname === '/sitemap.xml') return true;
@@ -85,15 +89,18 @@ export function resolveLocaleRedirectPath(url: URL, request: Request): string | 
     return null;
   }
 
-  const hasLocalePrefix = LOCALES.some(
-    (locale) => pathname === `/${locale}` || pathname.startsWith(`/${locale}/`)
-  );
-
-  if (hasLocalePrefix) {
-    return null;
+  const segmentMatch = pathname.match(/^\/([^/]+)(\/.*)?$/);
+  if (segmentMatch) {
+    const [, firstSegment = '', rest = ''] = segmentMatch;
+    const normalized = firstSegment.toLowerCase();
+    if (LOCALES.includes(normalized as SiteLocale)) {
+      if (firstSegment === normalized) {
+        return null;
+      }
+      return `/${normalized}${rest}${url.search}`;
+    }
   }
 
   const targetLocale = detectLocale(request);
-  const targetPathname = pathname === '/' ? `/${targetLocale}/` : `/${targetLocale}${pathname}`;
-  return `${targetPathname}${url.search}`;
+  return `/${targetLocale}${pathname}${url.search}`;
 }

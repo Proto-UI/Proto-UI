@@ -212,6 +212,7 @@ export class PreferenceObserver {
   #signal?: AbortSignal;
   #publish?: (values: readonly PreferenceValue[]) => void;
   #unsub?: () => void;
+  #generation = 0;
 
   constructor(keys: readonly PreferenceKey[]) {
     this.#keys = [...keys];
@@ -231,8 +232,8 @@ export class PreferenceObserver {
     publish: (values: readonly PreferenceValue[]) => void,
     source?: WebPreferenceSource
   ): void {
-    this.#teardown();
-    if (signal.aborted) return;
+    const gen = this.#teardown();
+    if (gen !== this.#generation || signal.aborted) return;
     this.#root = root;
     this.#signal = signal;
     this.#publish = publish;
@@ -245,18 +246,25 @@ export class PreferenceObserver {
     if (Object.is(source, this.#source)) return;
     this.#source = source;
     if (!this.#root || !this.#signal || this.#signal.aborted) return;
-    this.#unsub?.();
+    const gen = ++this.#generation;
+    const unsub = this.#unsub;
     this.#unsub = undefined;
+    unsub?.();
+    if (gen !== this.#generation) return;
     this.#bind();
   }
 
   readonly #onAbort = () => this.#teardown();
 
-  #teardown(): void {
-    this.#signal?.removeEventListener('abort', this.#onAbort);
-    this.#unsub?.();
-    this.#unsub = this.#root = this.#signal = this.#publish = undefined;
+  #teardown(): number {
+    const gen = ++this.#generation;
+    const signal = this.#signal;
+    const unsub = this.#unsub;
+    this.#unsub = this.#root = this.#signal = this.#publish = this.#source = undefined;
     this.#last = this.#keys.map(() => 'unknown');
+    signal?.removeEventListener('abort', this.#onAbort);
+    unsub?.();
+    return gen;
   }
 
   #activeSource(): WebPreferenceSource | undefined {
@@ -265,7 +273,19 @@ export class PreferenceObserver {
 
   #bind(): void {
     if (!this.#signal || this.#signal.aborted) return;
-    this.#unsub = this.#activeSource()?.subscribe(this.#keys, () => this.#sync(), this.#signal);
+    const gen = ++this.#generation;
+    const unsub = this.#activeSource()?.subscribe(
+      this.#keys,
+      () => {
+        if (gen === this.#generation) this.#sync();
+      },
+      this.#signal
+    );
+    if (gen !== this.#generation || !this.#signal || this.#signal.aborted) {
+      unsub?.();
+      return;
+    }
+    this.#unsub = unsub;
     this.#sync();
   }
 

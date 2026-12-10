@@ -36,6 +36,7 @@ export default defineConfig({
 | `project` | A tsconfig path | The nearest `tsconfig.json` of each source, as the compiler finds it |
 | `components` | Paths or `{ source, export?, name?, target?, trustedHostTypes? }` | Every `*.proto.ts` under `src` outside `node_modules`, dot-directories and `outDir` |
 | `trustedHostTypes` | Trust typed host props on TypeScript targets. A unit can override either boolean | `false` |
+| `minimumReact` | Earliest React as `major.minor`. From `19.2` React units use React's own retained-instance hooks; the React printer checks it | `18.3` (template: `19.2`) |
 | `bindings` | Extern binding tables per target, in the shape `proto-compiler compile --bindings` reads | None |
 | `host` | `{ dev }`: the host's development command, which [`pui dev` runs](new-application.md#the-host-process) | None |
 

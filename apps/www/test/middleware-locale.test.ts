@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { detectLocale, parseCookies, resolveLocaleRedirectPath } from '../src/middleware-locale';
+import {
+  detectLocale,
+  isAssetPath,
+  parseCookies,
+  resolveLocaleRedirectPath,
+} from '../src/middleware-locale';
 
 function extractInlineScript(filePath: string): string {
   const source = readFileSync(filePath, 'utf8');
@@ -76,6 +81,54 @@ describe('middleware-locale', () => {
     );
     expect(resolveLocaleRedirectPath(new URL('https://proto-ui.dev/'), request)).toBeNull();
     expect(resolveLocaleRedirectPath(new URL('https://proto-ui.dev/en/docs/'), request)).toBeNull();
+  });
+
+  it('enforces segment boundaries on asset prefixes so /api-reference and similar routes still redirect', () => {
+    const request = makeRequest({ 'accept-language': 'en-US' });
+
+    expect(isAssetPath('/_astro/chunk.js')).toBe(true);
+    expect(isAssetPath('/assets')).toBe(true);
+    expect(isAssetPath('/assets/logo.svg')).toBe(true);
+    expect(isAssetPath('/api')).toBe(true);
+    expect(isAssetPath('/api/health')).toBe(true);
+
+    expect(isAssetPath('/api-reference/')).toBe(false);
+    expect(isAssetPath('/assets-guide/')).toBe(false);
+    expect(isAssetPath('/_astro-docs/')).toBe(false);
+
+    expect(resolveLocaleRedirectPath(new URL('https://proto-ui.dev/api-reference/'), request)).toBe(
+      '/en/api-reference/'
+    );
+    expect(resolveLocaleRedirectPath(new URL('https://proto-ui.dev/assets-guide/'), request)).toBe(
+      '/en/assets-guide/'
+    );
+    expect(
+      resolveLocaleRedirectPath(new URL('https://proto-ui.dev/api/health'), request)
+    ).toBeNull();
+  });
+
+  it('canonicalizes mixed-case BCP-47 locale prefixes without double-prefixing', () => {
+    const englishRequest = makeRequest({ 'accept-language': 'en-US' });
+    const chineseRequest = makeRequest({ 'accept-language': 'zh-CN' });
+
+    expect(
+      resolveLocaleRedirectPath(
+        new URL('https://proto-ui.dev/zh-CN/getting-started/?adapter=react'),
+        englishRequest
+      )
+    ).toBe('/zh-cn/getting-started/?adapter=react');
+    expect(resolveLocaleRedirectPath(new URL('https://proto-ui.dev/ZH-CN'), englishRequest)).toBe(
+      '/zh-cn'
+    );
+    expect(
+      resolveLocaleRedirectPath(new URL('https://proto-ui.dev/EN/docs/?tab=1'), chineseRequest)
+    ).toBe('/en/docs/?tab=1');
+    expect(
+      resolveLocaleRedirectPath(
+        new URL('https://proto-ui.dev/zh-cn/getting-started/'),
+        englishRequest
+      )
+    ).toBeNull();
   });
 });
 
