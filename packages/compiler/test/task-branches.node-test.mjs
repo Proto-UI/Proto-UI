@@ -10,7 +10,7 @@ const fixture = new URL(
   './fixtures/authoring-task-branches/branches.proto.ts.txt',
   import.meta.url
 );
-// No golden reaches an await inside a branch, so these counts pin the shared walker's split path.
+// The golden pins the printed text; these counts name what the shared walker's split path must keep.
 const targets = [
   ['react', emitReact],
   ['vue3', emitVue3],
