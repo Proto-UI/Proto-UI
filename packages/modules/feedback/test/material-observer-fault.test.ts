@@ -6,8 +6,10 @@ import { RuleModuleImpl } from '../../rule/src/impl';
 import { createFeedbackModule } from '../src/create';
 import type { FeedbackInternalHooks, FeedbackPort } from '../src/types';
 import { FINAL_STYLE_SINK_CAP, type FinalStyleFrame } from '../src/material/final-style-sink';
+import { VISUAL_FEEDBACK_SINK_CAP } from '../src/material/shared-sink';
 import { MATERIAL_BINDING_FACTORY_CAP } from '../src/material/runtime-cap';
 import { createOwnedMaterialBinding, declareMaterial } from '../src/material/owned-slot';
+import { OWNED_DECORATION_CAP } from '../src/style/owned-decoration-cap';
 
 function fixture(withRule = true) {
   const sys: SystemCaps = {
@@ -267,6 +269,107 @@ describe('owned material observer host-fault isolation', () => {
       expect(f.reports).toEqual([]);
     } finally {
       f.dispose();
+    }
+  });
+
+  it('rolls back and rethrows synchronously when replaceVisualRuntime fails during mounting', () => {
+    const f = fixture(false);
+    try {
+      const failure = new Error('mounting visual projection failed');
+      f.hooks.onMountPhase?.('detached', 1);
+      f.hooks.onMountPhase?.('mounting', 2);
+      f.sink.commit.mockImplementationOnce(() => {
+        throw failure;
+      });
+      expect(() => f.port.replaceVisualRuntime!(null, [tw('opacity-50')], [], [])).toThrow(failure);
+      expect(f.reports).toEqual([]);
+      // Rolled back so no orphaned style contribution leaks into the next healthy flush.
+      expect(f.style.exportMerged().tokens).toEqual(['rounded-lg', 'text-white']);
+      f.hooks.flushIfPossible();
+      expect(f.frames.at(-1)?.style.tokens).toEqual(['rounded-lg', 'text-white']);
+    } finally {
+      f.dispose();
+    }
+  });
+
+  it('rolls back shared material and decoration contributions when replaceVisualRuntime throws during mounting', () => {
+    const caps = new CapsVault();
+    caps.attachBase([
+      [SYS_CAP, undefined],
+      [OWNED_DECORATION_CAP, true],
+    ]);
+    const feedback = createFeedbackModule({
+      init: { prototypeName: 'visual-mounting-rollback', declarations: [] },
+      caps,
+      deps: {
+        requireFacade() {
+          throw new Error('unexpected dependency');
+        },
+        requirePort() {
+          throw new Error('unexpected dependency');
+        },
+        tryFacade: () => undefined,
+        tryPort: () => undefined,
+      },
+    });
+    const hooks = feedback.hooks as FeedbackInternalHooks;
+    const port = (feedback as typeof feedback & { port: FeedbackPort }).port;
+    const reports: VoidFunction[] = [];
+    vi.spyOn(globalThis, 'queueMicrotask').mockImplementation((task) => reports.push(task));
+
+    feedback.facade.style.use(tw('rounded-lg'));
+    feedback.facade.material.declare({
+      version: 2,
+      shape: { kind: 'rounded-rect', geometry: 'style' },
+      source: { kind: 'in-app-backdrop' },
+      fallback: { fill: 'style', foreground: 'style' },
+    });
+    const target = feedback.facade.style.declareDecoration();
+    const decorationTokens: string[][] = [];
+    const failure = new Error('visual sink failed during mounting');
+    let shouldFail = false;
+    const visualCommits: unknown[] = [];
+    caps.attach([
+      [
+        VISUAL_FEEDBACK_SINK_CAP,
+        {
+          commit(frame: unknown) {
+            if (shouldFail) throw failure;
+            visualCommits.push(frame);
+          },
+          release() {},
+        },
+      ],
+    ]);
+    try {
+      hooks.onMountPhase?.('mounting', 1);
+      hooks.onProtoPhase?.('mounted');
+      port.bindDecorations!(
+        [{ target, sink: (frame) => decorationTokens.push([...frame.tokens]) }],
+        port.captureDecorationLease!()
+      );
+      visualCommits.length = 0;
+      shouldFail = true;
+      expect(() =>
+        port.replaceVisualRuntime!(
+          null,
+          [tw('opacity-50')],
+          [{ intent: 'liquid-glass', variant: 'regular', tint: 'style-fill' }],
+          [{ target, handles: [tw('bg-red-500')] }]
+        )
+      ).toThrow(failure);
+      expect(reports).toEqual([]);
+      expect(feedback.facade.style.exportMerged().tokens).toEqual(['rounded-lg']);
+      expect(port.exportMaterialFrame!().candidates).toEqual([]);
+
+      // Subsequent healthy flush must reflect only the rolled-back baseline, with no orphaned decoration/material/style.
+      shouldFail = false;
+      hooks.flushIfPossible();
+      expect(decorationTokens.at(-1)).toEqual([]);
+      expect(visualCommits).toHaveLength(1);
+      expect((visualCommits[0] as any).material.candidates).toEqual([]);
+    } finally {
+      hooks.dispose?.();
     }
   });
 });
