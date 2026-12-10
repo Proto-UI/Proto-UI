@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'packages/compiler/**'
+      - 'internal/compiler/review-rules.md'
       - '.github/workflows/slim-budget.yml'
   # Main-head coverage is provided by the daily ci.yml regression cycle
   # (`test:compiler-analysis`); this lane keeps the budget gate visible on the
@@ -28,3 +29,5 @@ jobs:
       # node_modules entry can never break this gate before it reports.
       - name: Check compiler size budget and report headroom
         run: node --test packages/compiler/test/slim-budget.node-test.mjs
+      - name: Check the architecture rules' debt only falls
+        run: node --test packages/compiler/test/architecture.node-test.mjs
