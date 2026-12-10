@@ -1334,10 +1334,12 @@ test('authoring options read as the runtime builds them, else the compiler says 
     const useA = useLoader('a', 'a.load'), useB = useLoader('b', 'b.load');
     const made = (tag: string) => (d: Definition) => { d.expose.event<string>(tag); }, useMade = defineAsHook({ name: 'made', setup: made('made') });
     const bad = createAnatomyFamily('bad', { roles: { root: { states: { open: undefined } } } } as never);
+    const SPAN = { tabIndex: 0 }, KID = { key: 'k', props: {} }, PATH = { d: 'M0 0' };
+    const Kid = definePrototype({ name: 'kid', setup: () => (view) => view.el('i', {}, ['k']) });
     const SCROLL = { mode: 'vertical', lineMode: 'single' } as const, useBag = defineAsHook({ name: 'bag', setup(d) { const base = { a: d.state.define<number>('a', init) }; return { ...base }; } });
     export default definePrototype({ name: 'opts', setup(def) {
       ${body}
-      return (view) => view.el('span', {}, ['x']);
+      return (view) => { const svg = view.svg; return view.el('span', SPAN, ['x', view.child(Kid, KID), svg.root({ viewBox: '0 0 1 1' }, [svg.path(PATH)])]); };
     } });`;
   await p.write(
     'entry.ts',
@@ -1347,7 +1349,7 @@ test('authoring options read as the runtime builds them, else the compiler says 
   );
   const accepted = p.produce();
   assert.equal(accepted.status, 'produced', JSON.stringify(accepted.diagnostics));
-  const { props, tasks, externs, signals, capabilities, projections, fields, actions } =
+  const { props, tasks, externs, signals, capabilities, projections, fields, actions, view } =
     accepted.component;
   assert.deepEqual(
     [
@@ -1380,6 +1382,14 @@ test('authoring options read as the runtime builds them, else the compiler says 
       ['n', 'a'],
       [capabilities[0].callback],
     ]
+  ); // Render options read the same way, beside a renderer-local `svg`.
+  assert.deepEqual(
+    [
+      !!view.tabIndex,
+      view.children.map((c) => c.kind),
+      view.children[2].children[0].attributes.map((a) => a.name),
+    ],
+    [true, ['text', 'child', 'svg'], ['d']]
   );
 
   for (const [body, code] of [

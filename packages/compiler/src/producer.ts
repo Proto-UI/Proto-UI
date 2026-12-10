@@ -7,7 +7,7 @@ import ts from 'typescript';
 import { CAPABILITY_REGISTRY, isSvgTag, materialError, PREFERENCE_KEYS, type CapabilityInputKind } from './capabilities.ts';
 import {
   analyzeProtoProgram, AUTHORING_DECLARATIONS, getAuthoringExports,
-  getAuthoringName, getObjectPropExpr, isAuthHandle, nodeLoc, PRELUDE_PATH,
+  getAuthoringName, isAuthHandle, nodeLoc, PRELUDE_PATH,
   resolveConstExpr, staticPropertyName, unalias, unwrap,
   type ProtoDiagnostic, type ProtoSourceClosure,
 } from './frontend.ts';
@@ -44,8 +44,6 @@ function rejectSource(code: string, capabilityKey: string, node: ts.Node, messag
   throw new ProducerIssue(code, 'source-invalid', capabilityKey, node, message);
 }
 
-const asObj = (expr?: ts.Expression): ts.ObjectLiteralExpression | undefined => { const u = expr && unwrap(expr); return u && ts.isObjectLiteralExpression(u) ? u : undefined; };
-const asArr = (expr?: ts.Expression): ts.ArrayLiteralExpression | undefined => { const u = expr && unwrap(expr); return u && ts.isArrayLiteralExpression(u) ? u : undefined; };
 const readString = (expr?: ts.Expression): string | undefined => { const u = expr && unwrap(expr); return u && ts.isStringLiteralLike(u) ? u.text : undefined; };
 const readNumber = (expr?: ts.Expression): number | undefined => {
   const u = expr && unwrap(expr);
@@ -65,16 +63,6 @@ const readBool = (expr?: ts.Expression): boolean | undefined => {
   if (ts.isPrefixUnaryExpression(u) && u.operator === SK.ExclamationToken) { const v = readBool(u.operand); return v === undefined ? undefined : !v; }
   return undefined;
 };
-
-function objectEntries(obj: ts.ObjectLiteralExpression) {
-  const out: { name: string; expr: ts.Expression; node: ts.ObjectLiteralElementLike }[] = [];
-  for (const prop of obj.properties) {
-    const name = ts.isPropertyAssignment(prop) || ts.isMethodDeclaration(prop) ? staticPropertyName(prop.name) : ts.isShorthandPropertyAssignment(prop) ? prop.name.text : undefined;
-    const expr = ts.isPropertyAssignment(prop) ? prop.initializer : ts.isShorthandPropertyAssignment(prop) ? prop.name : undefined;
-    if (name && expr) out.push({ name, expr, node: prop });
-  }
-  return out;
-}
 
 function defaultComponentName(fileName: string): string {
   const stem = path.basename(fileName).replace(/(?:\.proto)?(?:\.[cm]?[jt]sx?)?(?:\.txt)?$/, '').replace(/[^A-Za-z0-9]+/g, ' ').trim().split(/\s+/).map((w) => (w[0] ? w[0].toUpperCase() + w.slice(1) : '')).join('');
@@ -242,7 +230,7 @@ class ModuleProducer {
   staticFp(val: StaticVal, seen = new Set<StaticVal>()): string {
     if (seen.has(val)) return '*';
     seen.add(val);
-    if (val.kind === 'expr') return val.node.getText();
+    if (val.kind === 'expr') return ts.isIdentifier(val.node) ? val.node.text : val.node.getText();
     if (val.kind === 'fn') return `fn@${val.decl.pos}:${val.decl.end}`;
     if (val.kind === 'proto' || val.kind === 'hook') return `${val.kind}@${val.call.pos}`;
     if (val.kind === 'mod') return `mod@${val.sym.name}`;
@@ -1487,6 +1475,12 @@ class ModuleProducer {
       if (rEnv) this.staticEnv = mergeStaticEnv(saved, rEnv);
       try { return this.makeRead(comp, n, e, t, renderSym); } finally { this.staticEnv = saved; }
     };
+    // Render options read as the runtime builds them, each lowered from the expression its entry is written as.
+    const optRead = (o: StaticObj | undefined, k: string, t: IR.ValueType, rEnv: StaticEnv, n = k) => { const v = this.opt(o, k); return v && vRead(n, this.written(v, rEnv), t, rEnv); };
+    const optReads = (o: StaticObj | undefined, pre: string, rEnv: StaticEnv): IR.ChildProp[] => this.entries(o).map(([name, v]) => {
+      const e = this.written(v, rEnv);
+      return { name, fn: vRead(`${pre}${name}`, e, this.exprType(e), rEnv), source: this.spanOf(v.at!) };
+    });
 
     type RChoice = { kind: 'choice'; selector: ts.Expression; selEnv: StaticEnv; cases: readonly [string, ts.FunctionLikeDeclaration, StaticEnv][] };
     const evalRenderArg = (arg: ts.Expression, callerEnv: StaticEnv): StaticVal => {
@@ -1583,16 +1577,10 @@ class ModuleProducer {
       const tag = (rawTag === 'root' ? 'svg' : rawTag) as IR.SvgTag;
       if (nested && tag === 'svg') rejectSource('PUI_SVG_NESTED', 'svg', expr, 'Nested svg.root is not allowed inside SVG.');
       if (!isSvgTag(tag)) fail('producer/svg', expr, `Unknown svg ${tag}.`);
-      const pObj = asObj(expr.arguments[0]), childArg = expr.arguments[1] && unwrap(expr.arguments[1]);
+      const pObj = this.opts(expr.arguments[0], rEnv), childArg = expr.arguments[1] && unwrap(expr.arguments[1]);
       const kids = childArg ? (ts.isArrayLiteralExpression(childArg) ? [...childArg.elements] : [childArg]) : [];
-      const saved = this.staticEnv;
-      this.staticEnv = mergeStaticEnv(saved, rEnv);
-      let attrs: IR.ChildProp[] = [];
-      try {
-        attrs = pObj ? objectEntries(pObj).map((e) => ({ name: e.name, fn: vRead(`svg_${e.name}`, e.expr, this.exprType(e.expr), rEnv), source: this.spanOf(e.node) })) : [];
-      } finally { this.staticEnv = saved; }
       return {
-        kind: 'svg', tag, source: this.spanOf(expr), attributes: attrs,
+        kind: 'svg', tag, source: this.spanOf(expr), attributes: optReads(pObj, 'svg_', rEnv),
         children: kids.flatMap((c) => {
           const ex = inlineShape(c as ts.Expression, rEnv, true);
           return ex.svgNodes ?? [lowerSvg(c as ts.Expression, rEnv, true)];
@@ -1642,15 +1630,15 @@ class ModuleProducer {
             const cb = this.compilePrototype(pc, hint, cEnv);
             cid = cb.id; this.componentCache.set(cacheKey, cid); this.components.push(cb);
           }
-          const opts = asObj(expr.arguments[1])!, pObj = asObj(getObjectPropExpr(opts, 'props'));
-          const node: IR.ChildView = { kind: 'child', component: cid, key: vRead('child_key', getObjectPropExpr(opts, 'key')!, 'text', rEnv), props: pObj ? objectEntries(pObj).map((e) => ({ name: e.name, fn: vRead(`cp_${e.name}`, e.expr, this.exprType(e.expr), rEnv), source: this.spanOf(e.node) })) : [], source: this.spanOf(expr) };
+          const opts = this.opts(expr.arguments[1], rEnv), key = optRead(opts, 'key', 'text', rEnv, 'child_key') ?? fail('producer/child', expr, 'The compiler cannot read a key for this child.');
+          const node: IR.ChildView = { kind: 'child', component: cid, key, props: optReads(this.obj(this.opt(opts, 'props')), 'cp_', rEnv), source: this.spanOf(expr) };
           childExprs.set(node, expr);
           return node;
         }
         if (method === 'el') {
-          const tag = (readString(expr.arguments[0]) ?? 'div') as 'span' | 'i' | 'section' | 'div' | 'button', opts = asObj(expr.arguments[1]), kidsArr = asArr(expr.arguments[2]);
-          const styleE = opts && getObjectPropExpr(opts, 'style'), disE = opts && getObjectPropExpr(opts, 'disabled'), tabE = opts && getObjectPropExpr(opts, 'tabIndex');
-          const children: IR.ViewNode[] = kidsArr ? kidsArr.elements.map((k) => {
+          const tag = (readString(expr.arguments[0]) ?? 'div') as 'span' | 'i' | 'section' | 'div' | 'button', opts = this.opts(expr.arguments[1], rEnv), ka = expr.arguments[2] && unwrap(expr.arguments[2]);
+          const kids = !ka ? [] : ts.isArrayLiteralExpression(ka) ? ka.elements : fail('producer/view', ka, 'The compiler cannot read these children.');
+          const children: IR.ViewNode[] = kids.map((k) => {
             const ke = unwrap(k as ts.Expression);
             if (ts.isCallExpression(ke) && ts.isPropertyAccessExpression(ke.expression) && /^(el|slot|child|nativeControl)$/.test(ke.expression.name.text)) return lowerView(ke, rEnv);
             if (ts.isCallExpression(ke) && ts.isPropertyAccessExpression(ke.expression) && ts.isPropertyAccessExpression(ke.expression.expression) && ke.expression.expression.name.text === 'svg') return lowerSvg(ke, rEnv);
@@ -1660,8 +1648,9 @@ class ModuleProducer {
               if (ex.viewNode) return ex.viewNode;
             }
             return { kind: 'text', value: vRead('text', ke, 'text', rEnv), source: this.spanOf(ke) };
-          }) : [];
-          return { kind: 'element', tag, children, source: this.spanOf(expr), ...(styleE ? { style: vRead('style', styleE, 'tokens', rEnv) } : {}), ...(disE ? { disabled: vRead('disabled', disE, 'bool', rEnv) } : {}), ...(tabE ? { tabIndex: vRead('tabIndex', tabE, 'number', rEnv) } : {}) };
+          });
+          const style = optRead(opts, 'style', 'tokens', rEnv), disabled = optRead(opts, 'disabled', 'bool', rEnv), tabIndex = optRead(opts, 'tabIndex', 'number', rEnv);
+          return { kind: 'element', tag, children, source: this.spanOf(expr), ...(style ? { style } : {}), ...(disabled ? { disabled } : {}), ...(tabIndex ? { tabIndex } : {}) };
         }
       } else if (ts.isCallExpression(expr)) {
         const ex = inlineShape(expr, rEnv);

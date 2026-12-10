@@ -39,7 +39,7 @@ Folding a call binds its arguments as the runtime does:
 
 A folded object keeps runtime order: a later entry wins. A computed key folds when its expression does, an enum member included. An entry the compiler cannot read, such as a spread of an unknown value, an accessor or a computed key that does not fold, hides the entries before it. A record or tagged literal lowered for the runtime reads its fields the same way, and an entry it cannot read is compiler-missing.
 
-Authoring options fold the same way, as the runtime builds them: a declaration's `name` and `setup`, prop schemas, `state.define`, `task` and `declareExtern` options, anatomy family roles, focus and label options, capability options, rule options and event responses.
+Authoring options fold the same way, as the runtime builds them: a declaration's `name` and `setup`, prop schemas, `state.define`, `task` and `declareExtern` options, anatomy family roles, focus and label options, capability options, render options (`el` and `child` options, SVG attributes), rule options and event responses.
 
 - An option that an entry the compiler cannot read may set is compiler-missing, and so is a `__proto__:` entry, which sets the prototype.
 - A setup runs in the scope it closes over, as at runtime. Any other function option runs only when it closes over no binding setup lacks, as a called helper does.
@@ -47,6 +47,7 @@ Authoring options fold the same way, as the runtime builds them: a declaration's
 - An extern's or anatomy family's options are read where its call runs, so a factory reads its own arguments, and a factory called twice declares two.
 - A capability's mode and policies fold, and so do an overlay's regions when it names a family, and a material slot. A text control's mode is its `lineMode`, the other kinds read `mode`, and a key the runtime does not read for that kind is ignored.
 - A capability's inputs and callback, and focus `disabled`, lower at the call, so they must be written in the setup or in a module const. A handle that the setup already made is read there, not made again. Inputs that a helper builds are compiler-missing.
+- Render options lower at the render call in the same way, and may also be written in the renderer. An element's children must be an array literal; children the compiler cannot read are compiler-missing.
 - An object a setup const holds, or a setup or hook returns, reads its handles the same way: a later entry wins, a spread of such an object merges its handles, and a method holds none. Any other spread, or a computed key that does not fold, hides the handles before it, so reading one is compiler-missing. A spread call runs as setup code.
 
 | Author operation | Meaning in this input design | Governing foundation criteria |
