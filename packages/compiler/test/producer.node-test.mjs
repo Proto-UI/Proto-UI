@@ -1266,7 +1266,8 @@ test('exposed names follow the runtime expose contract, and a named hook install
     const twice = defineAsHook({ name: 'twice', setup(d) { d.expose.event('t'); d.expose.event('t'); } });
     const outer = defineAsHook({ name: 'outer', setup() { again(); } });
     const base = { name: 'spread' };
-    const unnamed = defineAsHook({ ...base, setup(d) { d.expose.event('count'); } });
+    const spread = defineAsHook({ ...base, setup(d) { d.expose.event('count'); } });
+    const hidden = defineAsHook({ ...(dynamic === 'x' ? base : { name: dynamic }), setup(d) { d.expose.event('count'); } });
     const early = defineAsHook({ name: 'early', setup(d) { d.expose.event('early'); return; d.expose.event('late'); } });
     export default definePrototype({ name: 'exposed', setup(def) {
       const count = def.state.define<number>('count', { initialize: () => 0 });
@@ -1299,7 +1300,9 @@ test('exposed names follow the runtime expose contract, and a named hook install
     ['twice();', 'PUI_EXPOSE_KEY'],
     ['def.expose.event<string>(dynamic);', 'PUI_COMPILER_MISSING'],
     [`exposeState(def, 'shown', count);`, 'PUI_COMPILER_MISSING'],
-    [`def.expose.state('count', count); unnamed();`, 'PUI_COMPILER_MISSING'],
+    // The spread names the hook, as at runtime; a name an unread entry may set is not known.
+    [`def.expose.state('count', count); spread();`, 'PUI_EXPOSE_KEY'],
+    [`def.expose.state('count', count); hidden();`, 'PUI_COMPILER_MISSING'],
     [
       `def.expose.method('focusSelf', focus.focusSelf); def.expose.method('focus', focus.focusSelf);`,
       'PUI_COMPILER_MISSING',
@@ -1313,6 +1316,62 @@ test('exposed names follow the runtime expose contract, and a named hook install
       [[code, code === 'PUI_EXPOSE_KEY' ? 'source-invalid' : 'compiler-missing']],
       body
     );
+  }
+});
+
+test('authoring options read as the runtime builds them, else the compiler says it cannot read them', async (t) => {
+  const p = await project(t);
+  const source = (body) => `
+    import { createAnatomyFamily, declareExtern, defineAsHook, definePrototype, tw, type Definition } from '@proto.ui/core/authoring';
+    declare const dynamic: string;
+    const label = { type: 'string', default: 'a' } as const, num = { type: 'number', default: 1 } as const;
+    const SERIAL = { policy: 'serial' } as const, init = { initialize: () => 0 };
+    // Each factory call declares its own extern; a setup runs in the scope it closes over.
+    function useLoader(hook: string, loader: string, targets: ('react' | 'gpui')[] = ['react']) {
+      const load = declareExtern<[], number>({ name: loader, effect: 'after-state-commit', lifetime: 'task', async: true, targets });
+      return defineAsHook({ name: hook, setup(d) { d.task('fetch', { policy: 'latest' }, async (t) => { await t.await(load); }); } });
+    }
+    const useA = useLoader('a', 'a.load'), useB = useLoader('b', 'b.load'), useC = useLoader('c', 'a.load', ['react', 'gpui']);
+    const made = (tag: string) => (d: Definition) => { d.expose.event<string>(tag); }, useMade = defineAsHook({ name: 'made', setup: made('made') });
+    const bad = createAnatomyFamily('bad', { roles: { root: { states: { open: undefined } } } } as never);
+    export default definePrototype({ name: 'opts', setup(def) {
+      ${body}
+      return (view) => view.el('span', {}, ['x']);
+    } });`;
+  await p.write('entry.ts', source(`def.props.define({ label, size: { ...num, default: 2 } }); def.state.define<number>('n', init); def.task('load', SERIAL, async () => {}); useA(); useB(); useC(); useMade();`));
+  const accepted = p.produce();
+  assert.equal(accepted.status, 'produced', JSON.stringify(accepted.diagnostics));
+  const { props, tasks, externs, signals } = accepted.component;
+  assert.deepEqual(
+    [props.map((x) => [x.name, x.type, x.default.kind]), tasks.map((x) => x.policy), externs.map((x) => [x.name, ...x.targets]), signals.map((x) => x.name)],
+    [[['label', 'text', 'text'], ['size', 'number', 'number']], ['serial', 'latest', 'latest', 'latest'], [['a.load', 'react'], ['b.load', 'react'], ['a.load', 'react', 'gpui']], ['made']]
+  );
+
+  // Two modules may declare an extern of the same name at the same offset; each keeps its own signature.
+  const ext = (t) => `import { declareExtern, defineAsHook } from '@proto.ui/core/authoring';
+const load = declareExtern<[], ${t}>({ name: 'shared.load', effect: 'after-state-commit', lifetime: 'task', async: true, targets: ['react'] });
+export const use = defineAsHook({ name: 'h${t}', setup(d) { d.task('f${t}', { policy: 'latest' }, async (t) => { await t.await(load); }); } });`;
+  await p.write('ext-n.ts', ext('number'));
+  await p.write('ext-s.ts', ext('string'));
+  await p.write('entry.ts', `import { definePrototype } from '@proto.ui/core/authoring'; import { use as useN } from './ext-n'; import { use as useS } from './ext-s';
+export default definePrototype({ name: 'two', setup(def) { useN(); useS(); return (view) => view.el('span', {}, ['x']); } });`);
+  const two = p.produce();
+  assert.deepEqual(two.component?.externs.map((x) => x.binding.type), ['number', 'text'], JSON.stringify(two.diagnostics));
+
+  for (const [body, code] of [
+    // `__proto__:` sets the prototype, not a prop; a spread the compiler cannot read may set any key.
+    [`def.props.define({ __proto__: label });`, 'PUI_COMPILER_MISSING'],
+    [`def.state.define<number>('n', { ...(dynamic === 'x' ? init : {}) } as typeof init);`, 'PUI_COMPILER_MISSING'],
+    [`def.props.define({ label: { type: 'string', default: dynamic } });`, 'PUI_COMPILER_MISSING'],
+    [`def.anatomy.claim(bad, { role: 'root' });`, 'PUI_COMPILER_MISSING'],
+    [`def.rule({ when: () => true, style: tw(dynamic) });`, 'PUI_COMPILER_MISSING'],
+    // The runtime rejects a missing name; one the compiler cannot fold may be valid.
+    [`defineAsHook({ setup() {} } as never)();`, 'PUI_STATIC_NAME'],
+    [`defineAsHook({ name: dynamic, setup() {} })();`, 'PUI_COMPILER_MISSING'],
+  ]) {
+    await p.write('entry.ts', source(body));
+    const rejected = p.produce();
+    assert.deepEqual(rejected.diagnostics.map((d) => [d.code, d.category]), [[code, code === 'PUI_STATIC_NAME' ? 'source-invalid' : 'compiler-missing']], body);
   }
 });
 
