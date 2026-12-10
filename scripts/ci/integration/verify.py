@@ -113,7 +113,9 @@ def verify(binding, linux, mac, directory, lanes):
             marker = "lane-complete-" + secrets.token_hex(24)
             depth = (
                 "--depth=2"
-                if lane in {"test-plan", "preview", "format", "lockstep-check"}
+                if lane
+                in {"test-plan", "preview", "format", "lockstep-check", "navbar"}
+                or lane.startswith("production-browser-")
                 else ""
             )
             script = f"""set -euo pipefail
