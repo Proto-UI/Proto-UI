@@ -1327,24 +1327,24 @@ test('authoring options read as the runtime builds them, else the compiler says 
     const label = { type: 'string', default: 'a' } as const, num = { type: 'number', default: 1 } as const;
     const SERIAL = { policy: 'serial' } as const, init = { initialize: () => 0 };
     // Each factory call declares its own extern; a setup runs in the scope it closes over.
-    function useLoader(hook: string, loader: string) {
-      const load = declareExtern<[], number>({ name: loader, effect: 'after-state-commit', lifetime: 'task', async: true, targets: ['react'] });
+    function useLoader(hook: string, loader: string, targets: ('react' | 'gpui')[] = ['react']) {
+      const load = declareExtern<[], number>({ name: loader, effect: 'after-state-commit', lifetime: 'task', async: true, targets });
       return defineAsHook({ name: hook, setup(d) { d.task('fetch', { policy: 'latest' }, async (t) => { await t.await(load); }); } });
     }
-    const useA = useLoader('a', 'a.load'), useB = useLoader('b', 'b.load');
+    const useA = useLoader('a', 'a.load'), useB = useLoader('b', 'b.load'), useC = useLoader('c', 'a.load', ['react', 'gpui']);
     const made = (tag: string) => (d: Definition) => { d.expose.event<string>(tag); }, useMade = defineAsHook({ name: 'made', setup: made('made') });
     const bad = createAnatomyFamily('bad', { roles: { root: { states: { open: undefined } } } } as never);
     export default definePrototype({ name: 'opts', setup(def) {
       ${body}
       return (view) => view.el('span', {}, ['x']);
     } });`;
-  await p.write('entry.ts', source(`def.props.define({ label, size: { ...num, default: 2 } }); def.state.define<number>('n', init); def.task('load', SERIAL, async () => {}); useA(); useB(); useMade();`));
+  await p.write('entry.ts', source(`def.props.define({ label, size: { ...num, default: 2 } }); def.state.define<number>('n', init); def.task('load', SERIAL, async () => {}); useA(); useB(); useC(); useMade();`));
   const accepted = p.produce();
   assert.equal(accepted.status, 'produced', JSON.stringify(accepted.diagnostics));
   const { props, tasks, externs, signals } = accepted.component;
   assert.deepEqual(
-    [props.map((x) => [x.name, x.type, x.default.kind]), tasks.map((x) => x.policy), externs.map((x) => x.name), signals.map((x) => x.name)],
-    [[['label', 'text', 'text'], ['size', 'number', 'number']], ['serial', 'latest', 'latest'], ['a.load', 'b.load'], ['made']]
+    [props.map((x) => [x.name, x.type, x.default.kind]), tasks.map((x) => x.policy), externs.map((x) => [x.name, ...x.targets]), signals.map((x) => x.name)],
+    [[['label', 'text', 'text'], ['size', 'number', 'number']], ['serial', 'latest', 'latest', 'latest'], [['a.load', 'react'], ['b.load', 'react'], ['a.load', 'react', 'gpui']], ['made']]
   );
 
   // Two modules may declare an extern of the same name at the same offset; each keeps its own signature.
