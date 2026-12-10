@@ -1347,6 +1347,17 @@ test('authoring options read as the runtime builds them, else the compiler says 
     [[['label', 'text', 'text'], ['size', 'number', 'number']], ['serial', 'latest', 'latest'], ['a.load', 'b.load'], ['made']]
   );
 
+  // Two modules may declare an extern of the same name at the same offset; each keeps its own signature.
+  const ext = (t) => `import { declareExtern, defineAsHook } from '@proto.ui/core/authoring';
+const load = declareExtern<[], ${t}>({ name: 'shared.load', effect: 'after-state-commit', lifetime: 'task', async: true, targets: ['react'] });
+export const use = defineAsHook({ name: 'h${t}', setup(d) { d.task('f${t}', { policy: 'latest' }, async (t) => { await t.await(load); }); } });`;
+  await p.write('ext-n.ts', ext('number'));
+  await p.write('ext-s.ts', ext('string'));
+  await p.write('entry.ts', `import { definePrototype } from '@proto.ui/core/authoring'; import { use as useN } from './ext-n'; import { use as useS } from './ext-s';
+export default definePrototype({ name: 'two', setup(def) { useN(); useS(); return (view) => view.el('span', {}, ['x']); } });`);
+  const two = p.produce();
+  assert.deepEqual(two.component?.externs.map((x) => x.binding.type), ['number', 'text'], JSON.stringify(two.diagnostics));
+
   for (const [body, code] of [
     // `__proto__:` sets the prototype, not a prop; a spread the compiler cannot read may set any key.
     [`def.props.define({ __proto__: label });`, 'PUI_COMPILER_MISSING'],

@@ -591,7 +591,7 @@ class ModuleProducer {
     if (!ts.isCallExpression(call) || this.authName(call.expression) !== 'declareExtern') fail('producer/extern', expr, 'Expected declareExtern or delay.');
     const cfg = this.opts(call.arguments[0], st?.kind === 'expr' ? st.env : undefined), name = this.data(this.opt(cfg, 'name'), 'The extern name');
     if (typeof name !== 'string') fail('producer/extern', call, 'declareExtern requires name.');
-    const cacheKey = `${name}@${call.pos}`, targets = [this.data(this.opt(cfg, 'targets'), 'The extern targets') ?? []].flat().filter((t) => PROTO_TARGETS.includes(t as IR.ProtoTarget)) as IR.ProtoTarget[];
+    const cacheKey = `${name}@${call.getSourceFile().fileName}:${call.pos}`, targets = [this.data(this.opt(cfg, 'targets'), 'The extern targets') ?? []].flat().filter((t) => PROTO_TARGETS.includes(t as IR.ProtoTarget)) as IR.ProtoTarget[];
     if (this.externCache.has(cacheKey)) return this.externCache.get(cacheKey)!;
     const params: IR.Binding[] = call.typeArguments?.[0] && ts.isTupleTypeNode(call.typeArguments[0])
       ? call.typeArguments[0].elements.map((el, i) => ({ id: `p${i}`, name: ts.isNamedTupleMember(el) ? el.name.text : `arg${i}`, type: this.lowerType(this.checker.getTypeFromTypeNode(ts.isNamedTupleMember(el) ? el.type : el), el), source: this.spanOf(el) })) : [];
