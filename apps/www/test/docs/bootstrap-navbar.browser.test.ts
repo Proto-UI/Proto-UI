@@ -1,6 +1,6 @@
 // @vitest-environment node
 // The ordinary runtime inventory collects this suite without starting sockets.
-// Its dedicated Actions step supplies the explicit opt-in and exact source SHA.
+// Its dedicated integration step supplies the explicit opt-in and exact source SHA.
 import { execFileSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -13,6 +13,12 @@ import { isUnpaintedBootstrapBoxShadow } from './bootstrap-disabled-paint';
 const enabled = process.env.PROTO_UI_BOOTSTRAP_NAVBAR_EVIDENCE === '1';
 const directory = process.env.PROTO_UI_BOOTSTRAP_NAVBAR_EVIDENCE_DIR;
 const expectedSha = process.env.PROTO_UI_EXPECTED_HEAD_SHA;
+const executor =
+  process.env.GITHUB_ACTIONS === 'true'
+    ? 'github-actions'
+    : process.env.PROTO_UI_INTEGRATION_EXECUTOR === 'developer'
+      ? 'developer'
+      : undefined;
 const FAMILY = 'duostrap';
 const DOCS = '/en/ui-libraries/duostrap/button/';
 const FIXTURE = '/en/test/new-projection-families/';
@@ -55,8 +61,9 @@ async function manifest(status: string) {
         expectedSha,
         status,
         startupError,
-        runId: process.env.GITHUB_RUN_ID,
-        runAttempt: process.env.GITHUB_RUN_ATTEMPT,
+        executor,
+        runId: executor === 'github-actions' ? process.env.GITHUB_RUN_ID : undefined,
+        runAttempt: executor === 'github-actions' ? process.env.GITHUB_RUN_ATTEMPT : undefined,
         node: process.version,
         browser: browser?.version(),
         upstream: {
@@ -591,13 +598,9 @@ describe.skipIf(!enabled).sequential('Bootstrap navbar exact-head native evidenc
     try {
       sourceSha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
       await manifest('starting');
-      if (
-        process.env.GITHUB_ACTIONS !== 'true' ||
-        !expectedSha?.match(/^[a-f0-9]{40}$/) ||
-        sourceSha !== expectedSha
-      )
+      if (!executor || !expectedSha?.match(/^[a-f0-9]{40}$/) || sourceSha !== expectedSha)
         throw new Error(
-          'Navbar evidence requires GitHub Actions and the exact checked-out source SHA.'
+          'Navbar evidence requires an integration executor and the exact checked-out source SHA.'
         );
       if (!directory || process.env.PROTO_UI_BROWSER_BASE_URL)
         throw new Error(

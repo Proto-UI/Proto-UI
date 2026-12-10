@@ -62,6 +62,7 @@ def main(lane, base, head, sha):
     env_file.touch()
     env = dict(
         os.environ,
+        PROTO_UI_INTEGRATION_EXECUTOR="developer",
         GITHUB_ENV=str(env_file),
         GITHUB_OUTPUT=str(tmp / "output"),
         GITHUB_WORKSPACE=str(root),
