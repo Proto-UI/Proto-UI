@@ -1335,7 +1335,7 @@ test('authoring options read as the runtime builds them, else the compiler says 
     const made = (tag: string) => (d: Definition) => { d.expose.event<string>(tag); }, useMade = defineAsHook({ name: 'made', setup: made('made') });
     const bad = createAnatomyFamily('bad', { roles: { root: { states: { open: undefined } } } } as never);
     const SPAN = { tabIndex: 0 }, KID = { key: 'k', props: {} }, PATH = { d: 'M0 0' };
-    function mark(n: number) { if (n > 0) return 'y'; return 'n'; }
+    function mark(this: void, n: number) { if (n > 0) return 'y'; return 'n'; }
     function box(this: void, v: Renderer, o: { tabIndex: number }) { return v.el('b', o, [mark(o.tabIndex)]); }
     const Kid = definePrototype({ name: 'kid', setup: () => (view) => view.el('i', {}, ['k']) });
     const SCROLL = { mode: 'vertical', lineMode: 'single' } as const, useBag = defineAsHook({ name: 'bag', setup(d) { const base = { a: d.state.define<number>('a', init) }; return { ...base, ...undefined, ...null, ...(void 0) }; } });
@@ -1351,6 +1351,7 @@ test('authoring options read as the runtime builds them, else the compiler says 
   );
   const accepted = p.produce();
   assert.equal(accepted.status, 'produced', JSON.stringify(accepted.diagnostics));
+  validateComponent(accepted.component);
   const { props, tasks, externs, signals, capabilities, projections, fields, actions, view } =
     accepted.component;
   assert.deepEqual(
@@ -1438,7 +1439,11 @@ export default definePrototype({ name: 'two', setup(def) { useN(); useS(); retur
       `return (view) => { if (dynamic === 'x') return view.el('b', {}, []); return view.el('i', {}, []); };`,
       'PUI_COMPILER_MISSING',
     ],
-    // A render helper the compiler cannot pick before run time.
+    // A render helper or a text helper the compiler cannot pick before run time.
+    [
+      `return (view) => view.el('i', {}, [(dynamic === 'x' ? (n: number) => 'a' : (n: number) => 'b')(1)]);`,
+      'PUI_COMPILER_MISSING',
+    ],
     [
       `return (view) => view.el('i', {}, [{ box }[dynamic as 'box'](view, SPAN)]);`,
       'PUI_COMPILER_MISSING',
@@ -1547,10 +1552,10 @@ test('a setup helper runs only when its callee names it, renders only from tail 
     ],
     [
       `(Math.random() > 0.5 ? H : { add: (d: Definition) => {} }).add(def); return view(def);`,
-      /cannot tell which setup helper/,
+      /cannot tell which helper/,
     ],
     // The type of `sub` names Base.add, but the instance runs Sub.add; the compiler does not read class instances.
-    [`sub.add(def); return view(def);`, /cannot tell which setup helper/],
+    [`sub.add(def); return view(def);`, /cannot tell which helper/],
     [`Base.hook()(); return view(def);`, /cannot tell which hook/],
     [`maybe(def, useKeyed); return view(def);`, /cannot tell which hook/],
     // The second call's tag may be undefined, so it is not known; the first call's 'a' must not show through.
@@ -1558,10 +1563,10 @@ test('a setup helper runs only when its callee names it, renders only from tail 
     // A function a factory returns closes over the factory's arguments, which setup does not hold.
     [
       `((d: Definition) => () => d.expose.event<string>('late'))(def)(); return view(def);`,
-      /cannot tell which setup helper/,
+      /cannot tell which helper/,
     ],
     [`pref(def, 'preference.contrast'); return view(def);`, /Preference key is not known/],
-    [`return mk(def)();`, /cannot tell which setup helper/],
+    [`return mk(def)();`, /cannot tell which helper/],
     [
       `const inc = def.action('inc', (run) => run.set(a, run.get(a) + 1)); function times(k: number): void { if (k <= 0) { return; } def.lifecycle.onCreated(inc); times(k - 1); } times(2); return view(def);`,
       /Recursive setup helpers/,
