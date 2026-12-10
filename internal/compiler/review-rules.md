@@ -11,6 +11,7 @@ The back half of the compiler has a compiler's shape: component IR, the [middle 
 - `packages/compiler/test/differential.node-test.mjs` runs each case twice: as plain JavaScript on a reference reading of the authoring surface, and compiled to React. The first renders must match, or the compiler must decline. A change to how the producer reads, binds or calls adds a row for its edge.
 - A differential row marked `debt` pins a finding's wrong outcome, so the fix flips the row and removes the mark.
 - A fix for silent wrong output lands with a test row that fails on `main` and passes on the change.
+- These gates take about a second and run locally before CI: the pre-commit hook runs them on any commit that touches `packages/compiler` or this file, and `pnpm check:compiler-gates` runs them by hand.
 
 ## R1: read a value through its declaration, never choose it by its type
 
