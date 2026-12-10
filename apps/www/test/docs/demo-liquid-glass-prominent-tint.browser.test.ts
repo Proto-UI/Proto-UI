@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { integrationExecutor } from '../helpers/integration-executor';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile, rename } from 'node:fs/promises';
@@ -155,8 +156,10 @@ async function preferences(cdp: CDPSession, theme: string, extra: Record<string,
 }
 beforeAll(async () => {
   if (!includeLiquidWip) return;
-  if (process.env.GITHUB_ACTIONS !== 'true' || !process.env.CANDIDATE_SHA || !output)
-    throw new Error('Prominent tint native evidence requires official exact-head GitHub Actions');
+  if (!integrationExecutor || !process.env.CANDIDATE_SHA || !output)
+    throw new Error(
+      'Prominent tint native evidence requires an integration executor and the exact checked-out SHA'
+    );
   expect(revision.sha).toBe(process.env.CANDIDATE_SHA);
   expect(execFileSync('git', ['diff', '--binary', 'HEAD']).length).toBe(0);
   expect(

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { integrationExecutor } from '../helpers/integration-executor';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -33,7 +34,7 @@ beforeAll(async () => {
   const external = process.env.PROTO_UI_BROWSER_BASE_URL;
   if (external) {
     // Only the existing source-bound CI runner may supply its shared local server.
-    expect(process.env.GITHUB_ACTIONS).toBe('true');
+    expect(integrationExecutor).toBeDefined();
     expect(process.env.PROTO_UI_RUNTIME_PHASE).toBe('browser');
     expect(process.env.GITHUB_SHA).toBe(source.sha);
     const server = new URL(external);
