@@ -44,7 +44,7 @@ export class CodeWriter {
   toString(): string { return this.#lines.length > 0 ? `${this.#lines.join('\n')}\n` : ''; }
 }
 
-interface ImportEntry { defaultName?: string; defaultTypeOnly?: boolean; namespaceName?: string; named: Map<string, { local: string; typeOnly: boolean }> }
+interface ImportEntry { defaultName?: string; defaultTypeOnly?: boolean; named: Map<string, { local: string; typeOnly: boolean }> }
 
 export class ImportBag {
   readonly #entries = new Map<string, ImportEntry>();
@@ -71,14 +71,9 @@ export class ImportBag {
     return (entry.defaultName = this.#names.take(hint));
   }
 
-  addNamespace(specifier: string, hint: string): string {
-    return (this.#entryFor(specifier).namespaceName ??= this.#names.take(hint));
-  }
-
   emit(writer: CodeWriter): void {
     const cmp = ([a]: [string, unknown], [b]: [string, unknown]) => (a < b ? -1 : a > b ? 1 : 0);
     for (const [specifier, entry] of [...this.#entries.entries()].sort(cmp)) {
-      if (entry.namespaceName) writer.line(`import * as ${entry.namespaceName} from ${quoteStr(specifier)};`);
       const named = [...entry.named.entries()].sort(cmp);
       const allTypes = named.length > 0 && named.every(([, spec]) => spec.typeOnly) && (!entry.defaultName || entry.defaultTypeOnly);
       const parts = [
