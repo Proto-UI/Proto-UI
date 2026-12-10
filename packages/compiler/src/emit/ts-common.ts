@@ -34,7 +34,7 @@ import {
   type ValueType,
   type ViewNode,
 } from '../ir.ts';
-import type { BodyAnalysis, LoweredUnit } from '../middle.ts';
+import type { BodyAnalysis, LoweredUnit, TaskPlan } from '../middle.ts';
 import {
   requireExternBinding,
   type EsmExternBindings,
@@ -953,9 +953,6 @@ export const stmtHas = (stmts: readonly Stmt[], pred: (s: Stmt) => boolean): boo
   return hit;
 };
 
-export const hasAwait = (stmts: readonly Stmt[]): boolean =>
-  stmtHas(stmts, (s) => s.kind === 'await');
-
 export interface AnatomyClaimEmit {
   readonly family: FamilyEmit;
   readonly role: string;
@@ -1729,4 +1726,106 @@ export function emitBranch(
       }
     });
   }
+}
+
+type AwaitStmt = Extract<Stmt, { kind: 'await' }>;
+/** Statements a printer prints itself in {@link emitStmtList}; `await` only outside a task. */
+export type LeafStmt = Extract<Stmt, { kind: 'set' | 'emit' | 'call' | 'await' }>;
+
+/** One printer's spelling of an owned task's continuations in {@link emitStmtList}. */
+export interface TaskCps {
+  /** The middle end's plan of the body: the branches that split at an await. */
+  readonly plan: TaskPlan;
+  /** The view a continuation receives with `$task`: `$view`, `$tv` or `$inputs`. */
+  readonly view: string;
+  /** Continuations take `($nv, $nt)` and open with `<view> = $nv; $task = $nt;`. */
+  readonly rebind?: boolean;
+  /** The await callback parameter for an unbound result. */
+  readonly discard: string;
+  /** The value a tail list completes with when it falls off its end, `undefined` by default. */
+  readonly done?: string;
+  /** `(<params>)[: <exit>]` of a join, called only when one is printed. */
+  readonly joinSig: () => string;
+  /** `(<signal>) => <operation>` for `$task.await`; it may print hoisted operands first. */
+  readonly command: (st: AwaitStmt, sc: NameAllocator) => string;
+}
+
+/** What a printer prints itself in {@link emitStmtList}. */
+export interface StmtOps extends BranchHooks {
+  /** A set, emit or call, or an await outside a task; {@link emitStmt} by default. */
+  readonly leaf?: (st: LeafStmt, sc: NameAllocator) => void;
+  /** A return outside a task; inside one the walker completes the task. */
+  readonly ret?: (value: Expr | undefined) => void;
+  /** A fail; nothing is printed without it. */
+  readonly fail?: (st: Extract<Stmt, { kind: 'fail' }>) => void;
+  /** Present for an owned task body, which suspends at each await. */
+  readonly task?: TaskCps;
+}
+
+/**
+ * Print a statement list: `let`, `return`, `fail` and branches here, the rest through `ops.leaf`.
+ * With `ops.task` an await takes the rest of its list as its continuation, a branch the plan splits
+ * gets a `const cont` join for the statements after it, and a tail list that falls off its end
+ * resumes the enclosing join or completes the task. True when the list ends in a return, fail,
+ * await or split branch, and always with a task.
+ */
+export function emitStmtList(
+  ctx: TsEmitContext | undefined,
+  w: CodeWriter,
+  stmts: readonly Stmt[],
+  scope: NameAllocator,
+  ops: StmtOps
+): boolean {
+  const ex = ops.evalExpr ?? ((e: Expr) => emitExpr(ctx!, e));
+  const bind = ops.bindLocal ?? ((b: Binding, v: string) => ctx!.localNames.set(b.id, v));
+  const leaf = ops.leaf ?? ((st: LeafStmt, sc: NameAllocator) => emitStmt(ctx!, st, w, sc));
+  const t = ops.task;
+  const finish = (join?: string) =>
+    w.line(join ? `return ${join}(${t!.view}, $task);` : `return $task.complete(${t!.done ?? 'undefined'});`);
+  const enter = (head: string, list: readonly Stmt[], sc: NameAllocator, join: string | undefined, foot: string) =>
+    w.block(
+      head,
+      () => {
+        if (t!.rebind) w.line(`${t!.view} = $nv; $task = $nt;`);
+        walk(list, sc, true, join);
+      },
+      foot
+    );
+  const walk = (list: readonly Stmt[], sc: NameAllocator, tail: boolean, join?: string): boolean => {
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i]!,
+        rest = list.slice(i + 1);
+      if (s.kind === 'let') {
+        const v = sc.take(s.binding.name);
+        bind(s.binding, v);
+        w.line(`const ${v} = ${ex(s.value)};`);
+      } else if (s.kind === 'return') {
+        if (t) w.line(`return $task.complete(${s.value ? ex(s.value) : 'undefined'});`);
+        else ops.ret?.(s.value);
+        return true;
+      } else if (s.kind === 'fail') {
+        ops.fail?.(s);
+        return true;
+      } else if (s.kind === 'await' && t) {
+        const cmd = t.command(s, sc),
+          bn = s.binding ? sc.take(s.binding.name) : t.discard;
+        if (s.binding) bind(s.binding, bn);
+        const ps = t.rebind ? '$nv, $nt' : `${t.view}, $task`;
+        enter(`return $task.await(${cmd}, (${ps}, ${bn}) => {`, rest, sc, join, '});');
+        return true;
+      } else if (s.kind === 'if' || s.kind === 'match') {
+        const split = Boolean(t?.plan.splits.has(s)),
+          armJoin = split && rest.length ? sc.take('cont') : join;
+        if (split && rest.length) enter(`const ${armJoin} = ${t!.joinSig()} => {`, rest, sc.scope(), join, '};');
+        emitBranch(ctx, s, w, sc, (b, as) => void walk(b, as, split, armJoin), split, !split, ops);
+        if (split) {
+          if (s.kind === 'match' && s.mode !== 'presence') finish(armJoin);
+          return true;
+        }
+      } else leaf(s, sc);
+    }
+    if (tail) finish(join);
+    return tail;
+  };
+  return walk(stmts, scope, Boolean(t));
 }

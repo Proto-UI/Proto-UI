@@ -52,7 +52,6 @@ import {
   collectWindowRenderers,
   emitAnatomyClaimAttachments,
   emitAnatomyInterfaces,
-  emitBranch,
   emitDataDecls,
   emitDispatchShell,
   emitDomEventConnection,
@@ -67,7 +66,6 @@ import {
   emitTsType,
   fieldsReadBy,
   eventPropName,
-  hasAwait,
   mergeStyleRulesExpr,
   moduleTsContext,
   observeDiff,
@@ -75,6 +73,8 @@ import {
   propPresence,
   rootA11yEntries,
   spanLit,
+  emitStmtList,
+  type StmtOps,
   triggerBodyIds,
   viewReadFns,
   type HostHooks,
@@ -177,15 +177,13 @@ interface ExprHooks {
   part?: (famId: string) => string;
   locals: Map<string, string>;
 }
-interface StmtOps {
+/** React's statement printing: leaves receive printed values; a return its printed value. */
+type ReactOps = Pick<StmtOps, 'fail' | 'task'> & {
   set?: (t: string, v: string, sc: NameAllocator) => void;
   emit?: (t: string, v: string, sc: NameAllocator) => void;
   call?: (st: Extract<Stmt, { kind: 'call' }>, args: string[], sc: NameAllocator) => void;
-  await?: (st: Extract<Stmt, { kind: 'await' }>, rest: readonly Stmt[], sc: NameAllocator) => void;
-  ret: (v?: string) => void;
-  fail?: (r: string, src: SourceSpan) => void;
-  afterParams?: string;
-}
+  ret?: (v?: string) => void;
+};
 
 const isTrivialPure = (fn: Behavior) =>
   fn.params.length === 0 &&
@@ -193,107 +191,6 @@ const isTrivialPure = (fn: Behavior) =>
   fn.body[0]!.kind === 'return' &&
   Boolean(fn.body[0]!.value) &&
   /^(lit|prop|state|capture|context)$/.test(fn.body[0]!.value!.kind);
-
-/** Emit structured HIR statements, splitting branches into CPS continuations only when awaiting. */
-function emitStmts(
-  w: CodeWriter,
-  stmts: readonly Stmt[],
-  scope: NameAllocator,
-  hooks: ExprHooks,
-  ops: StmtOps,
-  emitExpr: (e: Expr, h: ExprHooks) => string,
-  fns: ReadonlyMap<string, Behavior>,
-  tsType: (t: ValueType) => string
-): boolean {
-  const finish = (c?: string) =>
-    c ? `return ${c}($view, $task);` : 'return $task.complete(undefined);';
-  const walk = (
-    list: readonly Stmt[],
-    sc: NameAllocator,
-    curOps: StmtOps,
-    cont?: string
-  ): boolean => {
-    for (let i = 0; i < list.length; i++) {
-      const s = list[i]!,
-        rest = list.slice(i + 1);
-      if (s.kind === 'await' && curOps.await) {
-        curOps.await(s, rest, sc);
-        return true;
-      }
-      if (s.kind === 'let') {
-        const v = sc.take(s.binding.name);
-        hooks.locals.set(s.binding.id, v);
-        w.line(`const ${v} = ${emitExpr(s.value, hooks)};`);
-      } else if (s.kind === 'set') curOps.set?.(s.target, emitExpr(s.value, hooks), sc);
-      else if (s.kind === 'emit') curOps.emit?.(s.target, emitExpr(s.value, hooks), sc);
-      else if (s.kind === 'call') {
-        const args = s.args.map((a) => emitExpr(a, hooks));
-        if ((!s.effect || s.effect === 'invoke') && fns.has(s.fn)) {
-          const callee = fns.get(s.fn)!,
-            cs = sc.scope(),
-            saved = new Map(hooks.locals);
-          const ps = callee.params.map((p) => {
-            const pn = cs.take(p.name);
-            hooks.locals.set(p.id, pn);
-            return `${pn}: ${tsType(p.type)}`;
-          });
-          w.block(
-            `((${ps.join(', ')}) => {`,
-            () =>
-              walk(callee.body, cs, { ...curOps, await: undefined, ret: () => w.line('return;') }),
-            `})(${args.join(', ')});`
-          );
-          hooks.locals = saved;
-        } else curOps.call?.(s, args, sc);
-      } else if (s.kind === 'fail') {
-        curOps.fail?.(s.reason, s.source);
-        return true;
-      } else if (s.kind === 'return') {
-        curOps.ret(s.value ? emitExpr(s.value, hooks) : undefined);
-        return true;
-      } else if (s.kind === 'if' || s.kind === 'match') {
-        const split = Boolean(
-          curOps.await &&
-          (s.kind === 'if'
-            ? hasAwait(s.then) || hasAwait(s.else)
-            : s.cases.some((c) => hasAwait(c.body)))
-        );
-        const after = split && (rest.length > 0 || cont) ? sc.take('after') : undefined;
-        if (after)
-          w.block(
-            `const ${after} = ${curOps.afterParams!} => {`,
-            () => {
-              if (!walk(rest, sc.scope(), curOps, cont)) curOps.ret();
-            },
-            '};'
-          );
-        const armCont = split ? (after ?? cont) : undefined;
-        emitBranch(
-          undefined,
-          s,
-          w,
-          sc,
-          (body, as) => {
-            if (!walk(body, as, curOps, armCont) && split) w.line(finish(armCont));
-          },
-          split,
-          !split,
-          {
-            evalExpr: (e) => emitExpr(e, hooks),
-            bindLocal: (b, v) => hooks.locals.set(b.id, v),
-          }
-        );
-        if (split) return true;
-      }
-    }
-    if (cont) {
-      w.line(finish(cont));
-      return true;
-    }
-    return false;
-  };
-  return walk(stmts, scope, ops);
-}
 
 /** Emit a complete TypeScript/TSX React module for a Structured HIR v6 component unit. */
 export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions = {}): string {
@@ -364,10 +261,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
     { extern: ComponentIR['externs'][number]; local: string; result: string; localResult: string }
   >();
   for (const { extern, source, callPath } of unit.reachedExterns) {
-    const b =
-      extern.intrinsic === 'delay'
-        ? { module: `${SUP}owned-tasks`, export: 'ownedDelay' }
-        : requireExternBinding(extern, 'react', options.bindings, source, callPath);
+    const b = requireExternBinding(extern, 'react', options.bindings, source, callPath);
     if (!IDENT_RE.test(b.export) || !b.module.trim() || /[\u0000-\u001f\u007f]/u.test(b.module)) {
       unsupportedHostName(
         'react',
@@ -377,10 +271,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         [...callPath]
       );
     }
-    const local =
-      extern.intrinsic === 'delay'
-        ? useMod('owned-tasks', 'ownedDelay')
-        : imports.add(b.module, b.export, `${extern.binding.name}Extern`);
+    const local = imports.add(b.module, b.export, `${extern.binding.name}Extern`);
     const result = `${cap1(extern.binding.name)}Result`;
     claim(result, extern.binding.id, extern.binding.source);
     externs.set(extern.binding.id, { extern, local, result, localResult: names.take(result) });
@@ -636,6 +527,42 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
     };
     const callPure = (id: string, h: ExprHooks, args: readonly Expr[] = []) =>
       emitExpr(args.length ? { kind: 'call', fn: id, args } : { kind: 'derived', id }, h);
+    /** {@link StmtOps} over `h`; an invoked helper is inlined as an arrow that leaves with `return;`. */
+    const stmtOps = (h: ExprHooks, o: ReactOps): StmtOps => ({
+      ...o,
+      evalExpr: (e) => emitExpr(e, h),
+      bindLocal: (b, v) => h.locals.set(b.id, v),
+      ret: (v) => o.ret?.(v && emitExpr(v, h)),
+      leaf: (s, sc) => {
+        if (s.kind === 'set') o.set?.(s.target, emitExpr(s.value, h), sc);
+        else if (s.kind === 'emit') o.emit?.(s.target, emitExpr(s.value, h), sc);
+        else if (s.kind === 'call') {
+          const args = s.args.map((a) => emitExpr(a, h));
+          const callee = (s.effect ?? 'invoke') === 'invoke' ? fns.get(s.fn) : undefined;
+          if (!callee) return o.call?.(s, args, sc);
+          const cs = sc.scope(),
+            saved = new Map(h.locals);
+          const ps = callee.params.map((p) => {
+            const pn = cs.take(p.name);
+            h.locals.set(p.id, pn);
+            return `${pn}: ${tsType(p.type)}`;
+          });
+          w.block(
+            `((${ps.join(', ')}) => {`,
+            () =>
+              emitStmtList(
+                undefined,
+                w,
+                callee.body,
+                cs,
+                stmtOps(h, { ...o, task: undefined, ret: () => w.line('return;') })
+              ),
+            `})(${args.join(', ')});`
+          );
+          h.locals = saved;
+        }
+      },
+    });
 
     const readProp = (p: InputBinding): string => {
       const raw = mem('$props', p.name),
@@ -750,21 +677,21 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       w.block(
         `function ${pureNames.get(fn.binding.id)!}(${ps.join(', ')}): ${tsType(fn.binding.type)} {`,
         () => {
-          emitStmts(
+          emitStmtList(
+            undefined,
             w,
             fn.body,
             sc,
-            {
-              locals,
-              prop: (x) => capN.get(x.id)!,
-              field: (id) => capN.get(id)!,
-              ctx: (id) => capN.get(id)!,
-              part: (famId) => capP.get(famId)!,
-            },
-            { ret: (v) => w.line(v ? `return ${v};` : 'return;') },
-            emitExpr,
-            fns,
-            tsType
+            stmtOps(
+              {
+                locals,
+                prop: (x) => capN.get(x.id)!,
+                field: (id) => capN.get(id)!,
+                ctx: (id) => capN.get(id)!,
+                part: (famId) => capP.get(famId)!,
+              },
+              { ret: (v) => w.line(v ? `return ${v};` : 'return;') }
+            )
           );
         }
       );
@@ -814,38 +741,28 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         ctx: (id) => `$view.${ctxs.get(id)!.val}`,
         part: (famId) => mem('$view', families.get(famId)!.slot),
       };
-      const tOps: StmtOps = {
-        afterParams: `($view: ${tk.viewT}, $task: ${ctrlT}): ${exitT}`,
+      const tOps = stmtOps(tH, {
         set: (tgt, val) => w.line(`${mem('$view', fields.get(tgt)!.binding.name)} = ${val};`),
-        fail: (r, src) => w.line(`throw new ${useSup('ActionFailure')}(${q(r)}, ${spanLit(src)});`),
-        ret: (val) => w.line(`return $task.complete(${val ?? 'undefined'});`),
-        await: (st, rest, s) => {
-          const extIr = ir.externs.find((e) => e.binding.id === st.extern)!;
-          const cmd =
-            extIr.intrinsic === 'delay'
-              ? `${useMod('owned-tasks', 'ownedDelay')}(${[...st.args.map((a) => emitExpr(a, tH)), '$signal'].join(', ')})`
-              : (() => {
-                  const ext = externs.get(st.extern)!;
-                  const raw = `${ext.local}(${[...st.args.map((a) => emitExpr(a, tH)), '$signal'].join(', ')})`;
-                  return `${useSup('checkTaskResult')}(${raw}, ($v) => ${readVal(ext.extern.binding.type, '$v', q(ext.extern.name))})`;
-                })();
-          const rs = s.scope(),
-            bn = st.binding ? rs.take(st.binding.name) : '_';
-          if (st.binding) tH.locals.set(st.binding.id, bn);
-          w.block(
-            `return $task.await(($signal) => ${cmd}, ($view, $task, ${bn}) => {`,
-            () => {
-              if (!emitStmts(w, rest, rs, tH, tOps, emitExpr, fns, tsType))
-                w.line('return $task.complete(undefined);');
-            },
-            '});'
-          );
+        fail: (st) =>
+          w.line(`throw new ${useSup('ActionFailure')}(${q(st.reason)}, ${spanLit(st.source)});`),
+        task: {
+          plan: info.behaviors.get(t.fn)!.task!,
+          view: '$view',
+          discard: '_',
+          joinSig: () => `($view: ${tk.viewT}, $task: ${ctrlT}): ${exitT}`,
+          command: (st) => {
+            const args = () => [...st.args.map((a) => emitExpr(a, tH)), '$signal'].join(', ');
+            if (ir.externs.find((e) => e.binding.id === st.extern)!.intrinsic === 'delay')
+              return `($signal) => ${useMod('owned-tasks', 'ownedDelay')}(${args()})`;
+            const ext = externs.get(st.extern)!,
+              raw = `${ext.local}(${args()})`;
+            return `($signal) => ${useSup('checkTaskResult')}(${raw}, ($v) => ${readVal(ext.extern.binding.type, '$v', q(ext.extern.name))})`;
+          },
         },
-      };
-      w.block(`function ${tk.fnName}(${ps.join(', ')}): ${exitT} {`, () => {
-        if (!emitStmts(w, fn.body, sc, tH, tOps, emitExpr, fns, tsType))
-          w.line('return $task.complete(undefined);');
       });
+      w.block(`function ${tk.fnName}(${ps.join(', ')}): ${exitT} {`, () =>
+        emitStmtList(undefined, w, fn.body, sc, tOps)
+      );
     }
 
     // Emit the React host-state component function body.
@@ -1293,7 +1210,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
                 : 'return;'
             );
           };
-          const ops: StmtOps = {
+          const ops = stmtOps(aH, {
             set: (t, v, s) => {
               if (stage) w.line(`${staged.get(t)!} = ${v};`);
               else emitWrite(t, v, s);
@@ -1329,15 +1246,15 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
               }
             },
             ret: () => commit(true),
-            fail: (r, src) =>
+            fail: ({ reason: r, source: src }) =>
               w.line(
                 reenter
                   ? `throw new ${useSup('ActionFailure')}(${q(r)}, ${spanLit(src)});`
                   : `return { status: "failed", reason: ${q(r)}, source: ${spanLit(src)} } as const;`
               ),
-          };
+          });
           if (
-            !emitStmts(w, fn.body, sc, aH, ops, emitExpr, fns, tsType) &&
+            !emitStmtList(undefined, w, fn.body, sc, ops) &&
             (stage || f.hasEffects || ((hasPres || nativeCap) && f.writes.size > 0))
           )
             commit(f.writes.size > 0);
