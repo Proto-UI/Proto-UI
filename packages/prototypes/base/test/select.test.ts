@@ -1,14 +1,29 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { definePrototype } from '@proto.ui/core';
 import type { WebComponentAdapterElement } from '@proto.ui/adapter-web-component';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { installRenderingOpportunities } from '../../test-utils/rendering-opportunities';
 import { selectContent, selectItem, selectRoot, selectTrigger, selectValue } from '../src/select';
+import { SELECT_CONTEXT } from '../src/select/shared';
 
 AdaptToWebComponent(selectRoot as any);
 AdaptToWebComponent(selectTrigger as any);
 AdaptToWebComponent(selectValue as any);
 AdaptToWebComponent(selectContent as any);
 AdaptToWebComponent(selectItem as any);
+const SelectContextProbe = AdaptToWebComponent(
+  definePrototype({
+    name: 'test-select-controlled-active-probe',
+    setup(def) {
+      let run: any;
+      def.context.subscribe(SELECT_CONTEXT);
+      def.lifecycle.onCreated((current) => {
+        run = current;
+      });
+      def.expose.method('readContext', () => run.context.read(SELECT_CONTEXT));
+    },
+  })
+);
 
 async function flush(): Promise<void> {
   await Promise.resolve();
@@ -150,6 +165,71 @@ describe('prototypes/base: select', () => {
     expect(openRequests.at(-1)).toEqual(
       expect.objectContaining({ open: false, reason: 'item.select' })
     );
+  });
+
+  it('preserves activeValue across rejected controlled open and close proposals', async () => {
+    vi.useFakeTimers();
+    const { root, trigger, items } = createSelect({
+      root: { open: false, value: 'alpha' },
+    });
+    const probe = new SelectContextProbe() as any;
+    root.append(probe);
+    const openRequests: any[] = [];
+    root.addEventListener('openChange', (event: Event) =>
+      openRequests.push((event as CustomEvent).detail)
+    );
+    await settle();
+
+    expect(probe.getExposes().readContext().activeValue).toBe('');
+
+    // Rejected controlled open proposal must not leak activeValue onto a closed popup.
+    trigger.click();
+    await settle();
+    expect(root.getExposes().open.get()).toBe(false);
+    expect(openRequests.at(-1)).toEqual(expect.objectContaining({ open: true }));
+    expect(probe.getExposes().readContext().activeValue).toBe('');
+
+    // Owner accepts open -> activeValue initializes to selected 'alpha'.
+    setElementProps(root, { open: true, value: 'alpha' });
+    await settle();
+    expect(probe.getExposes().readContext().activeValue).toBe('alpha');
+    expect(items[0].getExposes().active.get()).toBe(true);
+
+    // Rejected controlled close via item select (default closeOnSelect: true) must keep 'beta'
+    // active in SELECT_CONTEXT and on items[1] instead of wiping activeValue to ''.
+    items[1].click();
+    await settle();
+    expect(root.getExposes().open.get()).toBe(true);
+    expect(openRequests.at(-1)).toEqual(
+      expect.objectContaining({ open: false, reason: 'item.select' })
+    );
+    expect(probe.getExposes().readContext().activeValue).toBe('beta');
+    expect(items[1].getExposes().active.get()).toBe(true);
+
+    // Rejected controlled close via close() must keep 'beta' active while popup remains open.
+    root.getExposes().close('programmatic');
+    await settle();
+    expect(root.getExposes().open.get()).toBe(true);
+    expect(openRequests.at(-1)).toEqual(
+      expect.objectContaining({ open: false, reason: 'programmatic' })
+    );
+    expect(probe.getExposes().readContext().activeValue).toBe('beta');
+    expect(items[1].getExposes().active.get()).toBe(true);
+
+    // Rejected controlled close via Escape must also preserve 'beta' as active.
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await settle();
+    expect(root.getExposes().open.get()).toBe(true);
+    expect(openRequests.at(-1)).toEqual(expect.objectContaining({ open: false, reason: 'escape' }));
+    expect(probe.getExposes().readContext().activeValue).toBe('beta');
+    expect(items[1].getExposes().active.get()).toBe(true);
+
+    // Owner accepting close clears activeValue cleanly.
+    setElementProps(root, { open: false, value: 'alpha' });
+    await settle();
+    expect(root.getExposes().open.get()).toBe(false);
+    expect(probe.getExposes().readContext().activeValue).toBe('');
+    expect(items[1].getExposes().active.get()).toBe(false);
   });
 
   it.each([
