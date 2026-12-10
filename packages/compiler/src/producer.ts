@@ -100,7 +100,6 @@ type StaticObj = Extract<StaticVal, { kind: 'obj' }>;
 /** Where a static value was written: what a diagnostic points at, and what a read lowered at the call lowers. */
 const nodeOf = (v: StaticVal): ts.Node => (v.kind === 'fn' ? v.at ?? v.decl : v.kind === 'mod' ? v.at ?? v.sym.declarations![0]! : (v.kind === 'obj' && v.partial) || v.node);
 const leaf = (v?: StaticVal) => (v?.kind === 'expr' ? unwrap(v.node) : undefined);
-const agreesNot = Symbol('not a literal');
 /** Any statement but these, a const or the return could change what a fold reads. */
 const plain = (st: ts.Statement) => [SK.FunctionDeclaration, SK.InterfaceDeclaration, SK.TypeAliasDeclaration, SK.EmptyStatement].includes(st.kind);
 /** The parameters a call's arguments bind to; `this` takes none. */
@@ -178,7 +177,6 @@ class ModuleProducer {
   readonly entryExports = new Map<ts.Symbol, string>();
   staticEnv: StaticEnv = new Map();
   /** Names the functions lowered for the current prototype read, with what they held when read. */
-  watched?: { sym: ts.Symbol; read: () => unknown; snap: unknown; env: StaticEnv; at: ts.Node }[];
   readonly handles = new WeakMap<object, HandleValue>();
   readonly made = new WeakMap<object, Made>();
   readonly run: SetupRun;
@@ -1001,7 +999,7 @@ class ModuleProducer {
   fnOf(v: unknown, at: ts.Node, code: string, msg: string): { decl: ts.FunctionLikeDeclaration; bound: Map<ts.Symbol, HandleValue>; env: StaticEnv } | undefined {
     if (v === undefined) return undefined;
     const info = this.run.fnInfo(v) ?? fail(code, at, msg);
-    return { decl: info.decl, bound: this.boundOf(v, at), env: this.protoEnv(v, at, true) };
+    return { decl: info.decl, bound: this.boundOf(v, at), env: this.protoEnv(v, at) };
   }
   /** Whether a function reads a name declared in a function around it, which two closures of one declaration may hold differently. */
   readsLocals(fn: ts.FunctionLikeDeclaration): boolean {
@@ -1027,10 +1025,9 @@ class ModuleProducer {
   }
   /**
    * Parameters as the static evaluator holds them, read from the run, such as a factory's arguments: a function keeps
-   * the ones it closes over, and the flat map holds every one that has a single value. For a function the compiler
-   * lowers, `watch` records each other name it reads, for `checkReads` once setup has run.
+   * the ones it closes over, and the flat map holds every one that has a single value.
    */
-  protoEnv(setup: unknown, at: ts.Node, watch = false): StaticEnv {
+  protoEnv(setup: unknown, at: ts.Node): StaticEnv {
     const memo = new Map<unknown, StaticVal | undefined>(), flat: StaticEnv = new Map(), raw = new Map<ts.Symbol, unknown>(), clash = new Set<ts.Symbol>();
     const conv = (v: unknown, anchor: ts.Node): StaticVal | undefined => {
       if (v !== null && (typeof v === 'object' || typeof v === 'function')) {
@@ -1039,12 +1036,14 @@ class ModuleProducer {
         if (info) { const sv: StaticVal = { kind: 'fn', decl: info.decl, env: new Map() }; memo.set(v, sv); envOf(v, sv.env); return sv; }
         memo.set(v, undefined);
         if (this.handles.has(v) || this.made.has(v) || (!Array.isArray(v) && Object.getPrototypeOf(Object.getPrototypeOf(v) ?? Object.prototype) !== null)) return undefined;
-        const sv: StaticVal = Array.isArray(v) ? { kind: 'arr', items: v.map((x) => conv(x, anchor) ?? { kind: 'expr', node: anchor as ts.Expression }), node: anchor as ts.Expression }
-          : { kind: 'obj', props: new Map(Object.entries(v).flatMap(([k, x]) => { const c = conv(x, anchor); return c ? [[k, c]] : []; })), node: anchor as ts.Expression };
+        const parts = Object.entries(v).map(([k, x]) => [k, conv(x, anchor)] as const);
+        if (parts.some(([, c]) => !c)) return undefined;
+        const sv: StaticVal = Array.isArray(v) ? { kind: 'arr', items: parts.map(([, c]) => c!), node: anchor as ts.Expression } : { kind: 'obj', props: new Map(parts as [string, StaticVal][]), node: anchor as ts.Expression };
         memo.set(v, sv);
         return sv;
       }
-      const lit = typeof v === 'string' ? ts.factory.createStringLiteral(v) : typeof v === 'number' && v >= 0 ? ts.factory.createNumericLiteral(v) : typeof v === 'boolean' ? (v ? ts.factory.createTrue() : ts.factory.createFalse()) : undefined;
+      const f = ts.factory, num = (n: number) => (n < 0 || Object.is(n, -0) ? f.createPrefixUnaryExpression(SK.MinusToken, f.createNumericLiteral(-n)) : f.createNumericLiteral(n));
+      const lit = typeof v === 'string' ? f.createStringLiteral(v) : typeof v === 'number' && Number.isFinite(v) ? num(v) : typeof v === 'boolean' ? (v ? f.createTrue() : f.createFalse()) : v === null ? f.createNull() : undefined;
       if (!lit) return undefined;
       ts.setTextRange(lit, anchor);
       (lit as { parent?: ts.Node }).parent = anchor.parent;
@@ -1052,11 +1051,9 @@ class ModuleProducer {
     };
     const envOf = (fn: unknown, env: StaticEnv) => {
       for (const [sym, v] of this.captured(fn, at)) {
-        // Only a parameter needs the run: the evaluator reads any other name through its declaration, though a function
-        // read that way may still close over parameters.
+        // Only a parameter needs the run: the evaluator reads any other name through its declaration, which holds what
+        // the run holds since author literals are frozen; a function read that way may still close over parameters.
         const d = sym.valueDeclaration ?? at, param = !!ts.findAncestor(d, ts.isParameter), sv = (param || this.run.fnInfo(v)) && conv(v, d);
-        const read = this.run.fnInfo(fn)!.captures.get(sym)!;
-        if (watch && !param) this.watched?.push({ sym, read, snap: this.snap(v), env, at: d });
         if (!sv || !param) continue;
         env.set(sym, sv);
         if (clash.has(sym) || (raw.has(sym) && !Object.is(raw.get(sym), v))) { clash.add(sym); flat.delete(sym); } else if (!raw.has(sym)) { raw.set(sym, v); flat.set(sym, sv); }
@@ -1066,49 +1063,6 @@ class ModuleProducer {
     return flat;
   }
 
-  /** A copy of the data author code made, to see later whether setup changed it; what the compiler made is kept by identity. */
-  snap(v: unknown, seen = new Map<object, unknown>()): unknown {
-    if (v === null || typeof v !== 'object' || v instanceof Object) return v;
-    if (seen.has(v)) return seen.get(v);
-    const out: Record<string, unknown> = Array.isArray(v) ? ([] as never) : {};
-    seen.set(v, out);
-    for (const [k, x] of Object.entries(v)) out[k] = this.snap(x, seen);
-    return out;
-  }
-  same(a: unknown, b: unknown): boolean {
-    if (Object.is(a, b)) return true;
-    if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b) || b instanceof Object) return false;
-    const ka = Object.keys(a), kb = Object.keys(b);
-    return ka.length === kb.length && ka.every((k) => Object.hasOwn(b, k) && this.same((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
-  }
-  /** Whether what the static evaluator reads from a declaration is what setup left there; unreadable parts are left to lowering. */
-  agrees(sv: StaticVal | undefined, v: unknown, seen = new Set<object>()): boolean {
-    if (!sv || (v !== null && typeof v === 'object' && (v instanceof Object || seen.has(v)))) return true;
-    const info = this.run.fnInfo(v);
-    if (info) return sv.kind !== 'fn' || sv.decl === info.decl;
-    if (v === null || typeof v !== 'object') {
-      const n = sv.kind === 'expr' ? leaf(sv) : undefined;
-      if (!n) return sv.kind === 'expr';
-      const neg = ts.isPrefixUnaryExpression(n) && n.operator === SK.MinusToken && ts.isNumericLiteral(n.operand);
-      const lit = ts.isStringLiteralLike(n) ? n.text : ts.isNumericLiteral(n) ? Number(n.text) : neg ? -Number((n.operand as ts.NumericLiteral).text)
-        : n.kind === SK.TrueKeyword ? true : n.kind === SK.FalseKeyword ? false : n.kind === SK.NullKeyword ? null : agreesNot;
-      return lit === agreesNot || Object.is(lit, v);
-    }
-    seen.add(v);
-    const o = v as Record<string, unknown>;
-    if (sv.kind === 'obj') return !!sv.partial || [...sv.props].every(([k, x]) => Object.hasOwn(o, k) && this.agrees(x, o[k], seen));
-    if (sv.kind === 'arr') return Array.isArray(v) && sv.items.length === v.length && sv.items.every((x, i) => this.agrees(x, v[i], seen));
-    return sv.kind === 'expr';
-  }
-  /** A name a lowered function reads holds, once setup has run, what the compiler read: else it declines. */
-  checkReads(): void {
-    for (const w of this.watched ?? []) {
-      let v: unknown;
-      try { v = w.read(); } catch { continue; }
-      if (!this.same(w.snap, v) || !this.agrees(this.symVal(w.sym, w.env, (x) => this.evalStatic(x, w.env)), v))
-        fail('producer/value', w.at, `${w.sym.name} changes while setup runs; the compiler reads it as it is declared.`);
-    }
-  }
 
   /**
    * Runs author code; a compiler error inside it wins even if author code caught it. What author code throws is
@@ -1460,15 +1414,13 @@ class ModuleProducer {
       tasks: [], created: [], unmounted: [], observers: [], connections: [], projections: [], actions: [], exposed: new Set(),
       env: new Map(), typesById: new Map(), helperCache: new Map(),
     };
-    const prev = this.cur, savedStatic = this.staticEnv, savedWatch = this.watched, def = (comp.def = this.defOf(comp));
+    const prev = this.cur, savedStatic = this.staticEnv, def = (comp.def = this.defOf(comp));
     this.staticEnv = this.protoEnv(setup, call);
-    [this.cur, this.watched] = [comp, []];
+    this.cur = comp;
     let render: unknown;
     try {
       render = this.exec(call, () => this.run.call(setup, def));
-      this.protoEnv(render, call, true);
-      this.checkReads();
-    } finally { [this.cur, this.watched] = [prev, savedWatch]; }
+    } finally { this.cur = prev; }
     try {
     comp.renderFn = this.run.fnInfo(render)?.decl;
     if (!comp.renderFn?.body) fail('producer/view', call, 'setup must return renderer.');

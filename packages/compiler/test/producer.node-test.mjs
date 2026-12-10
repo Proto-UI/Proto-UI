@@ -1613,10 +1613,10 @@ test('a setup helper runs as at runtime, and a call the run cannot place is comp
     ],
     // An optional call has no site the run records.
     [`maybe(def, useKeyed); return view(def);`, /where a hook is called/],
-    // The derive reads xs as declared, but setup fills it later.
+    // Composite values are immutable: the run freezes each literal, so setup cannot fill xs later.
     [
       `const xs: number[] = []; const d = def.derive<number>('d', () => xs.length); xs.push(1); def.expose.state('d', d); return view(def);`,
-      /xs changes while setup runs/,
+      /Setup threw: Cannot add property 0, object is not extensible/,
     ],
   ]) {
     await p.write('entry.ts', source(body));

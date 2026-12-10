@@ -43,7 +43,8 @@ export class SetupRun {
         throw ((this.unset = { error, at }), error);
       },
       __pui_f: (id: number, fn: object, reads: (() => unknown)[]) => (this.fns.set(fn, { id, reads }), fn),
-      __pui_o: (id: number, o: object) => (this.objs.set(o, this.nodes[id] as ts.ObjectLiteralExpression), o),
+      // Composite values are immutable, so what the compiler reads from a literal's source is what the run holds.
+      __pui_o: (id: number, o: object) => (ts.isObjectLiteralExpression(this.nodes[id]!) && this.objs.set(o, this.nodes[id] as ts.ObjectLiteralExpression), Object.freeze(o)),
       __pui_c: (id: number, recv: unknown, m: unknown, ...args: unknown[]) => {
         const fn = typeof m === 'function' ? m : (recv as Record<PropertyKey, unknown>)[m as PropertyKey], outer = [this.site, this.callee] as const;
         if (typeof fn !== 'function') throw this.raise('TypeError', `${(this.nodes[id] as ts.CallExpression).expression.getText()} is not a function.`);
@@ -141,7 +142,7 @@ export class SetupRun {
         const v = ts.visitEachChild(n, visit, ctx);
         return f.createPropertyAssignment(v.name, reg(n, f.createFunctionExpression(v.modifiers?.filter(ts.isModifier), v.asteriskToken, undefined, undefined, v.parameters, undefined, v.body!)));
       }
-      if (ts.isObjectLiteralExpression(n)) return f.createCallExpression(f.createIdentifier('__pui_o'), undefined, [f.createNumericLiteral(this.id(n)), ts.visitEachChild(n, visit, ctx)]);
+      if (ts.isObjectLiteralExpression(n) || ts.isArrayLiteralExpression(n)) return f.createCallExpression(f.createIdentifier('__pui_o'), undefined, [f.createNumericLiteral(this.id(n)), ts.visitEachChild(n, visit, ctx)]);
       if (ts.isCallExpression(n) && !n.questionDotToken && n.expression.kind !== ts.SyntaxKind.SuperKeyword && n.expression.kind !== ts.SyntaxKind.ImportKeyword && !ts.isOptionalChain(n)) {
         const c = n.expression, args = n.arguments.map((a) => ts.visitNode(a, visit) as ts.Expression), id = f.createNumericLiteral(this.id(n));
         const [recv, m] = ts.isPropertyAccessExpression(c) && !c.questionDotToken && c.expression.kind !== ts.SyntaxKind.SuperKeyword ? [ts.visitNode(c.expression, visit) as ts.Expression, f.createStringLiteral(c.name.text)]

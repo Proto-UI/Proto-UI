@@ -27,7 +27,7 @@ On 2026-12-10 the user approved running setup instead of walking its source. A w
 The context keeps runs deterministic and bounded; it is not a security boundary. A run that throws or times out is compiler-missing at the failing site.
 
 - Reading a name declared only with `declare` fails where it is read.
-- A lowered function reads other names through their declarations. If setup changes such a value, as `xs.push(..)` does, the compiler declines rather than lower the declared value.
+- A lowered function reads other names through their declarations. Composite values are immutable, and the run freezes each object and array literal, so a declaration holds what the run holds; `xs.push(..)` throws there and the compiler declines.
 - An optional call such as `hook?.()` records no site, so a hook called that way is compiler-missing.
 
 ## Author-facing operations
