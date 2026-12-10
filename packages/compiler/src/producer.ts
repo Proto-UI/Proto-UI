@@ -437,7 +437,8 @@ class ModuleProducer {
             // Parameters bind afresh: an unknown one hides another call's binding in the env.
             for (const id of names(p.name)) sub.set(this.symOf(id)!, { kind: 'expr', node: id, env: new Map() });
             const ps = ts.isIdentifier(p.name) ? this.symOf(p.name) : undefined;
-            const v = p.dotDotDotToken ? { kind: 'arr' as const, items: args.slice(i), node: p.name as ts.Identifier } : args[i];
+            // A missing argument is `undefined`.
+            const v = p.dotDotDotToken ? { kind: 'arr' as const, items: args.slice(i), node: p.name as ts.Identifier } : args[i] ?? { kind: 'expr' as const, node: ts.factory.createIdentifier('undefined') };
             if (ps && p.initializer && undef(v)) sub.set(ps, this.evalStatic(p.initializer, sub, depth + 1, nextStack, active) ?? { kind: 'expr', node: p.initializer, env: sub });
             else if (ps && v && !(p.initializer && mayUnset(v))) sub.set(ps, v);
           });
