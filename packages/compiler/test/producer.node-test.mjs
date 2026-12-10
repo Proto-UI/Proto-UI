@@ -1322,26 +1322,41 @@ test('exposed names follow the runtime expose contract, and a named hook install
 test('authoring options read as the runtime builds them, else the compiler says it cannot read them', async (t) => {
   const p = await project(t);
   const source = (body) => `
-    import { defineAsHook, definePrototype } from '@proto.ui/core/authoring';
+    import { createAnatomyFamily, declareExtern, defineAsHook, definePrototype, tw, type Definition } from '@proto.ui/core/authoring';
     declare const dynamic: string;
     const label = { type: 'string', default: 'a' } as const, num = { type: 'number', default: 1 } as const;
     const SERIAL = { policy: 'serial' } as const, init = { initialize: () => 0 };
+    // Each factory call declares its own extern; a setup runs in the scope it closes over.
+    function useLoader(hook: string, loader: string) {
+      const load = declareExtern<[], number>({ name: loader, effect: 'after-state-commit', lifetime: 'task', async: true, targets: ['react'] });
+      return defineAsHook({ name: hook, setup(d) { d.task('fetch', { policy: 'latest' }, async (t) => { await t.await(load); }); } });
+    }
+    const useA = useLoader('a', 'a.load'), useB = useLoader('b', 'b.load');
+    const made = (tag: string) => (d: Definition) => { d.expose.event<string>(tag); }, useMade = defineAsHook({ name: 'made', setup: made('made') });
+    const bad = createAnatomyFamily('bad', { roles: { root: { states: { open: undefined } } } } as never);
     export default definePrototype({ name: 'opts', setup(def) {
       ${body}
       return (view) => view.el('span', {}, ['x']);
     } });`;
-  await p.write('entry.ts', source(`def.props.define({ label, size: { ...num, default: 2 } }); def.state.define<number>('n', init); def.task('load', SERIAL, async () => {});`));
+  await p.write('entry.ts', source(`def.props.define({ label, size: { ...num, default: 2 } }); def.state.define<number>('n', init); def.task('load', SERIAL, async () => {}); useA(); useB(); useMade();`));
   const accepted = p.produce();
   assert.equal(accepted.status, 'produced', JSON.stringify(accepted.diagnostics));
-  const { props, tasks } = accepted.component;
-  assert.deepEqual([props.map((x) => [x.name, x.type, x.default.kind]), tasks.map((x) => x.policy)], [[['label', 'text', 'text'], ['size', 'number', 'number']], ['serial']]);
+  const { props, tasks, externs, signals } = accepted.component;
+  assert.deepEqual(
+    [props.map((x) => [x.name, x.type, x.default.kind]), tasks.map((x) => x.policy), externs.map((x) => x.name), signals.map((x) => x.name)],
+    [[['label', 'text', 'text'], ['size', 'number', 'number']], ['serial', 'latest', 'latest'], ['a.load', 'b.load'], ['made']]
+  );
 
   for (const [body, code] of [
     // `__proto__:` sets the prototype, not a prop; a spread the compiler cannot read may set any key.
     [`def.props.define({ __proto__: label });`, 'PUI_COMPILER_MISSING'],
     [`def.state.define<number>('n', { ...(dynamic === 'x' ? init : {}) } as typeof init);`, 'PUI_COMPILER_MISSING'],
     [`def.props.define({ label: { type: 'string', default: dynamic } });`, 'PUI_COMPILER_MISSING'],
+    [`def.anatomy.claim(bad, { role: 'root' });`, 'PUI_COMPILER_MISSING'],
+    [`def.rule({ when: () => true, style: tw(dynamic) });`, 'PUI_COMPILER_MISSING'],
+    // The runtime rejects a missing name; one the compiler cannot fold may be valid.
     [`defineAsHook({ setup() {} } as never)();`, 'PUI_STATIC_NAME'],
+    [`defineAsHook({ name: dynamic, setup() {} })();`, 'PUI_COMPILER_MISSING'],
   ]) {
     await p.write('entry.ts', source(body));
     const rejected = p.produce();

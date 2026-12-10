@@ -28,7 +28,7 @@ A member is read from the value its receiver holds, never through the receiver's
 - a hook call whose hook the compiler cannot tell;
 - a call that passes `def` to a function whose body the compiler cannot read;
 - recursion that reaches setup, through a handle passed in, a handle closed over, or a function it calls;
-- a value the compiler cannot fold where it needs a literal, such as a preference key, a material source or paint reservation, or anatomy claim options.
+- a value the compiler cannot fold where it needs a literal, such as a preference key, style tokens, a material source or paint reservation, or anatomy claim options.
 
 Folding a call binds its arguments as the runtime does:
 
@@ -42,8 +42,9 @@ A folded object keeps runtime order: a later entry wins. A computed key folds wh
 Authoring options fold the same way, as the runtime builds them: a declaration's `name` and `setup`, prop schemas, `state.define`, `task` and `declareExtern` options, anatomy family roles, focus and label options, rule options and event responses.
 
 - An option that an entry the compiler cannot read may set is compiler-missing, and so is a `__proto__:` entry, which sets the prototype.
-- A function option runs only when it closes over no binding setup lacks, as a called helper does.
-- A prototype or hook name is a non-empty static string, as the runtime requires; any other is source-invalid (`PUI_STATIC_NAME`).
+- A setup runs in the scope it closes over, as at runtime. Any other function option runs only when it closes over no binding setup lacks, as a called helper does.
+- A missing or empty prototype or hook name is source-invalid (`PUI_STATIC_NAME`), as at runtime. A name the compiler cannot fold is compiler-missing.
+- Each `declareExtern` call declares its own extern, so a factory called twice declares two.
 
 | Author operation | Meaning in this input design | Governing foundation criteria |
 | --- | --- | --- |
