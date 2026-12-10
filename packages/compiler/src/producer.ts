@@ -235,6 +235,8 @@ class ModuleProducer {
     if (val.kind === 'proto' || val.kind === 'hook') return `${val.kind}@${val.call.pos}`;
     if (val.kind === 'mod') return `mod@${val.sym.name}`;
     if (val.kind === 'arr') return `[${val.items.map((x) => this.staticFp(x, seen)).join(',')}]`;
+    // A render choice the inliner keeps in its env.
+    if (!('props' in val)) return `choice@${(val as { selector: ts.Node }).selector.pos}`;
     return `{${[...val.props].map(([k, v]) => `${k}:${this.staticFp(v, seen)}`).join(',')}}`;
   }
 
@@ -255,11 +257,7 @@ class ModuleProducer {
     return undef(v) ? undefined : readString(n) ?? readNumber(n) ?? readBool(n) ?? (n?.kind === SK.NullKeyword ? null : fail('producer/static', nodeOf(v!), `${what} is not known at compile time.`));
   }
 
-  /**
-   * Authoring options as the runtime builds them at the call, read through evalStatic: const bindings, factory results and
-   * spreads read as written and later entries win. Options the compiler cannot fold, or a key that an entry it cannot read
-   * may set, are compiler-missing rather than read as fewer keys.
-   */
+  /** Options as the runtime builds them at the call; options or a key the compiler cannot fold are compiler-missing, not fewer keys. */
   opts(arg: ts.Expression | undefined, env = this.staticEnv): StaticObj | undefined {
     return arg && this.obj(this.evalStatic(arg, env) ?? { kind: 'expr', node: arg }, arg);
   }
@@ -372,7 +370,8 @@ class ModuleProducer {
         if (k !== undefined && k !== '__proto__' && v) props.set(k, { ...(ev(v) ?? { kind: 'expr', node: v, env }), at: p, atEnv: env });
         else if (k !== undefined && ts.isMethodDeclaration(p) && p.body) props.set(k, { kind: 'fn', decl: p, env, at: p });
         else if (spread?.kind === 'obj' && !spread.partial) spread.props.forEach((x, key) => props.set(key, x));
-        else { if (k === undefined) props.clear(); else props.delete(k); partial = p; }
+        // Spreading `undefined` adds nothing.
+        else if (!spread || !undef(spread)) { if (k === undefined) props.clear(); else props.delete(k); partial = p; }
       }
       return { kind: 'obj', props, partial, node: inner };
     }
@@ -1475,8 +1474,8 @@ class ModuleProducer {
       if (rEnv) this.staticEnv = mergeStaticEnv(saved, rEnv);
       try { return this.makeRead(comp, n, e, t, renderSym); } finally { this.staticEnv = saved; }
     };
-    // Render options read as the runtime builds them, each lowered from the expression its entry is written as.
-    const optRead = (o: StaticObj | undefined, k: string, t: IR.ValueType, rEnv: StaticEnv, n = k) => { const v = this.opt(o, k); return v && vRead(n, this.written(v, rEnv), t, rEnv); };
+    // Render options, each lowered from the expression its entry is written as.
+    const optRead = (o: StaticObj | undefined, k: string, t: IR.ValueType, rEnv: StaticEnv, n = k) => { const v = this.opt(o, k); return undef(v) ? undefined : vRead(n, this.written(v!, rEnv), t, rEnv); };
     const optReads = (o: StaticObj | undefined, pre: string, rEnv: StaticEnv): IR.ChildProp[] => this.entries(o).map(([name, v]) => {
       const e = this.written(v, rEnv);
       return { name, fn: vRead(`${pre}${name}`, e, this.exprType(e), rEnv), source: this.spanOf(v.at!) };
@@ -1528,12 +1527,12 @@ class ModuleProducer {
           const sub = new Map(cal?.kind === 'fn' ? cal.env : rEnv);
           const choices = new Map<ts.Symbol, RChoice>();
           sig.parameters.forEach((p, i) => {
-            if (!ts.isIdentifier(p.name) || i >= u.arguments.length) return;
-            const ps = this.symOf(p.name);
+            const ps = ts.isIdentifier(p.name) && this.symOf(p.name), a = u.arguments[i] && unwrap(u.arguments[i]!);
             if (!ps) return;
-            const a = unwrap(u.arguments[i]!);
-            if (ts.isPropertyAccessExpression(a) && a.name.text === 'svg') { sub.set(ps, svgVal(rEnv)); return; }
-            sub.set(ps, evalRenderArg(a, rEnv));
+            if (a && ts.isPropertyAccessExpression(a) && a.name.text === 'svg') { sub.set(ps, svgVal(rEnv)); return; }
+            // A missing argument is undefined, and a default replaces it.
+            const v = a ? evalRenderArg(a, rEnv) : { kind: 'expr' as const, node: ts.factory.createIdentifier('undefined'), env: rEnv };
+            sub.set(ps, p.initializer && undef(v) ? evalRenderArg(p.initializer, sub) : v);
           });
           const bodyStmts = ts.isBlock(sig.body) ? sig.body.statements : [];
           for (const st of bodyStmts) {
@@ -1637,7 +1636,7 @@ class ModuleProducer {
         }
         if (method === 'el') {
           const tag = (readString(expr.arguments[0]) ?? 'div') as 'span' | 'i' | 'section' | 'div' | 'button', opts = this.opts(expr.arguments[1], rEnv), ka = expr.arguments[2] && unwrap(expr.arguments[2]);
-          const kids = !ka ? [] : ts.isArrayLiteralExpression(ka) ? ka.elements : fail('producer/view', ka, 'The compiler cannot read these children.');
+          const kids = !ka || undef(this.evalStatic(ka, rEnv) ?? { kind: 'expr', node: ka }) ? [] : ts.isArrayLiteralExpression(ka) ? ka.elements : fail('producer/view', ka, 'The compiler cannot read these children.');
           const children: IR.ViewNode[] = kids.map((k) => {
             const ke = unwrap(k as ts.Expression);
             if (ts.isCallExpression(ke) && ts.isPropertyAccessExpression(ke.expression) && /^(el|slot|child|nativeControl)$/.test(ke.expression.name.text)) return lowerView(ke, rEnv);
@@ -1649,8 +1648,7 @@ class ModuleProducer {
             }
             return { kind: 'text', value: vRead('text', ke, 'text', rEnv), source: this.spanOf(ke) };
           });
-          const style = optRead(opts, 'style', 'tokens', rEnv), disabled = optRead(opts, 'disabled', 'bool', rEnv), tabIndex = optRead(opts, 'tabIndex', 'number', rEnv);
-          return { kind: 'element', tag, children, source: this.spanOf(expr), ...(style ? { style } : {}), ...(disabled ? { disabled } : {}), ...(tabIndex ? { tabIndex } : {}) };
+          return { kind: 'element', tag, children, source: this.spanOf(expr), style: optRead(opts, 'style', 'tokens', rEnv), disabled: optRead(opts, 'disabled', 'bool', rEnv), tabIndex: optRead(opts, 'tabIndex', 'number', rEnv) };
         }
       } else if (ts.isCallExpression(expr)) {
         const ex = inlineShape(expr, rEnv);
