@@ -3,6 +3,8 @@ import {
   SPLIT_SURFACE_ATTR,
   SYSTEM_REDUCED_MOTION_MEDIA_QUERY,
   buildSplitHostSelector,
+  hasMotionReduceVariant,
+  isHitEnvelopeToken,
   isReducedMotionTransition,
   isStaticPlaceholderColorToken,
   isStaticSelectionToken,
@@ -135,10 +137,11 @@ export function renderShadowSplitCss(
   ];
   const rules = tokens.map(renderTokenRule).filter((rule): rule is CssRule => rule !== null);
   sortUtilityOverrides(rules);
-  for (const rule of rules) {
-    // C-FEEDBACK-STYLE-0004: selection styles paint the browser's static
-    // pseudo-element, not the Root box or its sizing/geometry contributions.
-    if (isStaticSelectionToken(rule.token) || isStaticPlaceholderColorToken(rule.token)) continue;
+  const isSurfacePseudoOnly = (token: string) =>
+    isStaticSelectionToken(token) ||
+    isStaticPlaceholderColorToken(token) ||
+    isHitEnvelopeToken(token);
+  const emitSplitHostRule = (targetLines: string[], rule: CssRule) => {
     const selector = buildSplitHostSelector(rule.token);
     // Empty-declaration markers still need a compiled membership receipt.
     // This non-paint property does not introduce group/peer selector semantics.
@@ -153,29 +156,52 @@ export function renderShadowSplitCss(
       hostDeclarations.push('outline: none;');
     }
     if (hostDeclarations.length) {
-      pushSplitRule(lines, selector, hostDeclarations);
+      pushSplitRule(targetLines, selector, hostDeclarations);
     }
     const nativeTextHostReset = rule.css.flatMap(splitNativeTextHostResetDeclarations);
     if (nativeTextHostReset.length) {
-      pushSplitRule(lines, `${selector}:host([data-pui-split-text-control])`, nativeTextHostReset);
+      pushSplitRule(
+        targetLines,
+        `${selector}:host([data-pui-split-text-control])`,
+        nativeTextHostReset
+      );
     }
     const surfaceCompensation = rule.css.flatMap(splitSurfaceCompensationDeclarations);
     if (surfaceCompensation.length) {
       pushSplitRule(
-        lines,
+        targetLines,
         `${selector} > [${SPLIT_SURFACE_ATTR}]:not(input, textarea)`,
         surfaceCompensation
       );
     }
     if (splitVariants(rule.token).at(-1) === 'hidden') {
-      pushSplitRule(lines, `${selector}:host([data-pui-split-text-control])`, ['display: none;']);
+      pushSplitRule(targetLines, `${selector}:host([data-pui-split-text-control])`, [
+        'display: none;',
+      ]);
     }
+  };
+  for (const rule of rules) {
+    // C-FEEDBACK-STYLE-0004: static pseudo-element styles (selection,
+    // placeholder, hit-envelope ::before) paint inner pseudo-elements, not
+    // the Root box or its sizing/geometry contributions. motion-reduce:*
+    // host rules are emitted inside @media (prefers-reduced-motion: reduce).
+    if (isSurfacePseudoOnly(rule.token) || hasMotionReduceVariant(rule.token)) continue;
+    emitSplitHostRule(lines, rule);
   }
   // The split host owns geometry; its preference override must follow the
   // host's ordinary declarations. The inner surface is handled separately.
-  const motionRules = rules.filter(isReducedMotionTransition);
-  if (motionRules.length > 0) {
+  const motionReduceHostLines: string[] = [];
+  for (const rule of rules) {
+    if (hasMotionReduceVariant(rule.token) && !isSurfacePseudoOnly(rule.token)) {
+      emitSplitHostRule(motionReduceHostLines, rule);
+    }
+  }
+  const motionRules = rules.filter(
+    (rule) => !hasMotionReduceVariant(rule.token) && isReducedMotionTransition(rule)
+  );
+  if (motionReduceHostLines.length > 0 || motionRules.length > 0) {
     lines.push(`@media ${SYSTEM_REDUCED_MOTION_MEDIA_QUERY} {`);
+    lines.push(...motionReduceHostLines);
     for (const rule of motionRules)
       pushSplitRule(lines, buildSplitHostSelector(rule.token), ['transition-property: none;']);
     lines.push('}');
