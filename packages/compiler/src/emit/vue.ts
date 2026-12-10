@@ -30,10 +30,9 @@ import {
 } from './code-writer.ts';
 import {
   allocDataUsage,
+  bodyFacts,
   bodyTsContext,
   moduleTsContext,
-  NATIVE_CAPABILITIES,
-  PRES_CAPABILITIES,
   anatomyThunk,
   buildAnatomyFamilies,
   capInputFn,
@@ -65,12 +64,12 @@ import {
   emitView,
   eventPropName,
   inlinePredicateExpr,
-  loneButtonPressConn,
   mergeStyleRulesExpr,
   overlayKeepsExpr,
   rootA11yEntries,
   spanLit,
   stmtHas,
+  triggerBodyIds,
   type FamilyEmit,
   type HostHooks,
   type TsEmitContext,
@@ -238,22 +237,12 @@ function emitComponent(
   // Derive body capabilities, reactive storage layout, and hygienic names.
   checkRootConnections(body, target);
   const behaviors = new Map(body.behaviors.map((b) => [b.binding.id, b]));
-  const hasPres = body.capabilities.some((c) => PRES_CAPABILITIES.has(c.kind));
-  const nativeCap = body.capabilities.find((c) => NATIVE_CAPABILITIES.has(c.kind));
+  const triggerBodies = triggerBodyIds([ctx.ir, ...ctx.ir.components]);
+  const { hasPres, nativeCap, loneBtn, conns, focusCmd, resetCmd, hasHandle, composesTrigger: hasTriggerChild } = bodyFacts(body, triggerBodies);
   const traitProps = collectTraitPropTypes(body.capabilities, target, sup);
   const hasInputs = body.props.length > 0 || body.projections.length > 0 || traitProps.length > 0;
-  const focusCmd = cap('focus')?.meta?.command;
-  const resetCmd = cap('file-picker')?.meta?.reset;
-  const hasHandle =
-    body.projections.length > 0 ||
-    body.actions.length > 0 ||
-    typeof focusCmd === 'string' ||
-    typeof resetCmd === 'string';
   let hasActivate = false;
   for (const n of viewNodes(body.view)) if (n.kind === 'element' && n.activate) hasActivate = true;
-  const allConns = body.connections ?? [];
-  const loneBtn = loneButtonPressConn(body, hasPres, Boolean(nativeCap));
-  const conns = loneBtn ? [] : allConns;
   if (loneBtn) hasActivate = true;
   const needsInputView =
     hasPres ||
@@ -272,14 +261,6 @@ function emitComponent(
     trigCap = cap('trigger');
   const matRules = body.capabilities.filter((c) => c.kind === 'material-rule');
   const prefItems = prefCap?.meta?.items?.map((item) => item.key) ?? [];
-  const triggerBodies = new Set(
-    [ctx.ir, ...ctx.ir.components]
-      .filter((b) => b.capabilities.some((c) => c.kind === 'trigger'))
-      .map((b) => b.id)
-  );
-  const hasTriggerChild = [...viewNodes(body.view)].some(
-    (n) => n.kind === 'child' && triggerBodies.has(n.component)
-  );
   const fixedProps = body.props.filter((p) => p.controlMode === 'fixed-instance');
   const hasActions = body.behaviors.some(
     (b) => b.phase === 'action' && analysis.reachedBehaviors.has(b.binding.id)
