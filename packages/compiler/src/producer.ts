@@ -137,7 +137,7 @@ type HandleValue =
   | { kind: 'sub-cancel'; subs: { role: string; fn: string }[]; entry: { role: string; fn: string } }
   | { kind: 'pref'; key: string }
   | { kind: 'const'; node: ts.Expression; type: IR.ValueType }
-  | { kind: 'bag'; map: Map<string, HandleValue> };
+  | { kind: 'bag'; map: Map<string, HandleValue>; partial?: ts.Node };
 
 interface CompBuilder {
   compId: string; seq: number; nextId: (prefix: string) => string;
@@ -155,6 +155,8 @@ interface CompBuilder {
   /** Setup helpers being evaluated, and whether the next call's return value is the prototype's renderer. */
   helpersActive?: Set<ts.Node>; rendersNext?: boolean;
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
+  /** Handles that calls in a bound object made, so a read of the object does not run them again. */
+  boundCalls?: Map<ts.Node, HandleValue>;
   renderFn?: ts.FunctionLikeDeclaration; currentHook?: string;
   focusFields?: { focused: string; focusVisible: string };
   prefFields?: Map<string, string>; prefPub?: IR.Behavior;
@@ -623,10 +625,11 @@ class ModuleProducer {
   lookupHandle(comp: CompBuilder, expr: ts.Expression, bound?: Map<ts.Symbol, HandleValue>): HandleValue | undefined {
     const inner = unwrap(expr);
     if (ts.isIdentifier(inner)) { const sym = this.symOf(inner); return sym ? (bound?.get(sym) ?? comp.env.get(sym)) : undefined; }
+    if (ts.isCallExpression(inner)) return comp.boundCalls?.get(inner);
     if (ts.isPropertyAccessExpression(inner)) {
       const base = this.lookupHandle(comp, inner.expression, bound);
       if (base?.kind === 'props') { const item = base.map.get(inner.name.text); return item ? { kind: 'prop', id: item.id, type: item.type } : undefined; }
-      if (base?.kind === 'bag') return base.map.get(inner.name.text);
+      if (base?.kind === 'bag') return base.map.get(inner.name.text) ?? (base.partial ? fail('producer/options', inner, `The compiler cannot read an entry that may set ${inner.name.text}.`) : undefined);
       if (base?.kind === 'focus' && (inner.name.text === 'focused' || inner.name.text === 'focusVisible')) {
         const fid = this.ensureFocusFields(comp, inner)[inner.name.text];
         return { kind: 'state', id: fid, type: 'bool' };
@@ -995,10 +998,10 @@ class ModuleProducer {
     const spec = CAPABILITY_REGISTRY[kind], inputs: IR.CapabilityProp[] = [], policies: Record<string, string> = {};
     let callback: string | undefined, mode: string | undefined;
     for (const [name, v] of this.entries(o)) {
-      if (name === 'mode' || name === 'lineMode') mode = this.data(v, `The ${name}`) as string;
-      else if (spec.policies?.[name]) { const p = this.data(v, `Policy ${name}`) as string; if (p) policies[name] = p; }
-      else if (name === spec.callbackKey) { const h = this.resolveHandle(comp, this.written(v)); if (h?.kind === 'action') callback = h.id; }
-      else if (spec.inputs[name]) inputs.push({ name, fn: this.makeRead(comp, `${kind}_${name}`, this.written(v), this.capInputType(spec.inputs[name]!, callNode)), source: this.spanOf(v.at!) });
+      if (spec.modes && name === (kind === 'text-control' ? 'lineMode' : 'mode')) mode = this.data(v, `The ${name}`) as string;
+      else if (spec.policies && Object.hasOwn(spec.policies, name)) { const p = this.data(v, `Policy ${name}`) as string; if (p) policies[name] = p; }
+      else if (name === spec.callbackKey) { const e = this.written(v), h = this.lookupHandle(comp, e) ?? this.resolveHandle(comp, e); if (h?.kind === 'action') callback = h.id; }
+      else if (Object.hasOwn(spec.inputs, name)) inputs.push({ name, fn: this.makeRead(comp, `${kind}_${name}`, this.written(v), this.capInputType(spec.inputs[name]!, callNode)), source: this.spanOf(v.at!) });
     }
     // The casts only restate `kind`: TypeScript cannot relate the per-kind union to a generic key.
     const use = { kind, source: this.spanOf(callNode), inputs, ...(callback ? { callback } : {}), ...(mode ? { mode } : {}), ...(Object.keys(policies).length ? { policies } : {}), ...(meta ? { meta } : {}) } as IR.CapabilityUse;
@@ -1009,15 +1012,24 @@ class ModuleProducer {
   resolveHandle(comp: CompBuilder, expr: ts.Expression): HandleValue | undefined {
     const inner = unwrap(expr);
     if (ts.isCallExpression(inner)) return this.evalSetupCall(comp, inner);
-    // A bag of handles: later entries win, and a spread merges a bag. Methods and other spreads hold no handle.
+    // A bag of handles: later entries win, a spread merges a bag, a method holds none and any other entry hides those before it.
     if (ts.isObjectLiteralExpression(inner)) {
       const map = new Map<string, HandleValue>();
+      let partial: ts.Node | undefined;
       for (const p of inner.properties) {
         const k = p.name && this.keyOf(p.name), e = ts.isPropertyAssignment(p) ? p.initializer : ts.isShorthandPropertyAssignment(p) && p.name, s = ts.isSpreadAssignment(p) && this.resolveHandle(comp, p.expression);
-        if (e && k !== undefined) map.set(k, this.resolveHandle(comp, e) ?? { kind: 'const', node: e, type: this.exprType(e) });
-        else if (s && s.kind === 'bag') s.map.forEach((h, key) => map.set(key, h));
+        if (e && k !== undefined) {
+          const h = this.resolveHandle(comp, e);
+          if (h && ts.isCallExpression(unwrap(e))) (comp.boundCalls ??= new Map()).set(unwrap(e), h);
+          map.set(k, h ?? { kind: 'const', node: e, type: this.exprType(e) });
+        } else if (ts.isMethodDeclaration(p) && k !== undefined) map.delete(k);
+        else {
+          const bag = s && s.kind === 'bag' ? s : undefined;
+          if (!bag || bag.partial) { map.clear(); partial = bag?.partial ?? p; }
+          bag?.map.forEach((h, key) => map.set(key, h));
+        }
       }
-      return { kind: 'bag', map };
+      return { kind: 'bag', map, partial };
     }
     return this.lookupHandle(comp, inner);
   }
@@ -1177,7 +1189,7 @@ class ModuleProducer {
     if (ns === 'view' && Object.hasOwn(CAPABILITY_REGISTRY, method)) {
       const opts = this.opts(callExpr.arguments[0]), val = (k: string) => this.data(this.opt(opts, k), `The ${k}`) as never;
       if (method === 'overlay') {
-        const fv = this.opt(opts, 'family'), fam = fv && this.resolveAnatomyFamily(nodeOf(fv) as ts.Expression, fv), trigger = val('trigger'), anchor = val('anchor');
+        const fv = this.opt(opts, 'family'), fam = fv && this.resolveAnatomyFamily(nodeOf(fv) as ts.Expression, fv), trigger = fam && val('trigger'), anchor = fam && val('anchor');
         this.lowerCap(comp, 'overlay', callExpr, opts, fam ? { regions: { family: fam.id, ...(trigger ? { trigger } : {}), ...(anchor ? { anchor } : {}) } } : undefined);
       } else if (method === 'material') {
         const source = val('source'), paintReservation = val('paintReservation');

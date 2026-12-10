@@ -1322,7 +1322,7 @@ test('exposed names follow the runtime expose contract, and a named hook install
 test('authoring options read as the runtime builds them, else the compiler says it cannot read them', async (t) => {
   const p = await project(t);
   const source = (body) => `
-    import { createAnatomyFamily, declareExtern, defineAsHook, definePrototype, tw, type Definition } from '@proto.ui/core/authoring';
+    import { createAnatomyFamily, declareExtern, defineAsHook, definePrototype, tw, type Definition, type ScrollSample } from '@proto.ui/core/authoring';
     declare const dynamic: string;
     const label = { type: 'string', default: 'a' } as const, num = { type: 'number', default: 1 } as const;
     const SERIAL = { policy: 'serial' } as const, init = { initialize: () => 0 };
@@ -1334,7 +1334,7 @@ test('authoring options read as the runtime builds them, else the compiler says 
     const useA = useLoader('a', 'a.load'), useB = useLoader('b', 'b.load');
     const made = (tag: string) => (d: Definition) => { d.expose.event<string>(tag); }, useMade = defineAsHook({ name: 'made', setup: made('made') });
     const bad = createAnatomyFamily('bad', { roles: { root: { states: { open: undefined } } } } as never);
-    const SCROLL = { mode: 'vertical' } as const, useBag = defineAsHook({ name: 'bag', setup(d) { const base = { a: d.state.define<number>('a', init) }; return { ...base }; } });
+    const SCROLL = { mode: 'vertical', lineMode: 'single' } as const, useBag = defineAsHook({ name: 'bag', setup(d) { const base = { a: d.state.define<number>('a', init) }; return { ...base }; } });
     export default definePrototype({ name: 'opts', setup(def) {
       ${body}
       return (view) => view.el('span', {}, ['x']);
@@ -1342,11 +1342,13 @@ test('authoring options read as the runtime builds them, else the compiler says 
   await p.write(
     'entry.ts',
     source(`def.props.define({ label, size: { ...num, default: 2 } }); def.state.define<number>('n', init); def.task('load', SERIAL, async () => {}); useA(); useB(); useMade();
-    def.view.scroll({ ...SCROLL, preserveAnchor: true }); const bag = useBag(); def.expose.state('bagged', bag.a);`)
+    const O = { ...SCROLL, preserveAnchor: true, onSample: def.action<[ScrollSample], void>('on', () => {}) }; def.expose.action('on', O.onSample); def.view.scroll(O);
+    const bag = useBag(); def.expose.state('bagged', bag.a);`)
   );
   const accepted = p.produce();
   assert.equal(accepted.status, 'produced', JSON.stringify(accepted.diagnostics));
-  const { props, tasks, externs, signals, capabilities, projections, fields } = accepted.component;
+  const { props, tasks, externs, signals, capabilities, projections, fields, actions } =
+    accepted.component;
   assert.deepEqual(
     [
       props.map((x) => [x.name, x.type, x.default.kind]),
@@ -1364,14 +1366,20 @@ test('authoring options read as the runtime builds them, else the compiler says 
       ['made'],
     ]
   );
-  // A bag spread merges the handles already made: `a` is defined once.
+  // Scroll reads `mode`, not `lineMode`. A bag reuses the handles its setup made: `on` and `a` are made once.
   assert.deepEqual(
     [
       capabilities.map((x) => [x.kind, x.mode, x.inputs.map((i) => i.name)]),
       projections.map((x) => x.name),
       fields.map((f) => f.binding.name),
+      actions.map((x) => x.fn),
     ],
-    [[['scroll', 'vertical', ['preserveAnchor']]], ['bagged'], ['n', 'a']]
+    [
+      [['scroll', 'vertical', ['preserveAnchor']]],
+      ['bagged'],
+      ['n', 'a'],
+      [capabilities[0].callback],
+    ]
   );
 
   for (const [body, code] of [
@@ -1385,6 +1393,11 @@ test('authoring options read as the runtime builds them, else the compiler says 
     [`def.anatomy.claim(bad, { role: 'root' });`, 'PUI_COMPILER_MISSING'],
     [`def.rule({ when: () => true, style: tw(dynamic) });`, 'PUI_COMPILER_MISSING'],
     [`def.view.scroll({ mode: dynamic as 'vertical' });`, 'PUI_COMPILER_MISSING'],
+    // A spread the compiler cannot read hides the handle before it.
+    [
+      `const a = def.state.define<number>('a', init), held = { a, ...(dynamic === 'x' ? { a } : {}) }; def.expose.state('x', held.a);`,
+      'PUI_COMPILER_MISSING',
+    ],
     // The runtime rejects a missing name; one the compiler cannot fold may be valid.
     [`defineAsHook({ setup() {} } as never)();`, 'PUI_STATIC_NAME'],
     [`defineAsHook({ name: dynamic, setup() {} })();`, 'PUI_COMPILER_MISSING'],
