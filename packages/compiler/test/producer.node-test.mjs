@@ -1375,7 +1375,7 @@ test('a setup helper runs only when its callee names it, renders only from tail 
       `mirror(def, a); const mb = mirror(def, def.state.define<number>('b', { initialize: () => 5 })); def.expose.state('mb', mb); return view(def);`,
       /read\.get\(s\)/,
     ],
-    [`claim(def, 'root'); return view(def);`, /Anatomy role is not known/],
+    [`claim(def, 'root'); return view(def);`, /Anatomy claim is not known/],
     [`pref(def, 'preference.contrast'); return view(def);`, /Preference key is not known/],
     [`return mk(def)();`, /cannot tell which setup helper/],
     [

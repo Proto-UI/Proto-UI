@@ -66,9 +66,6 @@ const readBool = (expr?: ts.Expression): boolean | undefined => {
   return undefined;
 };
 
-/** What `staticPlain` returns for a value the compiler cannot fold. */
-const UNKNOWN = Symbol('unknown');
-
 function objectEntries(obj: ts.ObjectLiteralExpression) {
   const out: { name: string; expr: ts.Expression; node: ts.ObjectLiteralElementLike }[] = [];
   for (const prop of obj.properties) {
@@ -247,20 +244,14 @@ class ModuleProducer {
     return [...env].map(([s, v]) => `${s.name}=${this.staticFp(v)}`).join(';');
   }
 
-  /** The plain value `expr` folds to at compile time, or UNKNOWN when some part of it is not known then. */
-  staticPlain(expr: ts.Expression): unknown {
-    return this.plainOf(this.evalStatic(expr, this.staticEnv));
-  }
-
-  plainOf(v: StaticVal | undefined): unknown {
-    if (v?.kind === 'obj') {
-      const out: Record<string, unknown> = {};
-      for (const [k, x] of v.props) if ((out[k] = this.plainOf(x)) === UNKNOWN) return UNKNOWN;
-      return out;
-    }
-    if (v?.kind !== 'expr') return UNKNOWN;
-    const n = unwrap(v.node);
-    return readString(n) ?? readNumber(n) ?? (n.kind === ts.SyntaxKind.TrueKeyword ? true : n.kind === ts.SyntaxKind.FalseKeyword ? false : n.kind === ts.SyntaxKind.NullKeyword ? null : UNKNOWN);
+  /** The plain data `expr` folds to; compiler-missing when any part of it is not known at compile time. */
+  known(expr: ts.Expression, what: string): unknown {
+    const fold = (v?: StaticVal): unknown => {
+      if (v?.kind === 'obj') return Object.fromEntries([...v.props].map(([k, x]) => [k, fold(x)]));
+      const n = v?.kind === 'expr' ? unwrap(v.node) : undefined;
+      return readString(n) ?? readNumber(n) ?? readBool(n) ?? (n?.kind === SK.NullKeyword ? null : fail('producer/static', expr, `${what} is not known at compile time.`));
+    };
+    return fold(this.evalStatic(expr, this.staticEnv));
   }
 
   staticString(expr?: ts.Expression): string | undefined {
@@ -1010,11 +1001,16 @@ class ModuleProducer {
     const sigDecl = this.checker.getResolvedSignature(callExpr)?.declaration;
     if (sigDecl && ts.isFunctionLike(sigDecl) && 'body' in sigDecl && sigDecl.body && !sigDecl.getSourceFile().isDeclarationFile) {
       // The checker picks a signature from types alone; run a body only when the callee names that very function.
-      if (this.calleeFunction(callExpr.expression) !== sigDecl) fail('producer/helper', callExpr, 'The compiler cannot tell which setup helper this call runs.');
+      const named = (e: ts.Expression): boolean => ts.isIdentifier(e = unwrap(e)) || (ts.isPropertyAccessExpression(e) && named(e.expression));
+      if (!named(callExpr.expression) || (calleeVal?.kind === 'fn' ? calleeVal.decl : callee) !== sigDecl) fail('producer/helper', callExpr, 'The compiler cannot tell which setup helper this call runs.');
       const active = (comp.helpersActive ??= new Set());
       if (active.has(sigDecl)) {
-        // A recursive call computes a value, unless setup reaches it: then it would define once per level.
-        if (callExpr.arguments.some((a) => this.lookupHandle(comp, a)) || this.reachesSetup(comp, sigDecl)) fail('producer/helper', callExpr, 'Recursive setup helpers are not supported.');
+        // A recursive call computes a value, unless setup reaches it through a handle passed in or closed over.
+        const reaches = (n: ts.Node): boolean => {
+          const sym = ts.isIdentifier(n) ? this.symOf(n) : undefined, h = sym && comp.env.get(sym), d = sym?.valueDeclaration;
+          return (!!h && h.kind !== 'const' && !(d && d.pos >= sigDecl.pos && d.end <= sigDecl.end)) || !!ts.forEachChild(n, reaches);
+        };
+        if (callExpr.arguments.some((a) => this.lookupHandle(comp, a)) || reaches(sigDecl.body)) fail('producer/helper', callExpr, 'Recursive setup helpers are not supported.');
         return undefined;
       }
       let helperDef: ts.Symbol | undefined;
@@ -1105,8 +1101,7 @@ class ModuleProducer {
       return undefined;
     }
     if (ns === 'meta' && method === 'preference') {
-      const pkExpr = callExpr.arguments[0], pk = pkExpr && this.staticString(pkExpr);
-      if (pkExpr && pk === undefined) fail('producer/preference', pkExpr, 'Preference key is not known at compile time.');
+      const pkExpr = callExpr.arguments[0], pk = pkExpr && (this.known(pkExpr, 'Preference key') as string);
       if (!pk || !PREFERENCE_KEYS.includes(pk as (typeof PREFERENCE_KEYS)[number])) rejectSource('PUI_PREFERENCE_KEY', 'preference-key', callExpr, `Unsupported preference key ${pk ?? ''}.`);
       const fid = this.ensurePrefField(comp, pk, callExpr);
       return { kind: 'state', id: fid, type: 'text' };
@@ -1119,9 +1114,7 @@ class ModuleProducer {
         this.lowerCap(comp, 'overlay', callExpr, opts, fam ? { regions: { family: fam.id, ...(trig ? { trigger: this.staticString(trig) } : {}), ...(anch ? { anchor: this.staticString(anch) } : {}) } } : undefined);
       } else if (method === 'material') {
         const srcExpr = opts && getObjectPropExpr(opts, 'source'), resvExpr = opts && getObjectPropExpr(opts, 'paintReservation');
-        const source = srcExpr && this.staticPlain(srcExpr), paintReservation = resvExpr && this.staticPlain(resvExpr);
-        if (source === UNKNOWN || paintReservation === UNKNOWN) fail('producer/material', (source === UNKNOWN ? srcExpr : resvExpr)!, 'Material request is not known at compile time.');
-        const material = { ...(srcExpr ? { source } : {}), ...(resvExpr ? { paintReservation } : {}) } as IR.MaterialSlot;
+        const material = { ...(srcExpr ? { source: this.known(srcExpr, 'Material request') } : {}), ...(resvExpr ? { paintReservation: this.known(resvExpr, 'Material request') } : {}) } as IR.MaterialSlot;
         const why = materialError('slot', material);
         if (why) rejectSource('PUI_MATERIAL_SLOT', 'material-slot', srcExpr ?? resvExpr ?? callExpr, `${why}.`);
         this.lowerCap(comp, 'material', callExpr, opts, { material });
@@ -1139,10 +1132,7 @@ class ModuleProducer {
       const meta = cap.meta!;
       if (method === 'claim') {
         if (meta.role !== undefined) rejectSource('PUI_ANATOMY_CLAIM', 'anatomy', callExpr, `Duplicate claim for family ${fam.debugName}.`);
-        const optsArg = callExpr.arguments[1], opts = optsArg && this.evalStatic(optsArg, this.staticEnv);
-        if (optsArg && opts?.kind !== 'obj') fail('producer/anatomy', optsArg, 'Anatomy claim options are not known at compile time.');
-        const roleVal = opts?.kind === 'obj' ? opts.props.get('role') : undefined, folded = roleVal && this.plainOf(roleVal);
-        if (folded === UNKNOWN) fail('producer/anatomy', optsArg!, 'Anatomy role is not known at compile time.');
+        const optsArg = callExpr.arguments[1], folded = optsArg && (this.known(optsArg, 'Anatomy claim') as { role?: unknown } | null)?.role;
         const role = typeof folded === 'string' ? folded : undefined;
         if (!role || !fam.roles.some((r) => r.name === role)) {
           rejectSource('PUI_ANATOMY_ROLE', 'anatomy', callExpr, `Unknown role ${role ?? ''}.`);
@@ -1219,9 +1209,7 @@ class ModuleProducer {
         let candidate: IR.MaterialCandidate | undefined;
         if (matExpr) {
           if (!comp.capabilities.some((c) => c.kind === 'material')) rejectSource('PUI_MATERIAL_SLOT', 'material-slot', callExpr, 'Material rules require def.view.material().');
-          const folded = this.staticPlain(matExpr);
-          if (folded === UNKNOWN) fail('producer/material', matExpr, 'Material candidate is not known at compile time.');
-          candidate = folded as IR.MaterialCandidate;
+          candidate = this.known(matExpr, 'Material candidate') as IR.MaterialCandidate;
           const why = materialError('candidate', candidate);
           if (why) rejectSource('PUI_MATERIAL_CANDIDATE', 'material-candidate', matExpr, `${why}.`);
         } else if (!styleExpr) rejectSource('PUI_MATERIAL_CANDIDATE', 'material-candidate', ruleObj, 'A rule needs a style or a material candidate.');
@@ -1316,31 +1304,6 @@ class ModuleProducer {
     if (pfn && ts.isFunctionLike(pfn)) { const wid = comp.nextId('resp_pd'); comp.behaviors.push(this.lowerBehavior(comp, wid, 'preventDefault', 'pure', pfn, 'bool', { argTypes: payload ? [payload] : [] })); response = { kind: 'prevent-default', when: wid }; }
     comp.connections.push({ event: ev, ...(method === 'onGlobal' ? { scope: 'global' } : {}), ...(payload ? { payload } : {}), fn: act.id, ...(response ? { response } : {}), source });
     return undefined;
-  }
-
-  /** The function a callee names through identifiers and member reads; undefined for anything else, such as a call's result. */
-  calleeFunction(callee: ts.Expression): ts.Node | undefined {
-    const named = (e: ts.Expression): boolean => { const u = unwrap(e); return ts.isIdentifier(u) || (ts.isPropertyAccessExpression(u) && named(u.expression)); };
-    if (!named(callee)) return undefined;
-    const val = this.evalStatic(callee, this.staticEnv);
-    return val?.kind === 'fn' ? val.decl : this.resolveExpr(callee);
-  }
-
-  /** Whether `fn` reaches setup other than through its own parameters: a handle it closes over, or a hook it calls. */
-  reachesSetup(comp: CompBuilder, fn: ts.FunctionLikeDeclaration): boolean {
-    const inside = (d?: ts.Node) => !!d && d.pos >= fn.pos && d.end <= fn.end;
-    const visit = (n: ts.Node): boolean => {
-      if (ts.isIdentifier(n)) {
-        const sym = this.symOf(n), h = sym && comp.env.get(sym);
-        if (h && h.kind !== 'const' && !inside(sym!.valueDeclaration)) return true;
-      }
-      if (ts.isCallExpression(n)) {
-        const callee = this.evalStatic(n.expression, this.staticEnv), hook = callee?.kind === 'hook' ? callee.call : this.resolveExpr(n.expression);
-        if (ts.isCallExpression(hook) && this.authName(hook.expression) === 'defineAsHook') return true;
-      }
-      return !!ts.forEachChild(n, visit);
-    };
-    return visit(fn.body!);
   }
 
   /** `renders` marks a body whose return value is the prototype's renderer: the setup itself, or a helper it returns. */
