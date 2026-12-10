@@ -7,7 +7,7 @@ import ts from 'typescript';
 import { CAPABILITY_REGISTRY, isSvgTag, materialError, PREFERENCE_KEYS, type CapabilityInputKind } from './capabilities.ts';
 import {
   analyzeProtoProgram, AUTHORING_DECLARATIONS, getAuthoringExports,
-  getAuthoringName, getObjectPropExpr, isAuthHandle, nodeLoc, PRELUDE_PATH,
+  getAuthoringName, isAuthHandle, nodeLoc, PRELUDE_PATH,
   resolveConstExpr, staticPropertyName, unalias, unwrap,
   type ProtoDiagnostic, type ProtoSourceClosure,
 } from './frontend.ts';
@@ -44,8 +44,6 @@ function rejectSource(code: string, capabilityKey: string, node: ts.Node, messag
   throw new ProducerIssue(code, 'source-invalid', capabilityKey, node, message);
 }
 
-const asObj = (expr?: ts.Expression): ts.ObjectLiteralExpression | undefined => { const u = expr && unwrap(expr); return u && ts.isObjectLiteralExpression(u) ? u : undefined; };
-const asArr = (expr?: ts.Expression): ts.ArrayLiteralExpression | undefined => { const u = expr && unwrap(expr); return u && ts.isArrayLiteralExpression(u) ? u : undefined; };
 const readString = (expr?: ts.Expression): string | undefined => { const u = expr && unwrap(expr); return u && ts.isStringLiteralLike(u) ? u.text : undefined; };
 const readNumber = (expr?: ts.Expression): number | undefined => {
   const u = expr && unwrap(expr);
@@ -65,16 +63,6 @@ const readBool = (expr?: ts.Expression): boolean | undefined => {
   if (ts.isPrefixUnaryExpression(u) && u.operator === SK.ExclamationToken) { const v = readBool(u.operand); return v === undefined ? undefined : !v; }
   return undefined;
 };
-
-function objectEntries(obj: ts.ObjectLiteralExpression) {
-  const out: { name: string; expr: ts.Expression; node: ts.ObjectLiteralElementLike }[] = [];
-  for (const prop of obj.properties) {
-    const name = ts.isPropertyAssignment(prop) || ts.isMethodDeclaration(prop) ? staticPropertyName(prop.name) : ts.isShorthandPropertyAssignment(prop) ? prop.name.text : undefined;
-    const expr = ts.isPropertyAssignment(prop) ? prop.initializer : ts.isShorthandPropertyAssignment(prop) ? prop.name : undefined;
-    if (name && expr) out.push({ name, expr, node: prop });
-  }
-  return out;
-}
 
 function defaultComponentName(fileName: string): string {
   const stem = path.basename(fileName).replace(/(?:\.proto)?(?:\.[cm]?[jt]sx?)?(?:\.txt)?$/, '').replace(/[^A-Za-z0-9]+/g, ' ').trim().split(/\s+/).map((w) => (w[0] ? w[0].toUpperCase() + w.slice(1) : '')).join('');
@@ -137,7 +125,7 @@ type HandleValue =
   | { kind: 'sub-cancel'; subs: { role: string; fn: string }[]; entry: { role: string; fn: string } }
   | { kind: 'pref'; key: string }
   | { kind: 'const'; node: ts.Expression; type: IR.ValueType }
-  | { kind: 'bag'; map: Map<string, HandleValue> };
+  | { kind: 'bag'; map: Map<string, HandleValue>; partial?: ts.Node };
 
 interface CompBuilder {
   compId: string; seq: number; nextId: (prefix: string) => string;
@@ -155,6 +143,8 @@ interface CompBuilder {
   /** Setup helpers being evaluated, and whether the next call's return value is the prototype's renderer. */
   helpersActive?: Set<ts.Node>; rendersNext?: boolean;
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
+  /** Handles made by calls in a bound object, so reading it does not run them again. */
+  boundCalls?: Map<ts.Node, HandleValue>;
   renderFn?: ts.FunctionLikeDeclaration; currentHook?: string;
   focusFields?: { focused: string; focusVisible: string };
   prefFields?: Map<string, string>; prefPub?: IR.Behavior;
@@ -240,11 +230,13 @@ class ModuleProducer {
   staticFp(val: StaticVal, seen = new Set<StaticVal>()): string {
     if (seen.has(val)) return '*';
     seen.add(val);
-    if (val.kind === 'expr') return val.node.getText();
+    if (val.kind === 'expr') return ts.isIdentifier(val.node) ? val.node.text : val.node.getText();
     if (val.kind === 'fn') return `fn@${val.decl.pos}:${val.decl.end}`;
     if (val.kind === 'proto' || val.kind === 'hook') return `${val.kind}@${val.call.pos}`;
     if (val.kind === 'mod') return `mod@${val.sym.name}`;
     if (val.kind === 'arr') return `[${val.items.map((x) => this.staticFp(x, seen)).join(',')}]`;
+    // A render choice the inliner keeps in its env.
+    if (!('props' in val)) return `choice@${(val as { selector: ts.Node }).selector.pos}`;
     return `{${[...val.props].map(([k, v]) => `${k}:${this.staticFp(v, seen)}`).join(',')}}`;
   }
 
@@ -265,11 +257,7 @@ class ModuleProducer {
     return undef(v) ? undefined : readString(n) ?? readNumber(n) ?? readBool(n) ?? (n?.kind === SK.NullKeyword ? null : fail('producer/static', nodeOf(v!), `${what} is not known at compile time.`));
   }
 
-  /**
-   * Authoring options as the runtime builds them at the call, read through evalStatic: const bindings, factory results and
-   * spreads read as written and later entries win. Options the compiler cannot fold, or a key that an entry it cannot read
-   * may set, are compiler-missing rather than read as fewer keys.
-   */
+  /** Options as the runtime builds them at the call; what the compiler cannot fold is compiler-missing, not fewer keys. */
   opts(arg: ts.Expression | undefined, env = this.staticEnv): StaticObj | undefined {
     return arg && this.obj(this.evalStatic(arg, env) ?? { kind: 'expr', node: arg }, arg);
   }
@@ -305,6 +293,10 @@ class ModuleProducer {
   written(v: StaticVal, env = this.staticEnv): ts.Expression {
     const p = v.atEnv === env ? v.at : undefined;
     return p && ts.isPropertyAssignment(p) ? p.initializer : p && ts.isShorthandPropertyAssignment(p) ? p.name : fail('producer/options', nodeOf(v), 'The compiler cannot read this option.');
+  }
+  /** Spreads as nothing: `null`, the global `undefined` or `void` of a literal. */
+  nil(n?: ts.Node): boolean {
+    return !!n && (n.kind === SK.NullKeyword || (ts.isVoidExpression(n) ? ts.isLiteralExpression(unwrap(n.expression)) : ts.isIdentifier(n) && n.text === 'undefined' && !this.symOf(n)?.declarations?.length));
   }
 
   staticString(expr?: ts.Expression): string | undefined {
@@ -377,12 +369,12 @@ class ModuleProducer {
       let partial: ts.Node | undefined;
       for (const p of inner.properties) {
         const k = p.name && this.keyOf(p.name, env, depth), v = ts.isPropertyAssignment(p) ? p.initializer : ts.isShorthandPropertyAssignment(p) ? p.name : undefined;
-        const spread = ts.isSpreadAssignment(p) ? ev(p.expression) : undefined;
+        const spread = ts.isSpreadAssignment(p) ? ev(p.expression) ?? { kind: 'expr' as const, node: p.expression } : undefined;
         // `__proto__:` sets the prototype, which the compiler does not follow.
         if (k !== undefined && k !== '__proto__' && v) props.set(k, { ...(ev(v) ?? { kind: 'expr', node: v, env }), at: p, atEnv: env });
         else if (k !== undefined && ts.isMethodDeclaration(p) && p.body) props.set(k, { kind: 'fn', decl: p, env, at: p });
         else if (spread?.kind === 'obj' && !spread.partial) spread.props.forEach((x, key) => props.set(key, x));
-        else { if (k === undefined) props.clear(); else props.delete(k); partial = p; }
+        else if (!spread || !this.nil(leaf(spread))) { if (k === undefined) props.clear(); else props.delete(k); partial = p; }
       }
       return { kind: 'obj', props, partial, node: inner };
     }
@@ -601,8 +593,7 @@ class ModuleProducer {
     return ext;
   }
 
-  resolveAnatomyFamily(expr: ts.Expression): IR.AnatomyFamilyIR {
-    const st = this.evalStatic(expr, this.staticEnv);
+  resolveAnatomyFamily(expr: ts.Expression, st = this.evalStatic(expr, this.staticEnv)): IR.AnatomyFamilyIR {
     const call = st?.kind === 'expr' ? unwrap(st.node) : this.resolveExpr(expr);
     if (!ts.isCallExpression(call) || this.authName(call.expression) !== 'createAnatomyFamily') fail('producer/anatomy', expr, 'Expected createAnatomyFamily.');
     const cacheKey = st?.kind === 'expr' && st.allocKey ? st.allocKey : `${call.pos}`;
@@ -624,10 +615,11 @@ class ModuleProducer {
   lookupHandle(comp: CompBuilder, expr: ts.Expression, bound?: Map<ts.Symbol, HandleValue>): HandleValue | undefined {
     const inner = unwrap(expr);
     if (ts.isIdentifier(inner)) { const sym = this.symOf(inner); return sym ? (bound?.get(sym) ?? comp.env.get(sym)) : undefined; }
+    if (ts.isCallExpression(inner)) return comp.boundCalls?.get(inner);
     if (ts.isPropertyAccessExpression(inner)) {
       const base = this.lookupHandle(comp, inner.expression, bound);
       if (base?.kind === 'props') { const item = base.map.get(inner.name.text); return item ? { kind: 'prop', id: item.id, type: item.type } : undefined; }
-      if (base?.kind === 'bag') return base.map.get(inner.name.text);
+      if (base?.kind === 'bag') return base.map.get(inner.name.text) ?? (base.partial ? fail('producer/options', inner, `The compiler cannot read an entry that may set ${inner.name.text}.`) : undefined);
       if (base?.kind === 'focus' && (inner.name.text === 'focused' || inner.name.text === 'focusVisible')) {
         const fid = this.ensureFocusFields(comp, inner)[inner.name.text];
         return { kind: 'state', id: fid, type: 'bool' };
@@ -992,14 +984,14 @@ class ModuleProducer {
     return kind === 'bool' ? 'bool' : kind === 'number' ? 'number' : kind === 'tokens' ? 'tokens' : kind === 'text-list' ? this.internTextList(this.spanOf(at)) : 'text';
   }
 
-  lowerCap<K extends IR.CapabilityKind>(comp: CompBuilder, kind: K, callNode: ts.CallExpression, optsObj?: ts.ObjectLiteralExpression, meta?: IR.CapabilityUse<K>['meta']): IR.CapabilityUse<K> {
+  lowerCap<K extends IR.CapabilityKind>(comp: CompBuilder, kind: K, callNode: ts.CallExpression, o?: StaticObj, meta?: IR.CapabilityUse<K>['meta']): IR.CapabilityUse<K> {
     const spec = CAPABILITY_REGISTRY[kind], inputs: IR.CapabilityProp[] = [], policies: Record<string, string> = {};
     let callback: string | undefined, mode: string | undefined;
-    if (optsObj) for (const entry of objectEntries(optsObj)) {
-      if (entry.name === 'mode' || entry.name === 'lineMode') mode = this.staticString(entry.expr);
-      else if (spec.policies?.[entry.name]) { const v = this.staticString(entry.expr); if (v) policies[entry.name] = v; }
-      else if (entry.name === spec.callbackKey) { const h = this.resolveHandle(comp, entry.expr); if (h?.kind === 'action') callback = h.id; }
-      else if (spec.inputs[entry.name]) inputs.push({ name: entry.name, fn: this.makeRead(comp, `${kind}_${entry.name}`, entry.expr, this.capInputType(spec.inputs[entry.name]!, callNode)), source: this.spanOf(entry.node) });
+    for (const [name, v] of this.entries(o)) {
+      if (spec.modes && name === (kind === 'text-control' ? 'lineMode' : 'mode')) mode = this.data(v, `The ${name}`) as string;
+      else if (spec.policies && Object.hasOwn(spec.policies, name)) { const p = this.data(v, `Policy ${name}`) as string; if (p) policies[name] = p; }
+      else if (name === spec.callbackKey) { const e = this.written(v), h = this.lookupHandle(comp, e) ?? this.resolveHandle(comp, e); if (h?.kind === 'action') callback = h.id; }
+      else if (Object.hasOwn(spec.inputs, name)) inputs.push({ name, fn: this.makeRead(comp, `${kind}_${name}`, this.written(v), this.capInputType(spec.inputs[name]!, callNode)), source: this.spanOf(v.at!) });
     }
     // The casts only restate `kind`: TypeScript cannot relate the per-kind union to a generic key.
     const use = { kind, source: this.spanOf(callNode), inputs, ...(callback ? { callback } : {}), ...(mode ? { mode } : {}), ...(Object.keys(policies).length ? { policies } : {}), ...(meta ? { meta } : {}) } as IR.CapabilityUse;
@@ -1010,7 +1002,25 @@ class ModuleProducer {
   resolveHandle(comp: CompBuilder, expr: ts.Expression): HandleValue | undefined {
     const inner = unwrap(expr);
     if (ts.isCallExpression(inner)) return this.evalSetupCall(comp, inner);
-    if (ts.isObjectLiteralExpression(inner)) return { kind: 'bag', map: new Map(objectEntries(inner).map((e) => [e.name, this.resolveHandle(comp, e.expr) ?? { kind: 'const', node: e.expr, type: this.exprType(e.expr) }])) };
+    // Later entries win; a spread merges a bag, a method holds none, any other entry hides earlier ones.
+    if (ts.isObjectLiteralExpression(inner)) {
+      const map = new Map<string, HandleValue>();
+      let partial: ts.Node | undefined;
+      for (const p of inner.properties) {
+        const k = p.name && this.keyOf(p.name), e = ts.isPropertyAssignment(p) ? p.initializer : ts.isShorthandPropertyAssignment(p) && p.name, x = ts.isSpreadAssignment(p) && p.expression, s = x && this.resolveHandle(comp, x);
+        if (e && k !== undefined) {
+          const h = this.resolveHandle(comp, e);
+          if (h && ts.isCallExpression(unwrap(e))) (comp.boundCalls ??= new Map()).set(unwrap(e), h);
+          map.set(k, h ?? { kind: 'const', node: e, type: this.exprType(e) });
+        } else if (ts.isMethodDeclaration(p) && k !== undefined) map.delete(k);
+        else if (!x || !this.nil(unwrap(x))) {
+          const bag = s && s.kind === 'bag' ? s : undefined;
+          if (!bag || bag.partial) { map.clear(); partial = bag?.partial ?? p; }
+          bag?.map.forEach((h, key) => map.set(key, h));
+        }
+      }
+      return { kind: 'bag', map, partial };
+    }
     return this.lookupHandle(comp, inner);
   }
 
@@ -1021,7 +1031,7 @@ class ModuleProducer {
     if (builtIn && Object.hasOwn(TRAIT_CAPS, builtIn)) {
       const trait = TRAIT_CAPS[builtIn]!;
       const existing = trait.kind !== 'focusScope' ? comp.capabilities.find((c) => c.kind === trait.kind) : undefined;
-      const cap = existing ?? this.lowerCap(comp, trait.kind, callExpr, trait.takesConfig ? asObj(callExpr.arguments[0]) : undefined);
+      const cap = existing ?? this.lowerCap(comp, trait.kind, callExpr, trait.takesConfig ? this.opts(callExpr.arguments[0]) : undefined);
       switch (cap.kind) {
         case 'focus': this.ensureFocusFields(comp, callExpr, cap); return { kind: 'focus', cap };
         case 'accessible': return { kind: 'accessible', cap };
@@ -1088,7 +1098,7 @@ class ModuleProducer {
     if (!ts.isPropertyAccessExpression(callExpr.expression)) return this.passOver(comp, callExpr);
     const method = callExpr.expression.name.text, recv = unwrap(callExpr.expression.expression), recvH = this.resolveHandle(comp, recv);
     if (recvH?.kind === 'focus' && method === 'configure') {
-      const dis = asObj(callExpr.arguments[0]) && getObjectPropExpr(asObj(callExpr.arguments[0])!, 'disabled');
+      const dv = this.opt(this.opts(callExpr.arguments[0]), 'disabled'), dis = dv && this.written(dv);
       if (dis) (recvH.cap.inputs as IR.CapabilityProp[]).push({ name: 'disabled', fn: this.makeRead(comp, 'focus_disabled', dis, 'bool'), source: this.spanOf(dis) });
       return undefined;
     }
@@ -1167,22 +1177,20 @@ class ModuleProducer {
       return { kind: 'state', id: fid, type: 'text' };
     }
     if (ns === 'view' && Object.hasOwn(CAPABILITY_REGISTRY, method)) {
-      const opts = asObj(callExpr.arguments[0]);
+      const opts = this.opts(callExpr.arguments[0]), val = (k: string) => this.data(this.opt(opts, k), `The ${k}`) as never;
       if (method === 'overlay') {
-        const famExpr = opts && getObjectPropExpr(opts, 'family'), trig = opts && getObjectPropExpr(opts, 'trigger'), anch = opts && getObjectPropExpr(opts, 'anchor');
-        const fam = famExpr && this.resolveAnatomyFamily(famExpr);
-        this.lowerCap(comp, 'overlay', callExpr, opts, fam ? { regions: { family: fam.id, ...(trig ? { trigger: this.staticString(trig) } : {}), ...(anch ? { anchor: this.staticString(anch) } : {}) } } : undefined);
+        const fv = this.opt(opts, 'family'), fam = fv && this.resolveAnatomyFamily(nodeOf(fv) as ts.Expression, fv), trigger = fam && val('trigger'), anchor = fam && val('anchor');
+        this.lowerCap(comp, 'overlay', callExpr, opts, fam ? { regions: { family: fam.id, ...(trigger ? { trigger } : {}), ...(anchor ? { anchor } : {}) } } : undefined);
       } else if (method === 'material') {
-        const srcExpr = opts && getObjectPropExpr(opts, 'source'), resvExpr = opts && getObjectPropExpr(opts, 'paintReservation');
-        const material = { ...(srcExpr ? { source: this.known(srcExpr, 'Material request') } : {}), ...(resvExpr ? { paintReservation: this.known(resvExpr, 'Material request') } : {}) } as IR.MaterialSlot;
-        const why = materialError('slot', material);
-        if (why) rejectSource('PUI_MATERIAL_SLOT', 'material-slot', srcExpr ?? resvExpr ?? callExpr, `${why}.`);
+        const material = Object.fromEntries(['source', 'paintReservation'].map((k) => [k, val(k)]).filter((e) => e[1] !== undefined)) as IR.MaterialSlot;
+        const why = materialError('slot', material), sv = this.opt(opts, 'source') ?? this.opt(opts, 'paintReservation');
+        if (why) rejectSource('PUI_MATERIAL_SLOT', 'material-slot', sv ? nodeOf(sv) : callExpr, `${why}.`);
         this.lowerCap(comp, 'material', callExpr, opts, { material });
       } else this.lowerCap(comp, method as IR.CapabilityKind, callExpr, opts);
       return undefined;
     }
     if (ns === 'native' && Object.hasOwn(NATIVE_CAPS, method)) {
-      const cap = this.lowerCap(comp, NATIVE_CAPS[method]!, callExpr, asObj(callExpr.arguments[0]));
+      const cap = this.lowerCap(comp, NATIVE_CAPS[method]!, callExpr, this.opts(callExpr.arguments[0]));
       return cap.kind === 'file-picker' ? { kind: 'file-picker', cap } : undefined;
     }
     if (ns === 'anatomy') {
@@ -1468,6 +1476,13 @@ class ModuleProducer {
       if (rEnv) this.staticEnv = mergeStaticEnv(saved, rEnv);
       try { return this.makeRead(comp, n, e, t, renderSym); } finally { this.staticEnv = saved; }
     };
+    // An entry the renderer's own body wrote lowers there, wherever a helper forwards it.
+    const lo = (n: string, v: StaticVal, rEnv: StaticEnv, t?: IR.ValueType) => { const at = v.atEnv === topRenderEnv ? v.atEnv : rEnv, e = this.written(v, at); return vRead(n, e, t ?? this.exprType(e), at); };
+    // Any statement but these, a const or the return could change what the inliner reads.
+    const plain = (st: ts.Statement) => [SK.FunctionDeclaration, SK.InterfaceDeclaration, SK.TypeAliasDeclaration, SK.EmptyStatement].includes(st.kind);
+    const odd = (st: ts.Statement) => fail('producer/view', st, 'The compiler cannot read this statement.');
+    const optRead = (o: StaticObj | undefined, k: string, t: IR.ValueType, rEnv: StaticEnv, n = k) => { const v = this.opt(o, k); return undef(v) ? undefined : lo(n, v!, rEnv, t); };
+    const optReads = (o: StaticObj | undefined, pre: string, rEnv: StaticEnv) => this.entries(o).map(([name, v]) => ({ name, fn: lo(pre + name, v, rEnv), source: this.spanOf(v.at!) }));
 
     type RChoice = { kind: 'choice'; selector: ts.Expression; selEnv: StaticEnv; cases: readonly [string, ts.FunctionLikeDeclaration, StaticEnv][] };
     const evalRenderArg = (arg: ts.Expression, callerEnv: StaticEnv): StaticVal => {
@@ -1476,7 +1491,9 @@ class ModuleProducer {
     };
     let slotCount = 0;
     const childExprs = new Map<IR.ChildView, ts.Expression>();
-    const svgVal = (env: StaticEnv): StaticVal => ({ kind: 'expr', node: ts.factory.createIdentifier('__svg__'), env });
+    const SVG = ts.factory.createIdentifier('__svg__'), svgVal = (env: StaticEnv): StaticVal => ({ kind: 'expr', node: SVG, env });
+    // `view.svg` or a binding of it.
+    const isSvg = (e: ts.Expression, rEnv: StaticEnv) => { const r = unwrap(e), v = ts.isIdentifier(r) && rEnv.get(this.symOf(r)!); return ts.isPropertyAccessExpression(r) ? r.name.text === 'svg' : !!v && v.kind === 'expr' && v.node === SVG; };
     const inlineShape = (expr: ts.Expression, rEnv: StaticEnv, nestedSvg = false): { svgNodes?: IR.Geometry[]; viewNode?: IR.ViewNode } => {
       const u = unwrap(expr);
       if (ts.isIdentifier(u)) {
@@ -1485,12 +1502,9 @@ class ModuleProducer {
         if (v?.kind === 'expr') return inlineShape(v.node, v.env ?? rEnv, nestedSvg);
       }
       if (ts.isCallExpression(u)) {
-        if (ts.isPropertyAccessExpression(u.expression)) {
-          const recv = unwrap(u.expression.expression);
-          if (ts.isPropertyAccessExpression(recv) && recv.name.text === 'svg') return { svgNodes: [lowerSvg(u, rEnv, nestedSvg)] };
-          const recvSt = ts.isIdentifier(recv) ? rEnv.get(this.symOf(recv)!) : undefined;
-          if (recvSt?.kind === 'expr' && ts.isIdentifier(recvSt.node) && recvSt.node.text === '__svg__') return { svgNodes: [lowerSvgTag(u.expression.name.text, u, rEnv, nestedSvg)] };
-        }
+        const pa = ts.isPropertyAccessExpression(u.expression) && u.expression;
+        if (pa && isSvg(pa.expression, rEnv)) return { svgNodes: [lowerSvgTag(pa.name.text, u, rEnv, nestedSvg)] };
+        if (pa && /^(el|slot|child|nativeControl)$/.test(pa.name.text)) return { viewNode: lowerView(u, rEnv) };
         const cal = ts.isIdentifier(u.expression) ? (rEnv.get(this.symOf(u.expression)!) ?? this.evalStatic(u.expression, rEnv)) : this.evalStatic(u.expression, rEnv);
         if (cal && (cal as unknown as RChoice).kind === 'choice') {
           const ch = cal as unknown as RChoice;
@@ -1503,27 +1517,27 @@ class ModuleProducer {
                 const ps = this.symOf(fn.parameters[0].name);
                 if (ps) bEnv.set(ps, svgVal(rEnv));
               }
-              const ret = ts.isBlock(fn.body!) ? fn.body!.statements.find(ts.isReturnStatement)?.expression : (fn.body as ts.Expression);
+              const b = fn.body!, bad = ts.isBlock(b) && b.statements.find((s) => !plain(s) && !ts.isReturnStatement(s) && !ts.isVariableStatement(s));
+              const ret = bad ? odd(bad) : ts.isBlock(b) ? b.statements.find(ts.isReturnStatement)?.expression : b;
               return { key, children: ret ? (inlineShape(ret, bEnv).svgNodes ?? []) : [] };
             }),
             source: this.spanOf(u),
           };
           return { svgNodes: [gc] };
         }
-        const sig = cal?.kind === 'fn' ? cal.decl : this.checker.getResolvedSignature(u)?.declaration;
-        if (sig && ts.isFunctionLike(sig) && 'body' in sig && sig.body && !sig.getSourceFile().isDeclarationFile) {
-          const sub = new Map(cal?.kind === 'fn' ? cal.env : rEnv);
-          const choices = new Map<ts.Symbol, RChoice>();
-          sig.parameters.forEach((p, i) => {
-            if (!ts.isIdentifier(p.name) || i >= u.arguments.length) return;
-            const ps = this.symOf(p.name);
+        // Only a callee read through its declaration, with arguments that bind by position.
+        if (cal?.kind === 'fn' && !u.arguments.some(ts.isSpreadElement)) {
+          const sig = cal.decl, sub = new Map(cal.env), choices = new Map<ts.Symbol, RChoice>();
+          let skip: ts.Statement | undefined;
+          sig.parameters.filter((p) => p.name.getText() !== 'this').forEach((p, i) => {
+            const ps = ts.isIdentifier(p.name) && this.symOf(p.name), a = u.arguments[i] && unwrap(u.arguments[i]!);
             if (!ps) return;
-            const a = unwrap(u.arguments[i]!);
-            if (ts.isPropertyAccessExpression(a) && a.name.text === 'svg') { sub.set(ps, svgVal(rEnv)); return; }
-            sub.set(ps, evalRenderArg(a, rEnv));
+            if (a && ts.isPropertyAccessExpression(a) && a.name.text === 'svg') { sub.set(ps, svgVal(rEnv)); return; }
+            // A missing argument is undefined, and a default replaces it.
+            const v = a ? evalRenderArg(a, rEnv) : { kind: 'expr' as const, node: ts.factory.createIdentifier('undefined') };
+            sub.set(ps, p.initializer && undef(v) ? evalRenderArg(p.initializer, sub) : v);
           });
-          const bodyStmts = ts.isBlock(sig.body) ? sig.body.statements : [];
-          for (const st of bodyStmts) {
+          for (const st of ts.isBlock(sig.body!) ? sig.body.statements : []) {
             if (ts.isVariableStatement(st) && (st.declarationList.flags & ts.NodeFlags.Const)) {
               for (const d of st.declarationList.declarations) {
                 if (!ts.isIdentifier(d.name) || !d.initializer) continue;
@@ -1548,14 +1562,12 @@ class ModuleProducer {
               }
             } else if (ts.isReturnStatement(st) && st.expression) {
               if (choices.size) for (const [k, v] of choices) sub.set(k, v as unknown as StaticVal);
-              const retU = unwrap(st.expression);
-              if (ts.isCallExpression(retU) && ts.isPropertyAccessExpression(retU.expression) && /^(el|slot|child|nativeControl)$/.test(retU.expression.name.text)) {
-                return { viewNode: lowerView(retU, sub) };
-              }
-              return inlineShape(retU, sub);
-            }
+              const r = inlineShape(st.expression, sub);
+              // A text helper may branch; a render helper may not.
+              return skip && (r.viewNode || r.svgNodes) ? odd(skip) : r;
+            } else if (!plain(st)) skip ??= st;
           }
-          if (!ts.isBlock(sig.body)) return inlineShape(sig.body, sub);
+          if (!ts.isBlock(sig.body!)) return inlineShape(sig.body!, sub);
         }
       }
       return {};
@@ -1564,16 +1576,10 @@ class ModuleProducer {
       const tag = (rawTag === 'root' ? 'svg' : rawTag) as IR.SvgTag;
       if (nested && tag === 'svg') rejectSource('PUI_SVG_NESTED', 'svg', expr, 'Nested svg.root is not allowed inside SVG.');
       if (!isSvgTag(tag)) fail('producer/svg', expr, `Unknown svg ${tag}.`);
-      const pObj = asObj(expr.arguments[0]), childArg = expr.arguments[1] && unwrap(expr.arguments[1]);
+      const childArg = expr.arguments[1] && unwrap(expr.arguments[1]);
       const kids = childArg ? (ts.isArrayLiteralExpression(childArg) ? [...childArg.elements] : [childArg]) : [];
-      const saved = this.staticEnv;
-      this.staticEnv = mergeStaticEnv(saved, rEnv);
-      let attrs: IR.ChildProp[] = [];
-      try {
-        attrs = pObj ? objectEntries(pObj).map((e) => ({ name: e.name, fn: vRead(`svg_${e.name}`, e.expr, this.exprType(e.expr), rEnv), source: this.spanOf(e.node) })) : [];
-      } finally { this.staticEnv = saved; }
       return {
-        kind: 'svg', tag, source: this.spanOf(expr), attributes: attrs,
+        kind: 'svg', tag, source: this.spanOf(expr), attributes: optReads(this.opts(expr.arguments[0], rEnv), 'svg_', rEnv),
         children: kids.flatMap((c) => {
           const ex = inlineShape(c as ts.Expression, rEnv, true);
           return ex.svgNodes ?? [lowerSvg(c as ts.Expression, rEnv, true)];
@@ -1597,10 +1603,8 @@ class ModuleProducer {
         if (v?.kind === 'expr') return lowerView(v.node, v.env ?? rEnv);
       }
       if (ts.isCallExpression(expr) && ts.isPropertyAccessExpression(expr.expression)) {
-        const method = expr.expression.name.text, recv = unwrap(expr.expression.expression);
-        if (ts.isPropertyAccessExpression(recv) && recv.name.text === 'svg') return lowerSvg(expr, rEnv);
-        const recvSt = ts.isIdentifier(recv) ? rEnv.get(this.symOf(recv)!) : undefined;
-        if (recvSt?.kind === 'expr' && ts.isIdentifier(recvSt.node) && recvSt.node.text === '__svg__') return lowerSvgTag(method, expr, rEnv);
+        const method = expr.expression.name.text;
+        if (isSvg(expr.expression.expression, rEnv)) return lowerSvgTag(method, expr, rEnv);
         if (method === 'slot') {
           if (++slotCount > 1) rejectSource('PUI_SLOT_DUPLICATE', 'slot-duplicate', expr, 'Component allows at most one view.slot().');
           return { kind: 'slot', source: this.spanOf(expr) };
@@ -1623,31 +1627,23 @@ class ModuleProducer {
             const cb = this.compilePrototype(pc, hint, cEnv);
             cid = cb.id; this.componentCache.set(cacheKey, cid); this.components.push(cb);
           }
-          const opts = asObj(expr.arguments[1])!, pObj = asObj(getObjectPropExpr(opts, 'props'));
-          const node: IR.ChildView = { kind: 'child', component: cid, key: vRead('child_key', getObjectPropExpr(opts, 'key')!, 'text', rEnv), props: pObj ? objectEntries(pObj).map((e) => ({ name: e.name, fn: vRead(`cp_${e.name}`, e.expr, this.exprType(e.expr), rEnv), source: this.spanOf(e.node) })) : [], source: this.spanOf(expr) };
+          const opts = this.opts(expr.arguments[1], rEnv), key = optRead(opts, 'key', 'text', rEnv, 'child_key') ?? fail('producer/child', expr, 'The compiler cannot read a key for this child.');
+          const node: IR.ChildView = { kind: 'child', component: cid, key, props: optReads(this.obj(this.opt(opts, 'props')), 'cp_', rEnv), source: this.spanOf(expr) };
           childExprs.set(node, expr);
           return node;
         }
         if (method === 'el') {
-          const tag = (readString(expr.arguments[0]) ?? 'div') as 'span' | 'i' | 'section' | 'div' | 'button', opts = asObj(expr.arguments[1]), kidsArr = asArr(expr.arguments[2]);
-          const styleE = opts && getObjectPropExpr(opts, 'style'), disE = opts && getObjectPropExpr(opts, 'disabled'), tabE = opts && getObjectPropExpr(opts, 'tabIndex');
-          const children: IR.ViewNode[] = kidsArr ? kidsArr.elements.map((k) => {
-            const ke = unwrap(k as ts.Expression);
-            if (ts.isCallExpression(ke) && ts.isPropertyAccessExpression(ke.expression) && /^(el|slot|child|nativeControl)$/.test(ke.expression.name.text)) return lowerView(ke, rEnv);
-            if (ts.isCallExpression(ke) && ts.isPropertyAccessExpression(ke.expression) && ts.isPropertyAccessExpression(ke.expression.expression) && ke.expression.expression.name.text === 'svg') return lowerSvg(ke, rEnv);
-            if (ts.isCallExpression(ke)) {
-              const ex = inlineShape(ke, rEnv);
-              if (ex.svgNodes?.[0]) return ex.svgNodes[0];
-              if (ex.viewNode) return ex.viewNode;
-            }
-            return { kind: 'text', value: vRead('text', ke, 'text', rEnv), source: this.spanOf(ke) };
-          }) : [];
-          return { kind: 'element', tag, children, source: this.spanOf(expr), ...(styleE ? { style: vRead('style', styleE, 'tokens', rEnv) } : {}), ...(disE ? { disabled: vRead('disabled', disE, 'bool', rEnv) } : {}), ...(tabE ? { tabIndex: vRead('tabIndex', tabE, 'number', rEnv) } : {}) };
+          const tag = (readString(expr.arguments[0]) ?? 'div') as IR.HtmlView['tag'], opts = this.opts(expr.arguments[1], rEnv), ka = expr.arguments[2] && unwrap(expr.arguments[2]);
+          const kids = !ka || undef(evalRenderArg(ka, rEnv)) ? [] : ts.isArrayLiteralExpression(ka) ? ka.elements : fail('producer/view', ka, 'The compiler cannot read these children.');
+          const children: IR.ViewNode[] = kids.map((k) => {
+            const ke = unwrap(k as ts.Expression), ex = ts.isCallExpression(ke) ? inlineShape(ke, rEnv) : {};
+            return ex.svgNodes?.[0] ?? ex.viewNode ?? { kind: 'text', value: vRead('text', ke, 'text', rEnv), source: this.spanOf(ke) };
+          });
+          return { kind: 'element', tag, children, source: this.spanOf(expr), style: optRead(opts, 'style', 'tokens', rEnv), disabled: optRead(opts, 'disabled', 'bool', rEnv), tabIndex: optRead(opts, 'tabIndex', 'number', rEnv) };
         }
       } else if (ts.isCallExpression(expr)) {
-        const ex = inlineShape(expr, rEnv);
-        if (ex.svgNodes?.[0]) return ex.svgNodes[0];
-        if (ex.viewNode) return ex.viewNode;
+        const ex = inlineShape(expr, rEnv), n = ex.svgNodes?.[0] ?? ex.viewNode;
+        if (n) return n;
       }
       fail('producer/view', expr, `Unsupported view ${expr.getText()}.`);
     };
@@ -1669,7 +1665,7 @@ class ModuleProducer {
         } else if (ts.isReturnStatement(st) && st.expression) {
           rootExpr = st.expression;
           break;
-        }
+        } else if (!plain(st)) odd(st);
       }
       if (!rootExpr) fail('producer/view', comp.renderFn, 'Renderer missing return.');
     } else {
