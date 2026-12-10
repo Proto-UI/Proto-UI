@@ -1327,11 +1327,11 @@ test('authoring options read as the runtime builds them, else the compiler says 
     const label = { type: 'string', default: 'a' } as const, num = { type: 'number', default: 1 } as const;
     const SERIAL = { policy: 'serial' } as const, init = { initialize: () => 0 };
     // Each factory call declares its own extern; a setup runs in the scope it closes over.
-    function useLoader(hook: string, loader: string) {
-      const load = declareExtern<[], number>({ name: loader, effect: 'after-state-commit', lifetime: 'task', async: true, targets: ['react'] });
+    function useLoader(hook: string, loader: string, targets: ('react' | 'gpui')[] = ['react']) {
+      const load = declareExtern<[], number>({ name: loader, effect: 'after-state-commit', lifetime: 'task', async: true, targets });
       return defineAsHook({ name: hook, setup(d) { d.task('fetch', { policy: 'latest' }, async (t) => { await t.await(load); }); } });
     }
-    const useA = useLoader('a', 'a.load'), useB = useLoader('b', 'b.load');
+    const useA = useLoader('a', 'a.load'), useB = useLoader('b', 'b.load'), useC = useLoader('c', 'a.load', ['react', 'gpui']);
     const made = (tag: string) => (d: Definition) => { d.expose.event<string>(tag); }, useMade = defineAsHook({ name: 'made', setup: made('made') });
     const bad = createAnatomyFamily('bad', { roles: { root: { states: { open: undefined } } } } as never);
     const SPAN = { tabIndex: 0 }, KID = { key: 'k', props: {} }, PATH = { d: 'M0 0' };
@@ -1343,7 +1343,7 @@ test('authoring options read as the runtime builds them, else the compiler says 
     } });`;
   await p.write(
     'entry.ts',
-    source(`def.props.define({ label, size: { ...num, default: 2 } }); def.state.define<number>('n', init); def.task('load', SERIAL, async () => {}); useA(); useB(); useMade();
+    source(`def.props.define({ label, size: { ...num, default: 2 } }); def.state.define<number>('n', init); def.task('load', SERIAL, async () => {}); useA(); useB(); useC(); useMade();
     const O = { ...SCROLL, preserveAnchor: true, onSample: def.action<[ScrollSample], void>('on', () => {}) }; def.expose.action('on', O.onSample); def.view.scroll(O);
     const bag = useBag(); def.expose.state('bagged', bag.a);`)
   );
@@ -1355,7 +1355,7 @@ test('authoring options read as the runtime builds them, else the compiler says 
     [
       props.map((x) => [x.name, x.type, x.default.kind]),
       tasks.map((x) => x.policy),
-      externs.map((x) => x.name),
+      externs.map((x) => [x.name, ...x.targets]),
       signals.map((x) => x.name),
     ],
     [
@@ -1363,8 +1363,12 @@ test('authoring options read as the runtime builds them, else the compiler says 
         ['label', 'text', 'text'],
         ['size', 'number', 'number'],
       ],
-      ['serial', 'latest', 'latest'],
-      ['a.load', 'b.load'],
+      ['serial', 'latest', 'latest', 'latest'],
+      [
+        ['a.load', 'react'],
+        ['b.load', 'react'],
+        ['a.load', 'react', 'gpui'],
+      ],
       ['made'],
     ]
   );
@@ -1398,10 +1402,17 @@ const load = declareExtern<[], ${t}>({ name: 'shared.load', effect: 'after-state
 export const use = defineAsHook({ name: 'h${t}', setup(d) { d.task('f${t}', { policy: 'latest' }, async (t) => { await t.await(load); }); } });`;
   await p.write('ext-n.ts', ext('number'));
   await p.write('ext-s.ts', ext('string'));
-  await p.write('entry.ts', `import { definePrototype } from '@proto.ui/core/authoring'; import { use as useN } from './ext-n'; import { use as useS } from './ext-s';
-export default definePrototype({ name: 'two', setup(def) { useN(); useS(); return (view) => view.el('span', {}, ['x']); } });`);
+  await p.write(
+    'entry.ts',
+    `import { definePrototype } from '@proto.ui/core/authoring'; import { use as useN } from './ext-n'; import { use as useS } from './ext-s';
+export default definePrototype({ name: 'two', setup(def) { useN(); useS(); return (view) => view.el('span', {}, ['x']); } });`
+  );
   const two = p.produce();
-  assert.deepEqual(two.component?.externs.map((x) => x.binding.type), ['number', 'text'], JSON.stringify(two.diagnostics));
+  assert.deepEqual(
+    two.component?.externs.map((x) => x.binding.type),
+    ['number', 'text'],
+    JSON.stringify(two.diagnostics)
+  );
 
   for (const [body, code] of [
     // `__proto__:` sets the prototype, not a prop; a spread the compiler cannot read may set any key.
