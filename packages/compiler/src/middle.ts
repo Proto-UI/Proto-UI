@@ -298,7 +298,7 @@ export const runReadsInputs = (analysis: BodyAnalysis, facts: BehaviorFacts | un
 
 const ANATOMY_INPUT_OPS = new Set(['anatomy.partsOf', 'anatomy.parts', 'anatomy.indexOfSelf', 'anatomy.prevOfSelf', 'anatomy.nextOfSelf', 'anatomy.has', 'anatomy.descendantsOf']);
 
-export function analyzeBody(body: ComponentBody, target: ProtoTarget): BodyAnalysis {
+export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'): BodyAnalysis {
   const profile = TARGET_PROFILES[target];
   const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
   const fieldIds = new Set(body.fields.map((field) => field.binding.id));
@@ -398,7 +398,7 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget): BodyAnaly
   };
 }
 
-export function analyzeComponent(ir: ComponentIR, target: ProtoTarget): LoweredUnit {
+export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react'): LoweredUnit {
   const reachedExterns = validateComponent(ir);
   const lowered = lowerControlledInputs(expandAsHooks(ir));
   const bodies = new Map<string, BodyAnalysis>();

@@ -203,6 +203,9 @@ test('checkWriteBeforeEmit detects write-after-emit and resets across await boun
     { kind: 'set', target: 's0', value: numLit, source: span },
   ]);
   const badAnalysis = analyzeBody(badIR, 'react');
+  // The exported entry points default to React.
+  assert.deepEqual(analyzeBody(badIR), badAnalysis);
+  assert.deepEqual(analyzeComponent(badIR), analyzeComponent(badIR, 'react'));
   assert.equal(badAnalysis.orderingDiagnostics.length, 1);
   assert.equal(badAnalysis.orderingDiagnostics[0].code, 'write-after-emit');
 
