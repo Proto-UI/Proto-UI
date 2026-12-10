@@ -117,7 +117,7 @@ export function expandAsHooks(ir: ComponentIR): ComponentIR {
           const callArgs = (stmt as Extract<Stmt, { kind: 'call' }>).args;
           callee.params.forEach((param, idx) => {
             const argExpr = substExpr(callArgs[idx]!, env);
-            if (/^(lit|ref|prop|state|capture)$/.test(argExpr.kind)) callEnv.set(param.id, argExpr);
+            if (/^(lit|ref|prop|capture)$/.test(argExpr.kind)) callEnv.set(param.id, argExpr);
             else {
               const tempId = `${prefix}${param.id}`;
               out.push({ kind: 'let', binding: { ...param, id: tempId }, value: argExpr, source: stmt.source });
