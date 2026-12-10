@@ -21,6 +21,8 @@ const ciSkeleton = `
 name: CI
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: '0 0 * * *'
@@ -47,7 +49,7 @@ test('the live workflow inventory passes the scheduling policy', () => {
   assert.deepEqual(violations, [], `unexpected violations: ${JSON.stringify(violations, null, 2)}`);
 });
 
-test('a push trigger anywhere fails closed', () => {
+test('a push trigger outside the owner fails closed', () => {
   const dir = fixtureWorkflowDir({
     'ci.yml': ciSkeleton,
     'other.yml': `

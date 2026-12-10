@@ -6,6 +6,9 @@ run-name: ${{ github.event_name == 'schedule' && format('regression-cycle:{0}', 
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+  push:
+    branches: [main]
   workflow_dispatch:
   # Single coordinated regression entry on the default-branch head. There is
   # exactly one schedule owner in this repository; the three slots are:
@@ -21,11 +24,7 @@ on:
     - cron: '0 16 * * *'
 
 concurrency:
-  # PR lanes supersede their own stale runs per pull-request merge ref.
-  # Scheduled and dispatched cycles share one serialized lane per ref: an
-  # active evidence-producing run is never cancelled, and duplicate queued
-  # cycles coalesce into the newest pending run for the same source line.
-  group: ci-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || 'cycle' }}
+  group: ci-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -201,6 +200,35 @@ jobs:
         run: |
           corepack pnpm@10.32.1 -s coverage:matrices:check
           corepack pnpm@10.32.1 -s check:styles:preset
+
+  pr-required:
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    needs:
+      [
+        ci-config-audit,
+        lockstep-check,
+        internal-docs-lint,
+        public_package_plan,
+        pr-typecheck,
+        test-plan,
+      ]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require each PR lane to succeed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: jq -e 'length == 6 and all(.[]; .result == "success")' <<< "$RESULTS"
+
+  format-lint:
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-pnpm
+      - run: corepack pnpm@10.32.1 exec prettier --check .
+      - if: ${{ !cancelled() }}
+        run: corepack pnpm@10.32.1 check:repository-docs
 
   type-check:
     if: ${{ github.event_name != 'pull_request' }}
@@ -735,7 +763,6 @@ jobs:
           '
 
   release-stage:
-    needs: public_package_plan
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -748,7 +775,6 @@ jobs:
         run: corepack pnpm@"${PROTO_PNPM_VERSION}" -s release:stage
 
   release-consumer-react:
-    needs: public_package_plan
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -761,7 +787,6 @@ jobs:
         run: corepack pnpm@"${PROTO_PNPM_VERSION}" -s release:smoke:react
 
   cli-smoke:
-    needs: public_package_plan
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -784,6 +809,8 @@ jobs:
       [
         ci-config-audit,
         cycle-plan,
+        format-lint,
+        internal-docs-lint,
         lockstep-check,
         public_package_plan,
         public_package_build,
