@@ -7,7 +7,6 @@ import re
 import subprocess
 import sys
 import tempfile
-import time
 from pathlib import Path
 
 import yaml
@@ -52,7 +51,7 @@ def inventory():
     return lanes
 
 
-def main(lane, base, head, sha):
+def main(lane, base, head, sha, run_id):
     native = lane in ("rust-macos", "rust-interop")
     if platform.system() != ("Darwin" if native else "Linux"):
         raise ValueError("Wrong operating system for " + lane)
@@ -67,13 +66,16 @@ def main(lane, base, head, sha):
         GITHUB_OUTPUT=str(tmp / "output"),
         GITHUB_WORKSPACE=str(root),
         GITHUB_SHA=sha,
-        GITHUB_RUN_ID=str(time.time_ns()),
-        GITHUB_RUN_ATTEMPT="1",
+        PROTO_UI_INTEGRATION_RUN_ID=run_id,
         RUNNER_TEMP=str(tmp),
         CI="true",
         PROTO_PNPM_VERSION="10.32.1",
         COREPACK_ENABLE_PROJECT_SPEC="0",
     )
+    if (lane.startswith("test-general-") or lane == "test-governance") and Path(
+        "/opt/proto-packages/manifest.json"
+    ).is_file():
+        env["PROTO_UI_PACKAGE_ARTIFACT"] = "/opt/proto-packages"
     subprocess.run(
         ["node", "-e", "if(process.versions.node.split('.')[0]!=='24')process.exit(1)"],
         check=True,

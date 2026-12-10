@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { integrationExecutor } from '../helpers/integration-executor';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -98,8 +99,8 @@ const output = process.env.PUI_FINF_FEATURE_EVIDENCE_DIR;
 let browser: Browser;
 let baseUrl: string;
 beforeAll(async () => {
-  if (process.env.GITHUB_ACTIONS !== 'true' || !process.env.CANDIDATE_SHA || !output)
-    throw new Error('Native evidence requires the official exact-head GitHub Actions job');
+  if (!integrationExecutor || !process.env.CANDIDATE_SHA || !output)
+    throw new Error('Browser evidence requires an integration executor and its exact checkout.');
   expect(sourceSha).toBe(process.env.CANDIDATE_SHA);
   expect(source.dirty).toBe(false);
   expect(

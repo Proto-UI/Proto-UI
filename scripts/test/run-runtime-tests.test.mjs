@@ -1270,11 +1270,7 @@ describe('bounded CI runtime shards (no browser or server)', () => {
         shard: `${index + 1}/${GENERAL_SHARD_COUNT}`,
       });
       assert.equal(runtime.needsServer, false);
-      assert.deepEqual(runtime.args, [
-        '--minWorkers=1',
-        '--maxWorkers=2',
-        ...general[index],
-      ]);
+      assert.deepEqual(runtime.args, ['--minWorkers=1', '--maxWorkers=2', ...general[index]]);
     }
   });
   it('binds general selection to the captured plan instead of rediscovering the filesystem', () => {
@@ -1364,17 +1360,7 @@ describe('bounded CI runtime shards (no browser or server)', () => {
       'x/10',
     ])
       assert.throws(() => selectBrowserShard(shard), /Expected browser shard/);
-    for (const shard of [
-      undefined,
-      '',
-      '0/4',
-      '5/4',
-      '1/3',
-      '1/5',
-      '1/4/extra',
-      'x/4',
-      '1.5/4',
-    ])
+    for (const shard of [undefined, '', '0/4', '5/4', '1/3', '1/5', '1/4/extra', 'x/4', '1.5/4'])
       assert.throws(() => selectGeneralShard(shard), /Expected general shard/);
     assert.throws(() => browserShards([], 10), /nonempty/);
     assert.throws(() => browserShards(['same', 'same'], 2), /unique/);
@@ -1602,11 +1588,7 @@ describe('CI partial-rerun receipt protocol (no browser or server)', () => {
         slot === 'plan' || slot === 'governance'
           ? null
           : slot.startsWith('general-')
-            ? runtimeSelection(
-                'general',
-                slot.slice('general-'.length).replace('-of-', '/'),
-                plan
-              )
+            ? runtimeSelection('general', slot.slice('general-'.length).replace('-of-', '/'), plan)
             : runtimeSelection('browser', slot.slice('browser-'.length).replace('-of-', '/'), plan);
       const payload = selection
         ? {
@@ -1844,6 +1826,17 @@ describe('CI partial-rerun receipt protocol (no browser or server)', () => {
     assert.throws(() => ciContext(env, 'b'.repeat(40)), /Actual checkout HEAD/);
     for (const key of Object.keys(env)) assert.throws(() => ciContext({ ...env, [key]: '' }, sha));
   });
+  it('binds developer receipts to their own run identifier and candidate SHA', () => {
+    const env = {
+      PROTO_UI_INTEGRATION_EXECUTOR: 'developer',
+      PROTO_UI_INTEGRATION_RUN_ID: 'b'.repeat(32),
+      GITHUB_SHA: sha,
+    };
+    assert.deepEqual(ciContext(env, sha), { ...context, runId: 'b'.repeat(32), attempt: 1 });
+    assert.throws(() => ciContext({ ...env, GITHUB_ACTIONS: 'true' }, sha));
+    assert.throws(() => ciContext({ ...env, PROTO_UI_INTEGRATION_RUN_ID: '' }, sha));
+    assert.throws(() => ciContext(env, 'b'.repeat(40)), /Actual checkout HEAD/);
+  });
   it('exercises actual plan, always-finalizer and aggregate CLIs across reruns and rejects corrupt artifacts', (t) => {
     const directory = mkdtempSync(path.join(tmpdir(), 'runtime-ci-cli-'));
     t.after(() => rmSync(directory, { recursive: true, force: true }));
@@ -1890,10 +1883,7 @@ describe('CI partial-rerun receipt protocol (no browser or server)', () => {
     );
     const empty = materialize(first);
     mkdirSync(
-      path.join(
-        empty,
-        `runtime-ci-${actual.runId}-general-1-of-${GENERAL_SHARD_COUNT}-attempt-2`
-      )
+      path.join(empty, `runtime-ci-${actual.runId}-general-1-of-${GENERAL_SHARD_COUNT}-attempt-2`)
     );
     run('gate', empty, {}, 1);
     const planDir = path.join(directory, 'producer');

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { integrationExecutor } from '../helpers/integration-executor';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -49,8 +50,8 @@ const safePreferences = {
 };
 
 beforeAll(async () => {
-  if (process.env.GITHUB_ACTIONS !== 'true' || !process.env.CANDIDATE_SHA || !output)
-    throw new Error('Toggle native browser evidence requires official exact-head GitHub Actions');
+  if (!integrationExecutor || !process.env.CANDIDATE_SHA || !output)
+    throw new Error('Browser evidence requires an integration executor and its exact checkout.');
   expect(sourceSha).toBe(process.env.CANDIDATE_SHA);
   expect(execFileSync('git', ['diff', '--binary', 'HEAD']).length).toBe(0);
   expect(

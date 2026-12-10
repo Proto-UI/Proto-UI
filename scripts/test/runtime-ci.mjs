@@ -88,9 +88,7 @@ export function runtimeSelection(phase, shard, plan = createCiPlan()) {
   assert.ok(['general', 'browser'].includes(phase), 'Unknown CI runtime phase');
   assert.ok(phase === 'browser' || shard !== undefined, 'General phase requires a shard');
   const suites =
-    phase === 'browser'
-      ? selectBrowserShard(shard)
-      : selectGeneralShard(shard, plan.generalShards);
+    phase === 'browser' ? selectBrowserShard(shard) : selectGeneralShard(shard, plan.generalShards);
   assert.ok(suites.length > 0, 'CI runtime selection must not be empty');
   return { checkoutSha: plan.checkoutSha, phase, shard: shard ?? null, suites };
 }
@@ -195,9 +193,16 @@ export function assertRuntimeGate(needs, plan, receipts, sha = checkoutSha()) {
 // GITHUB_SHA is the workflow event revision (the synthetic merge for a PR),
 // not pull_request.head.sha. Reruns preserve it and GITHUB_RUN_ID.
 export function ciContext(env = process.env, actualSha = checkoutSha()) {
-  assert.match(env.GITHUB_RUN_ID ?? '', /^[1-9]\d*$/, 'Missing/invalid workflow run ID');
-  assert.match(env.GITHUB_RUN_ATTEMPT ?? '', /^[1-9]\d*$/, 'Missing/invalid run attempt');
-  const attempt = Number(env.GITHUB_RUN_ATTEMPT);
+  const local = env.PROTO_UI_INTEGRATION_EXECUTOR === 'developer' && env.GITHUB_ACTIONS !== 'true';
+  const runId = local ? env.PROTO_UI_INTEGRATION_RUN_ID : env.GITHUB_RUN_ID;
+  assert.match(
+    runId ?? '',
+    local ? /^[0-9a-f]{32}$/ : /^[1-9]\d*$/,
+    'Missing/invalid workflow run ID'
+  );
+  const attemptText = local ? '1' : env.GITHUB_RUN_ATTEMPT;
+  assert.match(attemptText ?? '', /^[1-9]\d*$/, 'Missing/invalid run attempt');
+  const attempt = Number(attemptText);
   assert.ok(Number.isSafeInteger(attempt), 'Invalid run attempt');
   assert.match(env.GITHUB_SHA ?? '', /^[a-f0-9]{40}$/, 'Missing/invalid event SHA');
   assert.equal(
@@ -205,7 +210,7 @@ export function ciContext(env = process.env, actualSha = checkoutSha()) {
     env.GITHUB_SHA,
     'Actual checkout HEAD must equal expected event GITHUB_SHA'
   );
-  return { runId: env.GITHUB_RUN_ID, attempt, eventSha: env.GITHUB_SHA, checkoutSha: actualSha };
+  return { runId, attempt, eventSha: env.GITHUB_SHA, checkoutSha: actualSha };
 }
 
 export const runtimeSlots = [
