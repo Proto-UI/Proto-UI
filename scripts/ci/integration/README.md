@@ -23,6 +23,8 @@ python3 scripts/ci/integration/verify.py "$PR" \
 
 The macOS executable reads a shell script on stdin, runs it on a fresh GUI-capable macOS guest, returns its exit status and tears it down. Provide Git, Node 24, Corepack/pnpm 10.32.1, PyYAML, Rust and Xcode there. The Rust accessibility and GPUI interop jobs use the same commands as the scheduled regression. Use `--lane` repeatedly for focused diagnostics. A full run requires both macOS jobs.
 
+The Navbar and production browser lanes run the website style generator once before browser startup. Each owned server checks the preparation receipt against its source tree, generation inputs and output bytes before serving.
+
 ## Share the package build
 
 General shards and the governance lane can consume one package build per candidate. From a reviewed checkout, obtain the integration SHA, build the candidate image on an authorized CPU worker, and retain its immutable image ID. The producer compiles every public package and records the candidate commit, tree, platform, architecture, Node, pnpm, TypeScript, lockfile and every output digest. Consumers copy outputs from the image-owned layer, verify their contents, and rerun the public export and JavaScript import checks. Other lanes retain their own setup.

@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 import { lstat, readdir, readFile, realpath, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-const kind = 'mobile-interaction-prepared-inputs';
+const mobile = 'mobile-interaction-prepared-inputs';
+const integration = 'developer-integration-prepared-inputs';
 const generatedFiles = [
   'apps/www/src/generated/cli-init.generated.json',
   'apps/www/src/styles/shadcn-theme.css',
@@ -92,8 +93,7 @@ async function publish(file, value) {
   await rename(temporary, file);
 }
 
-/** Only the Mobile workflow opts in; the normal shared harness still generates. */
-export async function prepareMobileInputs({ root, receiptFile, expectedRevision, generate }) {
+async function prepareInputs(kind, { root, receiptFile, expectedRevision, generate }) {
   root = await realpath(root);
   receiptFile = path.resolve(receiptFile);
   assert.ok(
@@ -143,7 +143,7 @@ export async function prepareMobileInputs({ root, receiptFile, expectedRevision,
   }
 }
 
-export async function verifyMobileInputs({ root, receiptFile, expectedRevision }) {
+async function verifyInputs(kind, { root, receiptFile, expectedRevision }) {
   root = await realpath(root);
   receiptFile = path.resolve(receiptFile);
   assert.equal(await realpath(receiptFile), receiptFile, 'Prepared receipt cannot be an alias');
@@ -151,7 +151,7 @@ export async function verifyMobileInputs({ root, receiptFile, expectedRevision }
   const receipt = JSON.parse(await readFile(receiptFile, 'utf8'));
   assert.equal(receipt.schemaVersion, 1);
   assert.equal(receipt.kind, kind);
-  assert.equal(receipt.status, 'prepared', 'Mobile preparation did not complete');
+  assert.equal(receipt.status, 'prepared', 'Website preparation did not complete');
   assert.equal(receipt.source?.head, expectedRevision, 'Prepared revision differs');
   assert.deepEqual(
     await sourceIdentity(root),
@@ -169,3 +169,8 @@ export async function verifyMobileInputs({ root, receiptFile, expectedRevision }
   );
   return receipt;
 }
+
+export const prepareMobileInputs = (options) => prepareInputs(mobile, options);
+export const verifyMobileInputs = (options) => verifyInputs(mobile, options);
+export const prepareIntegrationInputs = (options) => prepareInputs(integration, options);
+export const verifyIntegrationInputs = (options) => verifyInputs(integration, options);

@@ -455,6 +455,18 @@ async function spawnServer(
     const verifier = new URL('../../scripts/mobile-prepared-inputs.mjs', import.meta.url);
     const { verifyMobileInputs } = await import(/* @vite-ignore */ verifier.href);
     await verifyMobileInputs({ root: process.cwd(), ...mobilePreparedInputs });
+  } else if (process.env.PROTO_UI_INTEGRATION_STYLE_RECEIPT) {
+    if (process.env.PROTO_UI_INTEGRATION_EXECUTOR !== 'developer' || !process.env.GITHUB_SHA)
+      throw new Error(
+        'Prepared integration styles require a developer executor and candidate SHA.'
+      );
+    const verifier = new URL('../../scripts/mobile-prepared-inputs.mjs', import.meta.url);
+    const { verifyIntegrationInputs } = await import(/* @vite-ignore */ verifier.href);
+    await verifyIntegrationInputs({
+      root: process.cwd(),
+      receiptFile: process.env.PROTO_UI_INTEGRATION_STYLE_RECEIPT,
+      expectedRevision: process.env.GITHUB_SHA,
+    });
   } else {
     await generation.run(executable);
   }

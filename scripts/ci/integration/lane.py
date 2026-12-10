@@ -155,6 +155,15 @@ def main(lane, base, head, sha, run_id):
             env=step_env,
             cwd=root / step.get("working-directory", "."),
         )
+        if job in {"navbar", "production-browser"} and step.get("name") == (
+            "Disable Astro dev toolbar for clean browser captures"
+        ):
+            env["PROTO_UI_INTEGRATION_STYLE_RECEIPT"] = str(tmp / "website-styles.json")
+            subprocess.run(
+                ["node", "scripts/ci/integration/prepare-website.mjs"],
+                env=env,
+                check=True,
+            )
         if "id" in step:
             outcomes[step["id"]] = {"outcome": "success"}
             expressions["toJSON(steps)"] = json.dumps(outcomes)
