@@ -45,7 +45,7 @@ it('selects the intended second/third previewers by DemoID despite order or unre
 });
 it('retains exact-source sandbox, loopback, timeouts and failure receipts', () => {
   for (const guard of [
-    'process.env.GITHUB_ACTIONS',
+    'integrationExecutor',
     'process.env.CANDIDATE_SHA',
     "['diff', '--name-only', 'HEAD']",
     "['ls-files', '--others', '--exclude-standard']",

@@ -1,5 +1,6 @@
 // @vitest-environment node
 // Browser paint and real input evidence only; no native GPUI/Qt or upstream pixel-diff claim.
+import { integrationExecutor } from '../helpers/integration-executor';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -69,10 +70,8 @@ beforeAll(async () => {
     expectedCases: dropdownEvidenceRecipes.length * RUNTIMES.length * COLOR_SCHEMES.length,
   });
   try {
-    if (process.env.GITHUB_ACTIONS !== 'true' || !process.env.CANDIDATE_SHA)
-      throw new Error(
-        'Official GitHub Actions only; local source tests do not launch a native browser.'
-      );
+    if (!integrationExecutor || !process.env.CANDIDATE_SHA)
+      throw new Error('Browser evidence requires an integration executor and its exact checkout.');
     expect(revision).toBe(process.env.CANDIDATE_SHA);
     expect(execFileSync('git', ['diff', '--name-only', 'HEAD']).toString().trim()).toBe('');
     expect(

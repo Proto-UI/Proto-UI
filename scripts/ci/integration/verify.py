@@ -96,6 +96,7 @@ def verify(binding, linux, mac, directory, lanes):
     base, head, sha, tree = binding
     directory.mkdir(mode=0o700)
     started = time.monotonic()
+    run_id = secrets.token_hex(16)
     worker_code = Path(__file__).with_name("lane.py").read_text()
 
     cancelled = threading.Event()
@@ -127,7 +128,7 @@ git checkout -q --detach FETCH_HEAD
 git update-ref refs/remotes/origin/main {base}
 test "$(git rev-parse HEAD)" = {sha}
 test "$(git rev-parse 'HEAD^{{tree}}')" = {tree}
-python3 - {lane} {base} {head} {sha} <<'PYTHON_LANE'
+python3 - {lane} {base} {head} {sha} {run_id} <<'PYTHON_LANE'
 {worker_code}
 PYTHON_LANE
 printf '%s\\n' {marker}
@@ -211,6 +212,7 @@ printf '%s\\n' {marker}
                         pass
             raise
     receipt = dict(
+        runId=run_id,
         base=base,
         head=head,
         commit=sha,
