@@ -601,8 +601,7 @@ class ModuleProducer {
     return ext;
   }
 
-  resolveAnatomyFamily(expr: ts.Expression): IR.AnatomyFamilyIR {
-    const st = this.evalStatic(expr, this.staticEnv);
+  resolveAnatomyFamily(expr: ts.Expression, st = this.evalStatic(expr, this.staticEnv)): IR.AnatomyFamilyIR {
     const call = st?.kind === 'expr' ? unwrap(st.node) : this.resolveExpr(expr);
     if (!ts.isCallExpression(call) || this.authName(call.expression) !== 'createAnatomyFamily') fail('producer/anatomy', expr, 'Expected createAnatomyFamily.');
     const cacheKey = st?.kind === 'expr' && st.allocKey ? st.allocKey : `${call.pos}`;
@@ -992,14 +991,14 @@ class ModuleProducer {
     return kind === 'bool' ? 'bool' : kind === 'number' ? 'number' : kind === 'tokens' ? 'tokens' : kind === 'text-list' ? this.internTextList(this.spanOf(at)) : 'text';
   }
 
-  lowerCap<K extends IR.CapabilityKind>(comp: CompBuilder, kind: K, callNode: ts.CallExpression, optsObj?: ts.ObjectLiteralExpression, meta?: IR.CapabilityUse<K>['meta']): IR.CapabilityUse<K> {
+  lowerCap<K extends IR.CapabilityKind>(comp: CompBuilder, kind: K, callNode: ts.CallExpression, o?: StaticObj, meta?: IR.CapabilityUse<K>['meta']): IR.CapabilityUse<K> {
     const spec = CAPABILITY_REGISTRY[kind], inputs: IR.CapabilityProp[] = [], policies: Record<string, string> = {};
     let callback: string | undefined, mode: string | undefined;
-    if (optsObj) for (const entry of objectEntries(optsObj)) {
-      if (entry.name === 'mode' || entry.name === 'lineMode') mode = this.staticString(entry.expr);
-      else if (spec.policies?.[entry.name]) { const v = this.staticString(entry.expr); if (v) policies[entry.name] = v; }
-      else if (entry.name === spec.callbackKey) { const h = this.resolveHandle(comp, entry.expr); if (h?.kind === 'action') callback = h.id; }
-      else if (spec.inputs[entry.name]) inputs.push({ name: entry.name, fn: this.makeRead(comp, `${kind}_${entry.name}`, entry.expr, this.capInputType(spec.inputs[entry.name]!, callNode)), source: this.spanOf(entry.node) });
+    for (const [name, v] of this.entries(o)) {
+      if (name === 'mode' || name === 'lineMode') mode = this.data(v, `The ${name}`) as string;
+      else if (spec.policies?.[name]) { const p = this.data(v, `Policy ${name}`) as string; if (p) policies[name] = p; }
+      else if (name === spec.callbackKey) { const h = this.resolveHandle(comp, this.written(v)); if (h?.kind === 'action') callback = h.id; }
+      else if (spec.inputs[name]) inputs.push({ name, fn: this.makeRead(comp, `${kind}_${name}`, this.written(v), this.capInputType(spec.inputs[name]!, callNode)), source: this.spanOf(v.at!) });
     }
     // The casts only restate `kind`: TypeScript cannot relate the per-kind union to a generic key.
     const use = { kind, source: this.spanOf(callNode), inputs, ...(callback ? { callback } : {}), ...(mode ? { mode } : {}), ...(Object.keys(policies).length ? { policies } : {}), ...(meta ? { meta } : {}) } as IR.CapabilityUse;
@@ -1010,7 +1009,17 @@ class ModuleProducer {
   resolveHandle(comp: CompBuilder, expr: ts.Expression): HandleValue | undefined {
     const inner = unwrap(expr);
     if (ts.isCallExpression(inner)) return this.evalSetupCall(comp, inner);
-    if (ts.isObjectLiteralExpression(inner)) return { kind: 'bag', map: new Map(objectEntries(inner).map((e) => [e.name, this.resolveHandle(comp, e.expr) ?? { kind: 'const', node: e.expr, type: this.exprType(e.expr) }])) };
+    // A bag of handles: later entries win, and a spread merges a bag.
+    if (ts.isObjectLiteralExpression(inner)) {
+      const map = new Map<string, HandleValue>();
+      for (const p of inner.properties) {
+        const k = p.name && this.keyOf(p.name), e = ts.isPropertyAssignment(p) ? p.initializer : ts.isShorthandPropertyAssignment(p) && p.name, s = ts.isSpreadAssignment(p) && this.resolveHandle(comp, p.expression);
+        if (e && k !== undefined && k !== '__proto__') map.set(k, this.resolveHandle(comp, e) ?? { kind: 'const', node: e, type: this.exprType(e) });
+        else if (s && s.kind === 'bag') s.map.forEach((h, key) => map.set(key, h));
+        else fail('producer/options', p, 'The compiler cannot read this entry.');
+      }
+      return { kind: 'bag', map };
+    }
     return this.lookupHandle(comp, inner);
   }
 
@@ -1021,7 +1030,7 @@ class ModuleProducer {
     if (builtIn && Object.hasOwn(TRAIT_CAPS, builtIn)) {
       const trait = TRAIT_CAPS[builtIn]!;
       const existing = trait.kind !== 'focusScope' ? comp.capabilities.find((c) => c.kind === trait.kind) : undefined;
-      const cap = existing ?? this.lowerCap(comp, trait.kind, callExpr, trait.takesConfig ? asObj(callExpr.arguments[0]) : undefined);
+      const cap = existing ?? this.lowerCap(comp, trait.kind, callExpr, trait.takesConfig ? this.opts(callExpr.arguments[0]) : undefined);
       switch (cap.kind) {
         case 'focus': this.ensureFocusFields(comp, callExpr, cap); return { kind: 'focus', cap };
         case 'accessible': return { kind: 'accessible', cap };
@@ -1088,7 +1097,7 @@ class ModuleProducer {
     if (!ts.isPropertyAccessExpression(callExpr.expression)) return this.passOver(comp, callExpr);
     const method = callExpr.expression.name.text, recv = unwrap(callExpr.expression.expression), recvH = this.resolveHandle(comp, recv);
     if (recvH?.kind === 'focus' && method === 'configure') {
-      const dis = asObj(callExpr.arguments[0]) && getObjectPropExpr(asObj(callExpr.arguments[0])!, 'disabled');
+      const dv = this.opt(this.opts(callExpr.arguments[0]), 'disabled'), dis = dv && this.written(dv);
       if (dis) (recvH.cap.inputs as IR.CapabilityProp[]).push({ name: 'disabled', fn: this.makeRead(comp, 'focus_disabled', dis, 'bool'), source: this.spanOf(dis) });
       return undefined;
     }
@@ -1167,22 +1176,21 @@ class ModuleProducer {
       return { kind: 'state', id: fid, type: 'text' };
     }
     if (ns === 'view' && Object.hasOwn(CAPABILITY_REGISTRY, method)) {
-      const opts = asObj(callExpr.arguments[0]);
+      const opts = this.opts(callExpr.arguments[0]), val = (k: string) => this.data(this.opt(opts, k), `The ${k}`) as never;
       if (method === 'overlay') {
-        const famExpr = opts && getObjectPropExpr(opts, 'family'), trig = opts && getObjectPropExpr(opts, 'trigger'), anch = opts && getObjectPropExpr(opts, 'anchor');
-        const fam = famExpr && this.resolveAnatomyFamily(famExpr);
-        this.lowerCap(comp, 'overlay', callExpr, opts, fam ? { regions: { family: fam.id, ...(trig ? { trigger: this.staticString(trig) } : {}), ...(anch ? { anchor: this.staticString(anch) } : {}) } } : undefined);
+        const fv = this.opt(opts, 'family'), fam = fv && this.resolveAnatomyFamily(nodeOf(fv) as ts.Expression, fv), trigger = val('trigger'), anchor = val('anchor');
+        this.lowerCap(comp, 'overlay', callExpr, opts, fam ? { regions: { family: fam.id, ...(trigger ? { trigger } : {}), ...(anchor ? { anchor } : {}) } } : undefined);
       } else if (method === 'material') {
-        const srcExpr = opts && getObjectPropExpr(opts, 'source'), resvExpr = opts && getObjectPropExpr(opts, 'paintReservation');
-        const material = { ...(srcExpr ? { source: this.known(srcExpr, 'Material request') } : {}), ...(resvExpr ? { paintReservation: this.known(resvExpr, 'Material request') } : {}) } as IR.MaterialSlot;
-        const why = materialError('slot', material);
-        if (why) rejectSource('PUI_MATERIAL_SLOT', 'material-slot', srcExpr ?? resvExpr ?? callExpr, `${why}.`);
+        const source = val('source'), paintReservation = val('paintReservation');
+        const material = { ...(source !== undefined ? { source } : {}), ...(paintReservation !== undefined ? { paintReservation } : {}) } as IR.MaterialSlot;
+        const why = materialError('slot', material), sv = this.opt(opts, 'source') ?? this.opt(opts, 'paintReservation');
+        if (why) rejectSource('PUI_MATERIAL_SLOT', 'material-slot', sv ? nodeOf(sv) : callExpr, `${why}.`);
         this.lowerCap(comp, 'material', callExpr, opts, { material });
       } else this.lowerCap(comp, method as IR.CapabilityKind, callExpr, opts);
       return undefined;
     }
     if (ns === 'native' && Object.hasOwn(NATIVE_CAPS, method)) {
-      const cap = this.lowerCap(comp, NATIVE_CAPS[method]!, callExpr, asObj(callExpr.arguments[0]));
+      const cap = this.lowerCap(comp, NATIVE_CAPS[method]!, callExpr, this.opts(callExpr.arguments[0]));
       return cap.kind === 'file-picker' ? { kind: 'file-picker', cap } : undefined;
     }
     if (ns === 'anatomy') {

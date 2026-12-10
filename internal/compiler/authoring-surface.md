@@ -39,12 +39,14 @@ Folding a call binds its arguments as the runtime does:
 
 A folded object keeps runtime order: a later entry wins. A computed key folds when its expression does, an enum member included. An entry the compiler cannot read, such as a spread of an unknown value, an accessor or a computed key that does not fold, hides the entries before it. A record or tagged literal lowered for the runtime reads its fields the same way, and an entry it cannot read is compiler-missing.
 
-Authoring options fold the same way, as the runtime builds them: a declaration's `name` and `setup`, prop schemas, `state.define`, `task` and `declareExtern` options, anatomy family roles, focus and label options, rule options and event responses.
+Authoring options fold the same way, as the runtime builds them: a declaration's `name` and `setup`, prop schemas, `state.define`, `task` and `declareExtern` options, anatomy family roles, focus and label options, capability options, rule options and event responses.
 
 - An option that an entry the compiler cannot read may set is compiler-missing, and so is a `__proto__:` entry, which sets the prototype.
 - A setup runs in the scope it closes over, as at runtime. Any other function option runs only when it closes over no binding setup lacks, as a called helper does.
 - A missing or empty prototype or hook name is source-invalid (`PUI_STATIC_NAME`), as at runtime. A name the compiler cannot fold is compiler-missing.
 - An extern's or anatomy family's options are read where its call runs, so a factory reads its own arguments, and a factory called twice declares two.
+- A capability's mode and policies fold. Its inputs and callback lower at the call, so they must be written in the setup or in a module const. Inputs that a helper builds are compiler-missing.
+- An object of handles that a setup or hook returns reads the same way: later entries win, and a spread merges another such object. Any other entry is compiler-missing.
 
 | Author operation | Meaning in this input design | Governing foundation criteria |
 | --- | --- | --- |
