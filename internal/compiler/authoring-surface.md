@@ -39,6 +39,12 @@ Folding a call binds its arguments as the runtime does:
 
 A folded object keeps runtime order: a later entry wins. A computed key folds when its expression does, an enum member included. An entry the compiler cannot read, such as a spread of an unknown value, an accessor or a computed key that does not fold, hides the entries before it. A record or tagged literal lowered for the runtime reads its fields the same way, and an entry it cannot read is compiler-missing.
 
+Authoring options fold the same way, as the runtime builds them: a declaration's `name` and `setup`, prop schemas, `state.define`, `task` and `declareExtern` options, anatomy family roles, focus and label options, rule options and event responses.
+
+- An option that an entry the compiler cannot read may set is compiler-missing, and so is a `__proto__:` entry, which sets the prototype.
+- A function option runs only when it closes over no binding setup lacks, as a called helper does.
+- A prototype or hook name is a non-empty static string, as the runtime requires; any other is source-invalid (`PUI_STATIC_NAME`).
+
 | Author operation | Meaning in this input design | Governing foundation criteria |
 | --- | --- | --- |
 | `def.props.define(schema)` | Declare typed readonly handles; fields select a default or explicit optional presence | `VALUES`, `RESULTS`, `PHASES` |

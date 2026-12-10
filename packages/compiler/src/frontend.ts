@@ -275,7 +275,7 @@ export function staticPropertyName(name: ts.PropertyName): string | undefined {
   return undefined;
 }
 export const findObjectProp = (obj: ts.ObjectLiteralExpression, name: string) =>
-  obj.properties.find((prop) => ((ts.isPropertyAssignment(prop) || ts.isMethodDeclaration(prop)) && staticPropertyName(prop.name) === name) || (ts.isShorthandPropertyAssignment(prop) && prop.name.text === name));
+  obj.properties.findLast((prop) => ((ts.isPropertyAssignment(prop) || ts.isMethodDeclaration(prop)) && staticPropertyName(prop.name) === name) || (ts.isShorthandPropertyAssignment(prop) && prop.name.text === name));
 export const getObjectPropExpr = (obj: ts.ObjectLiteralExpression, name: string) => {
   const prop = findObjectProp(obj, name);
   return !prop ? undefined : ts.isPropertyAssignment(prop) ? prop.initializer : ts.isShorthandPropertyAssignment(prop) ? prop.name : undefined;
