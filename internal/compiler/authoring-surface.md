@@ -44,7 +44,7 @@ Authoring options fold the same way, as the runtime builds them: a declaration's
 - An option that an entry the compiler cannot read may set is compiler-missing, and so is a `__proto__:` entry, which sets the prototype.
 - A setup runs in the scope it closes over, as at runtime. Any other function option runs only when it closes over no binding setup lacks, as a called helper does.
 - A missing or empty prototype or hook name is source-invalid (`PUI_STATIC_NAME`), as at runtime. A name the compiler cannot fold is compiler-missing.
-- Each `declareExtern` call declares its own extern, so a factory called twice declares two.
+- An extern's or anatomy family's options are read where its call runs, so a factory reads its own arguments, and a factory called twice declares two.
 
 | Author operation | Meaning in this input design | Governing foundation criteria |
 | --- | --- | --- |

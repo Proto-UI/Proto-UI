@@ -609,7 +609,7 @@ class ModuleProducer {
     let fam = this.familyCache.get(cacheKey);
     if (!fam) {
       const debugName = readString(call.arguments[0]) ?? `fam_${this.families.length}`, scalar = new Map<unknown, IR.ValueType>([['boolean', 'bool'], ['number', 'number'], ['string', 'text']]);
-      const roles: IR.AnatomyRole[] = this.entries(this.obj(this.opt(this.opts(call.arguments[1]), 'roles'))).map(([name, rv]) => {
+      const roles: IR.AnatomyRole[] = this.entries(this.obj(this.opt(this.opts(call.arguments[1], st?.kind === 'expr' ? st.env : undefined), 'roles'))).map(([name, rv]) => {
         const ro = this.obj(rv), part = <T>(k: string, f: (d: unknown, s: (x: unknown) => IR.ValueType) => T) => this.entries(this.obj(this.opt(ro, k))).map(([n, v]) => ({
           name: n, ...f(this.data(v, `The ${k} of role ${name}`), (x) => scalar.get(x) ?? fail('producer/anatomy', v.at!, `Role ${name} needs part scalars.`)), source: this.spanOf(v.at!),
         }));
