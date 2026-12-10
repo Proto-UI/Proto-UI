@@ -46,7 +46,7 @@ Authoring options fold the same way, as the runtime builds them: a declaration's
 - A missing or empty prototype or hook name is source-invalid (`PUI_STATIC_NAME`), as at runtime. A name the compiler cannot fold is compiler-missing.
 - An extern's or anatomy family's options are read where its call runs, so a factory reads its own arguments, and a factory called twice declares two.
 - A capability's mode and policies fold. Its inputs and callback lower at the call, so they must be written in the setup or in a module const. Inputs that a helper builds are compiler-missing.
-- An object of handles that a setup or hook returns reads the same way: later entries win, and a spread merges another such object. Any other entry is compiler-missing.
+- An object of handles that a setup or hook returns reads the same way: later entries win, and a spread merges another such object. A method or any other spread holds no handle.
 
 | Author operation | Meaning in this input design | Governing foundation criteria |
 | --- | --- | --- |

@@ -1009,14 +1009,13 @@ class ModuleProducer {
   resolveHandle(comp: CompBuilder, expr: ts.Expression): HandleValue | undefined {
     const inner = unwrap(expr);
     if (ts.isCallExpression(inner)) return this.evalSetupCall(comp, inner);
-    // A bag of handles: later entries win, and a spread merges a bag.
+    // A bag of handles: later entries win, and a spread merges a bag. Methods and other spreads hold no handle.
     if (ts.isObjectLiteralExpression(inner)) {
       const map = new Map<string, HandleValue>();
       for (const p of inner.properties) {
         const k = p.name && this.keyOf(p.name), e = ts.isPropertyAssignment(p) ? p.initializer : ts.isShorthandPropertyAssignment(p) && p.name, s = ts.isSpreadAssignment(p) && this.resolveHandle(comp, p.expression);
-        if (e && k !== undefined && k !== '__proto__') map.set(k, this.resolveHandle(comp, e) ?? { kind: 'const', node: e, type: this.exprType(e) });
+        if (e && k !== undefined) map.set(k, this.resolveHandle(comp, e) ?? { kind: 'const', node: e, type: this.exprType(e) });
         else if (s && s.kind === 'bag') s.map.forEach((h, key) => map.set(key, h));
-        else fail('producer/options', p, 'The compiler cannot read this entry.');
       }
       return { kind: 'bag', map };
     }
