@@ -101,13 +101,13 @@ type StaticObj = Extract<StaticVal, { kind: 'obj' }>;
 /** Where a static value was written: what a diagnostic points at, and what a read lowered at the call lowers. */
 const nodeOf = (v: StaticVal): ts.Node => (v.kind === 'fn' ? v.at ?? v.decl : v.kind === 'mod' ? v.at ?? v.sym.declarations![0]! : 'call' in v ? v.call : (v.kind === 'obj' && v.partial) || v.node);
 const leaf = (v?: StaticVal) => (v?.kind === 'expr' ? unwrap(v.node) : undefined);
-/** Absent at runtime: no value, `undefined` or `void`. */
 /** Any statement but these, a const or the return could change what a fold reads. */
 const plain = (st: ts.Statement) => [SK.FunctionDeclaration, SK.InterfaceDeclaration, SK.TypeAliasDeclaration, SK.EmptyStatement].includes(st.kind);
 /** The parameters a call's arguments bind to; `this` takes none. */
 const paramsOf = (fn: ts.SignatureDeclarationBase) => fn.parameters.filter((p) => p.name.getText() !== 'this');
 /** A function with a body in the program. */
 const local = (d?: ts.Node): d is ts.FunctionLikeDeclaration => !!d && ts.isFunctionLike(d) && 'body' in d && !!d.body && !d.getSourceFile().isDeclarationFile;
+/** Absent at runtime: no value, `undefined` or `void`. */
 const undef = (v?: StaticVal, n = leaf(v)) => !v || (!!n && (ts.isVoidExpression(n) || (ts.isIdentifier(n) && n.text === 'undefined')));
 
 const unionOf = (t: ts.Type): ts.Type[] => (t.isUnion() ? t.types : [t]);
@@ -191,7 +191,8 @@ class ModuleProducer {
     }
   }
 
-  ownerDecl(call: ts.CallExpression): ts.VariableDeclaration | undefined {
+  /** The name a call's result is bound to, through parentheses and type assertions. */
+  ownerName(call: ts.CallExpression): ts.Identifier | undefined {
     let cur: ts.Node | undefined = call.parent;
     while (
       cur &&
@@ -203,17 +204,15 @@ class ModuleProducer {
     ) {
       cur = cur.parent;
     }
-    return cur && ts.isVariableDeclaration(cur) && ts.isIdentifier(cur.name) ? cur : undefined;
+    return cur && ts.isVariableDeclaration(cur) && ts.isIdentifier(cur.name) ? cur.name : undefined;
   }
 
   localBindingName(call: ts.CallExpression): string | undefined {
-    const decl = this.ownerDecl(call);
-    return decl && ts.isIdentifier(decl.name) ? decl.name.text : undefined;
+    return this.ownerName(call)?.text;
   }
 
   exportNameOf(call: ts.CallExpression): string | undefined {
-    const decl = this.ownerDecl(call);
-    const sym = decl && this.symOf(decl.name);
+    const id = this.ownerName(call), sym = id && this.symOf(id);
     return sym ? this.entryExports.get(sym) : undefined;
   }
 
@@ -311,11 +310,7 @@ class ModuleProducer {
   }
 
   staticString(expr?: ts.Expression): string | undefined {
-    const direct = readString(expr);
-    if (direct !== undefined) return direct;
-    if (!expr) return undefined;
-    const val = this.evalStatic(expr, this.staticEnv);
-    return val?.kind === 'expr' ? readString(val.node) : undefined;
+    return readString(leaf(expr && this.evalStatic(expr, this.staticEnv)));
   }
 
   /**
@@ -1650,7 +1645,7 @@ class ModuleProducer {
       walkView(rootView);
     }
     return {
-      id: comp.compId, name: publicName ?? this.exportNameOf(call) ?? this.localBindingName(call) ?? defaultComponentName(call.getSourceFile().fileName), prototypeName: protoName, source: this.spanOf(call),
+      id: comp.compId, name, prototypeName: protoName, source: this.spanOf(call),
       props: comp.props, consumes: comp.consumes, provides: comp.provides, fields: comp.fields, signals: comp.signals,
       ...(comp.controlled.length ? { controlled: comp.controlled } : {}), capabilities: comp.capabilities, behaviors: comp.behaviors,
       tasks: comp.tasks, created: comp.created, ...(comp.unmounted.length ? { unmounted: comp.unmounted } : {}),

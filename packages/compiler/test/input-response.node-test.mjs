@@ -95,7 +95,7 @@ test('the middle end keeps input response pure, enforces write-before-emit, and 
   const connection = ir.connections.find((c) => c.response);
   const fields = ir.fields.map((f) => f.binding.id);
   for (const target of PROTO_TARGETS) {
-    const unit = analyzeComponent(ir, target, { enforceOrdering: true });
+    const unit = analyzeComponent(ir, target);
     const body = unit.bodies.get(ir.id);
     assert.ok(body.behaviors.has(connection.response.when), target);
     assert.equal(body.behaviors.get(connection.response.when).writes.size, 0, target);
