@@ -135,6 +135,31 @@ test('expandAsHooks inlines asHook actions atomically without duplicating comput
   assert.equal(vueBody.publicationCells.length, 1);
 });
 
+test('expandAsHooks reads a state argument before the inlined body writes it', async (t) => {
+  const ir = await produce(
+    t,
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'swap', setup(def) {
+      const n = def.state.define<number>('n', { initialize: () => 1 });
+      const m = def.state.define<number>('m', { initialize: () => 0 });
+      const store = def.action('store', (run, old: number) => { run.set(n, 0); run.set(m, old); });
+      const go = def.action('go', (run) => { store(run.get(n)); });
+      def.expose.action('go', go);
+      return view => view.el('span', {}, ['ok']);
+    } });`
+  );
+
+  const expanded = expandAsHooks(ir);
+  const goId = expanded.actions.find((a) => a.name === 'go').fn;
+  const [read, writeN, writeM] = expanded.behaviors.find((b) => b.binding.id === goId).body;
+  // m receives n as it was when go called store, not n after store wrote it.
+  assert.equal(read.kind, 'let');
+  assert.equal(read.value.kind, 'state');
+  assert.deepEqual([writeN.kind, writeM.kind], ['set', 'set']);
+  assert.deepEqual(writeM.value, { kind: 'ref', id: read.binding.id });
+});
+
 test('checkWriteBeforeEmit detects write-after-emit and resets across await boundaries', () => {
   const makeIR = (stmts, phase = 'action') => ({
     version: 6,
