@@ -1,5 +1,6 @@
 // @vitest-environment node
-// Browser execution is deliberately opt-in, GitHub Actions-only and exact-head bound.
+// Browser execution is deliberately opt-in, integration-only and bound to the checked-out source.
+import { integrationExecutor } from '../helpers/integration-executor';
 import { execFileSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -448,12 +449,12 @@ describe
         sourceSha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
         await manifest('starting');
         if (
-          process.env.GITHUB_ACTIONS !== 'true' ||
+          !integrationExecutor ||
           !expectedSha?.match(/^[a-f0-9]{40}$/) ||
           sourceSha !== expectedSha
         )
           throw new Error(
-            'Browser evidence requires GitHub Actions and an exact checked-out PR head SHA.'
+            'Browser evidence requires an integration executor and the exact checked-out SHA.'
           );
         if (!evidence || process.env.PROTO_UI_BROWSER_BASE_URL)
           throw new Error(

@@ -1,5 +1,6 @@
 // @vitest-environment node
 // Planned native evidence for issue.1097.002. Execution belongs to the official runner.
+import { integrationExecutor } from '../helpers/integration-executor';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -201,8 +202,8 @@ beforeAll(async () => {
     phase: 'Planned inventory; only terminal case receipts prove execution.',
   });
   try {
-    if (process.env.GITHUB_ACTIONS !== 'true' || !process.env.CANDIDATE_SHA)
-      throw new Error('Official GitHub Actions only; local source checks do not launch a browser.');
+    if (!integrationExecutor || !process.env.CANDIDATE_SHA)
+      throw new Error('Browser evidence requires an integration executor and a candidate SHA.');
     expect(revision).toBe(process.env.CANDIDATE_SHA);
     expect(candidate.cleanExactCommit).toBe(true);
     let serverOwner: unknown = { kind: 'standalone-suite-owned-server', revision };
