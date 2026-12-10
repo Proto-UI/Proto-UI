@@ -37,7 +37,9 @@ Folding a call binds its arguments as the runtime does:
 - under a default, an argument whose type admits `undefined` leaves the parameter unknown;
 - each call binds its parameters afresh, so an unknown parameter never reads a value from another call.
 
-A folded object keeps runtime order: a later entry wins. A computed key folds when its expression does, an enum member included. An entry the compiler cannot read, such as a spread of an unknown value, an accessor or a computed key that does not fold, hides the entries before it. A record or tagged literal lowered for the runtime reads its fields the same way, and an entry it cannot read is compiler-missing.
+A folded object keeps runtime order: a later entry wins. A computed key folds when its expression does, an enum member included. An entry the compiler cannot read, such as a spread of an unknown value, an accessor or a computed key that does not fold, hides the entries before it; a spread of `undefined` or `null` adds nothing.
+
+A record or tagged literal lowered for the runtime reads its fields the same way, and an entry it cannot read is compiler-missing.
 
 Authoring options fold the same way, as the runtime builds them: a declaration's `name` and `setup`, prop schemas, `state.define`, `task` and `declareExtern` options, anatomy family roles, focus and label options, capability options, render options (`el` and `child` options, SVG attributes), rule options and event responses.
 
