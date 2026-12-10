@@ -410,6 +410,13 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
           try {
             this.flushIfPossible();
           } catch (error) {
+            if (this.mountPhase === 'mounting') {
+              unUse?.();
+              if (decorationFrame.size) this.replaceDecorationFrame(new Map());
+              materialContributions.delete(key);
+              markDirty();
+              throw error;
+            }
             queueMicrotask(() => {
               throw error;
             });
