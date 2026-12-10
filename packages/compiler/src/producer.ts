@@ -1506,18 +1506,19 @@ class ModuleProducer {
         // A geometry picked from a table of shape functions by a key known only at run time.
         const ea = cal?.kind === 'expr' && unwrap(cal.node), cEnv = (cal?.kind === 'expr' && cal.env) || rEnv;
         const tab = ea && ts.isElementAccessExpression(ea) && readString(ea.argumentExpression) === undefined ? this.evalStatic(ea.expression, cEnv) : undefined;
-        const cases = tab?.kind === 'obj' && !tab.partial ? [...tab.props].filter((c): c is [string, Extract<StaticVal, { kind: 'fn' }>] => c[1].kind === 'fn') : [];
-        if (ea && ts.isElementAccessExpression(ea) && cases.length) {
+        if (ea && ts.isElementAccessExpression(ea) && tab?.kind === 'obj' && !tab.partial && tab.props.size) {
           const sel = this.evalStatic(ea.argumentExpression, cEnv), a = u.arguments[0];
           const gc: IR.GeometryChoice = {
             kind: 'geometry-choice',
             selector: vRead('geo_sel', sel?.kind === 'expr' ? sel.node : ea.argumentExpression, 'text', (sel?.kind === 'expr' && sel.env) || cEnv),
-            cases: cases.map(([key, { decl: fn, env: fEnv }]) => {
-              const bEnv = new Map(fEnv), p = paramsOf(fn)[0], ps = p && ts.isIdentifier(p.name) && this.symOf(p.name);
+            cases: [...tab.props].map(([key, entry]) => {
+              if (entry.kind !== 'fn') fail('producer/view', ea, `Table entry ${key} must be a shape function.`);
+              const fn = entry.decl, bEnv = new Map(entry.env), p = paramsOf(fn)[0], ps = p && ts.isIdentifier(p.name) && this.symOf(p.name);
               if (ps && a) bEnv.set(ps, { kind: 'expr', node: a, env: rEnv });
               const b = fn.body!, bad = ts.isBlock(b) && b.statements.find((s) => !plain(s) && !ts.isReturnStatement(s) && !ts.isVariableStatement(s));
               const ret = bad ? odd(bad) : ts.isBlock(b) ? b.statements.find(ts.isReturnStatement)?.expression : b;
-              return { key, children: ret ? (inlineShape(ret, bEnv).svgNodes ?? []) : [] };
+              const children = ret && inlineShape(ret, bEnv, nestedSvg).svgNodes;
+              return { key, children: children ?? fail('producer/view', ret ?? b, `Table entry ${key} must return SVG geometry.`) };
             }),
             source: this.spanOf(u),
           };

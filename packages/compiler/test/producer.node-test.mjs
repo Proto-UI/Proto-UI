@@ -1465,6 +1465,48 @@ export default definePrototype({ name: 'two', setup(def) { useN(); useS(); retur
   }
 });
 
+test('a dynamic render table produces a geometry choice only when every entry returns SVG', async (t) => {
+  const p = await project(t);
+  const html = `(v: Renderer) => v.el('span', {}, ['content'])`;
+  const circle = `(v: Renderer) => v.svg.circle({ cx: 0, cy: 0, r: 2 })`;
+  async function produce(first, second) {
+    await p.write(
+      'entry.ts',
+      `import { definePrototype, type Renderer } from '@proto.ui/core/authoring';
+       const variants = { first: ${first}, second: ${second} };
+       export default definePrototype({ name: 'table', setup(def) {
+         const props = def.props.define({ kind: { type: 'enum', options: ['first', 'second'], default: 'first' } });
+         return view => { const render = variants[view.get(props.kind)]; return view.el('div', {}, [render(view)]); };
+       } });`
+    );
+    return p.produce();
+  }
+  for (const [first, second] of [
+    [html, html],
+    [circle, html],
+    [circle, "() => 'content'"],
+    [circle, 'null!'],
+  ]) {
+    const result = await produce(first, second);
+    assert.deepEqual(
+      result.diagnostics.map((d) => d.category),
+      ['compiler-missing'],
+      JSON.stringify(result.diagnostics)
+    );
+  }
+  const result = await produce(circle, `(v: Renderer) => v.svg.path({ d: 'M0 0' })`);
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const [choice] = result.component.view.children;
+  assert.equal(choice.kind, 'geometry-choice');
+  assert.deepEqual(
+    choice.cases.map(({ key, children }) => [key, children.map((c) => c.tag)]),
+    [
+      ['first', ['circle']],
+      ['second', ['path']],
+    ]
+  );
+});
+
 test('an expression-bodied setup, hook helper or setup helper is its own return statement', async (t) => {
   const p = await project(t);
   await p.write(
