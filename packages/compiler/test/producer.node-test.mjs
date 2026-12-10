@@ -1335,7 +1335,8 @@ test('authoring options read as the runtime builds them, else the compiler says 
     const made = (tag: string) => (d: Definition) => { d.expose.event<string>(tag); }, useMade = defineAsHook({ name: 'made', setup: made('made') });
     const bad = createAnatomyFamily('bad', { roles: { root: { states: { open: undefined } } } } as never);
     const SPAN = { tabIndex: 0 }, KID = { key: 'k', props: {} }, PATH = { d: 'M0 0' };
-    function box(v: Renderer, o: { tabIndex: number }) { return v.el('b', o, ['y']); }
+    function mark(n: number) { if (n > 0) return 'y'; return 'n'; }
+    function box(this: void, v: Renderer, o: { tabIndex: number }) { return v.el('b', o, [mark(o.tabIndex)]); }
     const Kid = definePrototype({ name: 'kid', setup: () => (view) => view.el('i', {}, ['k']) });
     const SCROLL = { mode: 'vertical', lineMode: 'single' } as const, useBag = defineAsHook({ name: 'bag', setup(d) { const base = { a: d.state.define<number>('a', init) }; return { ...base, ...undefined, ...null, ...(void 0) }; } });
     export default definePrototype({ name: 'opts', setup(def) {
@@ -1435,6 +1436,11 @@ export default definePrototype({ name: 'two', setup(def) { useN(); useS(); retur
     // The inliner reads const declarations and the return; an `if` could change what they read.
     [
       `return (view) => { if (dynamic === 'x') return view.el('b', {}, []); return view.el('i', {}, []); };`,
+      'PUI_COMPILER_MISSING',
+    ],
+    // A render helper the compiler cannot pick before run time.
+    [
+      `return (view) => view.el('i', {}, [{ box }[dynamic as 'box'](view, SPAN)]);`,
       'PUI_COMPILER_MISSING',
     ],
     // The runtime rejects a missing name; one the compiler cannot fold may be valid.

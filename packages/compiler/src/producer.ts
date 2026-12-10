@@ -1478,8 +1478,9 @@ class ModuleProducer {
     };
     // An entry the renderer's own body wrote lowers there, wherever a helper forwards it.
     const lo = (n: string, v: StaticVal, rEnv: StaticEnv, t?: IR.ValueType) => { const at = v.atEnv === topRenderEnv ? v.atEnv : rEnv, e = this.written(v, at); return vRead(n, e, t ?? this.exprType(e), at); };
-    // Any statement but a const or the return could change what the inliner reads.
-    const plain = (st: ts.Statement) => ts.isFunctionDeclaration(st) || fail('producer/view', st, 'The compiler cannot read this statement.');
+    // Any statement but these, a const or the return could change what the inliner reads.
+    const plain = (st: ts.Statement) => [SK.FunctionDeclaration, SK.InterfaceDeclaration, SK.TypeAliasDeclaration, SK.EmptyStatement].includes(st.kind);
+    const odd = (st: ts.Statement) => fail('producer/view', st, 'The compiler cannot read this statement.');
     const optRead = (o: StaticObj | undefined, k: string, t: IR.ValueType, rEnv: StaticEnv, n = k) => { const v = this.opt(o, k); return undef(v) ? undefined : lo(n, v!, rEnv, t); };
     const optReads = (o: StaticObj | undefined, pre: string, rEnv: StaticEnv) => this.entries(o).map(([name, v]) => ({ name, fn: lo(pre + name, v, rEnv), source: this.spanOf(v.at!) }));
 
@@ -1501,7 +1502,9 @@ class ModuleProducer {
         if (v?.kind === 'expr') return inlineShape(v.node, v.env ?? rEnv, nestedSvg);
       }
       if (ts.isCallExpression(u)) {
-        if (ts.isPropertyAccessExpression(u.expression) && isSvg(u.expression.expression, rEnv)) return { svgNodes: [lowerSvgTag(u.expression.name.text, u, rEnv, nestedSvg)] };
+        const pa = ts.isPropertyAccessExpression(u.expression) && u.expression;
+        if (pa && isSvg(pa.expression, rEnv)) return { svgNodes: [lowerSvgTag(pa.name.text, u, rEnv, nestedSvg)] };
+        if (pa && /^(el|slot|child|nativeControl)$/.test(pa.name.text)) return { viewNode: lowerView(u, rEnv) };
         const cal = ts.isIdentifier(u.expression) ? (rEnv.get(this.symOf(u.expression)!) ?? this.evalStatic(u.expression, rEnv)) : this.evalStatic(u.expression, rEnv);
         if (cal && (cal as unknown as RChoice).kind === 'choice') {
           const ch = cal as unknown as RChoice;
@@ -1514,18 +1517,19 @@ class ModuleProducer {
                 const ps = this.symOf(fn.parameters[0].name);
                 if (ps) bEnv.set(ps, svgVal(rEnv));
               }
-              const ret = ts.isBlock(fn.body!) ? fn.body!.statements.find(ts.isReturnStatement)?.expression : (fn.body as ts.Expression);
+              const b = fn.body!, bad = ts.isBlock(b) && b.statements.find((s) => !plain(s) && !ts.isReturnStatement(s) && !ts.isVariableStatement(s));
+              const ret = bad ? odd(bad) : ts.isBlock(b) ? b.statements.find(ts.isReturnStatement)?.expression : b;
               return { key, children: ret ? (inlineShape(ret, bEnv).svgNodes ?? []) : [] };
             }),
             source: this.spanOf(u),
           };
           return { svgNodes: [gc] };
         }
-        const sig = cal?.kind === 'fn' ? cal.decl : this.checker.getResolvedSignature(u)?.declaration;
-        if (sig && ts.isFunctionLike(sig) && 'body' in sig && sig.body && !sig.getSourceFile().isDeclarationFile) {
-          const sub = new Map(cal?.kind === 'fn' ? cal.env : rEnv);
-          const choices = new Map<ts.Symbol, RChoice>();
-          sig.parameters.forEach((p, i) => {
+        // Only a callee read through its declaration, with arguments that bind by position.
+        if (cal?.kind === 'fn' && !u.arguments.some(ts.isSpreadElement)) {
+          const sig = cal.decl, sub = new Map(cal.env), choices = new Map<ts.Symbol, RChoice>();
+          let skip: ts.Statement | undefined;
+          sig.parameters.filter((p) => p.name.getText() !== 'this').forEach((p, i) => {
             const ps = ts.isIdentifier(p.name) && this.symOf(p.name), a = u.arguments[i] && unwrap(u.arguments[i]!);
             if (!ps) return;
             if (a && ts.isPropertyAccessExpression(a) && a.name.text === 'svg') { sub.set(ps, svgVal(rEnv)); return; }
@@ -1533,8 +1537,7 @@ class ModuleProducer {
             const v = a ? evalRenderArg(a, rEnv) : { kind: 'expr' as const, node: ts.factory.createIdentifier('undefined') };
             sub.set(ps, p.initializer && undef(v) ? evalRenderArg(p.initializer, sub) : v);
           });
-          const bodyStmts = ts.isBlock(sig.body) ? sig.body.statements : [];
-          for (const st of bodyStmts) {
+          for (const st of ts.isBlock(sig.body!) ? sig.body.statements : []) {
             if (ts.isVariableStatement(st) && (st.declarationList.flags & ts.NodeFlags.Const)) {
               for (const d of st.declarationList.declarations) {
                 if (!ts.isIdentifier(d.name) || !d.initializer) continue;
@@ -1559,14 +1562,12 @@ class ModuleProducer {
               }
             } else if (ts.isReturnStatement(st) && st.expression) {
               if (choices.size) for (const [k, v] of choices) sub.set(k, v as unknown as StaticVal);
-              const retU = unwrap(st.expression);
-              if (ts.isCallExpression(retU) && ts.isPropertyAccessExpression(retU.expression) && /^(el|slot|child|nativeControl)$/.test(retU.expression.name.text)) {
-                return { viewNode: lowerView(retU, sub) };
-              }
-              return inlineShape(retU, sub);
-            } else plain(st);
+              const r = inlineShape(st.expression, sub);
+              // A text helper may branch; a render helper may not.
+              return skip && (r.viewNode || r.svgNodes) ? odd(skip) : r;
+            } else if (!plain(st)) skip ??= st;
           }
-          if (!ts.isBlock(sig.body)) return inlineShape(sig.body, sub);
+          if (!ts.isBlock(sig.body!)) return inlineShape(sig.body!, sub);
         }
       }
       return {};
@@ -1635,21 +1636,14 @@ class ModuleProducer {
           const tag = (readString(expr.arguments[0]) ?? 'div') as IR.HtmlView['tag'], opts = this.opts(expr.arguments[1], rEnv), ka = expr.arguments[2] && unwrap(expr.arguments[2]);
           const kids = !ka || undef(evalRenderArg(ka, rEnv)) ? [] : ts.isArrayLiteralExpression(ka) ? ka.elements : fail('producer/view', ka, 'The compiler cannot read these children.');
           const children: IR.ViewNode[] = kids.map((k) => {
-            const ke = unwrap(k as ts.Expression);
-            if (ts.isCallExpression(ke) && ts.isPropertyAccessExpression(ke.expression) && /^(el|slot|child|nativeControl)$/.test(ke.expression.name.text)) return lowerView(ke, rEnv);
-            if (ts.isCallExpression(ke)) {
-              const ex = inlineShape(ke, rEnv);
-              if (ex.svgNodes?.[0]) return ex.svgNodes[0];
-              if (ex.viewNode) return ex.viewNode;
-            }
-            return { kind: 'text', value: vRead('text', ke, 'text', rEnv), source: this.spanOf(ke) };
+            const ke = unwrap(k as ts.Expression), ex = ts.isCallExpression(ke) ? inlineShape(ke, rEnv) : {};
+            return ex.svgNodes?.[0] ?? ex.viewNode ?? { kind: 'text', value: vRead('text', ke, 'text', rEnv), source: this.spanOf(ke) };
           });
           return { kind: 'element', tag, children, source: this.spanOf(expr), style: optRead(opts, 'style', 'tokens', rEnv), disabled: optRead(opts, 'disabled', 'bool', rEnv), tabIndex: optRead(opts, 'tabIndex', 'number', rEnv) };
         }
       } else if (ts.isCallExpression(expr)) {
-        const ex = inlineShape(expr, rEnv);
-        if (ex.svgNodes?.[0]) return ex.svgNodes[0];
-        if (ex.viewNode) return ex.viewNode;
+        const ex = inlineShape(expr, rEnv), n = ex.svgNodes?.[0] ?? ex.viewNode;
+        if (n) return n;
       }
       fail('producer/view', expr, `Unsupported view ${expr.getText()}.`);
     };
@@ -1671,7 +1665,7 @@ class ModuleProducer {
         } else if (ts.isReturnStatement(st) && st.expression) {
           rootExpr = st.expression;
           break;
-        } else plain(st);
+        } else if (!plain(st)) odd(st);
       }
       if (!rootExpr) fail('producer/view', comp.renderFn, 'Renderer missing return.');
     } else {
