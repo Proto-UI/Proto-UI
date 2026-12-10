@@ -7,30 +7,27 @@
 import { CAPABILITY_REGISTRY } from './capabilities.ts';
 import {
   rootBehaviorIds, walkStmts,
-  type CapabilityKind, type ChangeObserver, type ComponentBody,
+  type ChangeObserver, type ComponentBody,
   type ComponentIR, type Expr, type ProtoTarget, type SourceSpan, type Stmt,
 } from './ir.ts';
-import { ComponentIRDiagnostic, validateComponent, type ReachedExtern } from './targets/validate.ts';
+import { validateComponent, type ReachedExtern } from './targets/validate.ts';
 
 export interface TargetProfile {
   name: ProtoTarget;
-  language: 'typescript' | 'rust' | 'dart';
   syncNotification: boolean;
-  needsMoveAnalysis: boolean;
   signalListenerProps: boolean;
-  eventStyle: 'onCamelCase' | 'camelCase' | 'kebab-case' | 'snake_case';
 }
 
 export const TARGET_PROFILES: Readonly<Record<ProtoTarget, TargetProfile>> = Object.freeze(
   Object.fromEntries(([
-    ['react', 'typescript', false, false, true, 'onCamelCase'],
-    ['vue3', 'typescript', true, false, false, 'camelCase'],
-    ['vue2', 'typescript', true, false, false, 'kebab-case'],
-    ['web-components', 'typescript', false, false, false, 'kebab-case'],
-    ['gpui', 'rust', false, true, false, 'snake_case'],
-    ['flutter', 'dart', false, false, true, 'onCamelCase'],
-  ] as const).map(([name, language, syncNotification, needsMoveAnalysis, signalListenerProps, eventStyle]) => [
-    name, { name, language, syncNotification, needsMoveAnalysis, signalListenerProps, eventStyle },
+    ['react', false, true],
+    ['vue3', true, false],
+    ['vue2', true, false],
+    ['web-components', false, false],
+    ['gpui', false, false],
+    ['flutter', false, true],
+  ] as const).map(([name, syncNotification, signalListenerProps]) => [
+    name, { name, syncNotification, signalListenerProps },
   ])) as Record<ProtoTarget, TargetProfile>,
 );
 
@@ -38,7 +35,7 @@ export interface OrderingDiagnostic { code: 'write-after-emit'; behaviorId: stri
 export interface BehaviorFacts {
   reads: ReadonlySet<string>; writes: ReadonlySet<string>; calls: ReadonlySet<string>; emits: ReadonlySet<string>;
   starts: ReadonlySet<string>; cancels: ReadonlySet<string>; awaits: ReadonlySet<string>; capOps: ReadonlySet<string>;
-  hasEffects: boolean; mayFail: boolean; readsInputs: boolean; touchesFields: boolean; lastUse: ReadonlySet<Expr>;
+  hasEffects: boolean; mayFail: boolean; readsInputs: boolean; lastUse: ReadonlySet<Expr>;
   task?: TaskPlan; // owned tasks only
 }
 /**
@@ -58,27 +55,19 @@ export interface ObserverPlan {
 export interface BodyAnalysis {
   bodyId: string; behaviors: ReadonlyMap<string, BehaviorFacts>; reachedBehaviors: ReadonlySet<string>;
   writtenFields: ReadonlySet<string>; emittedSignals: ReadonlySet<string>; observedFields: ReadonlySet<string>;
-  usedCapabilities: ReadonlySet<CapabilityKind>; needsSyncRecord: boolean;
+  needsSyncRecord: boolean;
   publicationCells: readonly (readonly string[])[]; observers: ObserverPlan;
   orderingDiagnostics: readonly OrderingDiagnostic[];
 }
-export interface MiddleOptions { enforceOrdering?: boolean; skipInline?: boolean }
 export interface LoweredUnit {
   ir: ComponentIR; target: ProtoTarget; profile: TargetProfile;
   reachedExterns: readonly ReachedExtern[]; bodies: ReadonlyMap<string, BodyAnalysis>;
 }
 
 function childExprs(expr: Expr): readonly Expr[] {
-  switch (expr.kind) {
-    case 'bin': return [expr.left, expr.right];
-    case 'unary': case 'field': case 'tag': case 'hasValue': return [expr.value];
-    case 'record': return expr.fields.map((field) => field.value);
-    case 'tagged': return [expr.payload];
-    case 'list': return expr.items;
-    case 'cond': return [expr.test, expr.then, expr.else];
-    case 'call': case 'capOp': return expr.args;
-    default: return [];
-  }
+  const out: Expr[] = [];
+  mapExpr(expr, (c) => (out.push(c), c));
+  return out;
 }
 
 function walkExpr(expr: Expr, visit: (node: Expr) => void): void {
@@ -380,7 +369,6 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
       ...(byId.get(id)!.phase === 'task' ? { task: planTask(byId.get(id)!.body) } : {}),
       hasEffects: raw.emits.size + raw.starts.size + raw.cancels.size + raw.awaits.size + raw.capOps.size > 0,
       readsInputs: [...raw.reads].some((item) => inputIds.has(item)) || [...raw.capOps].some((operation) => ANATOMY_INPUT_OPS.has(operation)),
-      touchesFields: [...raw.reads].some((item) => fieldIds.has(item)) || raw.writes.size > 0,
     });
     raw.writes.forEach((fieldId) => writtenFields.add(fieldId));
     raw.emits.forEach((sigId) => emittedSignals.add(sigId));
@@ -400,27 +388,22 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
     for (const id of behaviors.get(fnId)?.reads ?? []) if (fieldIds.has(id)) observedFields.add(id);
   }
   const reachedTasks = body.tasks.filter((task) => reachedBehaviors.has(task.fn));
-  const usedCapabilities = new Set<CapabilityKind>(body.capabilities.map((cap) => cap.kind));
   const needsSyncRecord = reachedTasks.length > 0 || obsList.length > 0 || body.provides.length > 0 || dynamicProps.size > 0
     || body.capabilities.some((cap) => CAPABILITY_REGISTRY[cap.kind].targets[target]?.needsSyncRecord === true)
     || [...behaviors.values()].some((facts) => [...facts.writes].filter((id) => observedFields.has(id)).length > 1 || (facts.mayFail && facts.writes.size > 0));
 
   return {
-    bodyId: body.id, behaviors, reachedBehaviors, writtenFields, emittedSignals, observedFields, usedCapabilities, needsSyncRecord,
+    bodyId: body.id, behaviors, reachedBehaviors, writtenFields, emittedSignals, observedFields, needsSyncRecord,
     publicationCells: profile.syncNotification ? publicationCells(body, behaviors, observedFields) : [], observers, orderingDiagnostics: checkWriteBeforeEmit(body, behaviors),
   };
 }
 
-export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react', options: MiddleOptions = {}): LoweredUnit {
+export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react'): LoweredUnit {
   const reachedExterns = validateComponent(ir);
-  const lowered = lowerControlledInputs(options.skipInline ? ir : expandAsHooks(ir));
+  const lowered = lowerControlledInputs(expandAsHooks(ir));
   const bodies = new Map<string, BodyAnalysis>();
   const prune = <T extends ComponentBody>(body: T): T => {
     const analysis = analyzeBody(body, target);
-    if (options.enforceOrdering && analysis.orderingDiagnostics.length > 0) {
-      const diag = analysis.orderingDiagnostics[0]!;
-      throw new ComponentIRDiagnostic(diag.code, diag.source, diag.message, [diag.behaviorId]);
-    }
     bodies.set(body.id, analysis);
     const tasks = body.tasks.filter((task) => analysis.reachedBehaviors.has(task.fn));
     return tasks.length === body.tasks.length ? body : { ...body, tasks };

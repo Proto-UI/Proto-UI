@@ -276,10 +276,6 @@ export function staticPropertyName(name: ts.PropertyName): string | undefined {
 }
 export const findObjectProp = (obj: ts.ObjectLiteralExpression, name: string) =>
   obj.properties.findLast((prop) => ((ts.isPropertyAssignment(prop) || ts.isMethodDeclaration(prop)) && staticPropertyName(prop.name) === name) || (ts.isShorthandPropertyAssignment(prop) && prop.name.text === name));
-export const getObjectPropExpr = (obj: ts.ObjectLiteralExpression, name: string) => {
-  const prop = findObjectProp(obj, name);
-  return !prop ? undefined : ts.isPropertyAssignment(prop) ? prop.initializer : ts.isShorthandPropertyAssignment(prop) ? prop.name : undefined;
-};
 
 export function getAuthoringExports(program: ts.Program): Map<ts.Symbol, string> {
   const map = new Map<ts.Symbol, string>(), checker = program.getTypeChecker();
@@ -512,8 +508,8 @@ function collectSetupFunctions(program: ts.Program, authExports: ReadonlyMap<ts.
     if (ts.isCallExpression(node) && node.arguments.length >= 1 && /^(definePrototype|defineAsHook)$/.test(getAuthoringName(checker, authExports, node.expression) ?? '')) {
       const cfg = deref(node.arguments[0]!);
       if (cfg && ts.isObjectLiteralExpression(cfg)) {
-        const prop = findObjectProp(cfg, 'setup'), expr = getObjectPropExpr(cfg, 'setup');
-        const fn = prop && ts.isMethodDeclaration(prop) ? prop : expr ? deref(expr) : undefined;
+        const prop = findObjectProp(cfg, 'setup');
+        const fn = prop && (ts.isMethodDeclaration(prop) ? prop : deref(ts.isPropertyAssignment(prop) ? prop.initializer : (prop.name as ts.Identifier)));
         if (fn && ts.isFunctionLike(fn)) setups.add(fn);
       }
     }

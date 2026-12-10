@@ -183,7 +183,7 @@ export function validateComponent(ir: ComponentIR, _options?: ValidateOptions): 
       seenCaps.add(cap.kind);
       if (cap.mode && (!spec.modes || !spec.modes.includes(cap.mode))) reject('ir-shape', cap.source, `Invalid ${cap.kind} mode ${cap.mode}.`, [body.id]);
       if (cap.policies) for (const [k, v] of Object.entries(cap.policies)) {
-        if (!spec.policies?.[k]?.includes(v)) reject('ir-shape', cap.source, `Invalid ${cap.kind} policy ${k}=${v}.`, [body.id]);
+        if (!spec.policies?.[k]?.includes?.(v)) reject('ir-shape', cap.source, `Invalid ${cap.kind} policy ${k}=${v}.`, [body.id]);
       }
       if (cap.kind === 'overlay' && cap.meta?.regions) {
         const reg = cap.meta.regions as { family?: unknown; trigger?: unknown };

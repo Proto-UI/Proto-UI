@@ -6,6 +6,7 @@ run-name: ${{ github.event_name == 'schedule' && format('regression-cycle:{0}', 
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
   # Single coordinated regression entry on the default-branch head. There is
   # exactly one schedule owner in this repository; the three slots are:
@@ -181,13 +182,16 @@ jobs:
           activate-corepack: 'false'
           ignore-scripts: 'true'
 
-      - name: Reject a stacked base or a silent revert of main
+      - name: Check the proposed merge for accidental reverts
         env:
-          PR_BASE_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.ref || '' }}
           PR_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}
           PR_TARGET_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
           PR_LABELS: ${{ github.event_name == 'pull_request' && join(github.event.pull_request.labels.*.name, ',') || '' }}
-        run: corepack pnpm@10.32.1 -s check:pr-base-and-reverts
+        run: |
+          test "$(git rev-parse HEAD^1)" = "$PR_TARGET_REF"
+          test "$(git rev-parse HEAD^2)" = "$PR_HEAD_SHA"
+          echo "Verified merge=$GITHUB_SHA base=$PR_TARGET_REF head=$PR_HEAD_SHA"
+          corepack pnpm@10.32.1 -s check:pr-base-and-reverts
 
       - name: Check internal docs debt baseline monotonicity
         env:
