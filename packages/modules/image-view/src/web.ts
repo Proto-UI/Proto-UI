@@ -60,6 +60,7 @@ export function createWebImageView(
     v as never
 ) {
   let refresh: ((next: WebImageInputs) => void) | undefined;
+  let detachActive: (() => void) | undefined;
   let inputs: WebImageInputs | undefined;
   return Object.freeze({
     update(next: WebImageInputs) {
@@ -67,18 +68,25 @@ export function createWebImageView(
       refresh?.(next);
     },
     attach(root: HTMLElement, signal: AbortSignal, publish?: (status: ImageViewStatus) => void) {
+      if (signal.aborted) return;
+      detachActive?.();
       const img = root as HTMLImageElement;
       let source: string | undefined;
       let generation = 0;
       let prevIssue: string | undefined;
+      let active = true;
+      const emitStatus = (status: ImageViewStatus) => {
+        if (active && !signal.aborted) publish?.(status);
+      };
       const lease = createWebImageViewHost(() => img).attach({
         generation: 0,
         patch: {},
         onStatusChange({ generation: g, status }) {
-          if (!signal.aborted && g === generation) publish?.(status);
+          if (active && !signal.aborted && g === generation) publish?.(status);
         },
       });
-      refresh = (next) => {
+      const sync = (next: WebImageInputs) => {
+        if (!active || signal.aborted) return;
         const alt = next.alt ?? '';
         const decorative = next.decorative === true;
         const valid = decorative ? !alt.trim() : !!alt.trim();
@@ -106,22 +114,31 @@ export function createWebImageView(
         const req = ++generation;
         if (!uri) {
           lease.update({ generation: req, patch });
-          publish?.('idle');
+          emitStatus('idle');
           return;
         }
-        publish?.('loading');
-        if (!signal.aborted && req === generation) lease.update({ generation: req, patch });
+        emitStatus('loading');
+        if (active && !signal.aborted && req === generation)
+          lease.update({ generation: req, patch });
       };
-      signal.addEventListener(
-        'abort',
-        () => {
-          generation++;
-          refresh = undefined;
-          lease.dispose();
-        },
-        { once: true }
-      );
-      if (inputs) refresh(inputs);
+      const detach = () => {
+        if (!active) return;
+        active = false;
+        generation++;
+        signal.removeEventListener('abort', detach);
+        if (refresh === sync) refresh = undefined;
+        if (detachActive === detach) detachActive = undefined;
+        lease.dispose();
+      };
+      refresh = sync;
+      detachActive = detach;
+      signal.addEventListener('abort', detach, { once: true });
+      try {
+        if (inputs) sync(inputs);
+      } catch (error) {
+        detach();
+        throw error;
+      }
     },
   });
 }

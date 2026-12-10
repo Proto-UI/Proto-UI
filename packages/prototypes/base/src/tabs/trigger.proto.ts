@@ -31,40 +31,6 @@ function syncNavParticipationFromContext(
   });
 }
 
-function readTriggerSnapshot(part: { getExpose(key: string): unknown | null }) {
-  const exposed = part.getExpose('__collectionItem');
-  const snapshot =
-    typeof exposed === 'function'
-      ? exposed()
-      : exposed && typeof exposed === 'object'
-        ? exposed
-        : {};
-  const disabledExpose = part.getExpose('disabled');
-  const disabled =
-    disabledExpose &&
-    typeof disabledExpose === 'object' &&
-    typeof (disabledExpose as { get?: unknown }).get === 'function'
-      ? (disabledExpose as { get(): unknown }).get()
-      : undefined;
-  return {
-    ...((snapshot && typeof snapshot === 'object' ? snapshot : {}) as Record<string, unknown>),
-    ...(typeof disabled === 'undefined' ? {} : { disabled }),
-  };
-}
-
-function resolveEnabledTriggerValue(run: any, candidate: string): string {
-  const values = run.anatomy.order
-    .partsOf(TABS_FAMILY, 'trigger')
-    .map(readTriggerSnapshot)
-    .filter(
-      (snapshot: Record<string, unknown>) => typeof snapshot.value === 'string' && snapshot.value
-    )
-    .filter((snapshot: Record<string, unknown>) => snapshot.disabled !== true)
-    .map((snapshot: Record<string, unknown>) => snapshot.value as string);
-  if (candidate && values.includes(candidate)) return candidate;
-  return values[0] ?? candidate ?? '';
-}
-
 function setupTabsTrigger(def: DefHandle<TabsTriggerProps, TabsTriggerExposes>): void {
   const accessible = asAccessible();
   // P-BASE-TABS-TRIGGER-ROLE-TAB, P-BASE-TABS-TRIGGER-PROTOCOL-DEPENDENCY
@@ -217,8 +183,6 @@ function setupTabsTrigger(def: DefHandle<TabsTriggerProps, TabsTriggerExposes>):
     // P-BASE-TABS-SELECTION-FALLBACK
     run.context.update(TABS_CONTEXT, (prev: TabsContextValue) => ({
       ...prev,
-      value: prev.controlled ? prev.value : resolveEnabledTriggerValue(run, prev.value ?? ''),
-      activeValue: resolveEnabledTriggerValue(run, prev.activeValue || prev.value || ''),
       validationVersion: (prev.validationVersion ?? 0) + 1,
     }));
   };

@@ -16,7 +16,23 @@ import { EVENT_GLOBAL_TARGET_CAP, EVENT_ROOT_TARGET_CAP } from '@proto.ui/module
 import { RULE_META_GET_CAP, RULE_META_PREFERENCE_SOURCE_CAP } from '@proto.ui/module-rule-meta';
 import { VISUAL_FEEDBACK_SINK_CAP, type VisualFeedbackFrame } from '@proto.ui/module-feedback';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import { dropdownRoot, dropdownTrigger } from '../src/dropdown';
+import {
+  dropdownRoot,
+  dropdownTrigger,
+  dropdownContent,
+  dropdownGroup,
+  dropdownItem,
+  dropdownLabel,
+  dropdownCheckboxItem,
+} from '../src/dropdown';
+import {
+  contextMenuRoot,
+  contextMenuContent,
+  contextMenuGroup,
+  contextMenuItem,
+  contextMenuLabel,
+} from '../src/context-menu';
+import { menubarRoot, menubarContent, menubarItem } from '../src/menubar';
 import { toastRoot } from '../src/toast';
 import { formRoot, formSubmit, formReset } from '../src/form';
 import { autocompleteRoot, autocompleteTrigger } from '../src/autocomplete';
@@ -27,6 +43,19 @@ import { navigationMenuRoot, navigationMenuTrigger } from '../src/navigation-men
 for (const proto of [
   dropdownRoot,
   dropdownTrigger,
+  dropdownContent,
+  dropdownGroup,
+  dropdownItem,
+  dropdownLabel,
+  dropdownCheckboxItem,
+  contextMenuRoot,
+  contextMenuContent,
+  contextMenuGroup,
+  contextMenuItem,
+  contextMenuLabel,
+  menubarRoot,
+  menubarContent,
+  menubarItem,
   toastRoot,
   tableRoot,
   tableRow,
@@ -280,5 +309,78 @@ describe('liquid-glass reactivity, meta keys, prominent tint, and pointer resets
     setElementProps(trigger, { value: 'docs', disabled: false });
     await flush();
     expect(trigger.getAttribute('data-pui-style') ?? '').not.toContain('bg-muted');
+  });
+
+  it('uses pr-3 + pl-3/pl-8/pl-9 instead of px-3 so inset=true is never defeated on liquid-glass menus', async () => {
+    const tokensOf = (el: HTMLElement) =>
+      (el.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean);
+
+    const ddRoot = document.createElement(dropdownRoot.name);
+    const ddContent = document.createElement(dropdownContent.name);
+    const ddGroup = document.createElement(dropdownGroup.name);
+    const ddItem = document.createElement(dropdownItem.name);
+    const ddLabel = document.createElement(dropdownLabel.name);
+    const ddCheckbox = document.createElement(dropdownCheckboxItem.name);
+    setElementProps(ddRoot, { defaultOpen: true });
+    setElementProps(ddItem, { value: 'a', inset: true });
+    setElementProps(ddLabel, { inset: true });
+    setElementProps(ddCheckbox, { value: 'b', inset: true });
+    ddGroup.append(ddLabel, ddItem, ddCheckbox);
+    ddContent.append(ddGroup);
+    ddRoot.append(ddContent);
+
+    const cmRoot = document.createElement(contextMenuRoot.name);
+    const cmContent = document.createElement(contextMenuContent.name);
+    const cmGroup = document.createElement(contextMenuGroup.name);
+    const cmItem = document.createElement(contextMenuItem.name);
+    const cmLabel = document.createElement(contextMenuLabel.name);
+    setElementProps(cmRoot, { defaultOpen: true });
+    setElementProps(cmItem, { value: 'c', inset: true });
+    setElementProps(cmLabel, { inset: true });
+    cmGroup.append(cmLabel, cmItem);
+    cmContent.append(cmGroup);
+    cmRoot.append(cmContent);
+
+    const mbRoot = document.createElement(menubarRoot.name);
+    const mbContent = document.createElement(menubarContent.name);
+    const mbItem = document.createElement(menubarItem.name);
+    setElementProps(mbItem, { value: 'd', inset: true });
+    mbContent.append(mbItem);
+    mbRoot.append(mbContent);
+
+    document.body.append(ddRoot, cmRoot, mbRoot);
+    await flush();
+
+    for (const [el, insetToken] of [
+      [ddItem, 'pl-9'],
+      [ddLabel, 'pl-9'],
+      [ddCheckbox, 'pl-9'],
+      [cmLabel, 'pl-9'],
+      [cmItem, 'pl-8'],
+      [mbItem, 'pl-8'],
+    ] as const) {
+      const t = tokensOf(el);
+      expect(t).toContain('pr-3');
+      expect(t).toContain(insetToken);
+      expect(t).not.toContain('px-3');
+      expect(t).not.toContain('pl-3');
+    }
+
+    setElementProps(ddItem, { value: 'a', inset: false });
+    setElementProps(cmItem, { value: 'c', inset: false });
+    setElementProps(mbItem, { value: 'd', inset: false });
+    await flush();
+
+    for (const [el, insetToken] of [
+      [ddItem, 'pl-9'],
+      [cmItem, 'pl-8'],
+      [mbItem, 'pl-8'],
+    ] as const) {
+      const t = tokensOf(el);
+      expect(t).toContain('pr-3');
+      expect(t).toContain('pl-3');
+      expect(t).not.toContain(insetToken);
+      expect(t).not.toContain('px-3');
+    }
   });
 });

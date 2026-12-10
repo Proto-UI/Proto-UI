@@ -437,3 +437,46 @@ it('scalar controlled Slider preserves Field change reporting after synchronous 
   expect(requests[0]).toMatchObject({ value: 75, reason: 'change' });
   expect(typeof requests[0].requestId).toBe('string');
 });
+
+it('uncontrolled scalar Slider cancel omits spurious valueChange when value did not change, and emits when restoring', async () => {
+  const f = await fixture('base', false);
+  const ex = f.root.getExposes();
+  const changes: number[] = [];
+  f.root.addEventListener('valueChange', (event: CustomEvent) => changes.push(event.detail.value));
+
+  expect(ex.value.get()).toBe(25);
+
+  // Cancel after beginInteraction without moving value -> no valueChange.
+  expect(ex.beginInteraction()).toBe(true);
+  ex.cancelInteraction();
+  await flush();
+  expect(ex.dragging.get()).toBe(false);
+  expect(ex.value.get()).toBe(25);
+  expect(changes).toEqual([]);
+
+  // Pointer down at current value followed immediately by pointercancel -> no valueChange.
+  f.thumb.dispatchEvent(pointer('pointerdown'));
+  f.track.dispatchEvent(pointer('pointercancel'));
+  await flush();
+  expect(ex.dragging.get()).toBe(false);
+  expect(ex.value.get()).toBe(25);
+  expect(changes).toEqual([]);
+
+  // Becoming disabled mid-session without value movement -> no valueChange.
+  expect(ex.beginInteraction()).toBe(true);
+  setElementProps(f.root, { disabled: true });
+  await flush();
+  expect(ex.dragging.get()).toBe(false);
+  expect(changes).toEqual([]);
+  setElementProps(f.root, { disabled: false });
+  await flush();
+
+  // Positive control: cancel after changing value restores start and emits valueChange.
+  expect(ex.beginInteraction()).toBe(true);
+  expect(ex.requestValue(75)).toBe(true);
+  ex.cancelInteraction();
+  await flush();
+  expect(ex.dragging.get()).toBe(false);
+  expect(ex.value.get()).toBe(25);
+  expect(changes).toEqual([75, 25]);
+});

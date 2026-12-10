@@ -28,9 +28,13 @@ export default definePrototype<ContextMenuItemProps, ContextMenuItemExposes>({
 
     def.feedback.style.use(
       tw(
-        'flex min-w-0 items-center gap-2 px-[20px] py-[3px] text-[14px] font-normal leading-[20px] text-foreground whitespace-nowrap cursor-pointer select-none outline-none'
+        'flex min-w-0 items-center gap-2 pr-[20px] py-[3px] text-[14px] font-normal leading-[20px] text-foreground whitespace-nowrap cursor-pointer select-none outline-none'
       )
     );
+    def.rule({
+      when: (w) => w.prop('inset').eq(false),
+      intent: (i) => i.feedback.style.use(tw('pl-[20px]')),
+    });
     def.rule({
       when: (w) => w.prop('inset').eq(true),
       intent: (i) => i.feedback.style.use(tw('pl-7')),

@@ -405,6 +405,90 @@ describe('Base Combobox multi-value and chips (P-BASE-COMBOBOX-MULTI-VALUE)', ()
     expect(single.getExposes().open.get()).toBe(false);
   });
 
+  it('preserves value state on rejected select, removeValue, and clearValues when multiple values prop is controlled', async () => {
+    const valuesEvents: ComboboxValuesChangeDetail[] = [];
+    const root = part('root', {
+      multiple: true,
+      values: [],
+      defaultOpen: true,
+    });
+    root.addEventListener('valuesChange', (e: Event) => {
+      valuesEvents.push((e as CustomEvent<ComboboxValuesChangeDetail>).detail);
+    });
+    const input = part('input', { a11yLabel: 'Controlled multi value state' });
+    const content = part('content');
+    const apple = makeItem('apple', { textValue: 'Apple' });
+    const banana = makeItem('banana', { textValue: 'Banana' });
+    content.append(apple, banana);
+    root.append(input, content);
+    roots.add(root);
+    document.body.append(root);
+    await flush();
+
+    expect(root.getExposes().getValues()).toEqual([]);
+    expect(root.getExposes().value.get()).toBe('');
+
+    // Rejected add on empty controlled values must not mutate value state.
+    root.getExposes().select('banana', 'pointer');
+    await flush();
+    expect(valuesEvents.at(-1)).toEqual({
+      values: ['banana'],
+      value: 'banana',
+      action: 'add',
+      reason: 'pointer',
+    });
+    expect(root.getExposes().getValues()).toEqual([]);
+    expect(root.getExposes().value.get()).toBe('');
+
+    // Owner accepts ['apple', 'banana'] -> value syncs to 'apple'.
+    setElementProps(root, { multiple: true, values: ['apple', 'banana'], defaultOpen: true });
+    await flush();
+    expect(root.getExposes().getValues()).toEqual(['apple', 'banana']);
+    expect(root.getExposes().value.get()).toBe('apple');
+
+    // Rejected select toggle-off of 'apple' must keep value === 'apple'.
+    root.getExposes().select('apple', 'pointer');
+    await flush();
+    expect(valuesEvents.at(-1)).toEqual({
+      values: ['banana'],
+      value: 'apple',
+      action: 'remove',
+      reason: 'pointer',
+    });
+    expect(root.getExposes().getValues()).toEqual(['apple', 'banana']);
+    expect(root.getExposes().value.get()).toBe('apple');
+
+    // Rejected removeValue('apple') must keep value === 'apple'.
+    root.getExposes().removeValue('apple', 'chip-remove');
+    await flush();
+    expect(valuesEvents.at(-1)).toEqual({
+      values: ['banana'],
+      value: 'apple',
+      action: 'remove',
+      reason: 'chip-remove',
+    });
+    expect(root.getExposes().getValues()).toEqual(['apple', 'banana']);
+    expect(root.getExposes().value.get()).toBe('apple');
+
+    // Rejected clearValues() must keep value === 'apple'.
+    root.getExposes().clearValues('reset');
+    await flush();
+    expect(valuesEvents.at(-1)).toEqual({
+      values: [],
+      value: '',
+      action: 'clear',
+      reason: 'reset',
+    });
+    expect(root.getExposes().getValues()).toEqual(['apple', 'banana']);
+    expect(root.getExposes().value.get()).toBe('apple');
+
+    // Owner later accepts empty values -> value updates cleanly to ''.
+    setElementProps(root, { multiple: true, values: [], defaultOpen: true });
+    await flush();
+    expect(root.getExposes().getValues()).toEqual([]);
+    expect(root.getExposes().value.get()).toBe('');
+  });
+
   it('preserves active descendant when controlled open rejects Escape and clears it on owner close', async () => {
     const openRequests: Array<{ open: boolean; reason: string }> = [];
     const root = part('root', { open: true });

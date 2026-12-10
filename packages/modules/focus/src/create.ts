@@ -55,6 +55,7 @@ import {
   FOCUS_SET_FOCUSABLE_CAP,
   FOCUS_TARGET_READY_CAP,
   FOCUS_SAMPLE_SCOPE_TARGETS_CAP,
+  type FocusInstanceToken,
 } from './caps';
 import {
   FOCUS_CENTER,
@@ -181,6 +182,7 @@ class FocusModuleImpl extends ModuleBase {
     | { kind: 'entry'; options: FocusRequestOptions; scopeEntry?: ScopeEntryIntent }
     | undefined;
   private offTargetReady: (() => void) | undefined;
+  private readonly registeredCenterTokens = new Set<FocusInstanceToken>();
   private lastHostFocusableTarget: HTMLElement | null = null;
   private lastHostEntryTarget: HTMLElement | null = null;
 
@@ -508,6 +510,9 @@ class FocusModuleImpl extends ModuleBase {
   private createCenterEntry(prepared?: FocusOperation): FocusCenterEntry | null {
     const self = this.getSelfToken();
     if (!self) return null;
+    if (this.instancePhase !== 'disposing' && this.instancePhase !== 'disposed') {
+      this.registeredCenterTokens.add(self);
+    }
     return {
       instance: self,
       getParent: this.getParentGetter(),
@@ -1597,6 +1602,16 @@ class FocusModuleImpl extends ModuleBase {
     };
   }
 
+  private clearCenterEntries(mode: 'detach' | 'remove'): void {
+    const self = this.getSelfToken();
+    if (self) this.registeredCenterTokens.add(self);
+    for (const token of this.registeredCenterTokens) {
+      if (mode === 'remove') FOCUS_CENTER.remove(token);
+      else FOCUS_CENTER.detach(token);
+    }
+    if (mode === 'remove') this.registeredCenterTokens.clear();
+  }
+
   override onInstancePhase(phase: InstancePhase): void {
     super.onInstancePhase(phase);
     if (phase === 'disposing') {
@@ -1609,13 +1624,13 @@ class FocusModuleImpl extends ModuleBase {
       this.lastScopeTarget = null;
       this.offTargetReady?.();
       this.offTargetReady = undefined;
-      const self = this.getSelfToken();
-      if (self) FOCUS_CENTER.remove(self);
+      this.clearCenterEntries('remove');
     }
     if (phase === 'disposed') {
       this.lastScopeTarget = null;
       this.offTargetReady?.();
       this.offTargetReady = undefined;
+      if (this.registeredCenterTokens.size > 0) this.clearCenterEntries('remove');
     }
   }
 
@@ -1629,8 +1644,7 @@ class FocusModuleImpl extends ModuleBase {
     if (phase !== 'detached') return;
     this.lastScopeTarget = null;
     this.invalidateHostFocusTarget();
-    const self = this.getSelfToken();
-    if (self) FOCUS_CENTER.detach(self);
+    this.clearCenterEntries('detach');
     // `detached` ends only the current host view epoch. Keep the latest
     // logical focus request so a retained React/Vue owner can fulfill it when
     // its replacement target mounts. Terminal unmount/dispose, blur, disabled,

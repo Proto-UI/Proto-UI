@@ -1,9 +1,11 @@
 import type { OverlayModal } from '../caps';
 
+const OVERFLOW_PROPS = ['overflow', 'overflow-x', 'overflow-y'] as const;
+
 type InlineStyleSnapshot = { value: string; priority: string };
 type Lock = {
   owners: Set<object>;
-  overflow: InlineStyleSnapshot;
+  overflow: InlineStyleSnapshot[];
   padding: Map<string, InlineStyleSnapshot>;
 };
 const locks = new WeakMap<HTMLElement, Lock>();
@@ -45,23 +47,28 @@ export function createWebOverlayModal(doc: Document): OverlayModal {
   return {
     lock() {
       if (body || !doc.body) return;
-      body = doc.body;
-      let lock = locks.get(body);
+      const target = doc.body;
+      body = target;
+      let lock = locks.get(target);
       if (!lock) {
         const root = doc.documentElement;
         const before = readPageInlineSpace(root);
-        const computed = doc.defaultView?.getComputedStyle(body);
+        const computed = doc.defaultView?.getComputedStyle(target);
         const originalPadding = {
           left: Number.parseFloat(computed?.paddingLeft ?? ''),
           right: Number.parseFloat(computed?.paddingRight ?? ''),
         };
+        const overflow = OVERFLOW_PROPS.map((prop) => snapshotInlineStyle(target, prop));
         lock = {
           owners: new Set(),
-          overflow: snapshotInlineStyle(body, 'overflow'),
+          overflow,
           padding: new Map(),
         };
-        locks.set(body, lock);
-        body.style.setProperty('overflow', 'hidden', lock.overflow.priority);
+        locks.set(target, lock);
+        const lockPriority = overflow.find((s) => s.priority)?.priority ?? '';
+        OVERFLOW_PROPS.forEach((prop, i) => {
+          if (i === 0 || overflow[i].value) target.style.setProperty(prop, 'hidden', lockPriority);
+        });
         // Reading after the lock flushes real layout. A root scrollbar or a
         // stable gutter may survive body overflow:hidden and need no padding.
         const after = readPageInlineSpace(root);
@@ -73,10 +80,10 @@ export function createWebOverlayModal(doc: Document): OverlayModal {
         ] as const) {
           if (!Number.isFinite(amount) || amount <= 0) continue;
           const property = `padding-${side}`;
-          const snapshot = snapshotInlineStyle(body, property);
+          const snapshot = snapshotInlineStyle(target, property);
           lock.padding.set(property, snapshot);
           const base = originalPadding[side];
-          body.style.setProperty(
+          target.style.setProperty(
             property,
             `${(Number.isFinite(base) ? base : 0) + amount}px`,
             snapshot.priority
@@ -93,7 +100,9 @@ export function createWebOverlayModal(doc: Document): OverlayModal {
       if (!lock) return;
       lock.owners.delete(owner);
       if (lock.owners.size) return;
-      restoreInlineStyle(target, 'overflow', lock.overflow);
+      OVERFLOW_PROPS.forEach((prop, i) => {
+        if (i === 0 || lock.overflow[i].value) restoreInlineStyle(target, prop, lock.overflow[i]);
+      });
       for (const [property, snapshot] of lock.padding)
         restoreInlineStyle(target, property, snapshot);
       locks.delete(target);

@@ -101,16 +101,23 @@ function setupTooltipContent(def: DefHandle<TooltipContentProps, TooltipContentE
     });
   };
 
-  const syncContext = (next: TooltipContextValue) => {
+  const interaction = createTooltipInteraction('content');
+
+  const syncContext = (run: RunHandle<TooltipContentProps>, next: TooltipContextValue) => {
     contentId.set(createTooltipContentId(next.rootId), 'reason: tooltip content identity sync');
     updateOpen(next.open, 'reason: tooltip context sync');
+    if (!next.disabled) return;
+    hovered.set(false, 'reason: tooltip content disabled');
+    if (next.contentHovered) {
+      interaction.update(run, { contentHovered: false }, 'content.pointerleave');
+    }
   };
 
   def.props.watch(
     ['side', 'align', 'sideOffset', 'alignOffset', 'avoidCollisions', 'collisionPadding'],
     (run) => syncPosition(run)
   );
-  def.context.subscribe(TOOLTIP_CONTEXT, (_run, next) => syncContext(next));
+  def.context.subscribe(TOOLTIP_CONTEXT, (run, next) => syncContext(run, next));
   def.context.trySubscribe(TOOLTIP_GROUP_CONTEXT, (run, group) => {
     if (!group) return;
     const incomingTooltipId =
@@ -134,11 +141,10 @@ function setupTooltipContent(def: DefHandle<TooltipContentProps, TooltipContentE
   });
 
   const store: { run: RunHandle<TooltipContentProps> | null } = { run: null };
-  const interaction = createTooltipInteraction('content');
   def.lifecycle.onCreated((run) => {
     store.run = run;
     syncPosition(run);
-    syncContext(run.context.read(TOOLTIP_CONTEXT));
+    syncContext(run, run.context.read(TOOLTIP_CONTEXT));
   });
   // C-LIFECYCLE-0002-I: bind presence after onCreated has synced initial open
   // from TOOLTIP_CONTEXT so initially open transitions do not receive a
@@ -154,7 +160,7 @@ function setupTooltipContent(def: DefHandle<TooltipContentProps, TooltipContentE
     const trigger = run.anatomy.partsOf(TOOLTIP_FAMILY, 'trigger')[0] ?? null;
     if (trigger) overlay.registerAnchorPart(trigger);
     syncPosition(run);
-    syncContext(run.context.read(TOOLTIP_CONTEXT));
+    syncContext(run, run.context.read(TOOLTIP_CONTEXT));
   });
   const clearContentHover = () => {
     hovered.set(false, 'reason: tooltip content unmounted');
@@ -189,11 +195,15 @@ function setupTooltipContent(def: DefHandle<TooltipContentProps, TooltipContentE
   });
 
   def.event.on('pointer.enter', (run) => {
+    const ctx = readContext(run);
+    if (!ctx || ctx.disabled) return;
     hovered.set(true, 'reason: tooltip content pointer.enter');
     interaction.update(run, { contentHovered: true }, 'content.pointerenter');
   });
   def.event.on('pointer.leave', (run) => {
     hovered.set(false, 'reason: tooltip content pointer.leave');
+    const ctx = readContext(run);
+    if (!ctx || ctx.disabled) return;
     interaction.update(run, { contentHovered: false }, 'content.pointerleave');
   });
 
