@@ -88,7 +88,10 @@ test('every selected worker owns a suite even when terminal durations round to z
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const entry = path.join(dir, 'runtime-test-plan.mjs');
   copyFileSync(new URL('./runtime-test-plan.mjs', import.meta.url), entry);
-  copyFileSync(new URL('./runtime-inventory.mjs', import.meta.url), path.join(dir, 'runtime-inventory.mjs'));
+  copyFileSync(
+    new URL('./runtime-inventory.mjs', import.meta.url),
+    path.join(dir, 'runtime-inventory.mjs')
+  );
   cpSync(new URL('./fixtures/', import.meta.url), path.join(dir, 'fixtures'), { recursive: true });
   const fixture = path.join(dir, 'fixtures/browser-suite-costs-47537360168.json');
   const evidence = JSON.parse(readFileSync(fixture, 'utf8'));
@@ -396,7 +399,10 @@ test('governance and general runtime have separate execution budgets and both bl
   const general = jobs['test-general'];
   assert.equal(general.needs, 'test-plan');
   assert.deepEqual(governance.needs, ['test-plan', 'cycle-plan']);
-  assert.equal(jobs['test-plan'].outputs.general_matrix, '${{ steps.plan.outputs.general_matrix }}');
+  assert.equal(
+    jobs['test-plan'].outputs.general_matrix,
+    '${{ steps.plan.outputs.general_matrix }}'
+  );
   assert.equal(governance.env.PROTO_UI_RUNTIME_SLOT, 'governance');
   assert.equal(general.env.PROTO_UI_RUNTIME_SLOT, '${{ matrix.slot }}');
   assert.equal(general.env.PROTO_UI_RUNTIME_SHARD, '${{ matrix.shard }}');
