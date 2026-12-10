@@ -619,4 +619,61 @@ describe('EventModuleImpl (contract-ish)', () => {
     expect(impl.getDiagnostics()).toEqual([]);
     throwOnRemove = false;
   });
+
+  it('defers rebind across caps reset and rebinds once targets are re-attached, unless unbind() cancels it', () => {
+    const sys = createSysCaps();
+    const root1 = new FakeEventTarget();
+    const root2 = new FakeEventTarget();
+    const global1 = new FakeEventTarget();
+    const global2 = new FakeEventTarget();
+
+    const caps = makeCaps({
+      sys,
+      getRootTarget: () => root1 as any,
+      getGlobalTarget: () => global1 as any,
+    });
+    const impl = new EventModuleImpl(caps, 'p-x');
+
+    sys.__setExecPhase('setup');
+    const rootTok = impl.on('press.commit' as any);
+    const globalTok = impl.onGlobal('key.down' as any);
+
+    sys.__setExecPhase('callback');
+    const { calls, dispatch } = makeDispatch();
+    impl.bind(dispatch);
+    expect(root1.count('press.commit')).toBe(1);
+    expect(global1.count('key.down')).toBe(1);
+
+    // Simulates HostWiring.replace() -> resetWired() stripping event target caps.
+    caps.__set('getRootTarget', undefined);
+    caps.__set('getGlobalTarget', undefined);
+    expect(() => caps.__bumpEpoch()).not.toThrow();
+    expect(root1.count('press.commit')).toBe(0);
+    expect(global1.count('key.down')).toBe(0);
+    expect((impl as any).isBound).toBe(false);
+
+    // Simulates attachCurrent() restoring target caps for the replacement view.
+    caps.__set('getRootTarget', () => root2 as any);
+    caps.__set('getGlobalTarget', () => global2 as any);
+    expect(() => caps.__bumpEpoch()).not.toThrow();
+    expect((impl as any).isBound).toBe(true);
+    expect(root2.count('press.commit')).toBe(1);
+    expect(global2.count('key.down')).toBe(1);
+
+    root2.dispatch('press.commit', { type: 'press.commit' });
+    global2.dispatch('key.down', { type: 'key.down', key: 'Enter' });
+    expect(calls.map((c) => c.id)).toEqual([(rootTok as any).id, (globalTok as any).id]);
+
+    // Explicit unbind() while deferred cancels pending rebind on later cap restoration.
+    caps.__set('getRootTarget', undefined);
+    caps.__set('getGlobalTarget', undefined);
+    expect(() => caps.__bumpEpoch()).not.toThrow();
+    impl.unbind();
+    caps.__set('getRootTarget', () => root1 as any);
+    caps.__set('getGlobalTarget', () => global1 as any);
+    expect(() => caps.__bumpEpoch()).not.toThrow();
+    expect((impl as any).isBound).toBe(false);
+    expect(root1.count('press.commit')).toBe(0);
+    expect(global1.count('key.down')).toBe(0);
+  });
 });
