@@ -24,7 +24,11 @@ On 2026-12-10 the user approved running setup instead of walking its source. A w
 - It runs the tagged modules in a separate `node:vm` context with a two-second limit. Clock and randomness throw. Only modules in the source graph and the authoring library load.
 - Each `def` method lowers its call at the site the run records. Behaviours, actions and renderers are still lowered from their source, with the values setup gave their captures.
 
-The context keeps runs deterministic and bounded; it is not a security boundary. A run that throws or times out is compiler-missing at the failing site. Reading a name declared only with `declare` fails where it is read. An optional call such as `hook?.()` records no site, so a hook called that way is compiler-missing.
+The context keeps runs deterministic and bounded; it is not a security boundary. A run that throws or times out is compiler-missing at the failing site.
+
+- Reading a name declared only with `declare` fails where it is read.
+- A lowered function reads other names through their declarations. If setup changes such a value, as `xs.push(..)` does, the compiler declines rather than lower the declared value.
+- An optional call such as `hook?.()` records no site, so a hook called that way is compiler-missing.
 
 ## Author-facing operations
 
