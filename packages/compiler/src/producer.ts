@@ -102,6 +102,10 @@ type StaticObj = Extract<StaticVal, { kind: 'obj' }>;
 const nodeOf = (v: StaticVal): ts.Node => (v.kind === 'fn' ? v.at ?? v.decl : v.kind === 'mod' ? v.at ?? v.sym.declarations![0]! : 'call' in v ? v.call : (v.kind === 'obj' && v.partial) || v.node);
 const leaf = (v?: StaticVal) => (v?.kind === 'expr' ? unwrap(v.node) : undefined);
 /** Absent at runtime: no value, `undefined` or `void`. */
+/** The parameters a call's arguments bind to; `this` takes none. */
+const paramsOf = (fn: ts.SignatureDeclarationBase) => fn.parameters.filter((p) => p.name.getText() !== 'this');
+/** A function with a body in the program. */
+const local = (d?: ts.Node): d is ts.FunctionLikeDeclaration => !!d && ts.isFunctionLike(d) && 'body' in d && !!d.body && !d.getSourceFile().isDeclarationFile;
 const undef = (v?: StaticVal, n = leaf(v)) => !v || (!!n && (ts.isVoidExpression(n) || (ts.isIdentifier(n) && n.text === 'undefined')));
 
 const unionOf = (t: ts.Type): ts.Type[] => (t.isUnion() ? t.types : [t]);
@@ -274,6 +278,11 @@ class ModuleProducer {
   }
   /** The function `v` holds if it closes over no binding this setup lacks, such as a factory's arguments. */
   ownFn(v?: StaticVal) { return v?.kind === 'fn' && [...v.env].every(([s, x]) => this.staticEnv.get(s) === x) ? v.decl : undefined; }
+  /** The body a call runs, read through its callee, never the checker's type-picked signature: that picks one member of a table or a conditional. */
+  calleeOf(call: ts.CallExpression): ts.FunctionLikeDeclaration | undefined {
+    const fn = this.ownFn(this.evalStatic(call.expression, this.staticEnv));
+    return fn ?? (local(this.checker.getResolvedSignature(call)?.declaration) ? fail('producer/helper', call, 'The compiler cannot tell which helper this call runs.') : undefined);
+  }
   /** The function an option holds: a method, a function expression or one a name holds. */
   fn(v: StaticVal | undefined, what: string): ts.FunctionLikeDeclaration | undefined {
     return !v ? undefined : this.ownFn(v) ?? fail('producer/options', nodeOf(v), `${what} is not a function the compiler can read.`);
@@ -335,14 +344,14 @@ class ModuleProducer {
 
   /** What a name holds, read through its declaration, never its type; undefined when it can change or is not readable. */
   symVal(sym: ts.Symbol, env: StaticEnv, ev: (x: ts.Expression) => StaticVal | undefined): StaticVal | undefined {
-    const d = sym.declarations?.find((x) => ts.isFunctionLike(x) && 'body' in x && x.body) ?? sym.valueDeclaration;
+    const d = sym.declarations?.find(local) ?? sym.valueDeclaration;
     const bound = (b: ts.Node): StaticVal | undefined => {
       if (ts.isVariableDeclaration(b)) return b.initializer && b.parent.flags & ts.NodeFlags.Const ? ev(b.initializer) : undefined;
       const key = ts.isBindingElement(b) && ts.isObjectBindingPattern(b.parent) && !b.initializer && !b.dotDotDotToken ? (b.propertyName ? this.keyOf(b.propertyName, env) : ts.isIdentifier(b.name) ? b.name.text : undefined) : undefined;
       return key === undefined ? undefined : this.member(bound(b.parent.parent), key, env, ev);
     };
     if (d && ts.isExportAssignment(d)) return d.isExportEquals ? undefined : ev(d.expression);
-    if (d && ts.isFunctionLike(d) && 'body' in d && d.body) return { kind: 'fn', decl: d, env };
+    if (local(d)) return { kind: 'fn', decl: d, env };
     if (d && (ts.isSourceFile(d) || ts.isModuleDeclaration(d))) return { kind: 'mod', sym };
     return d && bound(d);
   }
@@ -417,13 +426,12 @@ class ModuleProducer {
           else if (v.kind === 'arr') args.push(...v.items);
           else return { kind: 'expr', node: inner, env };
         }
-        const params = sig.parameters.filter((p) => p.name.getText() !== 'this');
         if (active.has(sig)) rejectSource('PUI_RENDER_CYCLE', 'view', inner, 'Recursive helper call is unsupported.');
         active.add(sig);
         try {
           const nextStack = `${stack}/${inner.pos}`;
           const sub = new Map(baseEnv), names = (n: ts.BindingName): ts.Identifier[] => (ts.isIdentifier(n) ? [n] : n.elements.flatMap((e) => (ts.isBindingElement(e) ? names(e.name) : [])));
-          params.forEach((p, i) => {
+          paramsOf(sig).forEach((p, i) => {
             // Parameters bind afresh: an unknown one hides another call's binding in the env.
             for (const id of names(p.name)) sub.set(this.symOf(id)!, { kind: 'expr', node: id, env: new Map() });
             const ps = ts.isIdentifier(p.name) ? this.symOf(p.name) : undefined;
@@ -638,7 +646,7 @@ class ModuleProducer {
     const locals = new Map<ts.Symbol, { id: string; type: IR.ValueType; discAlias?: { srcId: string; srcType: IR.ValueType; disc: string } }>();
     const ctxSyms = new Set<ts.Symbol>(opts.ctxSym ? [opts.ctxSym] : []), bound = new Map<ts.Symbol, HandleValue>(opts.bound);
 
-    for (const param of fn.parameters) {
+    for (const param of paramsOf(fn)) {
       if (!ts.isIdentifier(param.name)) fail('producer/param', param, 'Destructured parameter unsupported.');
       const sym = this.symOf(param.name);
       if (!sym) continue;
@@ -790,24 +798,22 @@ class ModuleProducer {
         if (this.lookupHandle(comp, expr.expression, bound)?.kind === 'sub-cancel') {
           rejectSource('PUI_ANATOMY_CANCEL', 'anatomy', expr, 'Cannot cancel anatomy subscription outside setup.');
         }
-        const sigDecl = this.checker.getResolvedSignature(expr)?.declaration;
-        const rt = expected ?? this.lowerType(this.typeOf(expr), expr, true);
-        const helper = sigDecl ? lowerHelperCall(expr, sigDecl, rt, 'pure') : undefined;
+        const fn = this.calleeOf(expr), rt = expected ?? this.lowerType(this.typeOf(expr), expr, true);
+        const helper = fn && lowerHelperCall(expr, fn, rt, 'pure');
         if (helper) return { expr: { kind: 'call', fn: helper.fn, args: helper.args }, type: rt };
         fail('producer/call', expr, `Unsupported call ${expr.getText()}.`);
       }
       fail('producer/expr', expr, `Unsupported expression ${SK[expr.kind]}.`);
     };
 
-    const lowerHelperCall = (callExpr: ts.CallExpression, sigDecl: ts.SignatureDeclaration | ts.JSDocSignature, rt: IR.ValueType, helperPhase: IR.Behavior['phase']): { fn: string; args: IR.Expr[] } | undefined => {
-      if (!ts.isFunctionLike(sigDecl) || !('body' in sigDecl) || !sigDecl.body || sigDecl.getSourceFile().isDeclarationFile) return undefined;
+    const lowerHelperCall = (callExpr: ts.CallExpression, sigDecl: ts.FunctionLikeDeclaration, rt: IR.ValueType, helperPhase: IR.Behavior['phase']): { fn: string; args: IR.Expr[] } | undefined => {
       if (sigDecl.modifiers?.some((m) => m.kind === SK.AsyncKeyword)) return undefined;
       const fnLabel = sigDecl.name?.getText() ?? (ts.isVariableDeclaration(sigDecl.parent) && ts.isIdentifier(sigDecl.parent.name) ? sigDecl.parent.name.text : 'helper');
-      const needsSpec = sigDecl.parameters.some((p, i) => isContextParam(this.typeOf(p)) || isAuthHandle(this.typeOf(p), this.checker) || (callExpr.arguments[i] && this.lookupHandle(comp, callExpr.arguments[i]!, bound) !== undefined));
+      const needsSpec = paramsOf(sigDecl).some((p, i) => isContextParam(this.typeOf(p)) || isAuthHandle(this.typeOf(p), this.checker) || (callExpr.arguments[i] && this.lookupHandle(comp, callExpr.arguments[i]!, bound) !== undefined));
       if (needsSpec) {
         const subBound = new Map(bound), valArgs: IR.Expr[] = [], valTypes: IR.ValueType[] = [];
         let subCtx: ts.Symbol | undefined;
-        sigDecl.parameters.forEach((p, i) => {
+        paramsOf(sigDecl).forEach((p, i) => {
           if (!ts.isIdentifier(p.name) || i >= callExpr.arguments.length) return;
           const ps = this.symOf(p.name)!, arg = callExpr.arguments[i]!;
           if (isContextParam(this.typeOf(p))) { subCtx = ps; return; }
@@ -869,8 +875,7 @@ class ModuleProducer {
       if (act?.kind === 'sub-cancel') rejectSource('PUI_ANATOMY_CANCEL', 'anatomy', stmtNode, 'Cannot cancel anatomy subscription outside setup.');
       if (act?.kind === 'action') return { kind: 'call', fn: act.id, effect: 'invoke', args: callExpr.arguments.map((a) => lowerExpr(a).expr), source: this.spanOf(stmtNode) };
       if (phase === 'action' || phase === 'task') {
-        const sigDecl = this.checker.getResolvedSignature(callExpr)?.declaration;
-        const helper = sigDecl ? lowerHelperCall(callExpr, sigDecl, 'unit', 'action') : undefined;
+        const fn = this.calleeOf(callExpr), helper = fn && lowerHelperCall(callExpr, fn, 'unit', 'action');
         if (helper) return { kind: 'call', fn: helper.fn, effect: 'invoke', args: helper.args, source: this.spanOf(stmtNode) };
       }
       return undefined;
@@ -1066,12 +1071,10 @@ class ModuleProducer {
       if (idx >= 0) callH.subs.splice(idx, 1);
       return undefined;
     }
-    // Run the body the callee holds, not the checker's type-picked signature, if it closes over no binding this setup lacks,
-    // such as a factory's arguments.
-    const local = (d?: ts.Node): d is ts.FunctionLikeDeclaration => !!d && ts.isFunctionLike(d) && 'body' in d && !!d.body && !d.getSourceFile().isDeclarationFile;
-    const fn = this.ownFn(this.evalStatic(callExpr.expression, this.staticEnv));
-    if (local(fn) || local(this.checker.getResolvedSignature(callExpr)?.declaration) || callExpr.arguments.some((a) => this.lookupHandle(comp, a)?.kind === 'def')) {
-      if (!local(fn)) fail('producer/helper', callExpr, 'The compiler cannot tell which setup helper this call runs.');
+    // Run the body the callee holds if it closes over no binding this setup lacks, such as a factory's arguments.
+    const fn = this.calleeOf(callExpr);
+    if (fn || callExpr.arguments.some((a) => this.lookupHandle(comp, a)?.kind === 'def')) {
+      if (!fn) fail('producer/helper', callExpr, 'The compiler cannot tell which helper this call runs.');
       const active = (comp.helpersActive ??= new Set());
       if (active.has(fn)) {
         // A recursive call computes a value unless it reaches setup through a handle passed in, closed over or read through a call.
@@ -1086,7 +1089,7 @@ class ModuleProducer {
         return undefined;
       }
       let helperDef: ts.Symbol | undefined;
-      fn.parameters.forEach((p, i) => {
+      paramsOf(fn).forEach((p, i) => {
         if (!ts.isIdentifier(p.name)) return;
         const ps = this.symOf(p.name)!, arg = callExpr.arguments[i], h = arg && this.lookupHandle(comp, arg);
         // A parameter holds only what this call passes; a binding left by an earlier call would read the wrong handle.
@@ -1529,7 +1532,7 @@ class ModuleProducer {
         if (cal?.kind === 'fn' && !u.arguments.some(ts.isSpreadElement)) {
           const sig = cal.decl, sub = new Map(cal.env), choices = new Map<ts.Symbol, RChoice>();
           let skip: ts.Statement | undefined;
-          sig.parameters.filter((p) => p.name.getText() !== 'this').forEach((p, i) => {
+          paramsOf(sig).forEach((p, i) => {
             const ps = ts.isIdentifier(p.name) && this.symOf(p.name), a = u.arguments[i] && unwrap(u.arguments[i]!);
             if (!ps) return;
             if (a && ts.isPropertyAccessExpression(a) && a.name.text === 'svg') { sub.set(ps, svgVal(rEnv)); return; }
