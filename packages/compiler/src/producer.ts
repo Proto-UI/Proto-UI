@@ -103,7 +103,7 @@ type StaticVal =
   | { kind: 'expr'; node: ts.Expression; env?: StaticEnv; allocKey?: string }
   | { kind: 'proto'; call: ts.CallExpression; env: StaticEnv; key: string }
   | { kind: 'hook'; call: ts.CallExpression; env: StaticEnv; allocKey?: string }
-  | { kind: 'obj'; props: Map<string, StaticVal> }
+  | { kind: 'obj'; props: Map<string, StaticVal>; partial?: true }
   | { kind: 'arr'; items: StaticVal[] }
   | { kind: 'fn'; decl: ts.FunctionLikeDeclaration; env: StaticEnv };
 
@@ -230,6 +230,39 @@ class ModuleProducer {
     return val?.kind === 'expr' ? val.node : val?.kind === 'proto' || val?.kind === 'hook' ? val.call : resolveConstExpr(this.checker, expr);
   }
 
+  /**
+   * What a callee names, followed through imports, const bindings and member reads as the runtime would: a function, or a module, class
+   * or value it reads members of. Undefined when the binding can change or the name could stand for more than one declaration.
+   */
+  namedBy(expr?: ts.Expression, sym?: ts.Symbol, depth = 0): ts.Node | undefined {
+    const e = expr && unwrap(expr), next = (x?: ts.Expression, s?: ts.Symbol) => (depth < 24 ? this.namedBy(x, s, depth + 1) : undefined);
+    if (e && (ts.isFunctionExpression(e) || ts.isArrowFunction(e) || ts.isObjectLiteralExpression(e) || (ts.isNewExpression(e) && next(e.expression)))) return e;
+    if (e && ts.isCallExpression(e)) {
+      // A factory called without arguments names what its one return statement names.
+      const f = !e.arguments.length && next(e.expression), body = f && ts.isFunctionLike(f) && 'body' in f ? f.body : undefined, only = body && ts.isBlock(body) ? body.statements[0] : undefined;
+      return next(body && !ts.isBlock(body) ? body : body?.statements.length === 1 && only && ts.isReturnStatement(only) ? only.expression : undefined);
+    }
+    const key = e && (ts.isPropertyAccessExpression(e) ? e.name : ts.isElementAccessExpression(e) ? e.argumentExpression : undefined);
+    sym ??= e && (ts.isIdentifier(e) ? this.symOf(e) : key && next((e as ts.AccessExpression).expression) ? this.symOf(key) : undefined);
+    const ds = sym?.declarations?.filter((d) => !ts.isFunctionLike(d) || ('body' in d && d.body)), d = ds?.length === 1 ? ds[0] : undefined;
+    if (!d) return undefined;
+    if (ts.isVariableDeclaration(d)) {
+      // A type annotation may be wider than the value, so member reads through it would follow the annotation's declarations.
+      const v = d.parent.flags & ts.NodeFlags.Const ? next(d.initializer) : undefined;
+      return d.type && v && !ts.isFunctionLike(v) ? undefined : v;
+    }
+    if (ts.isPropertyAssignment(d) || ts.isPropertyDeclaration(d)) return next(d.initializer);
+    if (ts.isShorthandPropertyAssignment(d)) return next(d.name);
+    if (ts.isExportAssignment(d)) return next(d.expression);
+    if (ts.isBindingElement(d)) {
+      // `const { add } = helpers` reads `add` from what `helpers` names.
+      const v = d.parent.parent, k = d.propertyName ?? d.name;
+      return ts.isVariableDeclaration(v) && v.initializer && v.parent.flags & ts.NodeFlags.Const && ts.isObjectBindingPattern(d.parent) && !d.initializer && !d.dotDotDotToken && ts.isIdentifier(k) && next(v.initializer)
+        ? next(undefined, unalias(this.checker, this.checker.getPropertyOfType(this.typeOf(v.initializer), k.text))) : undefined;
+    }
+    return ts.isFunctionDeclaration(d) || ts.isMethodDeclaration(d) || ts.isClassDeclaration(d) || ts.isSourceFile(d) || ts.isModuleDeclaration(d) || ts.isEnumDeclaration(d) ? d : undefined;
+  }
+
   staticFp(val: StaticVal, seen = new Set<StaticVal>()): string {
     if (seen.has(val)) return '*';
     seen.add(val);
@@ -247,11 +280,12 @@ class ModuleProducer {
   /** The plain data `expr` folds to; compiler-missing when any part of it is not known at compile time. */
   known(expr: ts.Expression, what: string): unknown {
     const fold = (v?: StaticVal): unknown => {
-      if (v?.kind === 'obj') return Object.fromEntries([...v.props].map(([k, x]) => [k, fold(x)]));
+      if (v?.kind === 'obj' && !v.partial) return Object.fromEntries([...v.props].map(([k, x]) => [k, fold(x)]));
       const n = v?.kind === 'expr' ? unwrap(v.node) : undefined;
+      if (n?.getText() === 'undefined') return undefined;
       return readString(n) ?? readNumber(n) ?? readBool(n) ?? (n?.kind === SK.NullKeyword ? null : fail('producer/static', expr, `${what} is not known at compile time.`));
     };
-    return fold(this.evalStatic(expr, this.staticEnv));
+    return fold(this.evalStatic(expr, this.staticEnv) ?? { kind: 'expr', node: expr });
   }
 
   staticString(expr?: ts.Expression): string | undefined {
@@ -314,18 +348,27 @@ class ModuleProducer {
     }
     if (ts.isFunctionExpression(inner) || ts.isArrowFunction(inner)) return inner.body ? { kind: 'fn', decl: inner, env } : undefined;
     if (ts.isObjectLiteralExpression(inner)) {
+      // Later entries win, as at runtime. An entry the compiler cannot read (a spread, an accessor, a method or a computed key) may set
+      // its key or any key, so it hides what came before it and leaves the object `partial`.
       const props = new Map<string, StaticVal>();
-      for (const e of objectEntries(inner)) {
-        props.set(e.name, this.evalStatic(e.expr, env, depth + 1, stack, active) ?? { kind: 'expr', node: e.expr, env });
+      let partial: true | undefined;
+      for (const p of inner.properties) {
+        const k = p.name && staticPropertyName(p.name), v = ts.isPropertyAssignment(p) ? p.initializer : ts.isShorthandPropertyAssignment(p) ? p.name : undefined;
+        const spread = ts.isSpreadAssignment(p) ? this.evalStatic(p.expression, env, depth + 1, stack, active) : undefined;
+        if (k !== undefined && v) props.set(k, this.evalStatic(v, env, depth + 1, stack, active) ?? { kind: 'expr', node: v, env });
+        else if (spread?.kind === 'obj' && !spread.partial) spread.props.forEach((x, key) => props.set(key, x));
+        else { if (k === undefined) props.clear(); else props.delete(k); partial = true; }
       }
-      return { kind: 'obj', props };
+      return { kind: 'obj', props, partial };
     }
     if (ts.isArrayLiteralExpression(inner)) {
       const items: StaticVal[] = [];
       for (const el of inner.elements) {
         const spread = ts.isSpreadElement(el) ? this.evalStatic(el.expression, env, depth + 1, stack, active) : undefined;
         if (spread?.kind === 'arr') items.push(...spread.items);
-        else items.push(this.evalStatic(el as ts.Expression, env, depth + 1, stack, active) ?? { kind: 'expr', node: el as ts.Expression, env });
+        // A spread of unknown length leaves every later index unknown.
+        else if (ts.isSpreadElement(el)) return { kind: 'expr', node: inner, env };
+        else items.push(this.evalStatic(el, env, depth + 1, stack, active) ?? { kind: 'expr', node: el, env });
       }
       return { kind: 'arr', items };
     }
@@ -352,7 +395,8 @@ class ModuleProducer {
       const callee = this.evalStatic(inner.expression, env, depth + 1, stack, active);
       const sig = callee?.kind === 'fn' ? callee.decl : this.checker.getResolvedSignature(inner)?.declaration;
       const baseEnv = callee?.kind === 'fn' ? callee.env : env;
-      if (sig && ts.isFunctionLike(sig) && 'body' in sig && sig.body && !sig.getSourceFile().isDeclarationFile) {
+      // Arguments bind by position, so fold only without a `this`, rest or default parameter or a spread argument.
+      if (sig && ts.isFunctionLike(sig) && 'body' in sig && sig.body && !sig.getSourceFile().isDeclarationFile && !inner.arguments.some(ts.isSpreadElement) && !sig.parameters.some((p) => p.dotDotDotToken || p.initializer || p.name.getText() === 'this')) {
         if (active.has(sig)) rejectSource('PUI_RENDER_CYCLE', 'view', inner, 'Recursive helper call is unsupported.');
         active.add(sig);
         try {
@@ -998,30 +1042,32 @@ class ModuleProducer {
       if (idx >= 0) callH.subs.splice(idx, 1);
       return undefined;
     }
-    const sigDecl = this.checker.getResolvedSignature(callExpr)?.declaration;
-    if (sigDecl && ts.isFunctionLike(sigDecl) && 'body' in sigDecl && sigDecl.body && !sigDecl.getSourceFile().isDeclarationFile) {
-      // The checker picks a signature from types alone; run a body only when the callee names that very function.
-      const named = (e: ts.Expression): boolean => ts.isIdentifier(e = unwrap(e)) || (ts.isPropertyAccessExpression(e) && named(e.expression));
-      if (!named(callExpr.expression) || (calleeVal?.kind === 'fn' ? calleeVal.decl : callee) !== sigDecl) fail('producer/helper', callExpr, 'The compiler cannot tell which setup helper this call runs.');
+    // The checker picks a signature from types alone, so run the body the callee names, and only when it names one.
+    const local = (d?: ts.Node): d is ts.FunctionLikeDeclaration => !!d && ts.isFunctionLike(d) && 'body' in d && !!d.body && !d.getSourceFile().isDeclarationFile;
+    const fn = this.namedBy(callExpr.expression);
+    if (local(fn) || local(this.checker.getResolvedSignature(callExpr)?.declaration) || callExpr.arguments.some((a) => this.lookupHandle(comp, a)?.kind === 'def')) {
+      if (!local(fn)) fail('producer/helper', callExpr, 'The compiler cannot tell which setup helper this call runs.');
       const active = (comp.helpersActive ??= new Set());
-      if (active.has(sigDecl)) {
-        // A recursive call computes a value, unless setup reaches it through a handle passed in or closed over.
-        const reaches = (n: ts.Node): boolean => {
-          const sym = ts.isIdentifier(n) ? this.symOf(n) : undefined, h = sym && comp.env.get(sym), d = sym?.valueDeclaration;
-          return (!!h && h.kind !== 'const' && !(d && d.pos >= sigDecl.pos && d.end <= sigDecl.end)) || !!ts.forEachChild(n, reaches);
+      if (active.has(fn)) {
+        // A recursive call computes a value, unless it reaches setup through a handle it is passed, closes over or reads through a function it calls.
+        const live = (h?: HandleValue): boolean => !!h && h.kind !== 'const' && (h.kind !== 'bag' || [...h.map.values()].some(live)), seen = new Set<ts.Node>();
+        const reaches = (n: ts.Node, own?: boolean): boolean => {
+          const sym = ts.isIdentifier(n) ? this.symOf(n) : undefined, d = sym?.valueDeclaration, inside = d && ts.findAncestor(d, (x) => x === fn);
+          if (local(d) && !inside && !seen.has(d) && seen.add(d) && reaches(d.body!, own)) return true;
+          return (live(sym && comp.env.get(sym)) && !(own && inside)) || !!ts.forEachChild(n, (c) => reaches(c, own));
         };
-        if (callExpr.arguments.some((a) => this.lookupHandle(comp, a)) || reaches(sigDecl.body)) fail('producer/helper', callExpr, 'Recursive setup helpers are not supported.');
+        if (callExpr.arguments.some((a) => reaches(a)) || reaches(fn.body!, true)) fail('producer/helper', callExpr, 'Recursive setup helpers are not supported.');
         return undefined;
       }
       let helperDef: ts.Symbol | undefined;
-      sigDecl.parameters.forEach((p, i) => {
+      fn.parameters.forEach((p, i) => {
         if (!ts.isIdentifier(p.name)) return;
         const ps = this.symOf(p.name)!, arg = callExpr.arguments[i], h = arg && this.lookupHandle(comp, arg);
         // A parameter holds only what this call passes; a binding left by an earlier call would read the wrong handle.
         if (h?.kind === 'def') helperDef = ps; else if (h) comp.env.set(ps, h); else comp.env.delete(ps);
       });
-      active.add(sigDecl);
-      try { return this.evalSetupBody(comp, sigDecl, helperDef, comp.currentHook, renders); } finally { active.delete(sigDecl); }
+      active.add(fn);
+      try { return this.evalSetupBody(comp, fn, helperDef, comp.currentHook, renders); } finally { active.delete(fn); }
     }
     if (!ts.isPropertyAccessExpression(callExpr.expression)) return this.passOver(comp, callExpr);
     const method = callExpr.expression.name.text, recv = unwrap(callExpr.expression.expression), recvH = this.resolveHandle(comp, recv);
@@ -1486,7 +1532,7 @@ class ModuleProducer {
                 const init = unwrap(d.initializer);
                 if (ts.isElementAccessExpression(init)) {
                   const base = this.evalStatic(init.expression, sub);
-                  if (base?.kind === 'obj') {
+                  if (base?.kind === 'obj' && !base.partial) {
                     const cases: [string, ts.FunctionLikeDeclaration, StaticEnv][] = [];
                     for (const [k, v] of base.props) if (v.kind === 'fn') cases.push([k, v.decl, v.env]);
                     if (cases.length > 0 && readString(init.argumentExpression) === undefined) {

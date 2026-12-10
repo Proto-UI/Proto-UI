@@ -20,11 +20,14 @@ The design examples alone do not establish a registered Shenko migration, Adapte
 
 The entry remains `definePrototype({ name, setup(def) })`. Existing `@proto.ui/core` consumers retain their historical API until a verified common-source migration is ready. Legal helpers remain ordinary authored functions; the compiler resolves and analyzes their bodies instead of requiring every declaration to appear directly inside one setup body.
 
-The compiler runs a setup helper only where the callee names that function through identifiers and member reads. These are compiler-missing:
+The compiler runs the setup helper that the callee names, following the name as the runtime would. It follows imports (namespace imports included), const bindings, destructuring, object and class members, and factories called without arguments. It does not pick a body from the callee's type. These are compiler-missing:
 
-- a call on a call's result, or a callee whose value the compiler cannot pin down;
-- recursion that reaches setup;
-- a literal the compiler cannot fold where it needs one, such as a preference key, a material request or anatomy claim options.
+- a callee whose value is not pinned down: a call's result, a conditional, a parameter, `this`, a mutable binding, a member read through a type annotation, or a name for more than one declaration;
+- a call that passes `def` to a function whose body the compiler cannot read;
+- recursion that reaches setup, through a handle passed in, a handle closed over, or a function it calls;
+- a value the compiler cannot fold where it needs a literal, such as a preference key, a material source or paint reservation, or anatomy claim options.
+
+A folded object keeps runtime order: a later entry wins. An entry the compiler cannot read, such as a spread of an unknown value, an accessor or a computed key, hides the entries before it.
 
 | Author operation | Meaning in this input design | Governing foundation criteria |
 | --- | --- | --- |

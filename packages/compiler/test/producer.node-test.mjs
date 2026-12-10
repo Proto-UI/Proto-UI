@@ -1344,9 +1344,17 @@ test('an expression-bodied setup, hook helper or setup helper is its own return 
 
 test('a setup helper runs only when its callee names it, renders only from tail position and stops at recursion into setup', async (t) => {
   const p = await project(t);
+  await p.write(
+    'events.ts',
+    `import type { Definition } from '@proto.ui/core/authoring';\nexport function add(d: Definition) { d.expose.event<string>('ns'); }\n`
+  );
   const source = (body) => `
     import { createAnatomyFamily, defineAsHook, definePrototype, type Definition, type Renderer, type StateHandle } from '@proto.ui/core/authoring';
+    import * as events from './events';
     const fam = createAnatomyFamily('f', { roles: { root: {}, member: {} } });
+    const H = { add(d: Definition) { d.expose.event<string>('method'); }, more: (d: Definition) => d.expose.event<string>('more') };
+    const { more } = H;
+    function walk(n: number, o: { s: string }): void { if (n > 0) walk(n - 1, o); }
     function depth(n: number): number { if (n <= 0) { return 0; } const rest = depth(n - 1); return rest + 1; }
     const depthOf = (n: number) => depth(n);
     const view = (d: Definition) => (r: Renderer) => r.el('i', {}, [depthOf(3) > 2 ? 'deep' : 'shallow']);
@@ -1362,12 +1370,18 @@ test('a setup helper runs only when its callee names it, renders only from tail 
   await p.write(
     'entry.ts',
     source(
-      `def.expose.state('ma', mirror(def, a)); const o = { role: 'root' } as const; def.anatomy.claim(fam, o); return view(def);`
+      `def.expose.state('ma', mirror(def, a)); events.add(def); H.add(def); more(def); walk(2, { s: 'x' }); const o = { role: 'root' } as const; def.anatomy.claim(fam, { role: 'member', ...o }); return view(def);`
     )
   );
   const accepted = p.produce();
   assert.equal(accepted.status, 'produced', JSON.stringify(accepted.diagnostics));
   assert.equal(accepted.component.view.tag, 'i');
+  // Namespace members, object methods and destructured members name their functions; a later spread wins, as at runtime.
+  assert.deepEqual(
+    accepted.component.signals.map((s) => s.name),
+    ['ns', 'method', 'more']
+  );
+  assert.equal(accepted.component.capabilities.find((c) => c.kind === 'anatomy').meta.role, 'root');
 
   for (const [body, message] of [
     [`view(def); return useView();`, /setup must return renderer/],
@@ -1376,6 +1390,14 @@ test('a setup helper runs only when its callee names it, renders only from tail 
       /read\.get\(s\)/,
     ],
     [`claim(def, 'root'); return view(def);`, /Anatomy claim is not known/],
+    [
+      `def.anatomy.claim(fam, { role: 'root', ...(Math.random() > 0.5 ? { role: 'member' as const } : {}) }); return view(def);`,
+      /Anatomy claim is not known/,
+    ],
+    [
+      `(Math.random() > 0.5 ? H : { add: (d: Definition) => {} }).add(def); return view(def);`,
+      /cannot tell which setup helper/,
+    ],
     [`pref(def, 'preference.contrast'); return view(def);`, /Preference key is not known/],
     [`return mk(def)();`, /cannot tell which setup helper/],
     [
