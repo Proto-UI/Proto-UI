@@ -289,7 +289,7 @@ test('an eager imported constant must be initialized when the module reads it', 
   assert.ok(
     cyclic.diagnostics.some(
       (d) =>
-        d.capabilityKey === 'producer/module-initialization-order' &&
+        /a is read before \.\/a\.ts finishes initializing, in an import cycle/.test(d.message) &&
         d.location.file.endsWith('b.ts')
     )
   );

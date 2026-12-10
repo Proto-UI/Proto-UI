@@ -7,7 +7,7 @@ import ts from 'typescript';
 import { CAPABILITY_REGISTRY, isSvgTag, materialError, PREFERENCE_KEYS, type CapabilityInputKind } from './capabilities.ts';
 import {
   analyzeProtoProgram, AUTHORING_DECLARATIONS, getAuthoringExports,
-  getAuthoringName, isAuthHandle, nodeLoc, PRELUDE_PATH,
+  getAuthoringName, isAuthHandle, nodeLoc,
   resolveConstExpr, staticPropertyName, unalias, unwrap,
   type ProtoDiagnostic, type ProtoSourceClosure,
 } from './frontend.ts';
@@ -1685,35 +1685,6 @@ class ModuleProducer {
     } finally { this.staticEnv = savedStatic; }
   }
 
-  checkModuleInit(): void {
-    const state = new Map<ts.SourceFile, 1 | 2>(), modEx = new Map<ts.SourceFile, Set<ts.Symbol>>();
-    const ownExports = (sf: ts.SourceFile): Set<ts.Symbol> => modEx.get(sf) ?? (() => {
-      const set = new Set<ts.Symbol>(), modSym = this.checker.getSymbolAtLocation(sf);
-      if (modSym) for (const exp of this.checker.getExportsOfModule(modSym)) { const target = unalias(this.checker, exp); if (target) set.add(target); }
-      modEx.set(sf, set); return set;
-    })();
-    const visit = (sf: ts.SourceFile) => {
-      if (sf.isDeclarationFile || sf.fileName === PRELUDE_PATH || state.has(sf)) return;
-      state.set(sf, 1);
-      for (const stmt of sf.statements) if ((ts.isImportDeclaration(stmt) || ts.isExportDeclaration(stmt)) && stmt.moduleSpecifier && ts.isStringLiteral(stmt.moduleSpecifier)) {
-        const ms = this.checker.getSymbolAtLocation(stmt.moduleSpecifier), dep = ms?.valueDeclaration && ts.isSourceFile(ms.valueDeclaration) ? ms.valueDeclaration : ms?.declarations?.find(ts.isSourceFile);
-        if (dep && !dep.isDeclarationFile) visit(dep);
-      }
-      const scan = (node: ts.Node) => {
-        if (ts.isFunctionLike(node) || ts.isTypeNode(node) || ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node)) return;
-        if (ts.isIdentifier(node)) {
-          const sym = this.symOf(node), decl = sym?.valueDeclaration, dsf = decl?.getSourceFile();
-          if (sym && decl && dsf && dsf !== sf && !dsf.isDeclarationFile && state.get(dsf) === 1 && ownExports(dsf).has(sym) && ts.isVariableDeclaration(decl)) {
-            fail('producer/module-initialization-order', node, `Cyclic eager read of ${node.text}.`);
-          }
-        }
-        ts.forEachChild(node, scan);
-      };
-      for (const stmt of sf.statements) if (!ts.isImportDeclaration(stmt) && !ts.isExportDeclaration(stmt)) scan(stmt);
-      state.set(sf, 2);
-    };
-    visit(this.entryFile);
-  }
 }
 
 export function produceComponentIR(program: ts.Program, entry: ComponentEntry): ComponentProduction {
@@ -1730,7 +1701,6 @@ export function produceComponentIR(program: ts.Program, entry: ComponentEntry): 
 
   try {
     const prod = new ModuleProducer(program, entryFile, cwd);
-    prod.checkModuleInit();
     const modSym = prod.checker.getSymbolAtLocation(entryFile), exportName = entry.exportName ?? 'default';
     const exportDecl = unalias(prod.checker, modSym && prod.checker.getExportsOfModule(modSym).find((s) => s.name === exportName))?.valueDeclaration;
     const targetExpr = exportDecl && ts.isExportAssignment(exportDecl) && !exportDecl.isExportEquals ? exportDecl.expression : exportDecl && ts.isVariableDeclaration(exportDecl) ? exportDecl.initializer : undefined;

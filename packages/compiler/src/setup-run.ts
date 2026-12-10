@@ -18,13 +18,13 @@ export class SetupRun {
   callee?: unknown;
   /** The first error the compiler raised inside author code, which a `catch` there may have swallowed. */
   issue?: Error;
-  /** The last read of a name declared without a value, such as `declare const`, and the error it threw. */
-  unset?: { error: Error; at: ts.Identifier };
+  /** The last read of a value the run does not have yet, such as a `declare const` or an export of a module still running, and its error. */
+  unset?: { error: Error; at: ts.Node };
   private readonly nodes: ts.Node[] = [];
   private readonly free: ts.Symbol[][] = [];
   private readonly fns = new WeakMap<object, { id: number; reads: (() => unknown)[] }>();
   private readonly objs = new WeakMap<object, ts.ObjectLiteralExpression>();
-  private readonly mods = new Map<ts.SourceFile, { exports: Record<string, unknown> }>();
+  private readonly mods = new Map<ts.SourceFile, { exports: Record<string, unknown>; done?: boolean }>();
   private readonly ctx: vm.Context;
   /** An error made in the sandbox, so that a host-made error always means the compiler failed. */
   private readonly raise: (kind: 'Error' | 'TypeError' | 'ReferenceError', message: string) => Error;
@@ -71,7 +71,7 @@ export class SetupRun {
   exportsOf(sf: ts.SourceFile): Record<string, unknown> {
     const done = this.mods.get(sf);
     if (done) return done.exports;
-    const mod = { exports: {} as Record<string, unknown> };
+    const mod: { exports: Record<string, unknown>; done?: boolean } = { exports: {} };
     this.mods.set(sf, mod);
     const js = ts.transpileModule(ts.createPrinter().printFile(ts.transform(sf, [this.tagger]).transformed[0]!), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
     const require = (spec: string) => {
@@ -80,9 +80,16 @@ export class SetupRun {
       const lib = dep && this.library(dep);
       if (lib) return lib;
       if (!dep || dep.isDeclarationFile) throw this.raise('Error', `The compiler cannot run module ${spec}.`);
-      return this.exportsOf(dep);
+      const out = this.exportsOf(dep), m = this.mods.get(dep)!;
+      // An import cycle: until that module finishes, an export it has not set yet throws, as an ES binding would.
+      return m.done ? out : new Proxy(out, { get: (o, k) => {
+        if (m.done || o[k as string] !== undefined || typeof k === 'symbol') return o[k as string];
+        const error = this.raise('ReferenceError', `${k} is read before ${spec} finishes initializing, in an import cycle.`);
+        throw ((this.unset = { error, at: ms }), error);
+      } });
     };
     this.call(vm.runInContext(`(function (exports, require, module) {${js}\n})`, this.ctx, { filename: sf.fileName }), mod.exports, require, mod);
+    mod.done = true;
     return mod.exports;
   }
 
