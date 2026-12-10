@@ -105,7 +105,7 @@ function setupContextMenuRoot(def: DefHandle<ContextMenuRootProps, ContextMenuRo
   });
 
   submitRequest = (run, request) => {
-    if (snapshot.disabled) return false;
+    if (!currentRun || currentRun !== run || snapshot.disabled) return false;
     const epoch = viewEpoch;
     const sequence = ++requestSequence;
     if (request.open) replaceInputAnchor(request.inputAnchor ?? null);
