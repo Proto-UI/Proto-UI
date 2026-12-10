@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ImageViewPatch } from '@proto.ui/core';
+import type { ImageViewPatch, ImageViewStatus } from '@proto.ui/core';
 import type {
   ImageViewHostCompletion,
   ImageViewHostConnection,
   ImageViewHostLease,
 } from '../src/caps';
-import { createWebImageViewHost, resolveWebImageLocalName } from '../src/web';
+import { createWebImageView, createWebImageViewHost, resolveWebImageLocalName } from '../src/web';
 
 function createConnection(
   patch: ImageViewPatch,
@@ -290,5 +290,114 @@ describe('module-image-view Web host bridge', () => {
     expect(removeSpy).toHaveBeenCalledWith('load', expect.any(Function));
     expect(removeSpy).toHaveBeenCalledWith('error', expect.any(Function));
     removeSpy.mockRestore();
+  });
+});
+
+describe('createWebImageView lifecycle', () => {
+  it('ignores pre-aborted signals without leaking listeners, mutating target, or publishing', () => {
+    const preAbortedImg = document.createElement('img');
+    const addSpy = vi.spyOn(preAbortedImg, 'addEventListener');
+    const published: ImageViewStatus[] = [];
+    const view = createWebImageView();
+
+    view.update({ src: 'image:a', alt: 'A', fit: 'cover' });
+    view.attach(preAbortedImg, AbortSignal.abort(), (status) => published.push(status));
+    view.update({ src: 'image:b', alt: 'B', fit: 'fill' });
+
+    expect(addSpy).not.toHaveBeenCalled();
+    expect(preAbortedImg.hasAttribute('src')).toBe(false);
+    expect(preAbortedImg.alt).toBe('');
+    expect(preAbortedImg.style.objectFit).toBe('');
+    expect(published).toEqual([]);
+
+    // Passing a pre-aborted signal while another target is live must not detach the live target.
+    const liveImg = document.createElement('img');
+    controlDecodes(liveImg);
+    const acLive = new AbortController();
+    const liveStatuses: ImageViewStatus[] = [];
+    view.attach(liveImg, acLive.signal, (status) => liveStatuses.push(status));
+    expect(liveImg.getAttribute('src')).toBe('image:b');
+
+    view.attach(preAbortedImg, AbortSignal.abort(), (status) => published.push(status));
+    view.update({ src: 'image:c', alt: 'C', fit: 'contain' });
+    expect(liveImg.getAttribute('src')).toBe('image:c');
+    expect(published).toEqual([]);
+
+    acLive.abort();
+  });
+
+  it('disposes the superseded lease on overlapping re-attach and prevents stale abort from breaking updates', async () => {
+    const img1 = document.createElement('img');
+    const img2 = document.createElement('img');
+    const decodes1 = controlDecodes(img1);
+    const decodes2 = controlDecodes(img2);
+    const removeSpy1 = vi.spyOn(img1, 'removeEventListener');
+    const statuses1: ImageViewStatus[] = [];
+    const statuses2: ImageViewStatus[] = [];
+    const view = createWebImageView();
+
+    const ac1 = new AbortController();
+    view.update({ src: 'image:one', alt: 'One' });
+    view.attach(img1, ac1.signal, (status) => statuses1.push(status));
+    expect(img1.getAttribute('src')).toBe('image:one');
+    expect(statuses1).toEqual(['loading']);
+
+    // Re-attach onto img2 BEFORE ac1 aborts -> img1 lease must dispose immediately.
+    const ac2 = new AbortController();
+    view.attach(img2, ac2.signal, (status) => statuses2.push(status));
+    expect(removeSpy1).toHaveBeenCalledWith('load', expect.any(Function));
+    expect(removeSpy1).toHaveBeenCalledWith('error', expect.any(Function));
+    expect(img2.getAttribute('src')).toBe('image:one');
+    expect(statuses2).toEqual(['loading']);
+
+    // Settling the superseded img1 decode must not publish to statuses1.
+    decodes1[0].resolve();
+    await flushCompletion();
+    expect(statuses1).toEqual(['loading']);
+
+    // Aborting the superseded ac1 later must NOT detach img2 or break subsequent view.update().
+    ac1.abort();
+    view.update({ src: 'image:two', alt: 'Two', fit: 'cover' });
+    expect(img2.getAttribute('src')).toBe('image:two');
+    expect(img2.alt).toBe('Two');
+    expect(img2.style.objectFit).toBe('cover');
+    expect(statuses2).toEqual(['loading', 'loading']);
+
+    decodes2[1].resolve();
+    await flushCompletion();
+    expect(statuses2).toEqual(['loading', 'loading', 'loaded']);
+
+    ac2.abort();
+  });
+
+  it('rolls back listeners when initial attach validation throws and skips stale projection after reentrant detach', () => {
+    const badImg = document.createElement('img');
+    const removeSpy = vi.spyOn(badImg, 'removeEventListener');
+    const view = createWebImageView((v, opts) => {
+      if (typeof v === 'string' && (opts as readonly string[]).includes(v)) return v as never;
+      throw new TypeError('invalid fit');
+    });
+    const acBad = new AbortController();
+    view.update({ src: 'image:a', alt: 'A', fit: 'bogus' });
+    expect(() => view.attach(badImg, acBad.signal)).toThrow('invalid fit');
+    expect(removeSpy).toHaveBeenCalledWith('load', expect.any(Function));
+    expect(removeSpy).toHaveBeenCalledWith('error', expect.any(Function));
+
+    // Reentrant re-attach inside publish('loading') must not project onto the superseded target.
+    const imgA = document.createElement('img');
+    const imgB = document.createElement('img');
+    controlDecodes(imgA);
+    controlDecodes(imgB);
+    const acA = new AbortController();
+    const acB = new AbortController();
+    const view2 = createWebImageView();
+    view2.update({ src: 'image:reentrant', alt: 'Reentrant' });
+    view2.attach(imgA, acA.signal, (status) => {
+      if (status === 'loading') view2.attach(imgB, acB.signal);
+    });
+
+    expect(imgA.hasAttribute('src')).toBe(false);
+    expect(imgB.getAttribute('src')).toBe('image:reentrant');
+    acB.abort();
   });
 });
