@@ -387,12 +387,11 @@ class ModuleProducer {
       const callee = ev(inner.expression), body = callee?.kind === 'fn' ? callee.decl.body : undefined;
       if (callee?.kind === 'fn' && body) {
         const sig = callee.decl, baseEnv = callee.env;
-        // Arguments bind as at runtime: a spread argument expands a known array, a `this` parameter takes no argument, a rest
-        // parameter takes the rest, and a default replaces a missing or undefined argument. A default over an argument that may be
-        // undefined is not known, so the call stays unfolded.
+        // Arguments bind as at runtime (spread, `this`, rest, defaults); under a default, an argument whose type admits undefined
+        // leaves the parameter unknown.
         const args: StaticVal[] = [], leaf = (v?: StaticVal) => (v?.kind === 'expr' ? unwrap(v.node) : undefined);
         const unset = (v?: StaticVal) => !v || leaf(v)?.getText() === 'undefined' || (!!leaf(v) && ts.isVoidExpression(leaf(v)!));
-        const literal = (n: ts.Expression) => readString(n) !== undefined || readNumber(n) !== undefined || readBool(n) !== undefined || n.kind === SK.NullKeyword;
+        const mayUnset = (v?: StaticVal) => !!leaf(v) && [this.typeOf(leaf(v)!)].flatMap((t) => (t.isUnion() ? t.types : [t])).some((t) => t.flags & (TF.Undefined | TF.Void | TF.Any | TF.Unknown | TF.TypeVariable));
         for (const a of inner.arguments) {
           const v = ev(ts.isSpreadElement(a) ? a.expression : a) ?? { kind: 'expr', node: a, env };
           if (!ts.isSpreadElement(a)) args.push(v);
@@ -400,7 +399,6 @@ class ModuleProducer {
           else return { kind: 'expr', node: inner, env };
         }
         const params = sig.parameters.filter((p) => p.name.getText() !== 'this');
-        if (params.some((p, i) => p.initializer && !unset(args[i]) && leaf(args[i]) && !literal(leaf(args[i])!))) return { kind: 'expr', node: inner, env };
         if (active.has(sig)) rejectSource('PUI_RENDER_CYCLE', 'view', inner, 'Recursive helper call is unsupported.');
         active.add(sig);
         try {
@@ -410,7 +408,7 @@ class ModuleProducer {
             const ps = ts.isIdentifier(p.name) ? this.symOf(p.name) : undefined;
             const v = p.dotDotDotToken ? { kind: 'arr' as const, items: args.slice(i) } : args[i];
             if (ps && p.initializer && unset(v)) sub.set(ps, this.evalStatic(p.initializer, sub, depth + 1, stack, active) ?? { kind: 'expr', node: p.initializer, env: sub });
-            else if (ps && v) sub.set(ps, v);
+            else if (ps && v && !(p.initializer && mayUnset(v))) sub.set(ps, v);
           });
           if (ts.isBlock(body)) {
             for (const st of body.statements) {
@@ -1045,16 +1043,17 @@ class ModuleProducer {
         return res;
       } finally { this.staticEnv = savedEnv; }
     }
+    if (this.handleKindOf(this.typeOf(callExpr.expression)) === 'as-hook') fail('producer/hook', callExpr, 'The compiler cannot tell which hook this call installs.');
     const callH = this.lookupHandle(comp, callExpr.expression);
     if (callH?.kind === 'sub-cancel') {
       const idx = callH.subs.indexOf(callH.entry);
       if (idx >= 0) callH.subs.splice(idx, 1);
       return undefined;
     }
-    // The checker picks a signature from types alone, so run the body the callee holds, and only when it holds one this setup's
-    // bindings can run: a function a factory made closes over bindings the setup does not hold.
+    // Run the body the callee holds, not the signature the checker picks from types, and only when it closes over no binding
+    // this setup lacks, such as a factory's arguments.
     const local = (d?: ts.Node): d is ts.FunctionLikeDeclaration => !!d && ts.isFunctionLike(d) && 'body' in d && !!d.body && !d.getSourceFile().isDeclarationFile;
-    const cv = this.evalStatic(callExpr.expression, this.staticEnv), fn = cv?.kind === 'fn' && cv.env === this.staticEnv ? cv.decl : undefined;
+    const cv = this.evalStatic(callExpr.expression, this.staticEnv), fn = cv?.kind === 'fn' && [...cv.env].every(([s, v]) => this.staticEnv.get(s) === v) ? cv.decl : undefined;
     if (local(fn) || local(this.checker.getResolvedSignature(callExpr)?.declaration) || callExpr.arguments.some((a) => this.lookupHandle(comp, a)?.kind === 'def')) {
       if (!local(fn)) fail('producer/helper', callExpr, 'The compiler cannot tell which setup helper this call runs.');
       const active = (comp.helpersActive ??= new Set());
