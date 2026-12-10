@@ -43,10 +43,8 @@ def candidate(number):
     sha = pr["merge_commit_sha"]
     commit = api(f"git/commits/{sha}")
     parents = [p["sha"] for p in commit["parents"]]
-    if (
-        parents != [pr["base"]["sha"], pr["head"]["sha"]]
-        or parents[0] != api("git/ref/heads/main")["object"]["sha"]
-    ):
+    current_main = api("git/ref/heads/main")["object"]["sha"]
+    if parents != [current_main, pr["head"]["sha"]]:
         raise ValueError(
             "GitHub has not prepared a merge of the current main and PR head"
         )
@@ -112,6 +110,11 @@ def verify(binding, linux, mac, directory, lanes):
             except queue.Empty:
                 return results
             marker = "lane-complete-" + secrets.token_hex(24)
+            depth = (
+                "--depth=2"
+                if lane in {"test-plan", "preview", "format", "lockstep-check"}
+                else ""
+            )
             script = f"""set -euo pipefail
 umask 077
 work=$(mktemp -d)
@@ -119,7 +122,7 @@ trap 'rm -rf "$work"' EXIT
 cd "$work"
 git init -q source
 cd source
-git fetch -q --no-tags https://github.com/{REPO}.git {sha}
+git fetch -q --no-tags {depth} https://github.com/{REPO}.git {sha}
 git checkout -q --detach FETCH_HEAD
 git update-ref refs/remotes/origin/main {base}
 test "$(git rev-parse HEAD)" = {sha}

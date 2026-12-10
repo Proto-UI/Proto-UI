@@ -11,7 +11,7 @@ class LocalMergeTests(unittest.TestCase):
     def test_candidate_binds_both_parents_and_current_main(self):
         pr = {
             "state": "open",
-            "base": {"ref": "main", "sha": "base"},
+            "base": {"ref": "main", "sha": "stale-pr-metadata"},
             "head": {"sha": "feature"},
             "merge_commit_sha": "merge",
         }
@@ -32,7 +32,7 @@ class LocalMergeTests(unittest.TestCase):
                         verify.candidate(1)
         commit["parents"].reverse()
         with (
-            patch("verify.api", side_effect=[pr, commit]),
+            patch("verify.api", side_effect=[pr, commit, {"object": {"sha": "base"}}]),
             self.assertRaises(ValueError),
         ):
             verify.candidate(1)
