@@ -1354,6 +1354,11 @@ test('a setup helper runs only when its callee names it, renders only from tail 
     const fam = createAnatomyFamily('f', { roles: { root: {}, member: {} } });
     const H = { add(d: Definition) { d.expose.event<string>('method'); }, more: (d: Definition) => d.expose.event<string>('more') };
     const { more } = H;
+    class Base { add(d: Definition) { d.expose.event<string>('base'); } }
+    class Sub extends Base { override add(d: Definition) { super.add(d); d.expose.event<string>('sub'); } }
+    const sub = new Sub() as Base;
+    function keyed(key: string, tone = 'quiet') { return defineAsHook({ name: 'keyed', setup(d) { d.expose.event<string>(key); } }); }
+    const useKeyed = keyed('hook');
     function walk(n: number, o: { s: string }): void { if (n > 0) walk(n - 1, o); }
     function depth(n: number): number { if (n <= 0) { return 0; } const rest = depth(n - 1); return rest + 1; }
     const depthOf = (n: number) => depth(n);
@@ -1370,16 +1375,17 @@ test('a setup helper runs only when its callee names it, renders only from tail 
   await p.write(
     'entry.ts',
     source(
-      `def.expose.state('ma', mirror(def, a)); events.add(def); H.add(def); more(def); walk(2, { s: 'x' }); const o = { role: 'root' } as const; def.anatomy.claim(fam, { role: 'member', ...o }); return view(def);`
+      `def.expose.state('ma', mirror(def, a)); events.add(def); H.add(def); more(def); useKeyed(); walk(2, { s: 'x' }); const o = { role: 'root' } as const; def.anatomy.claim(fam, { role: 'member', ...o }); return view(def);`
     )
   );
   const accepted = p.produce();
   assert.equal(accepted.status, 'produced', JSON.stringify(accepted.diagnostics));
   assert.equal(accepted.component.view.tag, 'i');
-  // Namespace members, object methods and destructured members name their functions; a later spread wins, as at runtime.
+  // Namespace members, object methods and destructured members name their functions, a factory's default parameter binds, and a
+  // later spread wins, as at runtime.
   assert.deepEqual(
     accepted.component.signals.map((s) => s.name),
-    ['ns', 'method', 'more']
+    ['ns', 'method', 'more', 'hook']
   );
   assert.equal(accepted.component.capabilities.find((c) => c.kind === 'anatomy').meta.role, 'root');
 
@@ -1396,6 +1402,13 @@ test('a setup helper runs only when its callee names it, renders only from tail 
     ],
     [
       `(Math.random() > 0.5 ? H : { add: (d: Definition) => {} }).add(def); return view(def);`,
+      /cannot tell which setup helper/,
+    ],
+    // The type of `sub` names Base.add, but the instance runs Sub.add; the compiler does not read class instances.
+    [`sub.add(def); return view(def);`, /cannot tell which setup helper/],
+    // A function a factory returns closes over the factory's arguments, which setup does not hold.
+    [
+      `((d: Definition) => () => d.expose.event<string>('late'))(def)(); return view(def);`,
       /cannot tell which setup helper/,
     ],
     [`pref(def, 'preference.contrast'); return view(def);`, /Preference key is not known/],

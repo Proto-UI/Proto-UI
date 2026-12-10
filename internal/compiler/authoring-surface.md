@@ -20,14 +20,18 @@ The design examples alone do not establish a registered Shenko migration, Adapte
 
 The entry remains `definePrototype({ name, setup(def) })`. Existing `@proto.ui/core` consumers retain their historical API until a verified common-source migration is ready. Legal helpers remain ordinary authored functions; the compiler resolves and analyzes their bodies instead of requiring every declaration to appear directly inside one setup body.
 
-The compiler runs the setup helper that the callee names, following the name as the runtime would. It follows imports (namespace imports included), const bindings, destructuring, object and class members, and factories called without arguments. It does not pick a body from the callee's type. These are compiler-missing:
+The compiler runs the setup helper that the callee holds, read through the same value folding as every other compile-time value. It follows imports (namespace imports included), const bindings, const object destructuring (nested patterns included) and object members, methods included. An overloaded function runs its implementation, and a type merged under the same name does not count.
 
-- a callee whose value is not pinned down: a call's result, a conditional, a parameter, `this`, a mutable binding, a member read through a type annotation, or a name for more than one declaration;
+A member is read from the value its receiver holds, never through the receiver's type, so a cast or an annotation cannot change which body runs. The compiler does not read class instances, so a method called on one names no body the compiler trusts. Static folding follows the same rule: a call folds only through the body its callee holds. These are compiler-missing:
+
+- a callee whose value is not pinned down: a class member or `super`, a conditional, a parameter, `this`, a mutable binding, or a function a factory returns;
 - a call that passes `def` to a function whose body the compiler cannot read;
 - recursion that reaches setup, through a handle passed in, a handle closed over, or a function it calls;
 - a value the compiler cannot fold where it needs a literal, such as a preference key, a material source or paint reservation, or anatomy claim options.
 
-A folded object keeps runtime order: a later entry wins. An entry the compiler cannot read, such as a spread of an unknown value, an accessor or a computed key, hides the entries before it.
+Folding a call binds its arguments as the runtime does: a `this` parameter takes none, a rest parameter takes the rest, a spread of a known array expands, and a default replaces a missing or `undefined` argument.
+
+A folded object keeps runtime order: a later entry wins. A computed key folds when its expression does, an enum member included. An entry the compiler cannot read, such as a spread of an unknown value, an accessor or a computed key that does not fold, hides the entries before it. A record or tagged literal lowered for the runtime reads its fields the same way, and an entry it cannot read is compiler-missing.
 
 | Author operation | Meaning in this input design | Governing foundation criteria |
 | --- | --- | --- |
