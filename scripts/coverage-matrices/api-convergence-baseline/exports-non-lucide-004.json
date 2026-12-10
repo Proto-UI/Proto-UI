@@ -1,0 +1,1097 @@
+{
+  "schemaVersion": 1,
+  "rows": [
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dataTableCaption",
+      "prototypeName": "shadcn-data-table-caption"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dataTableCell",
+      "prototypeName": "shadcn-data-table-cell"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dataTableHeader",
+      "prototypeName": "shadcn-data-table-header"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dataTableHeaderRow",
+      "prototypeName": "shadcn-data-table-header-row"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dataTableNext",
+      "prototypeName": "shadcn-data-table-next"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dataTablePrevious",
+      "prototypeName": "shadcn-data-table-previous"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dataTableRoot",
+      "prototypeName": "shadcn-data-table-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dataTableRow",
+      "prototypeName": "shadcn-data-table-row"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "datePickerContent",
+      "prototypeName": "shadcn-date-picker-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "datePickerDay",
+      "prototypeName": "shadcn-date-picker-day"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "datePickerRoot",
+      "prototypeName": "shadcn-date-picker-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "datePickerTrigger",
+      "prototypeName": "shadcn-date-picker-trigger"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "datePickerValue",
+      "prototypeName": "shadcn-date-picker-value"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dialogClose",
+      "prototypeName": "shadcn-dialog-close"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dialogCloseIcon",
+      "prototypeName": "shadcn-dialog-close-icon"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dialogContent",
+      "prototypeName": "shadcn-dialog-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dialogDescription",
+      "prototypeName": "shadcn-dialog-description"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dialogFooter",
+      "prototypeName": "shadcn-dialog-footer"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dialogHeader",
+      "prototypeName": "shadcn-dialog-header"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dialogMask",
+      "prototypeName": "shadcn-dialog-mask"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dialogRoot",
+      "prototypeName": "shadcn-dialog-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dialogTitle",
+      "prototypeName": "shadcn-dialog-title"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dialogTrigger",
+      "prototypeName": "shadcn-dialog-trigger"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "drawerClose",
+      "prototypeName": "shadcn-drawer-close"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "drawerContent",
+      "prototypeName": "shadcn-drawer-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "drawerDescription",
+      "prototypeName": "shadcn-drawer-description"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "drawerFooter",
+      "prototypeName": "shadcn-drawer-footer"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "drawerHandle",
+      "prototypeName": "shadcn-drawer-handle"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "drawerHeader",
+      "prototypeName": "shadcn-drawer-header"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "drawerMask",
+      "prototypeName": "shadcn-drawer-mask"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "drawerRoot",
+      "prototypeName": "shadcn-drawer-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "drawerTitle",
+      "prototypeName": "shadcn-drawer-title"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "drawerTrigger",
+      "prototypeName": "shadcn-drawer-trigger"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dropdownCheckboxItem",
+      "prototypeName": "shadcn-dropdown-checkbox-item"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dropdownContent",
+      "prototypeName": "shadcn-dropdown-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dropdownGroup",
+      "prototypeName": "shadcn-dropdown-group"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dropdownItem",
+      "prototypeName": "shadcn-dropdown-item"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dropdownLabel",
+      "prototypeName": "shadcn-dropdown-label"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dropdownRadioGroup",
+      "prototypeName": "shadcn-dropdown-radio-group"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dropdownRadioItem",
+      "prototypeName": "shadcn-dropdown-radio-item"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dropdownRoot",
+      "prototypeName": "shadcn-dropdown-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dropdownSeparator",
+      "prototypeName": "shadcn-dropdown-separator"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dropdownShortcut",
+      "prototypeName": "shadcn-dropdown-shortcut"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dropdownSub",
+      "prototypeName": "shadcn-dropdown-sub"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dropdownSubContent",
+      "prototypeName": "shadcn-dropdown-sub-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dropdownSubTrigger",
+      "prototypeName": "shadcn-dropdown-sub-trigger"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "dropdownTrigger",
+      "prototypeName": "shadcn-dropdown-trigger"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "fieldCheckbox",
+      "prototypeName": "shadcn-field-checkbox"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "fieldControl",
+      "prototypeName": "shadcn-field-control"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "fieldDescription",
+      "prototypeName": "shadcn-field-description"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "fieldError",
+      "prototypeName": "shadcn-field-error"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "fieldLabel",
+      "prototypeName": "shadcn-field-label"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "fieldRadioGroup",
+      "prototypeName": "shadcn-field-radio-group"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "fieldRoot",
+      "prototypeName": "shadcn-field-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "fieldSelectTrigger",
+      "prototypeName": "shadcn-field-select-trigger"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "fieldSwitch",
+      "prototypeName": "shadcn-field-switch"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "fieldTextarea",
+      "prototypeName": "shadcn-field-textarea"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "fieldValidity",
+      "prototypeName": "shadcn-field-validity"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "fieldsetDescription",
+      "prototypeName": "shadcn-fieldset-description"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "fieldsetLegend",
+      "prototypeName": "shadcn-fieldset-legend"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "fieldsetRoot",
+      "prototypeName": "shadcn-fieldset-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "formField",
+      "prototypeName": "shadcn-form-field"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "formReset",
+      "prototypeName": "shadcn-form-reset"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "formRoot",
+      "prototypeName": "shadcn-form-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "formSubmit",
+      "prototypeName": "shadcn-form-submit"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "hoverCardContent",
+      "prototypeName": "shadcn-hover-card-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "hoverCardRoot",
+      "prototypeName": "shadcn-hover-card-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "hoverCardTrigger",
+      "prototypeName": "shadcn-hover-card-trigger"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "imageRoot",
+      "prototypeName": "shadcn-image-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "inputOtpControl",
+      "prototypeName": "shadcn-input-otp-control"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "inputOtpInput",
+      "prototypeName": "shadcn-input-otp-input"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "inputOtpRoot",
+      "prototypeName": "shadcn-input-otp-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "inputOtpSeparator",
+      "prototypeName": "shadcn-input-otp-separator"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "inputOtpSlot",
+      "prototypeName": "shadcn-input-otp-slot"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "inputShell",
+      "prototypeName": "shadcn-input-shell"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "inputShellControl",
+      "prototypeName": "shadcn-input-shell-control"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "labelRoot",
+      "prototypeName": "shadcn-label-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "liveRegionRoot",
+      "prototypeName": "shadcn-live-region-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "menubarCheckboxItem",
+      "prototypeName": "shadcn-menubar-checkbox-item"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "menubarContent",
+      "prototypeName": "shadcn-menubar-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "menubarGroup",
+      "prototypeName": "shadcn-menubar-group"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "menubarItem",
+      "prototypeName": "shadcn-menubar-item"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "menubarLabel",
+      "prototypeName": "shadcn-menubar-label"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "menubarRadioGroup",
+      "prototypeName": "shadcn-menubar-radio-group"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "menubarRadioItem",
+      "prototypeName": "shadcn-menubar-radio-item"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "menubarRoot",
+      "prototypeName": "shadcn-menubar-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "menubarSeparator",
+      "prototypeName": "shadcn-menubar-separator"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "menubarSub",
+      "prototypeName": "shadcn-menubar-sub"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "menubarSubContent",
+      "prototypeName": "shadcn-menubar-sub-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "menubarSubTrigger",
+      "prototypeName": "shadcn-menubar-sub-trigger"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "menubarTrigger",
+      "prototypeName": "shadcn-menubar-trigger"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "messageScrollerJump",
+      "prototypeName": "shadcn-message-scroller-jump"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "messageScrollerRoot",
+      "prototypeName": "shadcn-message-scroller-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "messageScrollerViewport",
+      "prototypeName": "shadcn-message-scroller-viewport"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "meterIndicator",
+      "prototypeName": "shadcn-meter-indicator"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "meterLabel",
+      "prototypeName": "shadcn-meter-label"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "meterRoot",
+      "prototypeName": "shadcn-meter-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "meterTrack",
+      "prototypeName": "shadcn-meter-track"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "meterValue",
+      "prototypeName": "shadcn-meter-value"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "navigationMenuContent",
+      "prototypeName": "shadcn-navigation-menu-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "navigationMenuItem",
+      "prototypeName": "shadcn-navigation-menu-item"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "navigationMenuLink",
+      "prototypeName": "shadcn-navigation-menu-link"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "navigationMenuRoot",
+      "prototypeName": "shadcn-navigation-menu-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "navigationMenuTrigger",
+      "prototypeName": "shadcn-navigation-menu-trigger"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "numberFieldControl",
+      "prototypeName": "shadcn-number-field-control"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "numberFieldDecrement",
+      "prototypeName": "shadcn-number-field-decrement"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "numberFieldIncrement",
+      "prototypeName": "shadcn-number-field-increment"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "numberFieldInput",
+      "prototypeName": "shadcn-number-field-input"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "numberFieldLabel",
+      "prototypeName": "shadcn-number-field-label"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "numberFieldRoot",
+      "prototypeName": "shadcn-number-field-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "popoverClose",
+      "prototypeName": "shadcn-popover-close"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "popoverContent",
+      "prototypeName": "shadcn-popover-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "popoverDescription",
+      "prototypeName": "shadcn-popover-description"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "popoverRoot",
+      "prototypeName": "shadcn-popover-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "popoverTitle",
+      "prototypeName": "shadcn-popover-title"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "popoverTrigger",
+      "prototypeName": "shadcn-popover-trigger"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "progressIndicator",
+      "prototypeName": "shadcn-progress-indicator"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "progressLabel",
+      "prototypeName": "shadcn-progress-label"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "progressRoot",
+      "prototypeName": "shadcn-progress-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "progressTrack",
+      "prototypeName": "shadcn-progress-track"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "progressValue",
+      "prototypeName": "shadcn-progress-value"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "resizableHandle",
+      "prototypeName": "shadcn-resizable-handle"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "resizablePanel",
+      "prototypeName": "shadcn-resizable-panel"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "resizableRoot",
+      "prototypeName": "shadcn-resizable-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "selectContent",
+      "prototypeName": "shadcn-select-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "selectGroup",
+      "prototypeName": "shadcn-select-group"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "selectItem",
+      "prototypeName": "shadcn-select-item"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "selectItemText",
+      "prototypeName": "shadcn-select-item-text"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "selectLabel",
+      "prototypeName": "shadcn-select-label"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "selectRoot",
+      "prototypeName": "shadcn-select-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "selectSeparator",
+      "prototypeName": "shadcn-select-separator"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "selectSurface",
+      "prototypeName": "shadcn-select-surface"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "selectTrigger",
+      "prototypeName": "shadcn-select-trigger"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "selectValue",
+      "prototypeName": "shadcn-select-value"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "selectViewport",
+      "prototypeName": "shadcn-select-viewport"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnSeparatorRoot",
+      "prototypeName": "shadcn-separator-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnStyleScope",
+      "prototypeName": "shadcn-style-scope"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnSwitchRoot",
+      "prototypeName": "shadcn-switch-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnSwitchThumb",
+      "prototypeName": "shadcn-switch-thumb"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnTableCaption",
+      "prototypeName": "shadcn-table-caption"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnTableCell",
+      "prototypeName": "shadcn-table-cell"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnTableHeaderCell",
+      "prototypeName": "shadcn-table-header-cell"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnTableRoot",
+      "prototypeName": "shadcn-table-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnTableRow",
+      "prototypeName": "shadcn-table-row"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnTabsContent",
+      "prototypeName": "shadcn-tabs-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnTabsIndicator",
+      "prototypeName": "shadcn-tabs-indicator"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnTabsList",
+      "prototypeName": "shadcn-tabs-list"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnTabsRoot",
+      "prototypeName": "shadcn-tabs-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnTabsTrigger",
+      "prototypeName": "shadcn-tabs-trigger"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnToggle",
+      "prototypeName": "shadcn-toggle"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnToggleGroupItem",
+      "prototypeName": "shadcn-toggle-group-item"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnToggleGroupRoot",
+      "prototypeName": "shadcn-toggle-group-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnToolbarButton",
+      "prototypeName": "shadcn-toolbar-button"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnToolbarRoot",
+      "prototypeName": "shadcn-toolbar-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnToolbarSeparator",
+      "prototypeName": "shadcn-toolbar-separator"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnTransition",
+      "prototypeName": "shadcn-transition"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnTreeGroup",
+      "prototypeName": "shadcn-tree-group"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnTreeItem",
+      "prototypeName": "shadcn-tree-item"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnTreeRoot",
+      "prototypeName": "shadcn-tree-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnTreeToggle",
+      "prototypeName": "shadcn-tree-toggle"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnVirtualListContent",
+      "prototypeName": "shadcn-virtual-list-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnVirtualListRoot",
+      "prototypeName": "shadcn-virtual-list-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "shadcnVirtualListViewport",
+      "prototypeName": "shadcn-virtual-list-viewport"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "sliderFieldThumb",
+      "prototypeName": "shadcn-slider-field-thumb"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "sliderIndicator",
+      "prototypeName": "shadcn-slider-indicator"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "sliderLabel",
+      "prototypeName": "shadcn-slider-label"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "sliderRoot",
+      "prototypeName": "shadcn-slider-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "sliderThumb",
+      "prototypeName": "shadcn-slider-thumb"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "sliderTrack",
+      "prototypeName": "shadcn-slider-track"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "sliderValue",
+      "prototypeName": "shadcn-slider-value"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "sliderValuesIndicator",
+      "prototypeName": "shadcn-slider-values-indicator"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "sliderValuesLabel",
+      "prototypeName": "shadcn-slider-values-label"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "sliderValuesRoot",
+      "prototypeName": "shadcn-slider-values-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "sliderValuesThumb",
+      "prototypeName": "shadcn-slider-values-thumb"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "sliderValuesTrack",
+      "prototypeName": "shadcn-slider-values-track"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "sliderValuesValue",
+      "prototypeName": "shadcn-slider-values-value"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "toastAction",
+      "prototypeName": "shadcn-toast-action"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "toastClose",
+      "prototypeName": "shadcn-toast-close"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "toastDescription",
+      "prototypeName": "shadcn-toast-description"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "toastRoot",
+      "prototypeName": "shadcn-toast-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "toastTitle",
+      "prototypeName": "shadcn-toast-title"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "toastViewport",
+      "prototypeName": "shadcn-toast-viewport"
+    }
+  ]
+}

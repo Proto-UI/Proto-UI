@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "rows": [
+    {
+      "from": "packages/prototypes/lucide/src/icon/contracts.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/lucide/src/icon/fixed.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    },
+    {
+      "from": "packages/prototypes/lucide/src/icon/icon.proto.ts",
+      "specifier": "@proto.ui/core",
+      "package": "@proto.ui/core",
+      "resolvedPath": "packages/core/src/index.ts",
+      "category": "core-src"
+    }
+  ]
+}

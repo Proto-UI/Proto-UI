@@ -1,5 +1,5 @@
 import { asAccessible } from '@proto.ui/hooks';
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
+import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
 import { setupDialogCommand } from './command';
 import {
   createDialogPartId,
@@ -28,9 +28,29 @@ function setupDialogTrigger(def: DefHandle<DialogTriggerProps, DialogTriggerExpo
   accessible.state('hasPopup', hasPopup);
   accessible.relation('controls', { target: controls });
 
+  const readDialogContext = (run: RunHandle<DialogTriggerProps>): DialogContextValue | null => {
+    try {
+      return run.context.read(DIALOG_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
+      throw error;
+    }
+  };
+
   const syncDialogFacts = (ctx: DialogContextValue) => {
     expanded.set(ctx.open, 'reason: dialog trigger expanded sync');
     controls.set(createDialogPartId(ctx.rootId, 'content'), 'reason: dialog trigger controls sync');
+  };
+
+  const sync = (run: RunHandle<DialogTriggerProps>) => {
+    const ctx = readDialogContext(run);
+    command.syncDisabled(!!run.props.get().disabled || !!ctx?.disabled);
+    if (ctx) {
+      syncDialogFacts(ctx);
+    } else {
+      expanded.set(false, 'reason: dialog trigger disconnected expanded reset');
+      controls.set('', 'reason: dialog trigger disconnected controls reset');
+    }
   };
 
   def.context.subscribe(DIALOG_CONTEXT, (run, next) => {
@@ -39,20 +59,18 @@ function setupDialogTrigger(def: DefHandle<DialogTriggerProps, DialogTriggerExpo
     syncDialogFacts(next);
   });
 
-  def.lifecycle.onCreated((run) => {
-    const ctx = run.context.read(DIALOG_CONTEXT);
-    command.syncDisabled(!!run.props.get().disabled || ctx.disabled);
-    syncDialogFacts(ctx);
-  });
+  def.lifecycle.onCreated(sync);
+  def.lifecycle.onMounted(sync);
+  def.lifecycle.onUpdated(sync);
 
   def.props.watch(['disabled'], (run, next) => {
-    command.syncDisabled(!!next.disabled || run.context.read(DIALOG_CONTEXT).disabled);
+    command.syncDisabled(!!next.disabled || !!readDialogContext(run)?.disabled);
   });
 
   def.event.on('press.commit', (run, ev) => {
     // P-BASE-DIALOG-TRIGGER-REQUEST, P-BASE-DIALOG-TRIGGER-DISABLED
-    const ctx = run.context.read(DIALOG_CONTEXT);
-    if (command.disabled.get()) return;
+    const ctx = readDialogContext(run);
+    if (!ctx || command.disabled.get()) return;
     const openFocusReason: DialogOpenFocusReason = ev?.key ? 'keyboard' : 'pointer';
     requestDialogOpen(run, !ctx.open, 'trigger.press', openFocusReason);
   });

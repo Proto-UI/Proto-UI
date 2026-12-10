@@ -143,9 +143,6 @@ const drivers: Record<
     const errors: unknown[] = [];
     let handle: any;
     const app = Vue.createApp({
-      mounted() {
-        if (pendingUpdate) handle.update();
-      },
       render: () =>
         Vue.h(
           Component,
@@ -153,6 +150,7 @@ const drivers: Record<
             active: active.value,
             ref: (value: any) => {
               handle = value;
+              if (pendingUpdate && value) value.update();
             },
           },
           () => [
@@ -280,7 +278,7 @@ for (const [name, mount] of Object.entries(drivers))
       }
     });
 
-    it('keeps the initial stage when runtime ignores a pre-mount update request', async () => {
+    it('keeps the initial stage across an early update request', async () => {
       const { proto, state } = fixture();
       const createStage = vi.spyOn(adapterBase, 'createWebOwnedDecorationStage');
       const mounted = await mount(proto, true);
@@ -288,7 +286,10 @@ for (const [name, mount] of Object.entries(drivers))
         expect(
           mounted.host.querySelector('[data-pui-owned-decoration]')?.getAttribute('data-pui-style')
         ).toBe('bg-black');
-        expect(state.updates).toBe(0);
+        // Vue 2's parent mounted hook runs after the runtime is mounted, so
+        // this request is accepted. React and Vue 3 issue it before runtime
+        // mount and must retain the initial stage.
+        expect(state.updates).toBe(name === 'Vue2' ? 1 : 0);
         expect(createStage).toHaveBeenCalledTimes(1);
         await mounted.props(true, 'B');
         expect(mounted.errors).toEqual([]);

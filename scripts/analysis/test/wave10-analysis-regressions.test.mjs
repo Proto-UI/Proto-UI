@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { createStaticReader, isUnknown } from '../lib/static-public-source.mjs';
@@ -288,4 +288,60 @@ test('declarative-agent-ui applyMessage rejects extra/multiple keys, inherited o
       }),
     /Component IDs must be explicit and unique/
   );
+});
+
+test('static-public-source handles external re-exports, type-only exports, shorthand TDZ, and directory specifiers', () => {
+  withFixture(
+    {
+      'reexport-external.ts': `
+        const foo = 'local-secret';
+        export { foo } from '@external/pkg';
+        export { foo as bar } from './missing';
+      `,
+      'type-export.ts': `
+        const real = 'runtime-value';
+        export { real as X };
+        export type { X } from '@external/types';
+        export { type real as TypeOnly };
+      `,
+      'shorthand-tdz.ts': `
+        export const a = { b };
+        const b = 'bg-background';
+      `,
+      'child.ts': `export const source = 'file';`,
+    },
+    (dir) => {
+      const reader = createStaticReader(dir);
+      // 1. Unresolved re-exports must return unknown rather than reading local scope.
+      assert.equal(isUnknown(reader.exported('reexport-external.ts', 'foo')), true);
+      assert.equal(isUnknown(reader.exported('reexport-external.ts', 'bar')), true);
+      // 2. Type-only exports must not clobber runtime exports or register phantom runtime bindings.
+      assert.equal(reader.exported('type-export.ts', 'X'), 'runtime-value');
+      assert.equal(isUnknown(reader.exported('type-export.ts', 'TypeOnly')), true);
+      // 3. Object shorthand properties must enforce the same forward-binding TDZ check as { b: b }.
+      assert.equal(isUnknown(reader.exported('shorthand-tdz.ts', 'a')), true);
+    }
+  );
+
+  // 4. Directory specifiers ('.', './child/') resolve child/index.ts even beside child.ts.
+  const dir = mkdtempSync(resolve(tmpdir(), 'wave12-static-dir-'));
+  try {
+    writeFileSync(resolve(dir, 'child.ts'), `export const which = 'file';\n`);
+    const childDir = resolve(dir, 'child');
+    writeFileSync(
+      resolve(dir, 'index.ts'),
+      `import { which as bare } from './child';\nimport { which as dirSlash } from './child/';\nexport const out = { bare, dirSlash };\n`
+    );
+    mkdirSync(childDir, { recursive: true });
+    writeFileSync(resolve(childDir, 'index.ts'), `export const which = 'dir';\n`);
+    writeFileSync(
+      resolve(childDir, 'leaf.ts'),
+      `import { which } from '.';\nexport const fromDot = which;\n`
+    );
+    const reader = createStaticReader(dir);
+    assert.deepEqual({ ...reader.exported('index.ts', 'out') }, { bare: 'file', dirSlash: 'dir' });
+    assert.equal(reader.exported('child/leaf.ts', 'fromDot'), 'dir');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

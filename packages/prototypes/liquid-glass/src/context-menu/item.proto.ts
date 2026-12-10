@@ -30,9 +30,13 @@ export default definePrototype<ContextMenuItemProps, ContextMenuItemExposes>({
     // Concentric 12px (rounded-xl) item inside 16px (rounded-2xl) + 4px (p-1) floating glass panel.
     def.feedback.style.use(
       tw(
-        'relative flex w-full min-w-0 cursor-default select-none items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium outline-none break-words'
+        'relative flex w-full min-w-0 cursor-default select-none items-center gap-2 rounded-xl pr-3 py-2 text-sm font-medium outline-none break-words'
       )
     );
+    def.rule({
+      when: (w) => w.prop('inset').eq(false),
+      intent: (i) => i.feedback.style.use(tw('pl-3')),
+    });
     def.rule({
       when: (w) => w.prop('inset').eq(true),
       intent: (i) => i.feedback.style.use(tw('pl-8')),

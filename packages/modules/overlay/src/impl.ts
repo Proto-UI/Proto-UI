@@ -468,35 +468,50 @@ export class OverlayModuleImpl extends ModuleBase {
     return null;
   }
 
-  private mountGlobalIfNeeded(hostEl: unknown, current: () => boolean): void {
-    const provider = this.globalMount;
-    if (!this.config.portal || !provider || this.portalLease?.target === hostEl) return;
-    this.unmountGlobalIfNeeded();
-    if (!current()) return;
-    const lease: HostResourceLease = {
-      target: hostEl,
-      acquiring: true,
-      revoked: false,
-      release: () => provider.unmount(hostEl),
-    };
-    this.portalLease = lease;
+  private acquireLease(
+    slot: 'portalLease' | 'layerLease' | 'modalLease',
+    current: () => boolean,
+    acquire: (lease: HostResourceLease) => void,
+    target?: unknown,
+    release: (() => void) | null = null
+  ): void {
+    const lease: HostResourceLease = { target, acquiring: true, revoked: false, release };
+    this[slot] = lease;
     let acquired = false;
     try {
-      provider.mount(hostEl);
+      acquire(lease);
       acquired = true;
     } finally {
       lease.acquiring = false;
-      if (!acquired || lease.revoked || !current() || this.portalLease !== lease) {
-        if (this.portalLease === lease) this.portalLease = null;
+      if (!acquired || lease.revoked || !current() || this[slot] !== lease) {
+        if (this[slot] === lease) this[slot] = null;
         revokeHostResource(lease);
       }
     }
   }
 
-  private unmountGlobalIfNeeded(): void {
-    const lease = this.portalLease;
-    this.portalLease = null;
+  private releaseLease(slot: 'portalLease' | 'layerLease' | 'modalLease'): void {
+    const lease = this[slot];
+    this[slot] = null;
     if (lease) revokeHostResource(lease);
+  }
+
+  private mountGlobalIfNeeded(hostEl: unknown, current: () => boolean): void {
+    const provider = this.globalMount;
+    if (!this.config.portal || !provider || this.portalLease?.target === hostEl) return;
+    this.unmountGlobalIfNeeded();
+    if (!current()) return;
+    this.acquireLease(
+      'portalLease',
+      current,
+      () => provider.mount(hostEl),
+      hostEl,
+      () => provider.unmount(hostEl)
+    );
+  }
+
+  private unmountGlobalIfNeeded(): void {
+    this.releaseLease('portalLease');
   }
 
   private applyLayerIfNeeded(hostEl: unknown, current: () => boolean): void {
@@ -504,64 +519,40 @@ export class OverlayModuleImpl extends ModuleBase {
     if (!provider || this.layerLease?.target === hostEl) return;
     this.clearLayer();
     if (!current()) return;
-    const lease: HostResourceLease = {
-      target: hostEl,
-      acquiring: true,
-      revoked: false,
-      release: null,
-    };
-    this.layerLease = lease;
-    let acquired = false;
-    try {
-      lease.release = provider.attach(hostEl, {
-        role: this.config.layerRole,
-        offset: this.config.layerOffset,
-        modal: this.config.modal,
-        portal: this.config.portal,
-        meta: this.config.meta,
-      });
-      acquired = true;
-    } finally {
-      lease.acquiring = false;
-      if (!acquired || lease.revoked || !current() || this.layerLease !== lease) {
-        if (this.layerLease === lease) this.layerLease = null;
-        revokeHostResource(lease);
-      }
-    }
+    this.acquireLease(
+      'layerLease',
+      current,
+      (lease) => {
+        lease.release = provider.attach(hostEl, {
+          role: this.config.layerRole,
+          offset: this.config.layerOffset,
+          modal: this.config.modal,
+          portal: this.config.portal,
+          meta: this.config.meta,
+        });
+      },
+      hostEl
+    );
   }
 
   private clearLayer(): void {
-    const lease = this.layerLease;
-    this.layerLease = null;
-    if (lease) revokeHostResource(lease);
+    this.releaseLease('layerLease');
   }
 
   private lockModalIfNeeded(current: () => boolean): void {
     const provider = this.modalLock;
     if (!this.config.modal || !provider || this.modalLease || !current()) return;
-    const lease: HostResourceLease = {
-      acquiring: true,
-      revoked: false,
-      release: () => provider.unlock(),
-    };
-    this.modalLease = lease;
-    let acquired = false;
-    try {
-      provider.lock();
-      acquired = true;
-    } finally {
-      lease.acquiring = false;
-      if (!acquired || lease.revoked || !current() || this.modalLease !== lease) {
-        if (this.modalLease === lease) this.modalLease = null;
-        revokeHostResource(lease);
-      }
-    }
+    this.acquireLease(
+      'modalLease',
+      current,
+      () => provider.lock(),
+      undefined,
+      () => provider.unlock()
+    );
   }
 
   private unlockModalIfNeeded(): void {
-    const lease = this.modalLease;
-    this.modalLease = null;
-    if (lease) revokeHostResource(lease);
+    this.releaseLease('modalLease');
   }
 
   private currentViewGuard(): () => boolean {
@@ -773,12 +764,10 @@ export class OverlayModuleImpl extends ModuleBase {
   }
 
   private clearBoundaryRegistrations(): void {
-    this.boundaryDisposers.trigger?.();
-    this.boundaryDisposers.anchor?.();
-    this.boundaryDisposers.content?.();
-    this.boundaryDisposers.trigger = null;
-    this.boundaryDisposers.anchor = null;
-    this.boundaryDisposers.content = null;
+    for (const role of ['trigger', 'anchor', 'content'] as const) {
+      this.boundaryDisposers[role]?.();
+      this.boundaryDisposers[role] = null;
+    }
   }
 
   private patchValue<K extends keyof OverlayConfig>(field: K, value: OverlayConfigPatch[K]): void {
@@ -824,19 +813,22 @@ export class OverlayModuleImpl extends ModuleBase {
   }
 
   updatePosition(patch: OverlayPositionPatch): void {
-    const assign = <K extends keyof OverlayConfig>(field: K, value: OverlayConfigPatch[K]) => {
-      if (typeof value === 'undefined') return;
-      this.config = Object.freeze({ ...this.config, [field]: value }) as OverlayConfig;
-    };
-    assign('placement', patch.placement);
-    assign('align', patch.align);
-    assign('sideOffset', patch.sideOffset);
-    assign('alignOffset', patch.alignOffset);
-    assign('strategy', patch.strategy);
-    assign('avoidCollisions', patch.avoidCollisions);
-    assign('collisionBoundary', patch.collisionBoundary);
-    assign('collisionPadding', patch.collisionPadding);
-    assign('excludeAnchorTranslation', patch.excludeAnchorTranslation);
+    const next = { ...this.config };
+    for (const field of [
+      'placement',
+      'align',
+      'sideOffset',
+      'alignOffset',
+      'strategy',
+      'avoidCollisions',
+      'collisionBoundary',
+      'collisionPadding',
+      'excludeAnchorTranslation',
+    ] as const) {
+      const value = patch[field];
+      if (value !== undefined) (next as Record<string, unknown>)[field] = value;
+    }
+    this.config = Object.freeze(next);
     if (this.viewActive) this.reconcileViewResourcesAfterCallback();
   }
 
@@ -969,28 +961,30 @@ export class OverlayModuleImpl extends ModuleBase {
     if (this.viewActive) this.reconcileViewResourcesAfterCallback();
   }
 
-  registerTargetAlignment(
-    binding: import('@proto.ui/core').OverlayTargetAlignmentBinding | null
-  ): void {
-    this.sys?.ensureRuntime('overlay.registerTargetAlignment');
+  private registerSurfaceBinding(name: string, hasBinding: boolean, apply: () => void): void {
+    this.sys?.ensureRuntime(name);
     if (this.protoPhase === 'unmounted') return;
-    if (binding) this.sizeMatch.set(null);
-    this.targetAlignment.set(binding);
+    apply();
     this.boundaryDisposers.content?.();
     this.boundaryDisposers.content = null;
-    if (!binding) this.syncBoundaryRegistration('content', null, this.registration.content);
+    if (!hasBinding) this.syncBoundaryRegistration('content', null, this.registration.content);
     if (this.viewActive) this.reconcileViewResourcesAfterCallback();
   }
 
+  registerTargetAlignment(
+    binding: import('@proto.ui/core').OverlayTargetAlignmentBinding | null
+  ): void {
+    this.registerSurfaceBinding('overlay.registerTargetAlignment', Boolean(binding), () => {
+      if (binding) this.sizeMatch.set(null);
+      this.targetAlignment.set(binding);
+    });
+  }
+
   registerSizeMatch(binding: import('@proto.ui/core').OverlaySizeMatchBinding | null): void {
-    this.sys?.ensureRuntime('overlay.registerSizeMatch');
-    if (this.protoPhase === 'unmounted') return;
-    if (binding) this.targetAlignment.set(null);
-    this.sizeMatch.set(binding);
-    this.boundaryDisposers.content?.();
-    this.boundaryDisposers.content = null;
-    if (!binding) this.syncBoundaryRegistration('content', null, this.registration.content);
-    if (this.viewActive) this.reconcileViewResourcesAfterCallback();
+    this.registerSurfaceBinding('overlay.registerSizeMatch', Boolean(binding), () => {
+      if (binding) this.targetAlignment.set(null);
+      this.sizeMatch.set(binding);
+    });
   }
 
   registerContent(target: unknown): void {

@@ -92,4 +92,101 @@ describe('website Proto UI source resolver', () => {
       await rm(fixtureRoot, { recursive: true, force: true });
     }
   });
+
+  it('handles null restrictions, nested conditionals, wildcard precedence, multi-star targets, and traversal guards', async () => {
+    await mkdir(fixtureDirectory, { recursive: true });
+    const fixtureRoot = await mkdtemp(path.join(fixtureDirectory, 'pui-source-exports-'));
+    const pkgRoot = path.join(fixtureRoot, 'packages/demo');
+    const outsideFile = path.join(fixtureRoot, 'packages/outside.ts');
+    await mkdir(path.join(pkgRoot, 'src/icons'), { recursive: true });
+    await mkdir(path.join(pkgRoot, 'src/internal'), { recursive: true });
+    await mkdir(path.join(pkgRoot, 'src/button'), { recursive: true });
+    await writeFile(outsideFile, 'export const outside = true;\n');
+    await writeFile(path.join(pkgRoot, 'src/index.ts'), 'export const root = true;\n');
+    await writeFile(path.join(pkgRoot, 'src/special.ts'), 'export const special = true;\n');
+    await writeFile(path.join(pkgRoot, 'src/custom-special.ts'), 'export const custom = true;\n');
+    await writeFile(path.join(pkgRoot, 'src/icons/star.ts'), 'export const icon = true;\n');
+    await writeFile(
+      path.join(pkgRoot, 'src/icons/star-custom.ts'),
+      'export const customIcon = true;\n'
+    );
+    await writeFile(path.join(pkgRoot, 'src/internal/secret.ts'), 'export const secret = true;\n');
+    await writeFile(path.join(pkgRoot, 'src/blocked.ts'), 'export const blocked = true;\n');
+    await writeFile(path.join(pkgRoot, 'src/nested.ts'), 'export const nested = true;\n');
+    await writeFile(path.join(pkgRoot, 'src/button/button.ts'), 'export const button = true;\n');
+
+    const manifest = {
+      name: '@proto.ui/demo',
+      exports: {
+        '.': { import: { types: './dist/index.d.ts', default: './dist/index.js' } },
+        './exact-null': null,
+        './*': './dist/*.js',
+        './special': './dist/custom-special.js',
+        './icons/*': './dist/icons/*-custom.js',
+        './internal/*': null,
+        './blocked': { import: null, default: './dist/blocked.js' },
+        './nested': { import: { types: './dist/nested.d.ts', default: './dist/nested.js' } },
+        './components/*': './dist/*/*.js',
+      },
+    };
+    await writeFile(path.join(pkgRoot, 'package.json'), JSON.stringify(manifest, null, 2));
+
+    const shorthandPkgRoot = path.join(fixtureRoot, 'packages/shorthand');
+    await mkdir(path.join(shorthandPkgRoot, 'src'), { recursive: true });
+    await writeFile(path.join(shorthandPkgRoot, 'src/index.ts'), 'export const ok = true;\n');
+    await writeFile(
+      path.join(shorthandPkgRoot, 'package.json'),
+      JSON.stringify({ name: '@proto.ui/shorthand', exports: './dist/index.js' }, null, 2)
+    );
+
+    const norm = (filePath) => filePath.split(path.sep).join('/');
+    try {
+      // Null-restricted subpaths return null without throwing or falling through to "./*".
+      expect(
+        resolveProtoUiSource('@proto.ui/demo/exact-null', { repositoryRoot: fixtureRoot })
+      ).toBeNull();
+      expect(
+        resolveProtoUiSource('@proto.ui/demo/internal/secret', { repositoryRoot: fixtureRoot })
+      ).toBeNull();
+      expect(
+        resolveProtoUiSource('@proto.ui/demo/blocked', { repositoryRoot: fixtureRoot })
+      ).toBeNull();
+
+      // Nested conditional exports resolve without crashing on non-string intermediate objects.
+      expect(resolveProtoUiSource('@proto.ui/demo', { repositoryRoot: fixtureRoot })).toBe(
+        norm(path.join(pkgRoot, 'src/index.ts'))
+      );
+      expect(resolveProtoUiSource('@proto.ui/demo/nested', { repositoryRoot: fixtureRoot })).toBe(
+        norm(path.join(pkgRoot, 'src/nested.ts'))
+      );
+
+      // Exact match and longer-prefix wildcard win over earlier broader "./*" pattern.
+      expect(resolveProtoUiSource('@proto.ui/demo/special', { repositoryRoot: fixtureRoot })).toBe(
+        norm(path.join(pkgRoot, 'src/custom-special.ts'))
+      );
+      expect(
+        resolveProtoUiSource('@proto.ui/demo/icons/star', { repositoryRoot: fixtureRoot })
+      ).toBe(norm(path.join(pkgRoot, 'src/icons/star-custom.ts')));
+
+      // Multiple "*" placeholders in export targets are all substituted.
+      expect(
+        resolveProtoUiSource('@proto.ui/demo/components/button', { repositoryRoot: fixtureRoot })
+      ).toBe(norm(path.join(pkgRoot, 'src/button/button.ts')));
+
+      // Shorthand string exports resolve root only.
+      expect(resolveProtoUiSource('@proto.ui/shorthand', { repositoryRoot: fixtureRoot })).toBe(
+        norm(path.join(shorthandPkgRoot, 'src/index.ts'))
+      );
+      expect(
+        resolveProtoUiSource('@proto.ui/shorthand/sub', { repositoryRoot: fixtureRoot })
+      ).toBeNull();
+
+      // Traversal outside packageRoot fails closed.
+      expect(
+        resolveProtoUiSource('@proto.ui/demo/../../outside', { repositoryRoot: fixtureRoot })
+      ).toBeNull();
+    } finally {
+      await rm(fixtureRoot, { recursive: true, force: true });
+    }
+  });
 });
