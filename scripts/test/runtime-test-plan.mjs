@@ -297,8 +297,8 @@ export const PRODUCTION_BROWSER_OWNERS = Object.freeze(
 );
 
 // 纳入运行 47537360168 的计时并移除已退役的 contrast browser 套件后，开发套件估时合计 14,307 秒。
-// 19 个分片只能容纳 13,680 秒，20 个分片中最重的预计需要 716 秒。
-export const BROWSER_SHARD_COUNT = 20;
+// 19 个分片只能容纳 13,680 秒，22 个分片中最重的预计需要 653 秒。
+export const BROWSER_SHARD_COUNT = 22;
 export const GENERAL_SHARD_COUNT = 4;
 export const BROWSER_EXECUTION_BUDGET_SECONDS = 900;
 export const BROWSER_SETUP_RESERVE_SECONDS = 180;
