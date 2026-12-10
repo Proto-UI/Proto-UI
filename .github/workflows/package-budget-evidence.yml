@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: package-budget-evidence-${{ github.ref }}
+  group: package-budget-evidence-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:

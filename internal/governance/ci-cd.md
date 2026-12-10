@@ -8,7 +8,7 @@ Release identity comes from the applicable `V-*` entity and immutable release ev
 
 | Workflow | File | Purpose |
 | --- | --- | --- |
-| CI | `.github/workflows/ci.yml` | Lightweight PR compile (`pr-typecheck`) and lint/planning checks; full heavy regression on Nightly/scheduled cycles or explicit dispatch |
+| CI | `.github/workflows/ci.yml` | Lightweight PR compile (`pr-typecheck`) and lint/planning checks; full regression on every main integration, scheduled cycle and explicit dispatch |
 | Release Packages | `.github/workflows/release-packages.yml` | Manual release scan, stage rehearsal, or full-set publication |
 | Release Cadence | `.github/workflows/release-cadence.yml` | Periodic reminder based on the latest `v*` release tag |
 | Intranet preview build | `.github/workflows/intranet-preview-build.yml` | Secret-free exact-PR-head documentation artifact build |
@@ -18,7 +18,7 @@ The remaining per-file event inventory is audited in [Regression cadence and eve
 
 ## CI workflow (`ci.yml`)
 
-CI runs for pull requests, manual dispatch, and three scheduled regression cycles per day against the default-branch head. No workflow in the repository triggers on `push`; the scheduled cycle is the main-line regression entry point. In addition to type and test checks, `check-version-governance` verifies that:
+CI runs on pull requests, every push to `main`, manual dispatch and three daily scheduled regression cycles. Every integrated SHA has its own full run. In addition to type and test checks, `check-version-governance` verifies that:
 
 - root `VERSION` exactly matches every public `@proto.ui/*` package
 - exactly one V entity declares the current version
@@ -33,9 +33,9 @@ Repository policy requires the relevant CI evidence before merge. GitHub ruleset
 
 `release-consumer-react` additionally builds tarballs for every public package and installs the current declared release closure in a temporary React + Vite project outside the monorepo. The gate prevents `@proto.ui/*` from falling back to the npm registry or workspace sources, validates every non-wildcard export target in staged manifests, then verifies CLI facade generation, TypeScript, a production build, and baseline runtime behavior. Before expanding the full fixture, it generates only Shadcn Button and checks that the final Rollup module graph contains no other Base/Shadcn prototype family. This is a family-boundary assertion rather than a fixed bundle-size budget.
 
-Automatic PR updates run only fast compile and lint gates (`pr-typecheck`, `ci-config-audit`, `lockstep-check`, `internal-docs-lint`, `public_package_plan`, and `test-plan`) plus native DCO. Full Astro/docs builds, full coverage-matrix AST scans, Rust/GPUI, browser execution, package builds, and release consumers run on the scheduled Nightly/periodic cycles (or explicit dispatch), with an independent Agent loop triaging and landing linear fixes onto `main`.
+Automatic PR updates run only fast compile and lint gates (`pr-typecheck`, `ci-config-audit`, `lockstep-check`, `internal-docs-lint`, `public_package_plan`, and `test-plan`) plus native DCO. Full Astro/docs builds, full coverage-matrix AST scans, Rust/GPUI, browser execution, package builds, and release consumers run on every main integration, scheduled cycle and explicit dispatch, with an independent Agent loop triaging and landing linear fixes onto `main`.
 
-Per the 2026-11-27 maintainer policy, internal same-repository PRs merge linearly once focused local checks, lightweight PR CI, and native DCO pass (without waiting on a second-Agent review or manual full-CI fan-out); external/fork PRs retain mandatory independent exact-head review. A skipped heavy PR check is still not release acceptance—release acceptance comes from scheduled cycles on `main`.
+Per the 2026-11-27 maintainer policy, internal same-repository PRs merge linearly once focused local checks, lightweight PR CI, and native DCO pass (without waiting on a second-Agent review or manual full-CI fan-out); external/fork PRs retain mandatory independent exact-head review. A skipped heavy PR check is still not release acceptance—release acceptance uses complete regression results on `main`.
 
 ## Regression cadence and event inventory
 
@@ -79,17 +79,17 @@ Activation is the first-parent integration timestamp that introduced `scripts/ci
 
 ### Concurrency and cancellation
 
-- Pull-request lanes group by `ci-<ref>-pr` with `cancel-in-progress: true`: a newer push to the same PR supersedes its own stale run only.
-- Scheduled and dispatched cycles group by `ci-<ref>-cycle` with `cancel-in-progress: false`: an active evidence-producing cycle is never cancelled, and duplicate queued cycles on the same source line coalesce into the newest pending run.
+- Pull-request lanes group by `ci-pull_request-<ref>` with `cancel-in-progress: true`: a newer push to the same PR supersedes its own stale run only.
+- Push, scheduled and dispatched cycles each use the run ID in their concurrency groups. Concurrent integrations each retain a terminal result.
 - No other workflow carries a regression schedule, so `ci.yml` is the single coordinated entry.
 
 ### Event inventory audit
 
-Every workflow's event triggers were audited under the no-push policy. Retained triggers and their justification:
+Every workflow's event triggers were audited under the main-only integration policy. Retained triggers and their justification:
 
 | Files | Triggers after change | Rationale |
 | --- | --- | --- |
-| `ci.yml` | `pull_request`, `workflow_dispatch`, `schedule` (3 slots) | Lightweight PR compile/lint; complete regression on schedule or explicit dispatch |
+| `ci.yml` | `push` (main), `pull_request`, `workflow_dispatch`, `schedule` (3 slots) | Lightweight PR compile/lint; complete regression on main integration, schedule or explicit dispatch |
 | `effect-graph-model.yml`, `shadcn-style-source.yml`, `intranet-preview-checks.yml` | `pull_request` (+ paths), `workflow_dispatch`, `workflow_call` | Lightweight platform-check allowlist: fast Node checks with no browser or full docs/package build |
 | `slim-budget.yml` | `pull_request` (+ paths), `workflow_dispatch` | Lightweight platform-check allowlist: zero-dependency `node --test` compiler size budget with no workspace install; main-head coverage stays in the daily `test:compiler-analysis` cycle |
 | `ci-production-suites.yml` | `workflow_dispatch`, `workflow_call` | Included by `ci.yml` on full cycles; `cycle-report` records terminal outcomes |
@@ -110,13 +110,13 @@ The `pull_request` allowlist above is enforced by `scripts/ci/check-ci-schedule.
 
 - Publication and release are unaffected: `release-packages.yml` remains manual-only with its existing environment/OIDC protections; `release-cadence.yml` remains a weekly reminder. The regression cycle never publishes, deploys, or mutates access, secrets, rulesets or branch protections.
 - Queue recovery operates only on identified regression runs; the cycle never cancels a release or another owner's diagnostic.
-- A manually dispatched production leaf can share its concurrency group with an active scheduled caller. Shared cycle leaves use `cancel-in-progress: false`, preserving the active evidence run and serializing same-group diagnosis rather than creating parallel duplicate work. The config audit follows local workflow calls recursively and rejects a reachable leaf that can cancel active work; replacing a pending duplicate is not an executed regression result.
+- Production leaf concurrency groups include the calling run ID. Shared cycle leaves use `cancel-in-progress: false`, preserving the active evidence run and allowing independent integration runs. The config audit follows local workflow calls recursively and rejects a reachable leaf that can cancel active work; replacing a pending duplicate is not an executed regression result.
 
 ### Verification plan
 
 Config-parse verification (runs in the `ci-config-audit` job on every CI lane):
 
-- `node scripts/ci/check-ci-schedule.mjs` audits every workflow file: no `push`/`merge_group`/`pull_request_target` triggers, exactly one regression-schedule owner with the three slots, no duplicate schedules, guarded `pull_request` context under non-PR events, declared permissions, trusted job names present in `ci.yml`, and reusable lanes intact.
+- `node scripts/ci/check-ci-schedule.mjs` audits every workflow file: only `ci.yml` handles main pushes, no `merge_group`/`pull_request_target` triggers, exactly one regression-schedule owner with the three slots, no duplicate schedules, guarded `pull_request` context under non-PR events, declared permissions, trusted job names present in `ci.yml`, and reusable lanes intact.
 - `ci.yml` has no workflow-level token grant. The history-reading `cycle-plan` and `cycle-report` jobs carry explicit `contents: read` and `actions: read`. No cycle job receives a write grant.
 - `node --test scripts/ci/test/ci-scheduling-policy.test.mjs` covers the same rules against positive and negative fixture inventories plus the live tree.
 
@@ -127,7 +127,7 @@ Search startup profiling remains bound to its original failed application SHAs. 
 Behavioral verification (performed by the parent on the first post-merge cycles):
 
 - On the first scheduled slot, confirm a `ci.yml` run with `event=schedule` produces a `regression-cycle-<sha>` artifact whose `sourceRevision` equals the default-branch head at trigger time, whose lane inventory covers every `cycle-report.needs` entry including production suites, and whose receipt reports the cron slot, actual start and queue delay.
-- Confirm a `workflow_dispatch` run produces the same receipt with `scheduledSlot: null` and that a queued duplicate cycle coalesces rather than cancelling the active run.
+- Confirm a `workflow_dispatch` run produces the same receipt with `scheduledSlot: null` and that each concurrent integration retains its own result.
 - Confirm one `workflow_dispatch` invocation of a former push lane (e.g. `shadcn-style-source.yml`) completes without pull_request-context errors.
 - Confirm PR updates run only metadata lanes and DCO, with full checks explicitly skipped rather than reported successful; verify exact-ref dispatch supplies real full check outcomes before integration. `cycle-report` does not run on the PR lane.
 
@@ -135,7 +135,7 @@ Behavioral verification (performed by the parent on the first post-merge cycles)
 
 `intranet-preview-build.yml` runs only through manual dispatch or a reusable call with the requested PR number and exact expected head SHA. It has only `contents: read`, uses a disposable hosted builder and receives no deployment secrets. It uploads an Actions identity marker before executing the contributor checkout, then uploads the canonical documentation ZIP. Both artifacts have three-day retention.
 
-`intranet-preview-checks.yml` runs the focused native Node admission, extraction, sanitation, publication and serving suite when preview files change on a PR, or through manual dispatch/reusable calls. Main-line execution belongs to the coordinated regression cycle, not a push trigger. Neither workflow deploys Poppy, calls Cloudflare, writes PR comments, or executes contributor code on the persistent publisher.
+`intranet-preview-checks.yml` runs the focused native Node admission, extraction, sanitation, publication and serving suite when preview files change on a PR, or through manual dispatch/reusable calls. Main-line execution belongs to the coordinated regression cycle. Neither workflow deploys Poppy, calls Cloudflare, writes PR comments, or executes contributor code on the persistent publisher.
 
 The sole publisher is a separately configured trusted intranet process. It downloads hostile artifacts, revalidates the live PR/head/run/attempt and supersession, and publishes ordinary non-executable files under separate generation origins. The static server has no credential or control API. An intranet audience replaces the retired per-author/reviewer OAuth access policy; polling and the five-minute catalog lease provide bounded, not instantaneous, revocation. Configuration, security limits and runtime acceptance are documented in `scripts/preview/README.md`.
 
