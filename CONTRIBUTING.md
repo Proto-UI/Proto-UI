@@ -83,7 +83,7 @@ Before opening a PR, read the [contribution provenance policy](./internal/govern
 
 ## Pull requests and release workflow
 
-- **Internal PRs (same-repo branches):** Merge linearly onto `main` after focused local validation, lightweight PR CI, and DCO pass.
+- **Internal PRs (same-repo branches):** Squash onto `main` after focused local validation, lightweight PR CI, and DCO pass.
 - **External / fork PRs:** Require independent maintainer review (`APPROVED`), provenance/license verification, and DCO before merge.
 - **Releases:** Release preparation (version bump, BOM, notes, rehearsal) is reviewed via PR; npm publication, tagging, and stable lifecycle activation are performed manually from `main` by maintainers.
 
@@ -96,3 +96,11 @@ Coding agents start from [AGENTS.md](./AGENTS.md) and the focused skills under `
 - [GitHub Issues](https://github.com/Proto-UI/Proto-UI/issues) — bounded bugs and tasks
 - [GitHub Discussions](https://github.com/Proto-UI/Proto-UI/discussions) — open questions and design ideas
 - [Discord](https://discord.gg/MrWQd7h34R) — quick coordination
+
+### Stacked pull requests
+
+Give each layer one purpose. Open the bottom PR against `main` and each child against its parent branch. Validate each proposed merge independently. Record all remote head SHAs before changing a parent. For generated commits include truthful `Generated-by` and `Requested-by` trailers and keep the author's DCO sign-off. Squash the bottom PR with `gh pr merge NUMBER --squash --match-head-commit OLD_PARENT`, preserving attribution and sign-offs in the squash message. Keep the parent branch until all direct children have been retargeted.
+
+Fetch the landed squash SHA and the current child tip. In a disposable detached checkout of the recorded child tip, run `scripts/ci/replay-stack-layer.sh OLD_PARENT OLD_CHILD NEW_BASE`. The script replays the child-only range, checks the resulting tree and shows the range diff. Inspect it before pushing `git push --force-with-lease=refs/heads/CHILD:OLD_CHILD origin HEAD:refs/heads/CHILD`. Retarget that PR with `gh pr edit NUMBER --base main`, confirm its base and head in GitHub, and rerun CI on the resulting merge ref before squashing. Repeat for each descendant using its recorded old parent boundary. On a lease failure, fetch and review the concurrent work before recording fresh tips. On conflicts, resolve in the disposable checkout, inspect and test the combined change before updating a branch. A rewritten lower layer uses the same old-parent boundary with the updated lower tip as `NEW_BASE`.
+
+`git rebase --update-refs` can move other local branch tips pointing into the replayed range, except branches checked out in other worktrees. It can help with a private linear stack when every affected ref is known. Explicit per-layer replay and leases keep shared and unrelated branches under their owner's control. For rollback, revert landed dependent squashes newest first through PRs and replay pending descendants against the resulting base.
