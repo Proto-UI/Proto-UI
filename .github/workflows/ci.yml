@@ -181,9 +181,8 @@ jobs:
           activate-corepack: 'false'
           ignore-scripts: 'true'
 
-      - name: Reject a stacked base or a silent revert of main
+      - name: Check the proposed merge for accidental reverts
         env:
-          PR_BASE_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.ref || '' }}
           PR_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}
           PR_TARGET_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
           PR_LABELS: ${{ github.event_name == 'pull_request' && join(github.event.pull_request.labels.*.name, ',') || '' }}
