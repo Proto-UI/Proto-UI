@@ -42,24 +42,28 @@ export default definePrototype<DropdownTriggerProps, DropdownTriggerExposes>({
       source: { kind: 'in-app-backdrop' },
       fallback: { fill: 'style', foreground: 'style' },
     });
-    for (const isPressed of [false, true]) {
-      def.rule({
-        when: (w) =>
-          w.all(
-            w.prop('material').eq('auto'),
-            w.state(state.pressed).eq(isPressed),
-            w.state(state.disabled).eq(false)
-          ),
-        intent: (i) =>
-          i.feedback.material.use({
-            intent: 'liquid-glass',
-            deformation: {
-              kind: 'press',
-              phase: isPressed ? 'pressed' : 'rest',
-              contact: 'pointer',
-            },
-          }),
-      });
+    for (const prominence of ['regular', 'prominent'] as const) {
+      for (const isPressed of [false, true]) {
+        def.rule({
+          when: (w) =>
+            w.all(
+              w.prop('prominence').eq(prominence),
+              w.prop('material').eq('auto'),
+              w.state(state.pressed).eq(isPressed),
+              w.state(state.disabled).eq(false)
+            ),
+          intent: (i) =>
+            i.feedback.material.use({
+              intent: 'liquid-glass',
+              ...(prominence === 'prominent' ? { tint: 'style-fill' as const } : {}),
+              deformation: {
+                kind: 'press',
+                phase: isPressed ? 'pressed' : 'rest',
+                contact: 'pointer',
+              },
+            }),
+        });
+      }
     }
     def.feedback.style.use(
       tw(
