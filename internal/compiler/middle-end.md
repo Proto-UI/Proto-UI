@@ -56,26 +56,16 @@ Every analysis runs once. A target reads the facts its model needs. A custom ele
 
 ### What runs today
 
-`lower(ir, target)` validates the authored IR and runs the passes below in order. It validates again after each pass that changed the IR; a failure there is a compiler defect and names the pass.
+`analyzeComponent(ir, target)` validates the authored IR, runs the two rewrites below in order, then analyzes each component body. Validation after each rewrite remains open under rule R3 in [#2505](https://github.com/Proto-UI/Proto-UI/pull/2505).
 
-| Pass name | Rule |
+| Rewrite | Rule |
 | --- | --- |
-| `inline-expression-calls` | A call to a pure or init behavior whose body is one short returned expression becomes that expression. An argument the body uses twice must be an atom. An initializer inlines only into an initializer. |
-| `simplify-control-flow` | Fold `not` over a literal and a branch on a literal, drop unreached blocks, and merge a block into its only predecessor. A segment ends at an await and never at a jump, so merging keeps every commit boundary. |
-| `drop-unreached-behaviors` | Keep what view bindings, field initializers, projections, actions, provides, the created hook and tasks reach. |
+| `expandAsHooks` | A call to an `asHook` action or a short single-exit action helper becomes the callee's body, so writes across hooks commit together. |
+| `lowerControlledInputs` | A controlled prop without a mode becomes `fixed-instance`, and a dynamic controlled local gets an initializer that reads the prop when present. |
 
-Structuring then derives two facts per behavior, for a target whose printer accepts them.
+Inlining substitutes a literal, local, prop or capture argument for its parameter. Any other argument, a state read included, is bound to a `let` before the body. It keeps the value it had at the call, even when the body writes that state first.
 
-- **Structured body.** `if`, presence, `match` and early return recovered from the CFG, without the copies that only crossed a block.
-- **Inline expression.** A pure behavior of one short expression prints at its uses and gets no declaration.
-
-Authored source is structured and has no loops, so recovery is expected to succeed for every behavior that does not suspend. A behavior whose control does not nest would fall back to the block form without any signal in the output. The middle-end test therefore fails when a non-suspending behavior of its fixtures stops structuring.
-
-"Short" means at most six value nodes, for both the pass and the fact. It is a reading rule and has no speed model behind it: people repeat a short expression and name a long one, so an author's longer helper keeps its name however often it is called. Bundlers, JavaScript engines and rustc inline for speed after the compiler.
-
-These rewrites rely on one IR property: every value is total and free of effects, because the validator rejects a failing pure behavior. A value that can fail must first teach them to keep its evaluation.
-
-`lower` also returns one analysis per component body, taken from the IR it returns.
+`analyzeComponent` returns one analysis per component body, taken from the IR the rewrites return.
 
 | Fact | Meaning |
 | --- | --- |
