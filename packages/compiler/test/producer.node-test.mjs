@@ -1337,6 +1337,7 @@ test('authoring options read as the runtime builds them, else the compiler says 
     const SPAN = { tabIndex: 0 }, KID = { key: 'k', props: {} }, PATH = { d: 'M0 0' };
     function mark(this: void, n: number) { if (n > 0) return 'y'; return 'n'; }
     function box(this: void, v: Renderer, o: { tabIndex: number }) { return v.el('b', o, [mark(o.tabIndex)]); }
+    const row = (v: Renderer, ...kids: string[]) => v.el('u', {}, [kids.length === 2 ? 'two' : 'no']);
     const Kid = definePrototype({ name: 'kid', setup: () => (view) => view.el('i', {}, ['k']) });
     const SCROLL = { mode: 'vertical', lineMode: 'single' } as const, useBag = defineAsHook({ name: 'bag', setup(d) { const base = { a: d.state.define<number>('a', init) }; return { ...base, ...undefined, ...null, ...(void 0) }; } });
     export default definePrototype({ name: 'opts', setup(def) {
@@ -1448,6 +1449,8 @@ export default definePrototype({ name: 'two', setup(def) { useN(); useS(); retur
       `return (view) => view.el('i', {}, [{ box }[dynamic as 'box'](view, SPAN)]);`,
       'PUI_COMPILER_MISSING',
     ],
+    // A rest parameter holds every argument after it, not the first.
+    [`return (view) => row(view, 'a', 'b');`, 'PUI_COMPILER_MISSING'],
     // The runtime rejects a missing name; one the compiler cannot fold may be valid.
     [`defineAsHook({ setup() {} } as never)();`, 'PUI_STATIC_NAME'],
     [`defineAsHook({ name: dynamic, setup() {} })();`, 'PUI_COMPILER_MISSING'],
@@ -1460,6 +1463,48 @@ export default definePrototype({ name: 'two', setup(def) { useN(); useS(); retur
       body
     );
   }
+});
+
+test('a dynamic render table produces a geometry choice only when every entry returns SVG', async (t) => {
+  const p = await project(t);
+  const html = `(v: Renderer) => v.el('span', {}, ['content'])`;
+  const circle = `(v: Renderer) => v.svg.circle({ cx: 0, cy: 0, r: 2 })`;
+  async function produce(first, second) {
+    await p.write(
+      'entry.ts',
+      `import { definePrototype, type Renderer } from '@proto.ui/core/authoring';
+       const variants = { first: ${first}, second: ${second} };
+       export default definePrototype({ name: 'table', setup(def) {
+         const props = def.props.define({ kind: { type: 'enum', options: ['first', 'second'], default: 'first' } });
+         return view => { const render = variants[view.get(props.kind)]; return view.el('div', {}, [render(view)]); };
+       } });`
+    );
+    return p.produce();
+  }
+  for (const [first, second] of [
+    [html, html],
+    [circle, html],
+    [circle, "() => 'content'"],
+    [circle, 'null!'],
+  ]) {
+    const result = await produce(first, second);
+    assert.deepEqual(
+      result.diagnostics.map((d) => d.category),
+      ['compiler-missing'],
+      JSON.stringify(result.diagnostics)
+    );
+  }
+  const result = await produce(circle, `(v: Renderer) => v.svg.path({ d: 'M0 0' })`);
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const [choice] = result.component.view.children;
+  assert.equal(choice.kind, 'geometry-choice');
+  assert.deepEqual(
+    choice.cases.map(({ key, children }) => [key, children.map((c) => c.tag)]),
+    [
+      ['first', ['circle']],
+      ['second', ['path']],
+    ]
+  );
 });
 
 test('an expression-bodied setup, hook helper or setup helper is its own return statement', async (t) => {
