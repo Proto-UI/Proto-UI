@@ -85,7 +85,7 @@ def main(lane, base, head, sha):
             ["corepack", "pnpm@10.32.1", "exec", "prettier", "--check", "."], check=True
         )
         subprocess.run(
-            ["corepack", "pnpm@10.32.1", "lint:material-composition"], check=True
+            ["corepack", "pnpm@10.32.1", "test:material-composition-lint"], check=True
         )
         return
     workflow, job, index, total = inventory()[lane]
