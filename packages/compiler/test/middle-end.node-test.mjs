@@ -13,6 +13,7 @@ import {
   checkWriteBeforeEmit,
   expandAsHooks,
   lowerControlledInputs,
+  planTask,
   publicationCells,
   TARGET_PROFILES,
 } from '@proto.ui/compiler/middle';
@@ -231,6 +232,38 @@ test('checkWriteBeforeEmit detects write-after-emit and resets across await boun
     checkWriteBeforeEmit(resumedIR, analyzeBody(resumedIR, 'react').behaviors).length,
     0
   );
+});
+
+test('planTask splits branches that await and carries the locals each continuation reads', () => {
+  const ref = (id) => ({ kind: 'ref', id });
+  const text = (value) => ({ kind: 'lit', value: { kind: 'text', value } });
+  const bind = (id) => ({ id, name: id, type: 'text', source: span });
+  const set = (target, value) => ({ kind: 'set', target, value, source: span });
+  const when = (value, then) => ({
+    kind: 'if',
+    test: { kind: 'lit', value: { kind: 'bool', value } },
+    then,
+    else: [],
+    source: span,
+  });
+  const wait = { kind: 'await', extern: 'x', args: [ref('a')], binding: bind('r'), source: span };
+  const inner = when(true, [
+    wait,
+    set('f', { kind: 'bin', op: 'concat', left: ref('r'), right: ref('b') }),
+  ]);
+  const outer = when(true, [inner, set('g', ref('a'))]);
+  const plain = when(false, [set('h', text('z'))]);
+  const plan = planTask([
+    { kind: 'let', binding: bind('a'), value: text('a'), source: span },
+    { kind: 'let', binding: bind('b'), value: text('b'), source: span },
+    outer,
+    plain,
+    set('k', { kind: 'bin', op: 'concat', left: ref('a'), right: ref('b') }),
+  ]);
+  assert.deepEqual([...plan.splits], [outer, inner]);
+  assert.equal(plan.splits.has(plain), false);
+  // First-use order: the await's own rest (b) comes before the enclosing tails (a), not sorted and not tail-first; r is bound by the await.
+  assert.deepEqual(plan.carried.get(wait), ['b', 'a']);
 });
 
 test('lowerControlledInputs normalizes fixed-instance and generates presence-match init for dynamic controlled pairs', async (t) => {

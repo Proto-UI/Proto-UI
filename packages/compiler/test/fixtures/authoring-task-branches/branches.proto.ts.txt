@@ -1,0 +1,45 @@
+import { definePrototype, delay as waitFor } from '@proto.ui/core/authoring';
+
+export default definePrototype({
+  name: 'task-branches',
+  setup(def) {
+    const status = def.state.define<string>('status', { initialize: () => 'idle' });
+    const fired = def.state.define<number>('fired', { initialize: () => 0 });
+    const guarded = def.task<[number], void>('guarded', { policy: 'latest' }, async (task, duration) => {
+      task.set(status, 'start');
+      if (duration > 0) {
+        const result = await task.await(waitFor, duration);
+        if (result.kind === 'ok') task.set(fired, result.value);
+      }
+      task.set(status, 'after');
+    });
+    const retried = def.task<[number], void>('retried', { policy: 'latest' }, async (task, duration) => {
+      const first = await task.await(waitFor, duration);
+      switch (first.kind) {
+        case 'err':
+          task.set(status, first.error);
+          await task.await(waitFor, duration);
+          break;
+      }
+      task.set(status, 'done');
+    });
+    const nested = def.task<[number], void>('nested', { policy: 'latest' }, async (task, duration) => {
+      if (duration > 0) {
+        if (duration > 10) {
+          await task.await(waitFor, duration);
+        }
+      }
+      task.set(status, 'nested');
+    });
+    def.expose.action(
+      'go',
+      def.action<[number], void>('go', (run, d) => {
+        run.start(guarded, d);
+        run.start(retried, d);
+        run.start(nested, d);
+      })
+    );
+    def.expose.state('status', status);
+    return (view) => view.el('span', {}, [view.get(status)]);
+  },
+});

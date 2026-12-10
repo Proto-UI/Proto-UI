@@ -153,6 +153,11 @@ export function validateComponent(ir: ComponentIR, _options?: ValidateOptions): 
       if (fn.phase !== 'action') reject('invalid-phase', obs.source, `Observer callback ${obs.fn} must be action.`, [body.id]);
       if (fn.params.length) reject('wrong-arity', obs.source, `Observer callback ${obs.fn} takes no params.`, [body.id]);
     }
+    for (const c of body.connections ?? []) {
+      const fn = fns.get(c.fn) ?? reject('unknown-binding', c.source, `Unknown connected action ${c.fn}.`, [body.id]);
+      if (fn.phase !== 'action') reject('invalid-phase', c.source, `Connected ${c.fn} must be action.`, [body.id]);
+      if (c.response && fns.get(c.response.when)?.phase !== 'pure') reject('unknown-binding', c.source, `Unknown input response predicate ${c.response.when}.`, [body.id]);
+    }
     for (const u of body.unmounted ?? []) {
       const fn = fns.get(u) ?? reject('unknown-binding', body.source, `Unknown unmounted action ${u}.`, [body.id]);
       if (fn.phase !== 'action') reject('invalid-phase', body.source, `Unmounted ${u} must be action.`, [body.id]);

@@ -23,15 +23,12 @@ import {
   type ElementView,
   type Geometry,
   type InputBinding,
-  type Stmt,
   type ValueType,
 } from '../ir.ts';
 import { affectedObservers, analyzeComponent } from '../middle.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { CodeWriter, NameAllocator, memberAccessExpr, propKey, quoteStr } from './code-writer.ts';
 import {
-  NATIVE_CAPABILITIES,
-  PRES_CAPABILITIES,
   anatomyThunk,
   buildAnatomyFamilies,
   capInputFn,
@@ -43,30 +40,34 @@ import {
   createTsEmitContext,
   emitAnatomyClaimAttachments,
   emitAnatomyInterfaces,
-  emitBranch,
   emitDataDecls,
+  emitDispatchShell,
   emitDomEventConnection,
   emitEquality,
   emitExpr,
   emitExternImports,
-  emitLiteral,
   emitPartAliases,
   emitPresentationAttachments,
   emitProjectionInterface,
   emitReadValue,
   emitStmt,
+  emitStmtList,
   emitStmts,
   emitTraitAttachments,
   emitTsType,
-  hasAwait,
   inlinePredicateExpr,
-  loneButtonPressConn,
   mergeStyleRulesExpr,
+  observeDiff,
   overlayKeepsExpr,
+  propPresence,
   rootA11yEntries,
   spanLit,
+  bodyFacts,
+  fieldsReadBy,
+  triggerBodyIds,
+  viewReadFns,
   type HostHooks,
-  type TsEmitContext,
+  type StmtOps,
   type TsEmitOptions,
 } from './ts-common.ts';
 
@@ -120,7 +121,7 @@ function htmlElementMembers(): ReadonlySet<string> {
 
 type ExecMode =
   | { task: false; commit: boolean; post: boolean; reenter?: boolean; rollback?: readonly string[]; deliver?: string }
-  | { task: true; inputsType: string; cont?: string; tail: boolean };
+  | { task: true };
 
 /** Emits a complete TypeScript Web Components module from Structured HIR v6. */
 export function emitWebComponentsModule(
@@ -172,109 +173,6 @@ export function emitWebComponentsModule(
     opts?: readonly string[],
     trusted = false
   ) => emitReadValue(shared, type, raw, quoteStr(origin), opts, trusted);
-
-  /** Emits action and CPS-lowered owned-task statements. */
-  function emitExecStmts(
-    ctx: TsEmitContext,
-    stmts: readonly Stmt[],
-    writer: CodeWriter,
-    scope: NameAllocator,
-    mode: ExecMode
-  ): void {
-    for (let i = 0; i < stmts.length; i++) {
-      const stmt = stmts[i]!;
-      const rest = stmts.slice(i + 1);
-      if (stmt.kind === 'await' && mode.task) {
-        const ext = ctx.externsById.get(stmt.extern)!;
-        const raw = ctx.hooks.awaitExtern(
-          ext,
-          stmt.args.map((arg) => emitExpr(ctx, arg))
-        );
-        const cmd =
-          ext.intrinsic === 'delay'
-            ? `($signal) => ${raw}`
-            : `($signal) => ${useSupport('owned-tasks', 'checkTaskResult')}(${raw}, ($v) => ${readHostValue(ext.binding.type, '$v', `${ctx.body.name}.${ext.binding.name}`)})`;
-        const resultVar = stmt.binding ? scope.take(stmt.binding.name) : '$_';
-        if (stmt.binding) ctx.localNames.set(stmt.binding.id, resultVar);
-        writer.block(
-          `return $task.await(${cmd}, ($inputs, $task, ${resultVar}) => {`,
-          () => {
-            emitExecStmts(ctx, rest, writer, scope, mode);
-          },
-          '});'
-        );
-        return;
-      }
-      if (stmt.kind === 'fail') {
-        const span = spanLit(stmt.source);
-        if (!mode.task && mode.reenter === false) {
-          mode.rollback?.forEach((line) => writer.line(line));
-          writer.line(
-            `return { status: "failed", reason: ${quoteStr(stmt.reason)}, source: ${span} } as const;`
-          );
-          return;
-        }
-        writer.line(`throw new ${useActions('ActionFailure')}(${quoteStr(stmt.reason)}, ${span});`);
-        if (mode.task && mode.tail) return;
-      } else if (stmt.kind === 'return') {
-        if (mode.task) {
-          writer.line(
-            `return $task.complete(${stmt.value ? emitExpr(ctx, stmt.value) : 'undefined'});`
-          );
-          if (mode.tail) return;
-        } else {
-          writer.line(
-            `${mode.commit ? '$commit(); ' : ''}${mode.post ? '$flushPost(); ' : ''}${mode.deliver ? `return ${mode.deliver};` : 'return;'}`
-          );
-          if (mode.reenter === false) return;
-        }
-      } else if (stmt.kind === 'if' || stmt.kind === 'match') {
-        const awaits =
-          mode.task &&
-          (stmt.kind === 'if'
-            ? hasAwait(stmt.then) || hasAwait(stmt.else)
-            : stmt.cases.some((arm) => hasAwait(arm.body)));
-        const cont = awaits && rest.length ? scope.take('cont') : mode.task ? mode.cont : undefined;
-        if (awaits && rest.length && mode.task) {
-          const taskCtrl = useSupport('owned-tasks', 'TaskControl', true);
-          writer.block(
-            `const ${cont} = ($inputs: ${mode.inputsType}, $task: ${taskCtrl}<${mode.inputsType}, any>) => {`,
-            () => {
-              emitExecStmts(ctx, rest, writer, scope.scope(), mode);
-            },
-            '};'
-          );
-        }
-        const subMode: ExecMode = mode.task ? { ...mode, cont, tail: awaits } : mode;
-        emitBranch(
-          ctx,
-          stmt,
-          writer,
-          scope,
-          (armBody, armScope) => emitExecStmts(ctx, armBody, writer, armScope, subMode),
-          awaits,
-          !awaits
-        );
-        if (awaits) return;
-      } else {
-        emitStmt(ctx, stmt, writer, scope);
-        if (
-          !mode.task &&
-          mode.commit &&
-          stmt.kind === 'call' &&
-          (!stmt.effect || stmt.effect === 'invoke') &&
-          ctx.analysis.behaviors.get(stmt.fn)?.writes.size
-        ) {
-          writer.line('$dirty = true;');
-        }
-      }
-    }
-    if (mode.task && mode.tail) {
-      writer.line(
-        mode.cont ? `return ${mode.cont}($inputs, $task);` : 'return $task.complete(undefined);'
-      );
-    }
-  }
 
   /** Validates custom element surface constraints (unique child parent & DOM member collisions). */
   function validateSurface(body: ComponentBody, byId: ReadonlyMap<string, Behavior>): void {
@@ -357,15 +255,13 @@ export function emitWebComponentsModule(
     const pubClassName = pubCompNames.get(body.id)!;
     const isDirectExport = className === pubClassName;
     const cap = <K extends CapabilityKind>(kind: K) => capabilityOf(caps, kind);
-    const hasPres = caps.some((c) => PRES_CAPABILITIES.has(c.kind));
-    const nativeCap = caps.find((c) => NATIVE_CAPABILITIES.has(c.kind));
+    const triggerBodies = triggerBodyIds(bodies);
+    const { hasPres, nativeCap, loneBtn, conns: activeConns, focusCmd, resetCmd, composesTrigger: hasTriggerChild } = bodyFacts(body, triggerBodies);
     const fixedProps = props.filter((p) => p.controlMode === 'fixed-instance');
     const hasTasks = tasks.length > 0;
     const hasCreated = created.length > 0;
     const nodes = [...viewNodes(view)];
     const composes = nodes.some((n) => n.kind === 'child');
-    const loneBtn = loneButtonPressConn(body, hasPres, Boolean(nativeCap));
-    const activeConns = loneBtn ? [] : connections;
 
     // Capability-reserved host properties (traits, preferences, material, window renderer).
     const matUpdate =
@@ -466,29 +362,8 @@ export function emitWebComponentsModule(
       helpers.push(fn);
     }
 
-    const viewReads = [
-      ...projections.map((p) => p.fn),
-      ...caps.flatMap((c) => c.inputs.map((i) => i.fn)),
-      ...nodes.flatMap((n) =>
-        n.kind === 'element'
-          ? [n.style, n.disabled, n.tabIndex].filter((x): x is string => Boolean(x))
-          : n.kind === 'text'
-            ? [n.value]
-            : n.kind === 'child'
-              ? [n.key, ...n.props.map((p) => p.fn)]
-              : n.kind === 'svg'
-                ? n.attributes.map((a) => a.fn)
-                : n.kind === 'geometry-choice'
-                  ? [n.selector]
-                  : []
-      ),
-    ];
-    const fieldIds = new Set(fields.map((f) => f.binding.id));
-    const rendered = new Set(
-      viewReads
-        .flatMap((id) => [...(analysis.behaviors.get(id)?.reads ?? [])])
-        .filter((r) => fieldIds.has(r))
-    );
+    const viewReads = viewReadFns(body, false);
+    const rendered = fieldsReadBy(body, analysis, viewReads);
 
     // HostHooks connect ts-common.ts expression/statement lowering to element private fields.
     let exec: ExecMode = { task: false, commit: false, post: false };
@@ -549,8 +424,45 @@ export function emitWebComponentsModule(
       needSameTokens: shared.needSameTokens,
     });
 
+    /** Action, helper and task statements, printed as the current `exec` says. */
+    const execOps: StmtOps = {
+      leaf: (st, sc) => {
+        emitStmt(ctx, st, out, sc);
+        if (!exec.task && exec.commit && st.kind === 'call' && (!st.effect || st.effect === 'invoke') && ctx.analysis.behaviors.get(st.fn)?.writes.size)
+          out.line('$dirty = true;');
+      },
+      ret: () => {
+        if (!exec.task)
+          out.line(`${exec.commit ? '$commit(); ' : ''}${exec.post ? '$flushPost(); ' : ''}${exec.deliver ? `return ${exec.deliver};` : 'return;'}`);
+      },
+      fail: (st) => {
+        const span = spanLit(st.source);
+        if (!exec.task && exec.reenter === false) {
+          exec.rollback?.forEach((line) => out.line(line));
+          out.line(`return { status: "failed", reason: ${quoteStr(st.reason)}, source: ${span} } as const;`);
+        } else out.line(`throw new ${useActions('ActionFailure')}(${quoteStr(st.reason)}, ${span});`);
+      },
+    };
     const emitType = (t: ValueType) => emitTsType(ctx, t);
     const callFn = (id: string) => `${fnNames.get(id) ?? id}()`;
+    const obsFire = (fn: string) => `${useActions('observeCallback')}(${fnNames.get(fn)!}())`;
+    /** Observer diffing on `$o`/`$oc`/`$n` temporaries. */
+    const obsDiff = (obs: ReturnType<typeof affectedObservers>, roll?: boolean) =>
+      observeDiff(out, ctx, byId, obs, {
+        name: (c, _, i) => `$o${c ? 'c' : ''}${i}`,
+        next: (i) => `$n${i}`,
+        read: callFn,
+        fire: obsFire,
+        roll,
+      });
+    /** Observer diffing on the `$prev`/`$next` value tuples the caller printed. */
+    const tupleDiff = (obs: ReturnType<typeof affectedObservers>) =>
+      observeDiff(out, ctx, byId, obs, {
+        name: (c, _, i) => (c ? `$ch${i}` : `$prev[${i}]`),
+        read: (_, __, i) => `$next[${i}]`,
+        fire: obsFire,
+        held: true,
+      })();
     const readsInputs = (id: string) => Boolean(analysis.behaviors.get(id)?.readsInputs);
     const readExpr = needsLease ? 'this.#_owner.read()' : 'this.#_read()';
     const hostPropType = (p: InputBinding) => {
@@ -608,12 +520,6 @@ export function emitWebComponentsModule(
     const matCap = cap('material');
     const matRules = caps.filter((c) => c.kind === 'material-rule');
     const prefItems = prefCap?.meta?.items?.map((item) => item.key) ?? [];
-    const triggerBodies = new Set(
-      bodies.filter((b) => b.capabilities.some((c) => c.kind === 'trigger')).map((b) => b.id)
-    );
-    const hasTriggerChild = nodes.some((n) => n.kind === 'child' && triggerBodies.has(n.component));
-    const focusCmd = focusCap?.meta?.command;
-    const resetCmd = cap('file-picker')?.meta?.reset;
     const gatePres =
       view.kind !== 'slot' &&
       Boolean(capInputFn(cap('overlay'), 'open') || capInputFn(cap('presence'), 'present'));
@@ -971,8 +877,6 @@ export function emitWebComponentsModule(
                 const fn = byId.get(t.fn)!;
                 const facts = analysis.behaviors.get(t.fn)!;
                 const written = [...facts.writes];
-                const obsAff = affectedObservers(analysis.observers, written);
-                const watched = [...new Set(obsAff.flatMap((o) => o.watched))];
                 const groupCtor = `${useSupport('owned-tasks', 'OwnedTaskGroup')}<${inputsType}, ${emitType(fn.binding.type)}>`;
                 out.block(
                   `${key}: new ${groupCtor}(${quoteStr(t.policy)}, ($enter) => ${useActions('dispatchAction')}(owner, ($inputs) => $enter(($body) => {`,
@@ -982,27 +886,10 @@ export function emitWebComponentsModule(
                     );
                     const inner = () =>
                       emitRollback(facts.mayFail, written, '$b', () => {
-                        watched.forEach((wid, idx) => out.line(`const $o${idx} = ${callFn(wid)};`));
+                        const diff = obsDiff(affectedObservers(analysis.observers, written));
                         out.line('$body($inputs);');
                         emitPublish(written, '$b', false);
-                        watched.forEach((wid, idx) => {
-                          const eq = emitEquality(
-                            ctx,
-                            byId.get(wid)!.binding.type,
-                            `$o${idx}`,
-                            `$n${idx}`,
-                            true
-                          );
-                          out.line(`const $n${idx} = ${callFn(wid)}, $oc${idx} = !${eq};`);
-                        });
-                        obsAff.forEach((o) => {
-                          const cond = o.watched
-                            .map((wid) => `$oc${watched.indexOf(wid)}`)
-                            .join(' || ');
-                          out.line(
-                            `if (${cond}) ${useActions('observeCallback')}(${fnNames.get(o.fn)!}());`
-                          );
-                        });
+                        diff();
                         out.line(`return ${useActions('finishAction')}(owner);`);
                       });
                     if (hasSnap) out.block('return this.#_with($inputs, () => {', inner, '});');
@@ -1019,12 +906,28 @@ export function emitWebComponentsModule(
           const fn = byId.get(t.fn)!;
           const key = idOf(t.fn, 't');
           const sc = names.scope();
-          exec = { task: true, inputsType, tail: true };
+          exec = { task: true };
           out.block(`#_st_${key}(${fmtParams(fn, sc)}): void {`, () => {
             out.block(
               `this.#_tasks.${key}.start((cb) => cb(), ($inputs, $task) => {`,
               () => {
-                emitExecStmts(ctx, fn.body, out, sc, { task: true, inputsType, tail: true });
+                emitStmtList(ctx, out, fn.body, sc, {
+                  ...execOps,
+                  task: {
+                    plan: analysis.behaviors.get(t.fn)!.task!,
+                    view: '$inputs',
+                    discard: '$_',
+                    joinSig: () =>
+                      `($inputs: ${inputsType}, $task: ${useSupport('owned-tasks', 'TaskControl', true)}<${inputsType}, any>)`,
+                    command: (st) => {
+                      const ext = ctx.externsById.get(st.extern)!;
+                      const raw = ctx.hooks.awaitExtern(ext, st.args.map((arg) => emitExpr(ctx, arg)));
+                      return ext.intrinsic === 'delay'
+                        ? `($signal) => ${raw}`
+                        : `($signal) => ${useSupport('owned-tasks', 'checkTaskResult')}(${raw}, ($v) => ${readHostValue(ext.binding.type, '$v', `${ctx.body.name}.${ext.binding.name}`)})`;
+                    },
+                  },
+                });
               },
               `}, ${useSupport('owned-tasks', 'observeNativeTask')});`
             );
@@ -1101,7 +1004,6 @@ export function emitWebComponentsModule(
               const pred = conn.response ? byId.get(conn.response.when) : undefined;
               const ownFilter =
                 composes && !conn.scope && !(trigCap && conn.event.startsWith('press.'));
-              const needsEvent = Boolean(conn.payload || pred || ownFilter);
               const predSnaps: string[] = [];
               let predExpr = pred
                 ? `${fnNames.get(pred.binding.id)!}(${pred.params.length ? 'facts' : ''})`
@@ -1121,30 +1023,19 @@ export function emitWebComponentsModule(
                 predSnaps.push(...res.snaps);
                 predExpr = res.expr;
               }
-              const parts = [
-                ...(ownFilter ? [`if (!${useElements('ownsInput')}(this, sample)) return;`] : []),
-                ...predSnaps,
-                ...(conn.payload
-                  ? [
-                      `const facts = ${useElements(conn.event.startsWith('key.') ? 'keyFacts' : 'pointerFacts')}(sample as any); if (signal.aborted) return;`,
-                    ]
-                  : []),
-                ...(pred
-                  ? [
-                      `if (${predExpr} && sample.cancelable) sample.preventDefault(); if (signal.aborted) return;`,
-                    ]
-                  : []),
-                `${dispatch(conn.fn, (byId.get(conn.fn)?.params.length ?? 0) > 0 ? ['facts'] : [])};`,
-              ].join(' ');
-              const handler = `(${needsEvent ? 'sample' : ''}) => { ${parts} }`;
               emitDomEventConnection(
                 out,
-                conn.event,
-                conn.scope,
-                handler,
+                imports,
+                conn,
+                [
+                  ...(ownFilter ? [`if (!${useElements('ownsInput')}(this, sample)) return;`] : []),
+                  ...predSnaps,
+                ],
+                predExpr,
+                byId.get(conn.fn),
+                (a) => dispatch(conn.fn, [a]),
                 presses,
-                'root',
-                'signal'
+                ''
               );
             }
             if (
@@ -1264,7 +1155,7 @@ export function emitWebComponentsModule(
           `${fnNames.get(fn.binding.id)!.slice(5)}(${fmtParams(fn, sc)}): ${emitType(fn.binding.type)} {`,
           () => {
             if (fn.phase === 'action')
-              emitExecStmts(ctx, fn.body, out, sc, { task: false, commit: false, post: false });
+              emitStmtList(ctx, out, fn.body, sc, execOps);
             else emitStmts(ctx, fn.body, out, sc);
           }
         );
@@ -1340,22 +1231,7 @@ export function emitWebComponentsModule(
                   out.line(
                     `const $next = this.#_with($after, () => [${watched.map(callFn).join(', ')}] as const);`
                   );
-                  watched.forEach((wid, idx) => {
-                    const eq = emitEquality(
-                      ctx,
-                      byId.get(wid)!.binding.type,
-                      `$prev[${idx}]`,
-                      `$next[${idx}]`,
-                      true
-                    );
-                    out.line(`const $ch${idx} = !${eq};`);
-                  });
-                  propObs.forEach((o) => {
-                    const cond = o.watched.map((wid) => `$ch${watched.indexOf(wid)}`).join(' || ');
-                    out.line(
-                      `if (${cond}) ${useActions('observeCallback')}(${fnNames.get(o.fn)!}());`
-                    );
-                  });
+                  tupleDiff(propObs);
                 }
               },
               '}));'
@@ -1441,7 +1317,6 @@ export function emitWebComponentsModule(
         const retType = useActions('ActionDispatch', true);
         const written = [...facts.writes];
         const obsAff = affectedObservers(analysis.observers, written);
-        const watched = [...new Set(obsAff.flatMap((o) => o.watched))];
         const post = facts.starts.size > 0 || facts.cancels.size > 0 || facts.capOps.size > 0;
         const commit = written.length > 0;
         const hasTokenProp = props.some((p) => p.type === 'tokens');
@@ -1463,33 +1338,16 @@ export function emitWebComponentsModule(
                 `const ${valVar} = ${readHostValue(p.type, name, `${body.name}.${fn.binding.name}.${p.name}`, undefined, false)};`
               );
             }
-            const emitBody = (inReenter: boolean) => {
+            const emitBody = () => {
               if (fields.length) out.line('this.#_create();');
               if (commit) {
                 written.forEach((wid, idx) => out.line(`let $p${idx} = this.#${idOf(wid, 's')};`));
-                watched.forEach((wid, idx) => out.line(`let $o${idx} = ${callFn(wid)};`));
+                const diff = obsDiff(obsAff, true);
                 out.line('let $dirty = false;');
                 out.block('const $commit = (): void => {', () => {
                   out.line('if (!$dirty) return; $dirty = false;');
                   emitPublish(written, '$p', true);
-                  watched.forEach((wid, idx) => {
-                    const eq = emitEquality(
-                      ctx,
-                      byId.get(wid)!.binding.type,
-                      `$o${idx}`,
-                      `$n${idx}`,
-                      true
-                    );
-                    out.line(
-                      `const $n${idx} = ${callFn(wid)}, $oc${idx} = !${eq}; $o${idx} = $n${idx};`
-                    );
-                  });
-                  obsAff.forEach((o) => {
-                    const cond = o.watched.map((wid) => `$oc${watched.indexOf(wid)}`).join(' || ');
-                    out.line(
-                      `if (${cond}) ${useActions('observeCallback')}(${fnNames.get(o.fn)!}());`
-                    );
-                  });
+                  diff();
                 });
               }
               if (post)
@@ -1529,19 +1387,19 @@ export function emitWebComponentsModule(
                 ctx.fnNames = stagedPures([id], new Set(stageMap.keys()), sc);
               }
               const rollback =
-                !inReenter && facts.mayFail && written.length
+                !reenter && facts.mayFail && written.length
                   ? written.map((wid, idx) => `this.#${idOf(wid, 's')} = $p${idx};`)
                   : undefined;
               exec = {
                 task: false,
                 commit,
                 post,
-                reenter: inReenter,
+                reenter,
                 rollback,
                 deliver: stageEffects ? `${useActions('sendSignals')}(this.#_owner, ...$effects)` : undefined,
               };
               const emitInner = () => {
-                emitExecStmts(ctx, fn.body, out, sc, exec);
+                emitStmtList(ctx, out, fn.body, sc, execOps);
                 if (stage) out.line('$flush();');
                 if (commit) out.line('$commit();');
                 if (post) out.line('$flushPost();');
@@ -1549,41 +1407,18 @@ export function emitWebComponentsModule(
                   out.line(`return ${useActions('sendSignals')}(this.#_owner, ...$effects);`);
               };
               try {
-                if (inReenter) emitRollback(facts.mayFail, written, '$p', emitInner);
+                if (reenter) emitRollback(facts.mayFail, written, '$p', emitInner);
                 else emitInner();
               } finally {
                 ctx.hooks = prevHooks;
                 ctx.fnNames = prevFns;
               }
             };
-            if (reenter) {
-              const dispatcher = useActions(
-                unmounted.includes(id) ? 'dispatchViewCleanup' : 'dispatchAction'
-              );
-              out.block(
-                `return ${dispatcher}(this.#_owner, ($inputs) => {`,
-                () => {
-                  if (hasSnap)
-                    out.block('return this.#_with($inputs, () => {', () => emitBody(true), '});');
-                  else return emitBody(true);
-                },
-                '});'
-              );
-            } else {
-              out.block(
-                `const $run = (${hasSnap ? `$inputs: ${inputsType}` : ''}) => {`,
-                () => {
-                  if (hasSnap)
-                    out.block('return this.#_with($inputs, () => {', () => emitBody(false), '});');
-                  else return emitBody(false);
-                },
-                '};'
-              );
-              const defer = useActions('deferAction'),
-                comm = useActions('committed');
-              out.line(`if (${defer}) return ${defer}(this.#_owner, $run);`);
-              out.line(`return $run(${hasSnap ? 'this.#_owner.read()' : ''}) ?? ${comm};`);
-            }
+            const via = unmounted.includes(id) && useActions('dispatchViewCleanup'),
+              param = reenter ? '$inputs' : hasSnap ? `$inputs: ${inputsType}` : '';
+            emitDispatchShell(out, { reenter, owner: 'this.#_owner', sup: useActions, via, param, guarded: true }, () =>
+              hasSnap ? out.block('return this.#_with($inputs, () => {', emitBody, '});') : emitBody()
+            );
           }
         );
         if (isPriv) {
@@ -1612,25 +1447,11 @@ export function emitWebComponentsModule(
             'return {',
             () => {
               for (const p of props) {
-                const dt = lookupDataType(ir.types, p.type);
                 const raw = `this.#${idOf(p.id, 'p')}`;
                 const origin = `${body.name}.${p.name}`;
-                const val = readHostValue(
-                  dt?.kind === 'presence' ? dt.value : p.type,
-                  raw,
-                  origin,
-                  p.options,
-                  options.trustedHostTypes === true
-                );
-                const omit =
-                  dt?.kind === 'presence'
-                    ? useValues('omittedInput')
-                    : p.default !== undefined
-                      ? emitLiteral(p.default)
-                      : `${useValues('missingInput')}(${quoteStr(origin)})`;
-                const present =
-                  dt?.kind === 'presence' ? `${useValues('presentInput')}(${val})` : val;
-                out.line(`${propKey(p.name)}: ${raw} === undefined ? ${omit} : ${present},`);
+                const { inner, present, omitted } = propPresence(ir, p, quoteStr(origin), useValues);
+                const val = readHostValue(inner, raw, origin, p.options, options.trustedHostTypes === true);
+                out.line(`${propKey(p.name)}: ${raw} === undefined ? ${omitted()} : ${present(val)},`);
               }
               traitProps.forEach(([name]) => out.line(`${propKey(name)}: this.#_t_${name},`));
               if (projections.length) {
@@ -1721,22 +1542,7 @@ export function emitWebComponentsModule(
                   };
                   runObsEval('$pv!', '$prev');
                   runObsEval('read()', '$next');
-                  cWatched.forEach((wid, idx) => {
-                    const eq = emitEquality(
-                      ctx,
-                      byId.get(wid)!.binding.type,
-                      `$prev[${idx}]`,
-                      `$next[${idx}]`,
-                      true
-                    );
-                    out.line(`const $ch${idx} = !${eq};`);
-                  });
-                  ctxObs.forEach((o) => {
-                    const cond = o.watched.map((wid) => `$ch${cWatched.indexOf(wid)}`).join(' || ');
-                    out.line(
-                      `if (${cond}) ${useActions('observeCallback')}(${fnNames.get(o.fn)!}());`
-                    );
-                  });
+                  tupleDiff(ctxObs);
                 },
                 '}));'
               );
