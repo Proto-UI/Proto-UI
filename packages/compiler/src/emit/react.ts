@@ -37,11 +37,10 @@ import {
   quoteStr as q,
 } from './code-writer.ts';
 import {
-  NATIVE_CAPABILITIES,
-  PRES_CAPABILITIES,
   SCALAR_READ,
   allocDataUsage,
   anatomyCallCode,
+  bodyFacts,
   buildAnatomyFamilies,
   capInputFn,
   capObjLiteral,
@@ -53,27 +52,31 @@ import {
   collectWindowRenderers,
   emitAnatomyClaimAttachments,
   emitAnatomyInterfaces,
-  emitBranch,
   emitDataDecls,
+  emitDispatchShell,
   emitDomEventConnection,
   emitEquality,
   emitExpr as emitTsExpr,
   emitHandleInterface,
-  emitLiteral,
   emitPartAliases,
   emitPresentationAttachments,
   emitProjectionInterface,
   emitPropsInterface,
   emitTraitAttachments,
   emitTsType,
+  fieldsReadBy,
   eventPropName,
-  hasAwait,
-  loneButtonPressConn,
   mergeStyleRulesExpr,
   moduleTsContext,
+  observeDiff,
   overlayKeepsExpr,
+  propPresence,
   rootA11yEntries,
   spanLit,
+  emitStmtList,
+  type StmtOps,
+  triggerBodyIds,
+  viewReadFns,
   type HostHooks,
 } from './ts-common.ts';
 
@@ -174,15 +177,13 @@ interface ExprHooks {
   part?: (famId: string) => string;
   locals: Map<string, string>;
 }
-interface StmtOps {
+/** React's statement printing: leaves receive printed values; a return its printed value. */
+type ReactOps = Pick<StmtOps, 'fail' | 'task'> & {
   set?: (t: string, v: string, sc: NameAllocator) => void;
   emit?: (t: string, v: string, sc: NameAllocator) => void;
   call?: (st: Extract<Stmt, { kind: 'call' }>, args: string[], sc: NameAllocator) => void;
-  await?: (st: Extract<Stmt, { kind: 'await' }>, rest: readonly Stmt[], sc: NameAllocator) => void;
-  ret: (v?: string) => void;
-  fail?: (r: string, src: SourceSpan) => void;
-  afterParams?: string;
-}
+  ret?: (v?: string) => void;
+};
 
 const isTrivialPure = (fn: Behavior) =>
   fn.params.length === 0 &&
@@ -190,107 +191,6 @@ const isTrivialPure = (fn: Behavior) =>
   fn.body[0]!.kind === 'return' &&
   Boolean(fn.body[0]!.value) &&
   /^(lit|prop|state|capture|context)$/.test(fn.body[0]!.value!.kind);
-
-/** Emit structured HIR statements, splitting branches into CPS continuations only when awaiting. */
-function emitStmts(
-  w: CodeWriter,
-  stmts: readonly Stmt[],
-  scope: NameAllocator,
-  hooks: ExprHooks,
-  ops: StmtOps,
-  emitExpr: (e: Expr, h: ExprHooks) => string,
-  fns: ReadonlyMap<string, Behavior>,
-  tsType: (t: ValueType) => string
-): boolean {
-  const finish = (c?: string) =>
-    c ? `return ${c}($view, $task);` : 'return $task.complete(undefined);';
-  const walk = (
-    list: readonly Stmt[],
-    sc: NameAllocator,
-    curOps: StmtOps,
-    cont?: string
-  ): boolean => {
-    for (let i = 0; i < list.length; i++) {
-      const s = list[i]!,
-        rest = list.slice(i + 1);
-      if (s.kind === 'await' && curOps.await) {
-        curOps.await(s, rest, sc);
-        return true;
-      }
-      if (s.kind === 'let') {
-        const v = sc.take(s.binding.name);
-        hooks.locals.set(s.binding.id, v);
-        w.line(`const ${v} = ${emitExpr(s.value, hooks)};`);
-      } else if (s.kind === 'set') curOps.set?.(s.target, emitExpr(s.value, hooks), sc);
-      else if (s.kind === 'emit') curOps.emit?.(s.target, emitExpr(s.value, hooks), sc);
-      else if (s.kind === 'call') {
-        const args = s.args.map((a) => emitExpr(a, hooks));
-        if ((!s.effect || s.effect === 'invoke') && fns.has(s.fn)) {
-          const callee = fns.get(s.fn)!,
-            cs = sc.scope(),
-            saved = new Map(hooks.locals);
-          const ps = callee.params.map((p) => {
-            const pn = cs.take(p.name);
-            hooks.locals.set(p.id, pn);
-            return `${pn}: ${tsType(p.type)}`;
-          });
-          w.block(
-            `((${ps.join(', ')}) => {`,
-            () =>
-              walk(callee.body, cs, { ...curOps, await: undefined, ret: () => w.line('return;') }),
-            `})(${args.join(', ')});`
-          );
-          hooks.locals = saved;
-        } else curOps.call?.(s, args, sc);
-      } else if (s.kind === 'fail') {
-        curOps.fail?.(s.reason, s.source);
-        return true;
-      } else if (s.kind === 'return') {
-        curOps.ret(s.value ? emitExpr(s.value, hooks) : undefined);
-        return true;
-      } else if (s.kind === 'if' || s.kind === 'match') {
-        const split = Boolean(
-          curOps.await &&
-          (s.kind === 'if'
-            ? hasAwait(s.then) || hasAwait(s.else)
-            : s.cases.some((c) => hasAwait(c.body)))
-        );
-        const after = split && (rest.length > 0 || cont) ? sc.take('after') : undefined;
-        if (after)
-          w.block(
-            `const ${after} = ${curOps.afterParams!} => {`,
-            () => {
-              if (!walk(rest, sc.scope(), curOps, cont)) curOps.ret();
-            },
-            '};'
-          );
-        const armCont = split ? (after ?? cont) : undefined;
-        emitBranch(
-          undefined,
-          s,
-          w,
-          sc,
-          (body, as) => {
-            if (!walk(body, as, curOps, armCont) && split) w.line(finish(armCont));
-          },
-          split,
-          !split,
-          {
-            evalExpr: (e) => emitExpr(e, hooks),
-            bindLocal: (b, v) => hooks.locals.set(b.id, v),
-          }
-        );
-        if (split) return true;
-      }
-    }
-    if (cont) {
-      w.line(finish(cont));
-      return true;
-    }
-    return false;
-  };
-  return walk(stmts, scope, ops);
-}
 
 /** Emit a complete TypeScript/TSX React module for a Structured HIR v6 component unit. */
 export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions = {}): string {
@@ -306,9 +206,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
   const unit = analyzeComponent(authored, 'react'),
     ir = unit.ir,
     bodies = componentBodies(ir);
-  const triggerBodies = new Set(
-    bodies.filter((b) => b.capabilities.some((c) => c.kind === 'trigger')).map((b) => b.id)
-  );
+  const triggerBodies = triggerBodyIds(bodies);
   const windowRenderers = collectWindowRenderers(bodies);
 
   const names = new NameAllocator();
@@ -363,10 +261,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
     { extern: ComponentIR['externs'][number]; local: string; result: string; localResult: string }
   >();
   for (const { extern, source, callPath } of unit.reachedExterns) {
-    const b =
-      extern.intrinsic === 'delay'
-        ? { module: `${SUP}owned-tasks`, export: 'ownedDelay' }
-        : requireExternBinding(extern, 'react', options.bindings, source, callPath);
+    const b = requireExternBinding(extern, 'react', options.bindings, source, callPath);
     if (!IDENT_RE.test(b.export) || !b.module.trim() || /[\u0000-\u001f\u007f]/u.test(b.module)) {
       unsupportedHostName(
         'react',
@@ -376,10 +271,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         [...callPath]
       );
     }
-    const local =
-      extern.intrinsic === 'delay'
-        ? useMod('owned-tasks', 'ownedDelay')
-        : imports.add(b.module, b.export, `${extern.binding.name}Extern`);
+    const local = imports.add(b.module, b.export, `${extern.binding.name}Extern`);
     const result = `${cap1(extern.binding.name)}Result`;
     claim(result, extern.binding.id, extern.binding.source);
     externs.set(extern.binding.id, { extern, local, result, localResult: names.take(result) });
@@ -456,8 +348,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       handleT = names.take(`${pub}Handle`);
 
     const cap = <K extends CapabilityKind>(k: K) => capabilityOf(body.capabilities, k);
-    const hasPres = body.capabilities.some((c) => PRES_CAPABILITIES.has(c.kind));
-    const nativeCap = body.capabilities.find((c) => NATIVE_CAPABILITIES.has(c.kind));
+    const { hasPres, nativeCap, loneBtn, conns, focusCmd, resetCmd, hasHandle, composesTrigger } = bodyFacts(body, triggerBodies);
     const focusCap = cap('focus'),
       accCap = cap('accessible'),
       trigCap = cap('trigger');
@@ -477,41 +368,9 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
     const fields = new Map(body.fields.map((f) => [f.binding.id, f]));
     const sigs = new Map(body.signals.map((s) => [s.id, s]));
 
-    // Single pass over view tree to collect read fields, trigger children, and activate handlers.
-    const viewFields = new Set<string>(),
-      activateIds: string[] = [];
-    let hasTriggerChild = false;
-    const markReads = (id?: string) => {
-      if (id)
-        for (const r of info.behaviors.get(id)?.reads ?? []) if (fields.has(r)) viewFields.add(r);
-    };
-    for (const n of viewNodes(body.view)) {
-      if (n.kind === 'element') {
-        markReads(n.style);
-        markReads(n.disabled);
-        markReads(n.tabIndex);
-        if (n.activate) activateIds.push(n.activate);
-      } else if (n.kind === 'text') markReads(n.value);
-      else if (n.kind === 'child') {
-        if (trigCap && triggerBodies.has(n.component)) hasTriggerChild = true;
-        markReads(n.key);
-        n.props.forEach((p) => markReads(p.fn));
-      } else if (n.kind === 'svg') n.attributes.forEach((a) => markReads(a.fn));
-      else if (n.kind === 'geometry-choice') markReads(n.selector);
-    }
-    body.provides.forEach((p) => markReads(p.fn));
-    body.projections.forEach((p) => markReads(p.fn));
-    body.capabilities.forEach((c) => c.inputs.forEach((i) => markReads(i.fn)));
-
-    const focusCmd = focusCap?.meta?.command;
-    const resetCmd = cap('file-picker')?.meta?.reset;
-    const hasHandle =
-      body.projections.length > 0 || body.actions.length > 0 || Boolean(focusCmd || resetCmd);
-
-    // A lone press.commit on a plain native <button> lowers directly to React onClick.
-    const allConns = body.connections ?? [];
-    const loneBtn = loneButtonPressConn(body, hasPres, Boolean(nativeCap));
-    const conns = loneBtn ? [] : allConns;
+    const viewFields = fieldsReadBy(body, info, viewReadFns(body, true));
+    const activateIds = [...viewNodes(body.view)].flatMap((n) => (n.kind === 'element' && n.activate ? [n.activate] : []));
+    const hasTriggerChild = Boolean(trigCap) && composesTrigger;
 
     const hasAttachSteps =
       hasPres ||
@@ -668,12 +527,47 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
     };
     const callPure = (id: string, h: ExprHooks, args: readonly Expr[] = []) =>
       emitExpr(args.length ? { kind: 'call', fn: id, args } : { kind: 'derived', id }, h);
+    /** {@link StmtOps} over `h`; an invoked helper is inlined as an arrow that leaves with `return;`. */
+    const stmtOps = (h: ExprHooks, o: ReactOps): StmtOps => ({
+      ...o,
+      evalExpr: (e) => emitExpr(e, h),
+      bindLocal: (b, v) => h.locals.set(b.id, v),
+      ret: (v) => o.ret?.(v && emitExpr(v, h)),
+      leaf: (s, sc) => {
+        if (s.kind === 'set') o.set?.(s.target, emitExpr(s.value, h), sc);
+        else if (s.kind === 'emit') o.emit?.(s.target, emitExpr(s.value, h), sc);
+        else if (s.kind === 'call') {
+          const args = s.args.map((a) => emitExpr(a, h));
+          const callee = (s.effect ?? 'invoke') === 'invoke' ? fns.get(s.fn) : undefined;
+          if (!callee) return o.call?.(s, args, sc);
+          const cs = sc.scope(),
+            saved = new Map(h.locals);
+          const ps = callee.params.map((p) => {
+            const pn = cs.take(p.name);
+            h.locals.set(p.id, pn);
+            return `${pn}: ${tsType(p.type)}`;
+          });
+          w.block(
+            `((${ps.join(', ')}) => {`,
+            () =>
+              emitStmtList(
+                undefined,
+                w,
+                callee.body,
+                cs,
+                stmtOps(h, { ...o, task: undefined, ret: () => w.line('return;') })
+              ),
+            `})(${args.join(', ')});`
+          );
+          h.locals = saved;
+        }
+      },
+    });
 
     const readProp = (p: InputBinding): string => {
-      const pres = lookupDataType(ir.types, p.type),
-        inner = pres?.kind === 'presence' ? pres.value : p.type;
       const raw = mem('$props', p.name),
-        orig = q(`${pub}.${p.name}`);
+        orig = q(`${pub}.${p.name}`),
+        { pres, inner, missing, present, omitted } = propPresence(ir, p, orig, useSup);
       const trustS =
         trusted &&
         (inner === 'bool' ||
@@ -683,19 +577,11 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         ? `${useSup('readEnum')}(${raw}, [${p.options.map(q).join(', ')}], ${orig})`
         : readVal(inner, raw, orig, trustS);
       const own = p.controlMode === 'dynamic' ? undefined : `Object.hasOwn($props, ${q(p.name)})`;
-      if (trusted && pres?.kind !== 'presence' && (!own || p.default === undefined)) return val;
-      const miss = () => `${useSup('missingInput')}(${orig})`;
-      if (own && trustS) val = `(${raw} ?? ${miss()})`;
-      const present = pres?.kind === 'presence' ? `${useSup('presentInput')}(${val})` : val;
-      const omitted =
-        pres?.kind === 'presence'
-          ? useSup('omittedInput')
-          : p.default !== undefined
-            ? emitLiteral(p.default)
-            : miss();
+      if (trusted && !pres && (!own || p.default === undefined)) return val;
+      if (own && trustS) val = `(${raw} ?? ${missing()})`;
       return own
-        ? `(${own} ? ${present} : ${omitted})`
-        : `(${raw} === undefined ? ${omitted} : ${present})`;
+        ? `(${own} ? ${present(val)} : ${omitted()})`
+        : `(${raw} === undefined ? ${omitted()} : ${present(val)})`;
     };
 
     // Emit component public TypeScript interfaces and input reader.
@@ -791,21 +677,21 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       w.block(
         `function ${pureNames.get(fn.binding.id)!}(${ps.join(', ')}): ${tsType(fn.binding.type)} {`,
         () => {
-          emitStmts(
+          emitStmtList(
+            undefined,
             w,
             fn.body,
             sc,
-            {
-              locals,
-              prop: (x) => capN.get(x.id)!,
-              field: (id) => capN.get(id)!,
-              ctx: (id) => capN.get(id)!,
-              part: (famId) => capP.get(famId)!,
-            },
-            { ret: (v) => w.line(v ? `return ${v};` : 'return;') },
-            emitExpr,
-            fns,
-            tsType
+            stmtOps(
+              {
+                locals,
+                prop: (x) => capN.get(x.id)!,
+                field: (id) => capN.get(id)!,
+                ctx: (id) => capN.get(id)!,
+                part: (famId) => capP.get(famId)!,
+              },
+              { ret: (v) => w.line(v ? `return ${v};` : 'return;') }
+            )
           );
         }
       );
@@ -855,38 +741,28 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         ctx: (id) => `$view.${ctxs.get(id)!.val}`,
         part: (famId) => mem('$view', families.get(famId)!.slot),
       };
-      const tOps: StmtOps = {
-        afterParams: `($view: ${tk.viewT}, $task: ${ctrlT}): ${exitT}`,
+      const tOps = stmtOps(tH, {
         set: (tgt, val) => w.line(`${mem('$view', fields.get(tgt)!.binding.name)} = ${val};`),
-        fail: (r, src) => w.line(`throw new ${useSup('ActionFailure')}(${q(r)}, ${spanLit(src)});`),
-        ret: (val) => w.line(`return $task.complete(${val ?? 'undefined'});`),
-        await: (st, rest, s) => {
-          const extIr = ir.externs.find((e) => e.binding.id === st.extern)!;
-          const cmd =
-            extIr.intrinsic === 'delay'
-              ? `${useMod('owned-tasks', 'ownedDelay')}(${[...st.args.map((a) => emitExpr(a, tH)), '$signal'].join(', ')})`
-              : (() => {
-                  const ext = externs.get(st.extern)!;
-                  const raw = `${ext.local}(${[...st.args.map((a) => emitExpr(a, tH)), '$signal'].join(', ')})`;
-                  return `${useSup('checkTaskResult')}(${raw}, ($v) => ${readVal(ext.extern.binding.type, '$v', q(ext.extern.name))})`;
-                })();
-          const rs = s.scope(),
-            bn = st.binding ? rs.take(st.binding.name) : '_';
-          if (st.binding) tH.locals.set(st.binding.id, bn);
-          w.block(
-            `return $task.await(($signal) => ${cmd}, ($view, $task, ${bn}) => {`,
-            () => {
-              if (!emitStmts(w, rest, rs, tH, tOps, emitExpr, fns, tsType))
-                w.line('return $task.complete(undefined);');
-            },
-            '});'
-          );
+        fail: (st) =>
+          w.line(`throw new ${useSup('ActionFailure')}(${q(st.reason)}, ${spanLit(st.source)});`),
+        task: {
+          plan: info.behaviors.get(t.fn)!.task!,
+          view: '$view',
+          discard: '_',
+          joinSig: () => `($view: ${tk.viewT}, $task: ${ctrlT}): ${exitT}`,
+          command: (st) => {
+            const args = () => [...st.args.map((a) => emitExpr(a, tH)), '$signal'].join(', ');
+            if (ir.externs.find((e) => e.binding.id === st.extern)!.intrinsic === 'delay')
+              return `($signal) => ${useMod('owned-tasks', 'ownedDelay')}(${args()})`;
+            const ext = externs.get(st.extern)!,
+              raw = `${ext.local}(${args()})`;
+            return `($signal) => ${useSup('checkTaskResult')}(${raw}, ($v) => ${readVal(ext.extern.binding.type, '$v', q(ext.extern.name))})`;
+          },
         },
-      };
-      w.block(`function ${tk.fnName}(${ps.join(', ')}): ${exitT} {`, () => {
-        if (!emitStmts(w, fn.body, sc, tH, tOps, emitExpr, fns, tsType))
-          w.line('return $task.complete(undefined);');
       });
+      w.block(`function ${tk.fnName}(${ps.join(', ')}): ${exitT} {`, () =>
+        emitStmtList(undefined, w, fn.body, sc, tOps)
+      );
     }
 
     // Emit the React host-state component function body.
@@ -1032,10 +908,10 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
             addP = (ph: string, cb: string) =>
               (presses.get(ph) ?? presses.set(ph, []).get(ph)!).push(cb);
           for (const c of conns) {
-            const fn = fns.get(c.fn)!,
-              pred = c.response ? fns.get(c.response.when) : undefined,
+            const pred = c.response ? fns.get(c.response.when) : undefined,
               steps: string[] = [];
             const snap = new Map<string, string>(),
+              at = (id: string) => snap.get(id)!,
               sc = names.scope();
             if (pred) {
               if (info.behaviors.get(pred.binding.id)?.readsInputs && hasIn)
@@ -1050,24 +926,18 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
                 );
               }
             }
-            if (c.payload)
-              steps.push(
-                `const $facts = ${useMod('elements', c.event.startsWith('key.') ? 'keyFacts' : 'pointerFacts')}($sample); if ($signal.aborted) return;`
-              );
-            if (pred) {
-              const pH: ExprHooks = {
-                locals: new Map(),
-                prop: (p) => snap.get(p.id)!,
-                field: (id) => snap.get(id)!,
-                ctx: (id) => snap.get(id)!,
-              };
-              steps.push(
-                `if (${callPure(pred.binding.id, pH, pred.params.length ? [{ kind: 'ref', id: '$facts' }] : [])} && $sample.cancelable) $sample.preventDefault(); if ($signal.aborted) return;`
-              );
-            }
-            steps.push(`${obsCall(c.fn, fn.params.length ? '$facts' : '')};`);
-            const handler = `(${c.payload || pred ? '$sample: any' : ''}) => { ${steps.join(' ')} }`;
-            emitDomEventConnection(w, c.event, c.scope, handler, presses);
+            const pH: ExprHooks = { locals: new Map(), prop: (p) => at(p.id), field: at, ctx: at };
+            emitDomEventConnection(
+              w,
+              imports,
+              c,
+              steps,
+              pred &&
+                callPure(pred.binding.id, pH, pred.params.length ? [{ kind: 'ref', id: '$facts' }] : []),
+              fns.get(c.fn),
+              (a) => obsCall(c.fn, a),
+              presses
+            );
           }
           const elig = (ids: (string | undefined)[]) => {
             const gs = [...new Set(ids.filter((x): x is string => Boolean(x)))];
@@ -1212,32 +1082,13 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         publish: () => void,
         s: NameAllocator
       ) => {
-        const obs = affectedObservers(info.observers, written);
-        if (!obs.length) {
-          publish();
-          return;
-        }
-        const priors = new Map<string, string>(),
-          chgs = new Map<string, string>();
-        for (const o of obs)
-          for (const id of o.watched)
-            if (!priors.has(id)) {
-              const pn = s.take(`prev_${fns.get(id)!.binding.name}`);
-              priors.set(id, pn);
-              w.line(`const ${pn} = ${callPure(id, before)};`);
-            }
+        const diff = observeDiff(w, tsCtx, fns, affectedObservers(info.observers, written), {
+          name: (c, f) => s.take(`${c ? 'chg' : 'prev'}_${f.binding.name}`),
+          read: (id, a) => callPure(id, a ? after : before),
+          fire: (fn) => `${useSup('observeCallback')}(${actNames.get(fn)!}())`,
+        });
         publish();
-        for (const [id, pn] of priors) {
-          const cn = s.take(`chg_${fns.get(id)!.binding.name}`);
-          chgs.set(id, cn);
-          w.line(
-            `const ${cn} = !${eqExpr(fns.get(id)!.binding.type, pn, callPure(id, after), true)};`
-          );
-        }
-        for (const o of obs)
-          w.line(
-            `if (${o.watched.map((id) => chgs.get(id)!).join(' || ')}) ${useSup('observeCallback')}(${actNames.get(o.fn)!}());`
-          );
+        diff();
       };
 
       // 6. Instantiate owned task groups and lifetime retirement.
@@ -1292,7 +1143,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         ...body.created,
         ...(body.unmounted ?? []),
         ...(body.observers?.map((o) => o.fn) ?? []),
-        ...allConns.map((c) => c.fn),
+        ...(body.connections ?? []).map((c) => c.fn),
         ...activateIds,
         ...body.capabilities.flatMap(capabilityActionIds),
       ]);
@@ -1359,7 +1210,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
                 : 'return;'
             );
           };
-          const ops: StmtOps = {
+          const ops = stmtOps(aH, {
             set: (t, v, s) => {
               if (stage) w.line(`${staged.get(t)!} = ${v};`);
               else emitWrite(t, v, s);
@@ -1395,15 +1246,15 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
               }
             },
             ret: () => commit(true),
-            fail: (r, src) =>
+            fail: ({ reason: r, source: src }) =>
               w.line(
                 reenter
                   ? `throw new ${useSup('ActionFailure')}(${q(r)}, ${spanLit(src)});`
                   : `return { status: "failed", reason: ${q(r)}, source: ${spanLit(src)} } as const;`
               ),
-          };
+          });
           if (
-            !emitStmts(w, fn.body, sc, aH, ops, emitExpr, fns, tsType) &&
+            !emitStmtList(undefined, w, fn.body, sc, ops) &&
             (stage || f.hasEffects || ((hasPres || nativeCap) && f.writes.size > 0))
           )
             commit(f.writes.size > 0);
@@ -1414,23 +1265,8 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
           () => {
             if (checks.length)
               w.block('if ($owner.active()) {', () => checks.forEach((c) => w.line(c)));
-            if (reenter)
-              w.block(
-                `return ${cleanup ? sched : useSup('dispatchAction')}($owner, (${readsIn ? '$inputs' : ''}) => {`,
-                emitInner,
-                '});'
-              );
-            else {
-              w.line(`if (!$owner.active()) return ${useSup('disposed')};`);
-              w.block(
-                `const $run = (${readsIn ? `$inputs: ${hasIn ? inputsT : 'undefined'}` : ''}) => {`,
-                emitInner,
-                '};'
-              );
-              const defer = useSup('deferAction');
-              w.line(`if (${defer}) return ${defer}($owner, $run);`);
-              w.line(`return $run(${readsIn ? '$owner.read()' : ''}) ?? ${useSup('committed')};`);
-            }
+            const param = !readsIn ? '' : reenter ? '$inputs' : `$inputs: ${hasIn ? inputsT : 'undefined'}`;
+            emitDispatchShell(w, { reenter, sup: useSup, via: sched, param }, emitInner);
           }
         );
       }

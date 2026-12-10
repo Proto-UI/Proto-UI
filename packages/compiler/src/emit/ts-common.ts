@@ -13,6 +13,7 @@ import {
   type Binding,
   type CapabilityKind,
   type CapabilityUse,
+  type ChangeObserver,
   type ChildView,
   type ComponentBody,
   type ComponentIR,
@@ -33,7 +34,7 @@ import {
   type ValueType,
   type ViewNode,
 } from '../ir.ts';
-import type { BodyAnalysis, LoweredUnit } from '../middle.ts';
+import type { BodyAnalysis, LoweredUnit, TaskPlan } from '../middle.ts';
 import {
   requireExternBinding,
   type EsmExternBindings,
@@ -393,6 +394,92 @@ export function emitEquality(
   }
   usage.eq = true;
   return `${usage.eqName}(${left}, ${right})`;
+}
+
+/** How one printer names, reads and fires in {@link observeDiff}. */
+export interface ObserveDiffHooks {
+  /** Names the old value of the `i`th distinct watched value `fn`, or with `chg` its change flag. */
+  name: (chg: boolean, fn: Behavior, i: number) => string;
+  /** Reads watched value `id` before the write, or with `after` after it. */
+  read: (id: string, after: boolean, i: number) => string;
+  /** Names a temporary that holds the new value for the comparison. */
+  next?: (i: number) => string;
+  /** The statement that fires observer function `fn`. */
+  fire: (fn: string) => string;
+  /** Old values are `let` and advance to the new ones after each diff, for a commit that runs again. */
+  roll?: boolean;
+  /** The printer already holds the old values, so no snapshot is printed. */
+  held?: boolean;
+}
+
+/**
+ * Observer diffing around a write. Prints `const <old> = <value>;` now for each distinct value the
+ * affected observers `obs` watch, and returns the printer to call after the write: per value
+ * `const <changed> = !<equal>;`, then per observer `if (<changed> || ...) <fire>;`.
+ */
+export function observeDiff(
+  w: CodeWriter,
+  ctx: TsEmitContext,
+  fns: ReadonlyMap<string, Behavior>,
+  obs: readonly ChangeObserver[],
+  h: ObserveDiffHooks
+): () => void {
+  const ids = [...new Set(obs.flatMap((o) => o.watched))];
+  const old = ids.map((id, i) => {
+    const o = h.name(false, fns.get(id)!, i);
+    if (!h.held) w.line(`${h.roll ? 'let' : 'const'} ${o} = ${h.read(id, false, i)};`);
+    return o;
+  });
+  return () => {
+    const chg = ids.map((id, i) => {
+      const f = fns.get(id)!,
+        c = h.name(true, f, i),
+        n = h.next?.(i),
+        v = h.read(id, true, i);
+      w.line(
+        `const ${n ? `${n} = ${v}, ` : ''}${c} = !${emitEquality(ctx, f.binding.type, old[i]!, n ?? v, true)};${h.roll ? ` ${old[i]} = ${n};` : ''}`
+      );
+      return c;
+    });
+    for (const o of obs)
+      w.line(`if (${o.watched.map((id) => chg[ids.indexOf(id)]).join(' || ')}) ${h.fire(o.fn)};`);
+  };
+}
+
+/** How a printer runs an action in {@link emitDispatchShell}. */
+export interface DispatchShell {
+  /** Runs the body at once in the dispatcher instead of handing `$run` to `deferAction`. */
+  reenter: boolean;
+  /** Owner expression, `$owner` by default. */
+  owner?: string;
+  /** Local name of a support export. */
+  sup: (name: string) => string;
+  /** A local dispatcher in place of `dispatchAction`. */
+  via?: string | false;
+  /** Callback parameters; a `$run` with any is passed `<owner>.read()`. */
+  param: string;
+  /** The disposed guard is already printed. */
+  guarded?: boolean;
+  /** Reads the inputs before a `$run` without parameters. */
+  touch?: boolean;
+}
+
+/**
+ * The action dispatch shell around `body`: with `reenter` `return <dispatcher>(<owner>, (<param>) =>
+ * {`, else the disposed guard, `const $run = (<param>) => {`, the `deferAction` hand-off and
+ * `return $run(<owner>.read()?) ?? committed;`.
+ */
+export function emitDispatchShell(w: CodeWriter, s: DispatchShell, body: () => void): void {
+  const { owner: o = '$owner', sup, param: p } = s;
+  if (s.reenter) w.block(`return ${s.via || sup('dispatchAction')}(${o}, (${p}) => {`, body, '});');
+  else {
+    if (!s.guarded) w.line(`if (!${o}.active()) return ${sup('disposed')};`);
+    w.block(`const $run = (${p}) => {`, body, '};');
+    const defer = sup('deferAction');
+    w.line(`if (${defer}) return ${defer}(${o}, $run);`);
+    if (s.touch && !p) w.line(`${o}.read();`);
+    w.line(`return $run(${p && `${o}.read()`}) ?? ${sup('committed')};`);
+  }
 }
 
 export function emitExpr(ctx: TsEmitContext, expr: Expr): string {
@@ -866,9 +953,6 @@ export const stmtHas = (stmts: readonly Stmt[], pred: (s: Stmt) => boolean): boo
   return hit;
 };
 
-export const hasAwait = (stmts: readonly Stmt[]): boolean =>
-  stmtHas(stmts, (s) => s.kind === 'await');
-
 export interface AnatomyClaimEmit {
   readonly family: FamilyEmit;
   readonly role: string;
@@ -982,6 +1066,25 @@ export function emitReadValue(
   return wrapObj(`{ switch (${disc}) { ${arms} } }`);
 }
 
+/**
+ * Arms of reading host prop `p`, printed on call so only used `sup` (values) exports are imported:
+ * `inner` is the host value's type (presence payload or declared type); `present(val)` is the read
+ * `val`, in presentInput for a presence prop; `omitted()` is omittedInput, the declared default or
+ * `missing()`, missingInput(orig).
+ */
+export function propPresence(ir: ComponentIR, p: InputBinding, orig: string, sup: (exp: string) => string) {
+  const dt = lookupDataType(ir.types, p.type),
+    pres = dt?.kind === 'presence',
+    missing = () => `${sup('missingInput')}(${orig})`;
+  return {
+    pres,
+    inner: pres ? dt.value : p.type,
+    missing,
+    present: (val: string) => (pres ? `${sup('presentInput')}(${val})` : val),
+    omitted: () => (pres ? sup('omittedInput') : p.default ? emitLiteral(p.default) : missing()),
+  };
+}
+
 export const PRES_CAPABILITIES = new Set<CapabilityKind>([
   'overlay',
   'positioning',
@@ -1022,6 +1125,54 @@ export function collectTraitPropTypes(
   return capabilityReservedProps(caps, target)
     .filter((n) => n !== 'renderItem' && Boolean(TRAIT_PROP_TYPES[n]))
     .map((n) => [n, supImport(TRAIT_PROP_TYPES[n]![0], TRAIT_PROP_TYPES[n]![1], true)]);
+}
+
+/** Bodies that own a trigger: a child of one of them is the composing body's trigger surface. */
+export const triggerBodyIds = (bodies: readonly ComponentBody[]): Set<string> =>
+  new Set(bodies.filter((b) => b.capabilities.some((c) => c.kind === 'trigger')).map((b) => b.id));
+
+/** What every TS printer first works out about one body, the same way. */
+export function bodyFacts(body: ComponentBody, triggerBodies: ReadonlySet<string>) {
+  const caps = body.capabilities,
+    hasPres = caps.some((c) => PRES_CAPABILITIES.has(c.kind)),
+    nativeCap = caps.find((c) => NATIVE_CAPABILITIES.has(c.kind)),
+    loneBtn = loneButtonPressConn(body, hasPres, Boolean(nativeCap)),
+    focusCmd = capabilityOf(caps, 'focus')?.meta?.command,
+    resetCmd = capabilityOf(caps, 'file-picker')?.meta?.reset;
+  return {
+    hasPres,
+    nativeCap,
+    loneBtn,
+    /** Connections still to lower once a lone native button press has become a click. */
+    conns: loneBtn ? [] : (body.connections ?? []),
+    focusCmd,
+    resetCmd,
+    hasHandle: body.projections.length > 0 || body.actions.length > 0 || Boolean(focusCmd || resetCmd),
+    composesTrigger: [...viewNodes(body.view)].some((n) => n.kind === 'child' && triggerBodies.has(n.component)),
+  };
+}
+
+/** Behaviors behind what the body shows: its view, projections, capability inputs and, with `withProvides`, provided values. */
+export function viewReadFns(body: ComponentBody, withProvides: boolean): string[] {
+  return [
+    ...(withProvides ? body.provides.map((p) => p.fn) : []),
+    ...body.projections.map((p) => p.fn),
+    ...body.capabilities.flatMap((c) => c.inputs.map((i) => i.fn)),
+    ...[...viewNodes(body.view)].flatMap((n) =>
+      n.kind === 'element' ? [n.style, n.disabled, n.tabIndex]
+      : n.kind === 'text' ? [n.value]
+      : n.kind === 'child' ? [n.key, ...n.props.map((p) => p.fn)]
+      : n.kind === 'svg' ? n.attributes.map((a) => a.fn)
+      : n.kind === 'geometry-choice' ? [n.selector]
+      : []
+    ),
+  ].filter((id): id is string => Boolean(id));
+}
+
+/** Fields that `fns` read: a write to one of them changes what the body shows. */
+export function fieldsReadBy(body: ComponentBody, analysis: BodyAnalysis, fns: readonly string[]): Set<string> {
+  const fieldIds = new Set(body.fields.map((f) => f.binding.id));
+  return new Set(fns.flatMap((id) => [...(analysis.behaviors.get(id)?.reads ?? [])]).filter((r) => fieldIds.has(r)));
 }
 
 export function loneButtonPressConn(
@@ -1387,15 +1538,36 @@ export function collectWindowRenderers(bodies: readonly ComponentBody[]): Set<st
   return out;
 }
 
+/**
+ * Binds input connection `c`: a handler running `pre`, the key/pointer facts read for a payload,
+ * `preventDefault` when the response predicate `pred` holds and `call` of the action, passed the
+ * facts when `act` takes any; it takes the sample unless only `call` runs. `press.*` handlers
+ * queue on `presses`; others listen on the root.
+ * Locals take prefix `v`: React and Vue `$` with an `any` sample, Web Components none with a cast.
+ */
 export function emitDomEventConnection(
   w: CodeWriter,
-  event: string,
-  scope: string | undefined,
-  handler: string,
+  imports: ImportBag,
+  c: EventConnection,
+  pre: readonly string[],
+  pred: string | undefined,
+  act: Behavior | undefined,
+  call: (args: string) => string,
   presses: Map<string, string[]>,
-  root = '$root',
-  signal = '$signal'
+  v = '$'
 ): void {
+  const { event, scope } = c,
+    s = `${v}sample`,
+    signal = `${v}signal`,
+    stop = ` if (${signal}.aborted) return;`,
+    ls = [...pre];
+  if (c.payload)
+    ls.push(
+      `const ${v}facts = ${imports.add('@proto.ui/compiler/support/elements', event.startsWith('key.') ? 'keyFacts' : 'pointerFacts')}(${v ? s : `${s} as any`});${stop}`
+    );
+  if (pred) ls.push(`if (${pred} && ${s}.cancelable) ${s}.preventDefault();${stop}`);
+  ls.push(`${call(act?.params.length ? `${v}facts` : '')};`);
+  const handler = `(${c.payload || pred || pre.length ? (v ? `${s}: any` : s) : ''}) => { ${ls.join(' ')} }`;
   if (event.startsWith('press.')) {
     const phase = event.slice(6);
     (presses.get(phase) ?? presses.set(phase, []).get(phase)!).push(handler);
@@ -1404,7 +1576,7 @@ export function emitDomEventConnection(
   const gl = scope === 'global';
   const capture = gl && (event === 'pointer.enter' || event === 'pointer.leave');
   w.line(
-    `${gl ? `${root}.ownerDocument.defaultView?.` : `${root}.`}addEventListener(${quoteStr(event.replace('.', ''))}, ${handler}, ${capture ? `{ signal: ${signal}, capture: true }` : `{ signal: ${signal} }`});`
+    `${v}root${gl ? '.ownerDocument.defaultView?.' : '.'}addEventListener(${quoteStr(event.replace('.', ''))}, ${handler}, ${capture ? `{ signal: ${signal}, capture: true }` : `{ signal: ${signal} }`});`
   );
 }
 
@@ -1554,4 +1726,106 @@ export function emitBranch(
       }
     });
   }
+}
+
+type AwaitStmt = Extract<Stmt, { kind: 'await' }>;
+/** Statements a printer prints itself in {@link emitStmtList}; `await` only outside a task. */
+export type LeafStmt = Extract<Stmt, { kind: 'set' | 'emit' | 'call' | 'await' }>;
+
+/** One printer's spelling of an owned task's continuations in {@link emitStmtList}. */
+export interface TaskCps {
+  /** The middle end's plan of the body: the branches that split at an await. */
+  readonly plan: TaskPlan;
+  /** The view a continuation receives with `$task`: `$view`, `$tv` or `$inputs`. */
+  readonly view: string;
+  /** Continuations take `($nv, $nt)` and open with `<view> = $nv; $task = $nt;`. */
+  readonly rebind?: boolean;
+  /** The await callback parameter for an unbound result. */
+  readonly discard: string;
+  /** The value a tail list completes with when it falls off its end, `undefined` by default. */
+  readonly done?: string;
+  /** `(<params>)[: <exit>]` of a join, called only when one is printed. */
+  readonly joinSig: () => string;
+  /** `(<signal>) => <operation>` for `$task.await`; it may print hoisted operands first. */
+  readonly command: (st: AwaitStmt, sc: NameAllocator) => string;
+}
+
+/** What a printer prints itself in {@link emitStmtList}. */
+export interface StmtOps extends BranchHooks {
+  /** A set, emit or call, or an await outside a task; {@link emitStmt} by default. */
+  readonly leaf?: (st: LeafStmt, sc: NameAllocator) => void;
+  /** A return outside a task; inside one the walker completes the task. */
+  readonly ret?: (value: Expr | undefined) => void;
+  /** A fail; nothing is printed without it. */
+  readonly fail?: (st: Extract<Stmt, { kind: 'fail' }>) => void;
+  /** Present for an owned task body, which suspends at each await. */
+  readonly task?: TaskCps;
+}
+
+/**
+ * Print a statement list: `let`, `return`, `fail` and branches here, the rest through `ops.leaf`.
+ * With `ops.task` an await takes the rest of its list as its continuation, a branch the plan splits
+ * gets a `const cont` join for the statements after it, and a tail list that falls off its end
+ * resumes the enclosing join or completes the task. True when the list ends in a return, fail,
+ * await or split branch, and always with a task.
+ */
+export function emitStmtList(
+  ctx: TsEmitContext | undefined,
+  w: CodeWriter,
+  stmts: readonly Stmt[],
+  scope: NameAllocator,
+  ops: StmtOps
+): boolean {
+  const ex = ops.evalExpr ?? ((e: Expr) => emitExpr(ctx!, e));
+  const bind = ops.bindLocal ?? ((b: Binding, v: string) => ctx!.localNames.set(b.id, v));
+  const leaf = ops.leaf ?? ((st: LeafStmt, sc: NameAllocator) => emitStmt(ctx!, st, w, sc));
+  const t = ops.task;
+  const finish = (join?: string) =>
+    w.line(join ? `return ${join}(${t!.view}, $task);` : `return $task.complete(${t!.done ?? 'undefined'});`);
+  const enter = (head: string, list: readonly Stmt[], sc: NameAllocator, join: string | undefined, foot: string) =>
+    w.block(
+      head,
+      () => {
+        if (t!.rebind) w.line(`${t!.view} = $nv; $task = $nt;`);
+        walk(list, sc, true, join);
+      },
+      foot
+    );
+  const walk = (list: readonly Stmt[], sc: NameAllocator, tail: boolean, join?: string): boolean => {
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i]!,
+        rest = list.slice(i + 1);
+      if (s.kind === 'let') {
+        const v = sc.take(s.binding.name);
+        bind(s.binding, v);
+        w.line(`const ${v} = ${ex(s.value)};`);
+      } else if (s.kind === 'return') {
+        if (t) w.line(`return $task.complete(${s.value ? ex(s.value) : 'undefined'});`);
+        else ops.ret?.(s.value);
+        return true;
+      } else if (s.kind === 'fail') {
+        ops.fail?.(s);
+        return true;
+      } else if (s.kind === 'await' && t) {
+        const cmd = t.command(s, sc),
+          bn = s.binding ? sc.take(s.binding.name) : t.discard;
+        if (s.binding) bind(s.binding, bn);
+        const ps = t.rebind ? '$nv, $nt' : `${t.view}, $task`;
+        enter(`return $task.await(${cmd}, (${ps}, ${bn}) => {`, rest, sc, join, '});');
+        return true;
+      } else if (s.kind === 'if' || s.kind === 'match') {
+        const split = Boolean(t?.plan.splits.has(s)),
+          armJoin = split && rest.length ? sc.take('cont') : join;
+        if (split && rest.length) enter(`const ${armJoin} = ${t!.joinSig()} => {`, rest, sc.scope(), join, '};');
+        emitBranch(ctx, s, w, sc, (b, as) => void walk(b, as, split, armJoin), split, !split, ops);
+        if (split) {
+          if (s.kind === 'match' && s.mode !== 'presence') finish(armJoin);
+          return true;
+        }
+      } else leaf(s, sc);
+    }
+    if (tail) finish(join);
+    return tail;
+  };
+  return walk(stmts, scope, Boolean(t));
 }

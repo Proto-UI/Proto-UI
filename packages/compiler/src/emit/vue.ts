@@ -30,10 +30,9 @@ import {
 } from './code-writer.ts';
 import {
   allocDataUsage,
+  bodyFacts,
   bodyTsContext,
   moduleTsContext,
-  NATIVE_CAPABILITIES,
-  PRES_CAPABILITIES,
   anatomyThunk,
   buildAnatomyFamilies,
   capInputFn,
@@ -48,6 +47,7 @@ import {
   emitAnatomyInterfaces,
   emitBranch,
   emitDataDecls,
+  emitDispatchShell,
   emitDomEventConnection,
   emitEquality,
   emitExpr,
@@ -60,17 +60,20 @@ import {
   emitReadValue,
   emitStmt,
   emitStmts,
+  emitStmtList,
   emitTraitAttachments,
   emitTsType,
   emitView,
   eventPropName,
   inlinePredicateExpr,
-  loneButtonPressConn,
   mergeStyleRulesExpr,
+  observeDiff,
   overlayKeepsExpr,
+  propPresence,
   rootA11yEntries,
   spanLit,
   stmtHas,
+  triggerBodyIds,
   type FamilyEmit,
   type HostHooks,
   type TsEmitContext,
@@ -145,14 +148,6 @@ function withEnv<T>(
     ctx.fnNames = prevFns;
   }
 }
-
-const readValue = (
-  ctx: TsEmitContext,
-  type: ValueType,
-  raw: string,
-  orig: string,
-  trusted: boolean
-) => emitReadValue(ctx, type, raw, orig, undefined, trusted);
 
 /** Validate Vue prop/model spellings and emit one Vue 3 or Vue 2.6 component body. */
 function emitComponent(
@@ -238,22 +233,12 @@ function emitComponent(
   // Derive body capabilities, reactive storage layout, and hygienic names.
   checkRootConnections(body, target);
   const behaviors = new Map(body.behaviors.map((b) => [b.binding.id, b]));
-  const hasPres = body.capabilities.some((c) => PRES_CAPABILITIES.has(c.kind));
-  const nativeCap = body.capabilities.find((c) => NATIVE_CAPABILITIES.has(c.kind));
+  const triggerBodies = triggerBodyIds([ctx.ir, ...ctx.ir.components]);
+  const { hasPres, nativeCap, loneBtn, conns, focusCmd, resetCmd, hasHandle, composesTrigger: hasTriggerChild } = bodyFacts(body, triggerBodies);
   const traitProps = collectTraitPropTypes(body.capabilities, target, sup);
   const hasInputs = body.props.length > 0 || body.projections.length > 0 || traitProps.length > 0;
-  const focusCmd = cap('focus')?.meta?.command;
-  const resetCmd = cap('file-picker')?.meta?.reset;
-  const hasHandle =
-    body.projections.length > 0 ||
-    body.actions.length > 0 ||
-    typeof focusCmd === 'string' ||
-    typeof resetCmd === 'string';
   let hasActivate = false;
   for (const n of viewNodes(body.view)) if (n.kind === 'element' && n.activate) hasActivate = true;
-  const allConns = body.connections ?? [];
-  const loneBtn = loneButtonPressConn(body, hasPres, Boolean(nativeCap));
-  const conns = loneBtn ? [] : allConns;
   if (loneBtn) hasActivate = true;
   const needsInputView =
     hasPres ||
@@ -272,14 +257,6 @@ function emitComponent(
     trigCap = cap('trigger');
   const matRules = body.capabilities.filter((c) => c.kind === 'material-rule');
   const prefItems = prefCap?.meta?.items?.map((item) => item.key) ?? [];
-  const triggerBodies = new Set(
-    [ctx.ir, ...ctx.ir.components]
-      .filter((b) => b.capabilities.some((c) => c.kind === 'trigger'))
-      .map((b) => b.id)
-  );
-  const hasTriggerChild = [...viewNodes(body.view)].some(
-    (n) => n.kind === 'child' && triggerBodies.has(n.component)
-  );
   const fixedProps = body.props.filter((p) => p.controlMode === 'fixed-instance');
   const hasActions = body.behaviors.some(
     (b) => b.phase === 'action' && analysis.reachedBehaviors.has(b.binding.id)
@@ -449,40 +426,12 @@ function emitComponent(
     }
     return fnMap;
   };
-  const emitObsBefore = (
-    obs: ReturnType<typeof affectedObservers>,
-    sc: NameAllocator,
-    fnMap?: Map<string, string>
-  ) => {
-    const prior = new Map<string, string>();
-    for (const o of obs)
-      for (const id of o.watched)
-        if (!prior.has(id)) {
-          const pv = sc.take('prevObs');
-          prior.set(id, pv);
-          w.line(`const ${pv} = ${fnMap?.get(id) ?? fnName(id)}();`);
-        }
-    return prior;
-  };
-  const emitObsAfter = (
-    obs: ReturnType<typeof affectedObservers>,
-    prior: Map<string, string>,
-    sc: NameAllocator,
-    fnMap?: Map<string, string>
-  ) => {
-    if (!obs.length) return;
-    const oc = sup('actions', 'observeCallback');
-    const chg = new Map<string, string>();
-    for (const [id, pv] of prior) {
-      const cv = sc.take('chgObs');
-      chg.set(id, cv);
-      w.line(
-        `const ${cv} = !${emitEquality(ctx, behaviors.get(id)!.binding.type, pv, `${fnMap?.get(id) ?? fnName(id)}()`, true)};`
-      );
-    }
-    for (const o of obs)
-      w.line(`if (${o.watched.map((id) => chg.get(id)!).join(' || ')}) ${oc}(${fnName(o.fn)}());`);
-  };
+  const obsDiff = (obs: ReturnType<typeof affectedObservers>, sc: NameAllocator) =>
+    observeDiff(w, ctx, behaviors, obs, {
+      name: (c) => sc.take(c ? 'chgObs' : 'prevObs'),
+      read: (id) => `${fnName(id)}()`,
+      fire: (fn) => `${sup('actions', 'observeCallback')}(${fnName(fn)}())`,
+    });
   const emitPublish = (
     writes: readonly { field: string; value: string }[],
     sc: NameAllocator,
@@ -495,7 +444,7 @@ function emitComponent(
           analysis.observers,
           writes.map((x) => x.field)
         );
-    const prior = emitObsBefore(obs, sc);
+    const diff = obsDiff(obs, sc);
     const doneCells = new Set<VueCell>();
     for (const item of writes) {
       const cell = cellByField.get(item.field);
@@ -529,7 +478,7 @@ function emitComponent(
         `if (${checks.join(' || ')}) ${held} = Object.freeze({ ${vals.length === cell.fields.length ? '' : `...${held}, `}${vals.join(', ')} });`
       );
     }
-    emitObsAfter(obs, prior, sc);
+    diff();
     if (hasPres) w.line('$pubView();');
     if (nativeCap) w.line('$syncNative();');
   };
@@ -581,23 +530,11 @@ function emitComponent(
   }
 
   const readHostProp = (prop: InputBinding, raw: string): string => {
-    const dt = lookupDataType(ctx.ir.types, prop.type);
-    const payload = dt?.kind === 'presence' ? dt.value : undefined;
-    const inner = payload ?? prop.type;
-    const orig = q(`${compName}.${prop.name}`);
+    const orig = q(`${compName}.${prop.name}`),
+      { pres, inner, present, omitted } = propPresence(ctx.ir, prop, orig, (e) => sup('values', e));
     const trusted = ctx.trustedHostTypes && !prop.options && isTrustedScalar(ctx.ir, inner);
-    const val = prop.options
-      ? `${sup('values', 'readEnum')}(${raw}, [${prop.options.map(q).join(', ')}], ${orig})`
-      : readValue(ctx, inner, raw, orig, trusted);
-    if (trusted && payload === undefined) return val;
-    const present = payload === undefined ? val : `${sup('values', 'presentInput')}(${val})`;
-    const omitted =
-      payload !== undefined
-        ? sup('values', 'omittedInput')
-        : prop.default !== undefined
-          ? emitLiteral(prop.default)
-          : `${sup('values', 'missingInput')}(${orig})`;
-    return `(((${raw}) as unknown) === undefined ? ${omitted} : ${present})`;
+    const val = emitReadValue(ctx, inner, raw, orig, prop.options, trusted);
+    return trusted && !pres ? val : `(((${raw}) as unknown) === undefined ? ${omitted()} : ${present(val)})`;
   };
 
   // Emit unified setup() (Vue 3) / data() (Vue 2) runtime closure.
@@ -895,82 +832,34 @@ function emitComponent(
                 writeState: (id, val) => `${mem('$tv', fieldKeys.get(id)!)} = ${val}`,
               };
               const fnMap = emitStagedPures(fn.binding.id, wSet, tHooks, sc);
-              const seq = (
-                stmts: readonly Stmt[],
-                i: number,
-                cur: NameAllocator,
-                done: () => void
-              ): void => {
-                if (i >= stmts.length) {
-                  done();
-                  return;
-                }
-                const st = stmts[i]!,
-                  rest = stmts.slice(i + 1);
-                const mkCont = () => {
-                  if (!rest.length) return done;
-                  const cn = cur.take('cont');
-                  w.block(
-                    `const ${cn} = ($nv: ${vt}, $nt: ${TC}<${vt}, ${ret}>): ${TE}<${vt}, ${ret}> => {`,
-                    () => {
-                      w.line('$tv = $nv; $task = $nt;');
-                      seq(rest, 0, cur.scope(), done);
-                    },
-                    '};'
-                  );
-                  return () => w.line(`return ${cn}($tv, $task);`);
-                };
-                if (st.kind === 'await') {
-                  const ext = ctx.externsById.get(st.extern)!;
-                  const avs = st.args.map((arg) => {
-                    const v = cur.take('arg');
-                    w.line(`const ${v} = ${emitExpr(ctx, arg)};`);
-                    return v;
-                  });
-                  const cmd =
-                    ext.intrinsic === 'delay'
-                      ? `${sup('owned-tasks', 'ownedDelay')}(${avs[0]!}, $sig)`
-                      : `${chk}(${externs.get(ext.binding.id)!}(${[...avs, '$sig'].join(', ')}), ($v) => ${readValue(ctx, ext.binding.type, '$v', q(ext.name), false)})`;
-                  const rn = st.binding ? cur.take(st.binding.name) : '_r';
-                  if (st.binding) ctx.localNames.set(st.binding.id, rn);
-                  w.block(
-                    `return $task.await(($sig) => ${cmd}, ($nv, $nt, ${rn}) => {`,
-                    () => {
-                      w.line('$tv = $nv; $task = $nt;');
-                      seq(stmts, i + 1, cur, done);
-                    },
-                    '});'
-                  );
-                } else if (st.kind === 'return')
-                  w.line(
-                    `return $task.complete(${st.value ? emitExpr(ctx, st.value) : 'undefined'});`
-                  );
-                else if (st.kind === 'fail')
-                  w.line(
-                    `throw new (${sup('actions', 'ActionFailure')})(${q(st.reason)}, ${spanLit(st.source)});`
-                  );
-                else if (
-                  (st.kind === 'if' || st.kind === 'match') &&
-                  stmtHas(
-                    [st],
-                    (x) => x.kind === 'await' || x.kind === 'return' || x.kind === 'fail'
-                  )
-                ) {
-                  const isAsync = stmtHas([st], (x) => x.kind === 'await');
-                  const end = isAsync ? mkCont() : () => {};
-                  emitBranch(ctx, st, w, cur, (b, s) => seq(b, 0, s, end), isAsync, !isAsync);
-                  if (isAsync && st.kind === 'match' && st.mode !== 'presence')
-                    w.line(`return $task.complete(undefined as unknown as ${ret});`);
-                  if (!isAsync) seq(stmts, i + 1, cur, done);
-                } else {
-                  emitStmt(ctx, st, w, cur);
-                  seq(stmts, i + 1, cur, done);
-                }
-              };
               withEnv(ctx, tHooks, fnMap, () =>
-                seq(fn.body, 0, sc.scope(), () =>
-                  w.line(`return $task.complete(undefined as unknown as ${ret});`)
-                )
+                emitStmtList(ctx, w, fn.body, sc.scope(), {
+                  fail: (st) =>
+                    w.line(
+                      `throw new (${sup('actions', 'ActionFailure')})(${q(st.reason)}, ${spanLit(st.source)});`
+                    ),
+                  task: {
+                    plan: f.task!,
+                    view: '$tv',
+                    rebind: true,
+                    discard: '_r',
+                    done: `undefined as unknown as ${ret}`,
+                    joinSig: () => `($nv: ${vt}, $nt: ${TC}<${vt}, ${ret}>): ${TE}<${vt}, ${ret}>`,
+                    command: (st, s) => {
+                      const ext = ctx.externsById.get(st.extern)!;
+                      const avs = st.args.map((arg) => {
+                        const v = s.take('arg');
+                        w.line(`const ${v} = ${emitExpr(ctx, arg)};`);
+                        return v;
+                      });
+                      return `($sig) => ${
+                        ext.intrinsic === 'delay'
+                          ? `${sup('owned-tasks', 'ownedDelay')}(${avs[0]!}, $sig)`
+                          : `${chk}(${externs.get(ext.binding.id)!}(${[...avs, '$sig'].join(', ')}), ($v) => ${emitReadValue(ctx, ext.binding.type, '$v', q(ext.name))})`
+                      }`;
+                    },
+                  },
+                })
               );
             },
             '};'
@@ -1044,19 +933,17 @@ function emitComponent(
             if (fn.params.length) {
               w.block('if ($owner.active()) {', () =>
                 fn.params.forEach((p, i) => {
-                  const chk = readValue(
+                  const chk = emitReadValue(
                     ctx,
                     p.type,
                     pNames[i]!,
-                    q(`${compName}.${fn.binding.name}.${p.name}`),
-                    false
+                    q(`${compName}.${fn.binding.name}.${p.name}`)
                   );
                   w.line(isComposite(ctx.ir, p.type) ? `${pNames[i]!} = ${chk};` : `${chk};`);
                 })
               );
             }
             const needsIn = hasInputs && runReadsInputs(analysis, facts, written);
-            const inParam = needsIn ? `$in: ${inputsType}` : '';
             const emitBody = () => {
               if (needsIn) w.line('$inputs = $in;');
               const stage = new Map<string, string>();
@@ -1136,25 +1023,9 @@ function emitComponent(
                 );
               } else withEnv(ctx, actHooks, fnMap, () => walkAct(fn.body, sc.scope()));
             };
-            if (reenter)
-              w.block(
-                `return ${isCln ? '$dispatch' : sup('actions', 'dispatchAction')}($owner, (${inParam}) => {`,
-                emitBody,
-                '});'
-              );
-            else {
-              const disp = sup('actions', 'disposed'),
-                comm = sup('actions', 'committed'),
-                def = sup('actions', 'deferAction');
-              w.line(`if (!$owner.active()) return ${disp};`);
-              w.block(`const $run = (${inParam}) => {`, emitBody, '};');
-              w.line(`if (${def}) return ${def}($owner, $run);`);
-              if (needsIn) w.line(`return $run($owner.read()) ?? ${comm};`);
-              else {
-                if (hasInputs) w.line('$owner.read();');
-                w.line(`return $run() ?? ${comm};`);
-              }
-            }
+            const via = isCln && '$dispatch',
+              param = needsIn ? `$in: ${inputsType}` : '';
+            emitDispatchShell(w, { reenter, sup: (n) => sup('actions', n), via, param, touch: hasInputs }, emitBody);
           },
           '};'
         )
@@ -1216,7 +1087,7 @@ function emitComponent(
                           ? mem(v, ctxMembers.get(c.binding.id)!)
                           : readCtx(c.binding.id),
                     });
-                    let prior = new Map<string, string>();
+                    let diff = () => {};
                     const obsIds = obs.flatMap((o) => o.watched),
                       ctxDeps = new Set(ctxObs.map((c) => c.binding.id));
                     if (obs.length) {
@@ -1224,7 +1095,7 @@ function emitComponent(
                       const bMap = ctxObs.length
                         ? emitStagedPures(obsIds, ctxDeps, sh('$before'), sc, true)
                         : undefined;
-                      prior = withEnv(ctx, sh('$before'), bMap, () => emitObsBefore(obs, sc, bMap));
+                      diff = withEnv(ctx, sh('$before'), bMap, () => obsDiff(obs, sc));
                     }
                     if (dyn.length)
                       emitPublish(
@@ -1243,7 +1114,7 @@ function emitComponent(
                       const aMap = ctxObs.length
                         ? emitStagedPures(obsIds, ctxDeps, sh('$after'), sc, true)
                         : undefined;
-                      withEnv(ctx, sh('$after'), aMap, () => emitObsAfter(obs, prior, sc, aMap));
+                      withEnv(ctx, sh('$after'), aMap, diff);
                     }
                   },
                   '}));'
@@ -1304,8 +1175,7 @@ function emitComponent(
             if (t.lifetime === 'view') w.line(`$tasks.${taskKeys.get(t.fn)!}.bindView($signal);`);
           const presses = new Map<string, string[]>();
           for (const c of conns) {
-            const fn = behaviors.get(c.fn)!,
-              pred = c.response ? behaviors.get(c.response.when) : undefined,
+            const pred = c.response ? behaviors.get(c.response.when) : undefined,
               ls: string[] = [];
             let predExpr = pred
               ? `${fnName(pred.binding.id)}(${pred.params.length ? '$facts' : ''})`
@@ -1325,17 +1195,16 @@ function emitComponent(
               ls.push(...res.snaps);
               predExpr = res.expr;
             }
-            if (c.payload)
-              ls.push(
-                `const $facts = ${sup('elements', c.event.startsWith('key.') ? 'keyFacts' : 'pointerFacts')}($sample); if ($signal.aborted) return;`
-              );
-            if (pred)
-              ls.push(
-                `if (${predExpr} && $sample.cancelable) $sample.preventDefault(); if ($signal.aborted) return;`
-              );
-            ls.push(`${obs}(${fnName(c.fn)}(${fn.params.length ? '$facts' : ''}));`);
-            const handler = `(${c.payload || pred ? '$sample: any' : ''}) => { ${ls.join(' ')} }`;
-            emitDomEventConnection(w, c.event, c.scope, handler, presses);
+            emitDomEventConnection(
+              w,
+              ctx.imports,
+              c,
+              ls,
+              predExpr,
+              behaviors.get(c.fn),
+              (a) => `${obs}(${fnName(c.fn)}(${a}))`,
+              presses
+            );
           }
           const rDis = body.view.kind === 'element' ? body.view.disabled : undefined;
           const acc = cap('accessible'),
