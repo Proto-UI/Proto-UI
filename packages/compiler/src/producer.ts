@@ -1476,7 +1476,7 @@ class ModuleProducer {
     };
     // Render options, each lowered from the expression its entry is written as.
     const optRead = (o: StaticObj | undefined, k: string, t: IR.ValueType, rEnv: StaticEnv, n = k) => { const v = this.opt(o, k); return undef(v) ? undefined : vRead(n, this.written(v!, rEnv), t, rEnv); };
-    const optReads = (o: StaticObj | undefined, pre: string, rEnv: StaticEnv): IR.ChildProp[] => this.entries(o).map(([name, v]) => {
+    const optReads = (o: StaticObj | undefined, pre: string, rEnv: StaticEnv) => this.entries(o).map(([name, v]) => {
       const e = this.written(v, rEnv);
       return { name, fn: vRead(`${pre}${name}`, e, this.exprType(e), rEnv), source: this.spanOf(v.at!) };
     });
@@ -1531,7 +1531,7 @@ class ModuleProducer {
             if (!ps) return;
             if (a && ts.isPropertyAccessExpression(a) && a.name.text === 'svg') { sub.set(ps, svgVal(rEnv)); return; }
             // A missing argument is undefined, and a default replaces it.
-            const v = a ? evalRenderArg(a, rEnv) : { kind: 'expr' as const, node: ts.factory.createIdentifier('undefined'), env: rEnv };
+            const v = a ? evalRenderArg(a, rEnv) : { kind: 'expr' as const, node: ts.factory.createIdentifier('undefined') };
             sub.set(ps, p.initializer && undef(v) ? evalRenderArg(p.initializer, sub) : v);
           });
           const bodyStmts = ts.isBlock(sig.body) ? sig.body.statements : [];
@@ -1576,10 +1576,10 @@ class ModuleProducer {
       const tag = (rawTag === 'root' ? 'svg' : rawTag) as IR.SvgTag;
       if (nested && tag === 'svg') rejectSource('PUI_SVG_NESTED', 'svg', expr, 'Nested svg.root is not allowed inside SVG.');
       if (!isSvgTag(tag)) fail('producer/svg', expr, `Unknown svg ${tag}.`);
-      const pObj = this.opts(expr.arguments[0], rEnv), childArg = expr.arguments[1] && unwrap(expr.arguments[1]);
+      const childArg = expr.arguments[1] && unwrap(expr.arguments[1]);
       const kids = childArg ? (ts.isArrayLiteralExpression(childArg) ? [...childArg.elements] : [childArg]) : [];
       return {
-        kind: 'svg', tag, source: this.spanOf(expr), attributes: optReads(pObj, 'svg_', rEnv),
+        kind: 'svg', tag, source: this.spanOf(expr), attributes: optReads(this.opts(expr.arguments[0], rEnv), 'svg_', rEnv),
         children: kids.flatMap((c) => {
           const ex = inlineShape(c as ts.Expression, rEnv, true);
           return ex.svgNodes ?? [lowerSvg(c as ts.Expression, rEnv, true)];
@@ -1635,7 +1635,7 @@ class ModuleProducer {
           return node;
         }
         if (method === 'el') {
-          const tag = (readString(expr.arguments[0]) ?? 'div') as 'span' | 'i' | 'section' | 'div' | 'button', opts = this.opts(expr.arguments[1], rEnv), ka = expr.arguments[2] && unwrap(expr.arguments[2]);
+          const tag = (readString(expr.arguments[0]) ?? 'div') as IR.HtmlView['tag'], opts = this.opts(expr.arguments[1], rEnv), ka = expr.arguments[2] && unwrap(expr.arguments[2]);
           const kids = !ka || undef(this.evalStatic(ka, rEnv) ?? { kind: 'expr', node: ka }) ? [] : ts.isArrayLiteralExpression(ka) ? ka.elements : fail('producer/view', ka, 'The compiler cannot read these children.');
           const children: IR.ViewNode[] = kids.map((k) => {
             const ke = unwrap(k as ts.Expression);
