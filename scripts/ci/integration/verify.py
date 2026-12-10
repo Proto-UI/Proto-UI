@@ -2,6 +2,7 @@
 """Verify a PR merge tree on isolated workers and optionally squash it."""
 
 import argparse
+import base64
 import concurrent.futures
 import json
 import os
@@ -20,8 +21,51 @@ from lane import inventory
 
 REPO = "Proto-UI/Proto-UI"
 API = "repos/" + REPO
-LANES = ["format", *inventory()]
+LANES = ["format", "material-lint", *inventory()]
 MAC = {"rust-macos", "rust-interop"}
+
+RUNTIME_SLOTS = {"test-plan": "plan", "test-governance": "governance"}
+for name, (_, job, index, total) in inventory().items():
+    if job in {"test-browser", "test-general"}:
+        RUNTIME_SLOTS[name] = f"{job.removeprefix('test-')}-{index}-of-{total}"
+
+
+def gate_script(directory, run_id, base, sha):
+    lines = ['mkdir "$work/receipts"']
+    for lane, slot in RUNTIME_SLOTS.items():
+        target = f'"$work/receipts/runtime-ci-{run_id}-{slot}-attempt-1"'
+        with (directory / (lane + ".log")).open("rb") as log:
+            # Only the penultimate line precedes the unpredictable completion marker.
+            log.seek(0, 2)
+            log.seek(max(0, log.tell() - 8 * 1024 * 1024))
+            tail = log.read().splitlines()
+        if len(tail) < 2 or not tail[-2].startswith(b"runtime-receipt="):
+            raise ValueError("Missing or oversized runtime receipt for " + lane)
+        data = tail[-2].removeprefix(b"runtime-receipt=")
+        if not data:
+            raise ValueError("Empty runtime receipt for " + lane)
+        base64.b64decode(data, validate=True)
+        lines.extend(
+            [
+                f"mkdir {target}",
+                f"base64 -d <<'RECEIPT' | gzip -dc > {target}/receipt.json",
+                data.decode("ascii"),
+                "RECEIPT",
+            ]
+        )
+    needs = {
+        job: {"result": "success"}
+        for job in ["test-plan", "test-governance", "test-general", "test-browser"]
+    }
+    needs["cycle-plan"] = {"result": "success", "outputs": {"spec_base": base}}
+    lines.extend(
+        [
+            f"export PROTO_UI_INTEGRATION_EXECUTOR=developer PROTO_UI_INTEGRATION_RUN_ID={run_id} GITHUB_SHA={sha}",
+            "export RUNTIME_CI_NEEDS=" + shlex.quote(json.dumps(needs)),
+            'node scripts/test/runtime-ci.mjs gate "$work/receipts"',
+        ]
+    )
+    return "\n".join(lines)
 
 
 def output(*args, **kwargs):
@@ -114,10 +158,32 @@ def verify(binding, linux, mac, directory, lanes):
             depth = (
                 "--depth=2"
                 if lane
-                in {"test-plan", "preview", "format", "lockstep-check", "navbar"}
+                in {
+                    "test-plan",
+                    "preview",
+                    "format",
+                    "material-lint",
+                    "lockstep-check",
+                    "navbar",
+                }
                 or lane.startswith("production-browser-")
                 else ""
             )
+            if lane == "runtime-gate":
+                depth = "--depth=2"
+                try:
+                    action = gate_script(directory, run_id, base, sha)
+                except (OSError, ValueError) as error:
+                    (directory / "runtime-gate.log").write_text(str(error) + "\n")
+                    results[lane] = dict(
+                        exit=1,
+                        executor=label,
+                        queuedSeconds=round(time.monotonic() - started, 2),
+                        durationSeconds=0,
+                    )
+                    continue
+            else:
+                action = f"python3 - {lane} {base} {head} {sha} {run_id} <<'PYTHON_LANE'\n{worker_code}\nPYTHON_LANE"
             script = f"""set -euo pipefail
 umask 077
 work=$(mktemp -d)
@@ -130,9 +196,7 @@ git checkout -q --detach FETCH_HEAD
 git update-ref refs/remotes/origin/main {base}
 test "$(git rev-parse HEAD)" = {sha}
 test "$(git rev-parse 'HEAD^{{tree}}')" = {tree}
-python3 - {lane} {base} {head} {sha} {run_id} <<'PYTHON_LANE'
-{worker_code}
-PYTHON_LANE
+{action}
 printf '%s\\n' {marker}
 """
             begin = time.monotonic()
@@ -204,6 +268,12 @@ printf '%s\\n' {marker}
                 if results.keys() & completed.keys():
                     raise ValueError("Duplicate lane")
                 results.update(completed)
+            if RUNTIME_SLOTS.keys() <= set(lanes) and all(
+                results.get(lane, {}).get("exit") == 0 for lane in RUNTIME_SLOTS
+            ):
+                gate = queue.Queue()
+                gate.put("runtime-gate")
+                results.update(consume(adapter(linux[0]), gate, "linux-1"))
         except BaseException:
             cancelled.set()
             with mutex:
@@ -213,6 +283,9 @@ printf '%s\\n' {marker}
                     except ProcessLookupError:
                         pass
             raise
+    expected = set(lanes)
+    if RUNTIME_SLOTS.keys() <= expected:
+        expected.add("runtime-gate")
     receipt = dict(
         runId=run_id,
         base=base,
@@ -221,10 +294,10 @@ printf '%s\\n' {marker}
         tree=tree,
         lanes=results,
         elapsedSeconds=round(time.monotonic() - started, 2),
-        pending=sorted(set(LANES) - set(results)),
+        pending=sorted((set(LANES) | {"runtime-gate"}) - set(results)),
     )
     (directory / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
-    if set(results) != set(lanes) or not all(r["exit"] == 0 for r in results.values()):
+    if set(results) != expected or not all(r["exit"] == 0 for r in results.values()):
         raise SystemExit("Incomplete or failed verification. Inspect " + str(directory))
 
 

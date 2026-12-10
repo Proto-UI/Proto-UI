@@ -57,6 +57,40 @@ class LocalMergeTests(unittest.TestCase):
                     "format" in data["pending"] or data["lanes"]["format"]["exit"] != 0
                 )
 
+    def test_gate_receives_receipts_in_isolation(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.dict(verify.RUNTIME_SLOTS, {"test-plan": "plan"}, clear=True),
+        ):
+            path = Path(directory) / "test-plan.log"
+            for data in ("", "!", "YQ=="):
+                path.write_text("runtime-receipt=" + data + "\nlane-complete-123\n")
+                if data == "YQ==":
+                    script = verify.gate_script(path.parent, "123", "base", "merge")
+                    self.assertIn("runtime-ci-123-plan-attempt-1", script)
+                    self.assertIn("runtime-ci.mjs gate", script)
+                    self.assertIn("\nYQ==\n", script)
+                else:
+                    with self.assertRaises(ValueError):
+                        verify.gate_script(path.parent, "123", "base", "merge")
+
+    def test_missing_runtime_receipt_persists_failure(self):
+        # Simulate an executor which exits successfully after emitting just the marker.
+        worker = ["sed", "-n", r"s/^printf .* \(lane-complete-[a-f0-9]*\)$/\1/p"]
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch("verify.adapter", return_value=worker),
+            patch.dict(verify.RUNTIME_SLOTS, {"test-plan": "plan"}, clear=True),
+        ):
+            path = Path(directory) / "candidate"
+            with self.assertRaises(SystemExit):
+                verify.verify(
+                    ("base", "head", "sha", "tree"), ["mock"], None, path, ["test-plan"]
+                )
+            results = json.loads((path / "receipt.json").read_text())["lanes"]
+            self.assertEqual(results["test-plan"]["exit"], 0)
+            self.assertEqual(results["runtime-gate"]["exit"], 1)
+
     def test_diagnostics_and_duplicate_devices(self):
         for args in [
             ["--lane", "preview", "--merge"],

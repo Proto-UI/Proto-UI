@@ -1,5 +1,7 @@
 """Run one existing regression job inside a disposable executor."""
 
+import base64
+import gzip
 import json
 import os
 import platform
@@ -80,16 +82,16 @@ def main(lane, base, head, sha, run_id):
         ["node", "-e", "if(process.versions.node.split('.')[0]!=='24')process.exit(1)"],
         check=True,
     )
-    if lane == "format":
+    if lane in {"format", "material-lint"}:
         subprocess.run(
             ["corepack", "pnpm@10.32.1", "install", "--frozen-lockfile"], check=True
         )
-        subprocess.run(
-            ["corepack", "pnpm@10.32.1", "exec", "prettier", "--check", "."], check=True
+        task = (
+            ["exec", "prettier", "--check", "."]
+            if lane == "format"
+            else ["test:material-composition-lint"]
         )
-        subprocess.run(
-            ["corepack", "pnpm@10.32.1", "test:material-composition-lint"], check=True
-        )
+        subprocess.run(["corepack", "pnpm@10.32.1", *task], check=True)
         return
     workflow, job, index, total = inventory()[lane]
     spec = yaml.safe_load((root / f".github/workflows/{workflow}.yml").read_text())[
@@ -190,6 +192,13 @@ def main(lane, base, head, sha, run_id):
             ]
             if actual != expected:
                 raise ValueError("Runtime shard inventory changed for " + phase)
+
+    if env.get("PROTO_UI_RUNTIME_SLOT"):
+        receipt = (tmp / "runtime-ci" / "receipt.json").read_bytes()
+        print(
+            "runtime-receipt="
+            + base64.b64encode(gzip.compress(receipt)).decode("ascii")
+        )
 
 
 if __name__ == "__main__":
