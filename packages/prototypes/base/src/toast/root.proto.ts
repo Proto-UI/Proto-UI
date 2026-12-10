@@ -44,7 +44,7 @@ function resolvePosition(raw: unknown, fallback: ToastPosition): ToastPosition {
 
 function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
   def.anatomy.claim(TOAST_FAMILY, { role: 'root' });
-  // Reconcile retained facts before Transition starts the new view.
+  // Reconcile retained facts and controlled open props before Transition starts or leaves.
   def.lifecycle.onMounted((run) => {
     currentRun = run;
     const view = viewEpoch,
@@ -61,9 +61,8 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     if (next) transition.controls.enter();
     else transition.controls.leave();
   });
-  const transition = asTransition();
-  transition.configure({ enterDuration: 0, leaveDuration: 0 });
   def.props.define({
+    open: { type: 'boolean', empty: 'fallback' },
     duration: { type: 'number', empty: 'fallback' },
     paused: { type: 'boolean', empty: 'fallback' },
     politeness: { type: 'enum', empty: 'fallback', options: ['polite', 'assertive'] },
@@ -71,6 +70,12 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     dismissible: { type: 'boolean', empty: 'fallback' },
     position: { type: 'enum', empty: 'fallback', options: [...TOAST_POSITIONS] },
   });
+  def.props.watch(
+    ['open', 'duration', 'paused', 'politeness', 'type', 'dismissible', 'position'],
+    (run, next, prev) => onPropsChange(run, next, prev)
+  );
+  const transition = asTransition();
+  transition.configure({ enterDuration: 0, leaveDuration: 0 });
   def.props.setDefaults({
     defaultOpen: true,
     paused: false,
@@ -230,10 +235,12 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     syncViewportMembership(currentRun, next);
     if (currentRun !== run || viewEpoch !== view) return;
     if (next) {
-      transition.controls.enter();
       if (changed) {
         remaining = duration();
         expired = false;
+      }
+      transition.controls.enter();
+      if (changed && currentRun === run && viewEpoch === view) {
         schedule();
       }
     } else {
@@ -394,33 +401,38 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     currentRun = null;
   });
 
-  def.props.watch(
-    ['open', 'duration', 'paused', 'politeness', 'type', 'dismissible', 'position'],
-    (run, next, prev) => {
-      currentRun = run;
-      const nextType = resolveType(next.type);
-      const nextDismissible = next.dismissible !== false;
-      const typeChanged = toastType.get() !== nextType;
-      toastType.set(nextType, 'reason: toast semantic type');
-      dismissible.set(nextDismissible, 'reason: toast dismissible');
+  const onPropsChange = (
+    run: RunHandle<ToastRootProps>,
+    next: Readonly<ToastRootProps>,
+    prev: Readonly<ToastRootProps>
+  ) => {
+    currentRun = run;
+    const view = viewEpoch;
+    const nextType = resolveType(next.type);
+    const nextDismissible = next.dismissible !== false;
+    const typeChanged = toastType.get() !== nextType;
+    toastType.set(nextType, 'reason: toast semantic type');
+    dismissible.set(nextDismissible, 'reason: toast dismissible');
+    syncPoliteness(run);
+    if (!run.props.isProvided('open')) {
       run.context.update(TOAST_CONTEXT, {
         id,
         open: open.get(),
         type: nextType,
         dismissible: nextDismissible,
       });
-      syncViewport(run);
-      if (run.props.isProvided('open')) apply(!!next.open);
-      if (next.duration !== prev.duration || typeChanged) {
-        remaining = duration();
-        expired = false;
-        schedule();
-      }
-      syncPoliteness(run);
-      syncSwipeInput();
-      syncPaused();
     }
-  );
+    syncViewport(run);
+    if (run.props.isProvided('open')) apply(!!next.open);
+    if (currentRun !== run || viewEpoch !== view) return;
+    if (next.duration !== prev.duration || typeChanged) {
+      remaining = duration();
+      expired = false;
+      schedule();
+    }
+    syncSwipeInput();
+    syncPaused();
+  };
 
   def.expose.method('__setFocused', (itemId, focused) => {
     if (!mounted || !open.get()) return;
