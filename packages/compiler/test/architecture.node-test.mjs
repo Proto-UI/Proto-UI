@@ -29,7 +29,7 @@ const RULES = [
   {
     id: 'R1-raw-parameter-position',
     pattern: /\.parameters\[/g,
-    baseline: { 'src/producer.ts': 12 },
+    baseline: { 'src/producer.ts': 9 },
   },
   {
     id: 'R1-cache-keyed-by-declaration',
