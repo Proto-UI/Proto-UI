@@ -56,7 +56,7 @@ Every analysis runs once. A target reads the facts its model needs. A custom ele
 
 ### What runs today
 
-`analyzeComponent(ir, target)` validates the authored IR, runs the two rewrites below in order, then analyzes each component body. It does not validate again after a rewrite; that is debt under rule R3 of the [review rules](review-rules.md).
+`analyzeComponent(ir, target)` validates the authored IR, runs the two rewrites below in order, then analyzes each component body. Validation after each rewrite remains open under rule R3 in [#2505](https://github.com/Proto-UI/Proto-UI/pull/2505).
 
 | Rewrite | Rule |
 | --- | --- |
