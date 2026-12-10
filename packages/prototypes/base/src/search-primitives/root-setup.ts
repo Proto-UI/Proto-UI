@@ -456,8 +456,9 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
       // A controlled owner may acknowledge the selected label. Replacing
       // it with a different query starts a new editing flow instead.
       (ownerQuerySequence === ownerQuery || query.get() === completedInput);
-    if (multiSelect && !run.props.isProvided('values')) selectedValues = nextValues;
-    if (mode !== 'command' && !run.props.isProvided('value'))
+    const valuesControlled = multiSelect && run.props.isProvided('values');
+    if (multiSelect && !valuesControlled) selectedValues = nextValues;
+    if (mode !== 'command' && !run.props.isProvided('value') && !valuesControlled)
       value.set(result, 'reason: search accepted selection');
     if (!isCurrent()) return true;
     if (mode !== 'command' && !run.props.isProvided('inputValue')) {
@@ -503,8 +504,9 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
       if (!selectedValues.includes(itemValue)) return false;
       const epoch = viewEpoch;
       const nextValues = selectedValues.filter((v) => v !== itemValue);
-      if (!run.props.isProvided('values')) selectedValues = nextValues;
-      if (!run.props.isProvided('value'))
+      const valuesControlled = run.props.isProvided('values');
+      if (!valuesControlled) selectedValues = nextValues;
+      if (!run.props.isProvided('value') && !valuesControlled)
         value.set(nextValues[0] ?? '', 'reason: combobox remove value');
       publish(run);
       if (currentRun !== run || viewEpoch !== epoch) return true;
@@ -558,8 +560,10 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
     const multiple = !!run.props.get().multiple;
     if (multiple ? selectedValues.length === 0 : !value.get()) return false;
     const epoch = viewEpoch;
+    const valuesControlled = multiple && run.props.isProvided('values');
     if (!run.props.isProvided('values')) selectedValues = [];
-    if (!run.props.isProvided('value')) value.set('', 'reason: combobox clear values');
+    if (!run.props.isProvided('value') && !valuesControlled)
+      value.set('', 'reason: combobox clear values');
     publish(run);
     if (currentRun !== run || viewEpoch !== epoch) return true;
     run.expose.emit('valuesChange', {
