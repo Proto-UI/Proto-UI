@@ -102,6 +102,8 @@ type StaticObj = Extract<StaticVal, { kind: 'obj' }>;
 const nodeOf = (v: StaticVal): ts.Node => (v.kind === 'fn' ? v.at ?? v.decl : v.kind === 'mod' ? v.at ?? v.sym.declarations![0]! : 'call' in v ? v.call : (v.kind === 'obj' && v.partial) || v.node);
 const leaf = (v?: StaticVal) => (v?.kind === 'expr' ? unwrap(v.node) : undefined);
 /** Absent at runtime: no value, `undefined` or `void`. */
+/** Any statement but these, a const or the return could change what a fold reads. */
+const plain = (st: ts.Statement) => [SK.FunctionDeclaration, SK.InterfaceDeclaration, SK.TypeAliasDeclaration, SK.EmptyStatement].includes(st.kind);
 /** The parameters a call's arguments bind to; `this` takes none. */
 const paramsOf = (fn: ts.SignatureDeclarationBase) => fn.parameters.filter((p) => p.name.getText() !== 'this');
 /** A function with a body in the program. */
@@ -450,7 +452,7 @@ class ModuleProducer {
                 }
               } else if (ts.isReturnStatement(st) && st.expression) {
                 return this.evalStatic(st.expression, sub, depth + 1, nextStack, active) ?? { kind: 'expr', node: st.expression, env: sub };
-              } else return undefined;
+              } else if (!plain(st)) return undefined;
             }
             return undefined;
           }
@@ -1481,22 +1483,18 @@ class ModuleProducer {
     };
     // An entry the renderer's own body wrote lowers there, wherever a helper forwards it.
     const lo = (n: string, v: StaticVal, rEnv: StaticEnv, t?: IR.ValueType) => { const at = v.atEnv === topRenderEnv ? v.atEnv : rEnv, e = this.written(v, at); return vRead(n, e, t ?? this.exprType(e), at); };
-    // Any statement but these, a const or the return could change what the inliner reads.
-    const plain = (st: ts.Statement) => [SK.FunctionDeclaration, SK.InterfaceDeclaration, SK.TypeAliasDeclaration, SK.EmptyStatement].includes(st.kind);
     const odd = (st: ts.Statement) => fail('producer/view', st, 'The compiler cannot read this statement.');
     const optRead = (o: StaticObj | undefined, k: string, t: IR.ValueType, rEnv: StaticEnv, n = k) => { const v = this.opt(o, k); return undef(v) ? undefined : lo(n, v!, rEnv, t); };
     const optReads = (o: StaticObj | undefined, pre: string, rEnv: StaticEnv) => this.entries(o).map(([name, v]) => ({ name, fn: lo(pre + name, v, rEnv), source: this.spanOf(v.at!) }));
 
-    type RChoice = { kind: 'choice'; selector: ts.Expression; selEnv: StaticEnv; cases: readonly [string, ts.FunctionLikeDeclaration, StaticEnv][] };
     const evalRenderArg = (arg: ts.Expression, callerEnv: StaticEnv): StaticVal => {
       const st = this.evalStatic(arg, callerEnv);
       return st?.kind !== 'expr' ? st ?? { kind: 'expr', node: unwrap(arg), env: callerEnv } : { ...st, env: st.env ?? callerEnv };
     };
     let slotCount = 0;
     const childExprs = new Map<IR.ChildView, ts.Expression>();
-    const SVG = ts.factory.createIdentifier('__svg__'), svgVal = (env: StaticEnv): StaticVal => ({ kind: 'expr', node: SVG, env });
     // `view.svg` or a binding of it.
-    const isSvg = (e: ts.Expression, rEnv: StaticEnv) => { const r = unwrap(e), v = ts.isIdentifier(r) && rEnv.get(this.symOf(r)!); return ts.isPropertyAccessExpression(r) ? r.name.text === 'svg' : !!v && v.kind === 'expr' && v.node === SVG; };
+    const isSvg = (e: ts.Expression, rEnv: StaticEnv): boolean => { const r = unwrap(e), v = ts.isIdentifier(r) && rEnv.get(this.symOf(r)!); return ts.isPropertyAccessExpression(r) ? r.name.text === 'svg' : !!v && v.kind === 'expr' && v.node !== r && isSvg(v.node, v.env ?? rEnv); };
     const inlineShape = (expr: ts.Expression, rEnv: StaticEnv, nestedSvg = false): { svgNodes?: IR.Geometry[]; viewNode?: IR.ViewNode } => {
       const u = unwrap(expr);
       if (ts.isIdentifier(u)) {
@@ -1509,17 +1507,18 @@ class ModuleProducer {
         if (pa && isSvg(pa.expression, rEnv)) return { svgNodes: [lowerSvgTag(pa.name.text, u, rEnv, nestedSvg)] };
         if (pa && /^(el|slot|child|nativeControl)$/.test(pa.name.text)) return { viewNode: lowerView(u, rEnv) };
         const cal = ts.isIdentifier(u.expression) ? (rEnv.get(this.symOf(u.expression)!) ?? this.evalStatic(u.expression, rEnv)) : this.evalStatic(u.expression, rEnv);
-        if (cal && (cal as unknown as RChoice).kind === 'choice') {
-          const ch = cal as unknown as RChoice;
+        // A geometry picked from a table of shape functions by a key known only at run time.
+        const ea = cal?.kind === 'expr' && unwrap(cal.node), cEnv = (cal?.kind === 'expr' && cal.env) || rEnv;
+        const tab = ea && ts.isElementAccessExpression(ea) && readString(ea.argumentExpression) === undefined ? this.evalStatic(ea.expression, cEnv) : undefined;
+        const cases = tab?.kind === 'obj' && !tab.partial ? [...tab.props].filter((c): c is [string, Extract<StaticVal, { kind: 'fn' }>] => c[1].kind === 'fn') : [];
+        if (ea && ts.isElementAccessExpression(ea) && cases.length) {
+          const sel = this.evalStatic(ea.argumentExpression, cEnv), a = u.arguments[0];
           const gc: IR.GeometryChoice = {
             kind: 'geometry-choice',
-            selector: vRead('geo_sel', ch.selector, 'text', ch.selEnv),
-            cases: ch.cases.map(([key, fn, fEnv]) => {
-              const bEnv = new Map(fEnv);
-              if (fn.parameters[0] && ts.isIdentifier(fn.parameters[0].name)) {
-                const ps = this.symOf(fn.parameters[0].name);
-                if (ps) bEnv.set(ps, svgVal(rEnv));
-              }
+            selector: vRead('geo_sel', sel?.kind === 'expr' ? sel.node : ea.argumentExpression, 'text', (sel?.kind === 'expr' && sel.env) || cEnv),
+            cases: cases.map(([key, { decl: fn, env: fEnv }]) => {
+              const bEnv = new Map(fEnv), p = paramsOf(fn)[0], ps = p && ts.isIdentifier(p.name) && this.symOf(p.name);
+              if (ps && a) bEnv.set(ps, { kind: 'expr', node: a, env: rEnv });
               const b = fn.body!, bad = ts.isBlock(b) && b.statements.find((s) => !plain(s) && !ts.isReturnStatement(s) && !ts.isVariableStatement(s));
               const ret = bad ? odd(bad) : ts.isBlock(b) ? b.statements.find(ts.isReturnStatement)?.expression : b;
               return { key, children: ret ? (inlineShape(ret, bEnv).svgNodes ?? []) : [] };
@@ -1528,50 +1527,9 @@ class ModuleProducer {
           };
           return { svgNodes: [gc] };
         }
-        // Only a callee read through its declaration, with arguments that bind by position.
-        if (cal?.kind === 'fn' && !u.arguments.some(ts.isSpreadElement)) {
-          const sig = cal.decl, sub = new Map(cal.env), choices = new Map<ts.Symbol, RChoice>();
-          let skip: ts.Statement | undefined;
-          paramsOf(sig).forEach((p, i) => {
-            const ps = ts.isIdentifier(p.name) && this.symOf(p.name), a = u.arguments[i] && unwrap(u.arguments[i]!);
-            if (!ps) return;
-            if (a && ts.isPropertyAccessExpression(a) && a.name.text === 'svg') { sub.set(ps, svgVal(rEnv)); return; }
-            // A missing argument is undefined, and a default replaces it.
-            const v = a ? evalRenderArg(a, rEnv) : { kind: 'expr' as const, node: ts.factory.createIdentifier('undefined') };
-            sub.set(ps, p.initializer && undef(v) ? evalRenderArg(p.initializer, sub) : v);
-          });
-          for (const st of ts.isBlock(sig.body!) ? sig.body.statements : []) {
-            if (ts.isVariableStatement(st) && (st.declarationList.flags & ts.NodeFlags.Const)) {
-              for (const d of st.declarationList.declarations) {
-                if (!ts.isIdentifier(d.name) || !d.initializer) continue;
-                const ds = this.symOf(d.name);
-                if (!ds) continue;
-                const init = unwrap(d.initializer);
-                if (ts.isElementAccessExpression(init)) {
-                  const base = this.evalStatic(init.expression, sub);
-                  if (base?.kind === 'obj' && !base.partial) {
-                    const cases: [string, ts.FunctionLikeDeclaration, StaticEnv][] = [];
-                    for (const [k, v] of base.props) if (v.kind === 'fn') cases.push([k, v.decl, v.env]);
-                    if (cases.length > 0 && readString(init.argumentExpression) === undefined) {
-                      const selV = this.evalStatic(init.argumentExpression, sub);
-                      const selNode = selV?.kind === 'expr' ? selV.node : init.argumentExpression;
-                      const selEnv = selV?.kind === 'expr' && selV.env ? selV.env : sub;
-                      choices.set(ds, { kind: 'choice', selector: selNode, selEnv, cases });
-                      continue;
-                    }
-                  }
-                }
-                sub.set(ds, evalRenderArg(init, sub));
-              }
-            } else if (ts.isReturnStatement(st) && st.expression) {
-              if (choices.size) for (const [k, v] of choices) sub.set(k, v as unknown as StaticVal);
-              const r = inlineShape(st.expression, sub);
-              // A text helper may branch; a render helper may not.
-              return skip && (r.viewNode || r.svgNodes) ? odd(skip) : r;
-            } else if (!plain(st)) skip ??= st;
-          }
-          if (!ts.isBlock(sig.body!)) return inlineShape(sig.body!, sub);
-        }
+        // A helper the compiler reads through its declaration folds as any other call does.
+        const v = cal?.kind === 'fn' && this.evalStatic(u, rEnv);
+        if (v && v.kind === 'expr' && v.node !== u) return inlineShape(v.node, v.env ?? rEnv, nestedSvg);
       }
       return {};
     };
@@ -1659,11 +1617,7 @@ class ModuleProducer {
             if (!ts.isIdentifier(d.name) || !d.initializer) continue;
             const ds = this.symOf(d.name), init = unwrap(d.initializer);
             if (!ds) continue;
-            if (renderSym && ts.isPropertyAccessExpression(init) && init.name.text === 'svg' && this.symOf(unwrap(init.expression)) === renderSym) {
-              topRenderEnv.set(ds, svgVal(topRenderEnv));
-            } else {
-              topRenderEnv.set(ds, evalRenderArg(init, topRenderEnv));
-            }
+            topRenderEnv.set(ds, evalRenderArg(init, topRenderEnv));
           }
         } else if (ts.isReturnStatement(st) && st.expression) {
           rootExpr = st.expression;

@@ -1337,6 +1337,7 @@ test('authoring options read as the runtime builds them, else the compiler says 
     const SPAN = { tabIndex: 0 }, KID = { key: 'k', props: {} }, PATH = { d: 'M0 0' };
     function mark(this: void, n: number) { if (n > 0) return 'y'; return 'n'; }
     function box(this: void, v: Renderer, o: { tabIndex: number }) { return v.el('b', o, [mark(o.tabIndex)]); }
+    const row = (v: Renderer, ...kids: string[]) => v.el('u', {}, [kids.length === 2 ? 'two' : 'no']);
     const Kid = definePrototype({ name: 'kid', setup: () => (view) => view.el('i', {}, ['k']) });
     const SCROLL = { mode: 'vertical', lineMode: 'single' } as const, useBag = defineAsHook({ name: 'bag', setup(d) { const base = { a: d.state.define<number>('a', init) }; return { ...base, ...undefined, ...null, ...(void 0) }; } });
     export default definePrototype({ name: 'opts', setup(def) {
@@ -1448,6 +1449,8 @@ export default definePrototype({ name: 'two', setup(def) { useN(); useS(); retur
       `return (view) => view.el('i', {}, [{ box }[dynamic as 'box'](view, SPAN)]);`,
       'PUI_COMPILER_MISSING',
     ],
+    // A rest parameter holds every argument after it, not the first.
+    [`return (view) => row(view, 'a', 'b');`, 'PUI_COMPILER_MISSING'],
     // The runtime rejects a missing name; one the compiler cannot fold may be valid.
     [`defineAsHook({ setup() {} } as never)();`, 'PUI_STATIC_NAME'],
     [`defineAsHook({ name: dynamic, setup() {} })();`, 'PUI_COMPILER_MISSING'],
