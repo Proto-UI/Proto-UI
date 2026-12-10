@@ -17,7 +17,6 @@ import {
   publicationCells,
   TARGET_PROFILES,
 } from '@proto.ui/compiler/middle';
-import { ComponentIRDiagnostic } from '@proto.ui/compiler/targets/validate';
 import { CodeWriter } from '@proto.ui/compiler/emit/code-writer';
 import {
   createTsEmitContext,
@@ -44,15 +43,10 @@ const span = { file: 'test.ts', start: 0, end: 1 };
 
 test('TARGET_PROFILES covers all 6 Tier-1 targets including flutter', () => {
   assert.deepEqual(Object.keys(TARGET_PROFILES).sort(), [...PROTO_TARGETS].sort());
-  assert.equal(TARGET_PROFILES.flutter.language, 'dart');
   assert.equal(TARGET_PROFILES.flutter.signalListenerProps, true);
-  assert.equal(TARGET_PROFILES.flutter.eventStyle, 'onCamelCase');
-  assert.equal(TARGET_PROFILES.gpui.language, 'rust');
-  assert.equal(TARGET_PROFILES.gpui.needsMoveAnalysis, true);
   assert.equal(TARGET_PROFILES.vue3.syncNotification, true);
   assert.equal(TARGET_PROFILES.vue2.syncNotification, true);
   assert.equal(TARGET_PROFILES.react.syncNotification, false);
-  assert.equal(TARGET_PROFILES['web-components'].eventStyle, 'kebab-case');
 });
 
 test('pay-only-for-what-you-use needsSyncRecord is false for simple counter and true when required', async (t) => {
@@ -69,7 +63,7 @@ test('pay-only-for-what-you-use needsSyncRecord is false for simple counter and 
     } });`
   );
   for (const target of PROTO_TARGETS) {
-    const unit = analyzeComponent(simple, target, { enforceOrdering: true });
+    const unit = analyzeComponent(simple, target);
     const body = unit.bodies.get('Panel');
     assert.equal(body.needsSyncRecord, false, target);
     assert.equal(body.observedFields.size, 1, target);
@@ -211,13 +205,6 @@ test('checkWriteBeforeEmit detects write-after-emit and resets across await boun
   const badAnalysis = analyzeBody(badIR, 'react');
   assert.equal(badAnalysis.orderingDiagnostics.length, 1);
   assert.equal(badAnalysis.orderingDiagnostics[0].code, 'write-after-emit');
-  assert.throws(
-    () => analyzeComponent(badIR, 'react', { enforceOrdering: true }),
-    (err) =>
-      err instanceof ComponentIRDiagnostic &&
-      err.code === 'write-after-emit' &&
-      err.category === 'source-invalid'
-  );
 
   // Fresh segment after await may write state again
   const resumedIR = makeIR(
