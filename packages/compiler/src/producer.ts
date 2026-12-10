@@ -106,6 +106,11 @@ type StaticVal =
   | { kind: 'obj'; props: Map<string, StaticVal>; partial?: true }
   | { kind: 'arr'; items: StaticVal[] }
   | { kind: 'fn'; decl: ts.FunctionLikeDeclaration; env: StaticEnv };
+const UNKNOWN = Symbol('unknown');
+
+/** One key of an authoring options object. `bound` marks a value evaluated where a binding declared it, not at the call. */
+type Opt = { value: ts.Expression | ts.MethodDeclaration; node: ts.Node; bound: boolean };
+type Opts = Map<string, Opt>;
 
 function mergeStaticEnv(a?: StaticEnv, b?: StaticEnv): StaticEnv {
   const out = new Map<ts.Symbol, StaticVal>();
@@ -277,15 +282,76 @@ class ModuleProducer {
     return [...env].map(([s, v]) => `${s.name}=${this.staticFp(v)}`).join(';');
   }
 
-  /** The plain data `expr` folds to; compiler-missing when any part of it is not known at compile time. */
-  known(expr: ts.Expression, what: string): unknown {
-    const fold = (v?: StaticVal): unknown => {
-      if (v?.kind === 'obj' && !v.partial) return Object.fromEntries([...v.props].map(([k, x]) => [k, fold(x)]));
+  /** The plain data `expr` folds to, or UNKNOWN when any part of it is not known at compile time. */
+  fold(expr: ts.Expression): unknown {
+    const go = (v?: StaticVal): unknown => {
+      const parts = v?.kind === 'obj' && !v.partial ? [...v.props].map(([k, x]) => [k, go(x)] as const) : v?.kind === 'arr' ? v.items.map((x, i) => [i, go(x)] as const) : undefined;
+      if (parts) return parts.some(([, x]) => x === UNKNOWN) ? UNKNOWN : v!.kind === 'arr' ? parts.map(([, x]) => x) : Object.fromEntries(parts);
       const n = v?.kind === 'expr' ? unwrap(v.node) : undefined;
-      if (n?.getText() === 'undefined') return undefined;
-      return readString(n) ?? readNumber(n) ?? readBool(n) ?? (n?.kind === SK.NullKeyword ? null : fail('producer/static', expr, `${what} is not known at compile time.`));
+      return n?.getText() === 'undefined' ? undefined : readString(n) ?? readNumber(n) ?? readBool(n) ?? (n?.kind === SK.NullKeyword ? null : UNKNOWN);
     };
-    return fold(this.evalStatic(expr, this.staticEnv) ?? { kind: 'expr', node: expr });
+    return go(this.evalStatic(expr, this.staticEnv) ?? { kind: 'expr', node: expr });
+  }
+
+  known(expr: ts.Expression, what: string): unknown {
+    const v = this.fold(expr);
+    return v === UNKNOWN ? fail('producer/static', expr, `${what} is not known at compile time.`) : v;
+  }
+
+  /**
+   * The keys an authoring options object has at runtime, in order, later keys winning: an object literal written in place or named by
+   * a const binding, with spreads of either. Anything else could add or hide keys the compiler cannot see, so it is compiler-missing
+   * rather than read as fewer keys.
+   */
+  opts(expr: ts.Expression | undefined, what: string, bound = false, depth = 0): Opts | undefined {
+    if (!expr) return undefined;
+    const u = unwrap(expr), out: Opts = new Map(), next = (x?: ts.Expression) => (x && depth < 24 ? this.opts(x, what, true, depth + 1) : undefined);
+    const no = (at: ts.Node): never => fail('producer/options', at, `The compiler cannot read ${what} here; write an object literal or name one with a const binding.`);
+    if (!ts.isObjectLiteralExpression(u)) {
+      const d = ts.isIdentifier(u) ? this.symOf(u)?.valueDeclaration : undefined, n = !d && this.namedBy(u);
+      return (d && ts.isVariableDeclaration(d) && d.parent.flags & ts.NodeFlags.Const ? next(d.initializer) : n && ts.isObjectLiteralExpression(n) ? next(n) : undefined) ?? no(expr);
+    }
+    for (const p of u.properties) {
+      const k = ts.isShorthandPropertyAssignment(p) ? p.name.text : ts.isPropertyAssignment(p) || ts.isMethodDeclaration(p) ? staticPropertyName(p.name) : undefined;
+      if (ts.isSpreadAssignment(p)) (next(p.expression) ?? no(p)).forEach((o, key) => out.set(key, o));
+      else if (k === undefined) no(p);
+      else out.set(k, { value: ts.isPropertyAssignment(p) ? p.initializer : ts.isShorthandPropertyAssignment(p) ? p.name : p, node: p, bound });
+    }
+    return out;
+  }
+
+  /**
+   * An options value as an expression. One read through a binding was evaluated where the binding was declared, so it is used only when
+   * it cannot have changed since: a value known at compile time, a function, a handle, or a name bound by const.
+   */
+  optExpr(o: Opt | undefined, comp?: CompBuilder): ts.Expression | undefined {
+    const v = o?.value;
+    if (v && ts.isMethodDeclaration(v)) fail('producer/options', v, 'The compiler cannot read a method here; write it as a property.');
+    if (!v || !o.bound) return v;
+    const u = unwrap(v), d = ts.isIdentifier(u) ? this.symOf(u)?.valueDeclaration : undefined;
+    const name = d && (ts.isVariableDeclaration(d) ? d.parent.flags & ts.NodeFlags.Const : ts.isFunctionDeclaration(d) || ts.isClassDeclaration(d) || ts.isEnumDeclaration(d));
+    return name || ts.isFunctionLike(u) || (comp && this.lookupHandle(comp, v)) || this.fold(v) !== UNKNOWN ? v : fail('producer/options', v, 'A value read through a binding must be known at compile time, a function, a handle or a const name.');
+  }
+
+  /** A function an options key gives: a method, or what its value names. */
+  optFn(o?: Opt): ts.Node | undefined {
+    return o && (ts.isMethodDeclaration(o.value) ? o.value : this.resolveExpr(o.value));
+  }
+
+  /** A nested options object. */
+  optObj(o: Opt | undefined, what: string): Opts | undefined {
+    return o && this.opts(this.optExpr({ ...o, bound: false }), what, o.bound);
+  }
+
+  /** A static string or boolean option; compiler-missing when it is given but not known at compile time. */
+  optStr(o: Opt | undefined, what: string): string | undefined {
+    const v = this.optExpr(o);
+    return v && (this.staticString(v) ?? fail('producer/static', v, `${what} is not known at compile time.`));
+  }
+
+  optBool(o: Opt | undefined, what: string): boolean | undefined {
+    const v = this.optExpr(o);
+    return v && (this.staticBool(v) ?? fail('producer/static', v, `${what} is not known at compile time.`));
   }
 
   staticString(expr?: ts.Expression): string | undefined {
@@ -560,10 +626,10 @@ class ModuleProducer {
     if (!ts.isCallExpression(call) || this.authName(call.expression) !== 'declareExtern') fail('producer/extern', expr, 'Expected declareExtern or delay.');
     const cacheKey = (ts.isIdentifier(inner) ? this.symOf(inner) : undefined) ?? call;
     if (this.externCache.has(cacheKey)) return this.externCache.get(cacheKey)!;
-    const cfg = asObj(call.arguments[0]) ?? fail('producer/extern', call, 'declareExtern requires options.');
-    const name = readString(getObjectPropExpr(cfg, 'name')) ?? fail('producer/extern', call, 'declareExtern requires name.');
-    const targetArr = asArr(getObjectPropExpr(cfg, 'targets'));
-    const targets = targetArr ? targetArr.elements.map((el) => readString(el)).filter((t): t is IR.ProtoTarget => Boolean(t) && PROTO_TARGETS.includes(t as IR.ProtoTarget)) : [];
+    const cfg = this.opts(call.arguments[0], 'declareExtern options') ?? fail('producer/extern', call, 'declareExtern requires options.');
+    const name = this.optStr(cfg.get('name'), 'The extern name') ?? fail('producer/extern', call, 'declareExtern requires name.');
+    const tv = this.optExpr(cfg.get('targets'));
+    const targets = tv ? ([] as unknown[]).concat(this.known(tv, 'The extern targets')).filter((t): t is IR.ProtoTarget => PROTO_TARGETS.includes(t as IR.ProtoTarget)) : [];
     const params: IR.Binding[] = call.typeArguments?.[0] && ts.isTupleTypeNode(call.typeArguments[0])
       ? call.typeArguments[0].elements.map((el, i) => ({ id: `p${i}`, name: ts.isNamedTupleMember(el) ? el.name.text : `arg${i}`, type: this.lowerType(this.checker.getTypeFromTypeNode(ts.isNamedTupleMember(el) ? el.type : el), el), source: this.spanOf(el) })) : [];
     const id = ts.isIdentifier(inner) ? inner.text : `ext_${this.externs.length}`;
@@ -579,16 +645,14 @@ class ModuleProducer {
     const cacheKey = st?.kind === 'expr' && st.allocKey ? st.allocKey : `${call.pos}`;
     let fam = this.familyCache.get(cacheKey);
     if (!fam) {
-      const debugName = readString(call.arguments[0]) ?? `fam_${this.families.length}`, spec = asObj(call.arguments[1]);
-      const rolesObj = spec && asObj(getObjectPropExpr(spec, 'roles')), scalarMap: Record<string, IR.ValueType> = { boolean: 'bool', number: 'number', string: 'text' };
-      const roles: IR.AnatomyRole[] = rolesObj ? objectEntries(rolesObj).flatMap((re) => {
-        const ro = asObj(re.expr);
-        if (!ro) return [];
-        const sObj = asObj(getObjectPropExpr(ro, 'states')), aObj = asObj(getObjectPropExpr(ro, 'actions'));
-        const states = sObj ? objectEntries(sObj).flatMap((e) => (scalarMap[readString(e.expr) ?? ''] ? [{ name: e.name, type: scalarMap[readString(e.expr)!]!, source: this.spanOf(e.node) }] : [])) : [];
-        const actions = aObj ? objectEntries(aObj).flatMap((e) => { const arr = asArr(e.expr); return arr ? [{ name: e.name, params: arr.elements.map((x) => scalarMap[readString(x) ?? ''] ?? 'text'), source: this.spanOf(e.node) }] : []; }) : [];
-        return [{ name: re.name, states, actions, focusSelf: readBool(getObjectPropExpr(ro, 'focusSelf')) === true, source: this.spanOf(re.node) }];
-      }) : [];
+      const debugName = readString(call.arguments[0]) ?? `fam_${this.families.length}`, what = 'The anatomy family spec', spec = this.opts(call.arguments[1], what);
+      const scalarMap: Record<string, IR.ValueType> = { boolean: 'bool', number: 'number', string: 'text' }, entries = (o?: Opts) => [...(o ?? [])];
+      const roles: IR.AnatomyRole[] = entries(this.optObj(spec?.get('roles'), what)).map(([name, re]) => {
+        const ro = this.optObj(re, what)!;
+        const states = entries(this.optObj(ro.get('states'), what)).flatMap(([n, e]) => { const type = scalarMap[this.optStr(e, 'A role state type')!]; return type ? [{ name: n, type, source: this.spanOf(e.node) }] : []; });
+        const actions = entries(this.optObj(ro.get('actions'), what)).map(([n, e]) => ({ name: n, params: ([] as unknown[]).concat(this.known(this.optExpr(e)!, 'A role action signature')).map((x) => scalarMap[x as string] ?? 'text'), source: this.spanOf(e.node) }));
+        return { name, states, actions, focusSelf: this.optBool(ro.get('focusSelf'), 'focusSelf') === true, source: this.spanOf(re.node) };
+      });
       fam = { id: `fam:${this.families.length}`, debugName, roles, source: this.spanOf(call) };
       this.families.push(fam); this.familyCache.set(cacheKey, fam);
     }
