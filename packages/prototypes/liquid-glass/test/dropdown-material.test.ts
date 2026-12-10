@@ -337,4 +337,34 @@ describe('Liquid Dropdown shared material consumer (source-less fallback, no opt
     }
     expect(f.trigger.feedback.exportMaterialFrame?.()).toEqual({ slot: null, candidates: [] });
   });
+
+  it('requests tint: style-fill on prominent rest/pressed candidates and omits tint on regular', async () => {
+    const f = await fixture();
+    try {
+      const regularCandidate = f.trigger.frames.at(-1)?.material.candidates[0];
+      expect(regularCandidate).toEqual(candidate('rest'));
+      expect(regularCandidate && 'tint' in regularCandidate).toBe(false);
+
+      f.trigger.set({ prominence: 'prominent', material: 'auto' });
+      expect(f.trigger.frames.at(-1)?.material.candidates).toEqual([
+        { ...candidate('rest'), tint: 'style-fill' },
+      ]);
+
+      f.trigger.input('pointer.down');
+      expect(f.trigger.frames.at(-1)?.material.candidates).toEqual([
+        { ...candidate('pressed'), tint: 'style-fill' },
+      ]);
+
+      f.trigger.input('pointer.cancel');
+      f.trigger.set({ prominence: 'prominent', material: 'opaque' });
+      expect(f.trigger.frames.at(-1)?.material.candidates).toEqual([]);
+
+      f.trigger.set({ prominence: 'regular', material: 'auto' });
+      const restored = f.trigger.frames.at(-1)?.material.candidates[0];
+      expect(restored).toEqual(candidate('rest'));
+      expect(restored && 'tint' in restored).toBe(false);
+    } finally {
+      await f.dispose();
+    }
+  });
 });
