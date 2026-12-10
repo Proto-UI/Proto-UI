@@ -1,0 +1,1805 @@
+{
+  "schemaVersion": 1,
+  "rows": [
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "contextMenuRadioItem",
+      "prototypeName": "liquid-glass-context-menu-radio-item"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "contextMenuRoot",
+      "prototypeName": "liquid-glass-context-menu-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "contextMenuSeparator",
+      "prototypeName": "liquid-glass-context-menu-separator"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "contextMenuSub",
+      "prototypeName": "liquid-glass-context-menu-sub"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "contextMenuSubContent",
+      "prototypeName": "liquid-glass-context-menu-sub-content"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "contextMenuSubTrigger",
+      "prototypeName": "liquid-glass-context-menu-sub-trigger"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "contextMenuTrigger",
+      "prototypeName": "liquid-glass-context-menu-trigger"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dataTableCaption",
+      "prototypeName": "liquid-glass-data-table-caption"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dataTableCell",
+      "prototypeName": "liquid-glass-data-table-cell"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dataTableHeader",
+      "prototypeName": "liquid-glass-data-table-header"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dataTableHeaderRow",
+      "prototypeName": "liquid-glass-data-table-header-row"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dataTableNext",
+      "prototypeName": "liquid-glass-data-table-next"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dataTablePrevious",
+      "prototypeName": "liquid-glass-data-table-previous"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dataTableRoot",
+      "prototypeName": "liquid-glass-data-table-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dataTableRow",
+      "prototypeName": "liquid-glass-data-table-row"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "datePickerContent",
+      "prototypeName": "liquid-glass-date-picker-content"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "datePickerDay",
+      "prototypeName": "liquid-glass-date-picker-day"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "datePickerRoot",
+      "prototypeName": "liquid-glass-date-picker-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "datePickerTrigger",
+      "prototypeName": "liquid-glass-date-picker-trigger"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "datePickerValue",
+      "prototypeName": "liquid-glass-date-picker-value"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dialogClose",
+      "prototypeName": "liquid-glass-dialog-close"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dialogContent",
+      "prototypeName": "liquid-glass-dialog-content"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dialogDescription",
+      "prototypeName": "liquid-glass-dialog-description"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dialogMask",
+      "prototypeName": "liquid-glass-dialog-mask"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dialogRoot",
+      "prototypeName": "liquid-glass-dialog-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dialogTitle",
+      "prototypeName": "liquid-glass-dialog-title"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dialogTrigger",
+      "prototypeName": "liquid-glass-dialog-trigger"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "drawerClose",
+      "prototypeName": "liquid-glass-drawer-close"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "drawerContent",
+      "prototypeName": "liquid-glass-drawer-content"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "drawerDescription",
+      "prototypeName": "liquid-glass-drawer-description"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "drawerFooter",
+      "prototypeName": "liquid-glass-drawer-footer"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "drawerHandle",
+      "prototypeName": "liquid-glass-drawer-handle"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "drawerHeader",
+      "prototypeName": "liquid-glass-drawer-header"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "drawerMask",
+      "prototypeName": "liquid-glass-drawer-mask"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "drawerRoot",
+      "prototypeName": "liquid-glass-drawer-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "drawerTitle",
+      "prototypeName": "liquid-glass-drawer-title"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "drawerTrigger",
+      "prototypeName": "liquid-glass-drawer-trigger"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dropdownCheckboxItem",
+      "prototypeName": "liquid-glass-dropdown-checkbox-item"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dropdownContent",
+      "prototypeName": "liquid-glass-dropdown-content"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dropdownGroup",
+      "prototypeName": "liquid-glass-dropdown-group"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dropdownItem",
+      "prototypeName": "liquid-glass-dropdown-item"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dropdownLabel",
+      "prototypeName": "liquid-glass-dropdown-label"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dropdownRadioGroup",
+      "prototypeName": "liquid-glass-dropdown-radio-group"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dropdownRadioItem",
+      "prototypeName": "liquid-glass-dropdown-radio-item"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dropdownRoot",
+      "prototypeName": "liquid-glass-dropdown-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dropdownSeparator",
+      "prototypeName": "liquid-glass-dropdown-separator"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dropdownShortcut",
+      "prototypeName": "liquid-glass-dropdown-shortcut"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dropdownSub",
+      "prototypeName": "liquid-glass-dropdown-sub"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dropdownSubContent",
+      "prototypeName": "liquid-glass-dropdown-sub-content"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dropdownSubTrigger",
+      "prototypeName": "liquid-glass-dropdown-sub-trigger"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "dropdownTrigger",
+      "prototypeName": "liquid-glass-dropdown-trigger"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "fieldControl",
+      "prototypeName": "liquid-glass-field-control"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "fieldDescription",
+      "prototypeName": "liquid-glass-field-description"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "fieldError",
+      "prototypeName": "liquid-glass-field-error"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "fieldLabel",
+      "prototypeName": "liquid-glass-field-label"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "fieldRoot",
+      "prototypeName": "liquid-glass-field-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "fieldSelectTrigger",
+      "prototypeName": "liquid-glass-field-select-trigger"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "fieldSwitch",
+      "prototypeName": "liquid-glass-field-switch"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "fieldTextarea",
+      "prototypeName": "liquid-glass-field-textarea"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "fieldValidity",
+      "prototypeName": "liquid-glass-field-validity"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "fieldsetDescription",
+      "prototypeName": "liquid-glass-fieldset-description"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "fieldsetLegend",
+      "prototypeName": "liquid-glass-fieldset-legend"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "fieldsetRoot",
+      "prototypeName": "liquid-glass-fieldset-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "formField",
+      "prototypeName": "liquid-glass-form-field"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "formReset",
+      "prototypeName": "liquid-glass-form-reset"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "formRoot",
+      "prototypeName": "liquid-glass-form-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "formSubmit",
+      "prototypeName": "liquid-glass-form-submit"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "hoverCardContent",
+      "prototypeName": "liquid-glass-hover-card-content"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "hoverCardRoot",
+      "prototypeName": "liquid-glass-hover-card-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "hoverCardTrigger",
+      "prototypeName": "liquid-glass-hover-card-trigger"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "imageRoot",
+      "prototypeName": "liquid-glass-image-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "inputOtpControl",
+      "prototypeName": "liquid-glass-input-otp-control"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "inputOtpInput",
+      "prototypeName": "liquid-glass-input-otp-input"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "inputOtpRoot",
+      "prototypeName": "liquid-glass-input-otp-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "inputOtpSeparator",
+      "prototypeName": "liquid-glass-input-otp-separator"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "inputOtpSlot",
+      "prototypeName": "liquid-glass-input-otp-slot"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "inputRoot",
+      "prototypeName": "liquid-glass-input-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "labelRoot",
+      "prototypeName": "liquid-glass-label-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassButton",
+      "prototypeName": "liquid-glass-button"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassLiveRegionRoot",
+      "prototypeName": "liquid-glass-live-region-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassMessageScrollerJump",
+      "prototypeName": "liquid-glass-message-scroller-jump"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassMessageScrollerRoot",
+      "prototypeName": "liquid-glass-message-scroller-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassMessageScrollerViewport",
+      "prototypeName": "liquid-glass-message-scroller-viewport"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassRadioGroupIndicator",
+      "prototypeName": "liquid-glass-radio-group-indicator"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassRadioGroupItem",
+      "prototypeName": "liquid-glass-radio-group-item"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassRadioGroupRoot",
+      "prototypeName": "liquid-glass-radio-group-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassResizableHandle",
+      "prototypeName": "liquid-glass-resizable-handle"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassResizablePanel",
+      "prototypeName": "liquid-glass-resizable-panel"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassResizableRoot",
+      "prototypeName": "liquid-glass-resizable-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassScrollAreaRoot",
+      "prototypeName": "liquid-glass-scroll-area-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassScrollAreaScrollbar",
+      "prototypeName": "liquid-glass-scroll-area-scrollbar"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassScrollAreaThumb",
+      "prototypeName": "liquid-glass-scroll-area-thumb"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassScrollAreaViewport",
+      "prototypeName": "liquid-glass-scroll-area-viewport"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassSelectContent",
+      "prototypeName": "liquid-glass-select-content"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassSelectGroup",
+      "prototypeName": "liquid-glass-select-group"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassSelectItem",
+      "prototypeName": "liquid-glass-select-item"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassSelectItemText",
+      "prototypeName": "liquid-glass-select-item-text"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassSelectLabel",
+      "prototypeName": "liquid-glass-select-label"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassSelectRoot",
+      "prototypeName": "liquid-glass-select-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassSelectSeparator",
+      "prototypeName": "liquid-glass-select-separator"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassSelectSurface",
+      "prototypeName": "liquid-glass-select-surface"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassSelectTrigger",
+      "prototypeName": "liquid-glass-select-trigger"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassSelectValue",
+      "prototypeName": "liquid-glass-select-value"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassSelectViewport",
+      "prototypeName": "liquid-glass-select-viewport"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassSeparatorRoot",
+      "prototypeName": "liquid-glass-separator-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassSwitchRoot",
+      "prototypeName": "liquid-glass-switch-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassSwitchThumb",
+      "prototypeName": "liquid-glass-switch-thumb"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassTableCaption",
+      "prototypeName": "liquid-glass-table-caption"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassTableCell",
+      "prototypeName": "liquid-glass-table-cell"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassTableHeaderCell",
+      "prototypeName": "liquid-glass-table-header-cell"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassTableRoot",
+      "prototypeName": "liquid-glass-table-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassTableRow",
+      "prototypeName": "liquid-glass-table-row"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassTextareaRoot",
+      "prototypeName": "liquid-glass-textarea-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassToggle",
+      "prototypeName": "liquid-glass-toggle"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassToggleGroupItem",
+      "prototypeName": "liquid-glass-toggle-group-item"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassToggleGroupRoot",
+      "prototypeName": "liquid-glass-toggle-group-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassTransition",
+      "prototypeName": "liquid-glass-transition"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassTreeGroup",
+      "prototypeName": "liquid-glass-tree-group"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassTreeItem",
+      "prototypeName": "liquid-glass-tree-item"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassTreeRoot",
+      "prototypeName": "liquid-glass-tree-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassTreeToggle",
+      "prototypeName": "liquid-glass-tree-toggle"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassVirtualListContent",
+      "prototypeName": "liquid-glass-virtual-list-content"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassVirtualListRoot",
+      "prototypeName": "liquid-glass-virtual-list-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "liquidGlassVirtualListViewport",
+      "prototypeName": "liquid-glass-virtual-list-viewport"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "menubarCheckboxItem",
+      "prototypeName": "liquid-glass-menubar-checkbox-item"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "menubarContent",
+      "prototypeName": "liquid-glass-menubar-content"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "menubarGroup",
+      "prototypeName": "liquid-glass-menubar-group"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "menubarItem",
+      "prototypeName": "liquid-glass-menubar-item"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "menubarLabel",
+      "prototypeName": "liquid-glass-menubar-label"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "menubarRadioGroup",
+      "prototypeName": "liquid-glass-menubar-radio-group"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "menubarRadioItem",
+      "prototypeName": "liquid-glass-menubar-radio-item"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "menubarRoot",
+      "prototypeName": "liquid-glass-menubar-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "menubarSeparator",
+      "prototypeName": "liquid-glass-menubar-separator"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "menubarSub",
+      "prototypeName": "liquid-glass-menubar-sub"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "menubarSubContent",
+      "prototypeName": "liquid-glass-menubar-sub-content"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "menubarSubTrigger",
+      "prototypeName": "liquid-glass-menubar-sub-trigger"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "menubarTrigger",
+      "prototypeName": "liquid-glass-menubar-trigger"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "meterIndicator",
+      "prototypeName": "liquid-glass-meter-indicator"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "meterLabel",
+      "prototypeName": "liquid-glass-meter-label"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "meterRoot",
+      "prototypeName": "liquid-glass-meter-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "meterTrack",
+      "prototypeName": "liquid-glass-meter-track"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "meterValue",
+      "prototypeName": "liquid-glass-meter-value"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "navigationMenuContent",
+      "prototypeName": "liquid-glass-navigation-menu-content"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "navigationMenuItem",
+      "prototypeName": "liquid-glass-navigation-menu-item"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "navigationMenuLink",
+      "prototypeName": "liquid-glass-navigation-menu-link"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "navigationMenuRoot",
+      "prototypeName": "liquid-glass-navigation-menu-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "navigationMenuTrigger",
+      "prototypeName": "liquid-glass-navigation-menu-trigger"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "numberFieldControl",
+      "prototypeName": "liquid-glass-number-field-control"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "numberFieldDecrement",
+      "prototypeName": "liquid-glass-number-field-decrement"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "numberFieldIncrement",
+      "prototypeName": "liquid-glass-number-field-increment"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "numberFieldInput",
+      "prototypeName": "liquid-glass-number-field-input"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "numberFieldLabel",
+      "prototypeName": "liquid-glass-number-field-label"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "numberFieldRoot",
+      "prototypeName": "liquid-glass-number-field-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "popoverClose",
+      "prototypeName": "liquid-glass-popover-close"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "popoverContent",
+      "prototypeName": "liquid-glass-popover-content"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "popoverDescription",
+      "prototypeName": "liquid-glass-popover-description"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "popoverRoot",
+      "prototypeName": "liquid-glass-popover-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "popoverTitle",
+      "prototypeName": "liquid-glass-popover-title"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "popoverTrigger",
+      "prototypeName": "liquid-glass-popover-trigger"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "progressIndicator",
+      "prototypeName": "liquid-glass-progress-indicator"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "progressLabel",
+      "prototypeName": "liquid-glass-progress-label"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "progressRoot",
+      "prototypeName": "liquid-glass-progress-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "progressTrack",
+      "prototypeName": "liquid-glass-progress-track"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "progressValue",
+      "prototypeName": "liquid-glass-progress-value"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "sliderFieldThumb",
+      "prototypeName": "liquid-glass-slider-field-thumb"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "sliderIndicator",
+      "prototypeName": "liquid-glass-slider-indicator"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "sliderLabel",
+      "prototypeName": "liquid-glass-slider-label"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "sliderRoot",
+      "prototypeName": "liquid-glass-slider-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "sliderThumb",
+      "prototypeName": "liquid-glass-slider-thumb"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "sliderTrack",
+      "prototypeName": "liquid-glass-slider-track"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "sliderValue",
+      "prototypeName": "liquid-glass-slider-value"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "sliderValuesIndicator",
+      "prototypeName": "liquid-glass-slider-values-indicator"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "sliderValuesLabel",
+      "prototypeName": "liquid-glass-slider-values-label"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "sliderValuesRoot",
+      "prototypeName": "liquid-glass-slider-values-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "sliderValuesThumb",
+      "prototypeName": "liquid-glass-slider-values-thumb"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "sliderValuesTrack",
+      "prototypeName": "liquid-glass-slider-values-track"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "sliderValuesValue",
+      "prototypeName": "liquid-glass-slider-values-value"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "tabsContent",
+      "prototypeName": "liquid-glass-tabs-content"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "tabsIndicator",
+      "prototypeName": "liquid-glass-tabs-indicator"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "tabsList",
+      "prototypeName": "liquid-glass-tabs-list"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "tabsRoot",
+      "prototypeName": "liquid-glass-tabs-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "tabsTrigger",
+      "prototypeName": "liquid-glass-tabs-trigger"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "toastAction",
+      "prototypeName": "liquid-glass-toast-action"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "toastClose",
+      "prototypeName": "liquid-glass-toast-close"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "toastDescription",
+      "prototypeName": "liquid-glass-toast-description"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "toastRoot",
+      "prototypeName": "liquid-glass-toast-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "toastTitle",
+      "prototypeName": "liquid-glass-toast-title"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "toastViewport",
+      "prototypeName": "liquid-glass-toast-viewport"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "toolbarButton",
+      "prototypeName": "liquid-glass-toolbar-button"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "toolbarRoot",
+      "prototypeName": "liquid-glass-toolbar-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "toolbarSeparator",
+      "prototypeName": "liquid-glass-toolbar-separator"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "tooltipContent",
+      "prototypeName": "liquid-glass-tooltip-content"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "tooltipGroup",
+      "prototypeName": "liquid-glass-tooltip-group"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "tooltipRoot",
+      "prototypeName": "liquid-glass-tooltip-root"
+    },
+    {
+      "family": "liquid-glass",
+      "group": "nonLucide",
+      "exportName": "tooltipTrigger",
+      "prototypeName": "liquid-glass-tooltip-trigger"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "ShadcnCardContent",
+      "prototypeName": "shadcn-card-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "ShadcnCardFooter",
+      "prototypeName": "shadcn-card-footer"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "ShadcnCardHeader",
+      "prototypeName": "shadcn-card-header"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "ShadcnCardRoot",
+      "prototypeName": "shadcn-card-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "ShadcnInputRoot",
+      "prototypeName": "shadcn-input-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "ShadcnRadioGroupIndicator",
+      "prototypeName": "shadcn-radio-group-indicator"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "ShadcnRadioGroupItem",
+      "prototypeName": "shadcn-radio-group-item"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "ShadcnRadioGroupRoot",
+      "prototypeName": "shadcn-radio-group-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "ShadcnScrollAreaRoot",
+      "prototypeName": "shadcn-scroll-area-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "ShadcnScrollAreaScrollbar",
+      "prototypeName": "shadcn-scroll-area-scrollbar"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "ShadcnScrollAreaThumb",
+      "prototypeName": "shadcn-scroll-area-thumb"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "ShadcnScrollAreaViewport",
+      "prototypeName": "shadcn-scroll-area-viewport"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "ShadcnSurfaceRoot",
+      "prototypeName": "shadcn-surface-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "ShadcnTextRoot",
+      "prototypeName": "shadcn-text-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "ShadcnTextareaRoot",
+      "prototypeName": "shadcn-textarea-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "ShadcnTooltipContent",
+      "prototypeName": "shadcn-tooltip-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "ShadcnTooltipGroup",
+      "prototypeName": "shadcn-tooltip-group"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "ShadcnTooltipRoot",
+      "prototypeName": "shadcn-tooltip-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "ShadcnTooltipTrigger",
+      "prototypeName": "shadcn-tooltip-trigger"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "accordionContent",
+      "prototypeName": "shadcn-accordion-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "accordionHeading",
+      "prototypeName": "shadcn-accordion-heading"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "accordionItem",
+      "prototypeName": "shadcn-accordion-item"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "accordionRoot",
+      "prototypeName": "shadcn-accordion-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "accordionTrigger",
+      "prototypeName": "shadcn-accordion-trigger"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "alertDialogAction",
+      "prototypeName": "shadcn-alert-dialog-action"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "alertDialogCancel",
+      "prototypeName": "shadcn-alert-dialog-cancel"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "alertDialogContent",
+      "prototypeName": "shadcn-alert-dialog-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "alertDialogDescription",
+      "prototypeName": "shadcn-alert-dialog-description"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "alertDialogFooter",
+      "prototypeName": "shadcn-alert-dialog-footer"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "alertDialogHeader",
+      "prototypeName": "shadcn-alert-dialog-header"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "alertDialogMask",
+      "prototypeName": "shadcn-alert-dialog-mask"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "alertDialogRoot",
+      "prototypeName": "shadcn-alert-dialog-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "alertDialogTitle",
+      "prototypeName": "shadcn-alert-dialog-title"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "alertDialogTrigger",
+      "prototypeName": "shadcn-alert-dialog-trigger"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "asyncRegionRoot",
+      "prototypeName": "shadcn-async-region-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "autocompleteContent",
+      "prototypeName": "shadcn-autocomplete-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "autocompleteEmpty",
+      "prototypeName": "shadcn-autocomplete-empty"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "autocompleteGroup",
+      "prototypeName": "shadcn-autocomplete-group"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "autocompleteInput",
+      "prototypeName": "shadcn-autocomplete-input"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "autocompleteItem",
+      "prototypeName": "shadcn-autocomplete-item"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "autocompleteLabel",
+      "prototypeName": "shadcn-autocomplete-label"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "autocompleteRoot",
+      "prototypeName": "shadcn-autocomplete-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "autocompleteSeparator",
+      "prototypeName": "shadcn-autocomplete-separator"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "autocompleteTextarea",
+      "prototypeName": "shadcn-autocomplete-textarea"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "autocompleteTrigger",
+      "prototypeName": "shadcn-autocomplete-trigger"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "button",
+      "prototypeName": "shadcn-button"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "calendarCaption",
+      "prototypeName": "shadcn-calendar-caption"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "calendarDay",
+      "prototypeName": "shadcn-calendar-day"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "calendarGrid",
+      "prototypeName": "shadcn-calendar-grid"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "calendarHeading",
+      "prototypeName": "shadcn-calendar-heading"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "calendarNext",
+      "prototypeName": "shadcn-calendar-next"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "calendarPrevious",
+      "prototypeName": "shadcn-calendar-previous"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "calendarRoot",
+      "prototypeName": "shadcn-calendar-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "calendarRow",
+      "prototypeName": "shadcn-calendar-row"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "calendarWeekday",
+      "prototypeName": "shadcn-calendar-weekday"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "calendarWeekdays",
+      "prototypeName": "shadcn-calendar-weekdays"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "carouselNext",
+      "prototypeName": "shadcn-carousel-next"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "carouselPrevious",
+      "prototypeName": "shadcn-carousel-previous"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "carouselRoot",
+      "prototypeName": "shadcn-carousel-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "carouselSlide",
+      "prototypeName": "shadcn-carousel-slide"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "carouselViewport",
+      "prototypeName": "shadcn-carousel-viewport"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "checkboxGroupAll",
+      "prototypeName": "shadcn-checkbox-group-all"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "checkboxGroupItem",
+      "prototypeName": "shadcn-checkbox-group-item"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "checkboxGroupRoot",
+      "prototypeName": "shadcn-checkbox-group-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "checkboxIndicator",
+      "prototypeName": "shadcn-checkbox-indicator"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "checkboxRoot",
+      "prototypeName": "shadcn-checkbox-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "collapsibleContent",
+      "prototypeName": "shadcn-collapsible-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "collapsibleRoot",
+      "prototypeName": "shadcn-collapsible-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "collapsibleTrigger",
+      "prototypeName": "shadcn-collapsible-trigger"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "comboboxChip",
+      "prototypeName": "shadcn-combobox-chip"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "comboboxChipRemove",
+      "prototypeName": "shadcn-combobox-chip-remove"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "comboboxChips",
+      "prototypeName": "shadcn-combobox-chips"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "comboboxContent",
+      "prototypeName": "shadcn-combobox-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "comboboxEmpty",
+      "prototypeName": "shadcn-combobox-empty"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "comboboxGroup",
+      "prototypeName": "shadcn-combobox-group"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "comboboxInput",
+      "prototypeName": "shadcn-combobox-input"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "comboboxItem",
+      "prototypeName": "shadcn-combobox-item"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "comboboxLabel",
+      "prototypeName": "shadcn-combobox-label"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "comboboxRoot",
+      "prototypeName": "shadcn-combobox-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "comboboxSeparator",
+      "prototypeName": "shadcn-combobox-separator"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "comboboxTrigger",
+      "prototypeName": "shadcn-combobox-trigger"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "commandContent",
+      "prototypeName": "shadcn-command-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "commandDialogContent",
+      "prototypeName": "shadcn-command-dialog-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "commandDialogMask",
+      "prototypeName": "shadcn-command-dialog-mask"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "commandEmpty",
+      "prototypeName": "shadcn-command-empty"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "commandGroup",
+      "prototypeName": "shadcn-command-group"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "commandInput",
+      "prototypeName": "shadcn-command-input"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "commandInputWrapper",
+      "prototypeName": "shadcn-command-input-wrapper"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "commandItem",
+      "prototypeName": "shadcn-command-item"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "commandLabel",
+      "prototypeName": "shadcn-command-label"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "commandRoot",
+      "prototypeName": "shadcn-command-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "commandSeparator",
+      "prototypeName": "shadcn-command-separator"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "contextMenuCheckboxItem",
+      "prototypeName": "shadcn-context-menu-checkbox-item"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "contextMenuContent",
+      "prototypeName": "shadcn-context-menu-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "contextMenuGroup",
+      "prototypeName": "shadcn-context-menu-group"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "contextMenuItem",
+      "prototypeName": "shadcn-context-menu-item"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "contextMenuLabel",
+      "prototypeName": "shadcn-context-menu-label"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "contextMenuRadioGroup",
+      "prototypeName": "shadcn-context-menu-radio-group"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "contextMenuRadioItem",
+      "prototypeName": "shadcn-context-menu-radio-item"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "contextMenuRoot",
+      "prototypeName": "shadcn-context-menu-root"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "contextMenuSeparator",
+      "prototypeName": "shadcn-context-menu-separator"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "contextMenuSub",
+      "prototypeName": "shadcn-context-menu-sub"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "contextMenuSubContent",
+      "prototypeName": "shadcn-context-menu-sub-content"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "contextMenuSubTrigger",
+      "prototypeName": "shadcn-context-menu-sub-trigger"
+    },
+    {
+      "family": "shadcn",
+      "group": "nonLucide",
+      "exportName": "contextMenuTrigger",
+      "prototypeName": "shadcn-context-menu-trigger"
+    }
+  ]
+}

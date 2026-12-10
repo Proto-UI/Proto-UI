@@ -181,6 +181,7 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
   }
 
   applyRaw(nextRaw: Readonly<Record<string, unknown>>): void {
+    if (this.disposed) return;
     const { report } = this.kernel.applyRaw({ ...(nextRaw ?? {}) });
     if (report) this.mergePending(report);
     this.rawDirty = false;
@@ -188,12 +189,16 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
 
   consumeTasks(): PropsWatchTask<P>[] {
     const p = this.pendingReport;
-    if (!p) return [];
+    if (this.disposed || !p) return [];
 
     // clear pending first (avoid reentrancy weirdness)
     this.pendingReport = null;
 
     const tasks: PropsWatchTask<P>[] = [];
+    const guard = <T extends (...args: any[]) => void>(w: { active: boolean; cb: T }): T =>
+      ((...args: any[]) => {
+        if (!this.disposed && w.active) w.cb(...args);
+      }) as T;
 
     const prevResolved = p.prevResolved;
     const nextResolved = p.nextResolved;
@@ -231,7 +236,7 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
         if (matched.length === 0) continue;
         tasks.push({
           kind: 'raw',
-          cb: w.cb,
+          cb: guard(w),
           next: nextRaw,
           prev: prevRaw,
           info: { changedKeysAll: changedAllRaw, changedKeysMatched: matched },
@@ -262,7 +267,7 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
           order: w.order,
           task: {
             kind: 'resolved',
-            cb: w.cb,
+            cb: guard(w),
             next: nextResolved,
             prev: prevResolved,
             info: { changedKeysAll: changedAllResolved, changedKeysMatched: matched },

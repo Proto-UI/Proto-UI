@@ -44,13 +44,18 @@ export function createStaticReader(root, { read = readFileSync, maxSteps = 50000
   const unknown = (n, reason) => ({ [UNKNOWN]: true, reason, ...(n ? location(n) : {}) });
   const inside = (p) => p === root || p.startsWith(root + sep);
   const resolveFile = (specifier, from) => {
-    if (!specifier.startsWith('.')) return null;
+    if (!/^\.\.?($|\/)/.test(specifier)) return null;
     const base = resolve(dirname(from), specifier);
-    return (
-      [base, base + '.ts', base + '.tsx', base + '/index.ts'].find(
-        (p) => inside(p) && existsSync(p) && statSync(p).isFile()
-      ) ?? null
-    );
+    const isDirectorySpecifier =
+      specifier === '.' ||
+      specifier === '..' ||
+      specifier.endsWith('/') ||
+      specifier.endsWith('/.') ||
+      specifier.endsWith('/..');
+    const candidates = isDirectorySpecifier
+      ? [base + '/index.ts', base + '/index.tsx']
+      : [base, base + '.ts', base + '.tsx', base + '/index.ts', base + '/index.tsx'];
+    return candidates.find((p) => inside(p) && existsSync(p) && statSync(p).isFile()) ?? null;
   };
   const functionValue = (node, env) =>
     node.asteriskToken ||
@@ -310,7 +315,7 @@ export function createStaticReader(root, { read = readFileSync, maxSteps = 50000
         if (typeof key !== 'string' && typeof key !== 'number')
           return unknown(p, 'unknown property name');
         if (ts.isPropertyAssignment(p)) out[key] = evaluate(p.initializer, env);
-        else if (ts.isShorthandPropertyAssignment(p)) out[key] = lookup(p.name.text, env, p);
+        else if (ts.isShorthandPropertyAssignment(p)) out[key] = lookup(p.name.text, env, p.name);
         else if (ts.isMethodDeclaration(p)) out[key] = functionValue(p, env);
         else return unknown(p, 'accessor is not static data');
       }
@@ -455,14 +460,26 @@ export function createStaticReader(root, { read = readFileSync, maxSteps = 50000
             if (ts.isIdentifier(d.name))
               exports.set(d.name.text, () => lookup(d.name.text, env, d));
       }
-      if (ts.isExportDeclaration(s) && s.exportClause && ts.isNamedExports(s.exportClause))
+      if (
+        ts.isExportDeclaration(s) &&
+        !s.isTypeOnly &&
+        s.exportClause &&
+        ts.isNamedExports(s.exportClause)
+      )
         for (const e of s.exportClause.elements) {
-          const target = s.moduleSpecifier && resolveFile(s.moduleSpecifier.text, file);
-          exports.set(e.name.text, () =>
-            target
-              ? exported(target, e.propertyName?.text ?? e.name.text)
-              : lookup(e.propertyName?.text ?? e.name.text, env, e)
-          );
+          if (e.isTypeOnly) continue;
+          const exportedName = e.propertyName?.text ?? e.name.text;
+          if (s.moduleSpecifier) {
+            const from = ts.isStringLiteral(s.moduleSpecifier) ? s.moduleSpecifier.text : '';
+            const target = from ? resolveFile(from, file) : null;
+            exports.set(e.name.text, () =>
+              target
+                ? exported(target, exportedName)
+                : unknown(e, `external export: ${from}#${exportedName}`)
+            );
+          } else {
+            exports.set(e.name.text, () => lookup(exportedName, env, e));
+          }
         }
     }
     return result;

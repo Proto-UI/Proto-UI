@@ -25,8 +25,8 @@ criteria:
       zh-CN: Trigger 消费显式共享光学意图；宿主缺少 visual sink 时实际渲染仍为 opaque fallback。完整 native optical/material 与 GPUI 证据仍须完成。
   - id: P-LIQUID-GLASS-ACCORDION-TRIGGER-MATERIAL
     text:
-      en: The Trigger declares one shared v2 rounded-rect/style in-app-backdrop slot with style-resolved fill/foreground fallback. Mutually exclusive Rules submit one liquid-glass candidate with Base pressed/rest deformation. It neither stacks a static candidate under the Rules nor substitutes adaptive-blur or infers a button profile. Missing host capability is diagnosed and remains opaque; intent/runtime evidence is not optical/native paint acceptance. Exactly one candidate includes existing pointer self-contact only while eligible; disabled or collapseBlocked contributes zero candidates while retaining the slot and readable fallback. This does not grant pointer-following hover optics.
-      zh-CN: Trigger 声明一个共享 v2 rounded-rect/style、in-app-backdrop slot，fill/foreground fallback 从 style 解析。互斥 Rules 消费 Base pressed/rest，并提交唯一 liquid-glass candidate；不叠加 static candidate，不换成 adaptive-blur，不推断 button profile。缺失宿主 capability 时诊断并保留 opaque；意图/runtime 证据不是光学/native paint 验收。 仅可交互时唯一候选包含既有 pointer self-contact；disabled 或 collapseBlocked 时保留 slot 和可读 fallback，但提交零候选。这不代表已实现跟随指针的 hover 光学。
+      en: The Trigger declares one shared v2 rounded-rect/style in-app-backdrop slot with style-resolved fill/foreground fallback. Mutually exclusive Rules submit one liquid-glass candidate with Base pressed/rest deformation. While eligible with material="auto", prominence="prominent" includes tint:"style-fill" on both rest and pressed complete candidates (using the governed primary fill and foreground as tint source and same-state opaque fallback), while prominence="regular" omits the tint property without assigning undefined. It neither stacks a static candidate under the Rules nor substitutes adaptive-blur or infers a button profile. Missing host capability, unsupported provider tint, or restrictive preferences are diagnosed and retain the same-prominence opaque fallback rather than substituting untinted neutral glass; intent/runtime evidence is not optical/native paint acceptance. Exactly one candidate includes existing pointer self-contact only while eligible; disabled, collapseBlocked, or material="opaque" contributes zero candidates while retaining the slot and same-prominence readable fallback. This does not grant pointer-following hover optics.
+      zh-CN: Trigger 声明一个共享 v2 rounded-rect/style、in-app-backdrop slot，fill/foreground fallback 从 style 解析。互斥 Rules 消费 Base pressed/rest，并提交唯一 liquid-glass candidate；在可交互且 material="auto" 时，prominence="prominent" 在 rest 与 pressed 唯一完整候选中附带 tint:"style-fill"（以受治理的 primary 填充与前景作为着色源与同状态不透明 fallback），prominence="regular" 省略 tint 属性（不得显式赋 undefined）；不叠加 static candidate，不换成 adaptive-blur，不推断 button profile。缺失宿主 capability、provider 不支持 tint 或限制性偏好时诊断并保留同 prominence 不透明 fallback，不以无色中性玻璃替代；意图/runtime 证据不是光学/native paint 验收。仅可交互时唯一候选包含既有 pointer self-contact；disabled、collapseBlocked 或 material="opaque" 时保留 slot 和同 prominence 可读 fallback，但提交零候选。这不代表已实现跟随指针的 hover 光学。
     dependsOn:
       contracts:
         - C-FEEDBACK-MATERIAL-0001
@@ -53,6 +53,9 @@ sources:
   - path: packages/prototypes/liquid-glass/src/accordion/index.ts
   - path: packages/prototypes/liquid-glass/test/accordion-material.test.ts
 revisions:
+  - version: 0.3.0
+    change: revised
+    summary: Define prominence-conditional style-fill tint on eligible auto rest/pressed candidates while preserving regular tint omission and disabled/collapseBlocked/opaque/provider-tint fallback boundaries.
   - version: 0.3.0-alpha.1
     change: revised
     summary: Bind independent static hover, focus, quiet disabled paint and existing self-contact to the shared six-part draft recipe without introducing input ownership or claiming Apple-native equivalence.

@@ -485,6 +485,57 @@ describe('EventModuleImpl (contract-ish)', () => {
     expect(prevented).toHaveLength(1);
   });
 
+  it('deduplicates default-action requests across distinct adapter wrappers sharing one nativeEvent', () => {
+    const sys = createSysCaps();
+    const root = new FakeEventTarget();
+    const global = new FakeEventTarget();
+    const prevented: unknown[] = [];
+    const caps = makeCaps({
+      sys,
+      getRootTarget: () => root as any,
+      getGlobalTarget: () => global as any,
+      cancelDefaultAction: (request: unknown) => prevented.push(request),
+    });
+    const impl = new EventModuleImpl(caps, 'p-x');
+    sys.__setExecPhase('setup');
+    const tRootKey = impl.on('key.down' as any);
+    const tGlobalKey = impl.onGlobal('key.down' as any);
+    const tPress = impl.on('press.commit' as any);
+
+    sys.__setExecPhase('callback');
+    const seenSamples: unknown[] = [];
+    impl.bind((id, ev) => {
+      if (
+        id === (tRootKey as any).id ||
+        id === (tGlobalKey as any).id ||
+        id === (tPress as any).id
+      ) {
+        seenSamples.push(impl.getInputContext(ev as any)?.sample ?? null);
+        (ev as any).control.requestDefaultActionPrevention({ reason: id });
+      }
+    });
+
+    const native1 = { type: 'keydown', key: 'Enter' };
+    root.dispatch('key.down', { type: 'key.down', key: 'Enter', nativeEvent: native1 } as any);
+    global.dispatch('key.down', { detail: { key: 'Enter', nativeEvent: native1 } } as any);
+    root.dispatch('press.commit', { detail: { key: 'Enter' }, nativeEvent: native1 } as any);
+
+    // Distinct wrappers over one host sample => one host default-action request
+    // and identical opaque input sample tokens.
+    expect(prevented).toHaveLength(1);
+    expect((prevented[0] as any).event).toBe(native1);
+    expect(seenSamples).toHaveLength(3);
+    expect(seenSamples[0]).not.toBeNull();
+    expect(seenSamples[1]).toBe(seenSamples[0]);
+    expect(seenSamples[2]).toBe(seenSamples[0]);
+
+    // A second distinct native host sample is not suppressed by the first.
+    const native2 = { type: 'keydown', key: ' ' };
+    root.dispatch('key.down', { type: 'key.down', key: ' ', nativeEvent: native2 } as any);
+    expect(prevented).toHaveLength(2);
+    expect((prevented[1] as any).event).toBe(native2);
+  });
+
   it('bind(): rolls back earlier attachments when a later one throws', () => {
     const sys = createSysCaps();
     const good = new FakeEventTarget();
@@ -567,5 +618,62 @@ describe('EventModuleImpl (contract-ish)', () => {
     expect(good.count('key.down')).toBe(0);
     expect(impl.getDiagnostics()).toEqual([]);
     throwOnRemove = false;
+  });
+
+  it('defers rebind across caps reset and rebinds once targets are re-attached, unless unbind() cancels it', () => {
+    const sys = createSysCaps();
+    const root1 = new FakeEventTarget();
+    const root2 = new FakeEventTarget();
+    const global1 = new FakeEventTarget();
+    const global2 = new FakeEventTarget();
+
+    const caps = makeCaps({
+      sys,
+      getRootTarget: () => root1 as any,
+      getGlobalTarget: () => global1 as any,
+    });
+    const impl = new EventModuleImpl(caps, 'p-x');
+
+    sys.__setExecPhase('setup');
+    const rootTok = impl.on('press.commit' as any);
+    const globalTok = impl.onGlobal('key.down' as any);
+
+    sys.__setExecPhase('callback');
+    const { calls, dispatch } = makeDispatch();
+    impl.bind(dispatch);
+    expect(root1.count('press.commit')).toBe(1);
+    expect(global1.count('key.down')).toBe(1);
+
+    // Simulates HostWiring.replace() -> resetWired() stripping event target caps.
+    caps.__set('getRootTarget', undefined);
+    caps.__set('getGlobalTarget', undefined);
+    expect(() => caps.__bumpEpoch()).not.toThrow();
+    expect(root1.count('press.commit')).toBe(0);
+    expect(global1.count('key.down')).toBe(0);
+    expect((impl as any).isBound).toBe(false);
+
+    // Simulates attachCurrent() restoring target caps for the replacement view.
+    caps.__set('getRootTarget', () => root2 as any);
+    caps.__set('getGlobalTarget', () => global2 as any);
+    expect(() => caps.__bumpEpoch()).not.toThrow();
+    expect((impl as any).isBound).toBe(true);
+    expect(root2.count('press.commit')).toBe(1);
+    expect(global2.count('key.down')).toBe(1);
+
+    root2.dispatch('press.commit', { type: 'press.commit' });
+    global2.dispatch('key.down', { type: 'key.down', key: 'Enter' });
+    expect(calls.map((c) => c.id)).toEqual([(rootTok as any).id, (globalTok as any).id]);
+
+    // Explicit unbind() while deferred cancels pending rebind on later cap restoration.
+    caps.__set('getRootTarget', undefined);
+    caps.__set('getGlobalTarget', undefined);
+    expect(() => caps.__bumpEpoch()).not.toThrow();
+    impl.unbind();
+    caps.__set('getRootTarget', () => root1 as any);
+    caps.__set('getGlobalTarget', () => global1 as any);
+    expect(() => caps.__bumpEpoch()).not.toThrow();
+    expect((impl as any).isBound).toBe(false);
+    expect(root1.count('press.commit')).toBe(0);
+    expect(global1.count('key.down')).toBe(0);
   });
 });

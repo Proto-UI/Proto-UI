@@ -56,11 +56,11 @@ test('Search splitting preserves the complete retained inventory and fixed worke
     'apps/www/test/docs/site-search-layout.browser.test.ts',
     'apps/www/test/docs/site-search-menu.browser.test.ts',
   ]);
-  assert.equal(BROWSER_SHARD_COUNT, 20);
+  assert.equal(BROWSER_SHARD_COUNT, 22);
   assert.equal(BROWSER_EXECUTION_BUDGET_SECONDS, 900);
   assert.equal(BROWSER_SETUP_RESERVE_SECONDS, 180);
   const shards = browserShards();
-  assert.equal(shards.length, 20);
+  assert.equal(shards.length, 22);
   assert.deepEqual([...shards.flat()].sort(), [...BROWSER_SUITES].sort());
   assert.equal(new Set(shards.flat()).size, BROWSER_SUITES.length);
   assert.ok(
@@ -179,7 +179,7 @@ test('malformed or duplicated timing observations cannot bypass capacity admissi
 });
 
 test('current browser shard allocation satisfies shard capacity', () => {
-  assert.equal(BROWSER_SHARD_COUNT, 20);
+  assert.equal(BROWSER_SHARD_COUNT, 22);
   assert.doesNotThrow(() => assertBrowserShardCapacity());
 });
 

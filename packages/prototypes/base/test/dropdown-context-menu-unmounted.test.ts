@@ -1,0 +1,271 @@
+import { describe, expect, it } from 'vitest';
+import type { InputOriginAnchor } from '@proto.ui/core';
+import {
+  ANATOMY_GET_PROTO_CAP,
+  ANATOMY_INSTANCE_TOKEN_CAP,
+  ANATOMY_PARENT_CAP,
+} from '@proto.ui/module-anatomy';
+import { CONTEXT_INSTANCE_TOKEN_CAP, CONTEXT_PARENT_CAP } from '@proto.ui/module-context';
+import { EXPOSE_EVENT_SINK_CAP } from '@proto.ui/module-expose-event';
+import { EXPOSES_RECORD_SINK_CAP } from '@proto.ui/module-expose-state';
+import { createRuntimeSession } from '@proto.ui/runtime';
+import { contextMenuRoot } from '../src/context-menu';
+import { CONTEXT_MENU_CONTEXT } from '../src/context-menu/shared';
+import { dropdownRoot } from '../src/dropdown';
+import { DROPDOWN_CONTEXT } from '../src/dropdown/shared';
+
+function mountRootSession<P extends { name: string }>(
+  proto: P,
+  initialProps: Record<string, unknown>
+) {
+  const token = { id: `${proto.name}-retained` };
+  let rawProps = { ...initialProps };
+  let rootExposes: any = null;
+  const emitted: Array<{ open: boolean; reason: string | null; focusReason: string | null }> = [];
+
+  const session = createRuntimeSession(proto as any, {
+    prototypeName: proto.name,
+    getRawProps: () => rawProps,
+    commit: (_children, signal) => signal?.done(),
+    schedule: (fn) => fn(),
+    onRuntimeReady(w) {
+      w.attach('anatomy', [
+        [ANATOMY_INSTANCE_TOKEN_CAP, token],
+        [ANATOMY_PARENT_CAP, () => null],
+        [ANATOMY_GET_PROTO_CAP, () => proto],
+      ]);
+      w.attach('context', [
+        [CONTEXT_INSTANCE_TOKEN_CAP, token],
+        [CONTEXT_PARENT_CAP, () => null],
+      ]);
+      w.attach('expose-state', [[EXPOSES_RECORD_SINK_CAP, (next: any) => (rootExposes = next)]]);
+      w.attach('expose-event', [
+        [
+          EXPOSE_EVENT_SINK_CAP,
+          (key: string, payload: any) => {
+            if (key === 'openChange') {
+              emitted.push({
+                open: payload.open,
+                reason: payload.reason,
+                focusReason: payload.focusReason,
+              });
+            }
+          },
+        ],
+      ]);
+    },
+  });
+
+  const applyProps = (next: Record<string, unknown>) => {
+    rawProps = { ...next };
+    session.controller.applyRawProps(rawProps as any);
+  };
+
+  const readContext = <T>(key: any): T => {
+    let result!: T;
+    session.invokeInCallbackScope(() => {
+      result = session.kernel.run.context.read(key) as T;
+    });
+    return result;
+  };
+
+  const invoke = <T = void>(fn: () => T): T => {
+    let result!: T;
+    session.invokeInCallbackScope(() => {
+      result = fn();
+    });
+    return result;
+  };
+
+  return {
+    session,
+    emitted,
+    applyProps,
+    readContext,
+    invoke,
+    getExposes: () => rootExposes,
+  };
+}
+
+describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guards', () => {
+  it('DropdownRoot ignores unmounted openDropdown, close, and toggle without mutating state or context', async () => {
+    const h = mountRootSession(dropdownRoot, { defaultOpen: false });
+    try {
+      await h.session.mount();
+      expect(h.getExposes().open.get()).toBe(false);
+
+      await h.session.unmount();
+      h.invoke(() => h.getExposes().openDropdown('unmounted.open'));
+      expect(h.getExposes().open.get()).toBe(false);
+      h.invoke(() => h.getExposes().toggle('unmounted.toggle'));
+      expect(h.getExposes().open.get()).toBe(false);
+      expect(
+        h.invoke(() =>
+          h.getExposes().requestOpen({
+            open: true,
+            reason: 'unmounted.request',
+            focusReason: 'programmatic',
+          })
+        )
+      ).toBe(false);
+
+      expect(h.getExposes().open.get()).toBe(false);
+      expect(h.readContext<any>(DROPDOWN_CONTEXT)).toMatchObject({
+        open: false,
+        requestReason: null,
+        requestFocusReason: null,
+      });
+      expect(h.emitted).toEqual([]);
+
+      await h.session.mount();
+      h.invoke(() => h.getExposes().openDropdown('remounted.open'));
+      expect(h.getExposes().open.get()).toBe(true);
+      expect(h.emitted).toEqual([
+        { open: true, reason: 'remounted.open', focusReason: 'programmatic' },
+      ]);
+
+      await h.session.unmount();
+      h.invoke(() => h.getExposes().close('unmounted.close'));
+      expect(h.getExposes().open.get()).toBe(true);
+      h.invoke(() => h.getExposes().toggle('unmounted.toggle.close'));
+      expect(h.getExposes().open.get()).toBe(true);
+      expect(h.readContext<any>(DROPDOWN_CONTEXT)).toMatchObject({
+        open: true,
+        requestReason: 'remounted.open',
+      });
+      expect(h.emitted).toHaveLength(1);
+
+      await h.session.mount();
+      h.invoke(() => h.getExposes().close('remounted.close'));
+      expect(h.getExposes().open.get()).toBe(false);
+      expect(h.emitted).toEqual([
+        { open: true, reason: 'remounted.open', focusReason: 'programmatic' },
+        { open: false, reason: 'remounted.close', focusReason: 'programmatic' },
+      ]);
+    } finally {
+      await h.session.dispose();
+    }
+  });
+
+  it('DropdownRoot ignores unmounted imperative calls in controlled mode without mutating request metadata', async () => {
+    const h = mountRootSession(dropdownRoot, { open: false });
+    try {
+      await h.session.mount();
+      await h.session.unmount();
+
+      h.invoke(() => h.getExposes().openDropdown('unmounted.controlled.open'));
+      expect(h.emitted).toEqual([]);
+
+      await h.session.mount();
+      h.applyProps({ open: false, closeOnItemCommit: false });
+      expect(h.readContext<any>(DROPDOWN_CONTEXT)).toMatchObject({
+        open: false,
+        controlled: true,
+        requestReason: null,
+        requestFocusReason: null,
+      });
+      expect(h.emitted).toEqual([]);
+    } finally {
+      await h.session.dispose();
+    }
+  });
+
+  it('ContextMenuRoot ignores unmounted openContextMenu, close, and toggle without mutating state or context', async () => {
+    const h = mountRootSession(contextMenuRoot, { defaultOpen: false });
+    try {
+      await h.session.mount();
+      expect(h.getExposes().open.get()).toBe(false);
+      const initialAnchorVersion = h.readContext<any>(CONTEXT_MENU_CONTEXT).inputAnchorVersion;
+
+      await h.session.unmount();
+      h.invoke(() => h.getExposes().openContextMenu('unmounted.open'));
+      expect(h.getExposes().open.get()).toBe(false);
+      h.invoke(() => h.getExposes().toggle('unmounted.toggle'));
+      expect(h.getExposes().open.get()).toBe(false);
+      expect(
+        h.invoke(() =>
+          h.getExposes().requestOpen({
+            open: true,
+            reason: 'unmounted.request',
+            focusReason: 'programmatic',
+          })
+        )
+      ).toBe(false);
+
+      expect(h.getExposes().open.get()).toBe(false);
+      expect(h.readContext<any>(CONTEXT_MENU_CONTEXT)).toMatchObject({
+        open: false,
+        requestReason: null,
+        requestFocusReason: null,
+        inputAnchorVersion: initialAnchorVersion,
+      });
+      expect(h.emitted).toEqual([]);
+
+      await h.session.mount();
+      h.invoke(() => h.getExposes().openContextMenu('remounted.open'));
+      expect(h.getExposes().open.get()).toBe(true);
+      expect(h.emitted).toEqual([
+        { open: true, reason: 'remounted.open', focusReason: 'programmatic' },
+      ]);
+
+      await h.session.unmount();
+      h.invoke(() => h.getExposes().close('unmounted.close'));
+      expect(h.getExposes().open.get()).toBe(true);
+      h.invoke(() => h.getExposes().toggle('unmounted.toggle.close'));
+      expect(h.getExposes().open.get()).toBe(true);
+      expect(h.readContext<any>(CONTEXT_MENU_CONTEXT)).toMatchObject({
+        open: true,
+        requestReason: 'remounted.open',
+      });
+      expect(h.emitted).toHaveLength(1);
+
+      await h.session.mount();
+      h.invoke(() => h.getExposes().close('remounted.close'));
+      expect(h.getExposes().open.get()).toBe(false);
+      expect(h.emitted).toEqual([
+        { open: true, reason: 'remounted.open', focusReason: 'programmatic' },
+        { open: false, reason: 'remounted.close', focusReason: 'programmatic' },
+      ]);
+    } finally {
+      await h.session.dispose();
+    }
+  });
+
+  it('ContextMenuRoot ignores unmounted imperative calls in controlled mode without mutating request metadata', async () => {
+    const h = mountRootSession(contextMenuRoot, { open: false });
+    const fakeAnchor = {} as InputOriginAnchor;
+    try {
+      await h.session.mount();
+      expect(
+        h.invoke(() =>
+          h.getExposes().requestOpen({
+            open: true,
+            reason: 'context.menu',
+            focusReason: 'pointer',
+            inputAnchor: fakeAnchor,
+          })
+        )
+      ).toBe(true);
+      const versionBeforeUnmount = h.readContext<any>(CONTEXT_MENU_CONTEXT).inputAnchorVersion;
+      expect(h.emitted).toEqual([{ open: true, reason: 'context.menu', focusReason: 'pointer' }]);
+
+      await h.session.unmount();
+      h.invoke(() => h.getExposes().openContextMenu('unmounted.controlled.open'));
+      h.invoke(() => h.getExposes().close('unmounted.controlled.close'));
+      expect(h.emitted).toHaveLength(1);
+
+      await h.session.mount();
+      h.applyProps({ open: false, closeOnItemCommit: false });
+      expect(h.readContext<any>(CONTEXT_MENU_CONTEXT)).toMatchObject({
+        open: false,
+        controlled: true,
+        requestReason: 'context.menu',
+        requestFocusReason: 'pointer',
+        inputAnchorVersion: versionBeforeUnmount,
+      });
+      expect(h.emitted).toHaveLength(1);
+    } finally {
+      await h.session.dispose();
+    }
+  });
+});

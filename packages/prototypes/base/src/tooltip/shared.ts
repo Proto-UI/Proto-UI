@@ -95,6 +95,7 @@ export function createTooltipInteraction(role: TooltipInteractionPart) {
   let releaseOwner: TooltipReleaseInteraction | null = null;
   return {
     mount(run: RunHandle<any>) {
+      if (owner !== null) this.release();
       const release = run.anatomy
         .partsOf(TOOLTIP_FAMILY, 'root')[0]
         ?.getExpose('__releaseInteraction');

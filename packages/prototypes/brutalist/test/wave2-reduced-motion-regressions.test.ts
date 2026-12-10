@@ -6,6 +6,14 @@ import {
 } from '../src/tooltip';
 import { accordionRoot, accordionItem, accordionHeading, accordionTrigger } from '../src/accordion';
 import { calendarRoot, calendarPrevious, calendarNext } from '../src/calendar';
+import { dropdownRoot, dropdownContent, dropdownSub, dropdownSubContent } from '../src/dropdown';
+import { selectRoot, selectContent } from '../src/select';
+import {
+  alertDialogRoot,
+  alertDialogMask,
+  alertDialogContent,
+  alertDialogDescription,
+} from '../src/alert-dialog';
 
 for (const proto of [
   tooltipRoot,
@@ -17,6 +25,16 @@ for (const proto of [
   calendarRoot,
   calendarPrevious,
   calendarNext,
+  dropdownRoot,
+  dropdownContent,
+  dropdownSub,
+  dropdownSubContent,
+  selectRoot,
+  selectContent,
+  alertDialogRoot,
+  alertDialogMask,
+  alertDialogContent,
+  alertDialogDescription,
 ]) {
   if (!customElements.get(proto.name)) AdaptToWebComponent(proto);
 }
@@ -106,5 +124,66 @@ describe('brutalist wave-2 reduced-motion regressions', () => {
     expect(calNext.hasAttribute('data-pressed')).toBe(true);
     expect(tokens(calNext).some((t) => t.endsWith('bg-main'))).toBe(true);
     expect(tokens(calNext).some((t) => t.endsWith('translate-y-px'))).toBe(false);
+  });
+
+  it('suppresses dropdown, submenu, select, and alert-dialog overlay animations under preference.reducedMotion=reduce', async () => {
+    setReducedMotion(true);
+
+    const ddRoot = document.createElement(dropdownRoot.name);
+    setElementProps(ddRoot, { defaultOpen: true });
+    const ddContent = document.createElement(dropdownContent.name);
+    setElementProps(ddContent, { side: 'bottom' });
+    const ddSub = document.createElement(dropdownSub.name);
+    setElementProps(ddSub, { defaultOpen: true });
+    const ddSubContent = document.createElement(dropdownSubContent.name);
+    ddSub.append(ddSubContent);
+    ddContent.append(ddSub);
+    ddRoot.append(ddContent);
+
+    const selRoot = document.createElement(selectRoot.name);
+    setElementProps(selRoot, { defaultOpen: true });
+    const selContent = document.createElement(selectContent.name);
+    setElementProps(selContent, { side: 'top' });
+    selRoot.append(selContent);
+
+    const adRoot = document.createElement(alertDialogRoot.name);
+    setElementProps(adRoot, { defaultOpen: true });
+    const adMask = document.createElement(alertDialogMask.name);
+    const adContent = document.createElement(alertDialogContent.name);
+    const adDesc = document.createElement(alertDialogDescription.name);
+    adDesc.textContent = 'Confirm action';
+    adContent.append(adDesc);
+    adRoot.append(adMask, adContent);
+
+    document.body.append(ddRoot, selRoot, adRoot);
+    await flush();
+
+    for (const el of [ddContent, ddSubContent, selContent, adContent, adMask]) {
+      const t = tokens(el);
+      expect(t).toContain('animate-none');
+      expect(t).toContain('transition-none');
+      expect(t.some((tok) => tok.includes('animate-in'))).toBe(false);
+      expect(t.some((tok) => tok.includes('animate-out'))).toBe(false);
+      expect(t.some((tok) => tok.includes('zoom-in-95'))).toBe(false);
+      expect(t.some((tok) => tok.includes('slide-in-from-'))).toBe(false);
+    }
+
+    // Control check: under no-preference, animations remain active.
+    document.body.replaceChildren();
+    await flush();
+    setReducedMotion(false);
+
+    const ddRootAnim = document.createElement(dropdownRoot.name);
+    setElementProps(ddRootAnim, { defaultOpen: true });
+    const ddContentAnim = document.createElement(dropdownContent.name);
+    setElementProps(ddContentAnim, { side: 'bottom' });
+    ddRootAnim.append(ddContentAnim);
+    document.body.append(ddRootAnim);
+    await flush();
+
+    const animTokens = tokens(ddContentAnim);
+    expect(animTokens).toContain('animate-in');
+    expect(animTokens).toContain('slide-in-from-top-2');
+    expect(animTokens).not.toContain('animate-none');
   });
 });

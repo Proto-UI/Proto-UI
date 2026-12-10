@@ -174,6 +174,7 @@ interface ExprHooks {
   prop: (p: InputBinding) => string;
   field: (id: string) => string;
   ctx: (id: string) => string;
+  part?: (famId: string) => string;
   locals: Map<string, string>;
 }
 interface StmtOps {
@@ -543,6 +544,10 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
     const pureNames = new Map<string, string>(),
       actNames = new Map<string, string>(),
       captures = new Map<string, string[]>();
+    const fnParts = (id: string) =>
+      claims.filter((c) => info.behaviors.get(id)?.capOps.has(`anatomy:${c.family.family.id}`));
+    const partT = (c: (typeof claims)[number]) =>
+      `${useMod('anatomy', 'PartParticipant', true)}<${c.family.table}, ${q(c.role)}>`;
     const depOrder = [
       ...body.props.map((p) => p.id),
       ...body.consumes.map((c) => c.binding.id),
@@ -574,14 +579,20 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
 
     const inputsT = names.take(`${pub}Inputs`),
       readInFn = names.take(`read${pub}Inputs`);
-    const capExprs = (id: string): Expr[] =>
-      (captures.get(id) ?? []).map((d) =>
-        props.has(d)
-          ? { kind: 'prop', id: d }
-          : ctxs.has(d)
-            ? { kind: 'context', id: d }
-            : { kind: 'state', id: d }
-      );
+    let curPart: ExprHooks['part'];
+    const capExprs = (id: string): Expr[] => [
+      ...(captures.get(id) ?? []).map(
+        (d): Expr =>
+          props.has(d)
+            ? { kind: 'prop', id: d }
+            : ctxs.has(d)
+              ? { kind: 'context', id: d }
+              : { kind: 'state', id: d }
+      ),
+      ...fnParts(id).map(
+        (c): Expr => ({ kind: 'ref', id: curPart?.(c.family.family.id) ?? `$${c.family.slot}` })
+      ),
+    ];
     const bindExpr = (e: Expr): Expr => {
       if (e.kind === 'lit' && e.value.kind === 'number') {
         const hex = e.value.bits.toLowerCase();
@@ -612,13 +623,14 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         mode === 'render' ? ctxs.get(id)!.val : `${inE}.${ctxs.get(id)!.src}.getSnapshot()`,
     });
     const emitExpr = (e: Expr, h: ExprHooks): string => {
+      curPart = h.part;
       tsCtx.localNames = h.locals;
       tsCtx.hooks = {
         readProp: h.prop,
         readState: (f) => h.field(f.binding.id),
         readCapture: (f) => h.field(f.binding.id),
         readContext: (c) => h.ctx(c.binding.id),
-        anatomyPart: (famId) => `$${families.get(famId)!.slot}`,
+        anatomyPart: (famId) => h.part?.(famId) ?? `$${families.get(famId)!.slot}`,
       } as HostHooks;
       return emitTsExpr(tsCtx, bindExpr(e));
     };
@@ -676,10 +688,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       );
     }
     if (hasHostIn) {
-      const claimPs = claims.map(
-        (c) =>
-          `$${c.family.slot}: ${useMod('anatomy', 'PartParticipant', true)}<${c.family.table}, ${q(c.role)}>`
-      );
+      const claimPs = claims.map((c) => `$${c.family.slot}: ${partT(c)}`);
       w.block(`function ${readInFn}(${[`$props: ${propsT}`, ...claimPs].join(', ')}) {`, () => {
         const items = [
           ...body.props.map((p) => `${pk(p.name)}: ${readProp(p)}`),
@@ -717,6 +726,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       const sc = names.scope(),
         locals = new Map<string, string>(),
         capN = new Map<string, string>(),
+        capP = new Map<string, string>(),
         ps: string[] = [];
       for (const id of captures.get(fn.binding.id) ?? []) {
         const pn = sc.take(
@@ -726,6 +736,11 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         ps.push(
           `${pn}: ${tsType(props.get(id)?.type ?? ctxs.get(id)?.binding.type ?? fields.get(id)!.binding.type)}`
         );
+      }
+      for (const c of fnParts(fn.binding.id)) {
+        const pn = sc.take(`$${c.family.slot}`);
+        capP.set(c.family.family.id, pn);
+        ps.push(`${pn}: ${partT(c)}`);
       }
       for (const p of fn.params) {
         const pn = sc.take(p.name);
@@ -744,6 +759,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
               prop: (x) => capN.get(x.id)!,
               field: (id) => capN.get(id)!,
               ctx: (id) => capN.get(id)!,
+              part: (famId) => capP.get(famId)!,
             },
             { ret: (v) => w.line(v ? `return ${v};` : 'return;') },
             emitExpr,
@@ -758,6 +774,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       const f = info.behaviors.get(fnId)!;
       return [
         ...(f.readsInputs && hasIn ? [['$in', inputsT, '$inputs'] as const] : []),
+        ...fnParts(fnId).map((c) => [c.family.slot, partT(c), `$${c.family.slot}`] as const),
         ...[...ctxs.values()]
           .filter((c) => f.reads.has(c.binding.id))
           .map((c) => [c.val, tsType(c.binding.type), `$inputs.${c.src}.getSnapshot()`] as const),
@@ -795,6 +812,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         prop: (p) => mem('$view.$in', p.name),
         field: (id) => mem('$view', fields.get(id)!.binding.name),
         ctx: (id) => `$view.${ctxs.get(id)!.val}`,
+        part: (famId) => mem('$view', families.get(famId)!.slot),
       };
       const tOps: StmtOps = {
         afterParams: `($view: ${tk.viewT}, $task: ${ctrlT}): ${exitT}`,

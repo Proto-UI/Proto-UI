@@ -437,9 +437,19 @@ function createHookCaller<P extends PropsBaseType, E = Record<string, unknown>, 
         reg.state.result = finalResult;
         if (isAsHook) {
           const projectHandle = (proto as AsHookPrototype<P, E, C, unknown>).projectHandle;
-          reg.state.callerResult = projectHandle ? projectHandle(finalResult) : finalResult;
+          // A projector may reenter its own hook before the custom handle is
+          // ready. Expose the captured result for that lookup instead of
+          // recursively invoking the projector again.
+          completedHookStates.add(reg.state);
+          try {
+            reg.state.callerResult = projectHandle ? projectHandle(finalResult) : finalResult;
+          } catch (error) {
+            completedHookStates.delete(reg.state);
+            throw error;
+          }
+        } else {
+          completedHookStates.add(reg.state);
         }
-        completedHookStates.add(reg.state);
         record(finalResult, isAsHook ? reg.state.callerResult : finalResult);
         if (!isAsHook && hookMode === 'configurable' && typeof hookProto.configure === 'function') {
           hookProto.configure(api, options as O, tools);

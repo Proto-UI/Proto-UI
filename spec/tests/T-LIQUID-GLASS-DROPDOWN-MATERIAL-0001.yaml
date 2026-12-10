@@ -10,7 +10,7 @@ cases:
     title: One optical slot consumes existing command state and preserves fallback and lifetime
     covers:
       - P-LIQUID-GLASS-DROPDOWN-MENU-TRIGGER-MATERIAL-INTENT
-    expectation: One rounded style-derived slot, mutually exclusive rest/pressed candidates, disabled and cancel suppression, unchanged menu requests, missing visual host diagnosis and complete opaque style, and released/remounted view epochs.
+    expectation: One rounded style-derived slot, mutually exclusive rest/pressed candidates with tint style-fill on prominent and omitted tint on regular, disabled/opaque/cancel suppression, unchanged menu requests, missing visual host diagnosis and complete same-prominence opaque style, and released/remounted view epochs.
   - id: T-LIQUID-GLASS-DROPDOWN-MATERIAL-0001-CASE-PUBLIC-PAINT
     title: Four public runtimes and two themes retain actual optical and disabled behavior
     covers:
@@ -25,7 +25,7 @@ implementations:
     required: true
     consumesCases: [T-LIQUID-GLASS-DROPDOWN-MATERIAL-0001-CASE-INTENT]
     notes:
-      - Three isolated Runtime cases cover intent and semantics; two light/dark disabled cases use generated style declarations and the real Web sink to verify opaque fallback with host opacity 1. Unit layout is injected and cascade layers are flattened; no native browser, GPU or optical paint inference.
+      - Four isolated Runtime cases cover intent, prominence-conditional style-fill tint (rest/pressed, regular omission, opaque withdrawal), and semantics; two light/dark disabled cases use generated style declarations and the real Web sink to verify opaque fallback with host opacity 1. Unit layout is injected and cascade layers are flattened; no native browser, GPU or optical paint inference.
   - id: liquid-dropdown-public-material
     kind: runtime-test
     status: planned
@@ -41,6 +41,9 @@ sources:
   - path: apps/www/test/docs/finf-liquid-dropdown.browser.test.ts
   - path: .github/workflows/ci-production-suites.yml
 revisions:
+  - version: 0.3.0
+    change: revised
+    summary: Record prominence-conditional style-fill tint, regular tint omission, and opaque withdrawal assertions in the dropdown material intent test mapping.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Bounded intent tests and explicitly unexecuted four-Web optical evidence without changing lifecycle admission.

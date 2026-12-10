@@ -173,9 +173,11 @@ function setup(def: DefHandle<SliderRootProps, SliderRootExposes>) {
     dragging.set(false, 'reason: slider interaction canceled');
     if (run !== current || interactionEpoch !== epoch) return;
     if (run && !run.props.isProvided('value')) {
+      const previous = value.get();
       value.set(normalize(initial), 'reason: slider cancel restores start');
       if (run !== current || interactionEpoch !== epoch) return;
-      if (publish()) run.expose.emit('valueChange', { value: value.get() });
+      const restored = value.get() !== previous;
+      if (publish() && restored) run.expose.emit('valueChange', { value: value.get() });
     } else publish();
   };
   // A removed input part cannot finish its own session after its anatomy lease

@@ -89,7 +89,7 @@ function setupDropdownRoot(def: DefHandle<DropdownRootProps, DropdownRootExposes
   });
 
   submitRequest = (run, request) => {
-    if (snapshot.disabled) return false;
+    if (!currentRun || currentRun !== run || snapshot.disabled) return false;
     const epoch = viewEpoch;
     const sequence = ++requestSequence;
     snapshot = {

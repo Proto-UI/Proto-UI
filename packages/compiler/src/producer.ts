@@ -142,8 +142,18 @@ interface CompBuilder {
   capabilities: IR.CapabilityUse[]; behaviors: IR.Behavior[]; tasks: IR.TaskIR[];
   created: string[]; unmounted: string[]; observers: IR.ChangeObserver[];
   connections: IR.EventConnection[]; projections: IR.NamedBehavior[]; actions: IR.NamedBehavior[];
+  /** Each exposed key, with why the runtime may not run that expose (see `replay`). */
+  exposed: Map<string, string | undefined>;
+  /** What each named hook's first install returned, as the runtime hands it to every later call of that name. */
+  hookResults?: Map<string, HandleValue | undefined>; hooksInstalling?: Set<string>;
+  /** Why the hook install being evaluated may not run at runtime: its name is not known, so it may repeat an earlier one. */
+  replay?: string;
+  /** Why the compiler may have passed over setup code the runtime runs, which could return early or install a hook first. */
+  unread?: string;
   env: Map<ts.Symbol, HandleValue>; typesById: Map<string, IR.ValueType>; helperCache: Map<ts.Node, string>;
   hookCache?: Map<string, HandleValue | undefined>;
+  /** Setup helpers being evaluated, and whether the next call's return value is the prototype's renderer. */
+  helpersActive?: Set<ts.Node>; rendersNext?: boolean;
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
   renderFn?: ts.FunctionLikeDeclaration; currentHook?: string;
   focusFields?: { focused: string; focusVisible: string };
@@ -247,6 +257,25 @@ class ModuleProducer {
     if (!expr) return undefined;
     const val = this.evalStatic(expr, this.staticEnv);
     return val?.kind === 'expr' ? readString(val.node) : undefined;
+  }
+
+  /**
+   * Exposed keys follow the runtime expose contract: a key the runtime rejects (missing, empty, or exposed twice) is
+   * source-invalid, and a key the compiler cannot fold is compiler-missing. Whether a target can spell a key is the
+   * target's question. A key the runtime would reject is compiler-missing instead when the runtime may never run
+   * that expose: its install may be one the runtime skips, or setup code the compiler passed over may come first.
+   */
+  exposeKey(comp: CompBuilder, call: ts.CallExpression): string {
+    const arg = call.arguments[0], key = arg ? this.staticString(arg) : '';
+    if (key === undefined) fail('producer/expose', arg!, 'Exposed name is not known at compile time.');
+    const replay = comp.replay || (key ? comp.exposed.get(key) : undefined);
+    if (!key || comp.exposed.has(key)) {
+      if (replay) fail('producer/hook', arg ?? call, replay);
+      if (comp.unread) fail('producer/setup', arg ?? call, comp.unread);
+      rejectSource('PUI_EXPOSE_KEY', 'expose', arg ?? call, key ? `${key} is already exposed.` : 'Exposed name must be a non-empty string.');
+    }
+    comp.exposed.set(key, comp.replay);
+    return key;
   }
 
   staticNumber(expr?: ts.Expression): number | undefined {
@@ -376,15 +405,20 @@ class ModuleProducer {
   }
   internTextList(source: IR.SourceSpan): IR.DataRef { return this.internType('text-list', () => ({ kind: 'text-list', source })); }
 
-  lowerObjectFields(type: ts.Type, node: ts.Node, skipName?: string): IR.DataField[] {
+  lowerObjectFields(type: ts.Type, node: ts.Node, skipName?: string, active?: Set<ts.Type>): IR.DataField[] {
     return this.checker.getPropertiesOfType(type)
       .filter((prop) => prop.name !== skipName)
       .sort((a, b) => (a.name < b.name ? -1 : 1))
-      .map((prop) => ({ name: prop.name, type: this.lowerType(this.checker.getTypeOfSymbolAtLocation(prop, node), node), source: this.spanOf(node) }));
+      .map((prop) => ({ name: prop.name, type: this.lowerType(this.checker.getTypeOfSymbolAtLocation(prop, node), node, false, active), source: this.spanOf(node) }));
   }
 
-  lowerType(type: ts.Type, node: ts.Node, widen = false): IR.ValueType {
+  lowerType(type: ts.Type, node: ts.Node, widen = false, active = new Set<ts.Type>()): IR.ValueType {
     const ch = this.checker;
+    const guardCycle = <T>(fn: () => T): T => {
+      if (active.has(type)) fail('producer/recursive-data', node, `Recursive data type ${ch.typeToString(type)}.`);
+      active.add(type);
+      try { return fn(); } finally { active.delete(type); }
+    };
     if (type.flags & (TF.Void | TF.Undefined)) return 'unit';
     if ((type.flags & TF.Boolean) || (type.isUnion() && type.types.length === 2 && type.types.every((p) => Boolean(p.flags & TF.BooleanLiteral)))) return 'bool';
     if (type.flags & TF.BooleanLiteral) return widen ? 'bool' : fail('producer/value-type', node, `Restricted boolean ${ch.typeToString(type)}.`);
@@ -405,8 +439,10 @@ class ModuleProducer {
         const omitted = type.types.find((p) => { const k = p.getProperty('kind'), kt = k && ch.getTypeOfSymbolAtLocation(k, node); return p.getProperties().length === 1 && kt?.isStringLiteral() && kt.value === 'omitted'; });
         const present = type.types.find((p) => p !== omitted), pk = present?.getProperty('kind'), pv = present?.getProperty('value');
         if (omitted && present && pk && pv && present.getProperties().length === 2 && (ch.getTypeOfSymbolAtLocation(pk, node) as ts.StringLiteralType).value === 'present') {
-          const inner = this.lowerType(ch.getTypeOfSymbolAtLocation(pv, node), node);
-          return this.internType(`pres:${inner}`, () => ({ kind: 'presence', value: inner, source: this.spanOf(node) }));
+          return guardCycle(() => {
+            const inner = this.lowerType(ch.getTypeOfSymbolAtLocation(pv, node), node, false, active);
+            return this.internType(`pres:${inner}`, () => ({ kind: 'presence', value: inner, source: this.spanOf(node) }));
+          });
         }
       }
       if (type.types.every((p) => Boolean(p.flags & (TF.Object | TF.Intersection)) && !isAuthHandle(p, ch))) {
@@ -415,17 +451,19 @@ class ModuleProducer {
           return type.types.every((arm) => { const p = arm.getProperty(nm), pt = p && ch.getTypeOfSymbolAtLocation(p, node); if (!pt?.isStringLiteral() || tags.has(pt.value)) return false; tags.add(pt.value); return true; });
         });
         if (disc) {
-          const cases = type.types.map((arm) => {
-            const tag = (ch.getTypeOfSymbolAtLocation(arm.getProperty(disc)!, node) as ts.StringLiteralType).value;
-            return { tag, payload: this.internRecord(this.lowerObjectFields(arm, node, disc), this.spanOf(node)), source: this.spanOf(node) };
-          }).sort((a, b) => (a.tag < b.tag ? -1 : 1));
-          return this.internType(`tag:${disc}:${cases.map((c) => `${c.tag}=${c.payload}`).join('|')}`, () => ({ kind: 'tagged', discriminant: disc, cases, source: this.spanOf(node) }));
+          return guardCycle(() => {
+            const cases = type.types.map((arm) => {
+              const tag = (ch.getTypeOfSymbolAtLocation(arm.getProperty(disc)!, node) as ts.StringLiteralType).value;
+              return { tag, payload: this.internRecord(this.lowerObjectFields(arm, node, disc, active), this.spanOf(node)), source: this.spanOf(node) };
+            }).sort((a, b) => (a.tag < b.tag ? -1 : 1));
+            return this.internType(`tag:${disc}:${cases.map((c) => `${c.tag}=${c.payload}`).join('|')}`, () => ({ kind: 'tagged', discriminant: disc, cases, source: this.spanOf(node) }));
+          });
         }
       }
       fail('producer/value-type', node, `Unsupported union ${ch.typeToString(type)}.`);
     }
     if ((type.flags & (TF.Object | TF.Intersection)) && !isAuthHandle(type, ch) && type.getCallSignatures().length === 0) {
-      return this.internRecord(this.lowerObjectFields(type, node), this.spanOf(node));
+      return guardCycle(() => this.internRecord(this.lowerObjectFields(type, node, undefined, active), this.spanOf(node)));
     }
     fail('producer/value-type', node, `Unsupported type ${ch.typeToString(type)}.`);
   }
@@ -649,7 +687,10 @@ class ModuleProducer {
                 if (handle.kind === 'const') return lowerExpr(handle.node, handle.type);
               }
             }
-            if (method === 'now') return { expr: { kind: 'capOp', cap: 'clock', op: 'now', args: [], source: this.spanOf(expr) }, type: 'number' };
+            if (method === 'now') {
+              if (phase === 'pure' || phase === 'init') fail('producer/effectful-result', expr, 'Effectful helper cannot return a value.');
+              return { expr: { kind: 'capOp', cap: 'clock', op: 'now', args: [], source: this.spanOf(expr) }, type: 'number' };
+            }
           }
           if (!ts.isIdentifier(recv) || !ctxSyms.has(this.symOf(recv)!)) {
             const base = lowerExpr(recv), dt = lookupDataType(this.types, base.type);
@@ -836,7 +877,10 @@ class ModuleProducer {
           if (ts.isAwaitExpression(inner)) out.push(lowerAwait(inner).stmt);
           else {
             const cs = ts.isCallExpression(inner) ? lowerCallStmt(inner, stmt) : undefined;
-            if (cs) out.push(cs);
+            if (cs) {
+              if (phase === 'pure' || phase === 'init') fail('producer/effectful-result', stmt, 'Effectful helper cannot return a value.');
+              out.push(cs);
+            }
             else {
               if (ts.isCallExpression(inner) && ts.isPropertyAccessExpression(inner.expression)) lowerExpr(inner);
               fail('producer/stmt', stmt, `Unsupported statement ${stmt.getText()}.`);
@@ -895,6 +939,8 @@ class ModuleProducer {
   }
 
   evalSetupCall(comp: CompBuilder, callExpr: ts.CallExpression): HandleValue | undefined {
+    const renders = comp.rendersNext ?? false;
+    comp.rendersNext = false;
     const builtIn = this.authName(callExpr.expression);
     if (builtIn && Object.hasOwn(TRAIT_CAPS, builtIn)) {
       const trait = TRAIT_CAPS[builtIn]!;
@@ -917,8 +963,10 @@ class ModuleProducer {
       const savedEnv = this.staticEnv;
       this.staticEnv = mergeStaticEnv(savedEnv, hEnv);
       try {
-        const hc = asObj(callee.arguments[0]), sm = hc && findObjectProp(hc, 'setup');
-        const hfn = sm && (ts.isMethodDeclaration(sm) ? sm : getObjectPropExpr(hc!, 'setup') && this.resolveExpr(getObjectPropExpr(hc!, 'setup')!));
+        const hc = asObj(callee.arguments[0]), sm = hc && findObjectProp(hc, 'setup'), setupExpr = hc && getObjectPropExpr(hc, 'setup');
+        const setupVal = setupExpr && this.evalStatic(setupExpr, this.staticEnv);
+        const hfn = sm && (ts.isMethodDeclaration(sm) ? sm : setupVal?.kind === 'fn' ? setupVal.decl : setupExpr && this.resolveExpr(setupExpr));
+        if (sm && !(hfn && ts.isFunctionLike(hfn) && hfn.body)) fail('producer/hook', sm, 'Hook setup is not a function the compiler can read.');
         const hNameExpr = hc && getObjectPropExpr(hc, 'name');
         const hNameVal = hNameExpr ? this.staticString(hNameExpr) : 'hook';
         if (hNameExpr && hNameVal === undefined) {
@@ -926,7 +974,17 @@ class ModuleProducer {
           rejectSource('PUI_STATIC_NAME', 'name', st?.kind === 'expr' ? st.node : hNameExpr, 'Hook name must be a static string.');
         }
         const hName = hNameVal ?? 'hook';
-        const res = hfn && ts.isFunctionLike(hfn) && hfn.body ? this.evalSetupBody(comp, hfn, hfn.parameters[0] && ts.isIdentifier(hfn.parameters[0].name) ? this.symOf(hfn.parameters[0].name) : undefined, hName) : undefined;
+        // As at runtime, a named hook installs once: every later call of that name gets the first install's result.
+        const results = (comp.hookResults ??= new Map()), installing = (comp.hooksInstalling ??= new Set());
+        if (hNameExpr && results.has(hName)) return results.get(hName);
+        if (hNameExpr && installing.has(hName)) fail('producer/hook', callExpr, `Hook ${hName} is called again before its first install completes.`);
+        const prevReplay = comp.replay;
+        comp.replay ??= hNameExpr ? undefined : 'Hook name is not known at compile time, so the runtime may skip this install.';
+        if (hNameExpr) installing.add(hName);
+        let res: HandleValue | undefined;
+        const setupFn = hfn as ts.FunctionLikeDeclaration | undefined;
+        try { res = setupFn ? this.evalSetupBody(comp, setupFn, setupFn.parameters[0] && ts.isIdentifier(setupFn.parameters[0].name) ? this.symOf(setupFn.parameters[0].name) : undefined, hName) : undefined; } finally { comp.replay = prevReplay; installing.delete(hName); }
+        if (hNameExpr) results.set(hName, res);
         if (!callExpr.arguments.length) hCache.set(keyNode, res);
         return res;
       } finally { this.staticEnv = savedEnv; }
@@ -939,15 +997,23 @@ class ModuleProducer {
     }
     const sigDecl = this.checker.getResolvedSignature(callExpr)?.declaration;
     if (sigDecl && ts.isFunctionLike(sigDecl) && 'body' in sigDecl && sigDecl.body && !sigDecl.getSourceFile().isDeclarationFile) {
+      const active = (comp.helpersActive ??= new Set());
+      if (active.has(sigDecl)) {
+        // A recursive call computes a value, unless it is handed the definition: then it would define once per level.
+        if (callExpr.arguments.some((a) => this.lookupHandle(comp, a)?.kind === 'def')) fail('producer/helper', callExpr, 'Recursive setup helpers are not supported.');
+        return undefined;
+      }
       let helperDef: ts.Symbol | undefined;
       sigDecl.parameters.forEach((p, i) => {
-        if (!ts.isIdentifier(p.name) || !callExpr.arguments[i]) return;
-        const ps = this.symOf(p.name)!, h = this.lookupHandle(comp, callExpr.arguments[i]!);
-        if (h?.kind === 'def') helperDef = ps; else if (h) comp.env.set(ps, h);
+        if (!ts.isIdentifier(p.name)) return;
+        const ps = this.symOf(p.name)!, arg = callExpr.arguments[i], h = arg && this.lookupHandle(comp, arg);
+        // A parameter holds only what this call passes; a binding left by an earlier call would read the wrong handle.
+        if (h?.kind === 'def') helperDef = ps; else if (h) comp.env.set(ps, h); else comp.env.delete(ps);
       });
-      return this.evalSetupBody(comp, sigDecl, helperDef, comp.currentHook);
+      active.add(sigDecl);
+      try { return this.evalSetupBody(comp, sigDecl, helperDef, comp.currentHook, renders); } finally { active.delete(sigDecl); }
     }
-    if (!ts.isPropertyAccessExpression(callExpr.expression)) return undefined;
+    if (!ts.isPropertyAccessExpression(callExpr.expression)) return this.passOver(comp, callExpr);
     const method = callExpr.expression.name.text, recv = unwrap(callExpr.expression.expression), recvH = this.resolveHandle(comp, recv);
     if (recvH?.kind === 'focus' && method === 'configure') {
       const dis = asObj(callExpr.arguments[0]) && getObjectPropExpr(asObj(callExpr.arguments[0])!, 'disabled');
@@ -992,16 +1058,7 @@ class ModuleProducer {
       return { kind: 'state', id, type: vt };
     }
     if (ns === 'expose') {
-      const name = this.staticString(callExpr.arguments[0]) ?? '';
-      if (method === 'state') { const h = this.resolveHandle(comp, callExpr.arguments[1]!); if (h && ('id' in h || h.kind === 'pref')) comp.projections.push({ name, fn: h.kind === 'derived' ? h.id : this.makeRead(comp, `proj_${name}`, callExpr.arguments[1]!, (h.kind === 'pref' ? (h.key.startsWith('focus.') ? 'bool' : 'text') : comp.typesById.get(h.id)) ?? 'text') }); }
-      else if (method === 'action') { const h = this.resolveHandle(comp, callExpr.arguments[1]!); if (h?.kind === 'action') comp.actions.push({ name, fn: h.id }); }
-      else if (method === 'method') {
-        const h = this.lookupHandle(comp, callExpr.arguments[1]!);
-        if (h?.kind === 'focus-cmd') (h.cap.meta ??= {}).command = name;
-        else if (h?.kind === 'picker-reset') (h.cap.meta ??= {}).reset = name;
-      }
-      else if (method === 'event') { const vt = this.lowerTypeArg(callExpr, 0, () => 'unit'), id = comp.nextId(`ev_${name}`); comp.signals.push({ id, name, type: vt, source: this.spanOf(callExpr) }); return { kind: 'event', id, type: vt }; }
-      else if (method === 'controlled') {
+      if (method === 'controlled') {
         const pr = this.lookupHandle(comp, callExpr.arguments[0]!), sg = this.lookupHandle(comp, callExpr.arguments[1]!), lc = callExpr.arguments[2] ? this.lookupHandle(comp, callExpr.arguments[2]) : undefined;
         if (pr?.kind !== 'prop' || sg?.kind !== 'event' || (callExpr.arguments[2] && lc?.kind !== 'state')) fail('producer/controlled', callExpr, 'Invalid controlled binding.');
         const prop = comp.props.find((x) => x.id === pr.id), pt = lookupDataType(this.types, pr.type)?.kind === 'presence' ? (lookupDataType(this.types, pr.type) as Extract<IR.DataType, { kind: 'presence' }>).value : pr.type;
@@ -1011,7 +1068,18 @@ class ModuleProducer {
           else if ((prop.controlMode === 'fixed-instance') !== !lc) fail('producer/controlled', callExpr, 'Controlled prop controlMode conflicts with local state.');
         }
         comp.controlled.push({ prop: pr.id, signal: sg.id, ...(lc?.kind === 'state' ? { local: lc.id } : {}), source: this.spanOf(callExpr) });
+        return undefined;
       }
+      const name = this.exposeKey(comp, callExpr);
+      if (method === 'state') { const h = this.resolveHandle(comp, callExpr.arguments[1]!); if (h && ('id' in h || h.kind === 'pref')) comp.projections.push({ name, fn: h.kind === 'derived' ? h.id : this.makeRead(comp, `proj_${name}`, callExpr.arguments[1]!, (h.kind === 'pref' ? (h.key.startsWith('focus.') ? 'bool' : 'text') : comp.typesById.get(h.id)) ?? 'text') }); }
+      else if (method === 'action') { const h = this.resolveHandle(comp, callExpr.arguments[1]!); if (h?.kind === 'action') comp.actions.push({ name, fn: h.id }); }
+      else if (method === 'method') {
+        const h = this.lookupHandle(comp, callExpr.arguments[1]!);
+        const twice = () => fail('producer/expose', callExpr, 'One command exposed under two names.');
+        if (h?.kind === 'focus-cmd') { const m = (h.cap.meta ??= {}); if (m.command !== undefined) twice(); m.command = name; }
+        else if (h?.kind === 'picker-reset') { const m = (h.cap.meta ??= {}); if (m.reset !== undefined) twice(); m.reset = name; }
+      }
+      else if (method === 'event') { const vt = this.lowerTypeArg(callExpr, 0, () => 'unit'), id = comp.nextId(`ev_${name}`); comp.signals.push({ id, name, type: vt, source: this.spanOf(callExpr) }); return { kind: 'event', id, type: vt }; }
       return undefined;
     }
     if (ns === 'event' && (method === 'on' || method === 'onGlobal')) return this.lowerEventConnection(comp, method, callExpr);
@@ -1055,7 +1123,8 @@ class ModuleProducer {
       if (method === 'claim') {
         if (meta.role !== undefined) rejectSource('PUI_ANATOMY_CLAIM', 'anatomy', callExpr, `Duplicate claim for family ${fam.debugName}.`);
         const opts = asObj(callExpr.arguments[1]);
-        const role = opts && this.staticString(getObjectPropExpr(opts, 'role'));
+        const roleExpr = opts && getObjectPropExpr(opts, 'role'), role = roleExpr && this.staticString(roleExpr);
+        if (roleExpr && role === undefined) fail('producer/anatomy', roleExpr, 'Anatomy role is not known at compile time.');
         if (!role || !fam.roles.some((r) => r.name === role)) {
           rejectSource('PUI_ANATOMY_ROLE', 'anatomy', callExpr, `Unknown role ${role ?? ''}.`);
         }
@@ -1082,6 +1151,13 @@ class ModuleProducer {
         }
       }
     }
+    return this.passOver(comp, callExpr);
+  }
+
+  /** A call the compiler does not read may still run calls in its arguments, such as a hook install. */
+  passOver(comp: CompBuilder, callExpr: ts.CallExpression): undefined {
+    const runsCall = (n: ts.Node): boolean => !ts.isFunctionLike(n) && (ts.isCallExpression(n) || ts.isNewExpression(n) || !!ts.forEachChild(n, runsCall));
+    if (callExpr.arguments.some(runsCall)) comp.unread ??= 'The compiler does not read calls inside the arguments of a call it does not know.';
     return undefined;
   }
 
@@ -1221,12 +1297,24 @@ class ModuleProducer {
     return undefined;
   }
 
-  evalSetupBody(comp: CompBuilder, fn: ts.FunctionLikeDeclaration, defSym?: ts.Symbol, hookName?: string): HandleValue | undefined {
+  /** `renders` marks a body whose return value is the prototype's renderer: the setup itself, or a helper it returns. */
+  evalSetupBody(comp: CompBuilder, fn: ts.FunctionLikeDeclaration, defSym?: ts.Symbol, hookName?: string, renders = false): HandleValue | undefined {
     const prev = comp.currentHook;
     comp.currentHook = hookName;
     try {
       if (defSym) comp.env.set(defSym, { kind: 'def' });
-      for (const stmt of ts.isBlock(fn.body!) ? fn.body.statements : []) {
+      // What a setup body returns: the render function of a prototype, or the handle a hook or helper hands back.
+      const returned = (expr: ts.Expression) => {
+        if (renders) {
+          const ret = this.resolveExpr(expr);
+          if (ts.isFunctionLike(ret)) { comp.renderFn = ret; return undefined; }
+          comp.rendersNext = ts.isCallExpression(unwrap(expr));
+        }
+        try { return this.resolveHandle(comp, expr); } finally { comp.rendersNext = false; }
+      };
+      // An expression body is its own return statement; walking only block statements dropped every def call in it.
+      if (!ts.isBlock(fn.body!)) return returned(fn.body as ts.Expression);
+      for (const stmt of fn.body.statements) {
         if (ts.isVariableStatement(stmt)) {
           if (!(stmt.declarationList.flags & ts.NodeFlags.Const)) fail('producer/mutable-local', stmt, 'Mutable setup binding unsupported.');
           for (const decl of stmt.declarationList.declarations) {
@@ -1247,9 +1335,9 @@ class ModuleProducer {
             comp.env.set(this.symOf(decl.name)!, this.resolveHandle(comp, init) ?? { kind: 'const', node: init, type: decl.type ? this.lowerType(this.checker.getTypeFromTypeNode(decl.type), decl) : this.exprType(init) });
           }
         } else if (ts.isExpressionStatement(stmt) && ts.isCallExpression(unwrap(stmt.expression))) this.evalSetupCall(comp, unwrap(stmt.expression) as ts.CallExpression);
-        else if (ts.isReturnStatement(stmt) && stmt.expression) {
-          if (!hookName) { const ret = this.resolveExpr(stmt.expression); if (ts.isFunctionLike(ret)) { comp.renderFn = ret; return undefined; } }
-          return this.resolveHandle(comp, stmt.expression);
+        else if (ts.isReturnStatement(stmt) && stmt.expression) return returned(stmt.expression);
+        else if (!(ts.isFunctionDeclaration(stmt) || ts.isInterfaceDeclaration(stmt) || ts.isTypeAliasDeclaration(stmt) || ts.isEmptyStatement(stmt))) {
+          comp.unread ??= 'The compiler skips a setup statement, which may return early or install a hook first.';
         }
       }
       return undefined;
@@ -1277,10 +1365,10 @@ class ModuleProducer {
     const comp: CompBuilder = {
       compId, seq: 0, nextId: (p) => `${p}:${++comp.seq}`,
       props: [], consumes: [], provides: [], fields: [], signals: [], controlled: [], capabilities: [], behaviors: [],
-      tasks: [], created: [], unmounted: [], observers: [], connections: [], projections: [], actions: [],
+      tasks: [], created: [], unmounted: [], observers: [], connections: [], projections: [], actions: [], exposed: new Map(),
       env: new Map(), typesById: new Map(), helperCache: new Map(),
     };
-    this.evalSetupBody(comp, setupFn, setupFn.parameters[0] && ts.isIdentifier(setupFn.parameters[0].name) ? this.symOf(setupFn.parameters[0].name) : undefined);
+    this.evalSetupBody(comp, setupFn, setupFn.parameters[0] && ts.isIdentifier(setupFn.parameters[0].name) ? this.symOf(setupFn.parameters[0].name) : undefined, undefined, true);
     for (const cap of comp.capabilities) {
       if (cap.kind !== 'anatomy') continue;
       const capNode = comp.capNodes?.get(cap) ?? call;

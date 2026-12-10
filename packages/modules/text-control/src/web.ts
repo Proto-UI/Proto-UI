@@ -29,12 +29,15 @@ export type WebTextControlLocalName = 'textarea' | 'input';
 export function resolveWebTextControlLocalName(
   declaration: TextControlDeclaration
 ): WebTextControlLocalName {
-  if (declaration.content !== 'plain-text' || declaration.engine !== 'host') {
-    throw new Error('[TextControl] unsupported Web text-control declaration.');
+  if (declaration.content === 'plain-text' && declaration.engine === 'host') {
+    if (declaration.lineMode === 'single') return 'input';
+    if (declaration.lineMode === 'multiline') return 'textarea';
   }
-  if (declaration.lineMode === 'single') return 'input';
-  if (declaration.lineMode === 'multiline') return 'textarea';
   throw new Error('[TextControl] unsupported Web text-control declaration.');
+}
+
+function isFocusedTarget(target: WebTextControl): boolean {
+  return (target.getRootNode() as Document | ShadowRoot).activeElement === target;
 }
 
 export function createWebTextControlHost(
@@ -64,25 +67,34 @@ function attachTarget(
   let selectionQueued = false;
   let lastSelection = '';
   const readSelection = () => readWebTextSelection(target);
-  const selectionKey = () => JSON.stringify([target.value, readSelection()]);
+  const send = (
+    type: TextControlEvent['type'],
+    data: string | null,
+    inputType: string | null,
+    selection = readSelection()
+  ) => {
+    connection.onEvent(
+      Object.freeze({
+        type,
+        value: canonicalizeLineEndings(target.value),
+        composing,
+        data,
+        inputType,
+        selection,
+      })
+    );
+  };
+  const selectionKey = (selection = readSelection()) => JSON.stringify([target.value, selection]);
   const emitSelection = (event?: Event) => {
     if (disposed || applyingPatch) return;
     assertTextCompatibleTarget(target);
     if (options.stopPropagation && (event?.type === 'select' || event?.type === 'selectionchange'))
       event.stopPropagation();
-    const next = selectionKey();
+    const selection = readSelection();
+    const next = selectionKey(selection);
     if (!options.directSelectionOnly && next === lastSelection) return;
     lastSelection = next;
-    connection.onEvent(
-      Object.freeze({
-        type: 'selectionchange',
-        value: canonicalizeLineEndings(target.value),
-        composing,
-        data: null,
-        inputType: null,
-        selection: readSelection(),
-      })
-    );
+    send('selectionchange', null, null, selection);
   };
   const queueSelection = () => {
     if (options.directSelectionOnly || selectionQueued || disposed) return;
@@ -112,17 +124,9 @@ function attachTarget(
     if (type === 'compositionstart') composing = true;
     if (type === 'input' && editingEvent.isComposing === true) composing = true;
     if (type === 'compositionend') composing = false;
-    lastSelection = selectionKey();
-    connection.onEvent(
-      Object.freeze({
-        type,
-        value: canonicalizeLineEndings(target.value),
-        composing,
-        data,
-        inputType,
-        selection: readSelection(),
-      })
-    );
+    const selection = readSelection();
+    lastSelection = selectionKey(selection);
+    send(type, data, inputType, selection);
     if (disposed) return;
     if (type === 'compositionend' && valueProjectionDeferred) {
       assertTextCompatibleTarget(target);
@@ -150,8 +154,7 @@ function attachTarget(
   for (const type of selectionTypes) target.addEventListener(type, emitSelection);
   const documentTarget = target.ownerDocument;
   const onDocumentSelection = () => {
-    const root = target.getRootNode() as Document | ShadowRoot;
-    if (root.activeElement === target) emitSelection();
+    if (isFocusedTarget(target)) emitSelection();
   };
   if (!options.directSelectionOnly)
     documentTarget.addEventListener('selectionchange', onDocumentSelection);
@@ -263,10 +266,11 @@ function readWebTextSelection(target: WebTextControl) {
 function applyTextValue(target: WebTextControl, value: string, nextDefaultValue?: string): void {
   const isTextCompatible =
     isWebTextArea(target) || (isWebInput(target) && TEXT_COMPATIBLE_INPUT_TYPES.has(target.type));
+  const focused = isTextCompatible && isFocusedTarget(target);
   let start: number | null = null;
   let end: number | null = null;
   let direction: 'forward' | 'backward' | 'none' = 'none';
-  if (isTextCompatible) {
+  if (focused) {
     try {
       start = target.selectionStart;
       end = target.selectionEnd;
@@ -284,6 +288,7 @@ function applyTextValue(target: WebTextControl, value: string, nextDefaultValue?
   target.value = value;
   if (!isTextCompatible) return;
   if (
+    focused &&
     start !== null &&
     end !== null &&
     Number.isInteger(start) &&
@@ -371,78 +376,107 @@ export function createWebTextControl(
   containEvents = false,
   checkText: (value: unknown, origin: string) => string = (v) => String(v)
 ) {
-  let editor: WebTextControl | undefined;
   let lease: TextControlHostLease | undefined;
   let inputs: WebTextInputs | undefined;
-  let update: (next: WebTextInputs) => void = (next) => {
-    inputs = next;
-    if (editor && lease) lease.update(toPatch(editor, next));
-  };
+  let syncActive: ((next: WebTextInputs) => void) | undefined;
+  let detachActive: (() => void) | undefined;
   return Object.freeze({
-    update: (next: WebTextInputs) => update(next),
+    update(next: WebTextInputs) {
+      inputs = next;
+      syncActive?.(next);
+    },
     attach(root: HTMLElement, signal: AbortSignal, publish?: (facts: WebTextFacts) => void) {
+      if (signal.aborted) return;
+      detachActive?.();
       const target = root as WebTextControl;
-      editor = target;
       let prev: WebTextInputs | undefined;
+      let active = true;
       const mountLease = (initialInputs?: WebTextInputs) => {
-        lease = createWebTextControlHost(() => target, {
+        const mountedLease = createWebTextControlHost(() => target, {
           stopPropagation: containEvents,
           directSelectionOnly: true,
         }).attach({
           patch: initialInputs ? toPatch(target, initialInputs) : { valueMode: 'uncontrolled' },
           onEvent(ev) {
-            if (signal.aborted) return;
+            if (!active || signal.aborted) return;
             const type = EVENT_MAP[ev.type];
-            const value = checkText(target.value, 'text-control.value');
+            const value = checkText(canonicalText(target, ev.value), 'text-control.value');
             publish?.(
               Object.freeze({
                 type,
                 value,
                 composing: ev.composing,
                 selection: opt(ev.selection ? Object.freeze({ ...ev.selection }) : undefined),
-                data: opt(ev.data !== null ? checkText(ev.data, 'text-control.data') : undefined),
+                data: opt(
+                  ev.data !== null
+                    ? checkText(canonicalText(target, ev.data), 'text-control.data')
+                    : undefined
+                ),
                 inputType: opt(ev.inputType),
               })
             );
-            if ((type === 'input' || type === 'change') && inputs?.value?.kind === 'present') {
+            const mustRestore =
+              active &&
+              !signal.aborted &&
+              inputs?.value?.kind === 'present' &&
+              (((type === 'input' || type === 'change') && !ev.composing) ||
+                type === 'compositionEnd');
+            if (mustRestore) {
               queueMicrotask(() => {
-                if (!signal.aborted && inputs?.value?.kind === 'present')
-                  lease?.update(toPatch(target, inputs));
+                if (
+                  active &&
+                  !signal.aborted &&
+                  lease === mountedLease &&
+                  inputs?.value?.kind === 'present'
+                ) {
+                  mountedLease.update(toPatch(target, inputs));
+                }
               });
             }
           },
         });
+        lease = mountedLease;
       };
       const sync = (next: WebTextInputs) => {
+        if (!active || signal.aborted) return;
         if (!lease) {
-          prev = inputs = next;
+          prev = next;
           mountLease(next);
           return;
         }
-        const controlledChanged =
-          next.value?.kind === 'present' &&
-          (prev?.value?.kind !== 'present' || prev.value.value !== next.value.value);
-        prev = inputs = next;
         const patch = toPatch(target, next);
+        const controlledChanged =
+          patch.valueMode === 'controlled' &&
+          (prev?.value?.kind !== 'present' ||
+            canonicalText(target, prev.value.value) !== patch.value);
+        prev = next;
         if (!controlledChanged && patch.valueMode === 'controlled') {
           lease.update({ ...patch, value: undefined });
           return;
         }
         lease.update(patch);
       };
-      update = sync;
-      if (inputs) {
-        prev = inputs;
-        mountLease(inputs);
+      const detach = () => {
+        if (!active) return;
+        active = false;
+        signal.removeEventListener('abort', detach);
+        if (syncActive === sync) syncActive = undefined;
+        if (detachActive === detach) detachActive = undefined;
+        lease?.dispose();
+        lease = undefined;
+      };
+      syncActive = sync;
+      detachActive = detach;
+      try {
+        if (inputs) {
+          prev = inputs;
+          mountLease(inputs);
+        }
+      } catch (error) {
+        detach();
+        throw error;
       }
-      signal.addEventListener(
-        'abort',
-        () => {
-          lease?.dispose();
-          lease = editor = undefined;
-        },
-        { once: true }
-      );
+      signal.addEventListener('abort', detach, { once: true });
     },
   });
 }
@@ -480,11 +514,12 @@ export function createWebFilePicker(
       }
     },
     attach(root: HTMLElement, signal: AbortSignal, publish?: (facts: WebFileFacts) => void) {
+      if (signal.aborted) return;
       const target = root as HTMLInputElement;
       input = target;
       target.type = 'file';
       update(inputs);
-      report = () => {
+      const onReport = () => {
         if (!publish || signal.aborted) return;
         const files = Array.from(target.files ?? []);
         publish(
@@ -495,16 +530,23 @@ export function createWebFilePicker(
           })
         );
       };
+      report = onReport;
       if (containEvents) target.addEventListener('input', (e) => e.stopPropagation(), { signal });
       target.addEventListener(
         'change',
         (e) => {
           if (containEvents) e.stopPropagation();
-          if (!target.disabled) report?.();
+          if (!target.disabled) onReport();
         },
         { signal }
       );
-      signal.addEventListener('abort', () => (input = report = undefined), { once: true });
+      signal.addEventListener(
+        'abort',
+        () => {
+          if (input === target && report === onReport) input = report = undefined;
+        },
+        { once: true }
+      );
     },
   });
 }

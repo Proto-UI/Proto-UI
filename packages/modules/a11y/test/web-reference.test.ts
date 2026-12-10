@@ -486,6 +486,109 @@ describe('Web A11y opaque semantic-object references', () => {
     }
   );
 
+  it('skips generated ID candidates already occupied by another element in the same ShadowRoot', () => {
+    const doc = document.implementation.createHTMLDocument('shadow-generated-id-collision');
+    const host = doc.createElement('div');
+    doc.body.append(host);
+    const shadow = host.attachShadow({ mode: 'open' });
+    const occupied = doc.createElement('span');
+    occupied.id = 'test-shadow-1';
+    const source = doc.createElement('button');
+    const target = doc.createElement('span');
+    shadow.append(occupied, source, target);
+
+    const registry = createWebA11yProjectionRegistry({ idPrefix: 'test-shadow' });
+    const targetRef = createA11ySemanticObjectRef();
+    const targetProjector = createWebA11yProjector(target, undefined, registry);
+    const sourceProjector = createWebA11yProjector(source, undefined, registry);
+    try {
+      targetProjector(semanticSnapshot(targetRef));
+      sourceProjector(semanticSnapshot(createA11ySemanticObjectRef(), { labelledBy: [targetRef] }));
+
+      expect(occupied.id).toBe('test-shadow-1');
+      expect(target.id).toBe('test-shadow-2');
+      expect(source.getAttribute('aria-labelledby')).toBe('test-shadow-2');
+      expect(shadow.querySelectorAll('[id="test-shadow-1"]')).toHaveLength(1);
+    } finally {
+      sourceProjector.dispose?.();
+      targetProjector.dispose?.();
+    }
+  });
+
+  it.each(['author-target', 'author:target[0]'])(
+    'fails closed when another element in the same ShadowRoot already owns %s',
+    (id) => {
+      const doc = document.implementation.createHTMLDocument('shadow-duplicate-author-ids');
+      const host = doc.createElement('div');
+      doc.body.append(host);
+      const shadow = host.attachShadow({ mode: 'open' });
+      const source = doc.createElement('button');
+      const target = doc.createElement('span');
+      const duplicate = doc.createElement('span');
+      target.id = duplicate.id = id;
+      source.setAttribute('aria-labelledby', 'host-label');
+      shadow.append(source, target, duplicate);
+
+      const registry = createWebA11yProjectionRegistry();
+      const targetRef = createA11ySemanticObjectRef();
+      const targetProjector = createWebA11yProjector(target, undefined, registry);
+      const sourceProjector = createWebA11yProjector(source, undefined, registry);
+      try {
+        targetProjector(semanticSnapshot(targetRef));
+        sourceProjector(
+          semanticSnapshot(createA11ySemanticObjectRef(), { labelledBy: [targetRef] })
+        );
+
+        expect(source.getAttribute('aria-labelledby')).toBe('host-label');
+        expect(target.id).toBe(id);
+        expect(duplicate.id).toBe(id);
+      } finally {
+        sourceProjector.dispose?.();
+        targetProjector.dispose?.();
+      }
+    }
+  );
+
+  it('fails closed when a reserved ID is claimed inside the same ShadowRoot before rematerialization', () => {
+    const doc = document.implementation.createHTMLDocument('shadow-reserved-id-collision');
+    const host = doc.createElement('div');
+    doc.body.append(host);
+    const shadow = host.attachShadow({ mode: 'open' });
+    const source = doc.createElement('button');
+    const target = doc.createElement('span');
+    shadow.append(source, target);
+
+    const registry = createWebA11yProjectionRegistry({ idPrefix: 'test-shadow-remat' });
+    const targetRef = createA11ySemanticObjectRef();
+    const slot = targetSlot(target);
+    const targetProjector = createWebA11yProjector(slot.get, slot.subscribe, registry);
+    const sourceProjector = createWebA11yProjector(source, undefined, registry);
+    try {
+      targetProjector(semanticSnapshot(targetRef));
+      sourceProjector(semanticSnapshot(createA11ySemanticObjectRef(), { labelledBy: [targetRef] }));
+      const reservedId = target.id;
+      expect(reservedId).toBe('test-shadow-remat-1');
+      expect(source.getAttribute('aria-labelledby')).toBe(reservedId);
+
+      slot.set(null);
+      target.remove();
+      expect(source.hasAttribute('aria-labelledby')).toBe(false);
+
+      const intruder = doc.createElement('span');
+      intruder.id = reservedId;
+      const replacement = doc.createElement('span');
+      shadow.append(intruder, replacement);
+
+      slot.set(replacement);
+      expect(intruder.id).toBe(reservedId);
+      expect(replacement.hasAttribute('id')).toBe(false);
+      expect(source.hasAttribute('aria-labelledby')).toBe(false);
+    } finally {
+      sourceProjector.dispose?.();
+      targetProjector.dispose?.();
+    }
+  });
+
   it('3967157821: preserves the survivor reservation after releasing the reserved duplicate', () => {
     // C-A11Y-0001-N/O/P; T-A11Y-0001-CASE-OPAQUE-RELATION-PROJECTION.
     const registry = createWebA11yProjectionRegistry({ idPrefix: 'test-surviving-reservation' });

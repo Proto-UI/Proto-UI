@@ -573,3 +573,167 @@ for (const action of ['detachView', 'dispose'] as const) {
     if (action === 'detachView') await f.owner.dispose();
   });
 }
+
+describe('adapter-base: ViewEpochOwner with real EventModule during HostWiring.replace()', () => {
+  it('rebinds root and global event listeners on live attachView(view2) replacement without throwing', async () => {
+    const { definePrototype } = await import('@proto.ui/core');
+    const { createAdapterHost } = await import('../src');
+    const { EVENT_ROOT_TARGET_CAP, EVENT_GLOBAL_TARGET_CAP } =
+      await import('@proto.ui/module-event');
+
+    const observed: string[] = [];
+    const proto = definePrototype({
+      name: 'x-live-event-replace',
+      setup(def) {
+        def.event.on('press.commit', () => observed.push('press'));
+        def.event.onGlobal('key.down', (_run, ev) => observed.push(`key:${ev.key}`));
+      },
+    });
+
+    const owner = createViewEpochOwner<any>({ prototypeName: proto.name });
+    const root1 = new EventTarget();
+    const global1 = new EventTarget();
+    const root2 = new EventTarget();
+    const global2 = new EventTarget();
+
+    const makeModules = (root: EventTarget, global: EventTarget) => ({
+      event: () =>
+        [
+          [EVENT_ROOT_TARGET_CAP, () => root],
+          [EVENT_GLOBAL_TARGET_CAP, () => global],
+        ] as any,
+    });
+
+    const session = owner.attachView({
+      modules: makeModules(root1, global1),
+      disposeView: () => {},
+      createSession: (wiring) =>
+        createAdapterHost(
+          proto as any,
+          {
+            getRawProps: () => ({}),
+            schedule: (task) => task(),
+            commit: (_children, signal) => signal?.done(),
+          },
+          { onRuntimeReady: wiring.onRuntimeReady, afterUnmount: wiring.afterUnmount },
+          { initialMount: 'manual' }
+        ),
+    });
+    await session.mount();
+
+    root1.dispatchEvent(new Event('press.commit'));
+    global1.dispatchEvent(new CustomEvent('key.down', { detail: { key: 'a' } }));
+    expect(observed).toEqual(['press', 'key:a']);
+
+    // Live view replacement while mounted: HostWiring.replace() resets caps then attaches view2.
+    expect(() =>
+      owner.attachView({
+        modules: makeModules(root2, global2),
+        disposeView: () => {},
+        createSession: () => {
+          throw new Error('must reuse existing session');
+        },
+      })
+    ).not.toThrow();
+
+    // Old targets must no longer dispatch; replacement view targets must be bound.
+    root1.dispatchEvent(new Event('press.commit'));
+    global1.dispatchEvent(new CustomEvent('key.down', { detail: { key: 'stale' } }));
+    root2.dispatchEvent(new Event('press.commit'));
+    global2.dispatchEvent(new CustomEvent('key.down', { detail: { key: 'b' } }));
+    expect(observed).toEqual(['press', 'key:a', 'press', 'key:b']);
+
+    await owner.dispose();
+  });
+
+  it('detaches cleanly without EVENT_TARGET_UNAVAILABLE when presence awaitUnmount() suspends session.unmount()', async () => {
+    const { defineAsHook, definePrototype } = await import('@proto.ui/core');
+    const { getActiveAsHookContext } = await import('@proto.ui/core/internal');
+    const { createAdapterHost } = await import('../src');
+    const { EVENT_ROOT_TARGET_CAP, EVENT_GLOBAL_TARGET_CAP } =
+      await import('@proto.ui/module-event');
+    const { PRESENCE_HOST_BRIDGE_CAP } = await import('@proto.ui/module-presence');
+
+    let finishUnmount!: () => void;
+    let presenceHandle: any;
+    const bindPresence = defineAsHook({
+      name: 'x-async-presence-bind',
+      setup() {
+        const { facades } = getActiveAsHookContext('x-async-presence-bind');
+        presenceHandle = (facades.presence as any).createHandle();
+      },
+    });
+    const observed: string[] = [];
+    const proto = definePrototype({
+      name: 'x-async-presence-event-detach',
+      setup(def) {
+        bindPresence();
+        def.event.on('press.commit', () => observed.push('press'));
+      },
+    });
+
+    const owner = createViewEpochOwner<any>({ prototypeName: proto.name });
+    const root1 = new EventTarget();
+    const global1 = new EventTarget();
+    const ownerModules = {};
+
+    const session = owner.initialize({
+      modules: ownerModules,
+      createSession: (wiring) =>
+        createAdapterHost(
+          proto as any,
+          {
+            getRawProps: () => ({}),
+            schedule: (task) => task(),
+            commit: (_children, signal) => signal?.done(),
+          },
+          { onRuntimeReady: wiring.onRuntimeReady, afterUnmount: wiring.afterUnmount },
+          { initialMount: 'manual' }
+        ),
+    });
+
+    owner.attachView({
+      modules: {
+        event: () =>
+          [
+            [EVENT_ROOT_TARGET_CAP, () => root1],
+            [EVENT_GLOBAL_TARGET_CAP, () => global1],
+          ] as any,
+        presence: () =>
+          [
+            [
+              PRESENCE_HOST_BRIDGE_CAP,
+              {
+                mount: () => {},
+                unmount: () =>
+                  new Promise<void>((resolve) => {
+                    finishUnmount = resolve;
+                  }),
+              },
+            ],
+          ] as any,
+      },
+      disposeView: () => {},
+      createSession: () => session,
+    });
+    presenceHandle.setIntent('enter');
+    await session.mount();
+    await Promise.resolve();
+
+    root1.dispatchEvent(new Event('press.commit'));
+    expect(observed).toEqual(['press']);
+
+    // detachView() runs HostWiring.replace(ownerModules) synchronously while session.unmount() awaits presence.
+    const pendingDetach = owner.detachView();
+    expect(owner.hasView).toBe(false);
+    root1.dispatchEvent(new Event('press.commit'));
+    expect(observed).toEqual(['press']);
+
+    presenceHandle.setIntent('leave');
+    presenceHandle.setIntent('leave');
+    await Promise.resolve();
+    finishUnmount?.();
+    await pendingDetach;
+    await owner.dispose();
+  });
+});
