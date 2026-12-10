@@ -314,7 +314,7 @@ class ModuleProducer {
     for (const p of u.properties) {
       const k = ts.isShorthandPropertyAssignment(p) ? p.name.text : ts.isPropertyAssignment(p) || ts.isMethodDeclaration(p) ? staticPropertyName(p.name) : undefined;
       if (ts.isSpreadAssignment(p)) (next(p.expression) ?? no(p)).forEach((o, key) => out.set(key, o));
-      else if (k === undefined) no(p);
+      else if (k === undefined || !(ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p) || ts.isMethodDeclaration(p))) no(p);
       else out.set(k, { value: ts.isPropertyAssignment(p) ? p.initializer : ts.isShorthandPropertyAssignment(p) ? p.name : p, node: p, bound });
     }
     return out;
