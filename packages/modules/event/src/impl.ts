@@ -311,8 +311,6 @@ export class EventModuleImpl extends ModuleBase {
       });
     }
 
-    this.lastDispatch = dispatch;
-
     // Construct a fresh immutable data-only view for every portable callback.
     // Host-bound `host:*` extensions intentionally keep the raw host event.
     // Each portable control is live only during its synchronous callback.
@@ -376,6 +374,7 @@ export class EventModuleImpl extends ModuleBase {
       }
       return target;
     });
+    this.lastDispatch = dispatch;
     this.isBound = true;
   }
 
@@ -385,6 +384,7 @@ export class EventModuleImpl extends ModuleBase {
       this.kernel.unbindAll();
     } finally {
       this.isBound = false;
+      this.lastDispatch = null;
     }
   }
 
@@ -451,13 +451,26 @@ export class EventModuleImpl extends ModuleBase {
       );
     }
 
-    // Targets might change. If already bound and we have a dispatch,
-    // rebind immediately to avoid stale listeners.
-    if (!this.isBound) return;
+    // Targets might change. If already bound (or awaiting rebind after a caps
+    // reset) and we have a dispatch, rebind once required target caps are present.
     if (!this.lastDispatch) return;
 
-    this.kernel.unbindAll();
-    this.isBound = false;
+    if (this.isBound) {
+      try {
+        this.kernel.unbindAll();
+      } finally {
+        this.isBound = false;
+      }
+    }
+
+    if (
+      (this.kernel.hasAny('root') &&
+        !this.overriddenRootTarget &&
+        !this.caps.has(EVENT_ROOT_TARGET_CAP)) ||
+      (this.kernel.hasAny('global') && !this.caps.has(EVENT_GLOBAL_TARGET_CAP))
+    ) {
+      return;
+    }
 
     this.bind(this.lastDispatch);
   }
