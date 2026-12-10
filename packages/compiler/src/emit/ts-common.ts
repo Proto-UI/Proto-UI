@@ -1755,7 +1755,7 @@ export interface StmtOps extends BranchHooks {
   /** A set, emit or call, or an await outside a task; {@link emitStmt} by default. */
   readonly leaf?: (st: LeafStmt, sc: NameAllocator) => void;
   /** A return outside a task; inside one the walker completes the task. */
-  readonly ret?: (value: Expr | undefined, sc: NameAllocator) => void;
+  readonly ret?: (value: Expr | undefined) => void;
   /** A fail; nothing is printed without it. */
   readonly fail?: (st: Extract<Stmt, { kind: 'fail' }>) => void;
   /** Present for an owned task body, which suspends at each await. */
@@ -1801,7 +1801,7 @@ export function emitStmtList(
         w.line(`const ${v} = ${ex(s.value)};`);
       } else if (s.kind === 'return') {
         if (t) w.line(`return $task.complete(${s.value ? ex(s.value) : 'undefined'});`);
-        else ops.ret?.(s.value, sc);
+        else ops.ret?.(s.value);
         return true;
       } else if (s.kind === 'fail') {
         ops.fail?.(s);

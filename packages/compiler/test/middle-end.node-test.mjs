@@ -247,7 +247,10 @@ test('planTask splits branches that await and carries the locals each continuati
     source: span,
   });
   const wait = { kind: 'await', extern: 'x', args: [ref('a')], binding: bind('r'), source: span };
-  const inner = when(true, [wait, set('f', ref('r'))]);
+  const inner = when(true, [
+    wait,
+    set('f', { kind: 'bin', op: 'concat', left: ref('r'), right: ref('b') }),
+  ]);
   const outer = when(true, [inner, set('g', ref('a'))]);
   const plain = when(false, [set('h', text('z'))]);
   const plan = planTask([
@@ -255,12 +258,12 @@ test('planTask splits branches that await and carries the locals each continuati
     { kind: 'let', binding: bind('b'), value: text('b'), source: span },
     outer,
     plain,
-    set('k', { kind: 'bin', op: 'concat', left: ref('b'), right: ref('a') }),
+    set('k', { kind: 'bin', op: 'concat', left: ref('a'), right: ref('b') }),
   ]);
   assert.deepEqual([...plan.splits], [outer, inner]);
   assert.equal(plan.splits.has(plain), false);
-  // First-use order over the await's rest and every enclosing tail; r is bound by the await.
-  assert.deepEqual(plan.carried.get(wait), ['a', 'b']);
+  // First-use order: the await's own rest (b) comes before the enclosing tails (a), not sorted and not tail-first; r is bound by the await.
+  assert.deepEqual(plan.carried.get(wait), ['b', 'a']);
 });
 
 test('lowerControlledInputs normalizes fixed-instance and generates presence-match init for dynamic controlled pairs', async (t) => {
