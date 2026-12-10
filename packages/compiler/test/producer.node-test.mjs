@@ -1607,16 +1607,32 @@ test('a setup helper runs as at runtime, and a call the run cannot place is comp
   );
 
   for (const [body, message] of [
+    // A refusal stays one when author code catches it.
     [
-      `def.anatomy.claim(fam, { role: 'root', ...(Math.random() > 0.5 ? { role: 'member' as const } : {}) }); return view(def);`,
+      `let r = 0; try { r = Math.random(); } catch { r = 1; } def.anatomy.claim(fam, { role: r > 0.5 ? 'member' : 'root' }); return view(def);`,
       /Clock and randomness/,
+    ],
+    // What a lowered function reads cannot change after setup: a written binding declines.
+    [
+      `let { v } = { v: 'a' }; const d = def.derive<string>('dv', () => v); v = 'b'; def.expose.state('dv', d); return view(def);`,
+      /v can change after setup/,
+    ],
+    // The compiler never runs author code outside the run, and a getter could run anywhere.
+    [
+      `const o = { get v() { return 'a'; } }; return view(o.v === 'a' ? def : def);`,
+      /getter or setter/,
+    ],
+    // A def call from a promise job comes after setup returned, which the runtime rejects.
+    [
+      `void (async () => { await undefined; def.expose.event<string>('late'); })(); return view(def);`,
+      /runs after setup returned/,
     ],
     // An optional call has no site the run records.
     [`maybe(def, useKeyed); return view(def);`, /where a hook is called/],
     // Composite values are immutable: the run freezes each literal, so setup cannot fill xs later.
     [
       `const xs: number[] = []; const d = def.derive<number>('d', () => xs.length); xs.push(1); def.expose.state('d', d); return view(def);`,
-      /Setup threw: Cannot add property 0, object is not extensible/,
+      /not extensible/,
     ],
   ]) {
     await p.write('entry.ts', source(body));

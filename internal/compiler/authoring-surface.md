@@ -24,11 +24,13 @@ On 2026-12-10 the user approved running setup instead of walking its source. A w
 - It runs the tagged modules in a separate `node:vm` context with a two-second limit. Clock and randomness throw. Only modules in the source graph and the authoring library load.
 - Each `def` method lowers its call at the site the run records. Behaviours, actions and renderers are still lowered from their source, with the values setup gave their captures.
 
-The context keeps runs deterministic and bounded; it is not a security boundary. A run that throws or times out is compiler-missing at the failing site.
+The context keeps runs deterministic and bounded; it is not a security boundary. A run that throws or times out is compiler-missing. Three rules keep what the compiler reads equal to what the runtime reads:
 
-- Reading a name declared only with `declare` fails where it is read.
-- A lowered function reads other names through their declarations. Composite values are immutable, and the run freezes each object and array literal, so a declaration holds what the run holds; `xs.push(..)` throws there and the compiler declines.
-- An optional call such as `hook?.()` records no site, so a hook called that way is compiler-missing.
+- **What the compiler reads cannot change later.** A lowered function may not read a binding written anywhere, whether a `let`, a parameter or a `catch` variable. Each object and array literal is frozen when made, and data a lowered function reads is frozen deeply, so `xs.push(..)` throws and the compiler declines.
+- **The compiler runs author code only inside the run.** A getter or setter is refused when its module is tagged, since reading one later would run author code in the compiler, outside the time limit. A thrown value with no text is still a located decline.
+- **A refusal stays one.** Clock and randomness, a `declare`-only name, a global the sandbox lacks, `globalThis` itself and an import-cycle read are each refused where they are read, even if author code catches the error. Promise jobs run after each call returns; a `def` call from one comes after setup, which the runtime rejects, so it declines.
+
+An optional call such as `hook?.()` records no site, so a hook called that way is compiler-missing. `console` exists and does nothing. A promise that setup rejects without handling still reaches the host as an unhandled rejection; that gap is open.
 
 ## Author-facing operations
 

@@ -10,7 +10,9 @@ import ts from 'typescript';
 export interface FnInfo { decl: ts.FunctionLikeDeclaration; captures: Map<ts.Symbol, () => unknown> }
 const f = ts.factory;
 const LIMIT_MS = 2000;
-const PRELUDE = `Math.random = Date = function () { throw new Error('Clock and randomness are not available while the compiler runs setup.'); };`;
+// Clock and randomness refuse; `console` does nothing, so logging in setup changes nothing the compiler reads.
+const PRELUDE = `Math.random = Date = function () { __pui_x('Clock and randomness are not available while the compiler runs setup.'); };
+console = new Proxy({}, { get: () => () => undefined });`;
 
 export class SetupRun {
   /** The call running now, as written, and the function it called; undefined outside author code. */
@@ -18,14 +20,20 @@ export class SetupRun {
   callee?: unknown;
   /** The first error the compiler raised inside author code, which a `catch` there may have swallowed. */
   issue?: Error;
-  /** The last read of a value the run does not have yet, such as a `declare const` or an export of a module still running, and its error. */
-  unset?: { error: Error; at: ts.Node };
+  /**
+   * The first thing the run refused: a value it does not have, such as a `declare const`, a global it lacks or an export
+   * of a module still running; the clock; or a getter. It fails the run even if author code caught it.
+   */
+  unset?: { error: Error; at?: ts.Node };
+  /** Whether the code of the current call has returned: the promise jobs it queued run now, after setup in the runtime. */
+  ended = false;
   private readonly nodes: ts.Node[] = [];
   private readonly free: ts.Symbol[][] = [];
   private readonly fns = new WeakMap<object, { id: number; reads: (() => unknown)[] }>();
   private readonly objs = new WeakMap<object, ts.ObjectLiteralExpression>();
   private readonly mods = new Map<ts.SourceFile, { exports: Record<string, unknown>; done?: boolean }>();
   private readonly ctx: vm.Context;
+  private readonly globals: Set<string>;
   /** An error made in the sandbox, so that a host-made error always means the compiler failed. */
   private readonly raise: (kind: 'Error' | 'TypeError' | 'ReferenceError', message: string) => Error;
 
@@ -38,21 +46,21 @@ export class SetupRun {
     this.symOf = symOf;
     this.library = library;
     this.ctx = vm.createContext({
-      __pui_u: (id: number) => {
-        const at = this.nodes[id] as ts.Identifier, error = this.raise('ReferenceError', `${at.text} has no value while the compiler runs setup.`);
-        throw ((this.unset = { error, at }), error);
-      },
+      __pui_u: (id: number) => this.refuse(this.nodes[id]!, `${this.nodes[id]!.getText()} has no value while the compiler runs setup.`),
+      __pui_x: (message: string) => this.refuse(this.site, message),
+      __pui_e: () => { this.ended = true; },
       __pui_f: (id: number, fn: object, reads: (() => unknown)[]) => (this.fns.set(fn, { id, reads }), fn),
       // Composite values are immutable, so what the compiler reads from a literal's source is what the run holds.
       __pui_o: (id: number, o: object) => (ts.isObjectLiteralExpression(this.nodes[id]!) && this.objs.set(o, this.nodes[id] as ts.ObjectLiteralExpression), Object.freeze(o)),
       __pui_c: (id: number, recv: unknown, m: unknown, ...args: unknown[]) => {
-        const fn = typeof m === 'function' ? m : (recv as Record<PropertyKey, unknown>)[m as PropertyKey], outer = [this.site, this.callee] as const;
+        const fn = typeof m === 'function' ? m : recv == null ? undefined : (recv as Record<PropertyKey, unknown>)[m as PropertyKey], outer = [this.site, this.callee] as const;
         if (typeof fn !== 'function') throw this.raise('TypeError', `${(this.nodes[id] as ts.CallExpression).expression.getText()} is not a function.`);
         [this.site, this.callee] = [this.nodes[id] as ts.CallExpression, fn];
         try { return Reflect.apply(fn, typeof m === 'function' ? undefined : recv, args); } finally { [this.site, this.callee] = outer; }
       },
-    });
+    }, { microtaskMode: 'afterEvaluate' });
     vm.runInContext(PRELUDE, this.ctx);
+    this.globals = new Set(vm.runInContext('Object.getOwnPropertyNames(globalThis)', this.ctx));
     this.raise = vm.runInContext('(kind, message) => new globalThis[kind](message)', this.ctx);
   }
 
@@ -66,7 +74,15 @@ export class SetupRun {
   /** Calls `fn(...args)` inside the sandbox under its time limit. */
   call(fn: unknown, ...args: unknown[]): unknown {
     Object.assign(this.ctx, { __pui_t: fn, __pui_a: args });
-    return vm.runInContext('__pui_t(...__pui_a)', this.ctx, { timeout: LIMIT_MS });
+    const ended = this.ended;
+    this.ended = false;
+    try { return vm.runInContext('(() => { try { return __pui_t(...__pui_a); } finally { __pui_e(); } })()', this.ctx, { timeout: LIMIT_MS }); } finally { this.ended = ended; }
+  }
+
+  private refuse(at: ts.Node | undefined, message: string): never {
+    const error = this.raise('ReferenceError', message);
+    this.unset ??= { error, at };
+    throw error;
   }
 
   exportsOf(sf: ts.SourceFile): Record<string, unknown> {
@@ -85,8 +101,7 @@ export class SetupRun {
       // An import cycle: until that module finishes, an export it has not set yet throws, as an ES binding would.
       return m.done ? out : new Proxy(out, { get: (o, k) => {
         if (m.done || o[k as string] !== undefined || typeof k === 'symbol') return o[k as string];
-        const error = this.raise('ReferenceError', `${k} is read before ${spec} finishes initializing, in an import cycle.`);
-        throw ((this.unset = { error, at: ms }), error);
+        return this.refuse(ms, `${k} is read before ${spec} finishes initializing, in an import cycle.`);
       } });
     };
     this.call(vm.runInContext(`(function (exports, require, module) {${js}\n})`, this.ctx, { filename: sf.fileName }), mod.exports, require, mod);
@@ -96,10 +111,12 @@ export class SetupRun {
 
   private id(n: ts.Node, free: ts.Symbol[] = []) { this.free.push(free); return this.nodes.push(n) - 1; }
 
-  /** A name read as a value, and declared only by `declare` in author source: the run has nothing for it. */
+  /** A name read as a value that the run has nothing for. */
   private unsetRead(n: ts.Node): boolean {
-    const d = ts.isIdentifier(n) ? this.checker.getSymbolAtLocation(n)?.valueDeclaration : undefined, p = n.parent as ts.Node & { name?: ts.Node; propertyName?: ts.Node };
-    return !!d && !d.getSourceFile().isDeclarationFile && !!(ts.getCombinedModifierFlags(d as ts.Declaration) & ts.ModifierFlags.Ambient) && p.name !== n && p.propertyName !== n && !ts.findAncestor(n, ts.isTypeNode);
+    const p = n.parent as ts.Node & { name?: ts.Node; propertyName?: ts.Node };
+    const s = ts.isIdentifier(n) ? this.checker.getSymbolAtLocation(n) : undefined, d = s?.valueDeclaration, lib = d ? d.getSourceFile().hasNoDefaultLib : s?.escapedName === 'globalThis';
+    // A name only `declare` gives a value, a global the sandbox lacks, or the global object itself, whose missing members read as absent.
+    return !!s && (lib ? !d || !this.globals.has(n.getText()) : !!d && !d.getSourceFile().isDeclarationFile && !!(ts.getCombinedModifierFlags(d as ts.Declaration) & ts.ModifierFlags.Ambient)) && p.name !== n && p.propertyName !== n && !ts.findAncestor(n, ts.isTypeNode);
   }
 
 
@@ -132,6 +149,7 @@ export class SetupRun {
       return [...decls.map((d) => f.createExpressionStatement(reg(d, d.name!))), ...list.flatMap((s) => [ts.visitNode(s, visit) as ts.Statement])];
     };
     const visit = (n: ts.Node): ts.Node => {
+      if (ts.isGetAccessor(n) || ts.isSetAccessor(n)) this.refuse(n, 'The compiler cannot run a getter or setter: it would run outside setup.');
       if (this.unsetRead(n)) return f.createCallExpression(f.createIdentifier('__pui_u'), undefined, [f.createNumericLiteral(this.id(n))]);
       if (ts.isBlock(n)) return f.updateBlock(n, stmts(n.statements));
       if (ts.isModuleBlock(n)) return f.updateModuleBlock(n, stmts(n.statements));

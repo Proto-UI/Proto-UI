@@ -341,7 +341,7 @@ function collectWriteTargets(expr: ts.Expression, into: ts.Expression[]): void {
   } else into.push(inner);
 }
 
-function writtenTargets(node: ts.Node): ts.Expression[] {
+export function writtenTargets(node: ts.Node): ts.Expression[] {
   let root: ts.Expression | undefined;
   if (ts.isBinaryExpression(node) && node.operatorToken.kind >= SK.FirstAssignment && node.operatorToken.kind <= SK.LastAssignment) {
     const parent = node.parent;

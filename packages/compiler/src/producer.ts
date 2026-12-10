@@ -8,7 +8,7 @@ import { CAPABILITY_REGISTRY, isSvgTag, materialError, PREFERENCE_KEYS, type Cap
 import {
   analyzeProtoProgram, AUTHORING_DECLARATIONS, getAuthoringExports,
   getAuthoringName, isAuthHandle, nodeLoc,
-  resolveConstExpr, staticPropertyName, unalias, unwrap,
+  resolveConstExpr, staticPropertyName, unalias, unwrap, writtenTargets,
   type ProtoDiagnostic, type ProtoSourceClosure,
 } from './frontend.ts';
 import { INPUT_EVENTS, inputFields, lookupDataType, numberBits, PROTO_TARGETS } from './ir.ts';
@@ -111,6 +111,13 @@ const undef = (v?: StaticVal, n = leaf(v)) => !v || (!!n && (ts.isVoidExpression
 
 const unionOf = (t: ts.Type): ts.Type[] => (t.isUnion() ? t.types : [t]);
 
+/** Freezes data author code made, deeply; what the compiler made, and accessors, are left alone. */
+const freeze = (v: unknown, seen = new Set<unknown>()): void => {
+  if (!v || typeof v !== 'object' || v instanceof Object || seen.has(v)) return;
+  seen.add(v);
+  Object.freeze(v);
+  for (const p of Object.values(Object.getOwnPropertyDescriptors(v as object))) freeze(p.value, seen);
+};
 function mergeStaticEnv(a?: StaticEnv, b?: StaticEnv): StaticEnv {
   const out = new Map<ts.Symbol, StaticVal>();
   a?.forEach((v, k) => out.set(k, v));
@@ -176,6 +183,7 @@ class ModuleProducer {
   readonly usedCompIds = new Set<string>();
   readonly entryExports = new Map<ts.Symbol, string>();
   staticEnv: StaticEnv = new Map();
+  readonly writes = new Map<ts.Symbol, boolean>();
   /** Names the functions lowered for the current prototype read, with what they held when read. */
   readonly handles = new WeakMap<object, HandleValue>();
   readonly made = new WeakMap<object, Made>();
@@ -1010,15 +1018,22 @@ class ModuleProducer {
     };
     return !!ts.forEachChild(fn, visit);
   }
-  /** What a function closes over, read now; a name not yet initialised is left out, and a mutable binding is compiler-missing. */
+  /**
+   * What a function closes over, read now; a name not yet initialised is left out. What is read cannot change later: a
+   * binding written anywhere is compiler-missing, and author data read here is frozen, so a later change throws in the run.
+   */
   captured(fn: unknown, at: ts.Node): Map<ts.Symbol, unknown> {
     const out = new Map<ts.Symbol, unknown>();
     for (const [sym, read] of this.run.fnInfo(fn)?.captures ?? []) {
-      const d = sym.valueDeclaration;
-      if (d && ts.isVariableDeclaration(d) && ts.isVariableDeclarationList(d.parent) && !(d.parent.flags & ts.NodeFlags.Const)) fail('producer/mutable-capture', at, `${sym.name} can change after setup, and a function here reads it.`);
-      try { out.set(sym, read()); } catch { /* not yet initialised */ }
+      const d = sym.valueDeclaration, list = d && ts.findAncestor(d, ts.isVariableDeclarationList);
+      if (d && (ts.isVariableDeclaration(d) || ts.isParameter(d) || ts.isBindingElement(d)) && !(list && list.flags & ts.NodeFlags.Const) && this.reassigned(sym, d)) fail('producer/mutable-capture', at, `${sym.name} can change after setup, and a function here reads it.`);
+      try { const v = read(); freeze(v); out.set(sym, v); } catch { /* not yet initialised */ }
     }
     return out;
+  }
+  reassigned(sym: ts.Symbol, d: ts.Node): boolean {
+    const visit = (n: ts.Node): boolean => writtenTargets(n).some((t) => ts.isIdentifier(t) && this.symOf(t) === sym) || !!ts.forEachChild(n, visit);
+    return this.writes.get(sym) ?? this.writes.set(sym, visit(ts.findAncestor(d.parent, (n) => ts.isFunctionLike(n) || ts.isSourceFile(n))!)).get(sym)!;
   }
   boundOf(fn: unknown, at: ts.Node): Map<ts.Symbol, HandleValue> {
     return new Map([...this.captured(fn, at)].map(([s, v]) => [s, this.asHandle(v)]));
@@ -1074,11 +1089,19 @@ class ModuleProducer {
       if (this.run.issue) throw this.run.issue;
       const err = e as { code?: string; message?: unknown } | undefined;
       if (e instanceof ProducerIssue || (e instanceof Error && err?.code !== 'ERR_SCRIPT_EXECUTION_TIMEOUT' && !(e instanceof RangeError))) throw e;
-      const u = this.run.unset;
-      fail('producer/setup', u && u.error === e ? u.at : at, err?.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT' ? 'Setup did not finish within the time limit.' : `Setup threw: ${String(err?.message ?? e)}`);
+      this.refused(at);
+      let text = 'a value with no text';
+      try { text = String(err?.message ?? e); } catch { /* keep the stand-in */ }
+      fail('producer/setup', at, err?.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT' ? 'Setup did not finish within the time limit.' : `Setup threw: ${text}`);
     }
     if (this.run.issue) throw this.run.issue;
+    this.refused(at);
     return out;
+  }
+  /** A refusal stays one even if author code caught it: the first one the run made fails where it was made. */
+  refused(at: ts.Node): void {
+    const u = this.run.unset;
+    if (u) fail('producer/setup', u.at ?? at, `Setup threw: ${u.error.message}`);
   }
   /**
    * An authoring function. It runs at the call written for it: one author code makes directly, so that call's type
@@ -1087,9 +1110,12 @@ class ModuleProducer {
   authFn(label: string, impl: (site: ts.CallExpression, ...a: unknown[]) => unknown): (...a: unknown[]) => unknown {
     const fn = (...a: unknown[]): unknown => {
       try {
+        if (this.run.ended) fail('producer/setup', this.run.site ?? this.entryFile, `${label} runs after setup returned; the runtime rejects it.`);
         return impl(this.run.callee === fn ? this.run.site! : fail('producer/setup', this.run.site ?? this.entryFile, `The compiler cannot tell where ${label} is called.`), ...a);
       } catch (e) {
         if (e instanceof ProducerIssue) this.run.issue ??= e;
+        // A promise job has no caller to take the error, and a rejection would reach the host; the issue already fails the run.
+        if (this.run.ended) return undefined;
         throw e;
       }
     };
