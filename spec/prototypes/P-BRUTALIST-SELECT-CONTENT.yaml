@@ -32,11 +32,11 @@ criteria:
   - id: P-BRUTALIST-SELECT-CONTENT-TRANSITION
     text:
       en: >-
-        The content configures its transition with `enterDuration: 150, leaveDuration: 100`. When entering/entered it applies `animate-in fade-in-0 zoom-in-95`; when open is false it applies `animate-out fade-out-0 zoom-out-95`. Side-based slide-in: `bottom` → `slide-in-from-top-2`, `top` → `slide-in-from-bottom-2`, `left` → `slide-in-from-right-2`, `right` → `slide-in-from-left-2`, only when open.
+        The content configures its transition with `enterDuration: 150, leaveDuration: 100`. Unless `preference.reducedMotion` is `reduce`, when entering/entered it applies `animate-in fade-in-0 zoom-in-95`, when open is false it applies `animate-out fade-out-0 zoom-out-95`, and side-based slide-in (`bottom` → `slide-in-from-top-2`, `top` → `slide-in-from-bottom-2`, `left` → `slide-in-from-right-2`, `right` → `slide-in-from-left-2`) applies only when open. When `preference.reducedMotion` is `reduce`, those motion tokens are omitted and `animate-none transition-none` is applied instead.
 
 
       zh-CN: >-
-        content 将其 transition 配置为 `enterDuration: 150, leaveDuration: 100`。entering/entered 时应用 `animate-in fade-in-0 zoom-in-95`；open 为 false 时应用 `animate-out fade-out-0 zoom-out-95`。基于 side 的滑入：`bottom` → `slide-in-from-top-2`，`top` → `slide-in-from-bottom-2`，`left` → `slide-in-from-right-2`，`right` → `slide-in-from-left-2`，仅在 open 时生效。
+        content 将其 transition 配置为 `enterDuration: 150, leaveDuration: 100`。除 `preference.reducedMotion` 为 `reduce` 外，entering/entered 时应用 `animate-in fade-in-0 zoom-in-95`，open 为 false 时应用 `animate-out fade-out-0 zoom-out-95`，基于 side 的滑入（`bottom` → `slide-in-from-top-2`，`top` → `slide-in-from-bottom-2`，`left` → `slide-in-from-right-2`，`right` → `slide-in-from-left-2`）仅在 open 时生效。当 `preference.reducedMotion` 为 `reduce` 时省略上述动效 token，改为应用 `animate-none transition-none`。
 
 
   - id: P-BRUTALIST-SELECT-CONTENT-VISUAL-GRAMMAR
@@ -65,6 +65,9 @@ inherits:
     - id: P-BASE-SELECT-CONTENT
 verifies: { tests: [T-BRUTALIST-SELECT-0001] }
 revisions:
+  - version: 0.3.0
+    change: revised
+    summary: Suppress enter, leave, and slide-in motion tokens with animate-none transition-none when preference.reducedMotion is reduce.
   - version: 0.3.0-alpha.1
     change: revised
     summary: Aligned draft visual grammar with neobrutalism-components 3306a802; preserved Base semantics and documented Proto UI extensions.
