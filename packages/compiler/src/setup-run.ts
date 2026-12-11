@@ -22,7 +22,7 @@ console = new Proxy({}, { get: () => () => undefined });
   Object.defineProperty = (o, k, d) => D(o, k, M.has(o) ? d : one(d)); Reflect.defineProperty = (o, k, d) => R(o, k, one(d)); Object.defineProperties = (o, ds) => P(o, all(ds)); Object.create = (p, ds) => C(p, all(ds));
   Proxy = Object.prototype.__defineGetter__ = Object.prototype.__defineSetter__ = get;
   for (const f of [code, async () => {}, function* () {}, async function* () {}]) D(Object.getPrototypeOf(f), 'constructor', { value: code });
-  Function = eval = code; }
+  code.prototype = Object.getPrototypeOf(code); Function = eval = code; }
 `;
 
 export class SetupRun {
@@ -83,7 +83,6 @@ export class SetupRun {
       __pui_o: this.fn((id: number, o: object) => (ts.isObjectLiteralExpression(this.nodes[id]!) && this.objs.set(o, this.nodes[id] as ts.ObjectLiteralExpression), this.watch(o, this.nodes[id], false), o)),
       __pui_c: this.fn((id: number, ...ref: unknown[]) => {
         const member = ref.length === 2, recv = member ? ref[0] : undefined;
-        if (member && recv == null) throw this.raise('TypeError', `Cannot read a member of ${recv}.`);
         const fn = member ? this.member(recv, ref[1]) : ref[0];
         // Resolve the reference before arguments, but enter its source site only when the call starts.
         return this.fn((...args: unknown[]) => {
