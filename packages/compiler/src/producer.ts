@@ -166,7 +166,6 @@ class ModuleProducer {
   readonly externs: IR.ExternIR[] = [];
   readonly families: IR.AnatomyFamilyIR[] = [];
   readonly components: IR.ComponentBody[] = [];
-  /** What each Made lowered to: its context key, extern, family or component. */
   readonly lowered = new Map<Made, unknown>();
   readonly usedCompIds = new Set<string>();
   readonly entryExports = new Map<ts.Symbol, string>();
@@ -474,7 +473,6 @@ class ModuleProducer {
     return m && (kinds as readonly string[]).includes(m.kind) ? (m as Extract<Made, { kind: K }>) : fail(code, at, msg);
   }
 
-  /** What `m` lowers to: `f` runs once per Made, and its result joins `list`. */
   once<T>(m: Made, list: T[], f: () => T): T {
     if (!this.lowered.has(m)) { const x = f(); list.push(x); this.lowered.set(m, x); }
     return this.lowered.get(m) as T;
@@ -544,7 +542,6 @@ class ModuleProducer {
     return value && { expr: { kind: 'lit', value }, type: value.kind !== 'text' ? value.kind : expected && lookupDataType(this.types, expected)?.kind === 'text-literal' ? expected : 'text' };
   }
 
-  /** Runs `f` with `env` as the static env, when given. */
   withEnv<T>(env: StaticEnv | undefined, f: () => T): T {
     const saved = this.staticEnv;
     if (env) this.staticEnv = env;
@@ -923,9 +920,7 @@ class ModuleProducer {
     const info = this.run.fnInfo(v) ?? fail(code, at, msg);
     return { decl: info.decl, bound: this.boundOf(v, at), env: this.protoEnv(v, at) };
   }
-  /** The function option `k` holds, as fnOf reads it. */
   optFn(o: unknown, k: string, site: ts.Node) { return this.fnOf(pick(o, k), this.at(o, k, site), 'producer/options', `${k} is not a function the compiler can read.`); }
-  /** Lowers a function value fnOf read as a behaviour of `comp`. */
   lowerFn(comp: CompBuilder, id: string, name: string, phase: IR.Behavior['phase'], f: NonNullable<ReturnType<ModuleProducer['fnOf']>>, rt: IR.ValueType, o: { hookOrigin?: string; argTypes?: IR.ValueType[] } = {}): void {
     comp.behaviors.push(this.lowerBehavior(comp, id, name, phase, f.decl, rt, { ...o, ...f }));
   }
