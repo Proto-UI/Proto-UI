@@ -8,7 +8,8 @@ const f = ts.factory;
 const LIMIT_MS = 2000;
 // Clock and randomness refuse; `console` does nothing, so logging in setup changes nothing the compiler reads.
 const PRELUDE = `Math.random = Date = function () { __pui_x('Clock and randomness are not available while the compiler runs setup.'); };
-console = new Proxy({}, { get: () => () => undefined });`;
+console = new Proxy({}, { get: () => () => undefined });
+Proxy = function () { __pui_x('The compiler cannot run a Proxy: its traps would run outside setup.'); };`;
 
 export class SetupRun {
   /** Current author call and callee. */
@@ -25,6 +26,7 @@ export class SetupRun {
   private readonly fns = new WeakMap<object, { id: number; reads: (() => unknown)[] }>();
   private readonly objs = new WeakMap<object, ts.ObjectLiteralExpression>();
   private readonly shots = new Map<object, { at?: ts.Node; was: unknown[] }>();
+  private moved?: ts.Node | null;
   private readonly mods = new Map<ts.SourceFile, { exports: Record<string, unknown>; done?: boolean }>();
   private readonly ctx: vm.Context;
   readonly objectPrototype: object;
@@ -80,20 +82,25 @@ export class SetupRun {
   }
 
   /**
-   * Records author data as it is now, deeply. Nothing is frozen, so setup sees what the runtime gives it; `changed` then
-   * finds data that setup or its promise jobs changed after the compiler read it. Values are compared by identity
-   * through descriptors, so no getter runs.
+   * Records author data as it is now, deeply, the first time the compiler reads it; a later read finding it changed is
+   * kept, since restoring it before setup ends would hide the change. Nothing is frozen, so setup sees what the runtime
+   * gives it, and `changed` compares descriptors by identity, so no getter runs.
    */
-  watch(v: unknown, at?: ts.Node): void {
-    if (!v || typeof v !== 'object' || v instanceof Object || this.shots.has(v)) return;
-    this.shots.set(v, { at, was: this.shape(v) });
-    for (const d of Object.values(Object.getOwnPropertyDescriptors(v) as PropertyDescriptorMap)) this.watch(d.value);
+  watch(v: unknown, at?: ts.Node, seen = new Set<object>()): void {
+    if (!v || typeof v !== 'object' || v instanceof Object || seen.has(v)) return;
+    seen.add(v);
+    const s = this.shots.get(v);
+    if (!s) this.shots.set(v, { at, was: this.shape(v) });
+    else if (this.differs(v, s.was)) this.moved ??= at ?? s.at ?? null;
+    for (const d of Object.values(Object.getOwnPropertyDescriptors(v) as PropertyDescriptorMap)) this.watch(d.value, at, seen);
   }
   changed(): ts.Node | null | undefined {
-    for (const [v, s] of this.shots) {
-      const now = this.shape(v);
-      if (now.length !== s.was.length || now.some((x, i) => !Object.is(x, s.was[i]))) return s.at ?? null;
-    }
+    if (this.moved !== undefined) return this.moved;
+    for (const [v, s] of this.shots) if (this.differs(v, s.was)) return s.at ?? null;
+  }
+  private differs(v: object, was: unknown[]): boolean {
+    const now = this.shape(v);
+    return now.length !== was.length || now.some((x, i) => !Object.is(x, was[i]));
   }
   private shape(v: object): unknown[] {
     return [Object.getPrototypeOf(v), Object.isExtensible(v), ...Reflect.ownKeys(v).flatMap((k) => {

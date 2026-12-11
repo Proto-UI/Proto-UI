@@ -934,7 +934,10 @@ class ModuleProducer {
     for (const [sym, read] of this.run.fnInfo(fn)?.captures ?? []) {
       const d = sym.valueDeclaration, list = d && ts.findAncestor(d, ts.isVariableDeclarationList);
       if (d && (ts.isVariableDeclaration(d) || ts.isParameter(d) || ts.isBindingElement(d)) && !(list && list.flags & ts.NodeFlags.Const) && this.reassigned(sym, d)) fail('producer/mutable-capture', at, `${sym.name} can change after setup, and a function here reads it.`);
-      try { const v = read(); this.run.watch(v, at); out.set(sym, v); } catch { /* not yet initialised */ }
+      let v: unknown;
+      try { v = read(); } catch { continue; /* not yet initialised */ }
+      this.run.watch(v, at);
+      out.set(sym, v);
     }
     return out;
   }
@@ -1020,6 +1023,7 @@ class ModuleProducer {
     const fn = (...a: unknown[]): unknown => {
       try {
         if (this.run.ended) fail('producer/setup', this.run.site ?? this.entryFile, `${label} runs after setup returned; the runtime rejects it.`);
+        for (const x of a) this.run.watch(x, this.run.site);
         return impl(this.run.callee === fn ? this.run.site! : fail('producer/setup', this.run.site ?? this.entryFile, `The compiler cannot tell where ${label} is called.`), ...a);
       } catch (e) {
         if (e instanceof ProducerIssue) this.run.issue ??= e;

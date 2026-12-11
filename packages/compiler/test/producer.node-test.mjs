@@ -1634,6 +1634,11 @@ test('a setup helper runs as at runtime, and a call the run cannot place is comp
       `const xs: number[] = []; const d = def.derive<number>('d', () => xs.length); try { xs.push(1); } catch {} def.expose.state('d', d); return view(def);`,
       /changes data after the compiler read it/,
     ],
+    // A change the compiler reads is kept even if setup restores it before it ends.
+    [
+      `const xs: number[] = []; xs.push(1); const d = def.derive<number>('d', () => xs.length); xs.pop(); def.expose.state('d', d); return view(def);`,
+      /changes data after the compiler read it/,
+    ],
   ]) {
     await p.write('entry.ts', source(body));
     const rejected = p.produce();
