@@ -395,7 +395,7 @@ test('producer rejects invalid preference keys, material rules without slots, an
   }
 });
 
-test('HIR v6 GPUI and Flutter emitters validate preferences and material capabilities cleanly', () => {
+test('native targets diagnose unsupported material slices and preserve supported preference lowering', () => {
   const glassResult = compileFixture('GlassButton');
   assert.equal(glassResult.status, 'produced', JSON.stringify(glassResult.diagnostics));
   validateComponent(glassResult.component);
@@ -434,9 +434,26 @@ test('HIR v6 GPUI and Flutter emitters validate preferences and material capabil
       return true;
     }
   );
-  const glassDart = emitFlutter(glassResult.component);
-  assert.match(glassDart, /protoPreference/);
-  assert.match(glassDart, /BackdropFilter|material/i);
+  const glassMatCap = glassCaps.find((cap) => cap.kind === 'material');
+  assert.ok(glassMatCap);
+  assert.throws(
+    () => emitFlutter(glassResult.component),
+    (error) => {
+      assert.equal(error.code, 'host-lowering');
+      assert.equal(error.category, 'backend-missing');
+      assert.deepEqual(error.source, glassMatCap.source);
+      return true;
+    }
+  );
+  // Flutter can still realize the preference-only slice; the full material/observer
+  // component above must fail explicitly instead of dropping those declarations.
+  const preferenceOnly = structuredClone(glassResult.component);
+  preferenceOnly.capabilities = preferenceOnly.capabilities.filter(
+    (cap) => cap.kind === 'preferences'
+  );
+  preferenceOnly.observers = [];
+  delete preferenceOnly.connections;
+  assert.match(emitFlutter(preferenceOnly), /protoPreference/);
 
   const sceneResult = compileFixture('SceneSurface');
   assert.equal(sceneResult.status, 'produced', JSON.stringify(sceneResult.diagnostics));
@@ -451,8 +468,15 @@ test('HIR v6 GPUI and Flutter emitters validate preferences and material capabil
       return true;
     }
   );
-  const sceneDart = emitFlutter(sceneResult.component);
-  assert.match(sceneDart, /final class SceneSurface/);
+  assert.throws(
+    () => emitFlutter(sceneResult.component),
+    (error) => {
+      assert.equal(error.code, 'host-lowering');
+      assert.equal(error.category, 'backend-missing');
+      assert.deepEqual(error.source, sceneMatCap.source);
+      return true;
+    }
+  );
 
   const blurResult = compileFixture('BlurPanel');
   assert.equal(blurResult.status, 'produced', JSON.stringify(blurResult.diagnostics));
@@ -467,6 +491,13 @@ test('HIR v6 GPUI and Flutter emitters validate preferences and material capabil
       return true;
     }
   );
-  const blurDart = emitFlutter(blurResult.component);
-  assert.match(blurDart, /final class BlurPanel/);
+  assert.throws(
+    () => emitFlutter(blurResult.component),
+    (error) => {
+      assert.equal(error.code, 'host-lowering');
+      assert.equal(error.category, 'backend-missing');
+      assert.deepEqual(error.source, blurMatCap.source);
+      return true;
+    }
+  );
 });

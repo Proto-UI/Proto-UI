@@ -1,4 +1,4 @@
-/** Public Tier-1 Flutter / Dart target entrypoint. */
+/** Experimental Flutter / Dart probe target entrypoint. */
 export {
   emitFlutter,
   type EmitFlutterOptions,

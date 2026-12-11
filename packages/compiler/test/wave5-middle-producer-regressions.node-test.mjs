@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { Window } from 'happy-dom';
+import ts from 'typescript';
 import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
 import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
+
+const require = createRequire(import.meta.url);
 
 const fixtureFile = fileURLToPath(
   new URL('./fixtures/authoring-input/input.proto.ts.txt', import.meta.url)
@@ -81,12 +86,12 @@ test('inlineExpressionCalls and inlineExpression never duplicate, drop, or reord
   assert.ok(posA >= 0 && posB >= 0 && posA < posB, `diff reordered context reads:\n${diffBody}`);
 });
 
-test('empty conditionals, presence checks, and tagged matches with observable context reads remain in emitted targets', () => {
+test('empty conditionals, presence checks, and tagged matches read each Context once on every executed path', async (t) => {
   const source = `
     import { createContextKey, definePrototype, type Presence, type Result } from '@proto.ui/core/authoring';
-    const Flag = createContextKey<boolean>('flag');
-    const Maybe = createContextKey<Presence<number>>('maybe');
-    const Outcome = createContextKey<Result<number, string>>('outcome');
+    export const Flag = createContextKey<boolean>('flag');
+    export const Maybe = createContextKey<Presence<number>>('maybe');
+    export const Outcome = createContextKey<Result<number, string>>('outcome');
     export default definePrototype({
       name: 'wave5-prune-ctx',
       setup(def) {
@@ -116,15 +121,100 @@ test('empty conditionals, presence checks, and tagged matches with observable co
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
 
   const reactCode = emitReact(produced.component);
-  const probeReact = reactCode.slice(
-    reactCode.indexOf('function probe'),
-    reactCode.indexOf('const $view')
+  const window = new Window({ url: 'http://localhost/' });
+  const globals = ['window', 'document', 'HTMLElement', 'Element', 'Node', 'navigator'];
+  const previous = new Map(
+    [...globals, 'IS_REACT_ACT_ENVIRONMENT'].map((name) => [
+      name,
+      Object.getOwnPropertyDescriptor(globalThis, name),
+    ])
   );
-  assert.equal(
-    (probeReact.match(/getSnapshot\(\)/g) ?? []).length,
-    3,
-    `emitted React dropped observable context read(s):\n${probeReact}`
+  for (const name of globals)
+    Object.defineProperty(globalThis, name, {
+      configurable: true,
+      value: name === 'window' ? window : window[name],
+    });
+  Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', {
+    configurable: true,
+    value: true,
+  });
+  const React = require('react');
+  const { createRoot } = require('react-dom/client');
+  const errors = [];
+  const root = createRoot(window.document.body.appendChild(window.document.createElement('main')), {
+    onUncaughtError: (error) => errors.push(error),
+  });
+  t.after(async () => {
+    await React.act(() => root.unmount());
+    await window.happyDOM.close();
+    for (const [name, descriptor] of previous) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+      else delete globalThis[name];
+    }
+  });
+  const module = { exports: {} };
+  const javascript = ts.transpileModule(reactCode, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  new Function('require', 'module', 'exports', javascript)(require, module, module.exports);
+  const { Flag, Maybe, Outcome } = module.exports;
+  const trace = [];
+  const provider = (key, initial) => {
+    const value = key.createProvider(initial);
+    const read = value.getSnapshot;
+    value.getSnapshot = () => {
+      trace.push(key.debugName);
+      return read();
+    };
+    return value;
+  };
+  const flag = provider(Flag, false);
+  const maybe = provider(Maybe, { kind: 'omitted' });
+  const outcome = provider(Outcome, { kind: 'err', error: 'missing' });
+  const ref = React.createRef();
+  await React.act(async () =>
+    root.render(
+      React.createElement(
+        Flag.Provider,
+        { value: flag },
+        React.createElement(
+          Maybe.Provider,
+          { value: maybe },
+          React.createElement(
+            Outcome.Provider,
+            { value: outcome },
+            React.createElement(module.exports[produced.component.name], { ref })
+          )
+        )
+      )
+    )
   );
+  // Cover both empty-if arms, omitted/present, and both tagged cases independently.
+  for (const boolean of [false, true])
+    for (const presence of [{ kind: 'omitted' }, { kind: 'present', value: 7 }])
+      for (const result of [
+        { kind: 'err', error: 'missing' },
+        { kind: 'ok', value: 9 },
+      ]) {
+        await React.act(async () => {
+          flag.publish(boolean);
+          maybe.publish(presence);
+          outcome.publish(result);
+        });
+        trace.length = 0;
+        let dispatched;
+        await React.act(async () => {
+          dispatched = ref.current.probe();
+        });
+        assert.equal(dispatched.status, 'committed');
+        assert.equal(ref.current.out, 1);
+        assert.deepEqual(
+          trace,
+          ['flag', 'maybe', 'outcome'],
+          JSON.stringify([boolean, presence, result])
+        );
+      }
+  assert.deepEqual(errors, []);
   const vueCode = emitVue3(produced.component);
   assert.match(vueCode, /if\s*\(/, `emitted Vue 3 dropped empty conditional:\n${vueCode}`);
   const wcCode = emitWebComponents(produced.component);

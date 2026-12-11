@@ -9,17 +9,24 @@ import { COMPILER_STATUS } from '../src/index.ts';
 
 const cli = fileURLToPath(new URL('../src/cli-entry.mjs', import.meta.url));
 
-test('availability reports every target as a partial native printer', () => {
+test('availability distinguishes native targets from the experimental Flutter probe', () => {
   assert.equal(COMPILER_STATUS.legacyImplementation, 'retired');
+  // Program-specific analysis can finish without establishing full authoring-language coverage.
+  assert.deepEqual(COMPILER_STATUS.frontend, {
+    implementation: 'partial',
+    analysisComplete: false,
+    languageVersion: '0.4',
+  });
   assert.deepEqual(COMPILER_STATUS.targets, {
     react: 'partial',
     gpui: 'partial',
     vue2: 'partial',
     vue3: 'partial',
     'web-components': 'partial',
-    flutter: 'partial',
+    flutter: 'probe',
   });
   assert.ok(Object.isFrozen(COMPILER_STATUS));
+  assert.ok(Object.isFrozen(COMPILER_STATUS.frontend));
   assert.ok(Object.isFrozen(COMPILER_STATUS.targets));
 });
 

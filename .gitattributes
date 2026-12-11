@@ -1,0 +1,2 @@
+# Golden files contain a metadata header followed by raw DEFLATE bytes.
+packages/compiler/test/golden/baseline/** binary linguist-generated=true

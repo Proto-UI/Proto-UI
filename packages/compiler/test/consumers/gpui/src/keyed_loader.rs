@@ -64,3 +64,9 @@ pub fn load_keyed_item(id: String, cx: &mut AsyncApp) -> TaskOperation<String> {
     let task = cx.foreground_executor().spawn(async move { request.read().await });
     TaskOperation::uncancellable(task)
 }
+
+// No arguments are evaluated at either await in the capture-name regression.
+pub fn load_next_item(cx: &mut AsyncApp) -> TaskOperation<String> {
+    let next = cx.read_global::<KeyedFiles, _>(|files, _| files.len());
+    load_keyed_item(if next == 0 { "A" } else { "B" }.to_owned(), cx)
+}
