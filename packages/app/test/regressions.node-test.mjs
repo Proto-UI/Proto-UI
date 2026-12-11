@@ -95,6 +95,45 @@ test('selectFamilyPids preserves exact 64-bit session strings, guards cycles, an
   assert.deepEqual(cyclic, [200, 201]);
 });
 
+test('selectFamilyPids traverses same-session descendants of marked stray processes without traversing ownPid or detached sessions', () => {
+  const ownSession = 'fffffe24c8a10200';
+  const detachedSession = 'fffffe24c8a10280';
+
+  // Shell already exited (undefined); marked orphan 300 spawned unmarked child 301 and grandchild 302.
+  const orphanedTree = selectFamilyPids({
+    ownPid: 100,
+    shell: undefined,
+    entries: [
+      { pid: 100, parent: 1, session: ownSession },
+      { pid: 105, parent: 100, session: ownSession },
+      { pid: 300, parent: 1, session: ownSession },
+      { pid: 301, parent: 300, session: ownSession },
+      { pid: 302, parent: 301, session: ownSession },
+      { pid: 303, parent: 300, session: detachedSession },
+      { pid: 400, parent: 1, session: detachedSession },
+      { pid: 401, parent: 400, session: detachedSession },
+      { pid: 402, parent: 400, session: ownSession },
+    ],
+    markedPids: [100, 300, 400],
+  });
+  assert.deepEqual(orphanedTree, [300, 301, 302]);
+
+  // Live shell plus an orphaned marked subtree with a cycle: preserves shell-first order and terminates.
+  const combined = selectFamilyPids({
+    ownPid: 100,
+    shell: 200,
+    entries: [
+      { pid: 100, parent: 1, session: ownSession },
+      { pid: 200, parent: 100, session: ownSession },
+      { pid: 201, parent: 200, session: ownSession },
+      { pid: 300, parent: 301, session: ownSession },
+      { pid: 301, parent: 300, session: ownSession },
+    ],
+    markedPids: [300],
+  });
+  assert.deepEqual(combined, [200, 201, 300, 301]);
+});
+
 test('build and check refuse to overwrite an unmanaged dangling symlink at an output path', async (t) => {
   const { root, at } = createProject(t, `{ target: 'react' }`, {
     'src/badge.proto.ts': badge,
