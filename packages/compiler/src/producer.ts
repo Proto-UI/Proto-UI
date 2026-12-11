@@ -172,7 +172,6 @@ class ModuleProducer {
   readonly handles = new WeakMap<object, HandleValue>();
   readonly made = new WeakMap<object, Made>();
   /** What each call made, when it ran once: the static evaluator reaches a call, not the value it made. */
-  readonly sites = new Map<ts.Node, object | null>();
   readonly run: SetupRun;
   cur?: CompBuilder;
   globalSeq = 0;
@@ -915,7 +914,6 @@ class ModuleProducer {
   make(m: Made): object {
     const o = this.run.obj();
     this.made.set(o, m);
-    if ('site' in m) this.sites.set(m.site, this.sites.has(m.site) ? null : o);
     return o;
   }
   at(o: unknown, key: string, fallback: ts.Node): ts.Node {
@@ -1421,6 +1419,11 @@ class ModuleProducer {
       const st = this.evalStatic(arg, callerEnv);
       return st?.kind !== 'expr' ? st ?? { kind: 'expr', node: unwrap(arg), env: callerEnv } : { ...st, env: st.env ?? callerEnv };
     };
+    /** What a name in a folded body holds: a parameter reads its argument where the caller wrote it. */
+    const valueIn = (e: ts.Expression, env: StaticEnv): unknown => {
+      const a = ts.isIdentifier(e) ? env.get(this.symOf(e)!) : undefined, own = this.owners.get(env);
+      return a?.kind === 'expr' && a.node !== e ? valueIn(unwrap(a.node), a.env ?? env) : this.valueAt(comp, e, own === undefined ? undefined : this.boundOf(own, e));
+    };
     let slotCount = 0;
     const childExprs = new Map<IR.ChildView, ts.Expression>();
     // `view.svg` or a binding of it.
@@ -1503,10 +1506,8 @@ class ModuleProducer {
         }
         if (method === 'nativeControl') return { kind: 'element', tag: 'native-control', children: [], source: this.spanOf(expr) };
         if (method === 'child') {
-          // The prototype is a value the renderer or a render helper closes over, one a helper is handed, or the one a call
-          // the evaluator folds to made.
-          const argNode = unwrap(expr.arguments[0]!), sv = this.evalStatic(argNode, rEnv), at = sv?.kind === 'expr' ? sv.node : argNode;
-          const v = this.valueAt(comp, argNode) ?? this.valueAt(comp, at) ?? this.sites.get(at);
+          // The prototype is a value the renderer or a render helper closes over, or one a helper is handed.
+          const argNode = unwrap(expr.arguments[0]!), v = valueIn(argNode, rEnv);
           const pm = this.madeOf(v, ['proto'], expr, 'producer/child', 'Expected Prototype.');
           const cid = this.once(pm, this.components, () => this.compilePrototype(pm, ts.isIdentifier(argNode) ? this.entryExports.get(this.symOf(argNode)!) ?? argNode.text : undefined)).id;
           const opts = this.opts(expr.arguments[1], rEnv), key = optRead(opts, 'key', 'text', rEnv, 'child_key') ?? fail('producer/child', expr, 'The compiler cannot read a key for this child.');
