@@ -1,11 +1,24 @@
 /** Records setup calls and captures. See internal/compiler/authoring-surface.md.
  * The VM bounds execution time; it is not a security boundary. Setup reaches only values of its own realm, so the
  * compiler's own `Object`, `Function`, clock and randomness stay out of its reach. */
+import { promiseHooks } from 'node:v8';
 import vm from 'node:vm';
 import ts from 'typescript';
 import { AUTHORING_DECLARATIONS, unwrap } from './frontend.ts';
 
 const f = ts.factory;
+/** The name JavaScript gives a function where it is written, which the hook around it would hide; null when a computed key gives it. */
+const nameOf = (n: ts.Node): string | null | undefined => {
+  let c = n, p = n.parent;
+  while (ts.isParenthesizedExpression(p) || ts.isAssertionExpression(p) || ts.isSatisfiesExpression(p) || ts.isNonNullExpression(p)) [c, p] = [p, p.parent];
+  if (ts.isExportAssignment(p)) return 'default';
+  const k = ts.isMethodDeclaration(n) ? n.name : ts.isFunctionExpression(n) && n.name ? undefined
+    : (ts.isVariableDeclaration(p) || ts.isParameter(p) || ts.isBindingElement(p) || ts.isPropertyAssignment(p) || ts.isPropertyDeclaration(p)) && p.initializer === c ? p.name
+    : ts.isShorthandPropertyAssignment(p) ? p.name
+    : ts.isBinaryExpression(p) && p.right === c && /^(&&|\|\||\?\?)?=$/.test(p.operatorToken.getText()) ? p.left : undefined;
+  return k && ts.isComputedPropertyName(k) ? null : k && (ts.isIdentifier(k) || ts.isPrivateIdentifier(k) || ts.isStringLiteral(k) || ts.isNumericLiteral(k)) ? k.text : undefined;
+};
+const usesSuper = (n: ts.Node): boolean => !!ts.forEachChild(n, (c) => c.kind === ts.SyntaxKind.SuperKeyword || (!(ts.isFunctionLike(c) && !ts.isArrowFunction(c)) && !ts.isClassLike(c) && usesSuper(c)));
 const LIMIT_MS = 2000;
 // What reads the clock, randomness, the machine's locale or the collector refuses, since the runtime would read its
 // own; `console` does nothing, so logging in setup changes nothing the compiler reads. No accessor is made, as none is
@@ -46,6 +59,9 @@ export class SetupRun {
   private readonly globals: Set<string>;
   /** Realm-local errors distinguish author failures from compiler faults. */
   private readonly raise: (kind: 'Error' | 'TypeError' | 'ReferenceError', message: string) => Error;
+  /** Handles each promise of setup's realm with the `then` setup started with, and tells such a promise. */
+  private readonly seal: (ps: unknown[]) => void;
+  private readonly ours: (p: object) => boolean;
 
   /**
    * A compiler function as setup sees it: a function of setup's realm. A compiler error thrown in it reaches setup as
@@ -78,7 +94,11 @@ export class SetupRun {
       __pui_u: this.fn((id: number) => this.refuse(this.nodes[id]!, `${this.nodes[id]!.getText()} has no value while the compiler runs setup.`)),
       __pui_x: this.fn((message: string) => this.refuse(this.site, message)),
       __pui_e: this.fn(() => { this.ended = true; }),
-      __pui_f: this.fn((id: number, fn: object, reads: (() => unknown)[]) => (this.fns.set(fn, { id, reads }), fn)),
+      __pui_f: this.fn((id: number, fn: object, reads: (() => unknown)[]) => {
+        const value = nameOf(this.nodes[id]!);
+        if (value != null) Object.defineProperty(fn, 'name', { value });
+        return this.fns.set(fn, { id, reads }), fn;
+      }),
       // The compiler reads a literal from its source, so the literal must still hold that when setup ends.
       __pui_o: this.fn((id: number, o: object) => (ts.isObjectLiteralExpression(this.nodes[id]!) && this.objs.set(o, this.nodes[id] as ts.ObjectLiteralExpression), this.watch(o, this.nodes[id], false), o)),
       __pui_c: this.fn((id: number, ...ref: unknown[]) => {
@@ -96,6 +116,8 @@ export class SetupRun {
     vm.runInContext(PRELUDE, this.ctx);
     this.globals = new Set(vm.runInContext('Object.getOwnPropertyNames(globalThis)', this.ctx));
     this.raise = vm.runInContext('(kind, message) => new globalThis[kind](message)', this.ctx);
+    this.seal = vm.runInContext('((t, a) => (ps) => { for (let i = 0; i < ps.length; i++) a(t, ps[i], [undefined, () => {}]); })(Promise.prototype.then, Reflect.apply)', this.ctx);
+    this.ours = Object.prototype.isPrototypeOf.bind(vm.runInContext('Promise.prototype', this.ctx));
   }
 
   fnInfo(v: unknown) {
@@ -106,9 +128,14 @@ export class SetupRun {
 
   call(fn: unknown, ...args: unknown[]): unknown {
     Object.assign(this.ctx, { __pui_t: fn, __pui_a: this.list(...args) });
-    const ended = this.ended;
+    const ended = this.ended, made: object[] = [], stop = promiseHooks.onInit((p) => this.ours(p) && made.push(p));
     this.ended = false;
-    try { return vm.runInContext('(() => { try { return __pui_t(...__pui_a); } finally { __pui_e(); } })()', this.ctx, { timeout: LIMIT_MS }); } finally { this.ended = ended; }
+    try { return vm.runInContext('(() => { try { return __pui_t(...__pui_a); } finally { __pui_e(); } })()', this.ctx, { timeout: LIMIT_MS }); } finally {
+      // A rejection setup leaves unhandled is its own, as at runtime; handled here, it cannot end the compiler's process.
+      stop();
+      this.ended = ended;
+      if (made.length) vm.runInContext('__pui_t(__pui_a)', Object.assign(this.ctx, { __pui_t: this.seal, __pui_a: this.list(...made) }), { timeout: LIMIT_MS });
+    }
   }
 
   /**
@@ -211,8 +238,10 @@ export class SetupRun {
     const visit = (n: ts.Node): ts.Node => {
       if (ts.isGetAccessor(n) || ts.isSetAccessor(n) || ts.isAutoAccessorPropertyDeclaration(n)) this.refuse(n, ACCESSOR);
       if (this.unsetRead(n)) return hook('__pui_u', this.id(n));
-      if (ts.isArrowFunction(n) || ts.isFunctionExpression(n)) return reg(n, each(n));
-      if (ts.isMethodDeclaration(n) && ts.isObjectLiteralExpression(n.parent) && n.body) {
+      if ((ts.isArrowFunction(n) || ts.isFunctionExpression(n)) && nameOf(n) !== null) return reg(n, each(n));
+      // A method that reads `super` or a function named by a computed key stays as written, so it keeps its home object
+      // and name; the compiler cannot lower it.
+      if (ts.isMethodDeclaration(n) && ts.isObjectLiteralExpression(n.parent) && n.body && !usesSuper(n) && nameOf(n) !== null) {
         const v = each(n);
         return f.createPropertyAssignment(v.name, reg(n, f.createFunctionExpression(v.modifiers?.filter(ts.isModifier), v.asteriskToken, undefined, undefined, v.parameters, undefined, v.body!)));
       }

@@ -1838,6 +1838,9 @@ test('setup reaches only values of its own realm, and what depends on the machin
       if (thrown !== null) alien.push('throw');
       if (Object.isFrozen(tw('a'))) alien.push('tw-frozen');
       if (text.fold('ÉCOLE') !== 'ecole' || !text.contains('ab', 'b')) alien.push('text');
+      const named = () => 1, sup = { __proto__: { v: () => 'b' }, v() { return super.v(); } };
+      if ((named as unknown as { name: string }).name !== 'named' || sup.v() !== 'b') alien.push('function-semantics');
+      void Promise.reject(new Error('left unhandled, as setup may'));
       if (!((() => 1) instanceof Function) || typeof Function.prototype.call !== 'function') alien.push('function');
       roots.forEach(([name, v]) => walk(v, name));
       const label = alien.join(' ') || 'own';

@@ -24,16 +24,16 @@ On 2026-12-10 the user approved running setup instead of walking its source. A w
 - It runs the tagged modules in a separate `node:vm` context with a two-second limit. What reads the clock, randomness, locale or collector throws. Only modules in the source graph and the authoring library load.
 - Each `def` method lowers its call at the site the run records. Behaviours, actions and renderers are still lowered from their source, with the values setup gave their captures.
 - Setup equality shares Core's recursive value comparison. The recorder classifies records and handles; handles are known by identity. Scalars keep exact language equality, `NaN` and signed zero included, with no tolerance.
-- Call tagging preserves the receiver and reads the selected member before evaluating arguments. Parentheses and type assertions do not detach a method from its receiver. Calls through `super`, private members and optional chains retain their native JavaScript references; an authoring API call that cannot be tagged remains compiler-missing.
+- Call tagging keeps the receiver, even through parentheses and type assertions, and reads the member before the arguments. Calls through `super`, private members and optional chains keep their native references; an authoring call that cannot be tagged is compiler-missing.
 
 The context keeps runs deterministic and bounded; it is not a security boundary. A run that throws or times out is compiler-missing. These rules keep what the compiler reads equal to what the runtime reads:
 
-- **Observed data must stay unchanged.** A lowered function cannot read a binding written anywhere. The run snapshots literals, rechecks reachable data at capture, and checks again after setup and its promise jobs end. An observed change declines even if setup restores the value or catches the refusal. Nothing is frozen.
+- **Observed data must stay unchanged.** A lowered function cannot read a binding written anywhere. The run snapshots literals, rechecks reachable data at capture, and again after setup and its promise jobs. A change declines even if setup restores the value or catches the refusal. Nothing is frozen.
 - **Setup reaches only its own realm.** Handles, `def`, the library, errors and primitive methods are the run's. As at runtime, a trait such as `asFocusable()` returns one facade per component, and `tw(...)` an open `{ kind: 'tw', tokens }`.
-- **The compiler runs author code only inside the run.** Getters, setters, `accessor` fields, `Proxy` and string code refuse: the compiler reads data at other times and counts than the runtime. Only module records keep TypeScript's re-export getters. Of a thrown value it reads only a data `message`.
-- **A refusal stays one.** Each refusal above, a `declare`-only name, a global the sandbox lacks, `globalThis` itself and an import-cycle read refuse where read, even if author code catches the error. Promise jobs run after each call; a `def` call from one comes after setup, which the runtime rejects, so it declines.
+- **The compiler runs author code only inside the run.** Getters, setters, `accessor` fields, `Proxy` and string code refuse, as the compiler reads data at other times than the runtime. Only module records keep TypeScript's re-export getters. Of a thrown value it reads a data `message`.
+- **A refusal stays one.** Each refusal above, a `declare`-only name, a missing global, `globalThis` itself and an import-cycle read refuse where read, even if author code catches the error. Promise jobs run after each call; a `def` call from one comes after setup, which the runtime rejects, so it declines.
 
-An optional call such as `hook?.()` records no site, so it is compiler-missing. `console` exists and does nothing. A promise that setup rejects without handling still reaches the host as an unhandled rejection; that gap is open.
+An optional call such as `hook?.()` records no site, so it is compiler-missing. `console` exists and does nothing. Each call ends by handling the promises it made, so a rejection setup leaves unhandled stays its own, as at runtime. Functions keep inferred names. A method reading `super` or a function under a computed key runs as written, unlowered.
 
 ## Author-facing operations
 
