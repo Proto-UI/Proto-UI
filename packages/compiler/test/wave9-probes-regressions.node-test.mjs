@@ -77,23 +77,32 @@ test('Flutter target refuses unsupported capabilities and tabIndex instead of si
   }
 });
 
-test('Flutter target refuses unsupported capability operations and calls', (t) => {
+test('Flutter validates capability operations before rejecting valid effectful actions at its probe boundary', (t) => {
+  const action = (ir, id, type, body) => {
+    ir.behaviors.push({
+      binding: { id, name: id, type, source: span },
+      phase: 'action',
+      params: [],
+      dependencies: [],
+      body,
+    });
+    ir.actions.push({ name: id, fn: id });
+  };
   const capOp = produce(t, SIMPLE_PROTO);
-  capOp.behaviors[0].phase = 'action';
-  capOp.behaviors[0].body = [
+  action(capOp, 'invalidLength', 'number', [
     {
       kind: 'return',
       value: { kind: 'capOp', cap: 'anatomy', op: 'length', args: [], source: span },
+      source: span,
     },
-  ];
+  ]);
   assert.throws(
     () => emitFlutter(capOp),
-    (err) => err?.code === 'host-lowering'
+    (error) => error.code === 'type-mismatch' && error.category === 'invalid-ir'
   );
 
   const capCall = produce(t, SIMPLE_PROTO);
-  capCall.behaviors[0].phase = 'action';
-  capCall.behaviors[0].body = [
+  action(capCall, 'invalidCall', 'unit', [
     {
       kind: 'call',
       effect: 'cap',
@@ -103,9 +112,29 @@ test('Flutter target refuses unsupported capability operations and calls', (t) =
       args: [],
       source: span,
     },
-  ];
+  ]);
   assert.throws(
     () => emitFlutter(capCall),
-    (err) => err?.code === 'host-lowering'
+    (error) => error.code === 'ir-shape' && error.category === 'invalid-ir'
+  );
+
+  const effectful = produce(t, SIMPLE_PROTO);
+  effectful.signals.push({ id: 'changed', name: 'changed', type: 'text', source: span });
+  action(effectful, 'publish', 'unit', [
+    {
+      kind: 'emit',
+      target: 'changed',
+      value: { kind: 'lit', value: { kind: 'text', value: 'changed' } },
+      source: span,
+    },
+  ]);
+  assert.throws(
+    () => emitFlutter(effectful),
+    (error) => {
+      assert.equal(error.code, 'host-lowering');
+      assert.equal(error.category, 'backend-missing');
+      assert.deepEqual(error.source, span);
+      return true;
+    }
   );
 });

@@ -1,16 +1,24 @@
 /**
- * Single-pass structured middle-end analysis over HIR v6:
- * asHook inlining, controlled input lowering, transitive reads/writes/effects,
- * observedFields, needsSyncRecord, write-before-emit ordering, Vue publication
- * cells, observer planning, task split plans, and Rust GPUI last-use move analysis.
+ * Checked lowering and analysis over HIR v6: domain storage, action expansion,
+ * controlled inputs and explicit segment commits precede shared host facts,
+ * observer/publication plans, task continuations and native move analysis.
  */
-import { CAPABILITY_REGISTRY } from './capabilities.ts';
+import { CAPABILITY_REGISTRY, capabilitySupported } from './capabilities.ts';
+import { lowerDomains } from './domains.ts';
+import { expandActionHelpers, ownExpressionOccurrences, resolveSegments } from './segments.ts';
 import {
-  rootBehaviorIds, walkStmts,
-  type ChangeObserver, type ComponentBody,
-  type ComponentIR, type Expr, type ProtoTarget, type SourceSpan, type Stmt,
+  rootBehaviorIds,
+  viewNodes,
+  walkStmts,
+  type ChangeObserver,
+  type ComponentBody,
+  type ComponentIR,
+  type Expr,
+  type ProtoTarget,
+  type SourceSpan,
+  type Stmt,
 } from './ir.ts';
-import { validateComponent, type ReachedExtern } from './targets/validate.ts';
+import { reject, validateComponent, type ReachedExtern } from './targets/validate.ts';
 
 export interface TargetProfile {
   name: ProtoTarget;
@@ -19,23 +27,50 @@ export interface TargetProfile {
 }
 
 export const TARGET_PROFILES: Readonly<Record<ProtoTarget, TargetProfile>> = Object.freeze(
-  Object.fromEntries(([
-    ['react', false, true],
-    ['vue3', true, false],
-    ['vue2', true, false],
-    ['web-components', false, false],
-    ['gpui', false, false],
-    ['flutter', false, true],
-  ] as const).map(([name, syncNotification, signalListenerProps]) => [
-    name, { name, syncNotification, signalListenerProps },
-  ])) as Record<ProtoTarget, TargetProfile>,
+  Object.fromEntries(
+    (
+      [
+        ['react', false, true],
+        ['vue3', true, false],
+        ['vue2', true, false],
+        ['web-components', false, false],
+        ['gpui', false, false],
+        ['flutter', false, true],
+      ] as const
+    ).map(([name, syncNotification, signalListenerProps]) => [
+      name,
+      { name, syncNotification, signalListenerProps },
+    ])
+  ) as Record<ProtoTarget, TargetProfile>
 );
 
-export interface OrderingDiagnostic { code: 'write-after-emit'; behaviorId: string; source: SourceSpan; message: string }
+export interface OrderingDiagnostic {
+  code: 'write-after-emit';
+  behaviorId: string;
+  source: SourceSpan;
+  message: string;
+}
+/** Host-independent decisions consumed by printers; they do not infer transaction rules. */
+export interface ExecutionPlan {
+  resolved: boolean;
+  stageWrites: boolean;
+  reenter: boolean;
+  effects: boolean;
+}
 export interface BehaviorFacts {
-  reads: ReadonlySet<string>; writes: ReadonlySet<string>; calls: ReadonlySet<string>; emits: ReadonlySet<string>;
-  starts: ReadonlySet<string>; cancels: ReadonlySet<string>; awaits: ReadonlySet<string>; capOps: ReadonlySet<string>;
-  hasEffects: boolean; mayFail: boolean; readsInputs: boolean; lastUse: ReadonlySet<Expr>;
+  reads: ReadonlySet<string>;
+  writes: ReadonlySet<string>;
+  calls: ReadonlySet<string>;
+  emits: ReadonlySet<string>;
+  starts: ReadonlySet<string>;
+  cancels: ReadonlySet<string>;
+  awaits: ReadonlySet<string>;
+  capOps: ReadonlySet<string>;
+  hasEffects: boolean;
+  mayFail: boolean;
+  readsInputs: boolean;
+  lastUse: ReadonlySet<Expr>;
+  execution: ExecutionPlan;
   task?: TaskPlan; // owned tasks only
 }
 /**
@@ -47,21 +82,37 @@ export interface TaskPlan {
   splits: ReadonlySet<Stmt>;
   /** For each await, the local ids its continuation reads, in first-use order: what a suspended segment carries. */
   carried: ReadonlyMap<Stmt, readonly string[]>;
+  /** Exact field groups from successful commits, shared by every task printer. */
+  publications: readonly (readonly string[])[];
+  /** Static publication selection for each commit on the realized IR. */
+  publicationIndex: ReadonlyMap<Stmt, number>;
 }
 export interface ObserverPlan {
-  observers: readonly ChangeObserver[]; reads: ReadonlyMap<string, ReadonlySet<string>>;
-  fieldDependencies: ReadonlySet<string>; inputDependencies: readonly string[];
+  observers: readonly ChangeObserver[];
+  reads: ReadonlyMap<string, ReadonlySet<string>>;
+  fieldDependencies: ReadonlySet<string>;
+  inputDependencies: readonly string[];
 }
 export interface BodyAnalysis {
-  bodyId: string; behaviors: ReadonlyMap<string, BehaviorFacts>; reachedBehaviors: ReadonlySet<string>;
-  writtenFields: ReadonlySet<string>; emittedSignals: ReadonlySet<string>; observedFields: ReadonlySet<string>;
+  bodyId: string;
+  behaviors: ReadonlyMap<string, BehaviorFacts>;
+  reachedBehaviors: ReadonlySet<string>;
+  writtenFields: ReadonlySet<string>;
+  emittedSignals: ReadonlySet<string>;
+  observedFields: ReadonlySet<string>;
   needsSyncRecord: boolean;
-  publicationCells: readonly (readonly string[])[]; observers: ObserverPlan;
+  /** No escaped handles, host inputs, effects or lifetime resources; native event callbacks own execution. */
+  localOnly: boolean;
+  publicationCells: readonly (readonly string[])[];
+  observers: ObserverPlan;
   orderingDiagnostics: readonly OrderingDiagnostic[];
 }
 export interface LoweredUnit {
-  ir: ComponentIR; target: ProtoTarget; profile: TargetProfile;
-  reachedExterns: readonly ReachedExtern[]; bodies: ReadonlyMap<string, BodyAnalysis>;
+  ir: ComponentIR;
+  target: ProtoTarget;
+  profile: TargetProfile;
+  reachedExterns: readonly ReachedExtern[];
+  bodies: ReadonlyMap<string, BodyAnalysis>;
 }
 
 function childExprs(expr: Expr): readonly Expr[] {
@@ -78,111 +129,95 @@ function walkExpr(expr: Expr, visit: (node: Expr) => void): void {
 /** Rebuild `expr` with `f` applied to each direct child; the one structural walk that rewriting passes and printers share. */
 export function mapExpr(expr: Expr, f: (node: Expr) => Expr): Expr {
   switch (expr.kind) {
-    case 'bin': return { ...expr, left: f(expr.left), right: f(expr.right) };
-    case 'unary': case 'field': case 'tag': case 'hasValue': return { ...expr, value: f(expr.value) };
-    case 'record': return { ...expr, fields: expr.fields.map((field) => ({ ...field, value: f(field.value) })) };
-    case 'tagged': return { ...expr, payload: f(expr.payload) };
-    case 'list': return { ...expr, items: expr.items.map(f) };
-    case 'cond': return { ...expr, test: f(expr.test), then: f(expr.then), else: f(expr.else) };
-    case 'call': case 'capOp': return { ...expr, args: expr.args.map(f) };
-    default: return expr;
+    case 'bin':
+      return { ...expr, left: f(expr.left), right: f(expr.right) };
+    case 'unary':
+    case 'field':
+    case 'tag':
+    case 'hasValue':
+      return { ...expr, value: f(expr.value) };
+    case 'record':
+      return { ...expr, fields: expr.fields.map((field) => ({ ...field, value: f(field.value) })) };
+    case 'tagged':
+      return { ...expr, payload: f(expr.payload) };
+    case 'list':
+      return { ...expr, items: expr.items.map(f) };
+    case 'cond':
+      return { ...expr, test: f(expr.test), then: f(expr.then), else: f(expr.else) };
+    case 'call':
+    case 'capOp':
+      return { ...expr, args: expr.args.map(f) };
+    default:
+      return expr;
   }
 }
 
-function substExpr(expr: Expr, env: ReadonlyMap<string, Expr>): Expr {
-  if (env.size === 0) return expr;
-  return expr.kind === 'ref' ? (env.get(expr.id) ?? expr) : mapExpr(expr, (node) => substExpr(node, env));
-}
-
-function hasEarlyReturn(stmts: readonly Stmt[], nested = false): boolean {
-  return stmts.some((stmt, idx) =>
-    (stmt.kind === 'return' && (nested || idx < stmts.length - 1))
-    || (stmt.kind === 'if' && (hasEarlyReturn(stmt.then, true) || hasEarlyReturn(stmt.else, true)))
-    || (stmt.kind === 'match' && stmt.cases.some((arm) => hasEarlyReturn(arm.body, true))),
-  );
-}
-
-/** Inline asHook and small single-exit action helpers so cross-hook writes commit atomically. */
-export function expandAsHooks(ir: ComponentIR): ComponentIR {
-  let seq = 0;
-  const rewriteBody = (body: ComponentBody): ComponentBody => {
-    const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
-    const rewrite = (stmts: readonly Stmt[], active: Set<string>, env: Map<string, Expr>): Stmt[] => {
-      const out: Stmt[] = [];
-      for (const stmt of stmts) {
-        const callee = stmt.kind === 'call' && (!stmt.effect || stmt.effect === 'invoke') ? byId.get(stmt.fn) : undefined;
-        if (callee && callee.phase === 'action' && (callee.hookOrigin !== undefined || callee.body.length <= 8) && !hasEarlyReturn(callee.body) && !active.has(callee.binding.id)) {
-          const callEnv = new Map<string, Expr>();
-          const prefix = `hk${++seq}_`;
-          const callArgs = (stmt as Extract<Stmt, { kind: 'call' }>).args;
-          callee.params.forEach((param, idx) => {
-            const argExpr = substExpr(callArgs[idx]!, env);
-            if (/^(lit|ref|prop|capture)$/.test(argExpr.kind)) callEnv.set(param.id, argExpr);
-            else {
-              const tempId = `${prefix}${param.id}`;
-              out.push({ kind: 'let', binding: { ...param, id: tempId }, value: argExpr, source: stmt.source });
-              callEnv.set(param.id, { kind: 'ref', id: tempId });
-            }
-          });
-          active.add(callee.binding.id);
-          out.push(...rewrite(callee.body, active, callEnv).filter((item) => item.kind !== 'return'));
-          active.delete(callee.binding.id);
-          continue;
-        }
-        if (stmt.kind === 'let') {
-          const nextId = env.size > 0 ? `hk${++seq}_${stmt.binding.id}` : stmt.binding.id;
-          out.push({ ...stmt, binding: { ...stmt.binding, id: nextId }, value: substExpr(stmt.value, env) });
-          if (nextId !== stmt.binding.id) env.set(stmt.binding.id, { kind: 'ref', id: nextId });
-        } else if (stmt.kind === 'set' || stmt.kind === 'emit') out.push({ ...stmt, value: substExpr(stmt.value, env) });
-        else if (stmt.kind === 'return') out.push(stmt.value ? { ...stmt, value: substExpr(stmt.value, env) } : stmt);
-        else if (stmt.kind === 'if') out.push({ ...stmt, test: substExpr(stmt.test, env), then: rewrite(stmt.then, active, new Map(env)), else: rewrite(stmt.else, active, new Map(env)) });
-        else if (stmt.kind === 'match') {
-          out.push({
-            ...stmt, value: substExpr(stmt.value, env),
-            cases: stmt.cases.map((arm) => {
-              const armEnv = new Map(env);
-              let binding = arm.binding;
-              if (binding && env.size > 0) { const nextId = `hk${++seq}_${binding.id}`; armEnv.set(binding.id, { kind: 'ref', id: nextId }); binding = { ...binding, id: nextId }; }
-              return { ...arm, ...(binding ? { binding } : {}), body: rewrite(arm.body, active, armEnv) };
-            }),
-          });
-        } else if (stmt.kind === 'call' || stmt.kind === 'await') out.push({ ...stmt, args: stmt.args.map((arg) => substExpr(arg, env)) });
-        else out.push(stmt);
-      }
-      return out;
-    };
-    const behaviors = body.behaviors.map((fn) => (fn.phase === 'action' || fn.phase === 'task' ? { ...fn, body: rewrite(fn.body, new Set([fn.binding.id]), new Map()) } : fn));
-    return { ...body, behaviors };
-  };
-  return { ...ir, ...rewriteBody(ir), components: ir.components.map(rewriteBody) };
-}
+/** Action helpers always share the caller's transaction, including early-return helpers. */
+export const expandAsHooks = expandActionHelpers;
 
 /** Normalize controlled prop modes and lower dynamic controlled local state initializers. */
 export function lowerControlledInputs(ir: ComponentIR): ComponentIR {
   const rewriteBody = (body: ComponentBody): ComponentBody => {
     if (!body.controlled?.length) return body;
     const paired = new Set(body.controlled.map((pair) => pair.prop));
-    const props = body.props.map((prop) => (!prop.controlMode && paired.has(prop.id) ? { ...prop, controlMode: 'fixed-instance' as const } : prop));
+    const props = body.props.map((prop) =>
+      !prop.controlMode && paired.has(prop.id)
+        ? { ...prop, controlMode: 'fixed-instance' as const }
+        : prop
+    );
     const dynamic = body.controlled.filter((pair) => pair.local);
     if (dynamic.length === 0) return { ...body, props };
-    const fields = [...body.fields], behaviors = [...body.behaviors];
+    const fields = [...body.fields],
+      behaviors = [...body.behaviors];
     for (const pair of dynamic) {
       const idx = fields.findIndex((field) => field.binding.id === pair.local);
       if (idx < 0) continue;
       const field = fields[idx]!;
       const origInit = behaviors.find((fn) => fn.binding.id === field.init);
       const initId = `${pair.prop}:initialize`;
-      const accepted = { ...field.binding, id: `${initId}:accepted`, name: 'accepted', source: pair.source };
+      const accepted = {
+        ...field.binding,
+        id: `${initId}:accepted`,
+        name: 'accepted',
+        source: pair.source,
+      };
       behaviors.push({
-        binding: { id: initId, name: `initialize_${field.binding.name}`, type: field.binding.type, source: pair.source },
-        phase: 'init', params: [], dependencies: [...new Set([pair.prop, ...(origInit?.dependencies ?? [])])],
-        body: [{
-          kind: 'match', value: { kind: 'prop', id: pair.prop }, mode: 'presence', source: pair.source,
-          cases: [
-            { tag: 'present', binding: accepted, body: [{ kind: 'return', value: { kind: 'ref', id: accepted.id }, source: pair.source }] },
-            { tag: 'omitted', body: [{ kind: 'return', value: { kind: 'call', fn: field.init, args: [] }, source: pair.source }] },
-          ],
-        }],
+        binding: {
+          id: initId,
+          name: `initialize_${field.binding.name}`,
+          type: field.binding.type,
+          source: pair.source,
+        },
+        phase: 'init',
+        params: [],
+        dependencies: [...new Set([pair.prop, ...(origInit?.dependencies ?? [])])],
+        body: [
+          {
+            kind: 'match',
+            value: { kind: 'prop', id: pair.prop },
+            mode: 'presence',
+            source: pair.source,
+            cases: [
+              {
+                tag: 'present',
+                binding: accepted,
+                body: [
+                  { kind: 'return', value: { kind: 'ref', id: accepted.id }, source: pair.source },
+                ],
+              },
+              {
+                tag: 'omitted',
+                body: [
+                  {
+                    kind: 'return',
+                    value: { kind: 'call', fn: field.init, args: [] },
+                    source: pair.source,
+                  },
+                ],
+              },
+            ],
+          },
+        ],
       });
       fields[idx] = { ...field, init: initId };
     }
@@ -194,13 +229,26 @@ export function lowerControlledInputs(ir: ComponentIR): ComponentIR {
 /** Backward liveness pass marking last-use local references for Rust move semantics. */
 function computeLastUse(stmts: readonly Stmt[]): ReadonlySet<Expr> {
   const lastUses = new Set<Expr>();
-  const mergeInto = (target: Set<string>, branches: Set<string>[]) => { target.clear(); for (const set of branches) for (const id of set) target.add(id); };
+  const mergeInto = (target: Set<string>, branches: Set<string>[]) => {
+    target.clear();
+    for (const set of branches) for (const id of set) target.add(id);
+  };
   const scanExpr = (expr: Expr, live: Set<string>): void => {
-    if (expr.kind === 'ref') { if (!live.has(expr.id)) { lastUses.add(expr); live.add(expr.id); } return; }
+    if (expr.kind === 'ref') {
+      if (!live.has(expr.id)) {
+        lastUses.add(expr);
+        live.add(expr.id);
+      }
+      return;
+    }
     if (expr.kind === 'cond') {
-      const thenLive = new Set(live), elseLive = new Set(live);
-      scanExpr(expr.then, thenLive); scanExpr(expr.else, elseLive);
-      mergeInto(live, [thenLive, elseLive]); scanExpr(expr.test, live); return;
+      const thenLive = new Set(live),
+        elseLive = new Set(live);
+      scanExpr(expr.then, thenLive);
+      scanExpr(expr.else, elseLive);
+      mergeInto(live, [thenLive, elseLive]);
+      scanExpr(expr.test, live);
+      return;
     }
     const children = childExprs(expr);
     for (let i = children.length - 1; i >= 0; i--) scanExpr(children[i]!, live);
@@ -208,19 +256,32 @@ function computeLastUse(stmts: readonly Stmt[]): ReadonlySet<Expr> {
   const scanStmts = (list: readonly Stmt[], live: Set<string>): void => {
     for (let i = list.length - 1; i >= 0; i--) {
       const stmt = list[i]!;
-      if (stmt.kind === 'let') { live.delete(stmt.binding.id); scanExpr(stmt.value, live); }
-      else if (stmt.kind === 'set' || stmt.kind === 'emit') scanExpr(stmt.value, live);
-      else if (stmt.kind === 'return') { if (stmt.value) scanExpr(stmt.value, live); }
+      if (stmt.kind === 'let') {
+        live.delete(stmt.binding.id);
+        scanExpr(stmt.value, live);
+      } else if (stmt.kind === 'set' || stmt.kind === 'emit') scanExpr(stmt.value, live);
+      else if (stmt.kind === 'return') {
+        if (stmt.value) scanExpr(stmt.value, live);
+      } else if (stmt.kind === 'commit') scanStmts(stmt.effects, live);
       else if (stmt.kind === 'call' || stmt.kind === 'await') {
         if (stmt.kind === 'await' && stmt.binding) live.delete(stmt.binding.id);
         for (let j = stmt.args.length - 1; j >= 0; j--) scanExpr(stmt.args[j]!, live);
       } else if (stmt.kind === 'if') {
-        const thenLive = new Set(live), elseLive = new Set(live);
-        scanStmts(stmt.then, thenLive); scanStmts(stmt.else, elseLive);
-        mergeInto(live, [thenLive, elseLive]); scanExpr(stmt.test, live);
+        const thenLive = new Set(live),
+          elseLive = new Set(live);
+        scanStmts(stmt.then, thenLive);
+        scanStmts(stmt.else, elseLive);
+        mergeInto(live, [thenLive, elseLive]);
+        scanExpr(stmt.test, live);
       } else if (stmt.kind === 'match') {
-        const armLives = stmt.cases.map((arm) => { const armLive = new Set(live); scanStmts(arm.body, armLive); if (arm.binding) armLive.delete(arm.binding.id); return armLive; });
-        mergeInto(live, armLives); scanExpr(stmt.value, live);
+        const armLives = stmt.cases.map((arm) => {
+          const armLive = new Set(live);
+          scanStmts(arm.body, armLive);
+          if (arm.binding) armLive.delete(arm.binding.id);
+          return armLive;
+        });
+        mergeInto(live, armLives);
+        scanExpr(stmt.value, live);
       }
     }
   };
@@ -230,44 +291,99 @@ function computeLastUse(stmts: readonly Stmt[]): ReadonlySet<Expr> {
 
 /** Plan where a task body suspends: the branches that split at an await and the locals each continuation carries. */
 export function planTask(stmts: readonly Stmt[]): TaskPlan {
-  const splits = new Set<Stmt>(), carried = new Map<Stmt, readonly string[]>();
-  const hasAwait = (s: Stmt): boolean => s.kind === 'await' || (s.kind === 'if' ? s.then.some(hasAwait) || s.else.some(hasAwait) : s.kind === 'match' && s.cases.some((arm) => arm.body.some(hasAwait)));
+  const splits = new Set<Stmt>(),
+    carried = new Map<Stmt, readonly string[]>();
+  const publications: (readonly string[])[] = [];
+  const publicationIndex = new Map<Stmt, number>();
+  const publicationKeys = new Map<string, number>();
+  walkStmts(stmts, (statement) => {
+    if (statement.kind !== 'commit') return;
+    const key = JSON.stringify(statement.fields);
+    let index = publicationKeys.get(key);
+    if (index === undefined) {
+      index = publications.length;
+      publicationKeys.set(key, index);
+      publications.push(statement.fields);
+    }
+    publicationIndex.set(statement, index);
+  });
+  const hasAwait = (s: Stmt): boolean =>
+    s.kind === 'await' ||
+    (s.kind === 'if'
+      ? s.then.some(hasAwait) || s.else.some(hasAwait)
+      : s.kind === 'match' && s.cases.some((arm) => arm.body.some(hasAwait)));
   const free = (list: readonly Stmt[], bound: Set<string>): string[] => {
     const out = new Set<string>();
-    walkStmts(list, (s) => { if (s.kind === 'let' || (s.kind === 'await' && s.binding)) bound.add(s.binding!.id); else if (s.kind === 'match') s.cases.forEach((arm) => arm.binding && bound.add(arm.binding.id)); });
-    const scan = (e: Expr) => walkExpr(e, (n) => { if (n.kind === 'ref' && !bound.has(n.id)) out.add(n.id); });
-    walkStmts(list, (s) => { if ('value' in s && s.value) scan(s.value); else if (s.kind === 'if') scan(s.test); else if (s.kind === 'call' || s.kind === 'await') s.args.forEach(scan); });
+    walkStmts(list, (s) => {
+      if (s.kind === 'let' || (s.kind === 'await' && s.binding)) bound.add(s.binding!.id);
+      else if (s.kind === 'match')
+        s.cases.forEach((arm) => arm.binding && bound.add(arm.binding.id));
+    });
+    const scan = (e: Expr) =>
+      walkExpr(e, (n) => {
+        if (n.kind === 'ref' && !bound.has(n.id)) out.add(n.id);
+      });
+    walkStmts(list, (s) => {
+      if ('value' in s && s.value) scan(s.value);
+      else if (s.kind === 'if') scan(s.test);
+      else if (s.kind === 'call' || s.kind === 'await') s.args.forEach(scan);
+    });
     return [...out];
   };
-  const walk = (list: readonly Stmt[], tail: readonly Stmt[]): void => list.forEach((s, i) => {
-    if (!hasAwait(s)) return;
-    const after = [...list.slice(i + 1), ...tail];
-    if (s.kind === 'await') carried.set(s, free(after, new Set(s.binding ? [s.binding.id] : [])));
-    else if (s.kind === 'if' || s.kind === 'match') {
-      splits.add(s);
-      (s.kind === 'if' ? [s.then, s.else] : s.cases.map((arm) => arm.body)).forEach((arm) => walk(arm, after));
-    }
-  });
+  const walk = (list: readonly Stmt[], tail: readonly Stmt[]): void =>
+    list.forEach((s, i) => {
+      if (!hasAwait(s)) return;
+      const after = [...list.slice(i + 1), ...tail];
+      if (s.kind === 'await') carried.set(s, free(after, new Set(s.binding ? [s.binding.id] : [])));
+      else if (s.kind === 'if' || s.kind === 'match') {
+        splits.add(s);
+        (s.kind === 'if' ? [s.then, s.else] : s.cases.map((arm) => arm.body)).forEach((arm) =>
+          walk(arm, after)
+        );
+      }
+    });
   walk(stmts, []);
-  return { splits, carried };
+  return { splits, carried, publications, publicationIndex };
 }
 
 /** Verify state writes precede emit/task/capability effects within each sync segment. */
-export function checkWriteBeforeEmit(body: ComponentBody, facts: ReadonlyMap<string, BehaviorFacts>): OrderingDiagnostic[] {
+export function checkWriteBeforeEmit(
+  body: ComponentBody,
+  facts: ReadonlyMap<string, BehaviorFacts>
+): OrderingDiagnostic[] {
   const diagnostics: OrderingDiagnostic[] = [];
   for (const fn of body.behaviors) {
     if (fn.phase !== 'action' && fn.phase !== 'task') continue;
     const walk = (stmts: readonly Stmt[], hadEffect: boolean): boolean => {
       for (const stmt of stmts) {
         if (stmt.kind === 'await') hadEffect = false;
-        else if (stmt.kind === 'emit' || (stmt.kind === 'call' && (stmt.effect === 'start' || stmt.effect === 'cancel' || stmt.effect === 'cap'))) hadEffect = true;
+        else if (
+          stmt.kind === 'emit' ||
+          (stmt.kind === 'call' &&
+            (stmt.effect === 'start' || stmt.effect === 'cancel' || stmt.effect === 'cap'))
+        )
+          hadEffect = true;
         else if (stmt.kind === 'call') {
           const calleeFacts = facts.get(stmt.fn);
-          if (hadEffect && calleeFacts?.writes.size) diagnostics.push({ code: 'write-after-emit', behaviorId: fn.binding.id, source: stmt.source, message: `Call ${stmt.fn} writes state after emit/task effect.` });
+          if (hadEffect && calleeFacts?.writes.size)
+            diagnostics.push({
+              code: 'write-after-emit',
+              behaviorId: fn.binding.id,
+              source: stmt.source,
+              message: `Call ${stmt.fn} writes state after emit/task effect.`,
+            });
           if (calleeFacts?.hasEffects) hadEffect = true;
-        } else if (stmt.kind === 'set' && hadEffect) diagnostics.push({ code: 'write-after-emit', behaviorId: fn.binding.id, source: stmt.source, message: 'State write must precede emit/task effects.' });
-        else if (stmt.kind === 'if') hadEffect = walk(stmt.then, hadEffect) || walk(stmt.else, hadEffect);
-        else if (stmt.kind === 'match') hadEffect = stmt.cases.reduce((seen, arm) => walk(arm.body, hadEffect) || seen, false);
+        } else if (stmt.kind === 'set' && hadEffect)
+          diagnostics.push({
+            code: 'write-after-emit',
+            behaviorId: fn.binding.id,
+            source: stmt.source,
+            message: 'State write must precede emit/task effects.',
+          });
+        else if (stmt.kind === 'if')
+          hadEffect = walk(stmt.then, hadEffect) || walk(stmt.else, hadEffect);
+        else if (stmt.kind === 'match')
+          hadEffect = stmt.cases.reduce((seen, arm) => walk(arm.body, hadEffect) || seen, false);
       }
       return hadEffect;
     };
@@ -277,64 +393,158 @@ export function checkWriteBeforeEmit(body: ComponentBody, facts: ReadonlyMap<str
 }
 
 /** Group co-written observed fields into atomic publication cells for Vue targets. */
-export function publicationCells(body: ComponentBody, facts: ReadonlyMap<string, BehaviorFacts>, observed: ReadonlySet<string>): readonly (readonly string[])[] {
+export function publicationCells(
+  body: ComponentBody,
+  facts: ReadonlyMap<string, BehaviorFacts>,
+  observed: ReadonlySet<string>
+): readonly (readonly string[])[] {
   const ordered = body.fields.map((field) => field.binding.id).filter((id) => observed.has(id));
   if (ordered.length < 2) return [];
   const parent = new Map(ordered.map((id) => [id, id]));
-  const find = (id: string): string => { let root = id; while (parent.get(root) !== root) root = parent.get(root)!; parent.set(id, root); return root; };
-  const writeSets = body.behaviors.filter((fn) => fn.phase === 'action' || fn.phase === 'task').map((fn) => facts.get(fn.binding.id)?.writes).filter((set): set is ReadonlySet<string> => Boolean(set && set.size > 1));
+  const find = (id: string): string => {
+    let root = id;
+    while (parent.get(root) !== root) root = parent.get(root)!;
+    parent.set(id, root);
+    return root;
+  };
+  const writeSets = body.behaviors
+    .filter((fn) => fn.phase === 'action' || fn.phase === 'task')
+    .map((fn) => facts.get(fn.binding.id)?.writes)
+    .filter((set): set is ReadonlySet<string> => Boolean(set && set.size > 1));
   const dynamicLocals = body.controlled?.flatMap((pair) => (pair.local ? [pair.local] : [])) ?? [];
   if (dynamicLocals.length > 1) writeSets.push(new Set(dynamicLocals));
-  for (const writes of writeSets) { const touched = ordered.filter((id) => writes.has(id)); for (const id of touched.slice(1)) parent.set(find(id), find(touched[0]!)); }
+  for (const writes of writeSets) {
+    const touched = ordered.filter((id) => writes.has(id));
+    for (const id of touched.slice(1)) parent.set(find(id), find(touched[0]!));
+  }
   const groups = new Map<string, string[]>();
-  for (const id of ordered) { const root = find(id); (groups.get(root) ?? groups.set(root, []).get(root)!).push(id); }
+  for (const id of ordered) {
+    const root = find(id);
+    (groups.get(root) ?? groups.set(root, []).get(root)!).push(id);
+  }
   return [...groups.values()].filter((group) => group.length > 1);
 }
 
-export const affectedObservers = (plan: ObserverPlan, published: readonly string[]): ChangeObserver[] =>
-  plan.observers.flatMap((obs) => { const matched = obs.watched.filter((fnId) => published.some((id) => plan.reads.get(fnId)?.has(id))); return matched.length > 0 ? [{ ...obs, watched: matched }] : []; });
+export const affectedObservers = (
+  plan: ObserverPlan,
+  published: readonly string[]
+): ChangeObserver[] =>
+  plan.observers.flatMap((obs) => {
+    const matched = obs.watched.filter((fnId) =>
+      published.some((id) => plan.reads.get(fnId)?.has(id))
+    );
+    return matched.length > 0 ? [{ ...obs, watched: matched }] : [];
+  });
 /** Whether running a behavior that writes `writes` reads host inputs, itself or through an observer it wakes. */
-export const runReadsInputs = (analysis: BodyAnalysis, facts: BehaviorFacts | undefined, writes: readonly string[]): boolean =>
-  Boolean(facts?.readsInputs) || affectedObservers(analysis.observers, writes).some((o) => o.watched.some((id) => analysis.behaviors.get(id)?.readsInputs));
+export const runReadsInputs = (
+  analysis: BodyAnalysis,
+  facts: BehaviorFacts | undefined,
+  writes: readonly string[]
+): boolean =>
+  Boolean(facts?.readsInputs) ||
+  affectedObservers(analysis.observers, writes).some((o) =>
+    o.watched.some((id) => analysis.behaviors.get(id)?.readsInputs)
+  );
 
-const ANATOMY_INPUT_OPS = new Set(['anatomy.partsOf', 'anatomy.parts', 'anatomy.indexOfSelf', 'anatomy.prevOfSelf', 'anatomy.nextOfSelf', 'anatomy.has', 'anatomy.descendantsOf']);
+const ANATOMY_INPUT_OPS = new Set([
+  'anatomy.partsOf',
+  'anatomy.parts',
+  'anatomy.indexOfSelf',
+  'anatomy.prevOfSelf',
+  'anatomy.nextOfSelf',
+  'anatomy.has',
+  'anatomy.descendantsOf',
+]);
 
 export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'): BodyAnalysis {
   const profile = TARGET_PROFILES[target];
   const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
   const fieldIds = new Set(body.fields.map((field) => field.binding.id));
-  const inputIds = new Set([...body.props.map((prop) => prop.id), ...body.consumes.map((ctx) => ctx.binding.id)]);
+  const inputIds = new Set([
+    ...body.props.map((prop) => prop.id),
+    ...body.consumes.map((ctx) => ctx.binding.id),
+  ]);
   const keys = ['reads', 'writes', 'emits', 'starts', 'cancels', 'awaits', 'capOps'] as const;
-  type Raw = Record<(typeof keys)[number] | 'calls', Set<string>> & { mayFail: boolean; lastUse: ReadonlySet<Expr> };
+  type Raw = Record<(typeof keys)[number] | 'calls', Set<string>> & {
+    mayFail: boolean;
+    lastUse: ReadonlySet<Expr>;
+  };
   const rawMap = new Map<string, Raw>();
 
   for (const fn of body.behaviors) {
-    const raw: Raw = { reads: new Set(), writes: new Set(), calls: new Set(), emits: new Set(), starts: new Set(), cancels: new Set(), awaits: new Set(), capOps: new Set(), mayFail: false, lastUse: computeLastUse(fn.body) };
-    const scanExpr = (expr: Expr) => walkExpr(expr, (node) => {
-      if (node.kind === 'prop' || node.kind === 'state' || node.kind === 'capture' || node.kind === 'context') raw.reads.add(node.id);
-      else if (node.kind === 'derived') raw.calls.add(node.id);
-      else if (node.kind === 'call') raw.calls.add(node.fn);
-      else if (node.kind === 'capOp') {
-        raw.capOps.add(`${node.cap}.${node.op}`);
-        if (node.cap === 'anatomy' && (node.op === 'partsOf' || node.op === 'indexOfSelf') && node.args[0]?.kind === 'lit' && node.args[0].value.kind === 'text')
-          raw.capOps.add(`anatomy:${node.args[0].value.value}`);
-      }
-    });
+    const raw: Raw = {
+      reads: new Set(),
+      writes: new Set(),
+      calls: new Set(),
+      emits: new Set(),
+      starts: new Set(),
+      cancels: new Set(),
+      awaits: new Set(),
+      capOps: new Set(),
+      mayFail: false,
+      lastUse: computeLastUse(fn.body),
+    };
+    const scanExpr = (expr: Expr) =>
+      walkExpr(expr, (node) => {
+        if (
+          node.kind === 'prop' ||
+          node.kind === 'state' ||
+          node.kind === 'capture' ||
+          node.kind === 'context'
+        )
+          raw.reads.add(node.id);
+        else if (node.kind === 'derived') raw.calls.add(node.id);
+        else if (node.kind === 'call') raw.calls.add(node.fn);
+        else if (node.kind === 'capOp') {
+          raw.capOps.add(`${node.cap}.${node.op}`);
+          if (
+            node.cap === 'anatomy' &&
+            (node.op === 'partsOf' || node.op === 'indexOfSelf') &&
+            node.args[0]?.kind === 'lit' &&
+            node.args[0].value.kind === 'text'
+          )
+            raw.capOps.add(`anatomy:${node.args[0].value.value}`);
+        }
+      });
     const walkLive = (stmts: readonly Stmt[]): boolean => {
       for (const stmt of stmts) {
         if (stmt.kind === 'let' || stmt.kind === 'match') scanExpr(stmt.value);
         else if (stmt.kind === 'if') scanExpr(stmt.test);
-        else if (stmt.kind === 'set') { raw.writes.add(stmt.target); scanExpr(stmt.value); }
-        else if (stmt.kind === 'emit') { raw.emits.add(stmt.target); scanExpr(stmt.value); }
-        else if (stmt.kind === 'return') { if (stmt.value) scanExpr(stmt.value); return true; }
-        else if (stmt.kind === 'fail') { raw.mayFail = true; return true; }
-        else if (stmt.kind === 'await') { raw.awaits.add(stmt.extern); stmt.args.forEach(scanExpr); }
-        else if (stmt.kind === 'call') {
-          const bucket = stmt.effect === 'start' ? raw.starts : stmt.effect === 'cancel' ? raw.cancels : stmt.effect === 'cap' ? raw.capOps : raw.calls;
-          bucket.add(stmt.effect === 'cap' ? `${stmt.cap ?? 'cap'}.${stmt.op ?? stmt.fn}` : stmt.fn);
+        else if (stmt.kind === 'set') {
+          raw.writes.add(stmt.target);
+          scanExpr(stmt.value);
+        } else if (stmt.kind === 'emit') {
+          raw.emits.add(stmt.target);
+          scanExpr(stmt.value);
+        } else if (stmt.kind === 'return') {
+          if (stmt.value) scanExpr(stmt.value);
+          return true;
+        } else if (stmt.kind === 'fail') {
+          raw.mayFail = true;
+          return true;
+        } else if (stmt.kind === 'commit') walkLive(stmt.effects);
+        else if (stmt.kind === 'await') {
+          raw.awaits.add(stmt.extern);
+          stmt.args.forEach(scanExpr);
+        } else if (stmt.kind === 'call') {
+          const bucket =
+            stmt.effect === 'start'
+              ? raw.starts
+              : stmt.effect === 'cancel'
+                ? raw.cancels
+                : stmt.effect === 'cap'
+                  ? raw.capOps
+                  : raw.calls;
+          bucket.add(
+            stmt.effect === 'cap' ? `${stmt.cap ?? 'cap'}.${stmt.op ?? stmt.fn}` : stmt.fn
+          );
           stmt.args.forEach(scanExpr);
         }
-        if (stmt.kind === 'if') { const tDone = walkLive(stmt.then), eDone = walkLive(stmt.else); if (tDone && eDone) return true; }
+        if (stmt.kind === 'if') {
+          const tDone = walkLive(stmt.then),
+            eDone = walkLive(stmt.else);
+          if (tDone && eDone) return true;
+        }
         if (stmt.kind === 'match') {
           const done = stmt.cases.map((arm) => walkLive(arm.body));
           if (done.length > 0 && done.every(Boolean)) return true;
@@ -348,67 +558,226 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
 
   for (let changed = true; changed; ) {
     changed = false;
-    for (const raw of rawMap.values()) for (const calleeId of raw.calls) {
-      const callee = rawMap.get(calleeId);
-      if (!callee) continue;
-      for (const key of keys) for (const item of callee[key]) if (!raw[key].has(item)) { raw[key].add(item); changed = true; }
-      if (callee.mayFail && !raw.mayFail) { raw.mayFail = true; changed = true; }
-    }
+    for (const raw of rawMap.values())
+      for (const calleeId of raw.calls) {
+        const callee = rawMap.get(calleeId);
+        if (!callee) continue;
+        for (const key of keys)
+          for (const item of callee[key])
+            if (!raw[key].has(item)) {
+              raw[key].add(item);
+              changed = true;
+            }
+        if (callee.mayFail && !raw.mayFail) {
+          raw.mayFail = true;
+          changed = true;
+        }
+      }
   }
 
   const reachedBehaviors = new Set<string>();
   const queue: string[] = [];
-  const enqueue = (id?: string) => { if (id && byId.has(id) && !reachedBehaviors.has(id)) { reachedBehaviors.add(id); queue.push(id); } };
+  const enqueue = (id?: string) => {
+    if (id && byId.has(id) && !reachedBehaviors.has(id)) {
+      reachedBehaviors.add(id);
+      queue.push(id);
+    }
+  };
   rootBehaviorIds(body).forEach(enqueue);
-  for (let i = 0; i < queue.length; i++) { const facts = rawMap.get(queue[i]!); if (facts) { facts.calls.forEach(enqueue); facts.starts.forEach(enqueue); facts.cancels.forEach(enqueue); } }
+  for (let i = 0; i < queue.length; i++) {
+    const facts = rawMap.get(queue[i]!);
+    if (facts) {
+      facts.calls.forEach(enqueue);
+      facts.starts.forEach(enqueue);
+      facts.cancels.forEach(enqueue);
+    }
+  }
 
-  const behaviors = new Map<string, BehaviorFacts>(), writtenFields = new Set<string>(), emittedSignals = new Set<string>();
+  const behaviors = new Map<string, BehaviorFacts>(),
+    writtenFields = new Set<string>(),
+    emittedSignals = new Set<string>();
   for (const id of reachedBehaviors) {
     const raw = rawMap.get(id)!;
     behaviors.set(id, {
       ...raw,
+      execution: {
+        resolved: byId.get(id)!.phase === 'action' || byId.get(id)!.phase === 'task',
+        stageWrites: raw.writes.size > 0,
+        effects: raw.emits.size + raw.starts.size + raw.cancels.size + raw.capOps.size > 0,
+        reenter:
+          raw.emits.size + raw.starts.size + raw.cancels.size + raw.capOps.size > 0 ||
+          (body.observers?.length ?? 0) > 0 ||
+          body.provides.length > 0 ||
+          body.tasks.length > 0 ||
+          (body.unmounted?.includes(id) ?? false),
+      },
       ...(byId.get(id)!.phase === 'task' ? { task: planTask(byId.get(id)!.body) } : {}),
-      hasEffects: raw.emits.size + raw.starts.size + raw.cancels.size + raw.awaits.size + raw.capOps.size > 0,
-      readsInputs: [...raw.reads].some((item) => inputIds.has(item)) || [...raw.capOps].some((operation) => ANATOMY_INPUT_OPS.has(operation)),
+      hasEffects:
+        raw.emits.size + raw.starts.size + raw.cancels.size + raw.awaits.size + raw.capOps.size > 0,
+      readsInputs:
+        [...raw.reads].some((item) => inputIds.has(item)) ||
+        [...raw.capOps].some((operation) => ANATOMY_INPUT_OPS.has(operation)),
     });
     raw.writes.forEach((fieldId) => writtenFields.add(fieldId));
     raw.emits.forEach((sigId) => emittedSignals.add(sigId));
   }
 
   const obsList = body.observers ?? [];
-  const obsReads = new Map(obsList.flatMap((obs) => obs.watched.map((fnId) => [fnId, behaviors.get(fnId)?.reads ?? new Set<string>()] as const)));
+  const obsReads = new Map(
+    obsList.flatMap((obs) =>
+      obs.watched.map((fnId) => [fnId, behaviors.get(fnId)?.reads ?? new Set<string>()] as const)
+    )
+  );
   const obsDeps = new Set([...obsReads.values()].flatMap((set) => [...set]));
-  const dynamicProps = new Set(body.controlled?.filter((pair) => pair.local).map((pair) => pair.prop));
+  const dynamicProps = new Set(
+    body.controlled?.filter((pair) => pair.local).map((pair) => pair.prop)
+  );
   const observers: ObserverPlan = {
-    observers: obsList, reads: obsReads,
-    fieldDependencies: new Set(body.fields.map((field) => field.binding.id).filter((id) => obsDeps.has(id))),
-    inputDependencies: [...body.props.map((prop) => prop.id).filter((id) => obsDeps.has(id) || dynamicProps.has(id)), ...body.consumes.map((ctx) => ctx.binding.id).filter((id) => obsDeps.has(id))],
+    observers: obsList,
+    reads: obsReads,
+    fieldDependencies: new Set(
+      body.fields.map((field) => field.binding.id).filter((id) => obsDeps.has(id))
+    ),
+    inputDependencies: [
+      ...body.props.map((prop) => prop.id).filter((id) => obsDeps.has(id) || dynamicProps.has(id)),
+      ...body.consumes.map((ctx) => ctx.binding.id).filter((id) => obsDeps.has(id)),
+    ],
   };
   const observedFields = new Set<string>(observers.fieldDependencies);
-  for (const fnId of [...body.projections.map((p) => p.fn), ...body.provides.map((p) => p.fn), ...(body.connections?.flatMap((c) => (c.response ? [c.response.when] : [])) ?? [])]) {
+  for (const fnId of [
+    ...body.projections.map((p) => p.fn),
+    ...body.provides.map((p) => p.fn),
+    ...(body.connections?.flatMap((c) => (c.response ? [c.response.when] : [])) ?? []),
+  ]) {
     for (const id of behaviors.get(fnId)?.reads ?? []) if (fieldIds.has(id)) observedFields.add(id);
   }
   const reachedTasks = body.tasks.filter((task) => reachedBehaviors.has(task.fn));
-  const needsSyncRecord = reachedTasks.length > 0 || obsList.length > 0 || body.provides.length > 0 || dynamicProps.size > 0
-    || body.capabilities.some((cap) => CAPABILITY_REGISTRY[cap.kind].targets[target]?.needsSyncRecord === true)
-    || [...behaviors.values()].some((facts) => [...facts.writes].filter((id) => observedFields.has(id)).length > 1 || (facts.mayFail && facts.writes.size > 0));
+  const hasChildren = [...viewNodes(body.view)].some((node) => node.kind === 'child');
+  for (const [id, facts] of behaviors) {
+    const behavior = byId.get(id)!;
+    let writes = 0;
+    walkStmts(behavior.body, (statement) => {
+      if (statement.kind === 'set') writes++;
+    });
+    // A proven local, infallible write can use native storage directly. Synchronous host
+    // observers still require staging when more than one write may be visible in a segment.
+    const stageWrites =
+      facts.writes.size > 0 &&
+      (behavior.phase === 'task' ||
+        facts.mayFail ||
+        facts.execution.effects ||
+        obsList.length > 0 ||
+        [...facts.reads].some((id) => body.consumes.some((context) => context.binding.id === id)) ||
+        (profile.syncNotification &&
+          writes > 1 &&
+          [...facts.writes].some((field) => observedFields.has(field))));
+    behaviors.set(id, {
+      ...facts,
+      execution: {
+        ...facts.execution,
+        stageWrites,
+        reenter:
+          facts.execution.reenter ||
+          hasChildren ||
+          (profile.syncNotification &&
+            [...facts.writes].some((field) => observedFields.has(field))),
+      },
+    });
+  }
+  const needsSyncRecord =
+    reachedTasks.length > 0 ||
+    obsList.length > 0 ||
+    body.provides.length > 0 ||
+    dynamicProps.size > 0 ||
+    body.capabilities.some(
+      (cap) => CAPABILITY_REGISTRY[cap.kind].targets[target]?.needsSyncRecord === true
+    ) ||
+    [...behaviors.values()].some(
+      (facts) =>
+        [...facts.writes].filter((id) => observedFields.has(id)).length > 1 ||
+        (facts.mayFail && facts.writes.size > 0)
+    );
+  const connections = body.connections ?? [];
+  const localOnly =
+    !body.props.length &&
+    !body.signals.length &&
+    !body.actions.length &&
+    !body.projections.length &&
+    !body.consumes.length &&
+    !body.provides.length &&
+    !body.created.length &&
+    !body.unmounted?.length &&
+    !obsList.length &&
+    !body.tasks.length &&
+    !body.capabilities.length &&
+    !hasChildren &&
+    body.fields.every(
+      (field) => field.binding.type === 'number' || field.binding.type === 'bool'
+    ) &&
+    (connections.length === 0 ||
+      (connections.length === 1 &&
+        connections[0]!.event === 'press.commit' &&
+        !connections[0]!.scope &&
+        !connections[0]!.payload &&
+        !connections[0]!.response &&
+        body.view.kind === 'element' &&
+        body.view.tag === 'button')) &&
+    [...behaviors.entries()].every(
+      ([id, facts]) =>
+        !facts.mayFail &&
+        !facts.hasEffects &&
+        (byId.get(id)!.phase !== 'action' || byId.get(id)!.params.length === 0)
+    );
 
   return {
-    bodyId: body.id, behaviors, reachedBehaviors, writtenFields, emittedSignals, observedFields, needsSyncRecord,
-    publicationCells: profile.syncNotification ? publicationCells(body, behaviors, observedFields) : [], observers, orderingDiagnostics: checkWriteBeforeEmit(body, behaviors),
+    bodyId: body.id,
+    behaviors,
+    reachedBehaviors,
+    writtenFields,
+    emittedSignals,
+    observedFields,
+    needsSyncRecord,
+    localOnly,
+    publicationCells: profile.syncNotification
+      ? publicationCells(body, behaviors, observedFields)
+      : [],
+    observers,
+    orderingDiagnostics: checkWriteBeforeEmit(body, behaviors),
   };
 }
 
+/** Every rewrite crosses a checked boundary before the next pass or any printer. */
 export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react'): LoweredUnit {
-  const reachedExterns = validateComponent(ir);
-  const lowered = lowerControlledInputs(expandAsHooks(ir));
+  validateComponent(ir);
+  const domains = lowerDomains(ir);
+  validateComponent(domains);
+  const owned = ownExpressionOccurrences(domains);
+  const authoredTypes = new Map<Expr, import('./ir.ts').ValueType>();
+  const reachedExterns = validateComponent(owned, { expressionTypes: authoredTypes });
+  const expanded = expandAsHooks(owned, authoredTypes);
+  validateComponent(expanded);
+  const controlled = lowerControlledInputs(expanded);
+  const expressionTypes = new Map<Expr, import('./ir.ts').ValueType>();
+  validateComponent(controlled, { expressionTypes });
+  const lowered = resolveSegments(controlled, expressionTypes);
+  validateComponent(lowered, { realized: true });
   const bodies = new Map<string, BodyAnalysis>();
   const prune = <T extends ComponentBody>(body: T): T => {
+    for (const cap of body.capabilities)
+      if (!capabilitySupported(cap.kind, target))
+        reject(
+          'host-lowering',
+          cap.source,
+          `${target} does not implement capability ${cap.kind}.`,
+          [body.id]
+        );
     const analysis = analyzeBody(body, target);
     bodies.set(body.id, analysis);
     const tasks = body.tasks.filter((task) => analysis.reachedBehaviors.has(task.fn));
     return tasks.length === body.tasks.length ? body : { ...body, tasks };
   };
   const root = prune(lowered);
-  return { ir: { ...root, components: lowered.components.map(prune) }, target, profile: TARGET_PROFILES[target], reachedExterns, bodies };
+  const result = { ...root, components: lowered.components.map(prune) };
+  validateComponent(result, { realized: true });
+  return { ir: result, target, profile: TARGET_PROFILES[target], reachedExterns, bodies };
 }

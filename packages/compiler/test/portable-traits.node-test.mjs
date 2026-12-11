@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { emitGpui } from '@proto.ui/compiler/targets/gpui';
+import { analyzeComponent } from '@proto.ui/compiler/middle';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 
@@ -13,8 +14,9 @@ function controls() {
 }
 
 test('同一 Hook 经别名和组合只展开一次，焦点和有序规则引用同一实例', () => {
-  const ir = controls();
-  validateComponent(ir);
+  const authored = controls();
+  validateComponent(authored);
+  const ir = analyzeComponent(authored, 'react').ir;
   const toggle = ir.components.find((body) => body.name === 'Toggle');
   const button = ir.components.find((body) => body.name === 'Button');
   const capOf = (body, kind) => body.capabilities.find((c) => c.kind === kind);
@@ -23,7 +25,8 @@ test('同一 Hook 经别名和组合只展开一次，焦点和有序规则引�
   const focusFields = (body) =>
     body.behaviors
       .find((fn) => fn.binding.id === capOf(body, 'focus').meta.publish)
-      .body.map((s) => s.target);
+      .body.filter((statement) => statement.kind === 'set')
+      .map((statement) => statement.target);
   const [toggleFocused, toggleFocusVisible] = focusFields(toggle);
   const [buttonFocused] = focusFields(button);
   assert.notStrictEqual(focus, buttonFocus);
@@ -101,7 +104,7 @@ test('同一 Hook 经别名和组合只展开一次，焦点和有序规则引�
       copy.components.find((c) => c.name === 'Button')
     );
     assert.throws(
-      () => validateComponent(copy),
+      () => validateComponent(copy, { realized: true }),
       (err) => {
         assert.equal(err.code, code);
         assert.deepEqual(err.source, site === 'focus' ? focus.source : rules[0].source);
@@ -125,7 +128,7 @@ test('同一 Trigger 的第二个直接子 Trigger 产生可定位的源码诊�
   );
 });
 
-test('GPUI 拒绝未实现的控制标签能力并支持焦点与规则原生降低', () => {
+test('GPUI 明确拒绝未实现的 Trigger 和控制标签，并保留原生焦点与常量样式规则', () => {
   const unit = authoredSource(source, 'Toggle', 'Toggle').component;
   const check = (ir, at, capability) =>
     assert.throws(
@@ -140,11 +143,46 @@ test('GPUI 拒绝未实现的控制标签能力并支持焦点与规则原生降
       }
     );
   const toggleLabel = unit.capabilities.find((c) => c.kind === 'control-label');
-  check(unit, toggleLabel.source, 'control-label');
+  const trigger = unit.capabilities.find((c) => c.kind === 'trigger');
+  check(unit, trigger.source, 'trigger');
+  const withoutTrigger = {
+    ...unit,
+    capabilities: unit.capabilities.filter((cap) => cap.kind !== 'trigger'),
+  };
+  check(withoutTrigger, toggleLabel.source, 'control-label');
   const label = authoredSource(source, 'Label', 'Label').component;
   check(label, label.capabilities.find((c) => c.kind === 'control-label').source, 'control-label');
-  const lowered = structuredClone(unit);
-  lowered.capabilities = lowered.capabilities.filter((c) => c.kind !== 'control-label');
-  const rust = emitGpui(lowered);
+  // A bare native focus handle and a constant rule have no unimplemented publisher,
+  // callback or lifecycle contract. Keep that admitted slice independently covered.
+  const supported = structuredClone(label);
+  const rule = unit.capabilities.find((cap) => cap.kind === 'style-rule');
+  const style = unit.behaviors.find(
+    (behavior) => behavior.binding.id === rule.inputs.find((input) => input.name === 'style').fn
+  );
+  const when = {
+    binding: { id: 'nativeRule', name: 'nativeRule', type: 'bool', source: rule.source },
+    phase: 'pure',
+    params: [],
+    dependencies: [],
+    body: [
+      {
+        kind: 'return',
+        value: { kind: 'lit', value: { kind: 'bool', value: true } },
+        source: rule.source,
+      },
+    ],
+  };
+  supported.behaviors.push(style, when);
+  supported.capabilities = [
+    { kind: 'focus', inputs: [], source: rule.source },
+    {
+      ...rule,
+      inputs: rule.inputs.map((input) =>
+        input.name === 'when' ? { ...input, fn: when.binding.id } : input
+      ),
+    },
+  ];
+  const rust = emitGpui(supported);
   assert.match(rust, /bg-blue-500/);
+  assert.match(rust, /track_focus/);
 });

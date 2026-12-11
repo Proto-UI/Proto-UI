@@ -1,4 +1,4 @@
-name: Compiler slim budget
+name: Compiler source inventory
 
 on:
   pull_request:
@@ -9,8 +9,8 @@ on:
       - 'scripts/ci/compiler-gates.mjs'
       - 'scripts/build/public-packages.mjs'
   # Main-head coverage is provided by the daily ci.yml regression cycle
-  # (`test:compiler-analysis`); this lane keeps the budget gate visible on the
-  # PR itself and stays callable for an exact-ref diagnosis.
+  # (`test:compiler-analysis`); this lane reports source size on the PR
+  # without treating source layout as a generated-artifact budget.
   workflow_dispatch:
 
 permissions:
@@ -29,7 +29,7 @@ jobs:
           node-version: '24'
       # Zero dependencies on purpose: no `pnpm install`, so a tracked
       # node_modules entry can never break this gate before it reports.
-      - name: Check compiler size budget and report headroom
+      - name: Report compiler source inventory and check source language
         run: node --test packages/compiler/test/slim-budget.node-test.mjs
       - name: Check the architecture rules' debt only falls
         run: node --test packages/compiler/test/architecture.node-test.mjs

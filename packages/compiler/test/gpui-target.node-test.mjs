@@ -25,6 +25,7 @@ import {
   authoredTaskPolicySource,
 } from './fixtures/authoring-source.mjs';
 import { equals as runtimeEquals } from '../../core/src/authoring.ts';
+import { capturedPair } from './fixtures/native-semantics.ts';
 
 const sdkRepository = 'https://github.com/zed-industries/zed';
 const sdkRevision = '62e5991dd0f0c8a3af8d5e7e9c4652490d468db8';
@@ -322,6 +323,11 @@ test('external Rust consumer renders and interacts with generated views in headl
     'fixture.load-keyed-item': { path: 'crate::keyed_loader::load_keyed_item' },
   };
   const programs = [
+    [
+      'captured_pair',
+      capturedPair(),
+      { 'fixture.capture-step': { path: 'crate::keyed_loader::load_next_item' } },
+    ],
     ['delivery_badge', readonlyBadge()],
     ['selection_control', controlledSelection()],
     ['failure_reader', failureReader, keyedFileBinding],
@@ -391,6 +397,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test authoring_badge::retained_authoring_badge_paints_its_label_chip_and_nested_dot_as_inputs_change \.\.\. ok\r?$/m
   );
   for (const passedCase of [
+    /^test captured_pair::distinct_parameters_survive_two_awaits \.\.\. ok\r?$/m,
     /^test sync_retirement::host_drop::independent_leaf_release_drops_host_resources_while_another_owner_is_live \.\.\. ok\r?$/m,
     /^test sync_retirement::host_drop::host_appearance_on_an_unstyled_reader_releases_after_the_window_drops_it \.\.\. ok\r?$/m,
     /^test sync_retirement::host_drop::key_removal_releases_host_captures_after_logical_withdrawal \.\.\. ok\r?$/m,

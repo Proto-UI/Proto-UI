@@ -10,20 +10,22 @@ The [authoring contract](../../spec/contracts/C-COMPILER-AUTHORING-0001.yaml) ch
 - `@proto.ui/core/authoring` exports runtime `equals` for structural equality parity with compiled targets; the remaining 0.4 authoring runtime exports, Adapter execution and common-source consumer migration remain open.
 - The readonly Badge, controlled Toggle and both async Tabs exports have run as ordinary React and native Rust GPUI components. Both hosts recorded the same checked IR and source closure for each selected export.
 
-The `.proto.ts.txt` files contain complete TypeScript examples outside the ordinary workspace build. The source producer resolves their imports, runs the reached modules and setup once with a recording `def`, and lowers the declarations that run makes. Lint analyzes the same sources without running them. General lint still reports `analysisComplete: false`. `sourceValid` is `false` when a violation is proven and `null` otherwise.
+The `.proto.ts.txt` files contain complete TypeScript examples outside the ordinary workspace build. The source producer resolves imports, runs the reached modules and setup with a recording `def`, and lowers the recorded declarations. Lint analyzes sources without running them.
+
+Static frontend status remains `partial` with `analysisComplete: false`. A program-specific lint report may finish its implemented checks and report `analysisComplete: true`; it has not run production or target emission. Source validity is `false` for a proven violation, `true` when those checks complete without one, and `null` when unresolved.
 
 The Tabs example covers selection and loading. The full anatomy, keyboard, activation, focus, controlled-selection, accessibility and indicator protocol remains separate work. Its explicit loader is a scenario dependency, not a new platform-extern blocker for ordinary official prototypes.
 
-The design examples alone do not establish a registered Shenko migration, Adapter conformance or completion of the language. Those claims require source manifests, verified transformation and their independent execution routes.
+Registered-consumer migration and Adapter conformance require source manifests, verified transformation and independent execution.
 
 ### How the producer runs setup
 
-On 2026-12-10 the user approved running setup instead of walking its source. A walk guessed what setup registers, and it guessed wrong around branches, loops, `try`, early returns, helper parameters and setup-local `let`. The run registers exactly what setup reaches.
+The producer runs setup to record the declarations it reaches through branches, loops, helpers and early returns. Runtime functions retain their declared phases and are lowered from source; they are not sampled at build time to infer runtime branches.
 
 - The producer tags each call with its site, each function with its declaration and captures, and each object literal with its node.
 - It runs the tagged modules in a separate `node:vm` context with a two-second limit. What reads the clock, randomness, locale or collector throws. Only modules in the source graph and the authoring library load.
-- Each `def` method lowers its call at the site the run records. Behaviours, actions and renderers are still lowered from their source, with the values setup gave their captures.
-- Setup equality shares Core's recursive value comparison. The recorder classifies records and handles; handles are known by identity. Scalars keep exact language equality, `NaN` and signed zero included, with no tolerance.
+- Each `def` method lowers its call at the site the run records. Behaviors, actions and renderers are lowered from source with explicit captured values and a separate environment for each closure. The bridge creates no literal or function AST stand-ins.
+- Setup equality imports Core's recursive comparison through `@proto.ui/core/value-equality`. The recorder classifies records and handles by identity. Scalars retain exact language equality, including `NaN` and signed zero.
 - Call tagging keeps the receiver, even through parentheses and type assertions, and reads the member before the arguments. Calls through `super`, private members and optional chains keep their native references; an authoring call that cannot be tagged is compiler-missing.
 
 The context keeps runs deterministic and bounded; it is not a security boundary. A run that throws or times out is compiler-missing. These rules keep what the compiler reads equal to what the runtime reads:
@@ -57,16 +59,18 @@ A record or tagged literal lowered for the runtime reads its fields the same way
 Authoring options fold the same way, as the runtime builds them: a declaration's `name` and `setup`, prop schemas, `state.define`, `task` and `declareExtern` options, anatomy family roles, focus and label options, capability options, render options (`el` and `child` options, SVG attributes), rule options and event responses.
 
 - An option that an entry the compiler cannot read may set is compiler-missing, and so is a `__proto__:` entry, which sets the prototype.
-- A setup runs in the scope it closes over, as at runtime. Any other function option runs only when it closes over no binding setup lacks, as a called helper does.
+- Each function option retains its own closure captures. Two calls to one factory can produce different environments; lowering cannot flatten those environments into one parameter map.
 - A missing or empty prototype or hook name is source-invalid (`PUI_STATIC_NAME`), as at runtime. A name the compiler cannot fold is compiler-missing.
 - An extern's or anatomy family's options are read where its call runs, so a factory reads its own arguments, and a factory called twice declares two.
-- A capability's mode and policies fold, and so do an overlay's regions when it names a family, and a material slot. A text control's mode is its `lineMode`, the other kinds read `mode`, and a key the runtime does not read for that kind is ignored.
-- A capability's inputs and callback, and focus `disabled`, lower at the call, so they must be written in the setup or in a module const. A handle that the setup already made is read there, not made again. Inputs that a helper builds are compiler-missing.
-- Render options lower at the render call in the same way, and may also be written in the renderer. A render helper may forward options that the renderer's own body wrote. An entry that another helper or a folded call wrote is compiler-missing when forwarded. An element's children must be an array literal or `undefined`; other children are compiler-missing.
-- A helper in setup, a renderer or a behavior is a function the compiler reads through its declaration; its `this` parameter takes no argument. A callee picked at run time, such as a table entry indexed by state, a conditional or a method of an instance, is not one; calling it is compiler-missing. A render helper call folds as any other call does.
+- A capability's mode, policy and option keys are checked against its declared schema. Text control reads `lineMode`; other mode-bearing capabilities read `mode`. Unknown keys and forged callbacks diagnose instead of disappearing.
+- A capability's inputs and callback lower from the values recorded at the call. A handle that setup already made retains its identity, including through helper-built records. A callback must be a recorded action handle.
+- Render options lower from captured values or their actual source expression and scope. Unknown `el` and `child` keys diagnose. A tag must resolve to an implemented portable tag from `HTML_TAGS`; dynamic or unsupported tags report compiler-missing rather than becoming `div`. Children currently require an array literal or `undefined`.
+- Behavior and renderer helpers resolve to an actual body and captured environment; a `this` parameter takes no argument. A callee selected only at runtime is compiler-missing unless an explicit lowering handles it. A renderer operation requires the bound renderer capability, not merely a method with the same name.
 - A renderer, render helper or geometry case body may hold only const, function and type declarations and its return. Any other statement, such as an `if` or an assignment, is compiler-missing. A helper that returns text may branch.
 - An object a setup const holds, or a setup or hook returns, reads its handles the same way: a later entry wins, a spread of such an object merges its handles, and a method holds none. A spread of `null`, `undefined` or `void 0` adds nothing.
 - Any other spread in a handle object, or a computed key that does not fold, hides the handles before it, so reading one is compiler-missing. A spread call runs as setup code.
+
+Unknown prop schema kinds, lifecycle methods and expose/context operations are diagnosed even when TypeScript assertions suppress static checking. `onCreated` and `onUnmounted` keep distinct registrations. `onMounted` has no supported spelling and never aliases unmount. The [fail-closed source cases](../../packages/compiler/test/producer-fail-closed.node-test.mjs) exercise these boundaries.
 
 | Author operation | Meaning in this input design | Governing foundation criteria |
 | --- | --- | --- |
@@ -120,7 +124,7 @@ The Badge consumers exercise one mounted generated component:
 
 See the [React consumer](../../packages/compiler/test/react-target.node-test.mjs) and [GPUI consumer](../../packages/compiler/test/gpui-target.node-test.mjs).
 
-The authoring contract also requires equivalent behavior when a reached helper is renamed or extracted into shared source. Migrating the registered Shenko source still requires its source manifest, safe transformation and both Adapter and compiler execution.
+Renaming or extracting a reached helper must preserve behavior.
 
 ## Complete input 2: controlled Toggle
 
@@ -148,13 +152,7 @@ The source producer follows the narrowed `Presence<boolean>` from `run.get(props
 - Rust selects controlled mode with `active: Some(false)` and local mode with `active: None`.
 - Rust reads `projection().active()` and matches `ControlledToggleSignal::activeChange(payload)` to read `payload.active`.
 
-Both consumers observed the typed requests and actual states in the table.
-
-- Rejected same-instance presence changes preserved the prior accepted input, including `disabled`; the next legal update succeeded. Chromium rejected supplied `undefined` on first mount.
-- Retained local state survived React hide/reveal and GPUI physical reattachment. A fresh instance could select a new mode.
-- A GPUI signal subscriber queued host acceptance while its current snapshot still held the prior value.
-
-See the [four Chromium cases](../../packages/compiler/test/controlled-source-react.node-test.mjs) and [three GPUI cases](../../packages/compiler/test/consumers/gpui/tests/controlled_source/mod.rs).
+The [React cases](../../packages/compiler/test/controlled-source-react.node-test.mjs) and [GPUI cases](../../packages/compiler/test/consumers/gpui/tests/controlled_source/mod.rs) cover typed requests, input validation, retained instances and queued owner acceptance.
 
 ## Complete input 3: Context and owned async Tabs
 
@@ -185,7 +183,7 @@ Both original Tabs exports exercise tagged state, creation-triggered tasks, fres
 
 Implement the authoring exports and their Adapter path together with the shared frontend; keep the old API intact in its historical scope until an actual common-source migration is ready. Then record the same entrypoints, resolution configuration and per-file source digests for Adapter and compiler. Host bindings may differ by target; authored component and helper bytes do not.
 
-Upstream owns delivering and verifying necessary official and registered-consumer migrations. Where a general autofix is not yet safe, upstream must finish the concrete migration and establish verified tooling/preconditions instead of transferring a permanent source fork to consumers. The safety boundary prohibits a guessed edit or an unsupported claim of semantic preservation; it does not waive the migration obligation.
+Upstream owns delivering and verifying official and registered-consumer migrations. When a general autofix is not safe, finish the concrete migration and establish verified tooling and preconditions.
 
 The [source/lint projection](source-compatibility-and-lint.md) covers undetermined source, missing implementation, safe migration and the full inventory. The [implementation sequence](atomic-lowering-completion.md) maps all 29 criteria into M1–M3 and the remaining three targets.
 

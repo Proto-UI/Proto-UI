@@ -142,7 +142,17 @@ test('a terminal emit after publishing an observed Context field uses owner-guar
   );
   const emitted = spawnSync(
     process.execPath,
-    [cli, 'compile', 'observed.proto.ts', '--target', 'web-components', '--name', 'Observed', '--out', 'Observed.ts'],
+    [
+      cli,
+      'compile',
+      'observed.proto.ts',
+      '--target',
+      'web-components',
+      '--name',
+      'Observed',
+      '--out',
+      'Observed.ts',
+    ],
     { cwd, encoding: 'utf8' }
   );
   assert.equal(emitted.status, 0, emitted.stderr);
@@ -150,18 +160,27 @@ test('a terminal emit after publishing an observed Context field uses owner-guar
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
   });
   const actions = require('@proto.ui/compiler/support/actions');
+  let retireOnDelivery = false;
   const guardedActions = {
     ...actions,
     sendSignals(lease, ...effects) {
-      lease.release();
+      if (retireOnDelivery) lease.release();
       return actions.sendSignals(lease, ...effects);
     },
   };
   const window = new Window();
   t.after(() => window.happyDOM.close());
   const module = { exports: {} };
-  new Function('require', 'module', 'exports', 'HTMLElement', 'document', 'CustomEvent', outputText)(
-    (id) => id === '@proto.ui/compiler/support/actions' ? guardedActions : require(id),
+  new Function(
+    'require',
+    'module',
+    'exports',
+    'HTMLElement',
+    'document',
+    'CustomEvent',
+    outputText
+  )(
+    (id) => (id === '@proto.ui/compiler/support/actions' ? guardedActions : require(id)),
     module,
     module.exports,
     window.HTMLElement,
@@ -171,10 +190,15 @@ test('a terminal emit after publishing an observed Context field uses owner-guar
   window.customElements.define('proto-observed-retirement', module.exports.Observed);
   const element = window.document.createElement('proto-observed-retirement');
   let delivered = 0;
-  element.addEventListener('changed', () => { delivered += 1; });
+  element.addEventListener('changed', () => {
+    delivered += 1;
+  });
   let ready;
-  element.addEventListener('ready', event => {
-    if (event.detail === 'settled') ready = element.toggle();
+  element.addEventListener('ready', (event) => {
+    if (event.detail === 'settled') {
+      retireOnDelivery = true;
+      ready = element.toggle();
+    }
   });
   window.document.body.append(element);
   assert.equal(ready.status, 'queued');

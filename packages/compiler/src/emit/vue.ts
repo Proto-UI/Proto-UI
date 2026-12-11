@@ -18,7 +18,7 @@ import {
   type Stmt,
   type ValueType,
 } from '../ir.ts';
-import { affectedObservers, analyzeComponent, runReadsInputs } from '../middle.ts';
+import { affectedObservers, analyzeComponent, runReadsInputs, type TaskPlan } from '../middle.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import {
   CodeWriter,
@@ -61,6 +61,8 @@ import {
   emitStmt,
   emitStmts,
   emitStmtList,
+  emitTaskCommitSelection,
+  emitTaskPublication,
   emitTraitAttachments,
   emitTsType,
   emitView,
@@ -234,7 +236,16 @@ function emitComponent(
   checkRootConnections(body, target);
   const behaviors = new Map(body.behaviors.map((b) => [b.binding.id, b]));
   const triggerBodies = triggerBodyIds([ctx.ir, ...ctx.ir.components]);
-  const { hasPres, nativeCap, loneBtn, conns, focusCmd, resetCmd, hasHandle, composesTrigger: hasTriggerChild } = bodyFacts(body, triggerBodies);
+  const {
+    hasPres,
+    nativeCap,
+    loneBtn,
+    conns,
+    focusCmd,
+    resetCmd,
+    hasHandle,
+    composesTrigger: hasTriggerChild,
+  } = bodyFacts(body, triggerBodies);
   const traitProps = collectTraitPropTypes(body.capabilities, target, sup);
   const hasInputs = body.props.length > 0 || body.projections.length > 0 || traitProps.length > 0;
   const readIn = hasInputs ? '$inputs = $owner.read(); ' : '';
@@ -284,6 +295,7 @@ function emitComponent(
   const vue2DataKey = vmNames.take('proto');
   const vue2StateKey = vmNames.take('protoS');
   const fkScope = new NameAllocator();
+  for (const reserved of ['$deliver', '$publication', '__proto__']) fkScope.take(reserved);
   const tkScope = new NameAllocator();
   const claims = collectAnatomyClaims(body, families, (family) =>
     (isVue3 ? ctx.names : vmNames).take(`puiInj_${family.slot}`)
@@ -320,6 +332,7 @@ function emitComponent(
         b.binding.id,
         ctx.names.take(`${b.phase === 'action' ? 'act' : 'fn'}_${b.binding.name}`)
       );
+  const liveFnNames = new Map(ctx.fnNames);
 
   const styleType = isVue3 ? vue('CSSProperties', true) : 'Partial<CSSStyleDeclaration>';
   const numCell = (fid: string) =>
@@ -427,11 +440,15 @@ function emitComponent(
     }
     return fnMap;
   };
-  const obsDiff = (obs: ReturnType<typeof affectedObservers>, sc: NameAllocator) =>
+  const obsDiff = (
+    obs: ReturnType<typeof affectedObservers>,
+    sc: NameAllocator,
+    names?: ReadonlyMap<string, string>
+  ) =>
     observeDiff(w, ctx, behaviors, obs, {
       name: (c) => sc.take(c ? 'chgObs' : 'prevObs'),
-      read: (id) => `${fnName(id)}()`,
-      fire: (fn) => `${sup('actions', 'observeCallback')}(${fnName(fn)}())`,
+      read: (id) => `${(names ?? ctx.fnNames).get(id)!}()`,
+      fire: (fn) => `${sup('actions', 'observeCallback')}(${(names ?? ctx.fnNames).get(fn)!}())`,
     });
   const emitPublish = (
     writes: readonly { field: string; value: string }[],
@@ -445,7 +462,9 @@ function emitComponent(
           analysis.observers,
           writes.map((x) => x.field)
         );
-    const diff = obsDiff(obs, sc);
+    // Action expressions read staged state; publication observers compare the
+    // live values before and after the complete write group is published.
+    const diff = obsDiff(obs, sc, liveFnNames);
     const doneCells = new Set<VueCell>();
     for (const item of writes) {
       const cell = cellByField.get(item.field);
@@ -535,7 +554,9 @@ function emitComponent(
       { pres, inner, present, omitted } = propPresence(ctx.ir, prop, orig, (e) => sup('values', e));
     const trusted = ctx.trustedHostTypes && !prop.options && isTrustedScalar(ctx.ir, inner);
     const val = emitReadValue(ctx, inner, raw, orig, prop.options, trusted);
-    return trusted && !pres ? val : `(((${raw}) as unknown) === undefined ? ${omitted()} : ${present(val)})`;
+    return trusted && !pres
+      ? val
+      : `(((${raw}) as unknown) === undefined ? ${omitted()} : ${present(val)})`;
   };
 
   // Emit unified setup() (Vue 3) / data() (Vue 2) runtime closure.
@@ -793,6 +814,8 @@ function emitComponent(
         vt: string;
         ret: string;
         needIn: boolean;
+        effects: boolean;
+        plan: TaskPlan;
       }[] = [];
       withEnv(ctx, liveHooks, ctx.fnNames, () => {
         for (const task of body.tasks) {
@@ -801,9 +824,13 @@ function emitComponent(
             key = taskKeys.get(task.fn)!;
           const wids = body.fields.map((x) => x.binding.id).filter((id) => f.writes.has(id));
           const ret = tsType(fn.binding.type);
-          const vt = wids.length
-            ? `{ ${wids.map((id) => `${pk(fieldKeys.get(id)!)}: ${tsType(ctx.fieldsById.get(id)!.binding.type)}`).join('; ')} }`
-            : 'undefined';
+          const viewFields = wids.map(
+            (id) => `${pk(fieldKeys.get(id)!)}: ${tsType(ctx.fieldsById.get(id)!.binding.type)}`
+          );
+          if (f.execution.effects)
+            viewFields.push(`$deliver?: () => ${sup('actions', 'ActionResult', true)}`);
+          if (f.task!.publications.length > 1) viewFields.push('$publication?: number');
+          const vt = viewFields.length ? `{ ${viewFields.join('; ')} }` : 'undefined';
           const needIn = hasInputs && runReadsInputs(analysis, f, wids);
           taskDecls.push({
             key,
@@ -813,6 +840,8 @@ function emitComponent(
             vt,
             ret,
             needIn,
+            effects: f.execution.effects,
+            plan: f.task!,
           });
           const sc = ctx.names.scope();
           const ps = fn.params.map((p) => {
@@ -835,6 +864,31 @@ function emitComponent(
               const fnMap = emitStagedPures(fn.binding.id, wSet, tHooks, sc);
               withEnv(ctx, tHooks, fnMap, () =>
                 emitStmtList(ctx, w, fn.body, sc.scope(), {
+                  commit: (boundary) => {
+                    emitTaskCommitSelection(w, f.task!, boundary, '$tv');
+                    if (!boundary.effects.length) return;
+                    const effects = boundary.effects.map((effect) => {
+                      if (effect.kind === 'emit')
+                        return `() => { ${emitSig(ctx.signalsById.get(effect.target)!, emitExpr(ctx, effect.value))}; }`;
+                      const args = effect.args.map((arg) => emitExpr(ctx, arg));
+                      if (effect.effect === 'start') {
+                        const key = taskKeys.get(effect.fn)!;
+                        return `() => { $tasks.${key}.start(($e) => $e(), ($v, $t) => $run_${key}($v, $t${args.length ? `, ${args.join(', ')}` : ''}), ${sup('owned-tasks', 'observeNativeTask')}); }`;
+                      }
+                      if (effect.effect === 'cancel')
+                        return `() => { $tasks.${taskKeys.get(effect.fn)!}.cancel(($e) => $e()); }`;
+                      if (effect.cap === 'anatomy')
+                        return `() => { (${anatomyThunk(effect.op ?? effect.fn, args)})(); }`;
+                      reject(
+                        'host-lowering',
+                        effect.source,
+                        `Vue cannot deliver ${effect.cap}.${effect.op} from a task.`
+                      );
+                    });
+                    w.line(
+                      `$tv.$deliver = () => ${sup('actions', 'sendSignals')}($owner, ${effects.join(', ')});`
+                    );
+                  },
                   fail: (st) =>
                     w.line(
                       `throw new (${sup('actions', 'ActionFailure')})(${q(st.reason)}, ${spanLit(st.source)});`
@@ -875,13 +929,19 @@ function emitComponent(
                 () => {
                   if (d.needIn) w.line('$inputs = $in;');
                   w.line(
-                    `const $view: ${d.vt} = ${d.wids.length ? `{ ${d.wids.map((id) => `${pk(fieldKeys.get(id)!)}: ${readField(id)}`).join(', ')} }` : 'undefined'}; $body($view);`
+                    `const $view: ${d.vt} = ${d.wids.length || d.effects ? `{ ${d.wids.map((id) => `${pk(fieldKeys.get(id)!)}: ${readField(id)}`).join(', ')} }` : 'undefined'}; $body($view);`
                   );
-                  emitPublish(
-                    d.wids.map((id) => ({ field: id, value: mem('$view', fieldKeys.get(id)!) })),
-                    ctx.names.scope()
+                  emitTaskPublication(w, d.plan, '$view', (fields) =>
+                    emitPublish(
+                      fields.map((id) => ({ field: id, value: mem('$view', fieldKeys.get(id)!) })),
+                      ctx.names.scope()
+                    )
                   );
-                  w.line(`return ${fa}($owner);`);
+                  w.line(
+                    d.effects
+                      ? `return $view.$deliver?.() ?? ${fa}($owner);`
+                      : `return ${fa}($owner);`
+                  );
                 },
                 `}))${d.lifetime ? ', true' : ''}),`
               );
@@ -899,26 +959,8 @@ function emitComponent(
       const facts = analysis.behaviors.get(fn.binding.id);
       const isCln = body.unmounted?.includes(fn.binding.id) ?? false;
       const written = body.fields.map((f) => f.binding.id).filter((id) => facts?.writes.has(id));
-      const eff = facts
-        ? facts.emits.size + facts.starts.size + facts.cancels.size + facts.capOps.size
-        : 0;
-      const writeAfterEff = analysis.orderingDiagnostics.some(
-        (d) => d.behaviorId === fn.binding.id
-      );
-      const staged = Boolean(
-        facts &&
-        ((facts.mayFail && (facts.writes.size > 0 || facts.hasEffects)) ||
-          written.some((id) => cellByField.has(id)) ||
-          writeAfterEff ||
-          eff > 1 ||
-          facts.starts.size + facts.cancels.size + facts.capOps.size > 0 ||
-          (facts.writes.size > 1 && (Boolean(body.observers?.length) || eff > 0)))
-      );
-      const reenter =
-        isCln ||
-        staged ||
-        (!alwaysFails(fn.body) &&
-          Boolean(facts && (eff > 0 || written.some((id) => analysis.observedFields.has(id)))));
+      const staged = facts!.execution.stageWrites;
+      const reenter = facts!.execution.reenter;
       const pNames = fn.params.map((p) => {
         const n = sc.take(p.name);
         ctx.localNames.set(p.id, n);
@@ -954,79 +996,73 @@ function emitComponent(
                   stage.set(fid, sv);
                   w.line(`let ${sv} = ${readField(fid)};`);
                 }
-              const fxVar = staged && eff > 0 ? sc.take('fx') : '';
-              if (fxVar) w.line(`const ${fxVar}: (() => void)[] = [];`);
               const actHooks: Partial<HostHooks> = {
-                readState: (f) => stage.get(f.binding.id) ?? readField(f.binding.id),
-                writeState: (id, val) => `${stage.get(id)!} = ${val}`,
-                emitSignal: (sig, val) =>
-                  fxVar
-                    ? `${fxVar}.push((($p) => () => { ${emitSig(sig, '$p')}; })(${val}))`
-                    : isVue3
-                      ? `return ${sup('actions', 'sendSignal')}((v) => { ${emitSig(sig, 'v')}; }, ${val})`
-                      : emitSig(sig, val),
-                startTask: (tid, args) => {
-                  const obs = sup('owned-tasks', 'observeNativeTask'),
-                    ps = args.map((_, i) => `$a${i}`).join(', ');
-                  const run = `$tasks.${taskKeys.get(tid)!}.start(($e) => $e(), ($v, $t) => $run_${taskKeys.get(tid)!}($v, $t${ps ? `, ${ps}` : ''}), ${obs})`;
-                  return fxVar
-                    ? `${fxVar}.push(((${ps}) => () => { ${run}; })(${args.join(', ')}))`
-                    : run;
-                },
-                cancelTask: (tid) => {
-                  const run = `$tasks.${taskKeys.get(tid)!}.cancel(($e) => $e())`;
-                  return fxVar ? `${fxVar}.push(() => { ${run}; })` : run;
-                },
-                callCapOp: (capName, op, cArgs, isStmt) => {
-                  if (!isStmt || capName !== 'anatomy')
-                    return `/* ${capName}.${op} */ (${cArgs.join(', ')})`;
-                  const th = anatomyThunk(op, cArgs);
-                  return fxVar ? `${fxVar}.push(${th})` : `(${th})()`;
-                },
+                readState: (field) => stage.get(field.binding.id) ?? readField(field.binding.id),
+                writeState: (id, value) => `${stage.get(id)!} = ${value}`,
               };
               const fnMap = staged
                 ? emitStagedPures(fn.binding.id, new Set(stage.keys()), actHooks, sc)
                 : ctx.fnNames;
-              const walkAct = (stmts: readonly Stmt[], cur: NameAllocator): void => {
-                for (const st of stmts) {
-                  if (st.kind === 'fail') {
-                    const src = spanLit(st.source);
-                    w.line(
-                      staged
-                        ? `throw new (${sup('actions', 'ActionFailure')})(${q(st.reason)}, ${src});`
-                        : `return { status: "failed", reason: ${q(st.reason)}, source: ${src} } as const;`
-                    );
-                  } else if (st.kind === 'set' && !staged)
-                    emitPublish([{ field: st.target, value: emitExpr(ctx, st.value) }], cur);
-                  else if (
-                    (st.kind === 'if' || st.kind === 'match') &&
-                    stmtHas([st], (x) => x.kind === 'fail' || (!staged && x.kind === 'set'))
-                  )
-                    emitBranch(ctx, st, w, cur, walkAct);
-                  else emitStmt(ctx, st, w, cur);
+              const effectCode = (effect: import('../ir.ts').CommitEffect): string => {
+                if (effect.kind === 'emit')
+                  return emitSig(ctx.signalsById.get(effect.target)!, emitExpr(ctx, effect.value));
+                const args = effect.args.map((arg) => emitExpr(ctx, arg));
+                if (effect.effect === 'start') {
+                  const key = taskKeys.get(effect.fn)!;
+                  return `$tasks.${key}.start(($e) => $e(), ($v, $t) => $run_${key}($v, $t${args.length ? `, ${args.join(', ')}` : ''}), ${sup('owned-tasks', 'observeNativeTask')})`;
                 }
+                if (effect.effect === 'cancel')
+                  return `$tasks.${taskKeys.get(effect.fn)!}.cancel(($e) => $e())`;
+                if (effect.cap === 'anatomy')
+                  return `(${anatomyThunk(effect.op ?? effect.fn, args)})()`;
+                reject(
+                  'host-lowering',
+                  effect.source,
+                  `Vue cannot deliver ${effect.cap}.${effect.op}.`
+                );
               };
-              if (staged) {
-                const runStmts = () =>
-                  withEnv(ctx, actHooks, fnMap, () => walkAct(fn.body, sc.scope()));
-                if (stmtHas(fn.body, (x) => x.kind === 'return'))
-                  w.block('(() => {', runStmts, '})();');
-                else runStmts();
-                emitPublish(
-                  written.map((fid) => ({ field: fid, value: stage.get(fid)! })),
-                  sc.scope()
-                );
-                const comm = sup('actions', 'committed');
-                w.line(
-                  fxVar
-                    ? `return ${fxVar}.length ? ${sup('actions', 'sendSignals')}($owner, ...${fxVar}) : ${comm};`
-                    : `return ${comm};`
-                );
-              } else withEnv(ctx, actHooks, fnMap, () => walkAct(fn.body, sc.scope()));
+              withEnv(ctx, actHooks, fnMap, () =>
+                emitStmtList(ctx, w, fn.body, sc, {
+                  ret: () => {},
+                  leaf: (statement, scope) => {
+                    if (statement.kind === 'set' && !staged)
+                      emitPublish(
+                        [{ field: statement.target, value: emitExpr(ctx, statement.value) }],
+                        scope
+                      );
+                    else emitStmt(ctx, statement, w, scope);
+                  },
+                  fail: (statement) =>
+                    w.line(
+                      reenter
+                        ? `throw new (${sup('actions', 'ActionFailure')})(${q(statement.reason)}, ${spanLit(statement.source)});`
+                        : `return { status: "failed", reason: ${q(statement.reason)}, source: ${spanLit(statement.source)} } as const;`
+                    ),
+                  commit: (boundary, scope) => {
+                    if (staged)
+                      emitPublish(
+                        boundary.fields.map((field) => ({ field, value: stage.get(field)! })),
+                        scope
+                      );
+                    const effects = boundary.effects.map(
+                      (effect) => `() => { ${effectCode(effect)}; }`
+                    );
+                    w.line(
+                      effects.length
+                        ? `return ${sup('actions', 'sendSignals')}($owner, ${effects.join(', ')});`
+                        : `return ${sup('actions', 'committed')};`
+                    );
+                  },
+                })
+              );
             };
             const via = isCln && '$dispatch',
               param = needsIn ? `$in: ${inputsType}` : '';
-            emitDispatchShell(w, { reenter, sup: (n) => sup('actions', n), via, param, touch: hasInputs }, emitBody);
+            emitDispatchShell(
+              w,
+              { reenter, sup: (n) => sup('actions', n), via, param, touch: hasInputs },
+              emitBody
+            );
           },
           '};'
         )
@@ -1700,7 +1736,14 @@ export function emitVueModule(
   const names = new NameAllocator();
   const imports = new ImportBag(names);
   const dataUsage = allocDataUsage(unit.ir, names);
-  const baseCtx = moduleTsContext(unit, names, imports, dataUsage, { target } as HostHooks, options);
+  const baseCtx = moduleTsContext(
+    unit,
+    names,
+    imports,
+    dataUsage,
+    { target } as HostHooks,
+    options
+  );
   const externs = emitExternImports(baseCtx, unit.reachedExterns);
   const keys = new Map(
     unit.ir.keys.map((k) => [k.binding.id, names.take(k.exportName ?? k.binding.name)])
