@@ -430,11 +430,10 @@ function finalize(root, evidence) {
     }
   };
   const plan = verify('source plan', () => readJson(path.join(evidence, 'plan.json')));
-  const outcome = verify('workflow steps', () => {
-    const steps = JSON.parse(process.env.WORKFLOW_STEP_OUTCOMES);
-    validateWorkflowSteps(steps);
-    return steps;
-  });
+  const outcome = verify('workflow step outcomes', () =>
+    JSON.parse(process.env.WORKFLOW_STEP_OUTCOMES)
+  );
+  verify('workflow steps', () => validateWorkflowSteps(outcome));
   const after = verify('source stability', () => {
     assert.equal(root, plan.root);
     const candidate = runtimeSourceSnapshot(root);

@@ -242,6 +242,38 @@ test('the public build receipt requires the full ordered producer inventory', ()
   );
 });
 
+test('a failed hosted run preserves the original workflow outcome before conclusion mapping', (t) => {
+  const directory = temporary(t);
+  const steps = Object.fromEntries(
+    [
+      'source',
+      'controls',
+      'dependencies',
+      'flutter',
+      'toolchain',
+      'environment',
+      'build',
+      'compiler',
+      'docs',
+      'website',
+    ].map((name) => [name, { outcome: 'success', conclusion: 'success' }])
+  );
+  steps.compiler.outcome = 'failure';
+  const result = spawnSync(process.execPath, [reporter, 'finish', directory, directory], {
+    env: { ...process.env, WORKFLOW_STEP_OUTCOMES: JSON.stringify(steps) },
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 1);
+  const terminal = JSON.parse(readFileSync(path.join(directory, 'terminal.json'), 'utf8'));
+  assert.equal(terminal.passed, false);
+  assert.deepEqual(terminal.workflowSteps, steps);
+  assert.ok(
+    terminal.problems.some((problem) =>
+      problem.startsWith('workflow steps: compiler did not succeed')
+    )
+  );
+});
+
 test('generated-source collection excludes dependency trees and refuses source symlinks', (t) => {
   const directory = temporary(t);
   const input = path.join(directory, 'generated');
