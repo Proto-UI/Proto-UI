@@ -5,7 +5,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { run } from '../src/index';
-import { parseArgv } from '../src/utils/args';
+import { isInteractiveDisabled, parseArgv } from '../src/utils/args';
 
 const tempDirs: string[] = [];
 
@@ -186,5 +186,104 @@ describe('CLI argument parsing', () => {
     } finally {
       logSpy.mockRestore();
     }
+  });
+
+  it('parses --<bool>=true|false as booleans and applies them in init and add', async () => {
+    expect(
+      parseArgv([
+        '--styles=false',
+        '--install=false',
+        '--interactive=false',
+        '--yes=true',
+        '--help=FALSE',
+        '--tailwind=TRUE',
+      ]).options
+    ).toEqual({
+      styles: false,
+      install: false,
+      interactive: false,
+      yes: true,
+      help: false,
+      tailwind: true,
+    });
+    expect(parseArgv(['style', '--out=false']).options).toEqual({ out: 'false' });
+
+    vi.stubEnv('CI', '');
+    try {
+      expect(isInteractiveDisabled(parseArgv(['--interactive=false']).options)).toBe(true);
+      expect(isInteractiveDisabled(parseArgv(['--interactive=true']).options)).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+
+    const dir = await makeTempDir('pui-argv-bool-eq-');
+    await fs.writeFile(
+      path.join(dir, 'package.json'),
+      JSON.stringify({
+        name: 'pui-argv-bool-eq',
+        private: true,
+        dependencies: { react: '^19.0.0', 'react-dom': '^19.0.0' },
+      }),
+      'utf8'
+    );
+
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      await runInDir(dir, ['init', '--styles=false', '--interactive=false']);
+      const config = JSON.parse(await fs.readFile(path.join(dir, 'proto-ui/config.json'), 'utf8'));
+      expect(config.styles).toEqual({ enabled: false, preset: null });
+      await expect(fs.access(path.join(dir, 'src/styles'))).rejects.toMatchObject({
+        code: 'ENOENT',
+      });
+
+      await runInDir(dir, [
+        'add',
+        'react',
+        'shadcn-button',
+        '--install=false',
+        '--interactive=false',
+      ]);
+      const reactIndex = await fs.readFile(
+        path.join(dir, 'proto-ui/components/react/index.js'),
+        'utf8'
+      );
+      expect(reactIndex).toContain('export const ShadcnButton = adapt(shadcnButton);');
+    } finally {
+      logSpy.mockRestore();
+    }
+  });
+
+  it('rejects invalid values on --<bool>=<value> before mutating project files', async () => {
+    expect(() => parseArgv(['init', '--styles=maybe'])).toThrow(/--styles.*boolean/);
+    expect(() => parseArgv(['init', '--styles='])).toThrow(/--styles.*boolean/);
+    expect(() => parseArgv(['add', '--install=0'])).toThrow(/--install.*boolean/);
+
+    const dir = await makeTempDir('pui-argv-bool-invalid-');
+    await expect(runInDir(dir, ['init', '--styles=maybe', '--no-interactive'])).rejects.toThrow(
+      /--styles.*boolean/
+    );
+    await expect(fs.access(path.join(dir, 'proto-ui/config.json'))).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
+  });
+
+  it('rejects values attached to negated --no-<flag>=<value> options', async () => {
+    expect(() => parseArgv(['init', '--no-styles=false'])).toThrow(
+      /--no-styles does not accept a value/
+    );
+    expect(() => parseArgv(['init', '--no-styles=true'])).toThrow(
+      /--no-styles does not accept a value/
+    );
+    expect(() => parseArgv(['add', '--no-install='])).toThrow(
+      /--no-install does not accept a value/
+    );
+
+    const dir = await makeTempDir('pui-argv-no-flag-eq-');
+    await expect(runInDir(dir, ['init', '--no-styles=false', '--no-interactive'])).rejects.toThrow(
+      /--no-styles does not accept a value/
+    );
+    await expect(fs.access(path.join(dir, 'proto-ui/config.json'))).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
   });
 });
