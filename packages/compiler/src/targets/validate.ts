@@ -213,7 +213,6 @@ export function validateComponent(ir: ComponentIR, _options?: ValidateOptions): 
       for (const req of spec.required ?? []) {
         if (!seenIn.has(req)) reject('ir-shape', cap.source, `${cap.kind} requires input ${req}.`, [body.id]);
       }
-      if (cap.kind === 'image-view' && !seenIn.has('src')) reject('ir-shape', cap.source, 'image-view requires src.', [body.id]);
       if (cap.kind === 'file-picker') {
         if (cap.meta && 'reset' in cap.meta && (typeof cap.meta.reset !== 'string' || !cap.meta.reset.trim())) reject('ir-shape', cap.source, 'Invalid file-picker reset command.', [body.id]);
         const cb = cap.callback ? fns.get(cap.callback) : undefined;
