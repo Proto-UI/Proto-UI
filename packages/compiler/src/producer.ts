@@ -916,10 +916,11 @@ class ModuleProducer {
   dataOf(v: unknown, what: string, at: ts.Node): unknown {
     if (v === null || /^(string|number|boolean|undefined)$/.test(typeof v)) return v;
     if (Array.isArray(v)) return v.map((x) => this.dataOf(x, what, at));
-    const proto = typeof v === 'object' ? Object.getPrototypeOf(v) : undefined;
-    if (proto !== undefined && (proto === null || Object.getPrototypeOf(proto) === null) && !this.handles.has(v as object) && !this.made.has(v as object)) return Object.fromEntries(Object.entries(v as object).map(([k, x]) => [k, this.dataOf(x, what, at)]));
+    if (typeof v === 'object' && this.isData(v!)) return Object.fromEntries(Object.entries(v as object).map(([k, x]) => [k, this.dataOf(x, what, at)]));
     return fail('producer/static', at, `${what} is not plain data.`);
   }
+  /** Plain data: not a handle or Made, and of a plain or null prototype in either realm. */
+  isData(v: object): boolean { return !this.handles.has(v) && !this.made.has(v) && Object.getPrototypeOf(Object.getPrototypeOf(v) ?? Object.prototype) === null; }
   returnType(decl: ts.FunctionLikeDeclaration): IR.ValueType { return this.lowerType(this.typeOf(decl).getCallSignatures()[0]!.getReturnType(), decl, true); }
   fnOf(v: unknown, at: ts.Node, code: string, msg: string) {
     if (v === undefined) return undefined;
@@ -973,7 +974,7 @@ class ModuleProducer {
         const info = this.run.fnInfo(v);
         if (info) { const sv: StaticVal = { kind: 'fn', decl: info.decl, env: new Map() }; memo.set(v, sv); envOf(v, sv.env); return sv; }
         memo.set(v, undefined);
-        if (this.handles.has(v) || this.made.has(v) || (!Array.isArray(v) && Object.getPrototypeOf(Object.getPrototypeOf(v) ?? Object.prototype) !== null)) return undefined;
+        if (!Array.isArray(v) && !this.isData(v)) return undefined;
         const parts = Object.entries(v).map(([k, x]) => [k, conv(x, anchor)] as const);
         if (parts.some(([, c]) => !c)) return undefined;
         const sv: StaticVal = Array.isArray(v) ? { kind: 'arr', items: parts.map(([, c]) => c!), node: anchor as ts.Expression } : { kind: 'obj', props: new Map(parts as [string, StaticVal][]), node: anchor as ts.Expression };
