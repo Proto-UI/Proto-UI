@@ -575,11 +575,7 @@ class ModuleProducer {
 
     const typed = (expr: IR.Expr, type: IR.ValueType) => ({ expr, type });
     const text = (value: string): IR.Expr => ({ kind: 'lit', value: { kind: 'text', value } });
-    const lowerStatic = (v: Extract<StaticVal, { kind: 'expr' }>, expected?: IR.ValueType) => {
-      const saved = this.staticEnv;
-      if (v.env) this.staticEnv = v.env;
-      try { return lowerExpr(v.node, expected); } finally { this.staticEnv = saved; }
-    };
+    const lowerStatic = (v: Extract<StaticVal, { kind: 'expr' }>, expected?: IR.ValueType) => this.withEnv(v.env, () => lowerExpr(v.node, expected));
     const lowerExpr = (raw: ts.Expression, expected?: IR.ValueType): { expr: IR.Expr; type: IR.ValueType } => {
       const expr = unwrap(raw);
       const cap = (cap: string, op: string, args: IR.Expr[], type: IR.ValueType) => typed({ kind: 'capOp', cap, op, args, source: this.spanOf(expr) }, type);
