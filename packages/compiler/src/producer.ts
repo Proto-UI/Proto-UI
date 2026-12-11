@@ -138,6 +138,7 @@ type Made =
   | { kind: 'extern'; site: ts.CallExpression; decl: unknown }
   | { kind: 'delay' };
 class Tokens { readonly values: string[]; constructor(values: string[]) { this.values = values; } }
+const literal = (v: unknown): IR.LiteralValue | undefined => typeof v === 'boolean' ? { kind: 'bool', value: v } : typeof v === 'number' ? { kind: 'number', bits: numberBits(v) } : typeof v === 'string' ? { kind: 'text', value: v } : v instanceof Tokens ? { kind: 'tokens', values: v.values } : undefined;
 const READS = /^(prop|state|context|derived)$/;
 const DEF_NS = ['view', 'native', 'anatomy', 'props', 'state', 'expose', 'event', 'lifecycle', 'context', 'meta'], DEF_FNS = ['rule', 'observe', 'derive', 'action', 'task'];
 const pick = (o: unknown, k: string): unknown => (o !== null && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined);
@@ -572,10 +573,8 @@ class ModuleProducer {
     return h?.kind === 'value' ? h.value : undefined;
   }
   litOf(v: unknown, expected?: IR.ValueType): { expr: IR.Expr; type: IR.ValueType } | undefined {
-    if (typeof v === 'boolean') return { expr: { kind: 'lit', value: { kind: 'bool', value: v } }, type: 'bool' };
-    if (typeof v === 'number') return { expr: { kind: 'lit', value: { kind: 'number', bits: numberBits(v) } }, type: 'number' };
-    if (typeof v === 'string') return { expr: { kind: 'lit', value: { kind: 'text', value: v } }, type: expected && lookupDataType(this.types, expected)?.kind === 'text-literal' ? expected : 'text' };
-    return v instanceof Tokens ? { expr: { kind: 'lit', value: { kind: 'tokens', values: v.values } }, type: 'tokens' } : undefined;
+    const value = literal(v);
+    return value && { expr: { kind: 'lit', value }, type: value.kind !== 'text' ? value.kind : expected && lookupDataType(this.types, expected)?.kind === 'text-literal' ? expected : 'text' };
   }
 
   lowerBehavior(
@@ -626,7 +625,7 @@ class ModuleProducer {
         const sym = this.symOf(expr);
         if (sym) {
           const local = locals.get(sym); if (local) return typed({ kind: 'ref', id: local.id }, local.type);
-          const handle = bound.get(sym) ?? comp.env.get(sym), lit = handle?.kind === 'value' ? this.litOf(handle.value, expected) : undefined;
+          const lit = this.litOf(this.valueAt(comp, expr, bound), expected);
           if (lit) return lit;
           const sv = this.staticEnv.get(sym);
           if (sv?.kind === 'expr') return lowerStatic(sv, expected);
@@ -1349,7 +1348,7 @@ class ModuleProducer {
       let vt: IR.ValueType = pt === 'boolean' ? 'bool' : pt === 'number' ? 'number' : pt === 'string-list' ? this.internTextList(source) : 'text';
       const options = pt === 'enum' ? o : undefined;
       if (optional) vt = this.internType(`pres:${vt}`, () => ({ kind: 'presence', value: vt, source }));
-      const defVal: IR.LiteralValue | undefined = typeof d === 'boolean' ? { kind: 'bool', value: d } : typeof d === 'number' ? { kind: 'number', bits: numberBits(d) } : typeof d === 'string' ? { kind: 'text', value: d } : d === undefined ? undefined : fail('producer/props', at, `The compiler cannot carry the default of prop ${name}.`);
+      const defVal = d === undefined ? undefined : literal(d) ?? fail('producer/props', at, `The compiler cannot carry the default of prop ${name}.`);
       const id = `prop:${name}`;
       comp.props.push({ id, name, type: vt, source, ...(defVal ? { default: defVal } : {}), ...(options ? { options } : {}), ...(cm ? { controlMode: cm } : {}) });
       comp.typesById.set(id, vt);
