@@ -148,7 +148,7 @@ interface CompBuilder {
   exposed: Set<string>;
   /** The `def` setup runs with, and what each named hook's first install returned, as the runtime hands it to every later call. */
   def?: object; hookResults?: Map<string, unknown>; hooksInstalling?: Set<string>;
-  env: Map<ts.Symbol, HandleValue>; typesById: Map<string, IR.ValueType>; helperCache: Map<ts.Node, string>;
+  env: Map<ts.Symbol, HandleValue>; helperCache: Map<ts.Node, string>;
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
   renderFn?: ts.FunctionLikeDeclaration; currentHook?: string;
   focusFields?: { focused: string; focusVisible: string };
@@ -265,13 +265,6 @@ class ModuleProducer {
 
   staticString(expr?: ts.Expression): string | undefined {
     return readString(leaf(expr && this.evalStatic(expr, this.staticEnv)));
-  }
-
-  /** An exposed key: one the runtime rejects (not a non-empty string, or exposed twice) is source-invalid. */
-  exposeKey(comp: CompBuilder, key: unknown, site: ts.CallExpression): string {
-    if (typeof key !== 'string' || !key || comp.exposed.has(key)) rejectSource('PUI_EXPOSE_KEY', 'expose', site.arguments[0] ?? site, typeof key === 'string' && key ? `${key} is already exposed.` : 'Exposed name must be a non-empty string.');
-    comp.exposed.add(key);
-    return key;
   }
 
   keyOf(name: ts.PropertyName, env = this.staticEnv, depth = 0): string | undefined {
@@ -1153,7 +1146,7 @@ class ModuleProducer {
       const id = comp.nextId(`${derived ? 'drv' : task ? 'tsk' : 'act'}_${name}`);
       comp.behaviors.push(this.lowerBehavior(comp, id, name, derived ? 'pure' : task ? 'task' : 'action', fn.decl, rt, { hookOrigin, argTypes, ...fn }));
       if (task) comp.tasks.push({ fn: id, policy: policy as IR.TaskIR['policy'], source: this.spanOf(site) });
-      if (derived) { comp.typesById.set(id, rt); return this.handle({ kind: 'derived', id, type: rt }); }
+      if (derived) return this.handle({ kind: 'derived', id, type: rt });
       return this.handle({ kind: task ? 'task' : 'action', id });
     }
     if (path === 'observe') {
@@ -1189,7 +1182,6 @@ class ModuleProducer {
       const vt = this.lowerTypeArg(site, 0, () => this.returnType(init.decl)), id = comp.nextId(`st_${name}`), initId = comp.nextId(`init_${name}`);
       this.lowerFn(comp, initId, `init_${name}`, 'init', init, vt, { hookOrigin });
       comp.fields.push({ kind: 'state', binding: { id, name, type: vt, source: this.spanOf(site) }, init: initId });
-      comp.typesById.set(id, vt);
       return this.handle({ kind: 'state', id, type: vt });
     }
     if (path === 'props.define') {
@@ -1204,7 +1196,6 @@ class ModuleProducer {
         const defVal = d === undefined ? undefined : literal(d) ?? fail('producer/props', at, `The compiler cannot carry the default of prop ${name}.`);
         const id = `prop:${name}`;
         comp.props.push({ id, name, type: vt, source, ...(defVal ? { default: defVal } : {}), ...(options ? { options } : {}), ...(cm ? { controlMode: cm } : {}) });
-        comp.typesById.set(id, vt);
         out[name] = this.handle({ kind: 'prop', id, type: vt });
       }
       return Object.freeze(out);
@@ -1214,7 +1205,7 @@ class ModuleProducer {
         const pr = h(0), sg = h(1), lc = a[2] === undefined ? undefined : h(2);
         if (pr.kind !== 'prop' || sg.kind !== 'event' || (lc && lc.kind !== 'state')) fail('producer/controlled', site, 'Invalid controlled binding.');
         const prop = comp.props.find((x) => x.id === pr.id), pd = lookupDataType(this.types, pr.type), pt = pd?.kind === 'presence' ? pd.value : pr.type;
-        if (lc?.kind === 'state' && comp.typesById.get(lc.id) !== pt) fail('producer/controlled', site, 'Controlled local state type mismatch.');
+        if (lc?.kind === 'state' && comp.fields.find((f) => f.binding.id === lc.id)?.binding.type !== pt) fail('producer/controlled', site, 'Controlled local state type mismatch.');
         if (prop) {
           if (!prop.controlMode) prop.controlMode = lc ? 'dynamic' : 'fixed-instance';
           else if ((prop.controlMode === 'fixed-instance') !== !lc) fail('producer/controlled', site, 'Controlled prop controlMode conflicts with local state.');
@@ -1222,13 +1213,16 @@ class ModuleProducer {
         comp.controlled.push({ prop: pr.id, signal: sg.id, ...(lc?.kind === 'state' ? { local: lc.id } : {}), source: this.spanOf(site) });
         return undefined;
       }
-      const name = this.exposeKey(comp, a[0], site), x = h(1);
+      // An exposed key the runtime rejects (not a non-empty string, or exposed twice) is source-invalid.
+      const name = a[0] as string, x = h(1);
+      if (typeof name !== 'string' || !name || comp.exposed.has(name)) rejectSource('PUI_EXPOSE_KEY', 'expose', site.arguments[0] ?? site, comp.exposed.has(name) ? `${name} is already exposed.` : 'Exposed name must be a non-empty string.');
+      comp.exposed.add(name);
       if (method === 'event') {
         const vt = this.lowerTypeArg(site, 0, () => 'unit'), id = comp.nextId(`ev_${name}`);
         comp.signals.push({ id, name, type: vt, source: this.spanOf(site) });
         return this.handle({ kind: 'event', id, type: vt });
       }
-      if (method === 'state' && 'id' in x) comp.projections.push({ name, fn: x.kind === 'derived' ? x.id : this.readOf(comp, `proj_${name}`, x, comp.typesById.get(x.id) ?? 'text', site.arguments[1] ?? site) });
+      if (method === 'state' && 'id' in x) comp.projections.push({ name, fn: x.kind === 'derived' ? x.id : this.readOf(comp, `proj_${name}`, x, 'text', site.arguments[1] ?? site) });
       else if (method === 'action' && x.kind === 'action') comp.actions.push({ name, fn: x.id });
       else if (method === 'method' && (x.kind === 'focus-cmd' || x.kind === 'picker-reset')) {
         const m = (x.cap.meta ??= {}) as { command?: string; reset?: string }, k = x.kind === 'focus-cmd' ? 'command' : 'reset';
@@ -1257,7 +1251,6 @@ class ModuleProducer {
       if (method === 'consume') {
         const id = comp.nextId(`ctx_${key.debugName}`);
         comp.consumes.push({ key: key.binding.id, binding: { id, name: key.debugName, type: key.binding.type, source: this.spanOf(site) } });
-        comp.typesById.set(id, key.binding.type);
         return this.handle({ kind: 'context', id, type: key.binding.type });
       }
       const pf = method === 'provide' ? this.fnOf(a[1], site, 'producer/context', 'provide needs a function.') : undefined;
@@ -1336,7 +1329,6 @@ class ModuleProducer {
     const id = comp.nextId(`st_${name}`), initId = comp.nextId(`init_${name}`), source = this.spanOf(node);
     comp.behaviors.push({ binding: { id: initId, name: `init_${name}`, type, source }, phase: 'init', params: [], dependencies: [], body: [{ kind: 'return', value: { kind: 'lit', value: lit }, source }] });
     comp.fields.push({ kind: 'state', binding: { id, name, type, source }, init: initId });
-    comp.typesById.set(id, type);
     return id;
   }
 
@@ -1371,7 +1363,7 @@ class ModuleProducer {
       compId, seq: 0, nextId: (p) => `${p}:${++comp.seq}`,
       props: [], consumes: [], provides: [], fields: [], signals: [], controlled: [], capabilities: [], behaviors: [],
       tasks: [], created: [], unmounted: [], observers: [], connections: [], projections: [], actions: [], exposed: new Set(),
-      env: new Map(), typesById: new Map(), helperCache: new Map(),
+      env: new Map(), helperCache: new Map(),
     };
     const prev = this.cur, savedStatic = this.staticEnv, def = (comp.def = this.defOf(comp));
     this.staticEnv = this.protoEnv(setup, call);
