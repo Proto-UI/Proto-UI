@@ -64,8 +64,6 @@ const useTitle = defineAsHook({ name: 'title', setup: (d: Definition) => d.deriv
       `function tagged(tag: string) { const fmt = (x: string) => tag + x; return defineAsHook({ name: tag, setup(d: Definition) { return d.derive<string>(tag, () => fmt('!')); } }); }
 const A = tagged('a'), B = tagged('b');`
     ),
-    debt: 'R1-cache-keyed-by-declaration',
-    expect: 'differs',
   },
   {
     name: 'a user type named ReadContext is a value, not the read context',
@@ -101,8 +99,6 @@ function f(c: ReadContext) { return c.get(); }`
       const n = def.state.define<number>('n', { initialize: () => 2 });
       return (view) => view.el('i', {}, [view.get(n) > 1 ? 'big' : 'small']);
     }`),
-    debt: 'R1-raw-parameter-position: `this` is read as the definition',
-    expect: 'declined',
   },
   {
     name: 'a hook called through a helper parameter',
@@ -114,8 +110,6 @@ function f(c: ReadContext) { return c.get(); }`
       `function run<R>(f: () => R): R { return f(); }
 const useTitle = defineAsHook({ name: 'title', setup: (d: Definition) => d.derive<string>('title', () => 'ok') });`
     ),
-    debt: 'R1: the hook callee check reads the type, not the value',
-    expect: 'declined',
   },
   {
     name: 'a tag read through a const',

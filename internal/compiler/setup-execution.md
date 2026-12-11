@@ -51,6 +51,8 @@ Each slice removes more than it adds and passes the gates in the review rules. I
 2. **Body environment.** Lower behaviour bodies and the renderer against captured values. Delete `evalStatic`'s declaration reads, `resolveConstExpr` and `isContextParam`.
 3. **Fail closed.** Whatever statement or value lowering cannot read is `PUI_COMPILER_MISSING`.
 
+Slice 1 landed in #2507. Its differential rows for a `this` parameter, a hook passed through a helper parameter and two closures of one helper now match the reference run, and the `R1` and `R2` baselines fell with it.
+
 The fix order's step 0, a fail-closed pass over the old walker, is superseded by slice 1. The 0.4 compiler has no released users, so that pass would protect nobody before slice 1 deletes it.
 
 ## Evidence
