@@ -1813,7 +1813,7 @@ test('setup reaches only values of its own realm, and what depends on the machin
   await p.write(
     'entry.ts',
     `import * as lib from '@proto.ui/core/authoring';
-    import { asAccessible, asControlLabel, asFocusable, definePrototype, equals, tw } from '@proto.ui/core/authoring';
+    import { asAccessible, asControlLabel, asFocusable, definePrototype, equals, text, tw, type ReadContext } from '@proto.ui/core/authoring';
     export default definePrototype({ name: 'realm', setup(def) {
       const seen = new Set<unknown>(), alien: string[] = [];
       const walk = (v: unknown, at: string): void => {
@@ -1830,17 +1830,19 @@ test('setup reaches only values of its own realm, and what depends on the machin
       const props = def.props.define({ a: { type: 'string', default: 'x' } });
       const n = def.state.define<number>('n', { initialize: () => 0 });
       const roots: [string, unknown][] = [['def', def], ['def.state', def.state], ['props', props], ['n', n],
-        ['focus', asFocusable()], ['tw', tw('a b')], ['equals', equals], ['derived', def.derive('d', () => 1)], ['split', 'a b'.split(' ')],
+        ['focus', asFocusable()], ['tw', tw('a b')], ['equals', equals], ['text', text], ['derived', def.derive('d', () => 1)], ['split', 'a b'.split(' ')],
         ['lib', lib], ['accessible', asAccessible()], ['label', asControlLabel()]];
       if (!Object.is(asAccessible(), asAccessible()) || !Object.is(asFocusable(), asFocusable())) alien.push('trait');
       let thrown: unknown = 'none';
       try { (() => { throw null; })(); } catch (e) { thrown = e; }
       if (thrown !== null) alien.push('throw');
       if (Object.isFrozen(tw('a'))) alien.push('tw-frozen');
+      if (text.fold('ÉCOLE') !== 'ecole' || !text.contains('ab', 'b')) alien.push('text');
       if (!((() => 1) instanceof Function) || typeof Function.prototype.call !== 'function') alien.push('function');
       roots.forEach(([name, v]) => walk(v, name));
       const label = alien.join(' ') || 'own';
-      const same = def.derive<string>('same', () => label);
+      function readN(read: ReadContext) { return read.get(n); }
+      const same = def.derive<string>('same', (read) => (readN(read) === 0 ? label : 'n'));
       return view => view.el('div', {}, [view.get(same)]);
     } });`
   );
@@ -1861,6 +1863,11 @@ test('setup reaches only values of its own realm, and what depends on the machin
       /code from a string/,
     ],
     ['auto', "new (class { accessor v = 'a'; })().v", /getter, setter or Proxy/],
+    [
+      'throw',
+      '(() => { throw { toString() { for (;;); } }; })()',
+      /Setup threw: a value with no text/,
+    ],
   ]) {
     await p.write(
       'entry.ts',

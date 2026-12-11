@@ -125,6 +125,7 @@ type Made =
   | { kind: 'delay' };
 /** What `tw` made: the runtime's `{ kind: 'tw', tokens }`, recognised by where it came from. */
 const TW = new WeakMap<object, string[]>();
+const textOf = (v: unknown) => { if (typeof v !== 'string') throw new TypeError('text operations take text.'); return v; };
 const twTokens = (t: unknown[]) => { const all = t.join(' ').trim(); return all ? all.split(/\s+/) : []; };
 const literal = (v: unknown): IR.LiteralValue | undefined => typeof v === 'boolean' ? { kind: 'bool', value: v } : typeof v === 'number' ? { kind: 'number', bits: numberBits(v) } : typeof v === 'string' ? { kind: 'text', value: v } : TW.has(v as object) ? { kind: 'tokens', values: [...TW.get(v as object)!] } : undefined;
 const reads = (h: HandleValue): h is { kind: 'prop' | 'state' | 'context' | 'derived'; id: string; type: IR.ValueType } => /^(prop|state|context|derived)$/.test(h.kind);
@@ -708,8 +709,10 @@ class ModuleProducer {
       if (sigDecl.modifiers?.some((m) => m.kind === SK.AsyncKeyword)) return undefined;
       const fnLabel = sigDecl.name?.getText() ?? (ts.isVariableDeclaration(sigDecl.parent) && ts.isIdentifier(sigDecl.parent.name) ? sigDecl.parent.name.text : 'helper');
       const needsSpec = paramsOf(sigDecl).some((p, i) => isContextParam(this.typeOf(p)) || isAuthHandle(this.typeOf(p), this.checker) || (callExpr.arguments[i] && this.lookupHandle(comp, callExpr.arguments[i]!, bound) !== undefined));
+      // The helper also reads what its own closure captured, such as a handle of setup.
+      const own = this.valueAt(comp, callExpr.expression, bound), outer = new Map([...(bound ?? []), ...(own ? this.boundOf(own, callExpr) : [])]);
       if (needsSpec) {
-        const subBound = new Map(bound), valArgs: IR.Expr[] = [], valTypes: IR.ValueType[] = [];
+        const subBound = new Map(outer), valArgs: IR.Expr[] = [], valTypes: IR.ValueType[] = [];
         let subCtx: ts.Symbol | undefined;
         paramsOf(sigDecl).forEach((p, i) => {
           if (!ts.isIdentifier(p.name) || i >= callExpr.arguments.length) return;
@@ -730,7 +733,7 @@ class ModuleProducer {
       if (!helperId) {
         helperId = comp.nextId(`fn_${fnLabel}`);
         if (shared) comp.helperCache.set(sigDecl, helperId);
-        const helper = this.lowerBehavior(comp, helperId, fnLabel, helperPhase, sigDecl, rt);
+        const helper = this.lowerBehavior(comp, helperId, fnLabel, helperPhase, sigDecl, rt, { bound: outer });
         comp.behaviors.push(helper); helper.dependencies.forEach((d) => deps.add(d));
       }
       return { fn: helperId, args: callExpr.arguments.map((a) => lowerExpr(a).expr) };
@@ -1004,8 +1007,9 @@ class ModuleProducer {
       const err = e as { code?: string; message?: unknown } | undefined;
       if (e instanceof ProducerIssue || (e instanceof Error && err?.code !== 'ERR_SCRIPT_EXECUTION_TIMEOUT' && !(e instanceof RangeError))) throw e;
       this.refused(at);
-      let text = 'a value with no text';
-      try { text = String(err?.message ?? e); } catch { /* keep the stand-in */ }
+      // Reads the message as data: a toString or getter of author code would run here, untimed.
+      const m = Object(e) === e ? Object.getOwnPropertyDescriptor(e, 'message')?.value : e;
+      const text = Object(m) === m || (m === undefined && e !== undefined) ? 'a value with no text' : String(m);
       fail('producer/setup', at, err?.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT' ? 'Setup did not finish within the time limit.' : `Setup threw: ${text}`);
     }
     if (this.run.issue) throw this.run.issue;
@@ -1049,6 +1053,8 @@ class ModuleProducer {
       delay: this.make({ kind: 'delay' }),
       // Open, as at runtime; the change guard holds it from the start, so the tokens it records are the ones that run.
       tw: this.run.fn((...t: unknown[]) => { const tokens = twTokens(t), o = this.run.obj({ kind: 'tw', tokens: this.run.list(...tokens) }, true); TW.set(o, tokens); this.run.watch(o, this.run.site, false); return o; }),
+      // As the printed protoTextFold and protoTextContains.
+      text: this.run.obj({ fold: this.run.fn((v: unknown) => textOf(v).normalize('NFKD').replace(/\p{Mn}/gu, '').toLocaleLowerCase('en-US')), contains: this.run.fn((v: unknown, q: unknown) => textOf(v).includes(textOf(q))) }),
       equals: this.run.fn((x: unknown, y: unknown) => equalValues(x, y, (a, b) => [a, b].every((v) => this.isData(v) && !Object.getOwnPropertySymbols(v).length))),
       // A trait is a named hook, so it installs once per component; a focus scope lowers its options at each call.
       ...Object.fromEntries(Object.keys(TRAIT_CAPS).map((n) => [n, this.authFn(n, (site, ...a) => {
