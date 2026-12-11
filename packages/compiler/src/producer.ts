@@ -166,6 +166,8 @@ class ModuleProducer {
   readonly usedCompIds = new Set<string>();
   readonly entryExports = new Map<ts.Symbol, string>();
   staticEnv: StaticEnv = new Map();
+  /** The function object whose body a folded call's env reads. */
+  owners = new WeakMap<StaticEnv, unknown>();
   readonly writes = new Map<ts.Symbol, boolean>();
   readonly handles = new WeakMap<object, HandleValue>();
   readonly made = new WeakMap<object, Made>();
@@ -238,13 +240,14 @@ class ModuleProducer {
   entries(o: StaticObj | undefined): [string, StaticVal][] {
     return o?.partial ? fail('producer/options', o.partial, 'The compiler cannot read this entry.') : [...(o?.props ?? [])];
   }
-  /** The function `v` holds if it closes over no binding this setup lacks, such as a factory's arguments. */
-  ownFn(v?: StaticVal) { return v?.kind === 'fn' && [...v.env].every(([s, x]) => this.staticEnv.get(s) === x) ? v.decl : undefined; }
-  /** The body a call runs, read through its callee, never the checker's type-picked signature: that picks one member of a table or a conditional. */
-  calleeOf(call: ts.CallExpression, comp: CompBuilder, bound?: Map<ts.Symbol, HandleValue>): ts.FunctionLikeDeclaration | undefined {
-    const v = this.valueAt(comp, call.expression, bound), info = v === undefined ? undefined : this.run.fnInfo(v);
-    if (info) return info.decl;
-    const fn = undefined as ts.FunctionLikeDeclaration | undefined;
+  /**
+   * The body a call runs, read through the function its callee holds, never the checker's type-picked signature: that
+   * picks one member of a table or a conditional. A function declared in a body that never ran is read where it is.
+   */
+  calleeOf(call: ts.CallExpression, comp: CompBuilder, body: ts.Node, bound?: Map<ts.Symbol, HandleValue>): ts.FunctionLikeDeclaration | undefined {
+    const v = this.valueAt(comp, call.expression, bound), d = this.symOf(unwrap(call.expression))?.valueDeclaration;
+    const sv = d && [body, comp.renderFn].some((f) => f && d.pos >= f.pos && d.end <= f.end) ? this.evalStatic(call.expression, this.staticEnv) : undefined;
+    const fn = (v === undefined ? undefined : this.run.fnInfo(v)?.decl) ?? (sv?.kind === 'fn' ? sv.decl : undefined);
     return fn ?? (local(this.checker.getResolvedSignature(call)?.declaration) ? fail('producer/helper', call, 'The compiler cannot tell which helper this call runs.') : undefined);
   }
   /** Spreads as nothing: `null`, the global `undefined` or `void` of a literal. */
@@ -344,7 +347,10 @@ class ModuleProducer {
         if (active.has(sig)) rejectSource('PUI_RENDER_CYCLE', 'view', inner, 'Recursive helper call is unsupported.');
         active.add(sig);
         try {
-          const sub = new Map(baseEnv), fold = (x: ts.Expression): StaticVal => this.evalStatic(x, sub, depth + 1, active) ?? { kind: 'expr', node: x, env: sub }, names = (n: ts.BindingName): ts.Identifier[] => (ts.isIdentifier(n) ? [n] : n.elements.flatMap((e) => (ts.isBindingElement(e) ? names(e.name) : [])));
+          const sub = new Map(baseEnv), own = this.owners.get(env), cal = unwrap(inner.expression), fold = (x: ts.Expression): StaticVal => this.evalStatic(x, sub, depth + 1, active) ?? { kind: 'expr', node: x, env: sub }, names = (n: ts.BindingName): ts.Identifier[] => (ts.isIdentifier(n) ? [n] : n.elements.flatMap((e) => (ts.isBindingElement(e) ? names(e.name) : [])));
+          // The function the call runs, read from what its caller closes over, owns the names the body reads.
+          const obj = own !== undefined && ts.isIdentifier(cal) ? this.captured(own, inner).get(this.symOf(cal)!) : undefined;
+          if (this.run.fnInfo(obj)) this.owners.set(sub, obj);
           paramsOf(sig).forEach((p, i) => {
             // Parameters bind afresh: an unknown one hides another call's binding in the env.
             for (const id of names(p.name)) sub.set(this.symOf(id)!, { kind: 'expr', node: id, env: new Map() });
@@ -705,8 +711,8 @@ class ModuleProducer {
           }
         }
         if (this.lookupHandle(comp, expr.expression, bound)?.kind === 'sub-cancel') cancel(expr);
-        const fn = this.calleeOf(expr, comp, bound), rt = expected ?? this.exprType(expr);
-        const helper = fn && lowerHelperCall(expr, fn, rt, 'pure');
+        const callee = this.calleeOf(expr, comp, fn, bound), rt = expected ?? this.exprType(expr);
+        const helper = callee && lowerHelperCall(expr, callee, rt, 'pure');
         if (helper) return typed({ kind: 'call', fn: helper.fn, args: helper.args }, rt);
         fail('producer/call', expr, `Unsupported call ${expr.getText()}.`);
       }
@@ -785,7 +791,7 @@ class ModuleProducer {
       if (act?.kind === 'sub-cancel') cancel(stmtNode);
       if (act?.kind === 'action') return { kind: 'call', fn: act.id, effect: 'invoke', args: callExpr.arguments.map((a) => lowerExpr(a).expr), source };
       if (phase === 'action' || phase === 'task') {
-        const fn = this.calleeOf(callExpr, comp, bound), helper = fn && lowerHelperCall(callExpr, fn, 'unit', 'action');
+        const callee = this.calleeOf(callExpr, comp, fn, bound), helper = callee && lowerHelperCall(callExpr, callee, 'unit', 'action');
         if (helper) return { kind: 'call', fn: helper.fn, effect: 'invoke', args: helper.args, source };
       }
       return undefined;
@@ -1401,7 +1407,8 @@ class ModuleProducer {
       const h = !renderSym ? this.lookupHandle(comp, e) : undefined;
       if (h && reads(h)) return this.readOf(comp, n, h, t, e);
       const id = comp.nextId(n), fakeFn = { kind: SK.ArrowFunction, body: e, parameters: renderSym ? comp.renderFn!.parameters : [], getSourceFile: () => e.getSourceFile(), getStart: () => e.getStart(), getEnd: () => e.getEnd() } as unknown as ts.FunctionLikeDeclaration;
-      comp.behaviors.push(this.lowerBehavior(comp, id, n, 'pure', fakeFn, t, { ctxSym: renderSym }));
+      const own = this.owners.get(rEnv);
+      comp.behaviors.push(this.lowerBehavior(comp, id, n, 'pure', fakeFn, t, { ctxSym: renderSym, bound: own === undefined ? undefined : this.boundOf(own, e) }));
       return id;
     });
     /**
@@ -1532,6 +1539,7 @@ class ModuleProducer {
       fail('producer/view', expr, `Unsupported view ${expr.getText()}.`);
     };
     const topRenderEnv: StaticEnv = new Map(this.staticEnv);
+    this.owners.set(topRenderEnv, render);
     let rootExpr: ts.Expression | undefined;
     if (ts.isBlock(comp.renderFn.body)) {
       for (const st of comp.renderFn.body.statements) {

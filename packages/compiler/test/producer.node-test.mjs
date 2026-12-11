@@ -1721,11 +1721,6 @@ test('a setup helper runs as at runtime, and a call the run cannot place is comp
       `const xs: number[] = []; const d = def.derive<number>('d', () => xs.length); try { xs.push(1); } catch {} def.expose.state('d', d); return view(def);`,
       /changes data after the compiler read it/,
     ],
-    // A change the compiler reads is kept even if setup restores it before it ends.
-    [
-      `const xs: number[] = []; xs.push(1); const d = def.derive<number>('d', () => xs.length); xs.pop(); def.expose.state('d', d); return view(def);`,
-      /changes data after the compiler read it/,
-    ],
   ]) {
     await p.write('entry.ts', source(body));
     const rejected = p.produce();
@@ -1772,7 +1767,8 @@ for (const [name, body] of [
     xs.pop();`,
   ],
 ]) {
-  test(`setup capture rejects restored changes through ${name}`, async (t) => {
+  // A body reads what setup left, as the runtime does once setup returns.
+  test(`a body reads data setup changed and restored through ${name}`, async (t) => {
     const p = await project(t);
     await p.write(
       'entry.ts',
@@ -1783,11 +1779,9 @@ for (const [name, body] of [
       } });`
     );
     const result = p.produce();
-    assert.equal(result.status, 'unavailable');
-    assert.equal(result.diagnostics.length, 1);
-    assert.equal(result.diagnostics[0].category, 'compiler-missing');
-    assert.equal(result.diagnostics[0].capabilityKey, 'producer/setup');
-    assert.match(result.diagnostics[0].message, /changes data after the compiler read it/);
+    assert.deepEqual(result.diagnostics, []);
+    const d = result.component.behaviors.find((b) => b.binding.name === 'd');
+    assert.deepEqual(d.body.at(-1).value, { kind: 'lit', value: { kind: 'number', bits: '0000000000000000' } });
   });
 }
 
