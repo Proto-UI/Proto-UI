@@ -123,25 +123,14 @@ test('observer comparisons enter only matching publication points and default fi
   }
 });
 
-test('GPUI rejects unimplemented teardown and observers while retaining dynamic input lowering', () => {
-  const teardown = ir.behaviors.find((behavior) => behavior.binding.id === ir.unmounted[0]);
-  const rejected = (input, source, binding) =>
-    assert.throws(
-      () => emitGpui(input),
-      (error) => {
-        assert.equal(error.code, 'host-lowering');
-        assert.equal(error.category, 'backend-missing');
-        assert.deepEqual(error.source, source);
-        assert.ok(error.bindings.includes(ir.id));
-        if (binding) assert.ok(error.bindings.includes(binding));
-        return true;
-      }
-    );
-  rejected(ir, teardown.binding.source, teardown.binding.id);
-  rejected({ ...ir, unmounted: [] }, ir.observers[0].source, ir.observers[0].fn);
-  const supported = { ...ir, unmounted: [], observers: [] };
-  delete supported.connections;
+test('GPUI lowers mounted epochs, observers, pointer input and dynamic ownership', () => {
+  const supported = structuredClone(ir);
   const rust = emitGpui(supported);
+  // Native observer_probe and lifecycle_probe consumers exercise publication,
+  // Context rebinding, physical epochs and terminal keyed retirement.
+  assert.match(rust, /view_epoch::view_epoch/);
+  assert.match(rust, /observer_value_/);
+  assert.match(rust, /on_any_mouse_down/);
   assert.match(rust, /was_present/);
   const bad = structuredClone(supported);
   bad.capabilities.push({ kind: 'preferences', inputs: [], source: ir.source });

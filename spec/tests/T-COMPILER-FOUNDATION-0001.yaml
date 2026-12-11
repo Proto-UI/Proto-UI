@@ -180,9 +180,14 @@ cases:
 
   - id: T-COMPILER-FOUNDATION-0001-CASE-REENTRY
     title: Queue implicit reentry without making ordinary helpers asynchronous
-    covers: [C-COMPILER-FOUNDATION-0001-REENTRY, C-COMPILER-FOUNDATION-0001-TRANSACTIONS]
+    covers:
+      [
+        C-COMPILER-FOUNDATION-0001-REENTRY,
+        C-COMPILER-FOUNDATION-0001-TRANSACTIONS,
+        C-COMPILER-AUTHORING-0001-ACTIONS,
+      ]
     expectation: >-
-      An ordinary helper reads the caller segment's new value synchronously. An observer or host callback that dispatches an action during publication runs that action in the next cycle, after the current segment, rather than recursively entering its unfinished stack or seeing unpublished state.
+      An ordinary helper reads the caller segment's new value synchronously. An observer or host callback that dispatches an action during publication runs that action in the next cycle, after the current segment, rather than recursively entering its unfinished stack or seeing unpublished state. With left=0, right=0 and marker=0, an action publishes left=1 and right=2 and delivers first then second. The first listener requests an action that writes marker=7. Both listeners read left=1, right=2 and marker=0; the observer of left+right executes after second and reads sum=3 and marker=0; the requested action subsequently publishes marker=7. Multiple observers keep registration order. A second external submission before deferred native effects are delivered cannot overtake the first publication's reserved observers.
 
 
   - id: T-COMPILER-FOUNDATION-0001-CASE-AWAIT-TRACE
@@ -343,10 +348,7 @@ implementations:
       - T-COMPILER-FOUNDATION-0001-CASE-OUTPUT
       - T-COMPILER-FOUNDATION-0001-CASE-EVIDENCE
     notes:
-      [
-        No new frontend,
-        semantic lowering or executable conformance implementation exists in the foundation PR.,
-      ]
+      - Typed source production, strict IR validation and checked middle passes have bounded executable coverage. The complete source-language, text and common-source conformance route remains incomplete.
   - id: react-generated-consumer
     kind: runtime-test
     status: missing
@@ -370,16 +372,15 @@ implementations:
       - T-COMPILER-FOUNDATION-0001-CASE-OUTPUT
       - T-COMPILER-FOUNDATION-0001-CASE-NATIVE
       - T-COMPILER-FOUNDATION-0001-CASE-EVIDENCE
-    notes: [First delivery target; no generated consumer has been implemented or run.]
+    notes:
+      - First delivery target. The bounded host-state, observer, task and public-interface routes below execute generated consumers; they do not complete every required case or target AST emission.
   - id: gpui-generated-consumer
     kind: runtime-test
     status: missing
     required: true
     consumesCases: *targetCases
     notes:
-      [
-        First delivery target; no generated Rust or native window conformance has been implemented or run.,
-      ]
+      - First delivery target. Generated Rust and native SDK consumers cover committed actions, owned tasks, Context, input and lifetime slices. Full capability admission, target AST emission and common-source migration remain incomplete.
   - id: vue2-generated-consumer
     kind: runtime-test
     status: missing
@@ -408,15 +409,10 @@ implementations:
     required: false
     consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-NATIVE]
     notes:
-      - The normalization passes inline an expression call chain, fold a literal branch and drop unreached behaviors. Their result validates as semantic IR, which the React and GPUI entries both consume.
-      - Structuring recovers early return, presence and match from the CFG. React output for an authored chip and a controlled toggle has no labeled block and renders the same markup as the reference lowering.
-      - Each of the five target descriptions realizes every capability and gives a reason exactly when a realization is not native.
-      - A signal takes its host's event spelling from the target description, and two signals that meet under one spelling are refused.
-      - Vue 2.6.14 invokes an authored $emit action through the handle, delivers the native event, and reads and updates state with Vue-reserved instance names.
-      - The Vue printers report source-bound diagnostics for prop aliases sharing a native spelling and for names reserved by the selected Vue host. Vue 2.6.14 still accepts ordinary dollar- and underscore-prefixed props.
-      - One analysis reports reached behaviors with their read, write and effect sets through callees. The TypeScript printers read it; the Rust generator still derives the same facts itself.
-      - Segment resolution settles synchronous actions at compile time. It stages writes when failure or ordered operand preparation requires working copies, and places single effects or contiguous terminal groups after publication.
-      - This entry covers these parts of CASE-NATIVE only. Host state, the size, allocation and update measurements and the handwritten baselines are not implemented, and no generated-consumer route is marked passing.
+      - Semantic validation surrounds domain lowering, action expansion, controlled-input lowering and segment realization. Long helpers and early returns follow the same segment rule, and each expression occurrence has independent ownership-analysis identity.
+      - Shared behavior facts supply transitive reads, writes, successful publication fields, effects and execution requirements. Task plans supply suspension splits, carried locals, segment storage and each commit's exact publication group.
+      - The capability registry owns portable declaration keys and the implemented option slice of each target; target admission diagnoses valid but unimplemented declarations before printing.
+      - This route covers bounded shared analysis in CASE-NATIVE. A complete target-description model, mature target AST printers, independent reference lowering and equivalent handwritten cost baselines remain outstanding.
   - id: web-content-geometry
     kind: runtime-test
     status: active
@@ -424,7 +420,7 @@ implementations:
     path: packages/compiler/test/feedback-hosts.node-test.mjs
     consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-CONTENT-GEOMETRY]
     notes:
-      - Chromium runs the same content, SVG attribute and shape-selection updates on four Web hosts and the React reference lowering.
+      - Chromium runs the same content, SVG attribute and shape-selection updates on React, Vue 2, Vue 3 and Web Components.
   - id: content-geometry-receivers
     kind: module-test
     status: active
@@ -507,7 +503,7 @@ implementations:
     consumesCases:
       [T-COMPILER-FOUNDATION-0001-CASE-PORTABLE-TRAITS, T-COMPILER-FOUNDATION-0001-CASE-CONTROLLED]
     notes:
-      - Four generated Web consumers and the React reference lowering run the same keyboard, pointer, naming, ownership and view cleanup trace in Chromium.
+      - The four generated Web consumers run the same independently expected keyboard, pointer, naming, ownership and view cleanup trace in Chromium.
   - id: portable-trait-ir
     kind: module-test
     status: active
@@ -529,7 +525,7 @@ implementations:
         T-COMPILER-FOUNDATION-0001-CASE-KEYED-LIFETIME,
       ]
     notes:
-      - Four Web targets and the React reference lowering run the same authored change, request and view-epoch trace. A provider update changes a Context-derived record once and a structurally equal recomputation stays silent. An independent failing IR terminator exercises rollback.
+      - Four Web targets run the same independently expected authored change, request and view-epoch trace. A provider update changes a Context-derived record once and a structurally equal recomputation stays silent. An independent failing IR terminator exercises rollback.
   - id: react-host-state
     kind: runtime-test
     status: active
@@ -542,7 +538,7 @@ implementations:
         T-COMPILER-FOUNDATION-0001-CASE-REENTRY,
       ]
     notes:
-      - One action trace runs against the host-state lowering and the reference lowering in Chromium. Results, published values read inside a listener, delivered events and the DOM equal the trace stated in test/fixtures/ledger-trace.json, which every host-state route replays.
+      - One action trace runs against the earlier-version and React 19.2 support profiles of the same React emitter in Chromium. Results, published values read inside a listener, delivered events and the DOM equal the trace stated in test/fixtures/ledger-trace.json, which every host-state route replays.
       - It covers writes published together before the event, a failure that discards the writes before it, a helper sharing its caller's segment, a segment that always fails, a write without an effect, an early return and a dispatch issued from a listener.
       - The generated module keeps state in React and holds no draft, effect queue or store. It still dispatches through the shared action queue, reads inputs through the lease and validates them at run time, so CASE-NATIVE is met in part.
       - This entry covers one direct-IR component on React. It does not mark the react-generated-consumer route passing.
@@ -630,6 +626,70 @@ implementations:
     notes:
       - Chromium observes the authored Transition creation event after the first view is available and before the timer starts, and a same-turn move retains that view and task.
       - The disconnect checkpoint ends the owner; a late uncancellable result from the retired owner leaves the replacement unchanged. This entry covers one latest task with a native timer binding.
+  - id: web-typed-action-results
+    kind: runtime-test
+    status: active
+    path: packages/compiler/test/public-action-values-web.node-test.mjs
+    required: false
+    consumesCases:
+      - T-COMPILER-FOUNDATION-0001-CASE-HOST-API
+      - T-COMPILER-FOUNDATION-0001-CASE-REENTRY
+      - T-COMPILER-FOUNDATION-0001-CASE-EFFECTS
+    notes:
+      - Four real Web consumers type-check and execute scalar and readonly record outcomes, immediate and queued completion, capture before effects, failure rollback and owner retirement. Post-commit delivery failure preserves its captured value.
+  - id: native-gpui-observation-input-lifetime
+    kind: runtime-test
+    status: active
+    path: packages/compiler/test/gpui-target.node-test.mjs
+    required: false
+    consumesCases:
+      - T-COMPILER-FOUNDATION-0001-CASE-VALUES
+      - T-COMPILER-FOUNDATION-0001-CASE-REACTIVITY
+      - T-COMPILER-FOUNDATION-0001-CASE-CONTROLLED
+      - T-COMPILER-FOUNDATION-0001-CASE-REENTRY
+      - T-COMPILER-FOUNDATION-0001-CASE-NESTED-INPUT-DEADLINE
+      - T-COMPILER-FOUNDATION-0001-CASE-KEYED-LIFETIME
+      - T-COMPILER-FOUNDATION-0001-CASE-HOST-API
+    notes:
+      - The pinned GPUI SDK executes generated components for committed state/prop/Context observers, structural sameness, dynamic controlled withdrawal, publication-time observer reservation and task-segment observation.
+      - Native input tests cover root key down/up, pointer down/up/move/enter/leave, press commit, duplicate connections and entry-committed deadline responses. Global routing, key payloads and remaining gesture phases diagnose missing implementation.
+      - View-epoch tests distinguish hide and identity-preserving moves from detach/remount and terminal logical retirement. Cleanup runs while Context remains readable and cannot admit new work to the retired owner.
+      - Public action consumers share scalar/text/record fixtures with Web and exercise typed queued receipts, Future wakeup, business failure and disposal. The required complete GPUI route remains missing.
+  - id: flutter-probe-commits-and-owned-tasks
+    kind: runtime-test
+    status: active
+    path: packages/compiler/test/flutter-segments.node-test.mjs
+    required: false
+    consumesCases:
+      - T-COMPILER-FOUNDATION-0001-CASE-VALUES
+      - T-COMPILER-FOUNDATION-0001-CASE-REACTIVITY
+      - T-COMPILER-FOUNDATION-0001-CASE-CONTROLLED
+      - T-COMPILER-FOUNDATION-0001-CASE-COMMIT
+      - T-COMPILER-FOUNDATION-0001-CASE-REENTRY
+      - T-COMPILER-FOUNDATION-0001-CASE-AWAIT-TRACE
+      - T-COMPILER-FOUNDATION-0001-CASE-TASKS
+      - T-COMPILER-FOUNDATION-0001-CASE-CONTEXT
+      - T-COMPILER-FOUNDATION-0001-CASE-OWNED-DELAY
+      - T-COMPILER-FOUNDATION-0001-CASE-PRESENTATION
+      - T-COMPILER-FOUNDATION-0001-CASE-KEYED-LIFETIME
+      - T-COMPILER-FOUNDATION-0001-CASE-HOST-API
+      - T-COMPILER-FOUNDATION-0001-CASE-EFFECTS
+    notes:
+      - The optional Flutter SDK harness analyzes and executes generated widgets. It covers per-instance atomic commits, typed immediate and queued outcomes, effect-triggered reentry after observers, failure distinction and mutable native List snapshots before queue admission.
+      - Instance-owned latest, parallel and serial tasks preserve two-await captures, reacquire current Context, observe ready completions as distinct segments and retire cancellable work, including cancellation during extern submission and a throwing cancellation hook.
+      - Authored controlled inputs preserve request and accepted-state separation. Native focus facts, terminal State disposal callbacks, nested numeric sameness and presence reversal or invalid-duration settlement have widget tests.
+      - Flutter remains an experimental probe. Retained view-scoped task epochs, missing keyboard facts, text-edit feedback and positioning diagnose. This route does not complete the five required targets or their complete case inventories.
+  - id: web-observer-publication-order
+    kind: runtime-test
+    status: active
+    path: packages/compiler/test/observer-publication-order.node-test.mjs
+    required: false
+    consumesCases:
+      - T-COMPILER-FOUNDATION-0001-CASE-REACTIVITY
+      - T-COMPILER-FOUNDATION-0001-CASE-REENTRY
+    notes:
+      - Chromium executes the same typed fixture on React, Vue 2, Vue 3 and Web Components. Both effects read the atomically published fields, the observer follows those effects, and effect-triggered reentry follows the observer.
+      - The expected trace is stated in CASE-REENTRY; agreement between hosts is an additional comparison, not its oracle.
   - id: shared-source-consumers
     kind: workspace-check
     status: missing
@@ -701,4 +761,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Register affirmative preference gates, material feedback consumers on five Web paths, and independent GPUI and probe wire checks.
+  - version: 0.4.0
+    change: revised
+    summary: Specify observer reservation before effect-triggered reentry; register real Web, GPUI and optional Flutter consumers for typed outcomes, observation, native input and lifetime slices; replace obsolete reference-lowering claims with actual shared passes and React compatibility profiles.
 tags: [compiler, language, foundation, conformance, transaction, async, context]

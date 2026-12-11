@@ -145,17 +145,14 @@ test('portals retain logical ancestry and arbitrate nested focus, dismissal and 
   t.after(() => rm(dir, { recursive: true, force: true }));
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  for (const target of [...Object.keys(emitters), 'react-reference'])
-    await t.test(target, async () => {
-      const reference = target === 'react-reference',
-        host = reference ? 'react' : target;
+  for (const host of Object.keys(emitters))
+    await t.test(host, async () => {
       const content = await bundleInputConsumer(
-        path.join(dir, target),
+        path.join(dir, host),
         host,
         r.component,
         host === 'react' ? 'overlay-client.tsx' : 'overlay-client.ts',
-        'shared/overlay.ts',
-        { reference }
+        'shared/overlay.ts'
       );
       const page = await browser.newPage({ viewport: { width: 640, height: 480 } });
       page.setDefaultTimeout(3500);

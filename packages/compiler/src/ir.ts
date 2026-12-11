@@ -3,6 +3,8 @@
  * Uses tree-structured statements directly without CFG blocks or TypeScript AST nodes.
  */
 import type { MaterialCandidate, MaterialSlot as PortableMaterialSlot } from '@proto.ui/core';
+import type { CapabilityKind } from './capabilities.ts';
+export type { CapabilityKind } from './capabilities.ts';
 
 export const PROTO_TARGETS = [
   'react',
@@ -229,29 +231,6 @@ export interface AnatomyFamilyIR extends WithSource {
   debugName: string;
   roles: readonly AnatomyRole[];
 }
-
-export type CapabilityKind =
-  | 'overlay'
-  | 'positioning'
-  | 'boundary'
-  | 'focusScope'
-  | 'geometry'
-  | 'axis'
-  | 'scroll'
-  | 'window'
-  | 'presence'
-  | 'material'
-  | 'text-control'
-  | 'image-view'
-  | 'file-picker'
-  | 'focus'
-  | 'accessible'
-  | 'trigger'
-  | 'control-label'
-  | 'preferences'
-  | 'anatomy'
-  | 'style-rule'
-  | 'material-rule';
 
 export interface PropFn extends WithSource {
   name: string;

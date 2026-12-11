@@ -239,17 +239,14 @@ test('原生编辑、图片、文件选择和拥有者计时器通过五个 Chro
   t.after(() => rm(dir, { recursive: true, force: true }));
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  for (const target of [...Object.keys(emitters), 'react-reference'])
-    await t.test(target, async () => {
-      const reference = target === 'react-reference',
-        host = reference ? 'react' : target;
+  for (const host of Object.keys(emitters))
+    await t.test(host, async () => {
       const content = await bundleInputConsumer(
-        path.join(dir, target),
+        path.join(dir, host),
         host,
         r.component,
         host === 'react' ? 'native-controls-client.tsx' : 'native-controls-client.ts',
-        'shared/native-controls.ts',
-        { reference }
+        'shared/native-controls.ts'
       );
       const page = await browser.newPage();
       page.setDefaultTimeout(5000);

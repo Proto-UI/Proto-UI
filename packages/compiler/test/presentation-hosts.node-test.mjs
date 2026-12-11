@@ -238,24 +238,21 @@ async function presence(page) {
   assert.equal((await logs(page, 'presence')).length, count);
 }
 
-test('四个 Web 目标和 React 参考路径提交几何、手势、键控行与结构过渡', async (t) => {
+test('四个 Web 目标提交几何、手势、键控行与结构过渡', async (t) => {
   const r = authoredSource(source, 'Presentation');
   assert.equal(r.status, 'produced', JSON.stringify(r.diagnostics));
   const dir = await mkdtemp(path.join(tmpdir(), 'proto-presentation-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  for (const target of [...Object.keys(emitters), 'react-reference'])
-    await t.test(target, async () => {
-      const reference = target === 'react-reference',
-        host = reference ? 'react' : target;
+  for (const host of Object.keys(emitters))
+    await t.test(host, async () => {
       const content = await bundleInputConsumer(
-        path.join(dir, target),
+        path.join(dir, host),
         host,
         r.component,
         host === 'react' ? 'presentation-client.tsx' : 'presentation-client.ts',
-        'shared/presentation-trace.ts',
-        { reference }
+        'shared/presentation-trace.ts'
       );
       const page = await browser.newPage();
       page.setDefaultTimeout(4000);

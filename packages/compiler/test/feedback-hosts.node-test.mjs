@@ -14,17 +14,14 @@ test('caller content and vector geometry follow live host inputs', async (t) => 
   t.after(() => rm(dir, { recursive: true, force: true }));
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  for (const target of [...Object.keys(emitters), 'react-reference'])
-    await t.test(target, async () => {
-      const reference = target === 'react-reference';
-      const host = reference ? 'react' : target;
+  for (const host of Object.keys(emitters))
+    await t.test(host, async () => {
       const content = await bundleInputConsumer(
-        path.join(dir, target),
+        path.join(dir, host),
         host,
         component,
         host === 'react' ? 'feedback-consumer.tsx' : 'feedback-consumer.ts',
-        'shared/feedback-inputs.ts',
-        { reference }
+        'shared/feedback-inputs.ts'
       );
       const page = await browser.newPage();
       try {

@@ -3,7 +3,7 @@
  * controlled inputs and explicit segment commits precede shared host facts,
  * observer/publication plans, task continuations and native move analysis.
  */
-import { CAPABILITY_REGISTRY, capabilitySupported } from './capabilities.ts';
+import { CAPABILITY_REGISTRY, capabilitySupported, capabilityTargetIssue } from './capabilities.ts';
 import { lowerDomains } from './domains.ts';
 import { expandActionHelpers, ownExpressionOccurrences, resolveSegments } from './segments.ts';
 import {
@@ -15,7 +15,6 @@ import {
   type ComponentIR,
   type Expr,
   type ProtoTarget,
-  type SourceSpan,
   type Stmt,
 } from './ir.ts';
 import { reject, validateComponent, type ReachedExtern } from './targets/validate.ts';
@@ -44,12 +43,6 @@ export const TARGET_PROFILES: Readonly<Record<ProtoTarget, TargetProfile>> = Obj
   ) as Record<ProtoTarget, TargetProfile>
 );
 
-export interface OrderingDiagnostic {
-  code: 'write-after-emit';
-  behaviorId: string;
-  source: SourceSpan;
-  message: string;
-}
 /** Host-independent decisions consumed by printers; they do not infer transaction rules. */
 export interface ExecutionPlan {
   resolved: boolean;
@@ -60,6 +53,8 @@ export interface ExecutionPlan {
 export interface BehaviorFacts {
   reads: ReadonlySet<string>;
   writes: ReadonlySet<string>;
+  /** Fields appearing in successful realized commits; failed-only writes are excluded. */
+  publishedFields: ReadonlySet<string>;
   calls: ReadonlySet<string>;
   emits: ReadonlySet<string>;
   starts: ReadonlySet<string>;
@@ -82,6 +77,8 @@ export interface TaskPlan {
   splits: ReadonlySet<Stmt>;
   /** For each await, the local ids its continuation reads, in first-use order: what a suspended segment carries. */
   carried: ReadonlyMap<Stmt, readonly string[]>;
+  /** Storage touched before suspension from each possible entry, including writes on failed paths. */
+  segmentFields: ReadonlyMap<Stmt, readonly string[]>;
   /** Exact field groups from successful commits, shared by every task printer. */
   publications: readonly (readonly string[])[];
   /** Static publication selection for each commit on the realized IR. */
@@ -105,7 +102,6 @@ export interface BodyAnalysis {
   localOnly: boolean;
   publicationCells: readonly (readonly string[])[];
   observers: ObserverPlan;
-  orderingDiagnostics: readonly OrderingDiagnostic[];
 }
 export interface LoweredUnit {
   ir: ComponentIR;
@@ -152,8 +148,7 @@ export function mapExpr(expr: Expr, f: (node: Expr) => Expr): Expr {
   }
 }
 
-/** Action helpers always share the caller's transaction, including early-return helpers. */
-export const expandAsHooks = expandActionHelpers;
+export { expandActionHelpers } from './segments.ts';
 
 /** Normalize controlled prop modes and lower dynamic controlled local state initializers. */
 export function lowerControlledInputs(ir: ComponentIR): ComponentIR {
@@ -343,53 +338,28 @@ export function planTask(stmts: readonly Stmt[]): TaskPlan {
       }
     });
   walk(stmts, []);
-  return { splits, carried, publications, publicationIndex };
-}
-
-/** Verify state writes precede emit/task/capability effects within each sync segment. */
-export function checkWriteBeforeEmit(
-  body: ComponentBody,
-  facts: ReadonlyMap<string, BehaviorFacts>
-): OrderingDiagnostic[] {
-  const diagnostics: OrderingDiagnostic[] = [];
-  for (const fn of body.behaviors) {
-    if (fn.phase !== 'action' && fn.phase !== 'task') continue;
-    const walk = (stmts: readonly Stmt[], hadEffect: boolean): boolean => {
-      for (const stmt of stmts) {
-        if (stmt.kind === 'await') hadEffect = false;
-        else if (
-          stmt.kind === 'emit' ||
-          (stmt.kind === 'call' &&
-            (stmt.effect === 'start' || stmt.effect === 'cancel' || stmt.effect === 'cap'))
-        )
-          hadEffect = true;
-        else if (stmt.kind === 'call') {
-          const calleeFacts = facts.get(stmt.fn);
-          if (hadEffect && calleeFacts?.writes.size)
-            diagnostics.push({
-              code: 'write-after-emit',
-              behaviorId: fn.binding.id,
-              source: stmt.source,
-              message: `Call ${stmt.fn} writes state after emit/task effect.`,
-            });
-          if (calleeFacts?.hasEffects) hadEffect = true;
-        } else if (stmt.kind === 'set' && hadEffect)
-          diagnostics.push({
-            code: 'write-after-emit',
-            behaviorId: fn.binding.id,
-            source: stmt.source,
-            message: 'State write must precede emit/task effects.',
-          });
-        else if (stmt.kind === 'if')
-          hadEffect = walk(stmt.then, hadEffect) || walk(stmt.else, hadEffect);
-        else if (stmt.kind === 'match')
-          hadEffect = stmt.cases.reduce((seen, arm) => walk(arm.body, hadEffect) || seen, false);
+  const segmentFields = new Map<Stmt, readonly string[]>();
+  const storage = (list: readonly Stmt[], continuation: ReadonlySet<string>): Set<string> => {
+    let fields = new Set(continuation);
+    for (let index = list.length - 1; index >= 0; index--) {
+      const statement = list[index]!;
+      if (statement.kind === 'await' || statement.kind === 'return' || statement.kind === 'fail') {
+        fields = new Set();
+      } else if (statement.kind === 'set') {
+        fields = new Set([statement.target, ...fields]);
+      } else if (statement.kind === 'commit') {
+        fields = new Set([...statement.fields, ...fields]);
+      } else if (statement.kind === 'if') {
+        fields = new Set([...storage(statement.then, fields), ...storage(statement.else, fields)]);
+      } else if (statement.kind === 'match') {
+        fields = new Set(statement.cases.flatMap((arm) => [...storage(arm.body, fields)]));
       }
-      return hadEffect;
-    };
-    walk(fn.body, false);
-  }
-  return diagnostics;
+      segmentFields.set(statement, [...fields]);
+    }
+    return fields;
+  };
+  storage(stmts, new Set());
+  return { splits, carried, segmentFields, publications, publicationIndex };
 }
 
 /** Group co-written observed fields into atomic publication cells for Vue targets. */
@@ -464,7 +434,16 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
     ...body.props.map((prop) => prop.id),
     ...body.consumes.map((ctx) => ctx.binding.id),
   ]);
-  const keys = ['reads', 'writes', 'emits', 'starts', 'cancels', 'awaits', 'capOps'] as const;
+  const keys = [
+    'reads',
+    'writes',
+    'publishedFields',
+    'emits',
+    'starts',
+    'cancels',
+    'awaits',
+    'capOps',
+  ] as const;
   type Raw = Record<(typeof keys)[number] | 'calls', Set<string>> & {
     mayFail: boolean;
     lastUse: ReadonlySet<Expr>;
@@ -475,6 +454,7 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
     const raw: Raw = {
       reads: new Set(),
       writes: new Set(),
+      publishedFields: new Set(),
       calls: new Set(),
       emits: new Set(),
       starts: new Set(),
@@ -522,8 +502,10 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
         } else if (stmt.kind === 'fail') {
           raw.mayFail = true;
           return true;
-        } else if (stmt.kind === 'commit') walkLive(stmt.effects);
-        else if (stmt.kind === 'await') {
+        } else if (stmt.kind === 'commit') {
+          stmt.fields.forEach((field) => raw.publishedFields.add(field));
+          walkLive(stmt.effects);
+        } else if (stmt.kind === 'await') {
           raw.awaits.add(stmt.extern);
           stmt.args.forEach(scanExpr);
         } else if (stmt.kind === 'call') {
@@ -609,7 +591,7 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
           (body.observers?.length ?? 0) > 0 ||
           body.provides.length > 0 ||
           body.tasks.length > 0 ||
-          (body.unmounted?.includes(id) ?? false),
+          (body.unmounted?.length ?? 0) > 0,
       },
       ...(byId.get(id)!.phase === 'task' ? { task: planTask(byId.get(id)!.body) } : {}),
       hasEffects:
@@ -742,7 +724,6 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
       ? publicationCells(body, behaviors, observedFields)
       : [],
     observers,
-    orderingDiagnostics: checkWriteBeforeEmit(body, behaviors),
   };
 }
 
@@ -754,7 +735,7 @@ export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react')
   const owned = ownExpressionOccurrences(domains);
   const authoredTypes = new Map<Expr, import('./ir.ts').ValueType>();
   const reachedExterns = validateComponent(owned, { expressionTypes: authoredTypes });
-  const expanded = expandAsHooks(owned, authoredTypes);
+  const expanded = expandActionHelpers(owned, authoredTypes);
   validateComponent(expanded);
   const controlled = lowerControlledInputs(expanded);
   const expressionTypes = new Map<Expr, import('./ir.ts').ValueType>();
@@ -763,14 +744,21 @@ export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react')
   validateComponent(lowered, { realized: true });
   const bodies = new Map<string, BodyAnalysis>();
   const prune = <T extends ComponentBody>(body: T): T => {
-    for (const cap of body.capabilities)
-      if (!capabilitySupported(cap.kind, target))
-        reject(
-          'host-lowering',
-          cap.source,
-          `${target} does not implement capability ${cap.kind}.`,
-          [body.id]
-        );
+    const unavailable = body.capabilities.find((cap) => !capabilitySupported(cap.kind, target));
+    if (unavailable)
+      reject('host-lowering', unavailable.source, capabilityTargetIssue(unavailable, target, 0)!, [
+        body.id,
+      ]);
+    const behaviors = new Map(body.behaviors.map((behavior) => [behavior.binding.id, behavior]));
+    for (const cap of body.capabilities) {
+      const callbackArity = cap.callback ? behaviors.get(cap.callback)!.params.length : 0;
+      const issue = capabilityTargetIssue(cap, target, callbackArity);
+      if (issue)
+        reject('host-lowering', cap.source, issue, [
+          body.id,
+          ...(cap.callback ? [cap.callback] : []),
+        ]);
+    }
     const analysis = analyzeBody(body, target);
     bodies.set(body.id, analysis);
     const tasks = body.tasks.filter((task) => analysis.reachedBehaviors.has(task.fn));

@@ -2,6 +2,8 @@ import { validateBehaviors } from './validation/behavior.ts';
 /** Compact structural IR checks and extern reachability validator for HIR v6. */
 import {
   CAPABILITY_REGISTRY,
+  capabilityInputIssue,
+  capabilityMetadataIssue,
   isSvgAttribute,
   isSvgTag,
   materialError,
@@ -460,8 +462,12 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         : shapeFail(`Unknown capability ${cap.kind}.`);
       if (spec.singleton && seenCaps.has(cap.kind)) shapeFail(`Duplicate ${cap.kind} capability.`);
       seenCaps.add(cap.kind);
-      if (cap.mode && (!spec.modes || !spec.modes.includes(cap.mode)))
+      if (cap.mode !== undefined && (!spec.modes || !spec.modes.includes(cap.mode)))
         shapeFail(`Invalid ${cap.kind} mode ${cap.mode}.`);
+      if (cap.callback !== undefined && !spec.callbackKey)
+        shapeFail(`${cap.kind} does not declare a callback.`);
+      const metadataIssue = capabilityMetadataIssue(cap);
+      if (metadataIssue) shapeFail(metadataIssue);
       if (cap.policies)
         for (const [k, v] of Object.entries(cap.policies)) {
           if (!spec.policies?.[k]?.includes?.(v))
@@ -500,7 +506,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       }
       const seenIn = new Set<string>();
       for (const inp of cap.inputs) {
-        if (!spec.inputs[inp.name])
+        if (!Object.hasOwn(spec.inputs, inp.name))
           fail('type-mismatch', inp.source, `Unknown ${cap.kind} input ${inp.name}.`);
         if (seenIn.has(inp.name))
           fail('ir-shape', inp.source, `Duplicate ${cap.kind} input ${inp.name}.`);
@@ -517,8 +523,10 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
               inp.source,
               `Capability input ${inp.name} requires optional-text.`
             );
+        } else if (spec.inputs[inp.name] === 'text-list') {
+          if (dtOf(fn.binding.type)?.kind !== 'text-list')
+            fail('type-mismatch', inp.source, `Capability input ${inp.name} requires text-list.`);
         } else if (
-          spec.inputs[inp.name] !== 'text-list' &&
           expType &&
           fn.binding.type !== expType &&
           !(expType === 'text' && isText(fn.binding.type))
@@ -526,9 +534,8 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           fail('type-mismatch', inp.source, `Capability input ${inp.name} type mismatch.`);
         }
       }
-      for (const req of spec.required ?? []) {
-        if (!seenIn.has(req)) shapeFail(`${cap.kind} requires input ${req}.`);
-      }
+      const inputIssue = capabilityInputIssue(cap.kind, seenIn);
+      if (inputIssue) shapeFail(inputIssue);
       if (cap.kind === 'file-picker') {
         if (
           cap.meta &&
