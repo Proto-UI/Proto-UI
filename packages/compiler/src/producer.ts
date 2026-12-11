@@ -5,7 +5,7 @@
 import path from 'node:path';
 import ts from 'typescript';
 import { equalValues } from '../../core/src/internal/value-equality.ts';
-import { CAPABILITY_REGISTRY, isSvgTag, materialError, PREFERENCE_KEYS, type CapabilityInputKind } from './capabilities.ts';
+import { CAPABILITY_REGISTRY, isSvgTag, materialError, PREFERENCE_KEYS } from './capabilities.ts';
 import {
   analyzeProtoProgram, AUTHORING_DECLARATIONS, getAuthoringExports,
   getAuthoringName, isAuthHandle, nodeLoc,
@@ -481,7 +481,7 @@ class ModuleProducer {
   }
 
   madeOf<K extends Made['kind']>(v: unknown, kinds: readonly K[], at: ts.Node, code: string, msg: string): Extract<Made, { kind: K }> {
-    const m = v !== null && (typeof v === 'object' || typeof v === 'function') ? this.made.get(v) : undefined;
+    const m = this.made.get(v as object);
     return m && (kinds as readonly string[]).includes(m.kind) ? (m as Extract<Made, { kind: K }>) : fail(code, at, msg);
   }
 
@@ -899,10 +899,6 @@ class ModuleProducer {
     return id;
   }
 
-  capInputType(kind: CapabilityInputKind, at: ts.Node): IR.ValueType {
-    return kind === 'bool' ? 'bool' : kind === 'number' ? 'number' : kind === 'tokens' ? 'tokens' : kind === 'text-list' ? this.internTextList(this.spanOf(at)) : 'text';
-  }
-
   lowerCap<K extends IR.CapabilityKind>(comp: CompBuilder, kind: K, callNode: ts.Node, o?: unknown, meta?: IR.CapabilityUse<K>['meta']): IR.CapabilityUse<K> {
     const spec = CAPABILITY_REGISTRY[kind], inputs: IR.CapabilityProp[] = [], policies: Record<string, string> = {};
     let callback: string | undefined, mode: string | undefined;
@@ -912,7 +908,7 @@ class ModuleProducer {
       if (spec.modes && name === (kind === 'text-control' ? 'lineMode' : 'mode')) mode = this.dataOf(v, `The ${name}`, at) as string;
       else if (spec.policies && Object.hasOwn(spec.policies, name)) { const p = this.dataOf(v, `Policy ${name}`, at) as string; if (p) policies[name] = p; }
       else if (name === spec.callbackKey) { const h = this.asHandle(v); if (h.kind === 'action') callback = h.id; }
-      else if (Object.hasOwn(spec.inputs, name)) inputs.push({ name, fn: this.readOf(comp, `${kind}_${name}`, this.asHandle(v), this.capInputType(spec.inputs[name]!, callNode), at), source: this.spanOf(entry) });
+      else if (Object.hasOwn(spec.inputs, name)) { const k = spec.inputs[name]!; inputs.push({ name, fn: this.readOf(comp, `${kind}_${name}`, this.asHandle(v), k === 'text-list' ? this.internTextList(this.spanOf(callNode)) : k === 'optional-text' ? 'text' : k, at), source: this.spanOf(entry) }); }
     }
     // The casts only restate `kind`: TypeScript cannot relate the per-kind union to a generic key.
     const use = { kind, source: this.spanOf(callNode), inputs, ...(callback ? { callback } : {}), ...(mode ? { mode } : {}), ...(Object.keys(policies).length ? { policies } : {}), ...(meta ? { meta } : {}) } as IR.CapabilityUse;
@@ -921,7 +917,7 @@ class ModuleProducer {
   }
 
   asHandle(v: unknown): HandleValue {
-    return (v !== null && (typeof v === 'object' || typeof v === 'function') && this.handles.get(v)) || { kind: 'value', value: v };
+    return this.handles.get(v as object) ?? { kind: 'value', value: v };
   }
   handle<T extends object>(h: HandleValue, obj: T = Object.freeze({}) as T): T { this.handles.set(obj, h); return obj; }
   make(m: Made): object { const o = Object.freeze({}); this.made.set(o, m); return o; }
