@@ -15,7 +15,7 @@ lifecycleRationale:
 summary: Source-defined cases for language, lowering, transaction traces, owned async, Context and five native-source targets.
 cases:
   - id: T-COMPILER-FOUNDATION-0001-CASE-LANGUAGE
-    title: Resolve real bindings and all reached bodies without executing author modules
+    title: Resolve real bindings and all reached bodies from one run of setup
     covers:
       [
         C-COMPILER-FOUNDATION-0001-LANGUAGE,
@@ -24,7 +24,7 @@ cases:
         C-COMPILER-FOUNDATION-0001-DIAGNOSTICS,
       ]
     expectation: >-
-      Renamed declarations, local shadowing, imported aliases and re-exports preserve their actual binding semantics. A dynamic bool branch has both reachable bodies checked; a missing helper body with only a .d.ts signature requires an explicit extern implementation. Compilation does not execute a module initializer or choose a branch by substituting a Proxy/default value. Invalid input and unimplemented legal behavior receive distinct source-bound diagnostics. The report also distinguishes missing backend lowering, an unbound extern and a runtime-unavailable host capability instead of reporting all five as invalid source.
+      Renamed declarations, local shadowing, imported aliases and re-exports preserve their actual binding semantics. A dynamic bool branch has both reachable bodies checked; a missing helper body with only a .d.ts signature requires an explicit extern implementation. Compilation runs reached module initializers and setup once with their actual values and never substitutes a Proxy or default value for one the run cannot provide; such a run fails with a source-bound diagnostic. Invalid input and unimplemented legal behavior receive distinct source-bound diagnostics. The report also distinguishes missing backend lowering, an unbound extern and a runtime-unavailable host capability instead of reporting all five as invalid source.
 
 
   - id: T-COMPILER-FOUNDATION-0001-CASE-VALUES

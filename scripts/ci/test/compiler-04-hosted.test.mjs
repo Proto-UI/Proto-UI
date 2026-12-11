@@ -7,6 +7,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
   assertExactSource,
+  commandArgs,
   copyConsumerSources,
   validateExecution,
   validateNodeEvents,
@@ -31,14 +32,17 @@ function nodeObservation(t, second) {
   const env = { ...process.env };
   // These controls start an independent runner, not another IPC worker of this one.
   delete env.NODE_TEST_CONTEXT;
-  const outcome = spawnSync(process.execPath, ['--test', `--test-reporter=${reporter}`, ...files], {
+  const outcome = spawnSync(process.execPath, commandArgs('compiler', { files }, root), {
     cwd: root,
     env,
     encoding: 'utf8',
   });
   assert.ifError(outcome.error);
   assert.ok(outcome.stdout.trim(), outcome.stderr || 'Node emitted no structured events');
-  const events = outcome.stdout.trim().split('\n').map(JSON.parse);
+  const events = readFileSync(path.join(root, 'node-events.ndjson'), 'utf8')
+    .trim()
+    .split('\n')
+    .map(JSON.parse);
   return { root, files, events, exitCode: outcome.status };
 }
 
@@ -184,15 +188,15 @@ test('stale, filtered, interrupted and differently bound process receipts fail c
   assert.throws(() => validateExecution({ ...docs, exitCode: 1 }, plan, docsArgs, 'corepack'));
 });
 
-test('complete compiler results cannot hide a missing, skipped or failed Website production build', () => {
+test('complete consumers require Flutter and both Website production stages', () => {
   const steps = Object.fromEntries(
     [
       'source',
       'controls',
       'dependencies',
+      'flutter',
       'toolchain',
       'environment',
-      'generator',
       'build',
       'compiler',
       'docs',
@@ -200,7 +204,7 @@ test('complete compiler results cannot hide a missing, skipped or failed Website
     ].map((name) => [name, { outcome: 'success' }])
   );
   validateWorkflowSteps(steps);
-  for (const name of ['docs', 'website']) {
+  for (const name of ['flutter', 'docs', 'website']) {
     for (const outcome of ['failure', 'skipped', 'cancelled']) {
       assert.throws(() =>
         validateWorkflowSteps({
@@ -238,6 +242,38 @@ test('the public build receipt requires the full ordered producer inventory', ()
   );
 });
 
+test('a failed hosted run preserves the original workflow outcome before conclusion mapping', (t) => {
+  const directory = temporary(t);
+  const steps = Object.fromEntries(
+    [
+      'source',
+      'controls',
+      'dependencies',
+      'flutter',
+      'toolchain',
+      'environment',
+      'build',
+      'compiler',
+      'docs',
+      'website',
+    ].map((name) => [name, { outcome: 'success', conclusion: 'success' }])
+  );
+  steps.compiler.outcome = 'failure';
+  const result = spawnSync(process.execPath, [reporter, 'finish', directory, directory], {
+    env: { ...process.env, WORKFLOW_STEP_OUTCOMES: JSON.stringify(steps) },
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 1);
+  const terminal = JSON.parse(readFileSync(path.join(directory, 'terminal.json'), 'utf8'));
+  assert.equal(terminal.passed, false);
+  assert.deepEqual(terminal.workflowSteps, steps);
+  assert.ok(
+    terminal.problems.some((problem) =>
+      problem.startsWith('workflow steps: compiler did not succeed')
+    )
+  );
+});
+
 test('generated-source collection excludes dependency trees and refuses source symlinks', (t) => {
   const directory = temporary(t);
   const input = path.join(directory, 'generated');
@@ -246,12 +282,14 @@ test('generated-source collection excludes dependency trees and refuses source s
   mkdirSync(input);
   mkdirSync(outside);
   writeFileSync(path.join(input, 'app.tsx'), 'export const value = 1;\n');
+  writeFileSync(path.join(input, 'widget.dart'), 'void main() {}\n');
+  writeFileSync(path.join(input, 'pubspec.yaml'), 'name: generated_consumer\n');
   writeFileSync(path.join(outside, 'private.ts'), 'must not enter the artifact');
   symlinkSync(outside, path.join(input, 'node_modules'), 'dir');
   const files = copyConsumerSources(input, output);
   assert.deepEqual(
     files.map((file) => file.path),
-    ['app.tsx']
+    ['app.tsx', 'pubspec.yaml', 'widget.dart']
   );
   assert.equal(readFileSync(path.join(output, 'app.tsx'), 'utf8'), 'export const value = 1;\n');
   symlinkSync(path.join(outside, 'private.ts'), path.join(input, 'escape.ts'));

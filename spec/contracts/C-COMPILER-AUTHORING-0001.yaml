@@ -25,7 +25,7 @@ statement:
 criteria:
   - id: C-COMPILER-AUTHORING-0001-ENTRY
     text: >-
-      definePrototype({ name, setup(def) }) remains the entry structure. setup is a declaration phase: it declares typed locations, pure computations, actions, connections and a returned view function. Legal setup helpers, imported helpers, closures, aliases and re-exports retain their meaning through their actual bindings and reached bodies. The compiler does not execute setup or a module to discover declarations, and runtime props cannot be reduced to declaration-time defaults. The proposed authoring export is distinct from the unchanged historical API until a verified common-source migration adopts it.
+      definePrototype({ name, setup(def) }) remains the entry structure. setup is a declaration phase: it declares typed locations, pure computations, actions, connections and a returned view function. Legal setup helpers, imported helpers, closures, aliases and re-exports retain their meaning through their actual bindings and reached bodies. To discover declarations, the compiler runs the reached module initializers and setup once in a separate context without clock, randomness or modules outside the source graph, under a time limit; def records each call at its source site. A value the run cannot provide is never replaced by a stand-in, a failing run is a source-bound diagnostic, and runtime props cannot be reduced to declaration-time defaults. The proposed authoring export is distinct from the unchanged historical API until a verified common-source migration adopts it.
 
 
   - id: C-COMPILER-AUTHORING-0001-PROPS

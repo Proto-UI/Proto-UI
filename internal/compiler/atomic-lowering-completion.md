@@ -6,7 +6,11 @@ M1, M2 and M3 are engineering increments of the first React/GPUI delivery. **Own
 
 ## Start with shared input and analysis
 
-Establish the versioned authoring export, the shared TypeScript program/checker and the common source-closure inventory. Review the readonly Badge, controlled Toggle and Context/owned-async Tabs inputs against their independent cases before specializing frontend support. Actual resolved bindings and helper bodies determine meaning; do not execute setup, substitute declarations for implementations or build a second lint whitelist.
+Establish the versioned authoring export, the shared TypeScript program/checker and the common source-closure inventory. Run the reached author modules and setup with the recording definition to obtain their declarations and captures. Keep instance initializers, derivations, actions and renderers in their declared phases.
+
+Review the readonly Badge, controlled Toggle and Context/owned-async Tabs inputs against independent cases before specializing frontend support. Actual resolved bindings and helper bodies determine meaning; declarations never stand in for implementations.
+
+For correctness fixes, first remove incorrect interpretation, share an existing implementation, or report unsupported input explicitly. Add a compiler abstraction only when those options cannot preserve the required behavior. Preserve native target operations where they suffice; a new IR form is not the default repair for a setup or library bug.
 
 The [lint contract](../../spec/contracts/C-COMPILER-LINT-0001.yaml) supplies stable rule identities and separate `sourceValid`, `analysisComplete` and selected-target `compilable` results. Keep the entire official-library and registered-consumer inventory visible from the start, including legal-but-unimplemented operations and unverified intake. A stage implements a visible subset; it does not remove the rest from the denominator.
 
@@ -65,7 +69,7 @@ All suffixes below refer to `C-COMPILER-FOUNDATION-0001-<suffix>`. The table ass
 
 | Criterion | M1 starting requirement | M2 / M3 completion extension | Remaining three targets |
 | --- | --- | --- | --- |
-| `LANGUAGE` | Real TS binding/type infrastructure, actual helper bodies, no author execution | M2/M3 analyze all added phases and reached operations | Same language and binding invariance |
+| `LANGUAGE` | Real TS bindings/types, recorded setup declarations and captures, lowered behavior bodies | M2/M3 analyze all added phases and reached operations | Same language and binding invariance |
 | `VALUES` | binary64, bool conditions, explicit conversion, checked integer boundaries, immutable values | Carry the same domains through composition and async/host boundaries | Same typed values and failure behavior |
 | `EQUALITY` | Distinguish numeric equality from reactive sameness, including NaN and signed zero; compare declared composites/handles correctly | Preserve semantics through Context and task invalidation | No host-address or native-operator shortcuts |
 | `TEXT` | Well-formed String, scalar traversal and explicit text/encoding boundaries | M3 complete reached host conversion and typed error paths | Native UTF-8/UTF-16 boundaries preserve the same text rules |

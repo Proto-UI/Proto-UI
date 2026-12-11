@@ -14,12 +14,12 @@ import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import { CodeWriter } from '@proto.ui/compiler/emit/code-writer';
 import {
   createTsEmitContext,
-  emitBehavior,
   emitDataDecls,
   emitLiteral,
   emitView,
 } from '@proto.ui/compiler/emit/ts-common';
 import { lookupDataType } from '@proto.ui/compiler/ir';
+import { emitBehavior } from './fixtures/emit-behavior.mjs';
 
 const compiler = fileURLToPath(new URL('../', import.meta.url));
 
@@ -95,6 +95,82 @@ async function project(t) {
     },
   };
 }
+
+test('data literals retain the last computed field and shorthand values', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `
+    import { definePrototype, type Presence } from '@proto.ui/core/authoring';
+    const VALUE = 'value';
+    export default definePrototype({ name: 'last-data-field', setup(def) {
+      const other = 2;
+      const record = def.derive<{ value: number; other: number }>('record', () =>
+        ({ value: 1, other, [VALUE]: 3 }));
+      const presence = def.derive<Presence<number>>('presence', () =>
+        ({ kind: 'present', value: 1, [VALUE]: 4 }));
+      const tagged = def.derive<{ kind: 'a'; value: number } | { kind: 'b'; other: string }>('tagged', () =>
+        ({ kind: 'a', value: 1, [VALUE]: 5 }));
+      const label = def.derive('label', read => {
+        const r = read.get(record), p = read.get(presence), t = read.get(tagged);
+        if (p.kind === 'present' && t.kind === 'a') {
+          return r.value === 3 && r.other === 2 && p.value === 4 && t.value === 5 ? 'last-write' : 'wrong';
+        }
+        return 'missing';
+      });
+      return view => view.el('div', {}, [view.get(label)]);
+    } });
+    `
+  );
+  assert.equal(await p.render(p.produce(), 'last-data-field.ts', {}), '<div>last-write</div>');
+});
+
+test('empty record literals do not require reading unused entries', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'empty-data', setup(def) {
+      const item = def.derive<{}>('item', () => ({ ...{} }));
+      def.expose.state('item', item);
+      return view => view.el('div', {}, []);
+    } });
+    `
+  );
+  const result = p.produce();
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  assert.deepEqual(result.component.behaviors[0].body[0].value.fields, []);
+});
+
+test('data literal diagnostics identify unreadable entries before missing fields', async (t) => {
+  const p = await project(t);
+  for (const [literal, message] of [
+    ['{ ...{}, ...{ value: 3 } }', 'The compiler cannot read this entry of a data literal.'],
+    ['{}', 'The data literal has no value.'],
+  ]) {
+    const source = `import { definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({ name: 'invalid-data', setup(def) {
+  const item = def.derive<{ value: number }>('item', () => (${literal} as { value: number }));
+  return view => view.el('div', {}, []);
+} });`;
+    await p.write('entry.ts', source);
+    const result = p.produce();
+    assert.equal(result.status, 'unavailable');
+    assert.equal(result.diagnostics.length, 1);
+    const diagnostic = result.diagnostics[0];
+    assert.equal(diagnostic.capabilityKey, 'producer/object');
+    assert.equal(diagnostic.message, message);
+    const line = source.split('\n')[diagnostic.location.line - 1];
+    assert.equal(
+      line.slice(
+        diagnostic.location.column - 1,
+        diagnostic.location.column - 1 + diagnostic.location.length
+      ),
+      literal === '{}' ? '{}' : '...{}'
+    );
+  }
+});
 
 test('a switch over a static namespace constant lowers without treating it as a record projection', async (t) => {
   const p = await project(t);
@@ -188,13 +264,14 @@ test('re-exported prototype and imported helper follow the actual source across 
   await p.write('api.ts', `export { definePrototype as build } from '@proto.ui/core/authoring';`);
   await p.write(
     'widget.ts',
-    `import * as proto from './api.ts'; import { decorate as draw } from './helper.ts';
+    `import * as proto from './api.ts'; import { decorate as draw } from './helper.ts'; import start from './start.ts';
     export const View = proto.build({ name: 'unrelated-name', setup(owner) {
-      const inputs = owner.props.define({ value: { type: 'string', default: '' } });
+      const inputs = owner.props.define({ value: { type: 'string', default: '' } }), count = owner.state.define<number>('count', { initialize: start });
       return view => view.el('span', {}, [draw(view.get(inputs.value))]);
     } });`
   );
   await p.write('helper.ts', `export function decorate(text: string) { return 'first ' + text; }`);
+  await p.write('start.ts', `export default function () { return 0; }`);
   const first = p.produce();
   assert.equal(await p.render(first, 'first.ts', { value: 'α' }), '<span>first α</span>');
   await p.write('helper.ts', `export function decorate(text: string) { return text + ' 🙂'; }`);
@@ -289,7 +366,7 @@ test('an eager imported constant must be initialized when the module reads it', 
   assert.ok(
     cyclic.diagnostics.some(
       (d) =>
-        d.capabilityKey === 'producer/module-initialization-order' &&
+        /a is read before \.\/a\.ts finishes initializing, in an import cycle/.test(d.message) &&
         d.location.file.endsWith('b.ts')
     )
   );
@@ -600,7 +677,7 @@ test('a setup binding written by a later invocation must be declared state', asy
 
 test('producer accepts synchronous same-segment setup helpers and rejects escaping helpers, parenthesized writes, destructuring and quoted setup', async (t) => {
   const p = await project(t);
-  // 1. Synchronous same-segment helper writing setup-local let is NOT source-invalid (compiler-missing only).
+  // 1. A synchronous helper writing a setup-local let runs with setup, so the component is produced.
   await p.write(
     'entry.ts',
     `
@@ -613,11 +690,7 @@ test('producer accepts synchronous same-segment setup helpers and rejects escapi
     } });`
   );
   const syncHelper = p.produce();
-  assert.equal(syncHelper.status, 'unavailable');
-  assert.ok(
-    syncHelper.diagnostics.every((item) => item.category === 'compiler-missing'),
-    JSON.stringify(syncHelper.diagnostics)
-  );
+  assert.equal(syncHelper.status, 'produced', JSON.stringify(syncHelper.diagnostics));
 
   // 2. Synchronous setup-local helper without mutable let produces IR cleanly.
   await p.write(
@@ -1014,7 +1087,7 @@ export default definePrototype({ name: 'handle-equality', setup(def) {
 
 test('producer matches lint on aliased/cast sync helpers, non-null/as write wrappers, for-let, cross-file setup and non-Proto objects', async (t) => {
   const p = await project(t);
-  // 1. Aliased and cast synchronous same-segment helper (including (n)++) stays compiler-missing, not source-invalid.
+  // 1. An aliased and cast synchronous helper writing a setup-local let (including (n)++) runs with setup.
   await p.write(
     'entry.ts',
     `
@@ -1029,11 +1102,7 @@ test('producer matches lint on aliased/cast sync helpers, non-null/as write wrap
     } });`
   );
   const aliasCast = p.produce();
-  assert.equal(aliasCast.status, 'unavailable');
-  assert.ok(
-    aliasCast.diagnostics.every((item) => item.category === 'compiler-missing'),
-    JSON.stringify(aliasCast.diagnostics)
-  );
+  assert.equal(aliasCast.status, 'produced', JSON.stringify(aliasCast.diagnostics));
 
   // 2. Non-null and `as` write wrappers report source-invalid instead of compiler-missing.
   for (const [label, body, expectedCode, expectedRule] of [
@@ -1258,7 +1327,6 @@ test('exposed names follow the runtime expose contract, and a named hook install
     import { asFocusable, defineAsHook, definePrototype, type Definition } from '@proto.ui/core/authoring';
     declare const dynamic: string;
     const BUMPED = 'bumped';
-    function exposeState(d: Definition, name: string, value: any) { d.expose.state(name, value); }
     function flag(name: string) {
       return defineAsHook({ name, setup(d) { const v = d.state.define<boolean>(name, { initialize: () => false }); d.expose.state(name, v); return v; } });
     }
@@ -1267,7 +1335,6 @@ test('exposed names follow the runtime expose contract, and a named hook install
     const outer = defineAsHook({ name: 'outer', setup() { again(); } });
     const base = { name: 'spread' };
     const spread = defineAsHook({ ...base, setup(d) { d.expose.event('count'); } });
-    const hidden = defineAsHook({ ...(dynamic === 'x' ? base : { name: dynamic }), setup(d) { d.expose.event('count'); } });
     const early = defineAsHook({ name: 'early', setup(d) { d.expose.event('early'); return; d.expose.event('late'); } });
     export default definePrototype({ name: 'exposed', setup(def) {
       const count = def.state.define<number>('count', { initialize: () => 0 });
@@ -1299,10 +1366,8 @@ test('exposed names follow the runtime expose contract, and a named hook install
     [`def.expose.state('count', count); def.expose.action('count', bump);`, 'PUI_EXPOSE_KEY'],
     ['twice();', 'PUI_EXPOSE_KEY'],
     ['def.expose.event<string>(dynamic);', 'PUI_COMPILER_MISSING'],
-    [`exposeState(def, 'shown', count);`, 'PUI_COMPILER_MISSING'],
-    // The spread names the hook, as at runtime; a name an unread entry may set is not known.
+    // The spread names the hook, as at runtime.
     [`def.expose.state('count', count); spread();`, 'PUI_EXPOSE_KEY'],
-    [`def.expose.state('count', count); hidden();`, 'PUI_COMPILER_MISSING'],
     [
       `def.expose.method('focusSelf', focus.focusSelf); def.expose.method('focus', focus.focusSelf);`,
       'PUI_COMPILER_MISSING',
@@ -1338,11 +1403,11 @@ test('authoring options read as the runtime builds them, else the compiler says 
     function mark(this: void, n: number) { if (n > 0) return 'y'; return 'n'; }
     function box(this: void, v: Renderer, o: { tabIndex: number }) { return v.el('b', o, [mark(o.tabIndex)]); }
     const row = (v: Renderer, ...kids: string[]) => v.el('u', {}, [kids.length === 2 ? 'two' : 'no']);
-    const Kid = definePrototype({ name: 'kid', setup: () => (view) => view.el('i', {}, ['k']) });
+    const Kid = definePrototype({ name: 'kid', setup: () => (view) => view.el('i', {}, ['k']) }), kid = (v: Renderer) => v.child(Kid, KID), kids = (v: Renderer) => kid(v);
     const SCROLL = { mode: 'vertical', lineMode: 'single' } as const, useBag = defineAsHook({ name: 'bag', setup(d) { const base = { a: d.state.define<number>('a', init) }; return { ...base, ...undefined, ...null, ...(void 0) }; } });
     export default definePrototype({ name: 'opts', setup(def) {
       ${body}
-      return (view) => { const svg = view.svg; return view.el('span', SPAN, ['x', view.child(Kid, KID), svg.root({ viewBox: '0 0 1 1' }, [svg.path(PATH)]), box(view, { tabIndex: 1 })]); };
+      return (view) => { const svg = view.svg; return view.el('span', SPAN, ['x', kids(view), svg.root({ viewBox: '0 0 1 1' }, [svg.path(PATH)]), box(view, { tabIndex: 1 })]); };
     } });`;
   await p.write(
     'entry.ts',
@@ -1420,8 +1485,7 @@ export default definePrototype({ name: 'two', setup(def) { useN(); useS(); retur
   );
 
   for (const [body, code] of [
-    // `__proto__:` sets the prototype, not a prop; a spread the compiler cannot read may set any key.
-    [`def.props.define({ __proto__: label });`, 'PUI_COMPILER_MISSING'],
+    // A value setup cannot have stops the run where it is read.
     [
       `def.state.define<number>('n', { ...(dynamic === 'x' ? init : {}) } as typeof init);`,
       'PUI_COMPILER_MISSING',
@@ -1533,14 +1597,14 @@ test('an expression-bodied setup, hook helper or setup helper is its own return 
   assert.equal(components.length, 1);
 });
 
-test('a setup helper runs only when its callee names it, renders only from tail position and stops at recursion into setup', async (t) => {
+test('a setup helper runs as at runtime, and a call the run cannot place is compiler-missing', async (t) => {
   const p = await project(t);
   await p.write(
     'events.ts',
     `import type { Definition } from '@proto.ui/core/authoring';\nexport function add(d: Definition) { d.expose.event<string>('ns'); }\n`
   );
   const source = (body) => `
-    import { createAnatomyFamily, defineAsHook, definePrototype, type AsHook, type Definition, type Renderer, type StateHandle } from '@proto.ui/core/authoring';
+    import { createAnatomyFamily, defineAsHook, definePrototype, tw, type AsHook, type Definition, type Renderer, type StateHandle } from '@proto.ui/core/authoring';
     import * as events from './events';
     const fam = createAnatomyFamily('f', { roles: { root: {}, member: {} } });
     const H = { add(d: Definition) { d.expose.event<string>('method'); }, more: (d: Definition) => d.expose.event<string>('more') };
@@ -1584,37 +1648,83 @@ test('a setup helper runs only when its callee names it, renders only from tail 
   );
   assert.equal(accepted.component.capabilities.find((c) => c.kind === 'anatomy').meta.role, 'root');
 
-  for (const [body, message] of [
-    [`view(def); return useView();`, /setup must return renderer/],
-    [
-      `mirror(def, a); const mb = mirror(def, def.state.define<number>('b', { initialize: () => 5 })); def.expose.state('mb', mb); return view(def);`,
-      /read\.get\(s\)/,
-    ],
-    [`claim(def, 'root'); return view(def);`, /Anatomy claim is not known/],
-    [
-      `def.anatomy.claim(fam, { role: 'root', ...(Math.random() > 0.5 ? { role: 'member' as const } : {}) }); return view(def);`,
-      /Anatomy claim is not known/,
-    ],
-    [
-      `(Math.random() > 0.5 ? H : { add: (d: Definition) => {} }).add(def); return view(def);`,
-      /cannot tell which helper/,
-    ],
-    // The type of `sub` names Base.add, but the instance runs Sub.add; the compiler does not read class instances.
-    [`sub.add(def); return view(def);`, /cannot tell which helper/],
-    [`Base.hook()(); return view(def);`, /cannot tell which hook/],
-    [`maybe(def, useKeyed); return view(def);`, /cannot tell which hook/],
-    // The second call's tag may be undefined, so it is not known; the first call's 'a' must not show through.
-    [`useChain(); return view(def);`, /Exposed name is not known/],
-    // A function a factory returns closes over the factory's arguments, which setup does not hold.
+  // Each helper runs as at runtime: a hook's renderer, a factory's arguments per call, a class instance's own method, a
+  // default for an undefined argument, and a helper that calls itself.
+  const ran = (body) => p.write('entry.ts', source(body)).then(() => p.produce().component);
+  const facts = (c) => [
+    c.view.tag,
+    c.signals.map((s) => s.name),
+    c.projections.map((s) => s.name),
+    c.created.length,
+  ];
+  for (const [body, want] of [
+    [`view(def); return useView();`, ['b', [], [], 0]],
+    [`claim(def, 'root'); return view(def);`, ['i', [], [], 0]],
+    [`sub.add(def); return view(def);`, ['i', ['base', 'sub'], [], 0]],
+    [`Base.hook()(); return view(def);`, ['i', ['static'], [], 0]],
+    [`useChain(); return view(def);`, ['i', ['first'], [], 0]],
     [
       `((d: Definition) => () => d.expose.event<string>('late'))(def)(); return view(def);`,
-      /cannot tell which helper/,
+      ['i', ['late'], [], 0],
     ],
-    [`pref(def, 'preference.contrast'); return view(def);`, /Preference key is not known/],
-    [`return mk(def)();`, /cannot tell which helper/],
+    [`pref(def, 'preference.contrast'); return view(def);`, ['i', [], [], 0]],
+    [`return mk(def)();`, ['u', [], ['s'], 0]],
     [
       `const inc = def.action('inc', (run) => run.set(a, run.get(a) + 1)); function times(k: number): void { if (k <= 0) { return; } def.lifecycle.onCreated(inc); times(k - 1); } times(2); return view(def);`,
-      /Recursive setup helpers/,
+      ['i', [], [], 2],
+    ],
+  ])
+    assert.deepEqual(facts(await ran(body)), want, body);
+  const twice = await ran(
+    `mirror(def, a); const mb = mirror(def, def.state.define<number>('b', { initialize: () => 5 })); def.expose.state('mb', mb); return view(def);`
+  );
+  assert.deepEqual(
+    twice.behaviors.filter((b) => b.binding.name === 'm').map((b) => b.body[0].value.left.id),
+    ['st_a:1', 'st_b:4']
+  );
+
+  for (const [body, message] of [
+    // A refusal stays one when author code catches it.
+    [
+      `let r = 0; try { r = Math.random(); } catch { r = 1; } def.anatomy.claim(fam, { role: r > 0.5 ? 'member' : 'root' }); return view(def);`,
+      /cannot read the machine/,
+    ],
+    // What a lowered function reads cannot change after setup: a written binding declines.
+    [
+      `let { v } = { v: 'a' }; const d = def.derive<string>('dv', () => v); v = 'b'; def.expose.state('dv', d); return view(def);`,
+      /v can change after setup/,
+    ],
+    // The compiler never runs author code outside the run, and a getter could run anywhere.
+    [
+      `const o = { get v() { return 'a'; } }; return view(o.v === 'a' ? def : def);`,
+      /getter, setter or Proxy/,
+    ],
+    // Nor is one defined while setup runs: the compiler reads data at other times and counts than the runtime does.
+    [
+      `const o = Object.create(null, { v: { enumerable: true, get: () => 'a' } }); return view(o.v === 'a' ? def : def);`,
+      /getter, setter or Proxy/,
+    ],
+    // A style the runtime copies at its use declines when it changed there, though setup restores it after.
+    [
+      `const t = tw('a'); (t as any).tokens.push('b'); def.rule({ when: () => true, style: t }); (t as any).tokens.pop(); return view(def);`,
+      /changes data after the compiler read it/,
+    ],
+    // A def call from a promise job comes after setup returned, which the runtime rejects.
+    [
+      `void (async () => { await undefined; def.expose.event<string>('late'); })(); return view(def);`,
+      /runs after setup returned/,
+    ],
+    // An optional call has no site the run records.
+    [`maybe(def, useKeyed); return view(def);`, /where a hook is called/],
+    // Data the compiler read may not change before setup ends, even where author code hides the change.
+    [
+      `const xs: number[] = []; const d = def.derive<number>('d', () => xs.length); try { xs.push(1); } catch {} def.expose.state('d', d); return view(def);`,
+      /changes data after the compiler read it/,
+    ],
+    // A change the compiler reads is kept even if setup restores it before it ends.
+    [
+      `const xs: number[] = []; xs.push(1); const d = def.derive<number>('d', () => xs.length); xs.pop(); def.expose.state('d', d); return view(def);`,
+      /changes data after the compiler read it/,
     ],
   ]) {
     await p.write('entry.ts', source(body));
@@ -1626,4 +1736,168 @@ test('a setup helper runs only when its callee names it, renders only from tail 
     );
     assert.match(rejected.diagnostics[0].message, message, body);
   }
+});
+
+for (const [name, body] of [
+  [
+    'a direct array',
+    `const xs: number[] = [];
+    xs.push(1);
+    const d = def.derive<number>('d', () => xs.length);
+    xs.pop();
+    def.expose.state('d', d);`,
+  ],
+  [
+    'a nested array with unchanged parent properties',
+    `const box = { xs: [] as number[] };
+    box.xs.push(1);
+    const d = def.derive<number>('d', () => box.xs.length);
+    box.xs.pop();
+    def.expose.state('d', d);`,
+  ],
+  [
+    'an inherited array',
+    `const proto = { xs: [] as number[] };
+    const box = Object.create(proto) as { xs: number[] };
+    proto.xs.push(1);
+    const d = def.derive<number>('d', () => box.xs.length);
+    proto.xs.pop();
+    def.expose.state('d', d);`,
+  ],
+  [
+    'an author catch around the capture',
+    `const xs: number[] = [];
+    xs.push(1);
+    try { def.derive<number>('d', () => xs.length); } catch {}
+    xs.pop();`,
+  ],
+]) {
+  test(`setup capture rejects restored changes through ${name}`, async (t) => {
+    const p = await project(t);
+    await p.write(
+      'entry.ts',
+      `import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'restored-capture', setup(def) {
+        ${body}
+        return view => view.el('div', {}, []);
+      } });`
+    );
+    const result = p.produce();
+    assert.equal(result.status, 'unavailable');
+    assert.equal(result.diagnostics.length, 1);
+    assert.equal(result.diagnostics[0].category, 'compiler-missing');
+    assert.equal(result.diagnostics[0].capabilityKey, 'producer/setup');
+    assert.match(result.diagnostics[0].message, /changes data after the compiler read it/);
+  });
+}
+
+test('setup capture accepts unchanged data shared by multiple branches and callbacks', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'shared-capture', setup(def) {
+      const branch = { values: [1, 2] };
+      const shared = { left: branch, right: branch };
+      const total = def.derive<number>('total', () =>
+        shared.left.values.length + shared.right.values.length);
+      const label = def.derive<string>('label', read =>
+        read.get(total) === 4 && shared.left.values.length === 2 ? 'shared' : 'wrong');
+      return view => view.el('div', {}, [view.get(label)]);
+    } });`
+  );
+  assert.equal(await p.render(p.produce(), 'shared-capture.ts', {}), '<div>shared</div>');
+});
+
+test('setup reaches only values of its own realm, and what depends on the machine refuses', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `import * as lib from '@proto.ui/core/authoring';
+    import { asAccessible, asControlLabel, asFocusable, definePrototype, equals, text, tw, type ReadContext } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'realm', setup(def) {
+      const seen = new Set<unknown>(), alien: string[] = [];
+      const walk = (v: unknown, at: string): void => {
+        if ((typeof v !== 'object' && typeof v !== 'function') || v === null || seen.has(v)) return;
+        seen.add(v);
+        const proto = Object.getPrototypeOf(v);
+        if (proto !== null && !(v instanceof Object)) alien.push(at);
+        walk(proto, at + '^');
+        for (const k of Reflect.ownKeys(v)) {
+          const d = Reflect.getOwnPropertyDescriptor(v, k)!;
+          [d.value, d.get, d.set].forEach((x) => walk(x, at + '.' + String(k)));
+        }
+      };
+      const props = def.props.define({ a: { type: 'string', default: 'x' } });
+      const n = def.state.define<number>('n', { initialize: () => 0 });
+      const roots: [string, unknown][] = [['def', def], ['def.state', def.state], ['props', props], ['n', n],
+        ['focus', asFocusable()], ['tw', tw('a b')], ['equals', equals], ['text', text], ['derived', def.derive('d', () => 1)], ['split', 'a b'.split(' ')],
+        ['lib', lib], ['accessible', asAccessible()], ['label', asControlLabel()]];
+      if (!Object.is(asAccessible(), asAccessible()) || !Object.is(asFocusable(), asFocusable())) alien.push('trait');
+      let thrown: unknown = 'none';
+      try { (() => { throw null; })(); } catch (e) { thrown = e; }
+      if (thrown !== null) alien.push('throw');
+      if (Object.isFrozen(tw('a'))) alien.push('tw-frozen');
+      if (text.fold('ÉCOLE') !== 'ecole' || !text.contains('ab', 'b')) alien.push('text');
+      const named = () => 1, sup = { __proto__: { v: () => 'b' }, v() { return super.v(); } }, own = { __proto__: null, __proto__() { return 1; } };
+      if ((named as unknown as { name: string }).name !== 'named' || sup.v() !== 'b' || !Object.hasOwn(own, '__proto__')) alien.push('function-semantics');
+      void Promise.reject(new Error('left unhandled, as setup may'));
+      if (!((() => 1) instanceof Function) || typeof Function.prototype.call !== 'function') alien.push('function');
+      roots.forEach(([name, v]) => walk(v, name));
+      const label = alien.join(' ') || 'own';
+      function readN(read: ReadContext) { return read.get(n); }
+      const same = def.derive<string>('same', (read) => (readN(read) === 0 ? label : 'n'));
+      return view => view.el('div', {}, [view.get(same)]);
+    } });`
+  );
+  assert.equal(await p.render(p.produce(), 'realm.ts', {}), '<div>own</div>');
+  for (const [name, code, message = /cannot read the machine/] of [
+    ['format', 'new Intl.DateTimeFormat().format()'],
+    ['locale', '(1234.5).toLocaleString()'],
+    ['weak', 'String(new WeakRef({}))'],
+    ['now', '(() => { let t = 0; try { t = Date.now(); } catch { t = 1; } return String(t); })()'],
+    [
+      'string',
+      "(() => { try { return (0, eval)('({ get a() { return 1; } })').a; } catch { return 'caught'; } })()",
+      /code from a string/,
+    ],
+    [
+      'function',
+      'String(Object.getPrototypeOf(async () => {}).constructor("return 1"))',
+      /code from a string/,
+    ],
+    ['auto', "new (class { accessor v = 'a'; })().v", /getter, setter or Proxy/],
+    [
+      'throw',
+      '(() => { throw { toString() { for (;;); } }; })()',
+      /Setup threw: a value with no text/,
+    ],
+    ['text', 'text.fold(1 as never)', /Text operations take text/],
+    [
+      'late',
+      "(() => { void Promise.resolve().then(() => { void Promise.reject('late'); }); throw 'stopped'; })()",
+      /Setup threw: stopped/,
+    ],
+  ]) {
+    await p.write(
+      'entry.ts',
+      `import { definePrototype, text } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: '${name}', setup() {
+        const s = ${code};
+        return view => view.el('div', {}, [s]);
+      } });`
+    );
+    const r = p.produce();
+    assert.notEqual(r.status, 'produced', name);
+    assert.match(JSON.stringify(r.diagnostics), message, name);
+  }
+  await p.write(
+    'entry.ts',
+    `import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'boom', setup() {
+      const s: string = (() => { throw 'boom'; })();
+      return view => view.el('div', {}, [s]);
+    } });`
+  );
+  assert.match(JSON.stringify(p.produce().diagnostics), /Setup threw: boom/);
 });

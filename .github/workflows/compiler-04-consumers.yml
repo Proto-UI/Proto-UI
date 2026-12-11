@@ -7,7 +7,6 @@ on:
         description: Exact same-repository compiler source commit to validate
         required: true
         type: string
-        default: 9c7a44fe057ab29f200cc61be08e7d0ffbe7bb2e
 
 permissions:
   contents: read
@@ -27,6 +26,7 @@ jobs:
       CARGO_BUILD_JOBS: '1'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_PROFILE_TEST_DEBUG: '0'
+      BOT: 'true'
     steps:
       - name: Allocate fresh evidence and consumer directories
         run: |
@@ -34,12 +34,13 @@ jobs:
           [[ "$CANDIDATE_SHA" =~ ^[a-f0-9]{40}$ ]]
           [[ "$DRIVER_SHA" =~ ^[a-f0-9]{40}$ ]]
           mkdir "$RUNNER_TEMP/compiler-04-evidence" "$RUNNER_TEMP/compiler-04-consumers"
-          mkdir "$RUNNER_TEMP/compiler-04-consumers/react" "$RUNNER_TEMP/compiler-04-consumers/gpui"
+          mkdir "$RUNNER_TEMP/compiler-04-consumers/react" "$RUNNER_TEMP/compiler-04-consumers/gpui" "$RUNNER_TEMP/compiler-04-consumers/flutter"
           {
             echo "COMPILER_EVIDENCE=$RUNNER_TEMP/compiler-04-evidence"
             echo "CARGO_TARGET_DIR=$RUNNER_TEMP/compiler-04-cargo-target"
             echo "PROTO_UI_REACT_CONSUMER_DIR=$RUNNER_TEMP/compiler-04-consumers/react"
             echo "PROTO_UI_GPUI_CONSUMER_DIR=$RUNNER_TEMP/compiler-04-consumers/gpui"
+            echo "PROTO_UI_FLUTTER_CONSUMER_DIR=$RUNNER_TEMP/compiler-04-consumers/flutter"
           } >> "$GITHUB_ENV"
       - name: Check out the immutable workflow driver
         uses: actions/checkout@v4
@@ -56,6 +57,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Install Flutter for the generated Dart consumer
+        id: flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # Generated TextField libraries use Flutter's bundled Material API.
+          flutter-version: '3.44.9'
+          cache: true
       - name: Check receipt integrity controls
         id: controls
         run: node --test driver/scripts/ci/test/compiler-04-hosted.test.mjs
@@ -69,7 +78,7 @@ jobs:
           set -euo pipefail
           corepack enable
           corepack pnpm@10.32.1 install --frozen-lockfile 2>&1 | tee "$COMPILER_EVIDENCE/dependencies.log"
-      - name: Prepare and identify real Chromium and Rust
+      - name: Prepare and identify Chromium, Rust and Flutter
         id: toolchain
         run: |
           set -euo pipefail
@@ -79,6 +88,9 @@ jobs:
             rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
             rustc --version --verbose
             cargo --version
+            flutter --version
+            dart --version
+            echo "PUI_FLUTTER=$(command -v flutter)" >> "$GITHUB_ENV"
             CHROME=$(command -v google-chrome || command -v chromium || command -v chromium-browser)
             test -x "$CHROME"
             "$CHROME" --version
@@ -94,15 +106,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             ${{ runner.temp }}/compiler-04-cargo-target
-          key: compiler-04-linux-rust-1.98.1-${{ hashFiles('candidate/packages/compiler/targets/gpui/Cargo.lock', 'candidate/native/gpui/Cargo.lock') }}
-      - name: Build the real generator from the bound compiler source
-        id: generator
-        working-directory: candidate
-        run: |
-          set -euo pipefail
-          cargo build --locked --manifest-path packages/compiler/targets/gpui/Cargo.toml 2>&1 | tee "$COMPILER_EVIDENCE/generator-build.log"
-          test -x "$CARGO_TARGET_DIR/debug/proto-ui-gpui-codegen"
-          echo "PROTO_UI_GPUI_GENERATOR=$CARGO_TARGET_DIR/debug/proto-ui-gpui-codegen" >> "$GITHUB_ENV"
+          key: compiler-04-linux-rust-1.98.1-${{ hashFiles('candidate/packages/compiler/support/gpui/Cargo.toml', 'candidate/native/gpui/Cargo.lock') }}
       - name: Build every public package with the existing producer
         id: build
         if: ${{ !cancelled() && steps.source.outcome == 'success' && steps.dependencies.outcome == 'success' }}
@@ -111,7 +115,7 @@ jobs:
         run: node driver/scripts/ci/compiler-04-hosted.mjs run candidate "$COMPILER_EVIDENCE" build
       - name: Execute every original compiler Node file including native consumers
         id: compiler
-        if: ${{ !cancelled() && steps.generator.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.environment.outcome == 'success' }}
         continue-on-error: true
         run: node driver/scripts/ci/compiler-04-hosted.mjs run candidate "$COMPILER_EVIDENCE" compiler
       - name: Build the complete production website with the original command

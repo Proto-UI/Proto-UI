@@ -237,6 +237,7 @@ function emitComponent(
   const { hasPres, nativeCap, loneBtn, conns, focusCmd, resetCmd, hasHandle, composesTrigger: hasTriggerChild } = bodyFacts(body, triggerBodies);
   const traitProps = collectTraitPropTypes(body.capabilities, target, sup);
   const hasInputs = body.props.length > 0 || body.projections.length > 0 || traitProps.length > 0;
+  const readIn = hasInputs ? '$inputs = $owner.read(); ' : '';
   let hasActivate = false;
   for (const n of viewNodes(body.view)) if (n.kind === 'element' && n.activate) hasActivate = true;
   if (loneBtn) hasActivate = true;
@@ -1214,7 +1215,7 @@ function emitComponent(
               ),
             ];
           const en = guards.length
-            ? `() => { ${hasInputs && guards.some((g) => analysis.behaviors.get(g)?.readsInputs) ? '$inputs = $owner.read(); ' : ''}return !(${guards.map((g) => `${fnName(g)}()`).join(' || ')}); }`
+            ? `() => { ${guards.some((g) => analysis.behaviors.get(g)?.readsInputs) ? readIn : ''}return !(${guards.map((g) => `${fnName(g)}()`).join(' || ')}); }`
             : '';
           const rAct = body.view.kind === 'element' ? body.view.activate : undefined;
           for (const id of new Set([acc?.callback, ...(trigCap ? [rAct] : [])])) {
@@ -1255,7 +1256,7 @@ function emitComponent(
               return f ? `($f) => { ${obs}(${fnName(f)}($f)); }` : 'undefined';
             };
             const ro = (c: CapabilityUse, ex: string[] = []) =>
-              `() => { ${hasInputs ? '$inputs = $owner.read(); ' : ''}return ${capObjLiteral(c, (id) => `${fnName(id)}()`, ex)}; }`;
+              `() => { ${readIn}return ${capObjLiteral(c, (id) => `${fnName(id)}()`, ex)}; }`;
             w.line(`$geometry.attach($root, $signal, ${rep('geometry')});`);
             w.line('const $rev = $pubView();');
             const keeps = overlayKeepsExpr(
@@ -1276,7 +1277,7 @@ function emitComponent(
               rep,
               supImport: sup,
               wrapMatCands: (cT, ps) =>
-                `() => { ${hasInputs ? '$inputs = $owner.read(); ' : ''}const $c: ${cT}[] = []; ${ps} return $c; }`,
+                `() => { ${readIn}const $c: ${cT}[] = []; ${ps} return $c; }`,
             });
             w.line(`${cap('overlay') ? '$overlay.project(); ' : ''}$geometry.commit($rev);`);
           }
@@ -1286,7 +1287,7 @@ function emitComponent(
             tsType,
             projFn: (name) => body.projections.find((p) => p.name === name)!.fn,
             stateBody: (fn) =>
-              `{ ${hasInputs && analysis.behaviors.get(fn)?.readsInputs ? '$inputs = $owner.read(); ' : ''}return ${fnName(fn)}(); }`,
+              `{ ${analysis.behaviors.get(fn)?.readsInputs ? readIn : ''}return ${fnName(fn)}(); }`,
             actionFn: (name) => body.actions.find((x) => x.name === name)!.fn,
             actionCall: (fn, args) => `${obs}(${fnName(fn)}(${args}))`,
             subHasParam: (fn) => behaviors.get(fn)!.params.length > 0,
