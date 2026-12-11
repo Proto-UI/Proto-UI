@@ -1,11 +1,8 @@
-/**
- * Runs author modules and prototype setups in a sandbox, so the compiler reads what setup registers from the run
- * itself rather than from a walk over its source. The source is rewritten before it runs: each call carries its
- * site, each function its declaration and lazy reads of the names it closes over, and each object literal its node.
- * The sandbox keeps the run deterministic and bounded in time; it is not a security boundary.
- */
+/** Records setup calls and captures. See internal/compiler/authoring-surface.md.
+ * The VM bounds execution time; it is not a security boundary. */
 import vm from 'node:vm';
 import ts from 'typescript';
+import { unwrap } from './frontend.ts';
 
 export interface FnInfo { decl: ts.FunctionLikeDeclaration; captures: Map<ts.Symbol, () => unknown> }
 const f = ts.factory;
@@ -15,17 +12,14 @@ const PRELUDE = `Math.random = Date = function () { __pui_x('Clock and randomnes
 console = new Proxy({}, { get: () => () => undefined });`;
 
 export class SetupRun {
-  /** The call running now, as written, and the function it called; undefined outside author code. */
+  /** Current author call and callee. */
   site?: ts.CallExpression;
   callee?: unknown;
-  /** The first error the compiler raised inside author code, which a `catch` there may have swallowed. */
+  /** Compiler errors survive an author's catch. */
   issue?: Error;
-  /**
-   * The first thing the run refused: a value it does not have, such as a `declare const`, a global it lacks or an export
-   * of a module still running; the clock; or a getter. It fails the run even if author code caught it.
-   */
+  /** First refused operation, retained even when author code catches it. */
   unset?: { error: Error; at?: ts.Node };
-  /** Whether the code of the current call has returned: the promise jobs it queued run now, after setup in the runtime. */
+  /** Promise jobs run after the setup call returns. */
   ended = false;
   private readonly nodes: ts.Node[] = [];
   private readonly free: ts.Symbol[][] = [];
@@ -33,8 +27,9 @@ export class SetupRun {
   private readonly objs = new WeakMap<object, ts.ObjectLiteralExpression>();
   private readonly mods = new Map<ts.SourceFile, { exports: Record<string, unknown>; done?: boolean }>();
   private readonly ctx: vm.Context;
+  readonly objectPrototype: object;
   private readonly globals: Set<string>;
-  /** An error made in the sandbox, so that a host-made error always means the compiler failed. */
+  /** Realm-local errors distinguish author failures from compiler faults. */
   private readonly raise: (kind: 'Error' | 'TypeError' | 'ReferenceError', message: string) => Error;
 
   private readonly checker: ts.TypeChecker;
@@ -52,26 +47,31 @@ export class SetupRun {
       __pui_f: (id: number, fn: object, reads: (() => unknown)[]) => (this.fns.set(fn, { id, reads }), fn),
       // Composite values are immutable, so what the compiler reads from a literal's source is what the run holds.
       __pui_o: (id: number, o: object) => (ts.isObjectLiteralExpression(this.nodes[id]!) && this.objs.set(o, this.nodes[id] as ts.ObjectLiteralExpression), Object.freeze(o)),
-      __pui_c: (id: number, recv: unknown, m: unknown, ...args: unknown[]) => {
-        const fn = typeof m === 'function' ? m : recv == null ? undefined : (recv as Record<PropertyKey, unknown>)[m as PropertyKey], outer = [this.site, this.callee] as const;
-        if (typeof fn !== 'function') throw this.raise('TypeError', `${(this.nodes[id] as ts.CallExpression).expression.getText()} is not a function.`);
-        [this.site, this.callee] = [this.nodes[id] as ts.CallExpression, fn];
-        try { return Reflect.apply(fn, typeof m === 'function' ? undefined : recv, args); } finally { [this.site, this.callee] = outer; }
+      __pui_c: (id: number, ...ref: unknown[]) => {
+        const member = ref.length === 2, recv = member ? ref[0] : undefined;
+        if (member && recv == null) throw this.raise('TypeError', `Cannot read a member of ${recv}.`);
+        const fn = member ? (recv as Record<PropertyKey, unknown>)[ref[1] as PropertyKey] : ref[0];
+        // Resolve the reference before arguments, but enter its source site only when the call starts.
+        return (...args: unknown[]) => {
+          const outer = [this.site, this.callee] as const;
+          if (typeof fn !== 'function') throw this.raise('TypeError', `${(this.nodes[id] as ts.CallExpression).expression.getText()} is not a function.`);
+          [this.site, this.callee] = [this.nodes[id] as ts.CallExpression, fn];
+          try { return Reflect.apply(fn, recv, args); } finally { [this.site, this.callee] = outer; }
+        };
       },
     }, { microtaskMode: 'afterEvaluate' });
     vm.runInContext(PRELUDE, this.ctx);
+    this.objectPrototype = vm.runInContext('Object.prototype', this.ctx);
     this.globals = new Set(vm.runInContext('Object.getOwnPropertyNames(globalThis)', this.ctx));
     this.raise = vm.runInContext('(kind, message) => new globalThis[kind](message)', this.ctx);
   }
 
-  /** The declaration a function value was made from and reads of what it closes over; undefined for any other value. */
   fnInfo(v: unknown): FnInfo | undefined {
     const m = typeof v === 'function' ? this.fns.get(v) : undefined;
     return m && { decl: this.nodes[m.id] as ts.FunctionLikeDeclaration, captures: new Map(this.free[m.id]!.map((s, i) => [s, m.reads[i]!])) };
   }
   objNode(v: unknown): ts.ObjectLiteralExpression | undefined { return v && typeof v === 'object' ? this.objs.get(v) : undefined; }
 
-  /** Calls `fn(...args)` inside the sandbox under its time limit. */
   call(fn: unknown, ...args: unknown[]): unknown {
     Object.assign(this.ctx, { __pui_t: fn, __pui_a: args });
     const ended = this.ended;
@@ -111,7 +111,6 @@ export class SetupRun {
 
   private id(n: ts.Node, free: ts.Symbol[] = []) { this.free.push(free); return this.nodes.push(n) - 1; }
 
-  /** A name read as a value that the run has nothing for. */
   private unsetRead(n: ts.Node): boolean {
     const p = n.parent as ts.Node & { name?: ts.Node; propertyName?: ts.Node };
     const s = ts.isIdentifier(n) ? this.checker.getSymbolAtLocation(n) : undefined, d = s?.valueDeclaration, lib = d ? d.getSourceFile().hasNoDefaultLib : s?.escapedName === 'globalThis';
@@ -120,7 +119,6 @@ export class SetupRun {
   }
 
 
-  /** The names a function reads from scopes around it, with the symbol each one names. */
   private freeOf(fn: ts.Node): [string, ts.Symbol][] {
     const out = new Map<string, ts.Symbol>();
     const visit = (n: ts.Node): void => {
@@ -162,11 +160,11 @@ export class SetupRun {
       }
       if (ts.isObjectLiteralExpression(n) || ts.isArrayLiteralExpression(n)) return f.createCallExpression(f.createIdentifier('__pui_o'), undefined, [f.createNumericLiteral(this.id(n)), ts.visitEachChild(n, visit, ctx)]);
       if (ts.isCallExpression(n) && !n.questionDotToken && n.expression.kind !== ts.SyntaxKind.SuperKeyword && n.expression.kind !== ts.SyntaxKind.ImportKeyword && !ts.isOptionalChain(n)) {
-        const c = n.expression, args = n.arguments.map((a) => ts.visitNode(a, visit) as ts.Expression), id = f.createNumericLiteral(this.id(n));
-        const [recv, m] = ts.isPropertyAccessExpression(c) && !c.questionDotToken && c.expression.kind !== ts.SyntaxKind.SuperKeyword ? [ts.visitNode(c.expression, visit) as ts.Expression, f.createStringLiteral(c.name.text)]
+        const c = unwrap(n.expression), args = n.arguments.map((a) => ts.visitNode(a, visit) as ts.Expression), id = f.createNumericLiteral(this.id(n));
+        const ref = ts.isPropertyAccessExpression(c) && !c.questionDotToken && c.expression.kind !== ts.SyntaxKind.SuperKeyword ? [ts.visitNode(c.expression, visit) as ts.Expression, f.createStringLiteral(c.name.text)]
           : ts.isElementAccessExpression(c) && !c.questionDotToken && c.expression.kind !== ts.SyntaxKind.SuperKeyword ? [ts.visitNode(c.expression, visit) as ts.Expression, ts.visitNode(c.argumentExpression, visit) as ts.Expression]
-          : [f.createVoidZero(), ts.visitNode(c, visit) as ts.Expression];
-        return f.createCallExpression(f.createIdentifier('__pui_c'), undefined, [id, recv, m, ...args]);
+          : [ts.visitNode(c, visit) as ts.Expression];
+        return f.createCallExpression(f.createCallExpression(f.createIdentifier('__pui_c'), undefined, [id, ...ref]), undefined, args);
       }
       return ts.visitEachChild(n, visit, ctx);
     };

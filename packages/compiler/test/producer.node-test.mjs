@@ -14,12 +14,12 @@ import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import { CodeWriter } from '@proto.ui/compiler/emit/code-writer';
 import {
   createTsEmitContext,
-  emitBehavior,
   emitDataDecls,
   emitLiteral,
   emitView,
 } from '@proto.ui/compiler/emit/ts-common';
 import { lookupDataType } from '@proto.ui/compiler/ir';
+import { emitBehavior } from './fixtures/emit-behavior.mjs';
 
 const compiler = fileURLToPath(new URL('../', import.meta.url));
 

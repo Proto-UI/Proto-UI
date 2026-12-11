@@ -274,6 +274,7 @@ export function buildPublicPackage(pkg, options = {}) {
     'ES2022',
     '--moduleResolution',
     'Bundler',
+    '--rewriteRelativeImportExtensions',
     '--target',
     'ES2022',
     '--jsx',

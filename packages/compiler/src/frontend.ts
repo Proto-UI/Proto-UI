@@ -47,17 +47,6 @@ interface ProtoAnalysis {
 }
 export class ProtoProjectError extends Error { resolutionFiles: Omit<ProtoClosureFile, 'role'>[] = []; resolutionProbes: ProtoResolutionProbe[] = []; }
 
-const PROTO_RULES = Object.freeze({
-  'proto/explicit-bool-condition': { criterion: [fnd('VALUES')] },
-  'proto/no-implicit-coercion': { criterion: [fnd('VALUES'), fnd('EQUALITY')] },
-  'proto/text-api': { criterion: [fnd('TEXT')] },
-  'proto/pure-derivation': { criterion: [fnd('PHASES')] },
-  'proto/input-response': { criterion: [fnd('EFFECTS')] },
-  'proto/no-capability-assertion': { criterion: [fnd('LANGUAGE'), fnd('VALUES')] },
-  'proto/persistent-capture-state': { criterion: [fnd('CAPTURES')] },
-  'proto/composite-value-semantics': { criterion: [fnd('VALUES'), fnd('EQUALITY')] },
-} as const);
-
 const sha256 = (data: string | Uint8Array) => createHash('sha256').update(data).digest('hex');
 const compareCanonicalText = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0);
 
@@ -257,7 +246,7 @@ function getProtoSourceClosure(program: ts.Program): ProtoSourceClosure {
 
 const isWrapperNode = (node: ts.Node): boolean =>
   ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isTypeAssertionExpression(node) || ts.isSatisfiesExpression(node) || ts.isNonNullExpression(node);
-const unwrapParent = (node: ts.Node): ts.Node => { while (node.parent && isWrapperNode(node.parent)) node = node.parent; return node; };
+export const unwrapParent = (node: ts.Node): ts.Node => { while (node.parent && isWrapperNode(node.parent)) node = node.parent; return node; };
 export const unwrap = (expr: ts.Expression): ts.Expression => { while (isWrapperNode(expr)) expr = (expr as ts.ParenthesizedExpression).expression; return expr; };
 export const unalias = (checker: ts.TypeChecker, sym?: ts.Symbol) => (!sym ? undefined : sym.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(sym) : sym);
 const hasMod = (node: ts.Node, kind: ts.SyntaxKind) => ts.canHaveModifiers(node) && (ts.getModifiers(node)?.some((mod) => mod.kind === kind) ?? false);
@@ -576,13 +565,16 @@ function checkPureCallable(checker: ts.TypeChecker, decl: ts.SignatureDeclaratio
   check(decl, site);
 }
 
-const DIAGNOSTIC_RULES: Record<string, readonly [string, keyof typeof PROTO_RULES]> = {
-  bool: ['PUI_BOOL_CONDITION', 'proto/explicit-bool-condition'], coer: ['PUI_IMPLICIT_COERCION', 'proto/no-implicit-coercion'],
-  text: ['PUI_TEXT_API', 'proto/text-api'], uni: ['PUI_UNICODE_LITERAL', 'proto/text-api'],
-  pure: ['PUI_PURE_DERIVATION', 'proto/pure-derivation'], resp: ['PUI_INPUT_RESPONSE_EFFECT', 'proto/input-response'],
-  cap: ['PUI_CAPABILITY_ASSERTION', 'proto/no-capability-assertion'], mut: ['PUI_COMPOSITE_MUTATION', 'proto/composite-value-semantics'],
-  eq: ['PUI_COMPOSITE_OPERATOR_EQUALITY', 'proto/composite-value-semantics'], pc: ['PUI_PERSISTENT_CAPTURE', 'proto/persistent-capture-state'],
-};
+const DIAGNOSTIC_RULES = {
+  bool: ['PUI_BOOL_CONDITION', 'proto/explicit-bool-condition', ['VALUES']],
+  coer: ['PUI_IMPLICIT_COERCION', 'proto/no-implicit-coercion', ['VALUES', 'EQUALITY']],
+  text: ['PUI_TEXT_API', 'proto/text-api', ['TEXT']], uni: ['PUI_UNICODE_LITERAL', 'proto/text-api', ['TEXT']],
+  pure: ['PUI_PURE_DERIVATION', 'proto/pure-derivation', ['PHASES']], resp: ['PUI_INPUT_RESPONSE_EFFECT', 'proto/input-response', ['EFFECTS']],
+  cap: ['PUI_CAPABILITY_ASSERTION', 'proto/no-capability-assertion', ['LANGUAGE', 'VALUES']],
+  mut: ['PUI_COMPOSITE_MUTATION', 'proto/composite-value-semantics', ['VALUES', 'EQUALITY']],
+  eq: ['PUI_COMPOSITE_OPERATOR_EQUALITY', 'proto/composite-value-semantics', ['VALUES', 'EQUALITY']],
+  pc: ['PUI_PERSISTENT_CAPTURE', 'proto/persistent-capture-state', ['CAPTURES']],
+} as const;
 
 export function analyzeProtoProgram(program: ts.Program, input: ProtoAnalysisOptions = {}): ProtoAnalysis {
   if (input.target !== undefined && !PROTO_TARGETS.includes(input.target)) throw new TypeError(`Unknown target: ${input.target}`);
@@ -596,8 +588,8 @@ export function analyzeProtoProgram(program: ts.Program, input: ProtoAnalysisOpt
     return sym ? { relatedLocations: (sym.declarations ?? []).filter((d) => d.getSourceFile().fileName !== PRELUDE_PATH).map(nodeLoc), callChain: [sym.getName()] } : {};
   };
   const reportInvalid = (ruleKey: keyof typeof DIAGNOSTIC_RULES, message: string, node: ts.Node) => {
-    const [code, ruleId] = DIAGNOSTIC_RULES[ruleKey]!;
-    diagnostics.push({ code, ruleId, criterion: [...PROTO_RULES[ruleId].criterion], category: 'source-invalid', severity: 'error', message, location: nodeLoc(node), ...contextOf(node) });
+    const [code, ruleId, criteria] = DIAGNOSTIC_RULES[ruleKey];
+    diagnostics.push({ code, ruleId, criterion: criteria.map(fnd), category: 'source-invalid', severity: 'error', message, location: nodeLoc(node), ...contextOf(node) });
   };
   const reportMissing = (capabilityKey: string, message: string, node?: ts.Node, ruleId = 'proto/complete-analysis', criterion = [fnd('COMPLETE')]) => {
     diagnostics.push({ code: 'PUI_COMPILER_MISSING', ruleId, criterion, category: 'compiler-missing', severity: 'info', message, ...(node ? { location: nodeLoc(node), ...contextOf(node) } : {}), capabilityKey, trackingRef: null });

@@ -621,21 +621,6 @@ export const emitStmts = (
   scope: NameAllocator
 ) => stmts.forEach((stmt) => emitStmt(ctx, stmt, writer, scope));
 
-export function emitBehavior(ctx: TsEmitContext, fn: Behavior, writer: CodeWriter): void {
-  const scope = ctx.names.scope();
-  const params = fn.params.map((param) => {
-    const localName = scope.take(param.name);
-    ctx.localNames.set(param.id, localName);
-    return `${localName}: ${emitTsType(ctx, param.type)}`;
-  });
-  const retType = emitTsType(ctx, fn.binding.type),
-    fnName = ctx.fnNames.get(fn.binding.id) ?? fn.binding.name;
-  writer.block(
-    `${fn.phase === 'task' ? 'async ' : ''}function ${fnName}(${params.join(', ')}): ${fn.phase === 'task' ? `Promise<${retType}>` : retType} {`,
-    () => emitStmts(ctx, fn.body, writer, scope)
-  );
-}
-
 export function emitView(ctx: TsEmitContext, node: ViewNode): string {
   const callFn = (id: string) => `${ctx.fnNames.get(id) ?? id}()`;
   if (node.kind === 'text') return ctx.hooks.renderText(callFn(node.value));
@@ -1015,7 +1000,8 @@ export function emitReadValue(
   raw: string,
   qOrigin: string,
   opts?: readonly string[],
-  trusted = false
+  trusted = false,
+  readNested?: (type: ValueType, raw: string, origin: string) => string
 ): string {
   const val = (name: string) => ctx.imports.add('@proto.ui/compiler/support/values', name);
   const readEnum = (v: string, choices: readonly string[], o = qOrigin) =>
@@ -1031,19 +1017,18 @@ export function emitReadValue(
   if (dt.kind === 'text-literal') return trusted ? raw : readEnum(raw, [dt.value]);
   const own = (name: string) => `${val('ownMember')}(o, ${quoteStr(name)}, ${qOrigin})`;
   const wrapObj = (expr: string) => `((o) => ${expr})(${val('readObject')}(${raw}, ${qOrigin}))`;
-  const rawOrig = qOrigin.endsWith('"') ? qOrigin.slice(1, -1) : '';
-  const childOrig = (name: string) =>
-    rawOrig ? quoteStr(`${rawOrig}.${name}`) : `${qOrigin} + ${quoteStr(`.${name}`)}`;
+  const childOrig = (name: string) => `(${qOrigin}) + ${quoteStr(`.${name}`)}`;
+  const read = readNested ?? ((t: ValueType, v: string, o: string) => emitReadValue(ctx, t, v, o));
   const fields = (fs: readonly { name: string; type: ValueType }[]) =>
     fs
       .map(
-        (f) => `${propKey(f.name)}: ${emitReadValue(ctx, f.type, own(f.name), childOrig(f.name))}`
+        (f) => `${propKey(f.name)}: ${read(f.type, own(f.name), childOrig(f.name))}`
       )
       .join(', ');
   if (dt.kind === 'presence') {
     const k = readEnum(own('kind'), ['omitted', 'present'], qOrigin);
     return wrapObj(
-      `${k} === "omitted" ? ${val('omittedInput')} : ${val('presentInput')}(${emitReadValue(ctx, dt.value, own('value'), childOrig('value'))})`
+      `${k} === "omitted" ? ${val('omittedInput')} : ${val('presentInput')}(${read(dt.value, own('value'), childOrig('value'))})`
     );
   }
   if (dt.kind === 'record') return wrapObj(`Object.freeze({ ${fields(dt.fields)} })`);

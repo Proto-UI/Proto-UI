@@ -22,12 +22,14 @@ test('public builds rewrite module syntax while preserving literal and template 
     join(source, 'index.ts'),
     [
       "export { value } from './helper';",
+      "export { value as explicitValue } from './helper.ts';",
       "export * from './nested';",
       "import './side-effect';",
       `export const text = "from './helper'";`,
       "export const example = `Example: import('./helper')`;",
       `export const sideEffectText = "import './side-effect'";`,
       "export const load = () => import('./helper');",
+      "export const loadExplicit = () => import('./helper.ts');",
       'export const loadTemplate = () => import(`./helper`);',
       "export type Value = import('./helper').Value;",
       "// Example: export { value } from './helper'",
@@ -44,8 +46,10 @@ test('public builds rewrite module syntax while preserving literal and template 
   assert.equal(built.example, "Example: import('./helper')");
   assert.equal(built.sideEffectText, "import './side-effect'");
   assert.equal(built.value, 7);
+  assert.equal(built.explicitValue, 7);
   assert.equal(built.nested, 9);
   assert.equal((await built.load()).value, 7);
+  assert.equal((await built.loadExplicit()).value, 7);
   assert.equal((await built.loadTemplate()).value, 7);
   assert.match(
     readFileSync(join(directory, 'dist/index.js'), 'utf8'),

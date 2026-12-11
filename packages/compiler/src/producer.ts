@@ -4,11 +4,12 @@
  */
 import path from 'node:path';
 import ts from 'typescript';
+import { equalValues } from '../../core/src/internal/value-equality.ts';
 import { CAPABILITY_REGISTRY, isSvgTag, materialError, PREFERENCE_KEYS, type CapabilityInputKind } from './capabilities.ts';
 import {
   analyzeProtoProgram, AUTHORING_DECLARATIONS, getAuthoringExports,
   getAuthoringName, isAuthHandle, nodeLoc,
-  resolveConstExpr, staticPropertyName, unalias, unwrap, writtenTargets,
+  resolveConstExpr, staticPropertyName, unalias, unwrap, unwrapParent, writtenTargets,
   type ProtoDiagnostic, type ProtoSourceClosure,
 } from './frontend.ts';
 import { INPUT_EVENTS, inputFields, lookupDataType, numberBits, PROTO_TARGETS } from './ir.ts';
@@ -104,9 +105,7 @@ const leaf = (v?: StaticVal) => (v?.kind === 'expr' ? unwrap(v.node) : undefined
 const plain = (st: ts.Statement) => [SK.FunctionDeclaration, SK.InterfaceDeclaration, SK.TypeAliasDeclaration, SK.EmptyStatement].includes(st.kind);
 /** The parameters a call's arguments bind to; `this` takes none. */
 const paramsOf = (fn: ts.SignatureDeclarationBase) => fn.parameters.filter((p) => p.name.getText() !== 'this');
-/** A function with a body in the program. */
 const local = (d?: ts.Node): d is ts.FunctionLikeDeclaration => !!d && ts.isFunctionLike(d) && 'body' in d && !!d.body && !d.getSourceFile().isDeclarationFile;
-/** Absent at runtime: no value, `undefined` or `void`. */
 const undef = (v?: StaticVal, n = leaf(v)) => !v || (!!n && (ts.isVoidExpression(n) || (ts.isIdentifier(n) && n.text === 'undefined')));
 
 const unionOf = (t: ts.Type): ts.Type[] => (t.isUnion() ? t.types : [t]);
@@ -131,9 +130,7 @@ type HandleValue =
   | { kind: 'focus-cmd'; cap: IR.CapabilityUse<'focus'> }
   | { kind: 'picker-reset'; cap: IR.CapabilityUse<'file-picker'> }
   | { kind: 'sub-cancel'; subs: { role: string; fn: string }[]; entry: { role: string; fn: string } }
-  /** Any other value setup made or a function closes over. */
   | { kind: 'value'; value: unknown };
-/** What an authoring call made, with the call it is written at. */
 type Made =
   | { kind: 'proto'; site: ts.CallExpression; decl: unknown }
   | { kind: 'key'; site: ts.CallExpression; name: unknown }
@@ -144,7 +141,6 @@ class Tokens { readonly values: string[]; constructor(values: string[]) { this.v
 const READS = /^(prop|state|context|derived)$/;
 const DEF_NS = ['view', 'native', 'anatomy', 'props', 'state', 'expose', 'event', 'lifecycle', 'context', 'meta'], DEF_FNS = ['rule', 'observe', 'derive', 'action', 'task'];
 const pick = (o: unknown, k: string): unknown => (o !== null && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined);
-/** The value an entry writes, for spans of what it reads. */
 const init = (n: ts.Node): ts.Node => (ts.isPropertyAssignment(n) ? n.initializer : n);
 
 interface CompBuilder {
@@ -157,7 +153,6 @@ interface CompBuilder {
   exposed: Set<string>;
   /** The `def` setup runs with, and what each named hook's first install returned, as the runtime hands it to every later call. */
   def?: object; hookResults?: Map<string, unknown>; hooksInstalling?: Set<string>;
-  /** What the renderer closes over. */
   env: Map<ts.Symbol, HandleValue>; typesById: Map<string, IR.ValueType>; helperCache: Map<ts.Node, string>;
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
   renderFn?: ts.FunctionLikeDeclaration; currentHook?: string;
@@ -184,11 +179,9 @@ class ModuleProducer {
   readonly entryExports = new Map<ts.Symbol, string>();
   staticEnv: StaticEnv = new Map();
   readonly writes = new Map<ts.Symbol, boolean>();
-  /** Names the functions lowered for the current prototype read, with what they held when read. */
   readonly handles = new WeakMap<object, HandleValue>();
   readonly made = new WeakMap<object, Made>();
   readonly run: SetupRun;
-  /** The component whose setup is running. */
   cur?: CompBuilder;
   lib?: object;
   globalSeq = 0;
@@ -209,19 +202,8 @@ class ModuleProducer {
     }
   }
 
-  /** The name a call's result is bound to, through parentheses and type assertions. */
   ownerName(call: ts.CallExpression): ts.Identifier | undefined {
-    let cur: ts.Node | undefined = call.parent;
-    while (
-      cur &&
-      (ts.isParenthesizedExpression(cur) ||
-        ts.isAsExpression(cur) ||
-        ts.isTypeAssertionExpression(cur) ||
-        ts.isSatisfiesExpression(cur) ||
-        ts.isNonNullExpression(cur))
-    ) {
-      cur = cur.parent;
-    }
+    const cur = unwrapParent(call).parent;
     return cur && ts.isVariableDeclaration(cur) && ts.isIdentifier(cur.name) ? cur.name : undefined;
   }
 
@@ -245,7 +227,6 @@ class ModuleProducer {
   }
   typeOf(node: ts.Node) { return this.checker.getTypeAtLocation(node); }
   authName(expr: ts.Expression) { return getAuthoringName(this.checker, this.authExports, expr); }
-  /** The plain data `expr` folds to, else compiler-missing. */
   known(expr: ts.Expression, what: string): unknown {
     return this.data(this.evalStatic(expr, this.staticEnv) ?? { kind: 'expr', node: expr }, what);
   }
@@ -265,11 +246,9 @@ class ModuleProducer {
   obj(v: StaticVal | undefined, at?: ts.Node): StaticObj | undefined {
     return v?.kind === 'obj' ? v : undef(v) ? undefined : fail('producer/options', at ?? nodeOf(v!), 'The compiler cannot read these options.');
   }
-  /** What one option holds; undefined when it is absent. */
   opt(o: StaticObj | undefined, key: string): StaticVal | undefined {
     return o?.props.get(key) ?? (o?.partial && fail('producer/options', o.partial, `The compiler cannot tell whether this entry sets ${key}.`));
   }
-  /** Every option, for an open set of keys. */
   entries(o: StaticObj | undefined): [string, StaticVal][] {
     return o?.partial ? fail('producer/options', o.partial, 'The compiler cannot read this entry.') : [...(o?.props ?? [])];
   }
@@ -305,7 +284,6 @@ class ModuleProducer {
     return key;
   }
 
-  /** A property name as the runtime spells it, a computed key that folds included. */
   keyOf(name: ts.PropertyName, env = this.staticEnv, depth = 0): string | undefined {
     if (!ts.isComputedPropertyName(name)) return staticPropertyName(name);
     const v = this.evalStatic(name.expression, env, depth + 1), n = v?.kind === 'expr' ? unwrap(v.node) : undefined, e = unwrap(name.expression);
@@ -328,7 +306,6 @@ class ModuleProducer {
     return d && bound(d);
   }
 
-  /** What `key` holds in a known object or module. */
   member(base: StaticVal | undefined, key: string, env: StaticEnv, ev: (x: ts.Expression) => StaticVal | undefined): StaticVal | undefined {
     if (base?.kind === 'obj') return base.props.get(key);
     const x = base?.kind === 'mod' ? this.checker.getExportsOfModule(base.sym).find((s) => s.name === key) : undefined;
@@ -522,7 +499,6 @@ class ModuleProducer {
     return expected && (type.flags & (TF.NumberLiteral | TF.BooleanLiteral | TF.StringLiteral)) ? expected : this.lowerType(type, expr, true);
   }
 
-  /** What an authoring call made `v`, if of one of `kinds`; else `code` at `at`. */
   madeOf<K extends Made['kind']>(v: unknown, kinds: readonly K[], at: ts.Node, code: string, what: string): Extract<Made, { kind: K }> {
     const m = v !== null && (typeof v === 'object' || typeof v === 'function') ? this.made.get(v) : undefined;
     return m && (kinds as readonly string[]).includes(m.kind) ? (m as Extract<Made, { kind: K }>) : fail(code, at, `Expected ${what}.`);
@@ -539,7 +515,6 @@ class ModuleProducer {
     return key;
   }
 
-  /** The extern a value is; each `declareExtern` call declares its own. */
   externOf(v: unknown, at: ts.Node): IR.ExternIR {
     const m = this.madeOf(v, ['extern', 'delay'], at, 'producer/extern', 'declareExtern or delay'), done = this.externCache.get(m);
     if (done) return done;
@@ -582,7 +557,6 @@ class ModuleProducer {
     return fam;
   }
 
-  /** What an expression names among setup's values: a handle, or any other value reached through names and constant keys. */
   refOf(comp: CompBuilder, expr: ts.Expression, bound?: Map<ts.Symbol, HandleValue>): HandleValue | undefined {
     const inner = unwrap(expr);
     if (ts.isIdentifier(inner)) { const sym = this.symOf(inner); return sym && (bound?.get(sym) ?? comp.env.get(sym)); }
@@ -598,7 +572,6 @@ class ModuleProducer {
     const h = this.refOf(comp, expr, bound);
     return h?.kind === 'value' ? h.value : undefined;
   }
-  /** A literal for a primitive setup value or style tokens. */
   litOf(v: unknown, expected?: IR.ValueType): { expr: IR.Expr; type: IR.ValueType } | undefined {
     if (typeof v === 'boolean') return { expr: { kind: 'lit', value: { kind: 'bool', value: v } }, type: 'bool' };
     if (typeof v === 'number') return { expr: { kind: 'lit', value: { kind: 'number', bits: numberBits(v) } }, type: 'number' };
@@ -632,68 +605,58 @@ class ModuleProducer {
       params.push(binding); locals.set(sym, { id: binding.id, type: vt });
     }
 
+    const typed = (expr: IR.Expr, type: IR.ValueType) => ({ expr, type });
+    const text = (value: string): IR.Expr => ({ kind: 'lit', value: { kind: 'text', value } });
+    const lowerStatic = (v: Extract<StaticVal, { kind: 'expr' }>, expected?: IR.ValueType) => {
+      const saved = this.staticEnv;
+      if (v.env) this.staticEnv = v.env;
+      try { return lowerExpr(v.node, expected); } finally { this.staticEnv = saved; }
+    };
     const lowerExpr = (raw: ts.Expression, expected?: IR.ValueType): { expr: IR.Expr; type: IR.ValueType } => {
       const expr = unwrap(raw);
-      if (expr.kind === SK.TrueKeyword || expr.kind === SK.FalseKeyword) return { expr: { kind: 'lit', value: { kind: 'bool', value: expr.kind === SK.TrueKeyword } }, type: 'bool' };
-      if (ts.isNumericLiteral(expr)) return { expr: { kind: 'lit', value: { kind: 'number', bits: numberBits(Number(expr.text)) } }, type: 'number' };
-      if (ts.isStringLiteralLike(expr)) return { expr: { kind: 'lit', value: { kind: 'text', value: expr.text } }, type: expected && lookupDataType(this.types, expected)?.kind === 'text-literal' ? expected : 'text' };
+      const cap = (cap: string, op: string, args: IR.Expr[], type: IR.ValueType) => typed({ kind: 'capOp', cap, op, args, source: this.spanOf(expr) }, type);
+      if (expr.kind === SK.TrueKeyword || expr.kind === SK.FalseKeyword) return this.litOf(expr.kind === SK.TrueKeyword)!;
+      if (ts.isNumericLiteral(expr)) return this.litOf(Number(expr.text))!;
+      if (ts.isStringLiteralLike(expr)) return this.litOf(expr.text, expected)!;
       if (ts.isPrefixUnaryExpression(expr)) {
-        if (expr.operator === SK.ExclamationToken) return { expr: { kind: 'unary', op: 'not', value: lowerExpr(expr.operand, 'bool').expr }, type: 'bool' };
-        if (expr.operator === SK.MinusToken) { const num = readNumber(expr); return { expr: num !== undefined ? { kind: 'lit', value: { kind: 'number', bits: numberBits(num) } } : { kind: 'unary', op: 'neg', value: lowerExpr(expr.operand, 'number').expr }, type: 'number' }; }
+        if (expr.operator === SK.ExclamationToken) return typed({ kind: 'unary', op: 'not', value: lowerExpr(expr.operand, 'bool').expr }, 'bool');
+        if (expr.operator === SK.MinusToken) { const num = readNumber(expr); return num !== undefined ? this.litOf(num)! : typed({ kind: 'unary', op: 'neg', value: lowerExpr(expr.operand, 'number').expr }, 'number'); }
         if (expr.operator === SK.PlusToken) return lowerExpr(expr.operand, 'number');
       }
       if (ts.isIdentifier(expr)) {
         const sym = this.symOf(expr);
         if (sym) {
-          const local = locals.get(sym); if (local) return { expr: { kind: 'ref', id: local.id }, type: local.type };
+          const local = locals.get(sym); if (local) return typed({ kind: 'ref', id: local.id }, local.type);
           const handle = bound.get(sym) ?? comp.env.get(sym), lit = handle?.kind === 'value' ? this.litOf(handle.value, expected) : undefined;
           if (lit) return lit;
           const sv = this.staticEnv.get(sym);
-          if (sv?.kind === 'expr') {
-            const savedEnv = this.staticEnv;
-            if (sv.env) this.staticEnv = sv.env;
-            try { return lowerExpr(sv.node, expected); } finally { this.staticEnv = savedEnv; }
-          }
+          if (sv?.kind === 'expr') return lowerStatic(sv, expected);
           const decl = sym.valueDeclaration;
           if (decl && ts.isVariableDeclaration(decl) && decl.initializer && ts.isVariableDeclarationList(decl.parent) && (decl.parent.flags & ts.NodeFlags.Const)) return lowerExpr(decl.initializer, expected);
         }
-        if (expr.text === 'NaN' || expr.text === 'Infinity') return { expr: { kind: 'lit', value: { kind: 'number', bits: numberBits(expr.text === 'NaN' ? NaN : Infinity) } }, type: 'number' };
+        if (expr.text === 'NaN' || expr.text === 'Infinity') return this.litOf(expr.text === 'NaN' ? NaN : Infinity)!;
         fail('producer/identifier', expr, `Unresolved ${expr.text}.`);
       }
       if (ts.isBinaryExpression(expr)) {
         const op = BIN_OPS[expr.operatorToken.kind] ?? fail('producer/expr', expr, 'Unsupported binary operator.');
         const left = lowerExpr(expr.left), right = lowerExpr(expr.right);
         const fop: IR.BinOp = op === 'add' && (left.type === 'text' || right.type === 'text') ? 'concat' : op;
-        return { expr: { kind: 'bin', op: fop, left: left.expr, right: right.expr, ...(op === 'eq' || op === 'neq' ? { operandType: left.type } : {}) }, type: /^(eq|neq|lt|lte|gt|gte|and|or)$/.test(fop) ? 'bool' : fop === 'concat' ? 'text' : 'number' };
+        return typed({ kind: 'bin', op: fop, left: left.expr, right: right.expr, ...(op === 'eq' || op === 'neq' ? { operandType: left.type } : {}) }, /^(eq|neq|lt|lte|gt|gte|and|or)$/.test(fop) ? 'bool' : fop === 'concat' ? 'text' : 'number');
       }
       if (ts.isConditionalExpression(expr)) {
         const test = lowerExpr(expr.condition, 'bool'), tVal = lowerExpr(expr.whenTrue, expected), fVal = lowerExpr(expr.whenFalse, expected ?? tVal.type);
-        return { expr: { kind: 'cond', test: test.expr, then: tVal.expr, else: fVal.expr }, type: expected ?? tVal.type };
+        return typed({ kind: 'cond', test: test.expr, then: tVal.expr, else: fVal.expr }, expected ?? tVal.type);
       }
       if (ts.isPropertyAccessExpression(expr) || ts.isElementAccessExpression(expr)) {
         const v = this.refOf(comp, expr, bound), lit = v?.kind === 'value' ? this.litOf(v.value, expected) : undefined;
         if (lit) return lit;
-      }
-      if (ts.isElementAccessExpression(expr)) {
         const stv = this.evalStatic(expr, this.staticEnv);
-        if (stv?.kind === 'expr' && stv.node !== expr) {
-          const savedEnv = this.staticEnv;
-          if (stv.env) this.staticEnv = stv.env;
-          try { return lowerExpr(stv.node, expected); } finally { this.staticEnv = savedEnv; }
-        }
-        fail('producer/element-access', expr, 'Only statically indexed arrays are supported.');
-      }
-      if (ts.isPropertyAccessExpression(expr)) {
-        const stv = this.evalStatic(expr, this.staticEnv);
-        if (stv?.kind === 'expr' && stv.node !== expr) {
-          const savedEnv = this.staticEnv;
-          if (stv.env) this.staticEnv = stv.env;
-          try { return lowerExpr(stv.node, expected); } finally { this.staticEnv = savedEnv; }
-        }
+        if (stv?.kind === 'expr' && stv.node !== expr) return lowerStatic(stv, expected);
+        if (ts.isElementAccessExpression(expr)) fail('producer/element-access', expr, 'Only statically indexed arrays are supported.');
         const base = lowerExpr(expr.expression), dt = lookupDataType(this.types, base.type);
-        if (dt?.kind === 'parts' && expr.name.text === 'length') return { expr: { kind: 'capOp', cap: 'anatomy', op: 'length', args: [base.expr], source: this.spanOf(expr) }, type: 'number' };
-        if ((dt?.kind === 'tagged' && dt.discriminant === expr.name.text) || (dt?.kind === 'presence' && expr.name.text === 'kind')) return { expr: { kind: 'tag', value: base.expr, discriminant: expr.name.text }, type: 'text' };
-        return { expr: { kind: 'field', value: base.expr, field: expr.name.text }, type: (dt?.kind === 'record' ? dt.fields.find((f) => f.name === expr.name.text)?.type : undefined) ?? this.exprType(expr, expected) };
+        if (dt?.kind === 'parts' && expr.name.text === 'length') return cap('anatomy', 'length', [base.expr], 'number');
+        if ((dt?.kind === 'tagged' && dt.discriminant === expr.name.text) || (dt?.kind === 'presence' && expr.name.text === 'kind')) return typed({ kind: 'tag', value: base.expr, discriminant: expr.name.text }, 'text');
+        return typed({ kind: 'field', value: base.expr, field: expr.name.text }, (dt?.kind === 'record' ? dt.fields.find((f) => f.name === expr.name.text)?.type : undefined) ?? this.exprType(expr, expected));
       }
       if (ts.isObjectLiteralExpression(expr)) {
         const vt = expected ?? this.lowerType(this.typeOf(expr), expr), dt = lookupDataType(this.types, vt), lit = expr;
@@ -703,22 +666,25 @@ class ModuleProducer {
           if (k === undefined) fail('producer/object', p, 'The compiler cannot read this entry of a data literal.');
           return k !== name ? v : ts.isPropertyAssignment(p) ? p.initializer : (p as ts.ShorthandPropertyAssignment).name;
         }, undefined) ?? fail('producer/object', lit, `The data literal has no ${name}.`);
-        if (dt?.kind === 'presence') return this.staticString(field('kind')) === 'omitted' ? { expr: { kind: 'tagged', type: vt as IR.DataRef, tag: 'omitted', payload: { kind: 'lit', value: { kind: 'bool', value: false } } }, type: vt } : { expr: { kind: 'tagged', type: vt as IR.DataRef, tag: 'present', payload: lowerExpr(field('value'), dt.value).expr }, type: vt };
+        if (dt?.kind === 'presence') {
+          const omitted = this.staticString(field('kind')) === 'omitted';
+          return typed({ kind: 'tagged', type: vt as IR.DataRef, tag: omitted ? 'omitted' : 'present', payload: omitted ? this.litOf(false)!.expr : lowerExpr(field('value'), dt.value).expr }, vt);
+        }
         if (dt?.kind === 'tagged') {
           const tag = this.staticString(field(dt.discriminant)) ?? fail('producer/object', expr, 'The data literal tag is not known at compile time.'), arm = dt.cases.find((c) => c.tag === tag)!, rec = lookupDataType(this.types, arm.payload) as Extract<IR.DataType, { kind: 'record' }>;
-          return { expr: { kind: 'tagged', type: vt as IR.DataRef, tag, payload: { kind: 'record', type: arm.payload, fields: rec.fields.map((f) => ({ name: f.name, value: lowerExpr(field(f.name), f.type).expr })) } }, type: vt };
+          return typed({ kind: 'tagged', type: vt as IR.DataRef, tag, payload: { kind: 'record', type: arm.payload, fields: rec.fields.map((f) => ({ name: f.name, value: lowerExpr(field(f.name), f.type).expr })) } }, vt);
         }
-        if (dt?.kind === 'record') return { expr: { kind: 'record', type: vt as IR.DataRef, fields: dt.fields.map((f) => ({ name: f.name, value: lowerExpr(field(f.name), f.type).expr })) }, type: vt };
+        if (dt?.kind === 'record') return typed({ kind: 'record', type: vt as IR.DataRef, fields: dt.fields.map((f) => ({ name: f.name, value: lowerExpr(field(f.name), f.type).expr })) }, vt);
         fail('producer/object', expr, 'Unsupported object literal.');
       }
-      if (ts.isArrayLiteralExpression(expr)) return { expr: { kind: 'list', items: expr.elements.map((x) => lowerExpr(x as ts.Expression, 'text').expr), type: 'text' }, type: this.internTextList(this.spanOf(expr)) };
+      if (ts.isArrayLiteralExpression(expr)) return typed({ kind: 'list', items: expr.elements.map((x) => lowerExpr(x as ts.Expression, 'text').expr), type: 'text' }, this.internTextList(this.spanOf(expr)));
       if (ts.isCallExpression(expr)) {
         const builtIn = this.authName(expr.expression);
-        if (builtIn === 'tw') { const rawTxt = (this.staticString(expr.arguments[0]) ?? fail('producer/static', expr, 'Style tokens are not known at compile time.')).trim(); return { expr: { kind: 'lit', value: { kind: 'tokens', values: rawTxt ? rawTxt.split(/\s+/) : [] } }, type: 'tokens' }; }
-        if (builtIn === 'equals') { const left = lowerExpr(expr.arguments[0]!), right = lowerExpr(expr.arguments[1]!, left.type); return { expr: { kind: 'bin', op: 'eq', left: left.expr, right: right.expr, operandType: left.type }, type: 'bool' }; }
+        if (builtIn === 'tw') { const rawTxt = (this.staticString(expr.arguments[0]) ?? fail('producer/static', expr, 'Style tokens are not known at compile time.')).trim(); return this.litOf(new Tokens(rawTxt ? rawTxt.split(/\s+/) : []))!; }
+        if (builtIn === 'equals') { const left = lowerExpr(expr.arguments[0]!), right = lowerExpr(expr.arguments[1]!, left.type); return typed({ kind: 'bin', op: 'eq', left: left.expr, right: right.expr, operandType: left.type }, 'bool'); }
         if (ts.isPropertyAccessExpression(expr.expression)) {
           const recv = unwrap(expr.expression.expression), method = expr.expression.name.text;
-          if (this.authName(recv) === 'text' && (method === 'fold' || method === 'contains')) return { expr: { kind: 'capOp', cap: 'text', op: method, args: expr.arguments.map((a) => lowerExpr(a, 'text').expr), source: this.spanOf(expr) }, type: method === 'contains' ? 'bool' : 'text' };
+          if (this.authName(recv) === 'text' && (method === 'fold' || method === 'contains')) return cap('text', method, expr.arguments.map((a) => lowerExpr(a, 'text').expr), method === 'contains' ? 'bool' : 'text');
           const anat = ts.isPropertyAccessExpression(recv) && recv.name.text === 'order' ? unwrap(recv.expression) : undefined;
           const anatRoot = anat && ts.isPropertyAccessExpression(anat) && anat.name.text === 'anatomy' ? unwrap(anat.expression) : undefined;
           if (anatRoot && ts.isIdentifier(anatRoot) && ctxSyms.has(this.symOf(anatRoot)!)) {
@@ -728,22 +694,22 @@ class ModuleProducer {
             }
             if (method === 'partsOf') {
               const role = this.staticString(expr.arguments[1]) ?? '';
-              return { expr: { kind: 'capOp', cap: 'anatomy', op: 'partsOf', args: [{ kind: 'lit', value: { kind: 'text', value: fam.id } }, { kind: 'lit', value: { kind: 'text', value: role } }], source: this.spanOf(expr) }, type: this.internType(`parts:${fam.id}:${role}`, () => ({ kind: 'parts', family: fam.id, role, source: this.spanOf(expr) })) };
+              return cap('anatomy', 'partsOf', [text(fam.id), text(role)], this.internType(`parts:${fam.id}:${role}`, () => ({ kind: 'parts', family: fam.id, role, source: this.spanOf(expr) })));
             }
             if (method === 'indexOfSelf') {
-              return { expr: { kind: 'capOp', cap: 'anatomy', op: 'indexOfSelf', args: [{ kind: 'lit', value: { kind: 'text', value: fam.id } }], source: this.spanOf(expr) }, type: 'number' };
+              return cap('anatomy', 'indexOfSelf', [text(fam.id)], 'number');
             }
           }
           if (ts.isIdentifier(recv) && ctxSyms.has(this.symOf(recv)!)) {
             if (method === 'get') {
               const handle = this.lookupHandle(comp, expr.arguments[0]!, bound);
               if (handle) {
-                if (handle.kind === 'prop' || handle.kind === 'state' || handle.kind === 'context' || handle.kind === 'derived') { deps.add(handle.id); return { expr: { kind: handle.kind, id: handle.id }, type: handle.type }; }
+                if (handle.kind === 'prop' || handle.kind === 'state' || handle.kind === 'context' || handle.kind === 'derived') { deps.add(handle.id); return typed({ kind: handle.kind, id: handle.id }, handle.type); }
               }
             }
             if (method === 'now') {
               if (phase === 'pure' || phase === 'init') fail('producer/effectful-result', expr, 'Effectful helper cannot return a value.');
-              return { expr: { kind: 'capOp', cap: 'clock', op: 'now', args: [], source: this.spanOf(expr) }, type: 'number' };
+              return cap('clock', 'now', [], 'number');
             }
           }
           if (!ts.isIdentifier(recv) || !ctxSyms.has(this.symOf(recv)!)) {
@@ -755,18 +721,18 @@ class ModuleProducer {
                 const stName = this.staticString(expr.arguments[0]) ?? '';
                 const stType = rSpec?.states.find((s) => s.name === stName)?.type;
                 const val = lowerExpr(expr.arguments[1]!, stType);
-                return { expr: { kind: 'capOp', cap: 'anatomy', op: method, args: [base.expr, { kind: 'lit', value: { kind: 'text', value: stName } }, val.expr], source: this.spanOf(expr) }, type: method === 'where' ? base.type : 'number' };
+                return cap('anatomy', method, [base.expr, text(stName), val.expr], method === 'where' ? base.type : 'number');
               }
               if (method === 'at') {
                 const idx = lowerExpr(expr.arguments[0]!, 'number');
-                return { expr: { kind: 'capOp', cap: 'anatomy', op: 'at', args: [base.expr, idx.expr], source: this.spanOf(expr) }, type: this.internType(`part:${dt.family}:${dt.role}`, () => ({ kind: 'part', family: dt.family, role: dt.role, source: this.spanOf(expr) })) };
+                return cap('anatomy', 'at', [base.expr, idx.expr], this.internType(`part:${dt.family}:${dt.role}`, () => ({ kind: 'part', family: dt.family, role: dt.role, source: this.spanOf(expr) })));
               }
             }
             if (dt?.kind === 'part' && method === 'get') {
               const fam = this.families.find((f) => f.id === dt.family);
               const stName = this.staticString(expr.arguments[0]) ?? '';
               const stType = fam?.roles.find((r) => r.name === dt.role)?.states.find((s) => s.name === stName)?.type ?? 'text';
-              return { expr: { kind: 'capOp', cap: 'anatomy', op: 'get', args: [base.expr, { kind: 'lit', value: { kind: 'text', value: stName } }], source: this.spanOf(expr) }, type: stType };
+              return cap('anatomy', 'get', [base.expr, text(stName)], stType);
             }
           }
         }
@@ -775,7 +741,7 @@ class ModuleProducer {
         }
         const fn = this.calleeOf(expr), rt = expected ?? this.lowerType(this.typeOf(expr), expr, true);
         const helper = fn && lowerHelperCall(expr, fn, rt, 'pure');
-        if (helper) return { expr: { kind: 'call', fn: helper.fn, args: helper.args }, type: rt };
+        if (helper) return typed({ kind: 'call', fn: helper.fn, args: helper.args }, rt);
         fail('producer/call', expr, `Unsupported call ${expr.getText()}.`);
       }
       fail('producer/expr', expr, `Unsupported expression ${SK[expr.kind]}.`);
@@ -834,7 +800,7 @@ class ModuleProducer {
           if (dt?.kind === 'part') {
             if (m === 'focusSelf') {
               const o = callExpr.arguments[0] && (this.known(callExpr.arguments[0], 'The focus request') as { reason?: string; preventScroll?: boolean }), cfg = o ? JSON.stringify({ reason: o.reason, preventScroll: o.preventScroll }) : '';
-              return { kind: 'call', fn: 'anatomy.focusSelf', effect: 'cap', cap: 'anatomy', op: 'focusSelf', args: [base.expr, ...(cfg ? [{ kind: 'lit', value: { kind: 'text', value: cfg } } as const] : [])], source: this.spanOf(stmtNode) };
+              return { kind: 'call', fn: 'anatomy.focusSelf', effect: 'cap', cap: 'anatomy', op: 'focusSelf', args: [base.expr, ...(cfg ? [text(cfg)] : [])], source: this.spanOf(stmtNode) };
             }
             const fam = this.families.find((f) => f.id === dt.family);
             const actName = this.staticString(callExpr.arguments[0]) ?? '';
@@ -844,7 +810,7 @@ class ModuleProducer {
               rejectSource('PUI_ANATOMY_CALL', 'anatomy', stmtNode, `Action ${actName} expects ${aSpec.params.length} args.`);
             }
             const args = callExpr.arguments.slice(1).map((a, i) => lowerExpr(a, aSpec.params[i]).expr);
-            return { kind: 'call', fn: 'anatomy.call', effect: 'cap', cap: 'anatomy', op: 'call', args: [base.expr, { kind: 'lit', value: { kind: 'text', value: actName } }, ...args], source: this.spanOf(stmtNode) };
+            return { kind: 'call', fn: 'anatomy.call', effect: 'cap', cap: 'anatomy', op: 'call', args: [base.expr, text(actName), ...args], source: this.spanOf(stmtNode) };
           }
         }
       }
@@ -916,7 +882,7 @@ class ModuleProducer {
             let lowered: IR.Stmt[] = defaultBody ? lowerStmts(defaultBody) : [];
             for (const item of cases.reverse()) lowered = [{
               kind: 'if',
-              test: { kind: 'bin', op: 'eq', operandType: 'text', left: lowerExpr(stmt.expression, 'text').expr, right: { kind: 'lit', value: { kind: 'text', value: item.tag } } },
+              test: { kind: 'bin', op: 'eq', operandType: 'text', left: lowerExpr(stmt.expression, 'text').expr, right: text(item.tag) },
               then: lowerStmts(item.statements), else: lowered, source: this.spanOf(stmt),
             }];
             out.push(...lowered);
@@ -954,7 +920,6 @@ class ModuleProducer {
     return id;
   }
 
-  /** A pure behaviour returning what a setup value holds: a handle's value, or the value itself. */
   readOf(comp: CompBuilder, name: string, h: HandleValue, expected: IR.ValueType, at: ts.Node): string {
     const id = comp.nextId(name), source = this.spanOf(at), r = READS.test(h.kind) ? (h as { kind: 'prop'; id: string; type: IR.ValueType }) : undefined;
     const lit = r ? undefined : (h.kind === 'value' && this.litOf(h.value, expected)) || fail('producer/value', at, `The compiler cannot read ${name} as a value.`);
@@ -984,17 +949,14 @@ class ModuleProducer {
     return use as IR.CapabilityUse<K>;
   }
 
-  /** The handle a setup value is, else the value itself. */
   asHandle(v: unknown): HandleValue {
     return (v !== null && (typeof v === 'object' || typeof v === 'function') && this.handles.get(v)) || { kind: 'value', value: v };
   }
   handle<T extends object>(h: HandleValue, obj: T = Object.freeze({}) as T): T { this.handles.set(obj, h); return obj; }
   make(m: Made): object { const o = Object.freeze({}); this.made.set(o, m); return o; }
-  /** Where an object entry is written: the last entry with that key in its literal, else `fallback`. */
   at(o: unknown, key: string, fallback: ts.Node): ts.Node {
     return this.run.objNode(o)?.properties.findLast((p) => p.name && this.keyOf(p.name) === key) ?? fallback;
   }
-  /** Plain data a setup value holds, copied out of the sandbox; compiler-missing at any other value. */
   dataOf(v: unknown, what: string, at: ts.Node): unknown {
     if (v === null || /^(string|number|boolean|undefined)$/.test(typeof v)) return v;
     if (Array.isArray(v)) return v.map((x) => this.dataOf(x, what, at));
@@ -1003,7 +965,6 @@ class ModuleProducer {
     return fail('producer/static', at, `${what} is not plain data.`);
   }
   returnType(decl: ts.FunctionLikeDeclaration): IR.ValueType { return this.lowerType(this.typeOf(decl).getCallSignatures()[0]!.getReturnType(), decl, true); }
-  /** The body a function value runs and what it closes over; undefined when absent, `code` for any other value. */
   fnOf(v: unknown, at: ts.Node, code: string, msg: string): { decl: ts.FunctionLikeDeclaration; bound: Map<ts.Symbol, HandleValue>; env: StaticEnv } | undefined {
     if (v === undefined) return undefined;
     const info = this.run.fnInfo(v) ?? fail(code, at, msg);
@@ -1122,7 +1083,6 @@ class ModuleProducer {
     return fn;
   }
 
-  /** The authoring module as setup runs it: each call lowers what it makes when it runs. */
   library(): object {
     return (this.lib ??= Object.freeze({
       definePrototype: this.authFn('definePrototype', (site, decl) => this.make({ kind: 'proto', site, decl })),
@@ -1132,7 +1092,11 @@ class ModuleProducer {
       declareExtern: this.authFn('declareExtern', (site, decl) => this.make({ kind: 'extern', site, decl })),
       delay: this.make({ kind: 'delay' }),
       tw: (t: unknown) => new Tokens(String(t).trim() ? String(t).trim().split(/\s+/) : []),
-      equals: (x: unknown, y: unknown) => Object.is(x, y),
+      equals: (x: unknown, y: unknown) => equalValues(x, y, (a, b) =>
+        (a instanceof Tokens) === (b instanceof Tokens) && [a, b].every(v => {
+          const proto = Object.getPrototypeOf(v);
+          return (v instanceof Tokens || proto === null || proto === Object.prototype || proto === this.run.objectPrototype) && !this.handles.has(v) && !this.made.has(v) && Object.getOwnPropertySymbols(v).length === 0;
+        })),
       ...Object.fromEntries(Object.keys(TRAIT_CAPS).map((n) => [n, this.authFn(n, (site, ...a) => this.trait(n, a, site))])),
     }));
   }
@@ -1181,7 +1145,6 @@ class ModuleProducer {
     return undefined;
   }
 
-  /** The `def` a setup receives: each call lowers what it registers as it runs, in the order the runtime registers it. */
   defOf(comp: CompBuilder): object {
     const fns = new Map<string, (...a: unknown[]) => unknown>();
     const call = (path: string) => fns.get(path) ?? fns.set(path, this.authFn(`def.${path}`, (site, ...a) => this.defCall(comp, path, a, site))).get(path)!;
@@ -1194,26 +1157,17 @@ class ModuleProducer {
     const h = (i: number) => this.asHandle(a[i]), str = (i: number, d: string) => (typeof a[i] === 'string' ? (a[i] as string) : d);
     const need = (v: unknown, code: string, msg: string) => this.fnOf(v, site, code, msg) ?? fail(code, site, msg);
     const hookOrigin = comp.currentHook;
-    if (path === 'derive') {
-      const name = str(0, 'derived'), fn = need(a[1], 'producer/derive', 'derive needs function.');
-      const rt = this.lowerTypeArg(site, 0, () => this.returnType(fn.decl)), id = comp.nextId(`drv_${name}`);
-      comp.behaviors.push(this.lowerBehavior(comp, id, name, 'pure', fn.decl, rt, { hookOrigin, bound: fn.bound, env: fn.env }));
-      comp.typesById.set(id, rt);
-      return this.handle({ kind: 'derived', id, type: rt });
-    }
-    if (path === 'action') {
-      const name = str(0, 'action'), fn = need(a[1], 'producer/action', 'action needs function.'), t0 = site.typeArguments?.[0];
+    if (path === 'derive' || path === 'action' || path === 'task') {
+      const derived = path === 'derive', task = path === 'task', name = str(0, derived ? 'derived' : path);
+      const policy = task ? this.dataOf(pick(a[1], 'policy'), 'The task policy', this.at(a[1], 'policy', site)) ?? 'latest' : undefined;
+      const fn = need(a[task ? 2 : 1], `producer/${path}`, `${path} needs ${task ? 'a ' : ''}function.`), t0 = path === 'action' && site.typeArguments?.[0];
       const argTypes = t0 && ts.isTupleTypeNode(t0) ? t0.elements.map((el) => this.lowerType(this.checker.getTypeFromTypeNode(ts.isNamedTupleMember(el) ? el.type : el), el)) : undefined;
-      const id = comp.nextId(`act_${name}`);
-      comp.behaviors.push(this.lowerBehavior(comp, id, name, 'action', fn.decl, this.lowerTypeArg(site, 1, () => 'unit'), { hookOrigin, argTypes, bound: fn.bound, env: fn.env }));
-      return this.handle({ kind: 'action', id });
-    }
-    if (path === 'task') {
-      const name = str(0, 'task'), policy = this.dataOf(pick(a[1], 'policy'), 'The task policy', this.at(a[1], 'policy', site)) ?? 'latest', fn = need(a[2], 'producer/task', 'task needs a function.');
-      const id = comp.nextId(`tsk_${name}`);
-      comp.behaviors.push(this.lowerBehavior(comp, id, name, 'task', fn.decl, 'unit', { hookOrigin, bound: fn.bound, env: fn.env }));
-      comp.tasks.push({ fn: id, policy: policy as IR.TaskIR['policy'], source: this.spanOf(site) });
-      return this.handle({ kind: 'task', id });
+      const rt = derived ? this.lowerTypeArg(site, 0, () => this.returnType(fn.decl)) : task ? 'unit' : this.lowerTypeArg(site, 1, () => 'unit');
+      const id = comp.nextId(`${derived ? 'drv' : task ? 'tsk' : 'act'}_${name}`);
+      comp.behaviors.push(this.lowerBehavior(comp, id, name, derived ? 'pure' : task ? 'task' : 'action', fn.decl, rt, { hookOrigin, argTypes, ...fn }));
+      if (task) comp.tasks.push({ fn: id, policy: policy as IR.TaskIR['policy'], source: this.spanOf(site) });
+      if (derived) { comp.typesById.set(id, rt); return this.handle({ kind: 'derived', id, type: rt }); }
+      return this.handle({ kind: task ? 'task' : 'action', id });
     }
     if (path === 'observe') {
       const act = h(1);
@@ -1422,12 +1376,10 @@ class ModuleProducer {
     return undefined;
   }
 
-  /** A prototype's or hook's name: the runtime rejects one that is not a non-empty string. */
   declName(v: unknown, at: ts.Node, what: string): string {
     return typeof v === 'string' && v ? v : rejectSource('PUI_STATIC_NAME', 'name', at, `${what} name must be a non-empty string.`);
   }
 
-  /** Runs a prototype's setup with a live `def`, then lowers the renderer it returns. */
   compilePrototype(p: Extract<Made, { kind: 'proto' }>, publicName?: string): IR.ComponentBody {
     const call = p.site, protoName = this.declName(pick(p.decl, 'name'), this.at(p.decl, 'name', call), 'Prototype'), setup = pick(p.decl, 'setup');
     if (typeof setup !== 'function') fail('producer/setup', this.at(p.decl, 'setup', call), 'Setup is not a function the compiler can read.');

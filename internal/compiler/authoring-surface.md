@@ -23,6 +23,8 @@ On 2026-12-10 the user approved running setup instead of walking its source. A w
 - The producer tags each call with its site, each function with its declaration and captures, and each object literal with its node.
 - It runs the tagged modules in a separate `node:vm` context with a two-second limit. Clock and randomness throw. Only modules in the source graph and the authoring library load.
 - Each `def` method lowers its call at the site the run records. Behaviours, actions and renderers are still lowered from their source, with the values setup gave their captures.
+- Setup equality shares Core's recursive value comparison. The recorder supplies its own record and handle classification because author objects and compiler handles live in different JavaScript realms. Scalars retain exact language equality, including `NaN` and signed zero; this operation does not apply an approximation tolerance.
+- Call tagging preserves the receiver and reads the selected member before evaluating arguments. Parentheses and type assertions do not detach a method from its receiver.
 
 The context keeps runs deterministic and bounded; it is not a security boundary. A run that throws or times out is compiler-missing. Three rules keep what the compiler reads equal to what the runtime reads:
 
@@ -36,15 +38,9 @@ An optional call such as `hook?.()` records no site, so a hook called that way i
 
 The entry remains `definePrototype({ name, setup(def) })`. Existing `@proto.ui/core` consumers retain their historical API until a verified common-source migration is ready. Legal helpers remain ordinary authored functions; the compiler resolves and analyzes their bodies instead of requiring every declaration to appear directly inside one setup body.
 
-The compiler runs the setup helper that the callee holds, read through the same value folding as every other compile-time value. It follows imports (namespace imports included), const bindings, const object destructuring (nested patterns included) and object members, methods included. An overloaded function runs its implementation, and a type merged under the same name does not count.
+Setup calls the actual function value selected by JavaScript evaluation, including imports, helpers, methods and factory arguments. Its branches and loops register only the declarations they reach. A type assertion cannot select a different implementation or manufacture authoring provenance.
 
-A member is read from the value its receiver holds, never through the receiver's type, so a cast or an annotation cannot change which body runs. The compiler does not read class instances, so a method called on one names no body the compiler trusts. Static folding follows the same rule: a call folds only through the body its callee holds. These are compiler-missing:
-
-- a callee whose value is not pinned down: a class member or `super`, a conditional, a parameter, `this`, a mutable binding, or a function that closes over bindings setup does not hold, such as the arguments of the factory that made it;
-- a hook call whose hook the compiler cannot tell;
-- a call that passes `def` to a function whose body the compiler cannot read;
-- recursion that reaches setup, through a handle passed in, a handle closed over, or a function it calls;
-- a value the compiler cannot fold where it needs a literal, such as a preference key, style tokens, a material source or paint reservation, or anatomy claim options.
+Behaviour and renderer helpers still use static lowering after setup. That path must resolve the actual helper body and its captures; a type-picked signature is not an implementation. Unresolved helpers, recursive render helpers and unknown values where a literal is required remain compiler-missing. The following folding rules describe that remaining static path, not setup execution.
 
 Folding a call binds its arguments as the runtime does:
 
