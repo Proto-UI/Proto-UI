@@ -27,17 +27,21 @@ The validator rejects unknown references, invalid phases, missing types and malf
 
 The current emitters construct source with `CodeWriter`. JavaScript-family output is TypeScript text; GPUI is Rust text returned directly by a TypeScript function. The implementation does not currently use TypeScript factory printers or a `syn`/`quote`/`prettyplease` Rust generator.
 
-`TaskPlan` records suspension branches, carried locals and each commit's static publication group. Runtime support still implements required host ownership, reentry, Context and task scheduling. Capability-kind availability is centralized; concrete host bindings and per-use validation remain in target implementations.
+### Shared decisions and native paths
+
+`TaskPlan` records suspension branches, carried locals, segment storage and each commit's static publication group. Runtime support implements required host ownership, reentry, Context and task scheduling. The capability registry owns both portable declaration keys and each target's supported option slice; the middle end checks them before host emission.
+
+All four Web targets and the Flutter probe use a support-free path when shared analysis proves the component has only local scalar state and native button input. Public action results retain their types through immediate execution and queued completion. Failed publication and failed effect delivery remain distinct outcomes.
 
 ## Targets and verification
 
 | Host | Status |
 | --- | --- |
 | React | Partial target with source and real-browser consumer suites |
-| GPUI | Partial target with emitted Rust and native consumer suites; unsupported hooks and connections diagnose |
+| GPUI | Partial target with native observers, view-epoch cleanup, typed action outcomes and bounded local input |
 | Vue 3 / Vue 2 | Partial targets sharing commit and publication analysis |
 | Web Components | Partial target with native element lifecycle and shared commits |
-| Flutter | Experimental probe with explicit rejection of unsupported reached semantics |
+| Flutter | Experimental probe with shared commits, owned tasks and real SDK consumers; missing slices diagnose |
 
 Use the same authored source for independent host traces. Check operand evaluation, publication, signal order, helper failure, successive awaits and owner retirement. Source snapshots and agreement between two generators are supplementary evidence.
 
@@ -45,7 +49,7 @@ Use the same authored source for independent host traces. Check operand evaluati
 node --test packages/compiler/test/producer-fail-closed.node-test.mjs
 node --test packages/compiler/test/middle-end.node-test.mjs
 node --test packages/compiler/test/segment-reentry.node-test.mjs
-node --test packages/compiler/test/flutter-target.node-test.mjs
+node --test packages/compiler/test/flutter-target.node-test.mjs packages/compiler/test/flutter-segments.node-test.mjs
 ```
 
 Source size is reported without an upper bound. Artifact and runtime budgets require an equivalent handwritten host baseline. The [implementation checklist](atomic-lowering-completion.md), [official library gap map](prototype-03-gap-map.md), and [consumer intake](consumers/README.md) retain the broader completion obligations.

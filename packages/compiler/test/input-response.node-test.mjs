@@ -91,7 +91,7 @@ test('Structured HIR v6 lowers input connection payloads and validates cleanly',
   assert.doesNotThrow(() => validateComponent(zeroArg));
 });
 
-test('the middle end keeps input response pure, enforces write-before-emit, and plans Vue publication cells', () => {
+test('the middle end keeps input responses pure and plans atomic Vue publication cells', () => {
   const connection = ir.connections.find((c) => c.response);
   const fields = ir.fields.map((f) => f.binding.id);
   for (const target of PROTO_TARGETS) {
@@ -101,7 +101,6 @@ test('the middle end keeps input response pure, enforces write-before-emit, and 
     assert.equal(body.behaviors.get(connection.response.when).writes.size, 0, target);
     assert.equal(body.behaviors.get(connection.response.when).hasEffects, false, target);
     assert.ok(body.behaviors.has(connection.fn), target);
-    assert.equal(body.orderingDiagnostics.length, 0, target);
     assert.equal(body.needsSyncRecord, true, target);
     if (target === 'vue3' || target === 'vue2')
       assert.deepEqual(body.publicationCells, [fields], target);

@@ -77,7 +77,7 @@ test('Flutter target refuses unsupported capabilities and tabIndex instead of si
   }
 });
 
-test('Flutter validates capability operations before rejecting valid effectful actions at its probe boundary', (t) => {
+test('Flutter rejects invalid capability operations while lowering valid public effects', (t) => {
   const action = (ir, id, type, body) => {
     ir.behaviors.push({
       binding: { id, name: id, type, source: span },
@@ -128,13 +128,7 @@ test('Flutter validates capability operations before rejecting valid effectful a
       source: span,
     },
   ]);
-  assert.throws(
-    () => emitFlutter(effectful),
-    (error) => {
-      assert.equal(error.code, 'host-lowering');
-      assert.equal(error.category, 'backend-missing');
-      assert.deepEqual(error.source, span);
-      return true;
-    }
-  );
+  const dart = emitFlutter(effectful);
+  assert.match(dart, /widget\.onChanged\?\.call\(/);
+  assert.match(dart, /ProtoActionDispatch<void> publish\(/);
 });

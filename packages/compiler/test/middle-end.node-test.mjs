@@ -10,8 +10,7 @@ import {
   affectedObservers,
   analyzeBody,
   analyzeComponent,
-  checkWriteBeforeEmit,
-  expandAsHooks,
+  expandActionHelpers,
   lowerControlledInputs,
   planTask,
   publicationCells,
@@ -21,6 +20,7 @@ import { walkStmts } from '@proto.ui/compiler/ir';
 import { CodeWriter } from '@proto.ui/compiler/emit/code-writer';
 import { createTsEmitContext, emitDataDecls, emitView } from '@proto.ui/compiler/emit/ts-common';
 import { emitBehavior } from './fixtures/emit-behavior.mjs';
+import { capturedPair } from './fixtures/native-semantics.ts';
 
 async function produce(t, source) {
   const root = await mkdtemp(path.join(tmpdir(), 'proto-middle-end-'));
@@ -65,7 +65,6 @@ test('pay-only-for-what-you-use needsSyncRecord is false for simple counter and 
     assert.equal(body.needsSyncRecord, false, target);
     assert.equal(body.observedFields.size, 1, target);
     assert.deepEqual(body.publicationCells, [], target);
-    assert.equal(body.orderingDiagnostics.length, 0, target);
   }
 
   const paired = await produce(
@@ -94,7 +93,7 @@ test('pay-only-for-what-you-use needsSyncRecord is false for simple counter and 
   assert.equal(vue3Body.publicationCells[0].length, 2);
 });
 
-test('expandAsHooks inlines asHook actions atomically without duplicating computed arguments', async (t) => {
+test('expandActionHelpers inlines asHook actions atomically without duplicating computed arguments', async (t) => {
   const ir = await produce(
     t,
     `
@@ -122,7 +121,7 @@ test('expandAsHooks inlines asHook actions atomically without duplicating comput
     } });`
   );
 
-  const expanded = expandAsHooks(ir);
+  const expanded = expandActionHelpers(ir);
   const applyId = expanded.actions.find((a) => a.name === 'apply').fn;
   const applyFn = expanded.behaviors.find((b) => b.binding.id === applyId);
   assert.equal(applyFn.body[0].kind, 'let', 'computed argument bound once before inlined writes');
@@ -132,7 +131,7 @@ test('expandAsHooks inlines asHook actions atomically without duplicating comput
   assert.equal(vueBody.publicationCells.length, 1);
 });
 
-test('expandAsHooks reads a state argument before the inlined body writes it', async (t) => {
+test('expandActionHelpers reads a state argument before the inlined body writes it', async (t) => {
   const ir = await produce(
     t,
     `
@@ -147,7 +146,7 @@ test('expandAsHooks reads a state argument before the inlined body writes it', a
     } });`
   );
 
-  const expanded = expandAsHooks(ir);
+  const expanded = expandActionHelpers(ir);
   const goId = expanded.actions.find((a) => a.name === 'go').fn;
   const [read, writeN, writeM] = expanded.behaviors.find((b) => b.binding.id === goId).body;
   // m receives n as it was when go called store, not n after store wrote it.
@@ -155,95 +154,6 @@ test('expandAsHooks reads a state argument before the inlined body writes it', a
   assert.equal(read.value.kind, 'state');
   assert.deepEqual([writeN.kind, writeM.kind], ['set', 'set']);
   assert.deepEqual(writeM.value, { kind: 'ref', id: read.binding.id });
-});
-
-test('checkWriteBeforeEmit detects write-after-emit and resets across await boundaries', () => {
-  const makeIR = (stmts, phase = 'action') => ({
-    version: 6,
-    id: 'Ord',
-    name: 'Ord',
-    source: span,
-    props: [],
-    consumes: [],
-    provides: [],
-    fields: [
-      {
-        kind: 'state',
-        binding: { id: 's0', name: 'count', type: 'number', source: span },
-        init: 'init0',
-      },
-    ],
-    signals: [{ id: 'ev0', name: 'changed', type: 'number', source: span }],
-    capabilities: [],
-    tasks: phase === 'task' ? [{ fn: 'act0', policy: 'latest', source: span }] : [],
-    created: ['act0'],
-    projections: [],
-    actions: [],
-    behaviors: [
-      {
-        binding: { id: 'init0', name: 'init0', type: 'number', source: span },
-        phase: 'init',
-        params: [],
-        dependencies: [],
-        body: [
-          {
-            kind: 'return',
-            value: { kind: 'lit', value: { kind: 'number', bits: '0000000000000000' } },
-            source: span,
-          },
-        ],
-      },
-      {
-        binding: { id: 'act0', name: 'act0', type: 'unit', source: span },
-        phase,
-        params: [],
-        dependencies: ['s0'],
-        body: stmts,
-      },
-    ],
-    view: { kind: 'element', tag: 'span', children: [], source: span },
-    types: [],
-    keys: [],
-    externs: [
-      {
-        intrinsic: 'delay',
-        binding: { id: 'ext0', name: 'delay', type: 'unit', source: span },
-        name: 'delay',
-        params: [],
-        effect: 'after-state-commit',
-        lifetime: 'task',
-        async: true,
-        targets: [...PROTO_TARGETS],
-      },
-    ],
-    components: [],
-  });
-
-  const numLit = { kind: 'lit', value: { kind: 'number', bits: '3ff0000000000000' } };
-  const badIR = makeIR([
-    { kind: 'emit', target: 'ev0', value: numLit, source: span },
-    { kind: 'set', target: 's0', value: numLit, source: span },
-  ]);
-  const badAnalysis = analyzeBody(badIR, 'react');
-  // The exported entry points default to React.
-  assert.deepEqual(analyzeBody(badIR), badAnalysis);
-  assert.deepEqual(analyzeComponent(badIR), analyzeComponent(badIR, 'react'));
-  assert.equal(badAnalysis.orderingDiagnostics.length, 1);
-  assert.equal(badAnalysis.orderingDiagnostics[0].code, 'write-after-emit');
-
-  // Fresh segment after await may write state again
-  const resumedIR = makeIR(
-    [
-      { kind: 'emit', target: 'ev0', value: numLit, source: span },
-      { kind: 'await', extern: 'ext0', args: [], source: span },
-      { kind: 'set', target: 's0', value: numLit, source: span },
-    ],
-    'task'
-  );
-  assert.equal(
-    checkWriteBeforeEmit(resumedIR, analyzeBody(resumedIR, 'react').behaviors).length,
-    0
-  );
 });
 
 test('planTask splits branches that await and carries the locals each continuation reads', () => {
@@ -276,6 +186,76 @@ test('planTask splits branches that await and carries the locals each continuati
   assert.equal(plan.splits.has(plain), false);
   // First-use order: the await's own rest (b) comes before the enclosing tails (a), not sorted and not tail-first; r is bound by the await.
   assert.deepEqual(plan.carried.get(wait), ['b', 'a']);
+});
+
+test('task segment storage stops at suspension and retains unpublished writes on failed paths', () => {
+  const set = (target) => ({
+    kind: 'set',
+    target,
+    value: { kind: 'lit', value: { kind: 'bool', value: true } },
+    source: span,
+  });
+  const commit = (...fields) => ({ kind: 'commit', fields, effects: [], source: span });
+  const wait = () => ({ kind: 'await', extern: 'load', args: [], source: span });
+  const first = set('first'),
+    discarded = set('discarded'),
+    middle = set('middle'),
+    last = set('last');
+  const firstWait = wait(),
+    secondWait = wait();
+  const branch = {
+    kind: 'if',
+    test: { kind: 'lit', value: { kind: 'bool', value: true } },
+    then: [discarded, { kind: 'fail', reason: 'stop', source: span }],
+    else: [
+      middle,
+      commit('middle'),
+      secondWait,
+      last,
+      commit('last'),
+      { kind: 'return', source: span },
+    ],
+    source: span,
+  };
+  const plan = planTask([first, commit('first'), firstWait, branch]);
+  assert.deepEqual(plan.segmentFields.get(first), ['first']);
+  assert.deepEqual(plan.segmentFields.get(firstWait), []);
+  assert.deepEqual(plan.segmentFields.get(branch), ['discarded', 'middle']);
+  assert.deepEqual(plan.segmentFields.get(discarded), ['discarded']);
+  assert.deepEqual(plan.segmentFields.get(middle), ['middle']);
+  assert.deepEqual(plan.segmentFields.get(secondWait), []);
+  assert.deepEqual(plan.segmentFields.get(last), ['last']);
+});
+
+test('analysis distinguishes successful publication from failed-only writes', () => {
+  const ir = capturedPair();
+  const task = ir.behaviors.find((behavior) => behavior.binding.id === 'capture');
+  const source = ir.source;
+  task.body = [
+    {
+      kind: 'if',
+      test: {
+        kind: 'bin',
+        op: 'eq',
+        left: { kind: 'ref', id: 'a' },
+        right: { kind: 'lit', value: { kind: 'text', value: 'accepted' } },
+      },
+      then: [
+        { kind: 'set', target: 'first', value: { kind: 'ref', id: 'a' }, source },
+        { kind: 'return', source },
+      ],
+      else: [
+        { kind: 'set', target: 'second', value: { kind: 'ref', id: 'b' }, source },
+        { kind: 'fail', reason: 'declined', source },
+      ],
+      source,
+    },
+  ];
+  const unit = analyzeComponent(ir, 'gpui');
+  const facts = unit.bodies.get(ir.id).behaviors.get('capture');
+  assert.deepEqual([...facts.writes], ['first', 'second']);
+  assert.deepEqual([...facts.publishedFields], ['first']);
+  assert.deepEqual([...facts.reads], []);
 });
 
 test('lowerControlledInputs normalizes fixed-instance and generates presence-match init for dynamic controlled pairs', async (t) => {

@@ -1,0 +1,312 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+import { chromium } from 'playwright-core';
+import ts from 'typescript';
+import { createProtoProgram } from '../src/frontend.ts';
+import { produceComponentIR } from '../src/producer.ts';
+import { analyzeComponent } from '../src/middle.ts';
+import { emitReact } from '../src/targets/react.ts';
+import { emitVue2 } from '../src/targets/vue2.ts';
+import { emitVue3 } from '../src/targets/vue3.ts';
+import { emitWebComponents } from '../src/targets/web-components.ts';
+
+const require = createRequire(import.meta.url);
+const compiler = fileURLToPath(new URL('../', import.meta.url));
+const entry = fileURLToPath(
+  new URL('./fixtures/authoring-input/input.proto.ts.txt', import.meta.url)
+);
+const project = fileURLToPath(new URL('./fixtures/authoring-input/tsconfig.json', import.meta.url));
+const targets = {
+  react: emitReact,
+  vue2: emitVue2,
+  vue3: emitVue3,
+  'web-components': emitWebComponents,
+};
+
+function typecheckNativeModule(generated, target) {
+  const file = fileURLToPath(new URL(`./native-local-${target}.generated.ts`, import.meta.url));
+  const options = {
+    target: ts.ScriptTarget.ES2022,
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    types: [],
+    strict: true,
+    noEmit: true,
+    allowImportingTsExtensions: true,
+    ...(target === 'vue2' && { paths: { vue: [require.resolve('vue2/types/index.d.ts')] } }),
+  };
+  const host = ts.createCompilerHost(options),
+    getSourceFile = host.getSourceFile;
+  host.getSourceFile = (name, ...args) =>
+    name === file
+      ? ts.createSourceFile(name, generated, args[0], true)
+      : getSourceFile(name, ...args);
+  const diagnostics = ts.getPreEmitDiagnostics(ts.createProgram([file], options, host));
+  assert.deepEqual(
+    diagnostics.map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')),
+    [],
+    `${target} native module typechecks against the installed framework`
+  );
+}
+
+function localCounter() {
+  const source = `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'native-local', setup(def) {
+      const count = def.state.define<number>('count', { initialize: () => 0 });
+      const copied = def.state.define<number>('copied', { initialize: () => 0 });
+      const value = def.state.define<number>('value', { initialize: () => 0 });
+      const active = def.state.define<boolean>('active', { initialize: () => false });
+      const disabled = def.derive('disabled', read => read.get(count) >= 4);
+      const advance = def.action('advance', (run): number => {
+        run.set(count, run.get(count) + 1);
+        run.set(copied, run.get(count));
+        run.set(active, true);
+        if (run.get(count) === 1) { run.set(value, -0); return run.get(copied); }
+        if (run.get(count) === 2) { run.set(value, NaN); return run.get(copied); }
+        if (run.get(count) === 3) { run.set(value, NaN); return run.get(copied); }
+        run.set(value, 0);
+        run.set(active, false);
+        return run.get(copied);
+      });
+      const label = def.derive('label', read => {
+        const c = read.get(count), n = read.get(value);
+        const step = c === 0 ? 'zero' : c === 1 ? 'one' : c === 2 ? 'two' : c === 3 ? 'three' : 'four';
+        const numeric = n !== n ? 'NaN' : 1 / n === -Infinity ? '-0' : '+0';
+        return step + ':' + numeric + ':' + (read.get(copied) === c ? 'copied' : 'stale')
+          + ':' + (read.get(active) ? 'active' : 'idle');
+      });
+      def.event.on('press.commit', advance);
+      return view => view.el('button', { disabled: view.get(disabled) }, [view.get(label)]);
+    } });
+  `;
+  const program = createProtoProgram({
+    rootNames: [entry],
+    project,
+    sourceOverrides: { [entry]: source },
+  });
+  const result = produceComponentIR(program, { fileName: entry, publicName: 'NativeLocal' });
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  return result.component;
+}
+
+const mount = {
+  react: `import { createElement } from 'react';
+    import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
+    function mount() {
+      const host = document.body.appendChild(document.createElement('main'));
+      const root = createRoot(host);
+      flushSync(() => root.render(createElement(NativeLocal)));
+      return { host, dispose() { flushSync(() => root.unmount()); host.remove(); } };
+    }`,
+  vue3: `import { createApp, h, ref, KeepAlive, nextTick } from 'vue';
+    function mount() {
+      const host = document.body.appendChild(document.createElement('main')), visible = ref(true);
+      const app = createApp({ render: () => h(KeepAlive, null, { default: () => visible.value ? h(NativeLocal) : null }) });
+      app.mount(host);
+      return { host, async show(next) { visible.value = next; await nextTick(); }, dispose() { app.unmount(); host.remove(); } };
+    }`,
+  vue2: `import Vue from 'vue';
+    function mount() {
+      const host = document.body.appendChild(document.createElement('main'));
+      const vm = new Vue({ data: () => ({ visible: true }), render(h) { return h('div', [h('keep-alive', [this.visible ? h(NativeLocal) : null])]); } }).$mount();
+      host.append(vm.$el);
+      return { host, async show(next) { vm.visible = next; await Vue.nextTick(); }, dispose() { vm.$destroy(); host.remove(); } };
+    }`,
+  'web-components': `customElements.define('native-local-probe', NativeLocal);
+    function mount() {
+      const host = document.body.appendChild(document.createElement('main'));
+      const element = new NativeLocal(); host.append(element);
+      return { host, element, dispose() { element.remove(); host.remove(); } };
+    }`,
+};
+
+const client = `
+  import { NativeLocal } from 'generated:NativeLocal';
+  const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+  async function expectText(instance, expected) {
+    for (let frame = 0; frame < 20; frame++) {
+      if (instance.host.querySelector('button')?.textContent === expected) return;
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    }
+    throw new Error('Unexpected native view: ' + instance.host.textContent + ', expected ' + expected);
+  }
+  window.exerciseNativeLocal = async () => {
+    const first = mount(), second = mount();
+    const trace = [];
+    try {
+      await expectText(first, 'zero:+0:copied:idle');
+      await expectText(second, 'zero:+0:copied:idle');
+      second.host.querySelector('button').click();
+      await expectText(second, 'one:-0:copied:active');
+      await expectText(first, 'zero:+0:copied:idle');
+      const button = first.host.querySelector('button');
+      button.click();
+      await expectText(first, 'one:-0:copied:active');
+      trace.push(button.textContent);
+      button.click(); button.click();
+      await expectText(first, 'three:NaN:copied:active');
+      trace.push(button.textContent);
+      if (first.show) {
+        await first.show(false);
+        button.click();
+        await first.show(true);
+        await expectText(first, 'three:NaN:copied:active');
+        trace.push('retained-after-keepalive');
+      }
+      if (first.element) {
+        const moving = document.body.appendChild(document.createElement('aside'));
+        moving.append(first.element); first.host.append(first.element); moving.remove();
+        await tick();
+        await expectText(first, 'three:NaN:copied:active');
+        trace.push('retained-after-move');
+      }
+      const live = first.host.querySelector('button');
+      live.click();
+      await expectText(first, 'four:+0:copied:idle');
+      if (!live.disabled) throw new Error('Native button was not disabled.');
+      live.click(); live.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await tick();
+      await expectText(first, 'four:+0:copied:idle');
+      trace.push(live.textContent);
+      if (first.element) {
+        first.element.remove(); await tick();
+        button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        first.host.append(first.element);
+        await expectText(first, 'zero:+0:copied:idle');
+        trace.push('initialized-after-retirement');
+      }
+      const retired = second.host.querySelector('button');
+      second.dispose();
+      retired.click(); await tick();
+      if (retired.textContent !== 'one:-0:copied:active') throw new Error('Retired native listener mutated its old view.');
+      return trace;
+    } finally { first.dispose(); second.dispose(); }
+  };
+`;
+
+test('the shared local-only proof emits framework-native state with numeric and lifetime semantics', async (t) => {
+  const ir = localCounter();
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const [target, emit] of Object.entries(targets)) {
+    await t.test(target, async () => {
+      assert.equal(analyzeComponent(ir, target).bodies.get(ir.id).localOnly, true);
+      const generated = emit(ir);
+      assert.doesNotMatch(
+        generated,
+        /@proto\.ui\/compiler\/support|dispatchAction|LiveInputs|\$owner|#_owner|Object\.freeze/
+      );
+      typecheckNativeModule(generated, target);
+      const bundle = await build({
+        stdin: { contents: mount[target] + client, resolveDir: compiler },
+        bundle: true,
+        write: false,
+        define: {
+          'process.env.NODE_ENV': '"production"',
+          __VUE_OPTIONS_API__: 'true',
+          __VUE_PROD_DEVTOOLS__: 'false',
+        },
+        ...(target === 'vue2' && { alias: { vue: require.resolve('vue2') } }),
+        plugins: [
+          {
+            name: 'native-local-source',
+            setup(builder) {
+              builder.onResolve({ filter: /^generated:/ }, ({ path }) => ({
+                path,
+                namespace: 'native-local',
+              }));
+              builder.onLoad({ filter: /.*/, namespace: 'native-local' }, () => ({
+                contents: generated,
+                loader: 'ts',
+                resolveDir: compiler,
+              }));
+            },
+          },
+        ],
+      });
+      const page = await browser.newPage(),
+        errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      try {
+        await page.addScriptTag({ content: bundle.outputFiles[0].text });
+        assert.deepEqual(await page.evaluate(() => window.exerciseNativeLocal()), [
+          'one:-0:copied:active',
+          'three:NaN:copied:active',
+          ...(target.startsWith('vue') ? ['retained-after-keepalive'] : []),
+          ...(target === 'web-components' ? ['retained-after-move'] : []),
+          'four:+0:copied:idle',
+          ...(target === 'web-components' ? ['initialized-after-retirement'] : []),
+        ]);
+        assert.deepEqual(errors, []);
+      } finally {
+        await page.close();
+      }
+    });
+  }
+});
+
+test('public handles, inputs, observations, tasks and Context escape the local-only proof', () => {
+  const original = localCounter(),
+    source = original.source;
+  const binding = (id, type) => ({ id, name: id, type, source });
+  const noop = {
+    binding: binding('noop', 'unit'),
+    params: [],
+    dependencies: [],
+    phase: 'action',
+    body: [],
+  };
+  const count = original.fields.find((field) => field.binding.name === 'count');
+  const read = {
+    binding: binding('current', 'number'),
+    params: [],
+    dependencies: [count.binding.id],
+    phase: 'pure',
+    body: [{ kind: 'return', value: { kind: 'state', id: count.binding.id }, source }],
+  };
+  const action = original.behaviors.find((behavior) => behavior.phase === 'action');
+  const cases = {
+    action(ir) {
+      ir.actions.push({ name: 'advance', fn: action.binding.id });
+    },
+    projection(ir) {
+      ir.behaviors.push(read);
+      ir.projections.push({ name: 'count', fn: read.binding.id });
+    },
+    input(ir) {
+      ir.props.push({ ...binding('enabled', 'bool'), default: { kind: 'bool', value: true } });
+    },
+    signal(ir) {
+      ir.signals.push(binding('changed', 'unit'));
+    },
+    observer(ir) {
+      ir.behaviors.push(read, noop);
+      ir.observers = [{ watched: [read.binding.id], fn: noop.binding.id, source }];
+    },
+    task(ir) {
+      ir.behaviors.push({ ...noop, binding: binding('worker', 'unit'), phase: 'task' });
+      ir.tasks.push({ fn: 'worker', policy: 'latest', source });
+      ir.behaviors
+        .find((behavior) => behavior.binding.id === action.binding.id)
+        .body.unshift({ kind: 'call', fn: 'worker', effect: 'start', args: [], source });
+    },
+    context(ir) {
+      ir.keys.push({ binding: binding('key', 'number'), debugName: 'count' });
+      ir.consumes.push({ key: 'key', binding: binding('context', 'number') });
+    },
+  };
+  for (const [name, escape] of Object.entries(cases)) {
+    const ir = structuredClone(original);
+    escape(ir);
+    for (const target of Object.keys(targets))
+      assert.equal(
+        analyzeComponent(ir, target).bodies.get(ir.id).localOnly,
+        false,
+        `${target}/${name}`
+      );
+  }
+});

@@ -19,7 +19,7 @@ const trace = JSON.parse(
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
 
-test('host-state segments publish, fail and deliver like the reference lowering on one trace', async (t) => {
+test('React compatibility profiles preserve the shared transaction trace', async (t) => {
   const directory = await mkdtemp(path.join(tmpdir(), 'proto-host-state-react-'));
   t.after(() => rm(directory, { force: true, recursive: true }));
   for (const [name, source] of [
@@ -33,16 +33,18 @@ test('host-state segments publish, fail and deliver like the reference lowering 
     await mkdir(path.dirname(destination), { recursive: true });
     await symlink(source, destination, 'dir');
   }
-  const optimized = emitReact(orderedSignalLedger());
-  const reference = emitReact(orderedSignalLedger(), { minimumReact: '19.2' });
-  // Single host-state lowering keeps state in React and holds no draft, queue or store,
-  // also for the action that delivers two effects in order.
-  assert.match(optimized, /sendSignals\(/);
-  assert.match(optimized, /useState/);
-  assert.doesNotMatch(optimized, /FieldStore|FieldDraft|SignalQueue|useSyncExternalStore/);
-  assert.doesNotMatch(reference, /FieldStore|FieldDraft|SignalQueue|useSyncExternalStore/);
-  await writeFile(path.join(directory, 'LedgerOptimized.tsx'), optimized);
-  await writeFile(path.join(directory, 'LedgerReference.tsx'), reference);
+  const earlier = emitReact(orderedSignalLedger(), { minimumReact: '18.3' });
+  const current = emitReact(orderedSignalLedger(), { minimumReact: '19.2' });
+  // Both compatibility profiles keep state in React and deliver ordered signals
+  // without a generic state store, draft, or runtime effect queue.
+  assert.match(earlier, /sendSignals\(/);
+  assert.match(earlier, /useState/);
+  assert.match(earlier, /@proto\.ui\/compiler\/support\/react\/earlier/);
+  assert.doesNotMatch(current, /@proto\.ui\/compiler\/support\/react\/earlier/);
+  assert.doesNotMatch(earlier, /FieldStore|FieldDraft|SignalQueue|useSyncExternalStore/);
+  assert.doesNotMatch(current, /FieldStore|FieldDraft|SignalQueue|useSyncExternalStore/);
+  await writeFile(path.join(directory, 'LedgerEarlier.tsx'), earlier);
+  await writeFile(path.join(directory, 'LedgerCurrent.tsx'), current);
   const app = path.join(directory, 'host-state.tsx');
   await copyFile(new URL('./consumers/react/host-state.tsx.in', import.meta.url), app);
   const diagnostics = ts.getPreEmitDiagnostics(
@@ -105,17 +107,16 @@ test('host-state segments publish, fail and deliver like the reference lowering 
       await page.evaluate((name) => window.ledgerOnly(name), name);
       await assertOrderedLedger(page);
     });
-  // Props are shared, so each lowering runs the whole trace from a fresh page.
-  const optimizedTrace = await run('optimized');
-  await ordered('optimized');
+  // Props are shared, so each compatibility profile starts the trace from a fresh page.
+  const earlierTrace = await run('earlier');
+  await ordered('earlier');
   await page.reload();
   await page.setContent('<main id="app"></main>');
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
-  const referenceTrace = await run('reference');
-  await ordered('reference');
-  // The stated trace is shared by every target, so two lowerings that agree on a
-  // wrong answer still fail.
-  assert.deepEqual(referenceTrace, trace.expected);
-  assert.deepEqual(optimizedTrace, trace.expected);
+  const currentTrace = await run('current');
+  await ordered('current');
+  // Each profile must satisfy the independent trace shared by every target.
+  assert.deepEqual(currentTrace, trace.expected);
+  assert.deepEqual(earlierTrace, trace.expected);
   assert.deepEqual(errors, []);
 });

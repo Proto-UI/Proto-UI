@@ -24,9 +24,10 @@ import {
   type ViewNode,
 } from '../ir.ts';
 import type { BehaviorFacts, LoweredUnit } from '../middle.ts';
-import { capabilitySupported } from '../capabilities.ts';
 import { ComponentIRDiagnostic, reject } from '../targets/validate.ts';
 import { CodeWriter } from './code-writer.ts';
+import { gpuiObservers } from './gpui-observers.ts';
+import { gpuiInputHandlers, validateGpuiConnections } from './gpui-events.ts';
 
 // ---------------------------------------------------------------------------
 // Rust identifier, string, type, and HIR helpers
@@ -172,101 +173,7 @@ function buildLink(unit: LoweredUnit, extPaths: ReadonlyMap<string, string>) {
   const viewActs: string[][] = [];
 
   for (const body of bodies) {
-    for (const id of body.unmounted ?? []) {
-      const source =
-        body.behaviors.find((fn) => fn.binding.id === id)?.binding.source ?? body.source;
-      reject('host-lowering', source, 'GPUI does not yet lower unmounted callbacks.', [
-        body.id,
-        id,
-      ]);
-    }
-    for (const observer of body.observers ?? []) {
-      reject('host-lowering', observer.source, 'GPUI does not yet lower change observers.', [
-        body.id,
-        observer.fn,
-      ]);
-    }
-    for (const connection of body.connections ?? []) {
-      if (
-        connection.scope ||
-        connection.payload ||
-        connection.response ||
-        !['press.commit', 'key.down'].includes(connection.event)
-      ) {
-        reject(
-          'host-lowering',
-          connection.source,
-          `GPUI supports only local, payload-free press.commit and key.down connections without input responses; cannot lower ${connection.event}.`,
-          [body.id, connection.fn]
-        );
-      }
-    }
-    for (const cap of body.capabilities) {
-      if (!capabilitySupported(cap.kind, 'gpui')) {
-        throw new ComponentIRDiagnostic(
-          'host-lowering',
-          cap.source,
-          `GPUI does not yet support native lowering for capability ${cap.kind}.`,
-          [body.id]
-        );
-      }
-      if (cap.kind === 'focus' && (cap.inputs.length || cap.meta?.publish || cap.meta?.command)) {
-        reject(
-          'host-lowering',
-          cap.source,
-          'GPUI does not yet realize focus state, disabled policies, or commands.',
-          [body.id]
-        );
-      }
-      if (
-        cap.kind === 'accessible' &&
-        (cap.callback || cap.meta?.role || cap.inputs.some((input) => input.name === 'pressed'))
-      ) {
-        reject(
-          'host-lowering',
-          cap.source,
-          'GPUI accessibility currently realizes names and disabled state only.',
-          [body.id]
-        );
-      }
-      if (
-        cap.kind === 'overlay' &&
-        (cap.meta?.regions || cap.inputs.some((input) => input.name === 'container'))
-      ) {
-        reject(
-          'host-lowering',
-          cap.source,
-          'GPUI overlay does not yet realize containers or logical region associations.',
-          [body.id]
-        );
-      }
-      if (
-        cap.kind === 'positioning' &&
-        (cap.callback ||
-          cap.inputs.some((input) => input.name !== 'x' && input.name !== 'y') ||
-          Object.keys(cap.policies ?? {}).length)
-      ) {
-        reject(
-          'host-lowering',
-          cap.source,
-          'GPUI positioning currently realizes x/y offsets only.',
-          [body.id]
-        );
-      }
-      if (
-        cap.kind === 'boundary' &&
-        (cap.inputs.some((input) => input.name !== 'closeOnEscape') ||
-          (cap.callback &&
-            body.behaviors.find((fn) => fn.binding.id === cap.callback)!.params.length > 0))
-      ) {
-        reject(
-          'host-lowering',
-          cap.source,
-          'GPUI boundary currently realizes Escape dismissal with a nullary callback only.',
-          [body.id]
-        );
-      }
-    }
+    validateGpuiConnections(body);
     const sites: ChildView[] = [];
     const obs: string[] = [];
     const acts: string[] = [];
@@ -383,7 +290,9 @@ function buildLink(unit: LoweredUnit, extPaths: ReadonlyMap<string, string>) {
     scoped:
       ir.keys.length > 0 ||
       bodies.length > 1 ||
-      bodies.some((b) => b.tasks.length > 0 || b.created.length > 0),
+      bodies.some(
+        (b) => b.tasks.length > 0 || b.created.length > 0 || (b.unmounted?.length ?? 0) > 0
+      ),
     unitStyled: bodyStyled.some(Boolean),
     hasMultiChild: childSites.some((s) => s.length > 1),
     reachedExt,
@@ -601,7 +510,7 @@ interface EmitEnv {
   read: (id: string) => ExprVal;
 }
 interface StmtCtx extends EmitEnv {
-  mode: 'pure' | 'direct' | 'task';
+  mode: 'pure' | 'direct' | 'value' | 'task';
   staged: ReadonlySet<string>;
   taskFn?: number;
   seq: { n: number };
@@ -649,7 +558,9 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     places.set(c.binding.id, ['c', k, c.binding.id, c.binding.type]);
   });
 
-  const hasFixed = body.props.some((p) => p.controlMode !== undefined);
+  const hasFixed = body.props.some((p) => p.controlMode === 'fixed-instance');
+  const hasUnmounted = (body.unmounted?.length ?? 0) > 0;
+  const inactive = hasUnmounted ? 'self.retired || self.ending' : 'self.retired';
   const hasFocus = body.capabilities.some((c) => c.kind === 'focus' || c.kind === 'focusScope');
   const observed = new Set<string>();
   const obsFns = [
@@ -663,10 +574,13 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
   for (const id of obsFns) {
     for (const r of an.behaviors.get(id)?.reads ?? []) observed.add(r);
   }
+  const dynamicInputs = (body.controlled ?? []).filter((pair) => pair.local);
+  for (const pair of dynamicInputs) observed.add(pair.prop);
 
   const entries = new Set([
     ...body.actions.map((a) => a.fn),
     ...body.created,
+    ...(body.unmounted ?? []),
     ...(body.observers?.map((o) => o.fn) ?? []),
     ...(body.connections?.map((c) => c.fn) ?? []),
     ...body.capabilities.flatMap((c) => (c.callback ? [c.callback] : [])),
@@ -694,10 +608,33 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
   const bor = ([c, t, o]: ExprVal) =>
     cp(t) || !o ? c : t === 'text' ? `(${c}).as_str()` : `&(${c})`;
   const str = ([c, , o]: ExprVal) => (o ? `(${c}).as_str()` : c);
-  const pureOn = (id: string, recv: string) =>
-    `Self::__pui_fn_${behIdx.get(id)!}(${reads(id)
-      .map((p) => asIn(p, placeRef(p, recv)))
-      .join(', ')})`;
+  const pureOn = (id: string, recv: string, args: readonly string[] = []) =>
+    `Self::__pui_fn_${behIdx.get(id)!}(${[
+      ...args,
+      ...reads(id).map((p) => asIn(p, placeRef(p, recv))),
+    ].join(', ')})`;
+  const observers = gpuiObservers({
+    component: N,
+    plan: an.observers,
+    typeOf: (id) => beh(id).binding.type,
+    rustType: ty,
+    read: pureOn,
+    differs: diffExpr,
+    behaviorIndex: (id) => behIdx.get(id)!,
+  });
+  const inputPublications = [
+    ...an.observers.inputDependencies,
+    ...dynamicInputs.map((pair) => pair.local!),
+  ];
+  const acceptControlledInputs = (writer: CodeWriter) => {
+    for (const pair of dynamicInputs) {
+      const prop = places.get(pair.prop)!;
+      const field = places.get(pair.local!)!;
+      writer.line(
+        `if let Some(value) = &self.props.${propIds[prop[1]]} { self.field_${field[1]} = ${cp(field[3]) ? '*value' : 'value.clone()'}; }`
+      );
+    }
+  };
   const fieldVal = (sel: string, t: ValueType, ownedBase = false): ExprVal =>
     cp(t) || ownedBase ? [sel, t, true] : [t === 'text' ? `${sel}.as_str()` : `&${sel}`, t, false];
   const makeRead =
@@ -965,8 +902,10 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
             sw.line(`changed |= ${diffExpr(place[3], `__prev_${place[1]}`, field)};`);
           }
         }
+        const observerChanges = observers.prepare(s.fields, sw);
         const publish = () => {
           if (needsQueue) sw.line('p::begin_delivery(cx);');
+          observerChanges.schedule();
           if (observedWrites.length)
             sw.line(
               `if changed { ${scoped ? 'self.__pui_refresh(false, cx); ' : ''}cx.notify(); }`
@@ -1004,17 +943,28 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
           if (needsQueue) sw.line('self.publication.mark(cx, true, Self::__pui_resume);');
         };
         if (s.effects.length) publish();
-        else if (observedWrites.length) sw.block('if changed {', publish);
+        else {
+          const changes = [observedWrites.length ? 'changed' : '', observerChanges.changed].filter(
+            Boolean
+          );
+          if (changes.length) sw.block(`if ${changes.join(' || ')} {`, publish);
+        }
       } else if (s.kind === 'fail') {
         const fail = `p::SegmentFailure { reason: ${rStr(s.reason)}, file: ${rStr(s.source.file)}, start: ${s.source.start}, end: ${s.source.end} }`;
         sw.line(
-          ctx.mode === 'task' ? `return Err(${fail});` : `return ActionOutcome::Failed(${fail});`
+          ctx.mode === 'task'
+            ? `return Err(${fail});`
+            : ctx.mode === 'value'
+              ? `return p::ValueCompletion::Failed(${fail});`
+              : `return ActionOutcome::Failed(${fail});`
         );
       } else if (s.kind === 'return') {
         const v = s.value ? emitExpr(s.value, env(), true) : undefined;
         if (ctx.mode === 'pure') sw.line(`return ${v ? own(v) : '()'};`);
         else if (ctx.mode === 'task')
           sw.line(`return Ok(ot::TaskStep::complete(${v ? own(v) : '()'}));`);
+        else if (ctx.mode === 'value')
+          sw.line(`return p::ValueCompletion::Committed(${v ? own(v) : '()'});`);
         else sw.line('return Committed;');
       } else if (s.kind === 'if' || s.kind === 'match') {
         const tail = ss.slice(i + 1);
@@ -1173,7 +1123,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     taskSegs.push(mw.toString().trimEnd());
   };
 
-  const emitActionBody = (fnId: string, aw: CodeWriter) => {
+  const emitActionBody = (fnId: string, aw: CodeWriter, mode: 'direct' | 'value' = 'direct') => {
     const fn = beh(fnId);
     const f = facts(fnId);
     const wr = writes(fnId);
@@ -1191,7 +1141,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
       );
     }
     emitStmts(fn.body, aw, {
-      mode: 'direct',
+      mode,
       facts: f,
       locals,
       narrowed: new Map(),
@@ -1206,7 +1156,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     const i = behIdx.get(fnId)!;
     const guard =
       [
-        ...(scoped ? [`!${owner}.retired`] : []),
+        ...(scoped ? [`!${owner}.retired`, ...(hasUnmounted ? [`!${owner}.ending`] : [])] : []),
         ...(needsQueue ? [`!${owner}.publication.publishing`] : []),
       ].join(' && ') || 'true';
     const run = needsQueue
@@ -1215,8 +1165,8 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     const report = facts(fnId).mayFail ? '|f, c| c.emit(f)' : '|_, _| {}';
     return `p::dispatch_action(${guard}, ${owner}, ${cx}, move |__pui_v, __pui_c| ${run}, ${report})`;
   };
-  const hostAct = (fnId: string, owner: string) => {
-    const call = dispatch(fnId, owner, 'cx', []);
+  const hostAct = (fnId: string, owner: string, args: readonly string[] = []) => {
+    const call = dispatch(fnId, owner, 'cx', args);
     if (!facts(fnId).mayFail) return `${call};`;
     const mark = needsQueue ? ` ${owner}.publication.mark(cx, false, Self::__pui_resume);` : '';
     return `if let ActionOutcome::Failed(f) = ${call} { cx.emit(f);${mark} }`;
@@ -1304,10 +1254,27 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     inits.push(`let field_${i} = ${pureOn(f.init, '')};`);
     initF.push(`field_${i}`);
   });
+  sFields.push(...observers.fields);
+  inits.push(...observers.initializers);
+  initF.push(...observers.members);
   if (needsQueue) {
     sFields.push(`publication: p::PublicationQueue<${N}Command>`);
     initF.push('publication: p::PublicationQueue::new()');
     retires.push('self.publication.retire(app);');
+  }
+  if (hasUnmounted) {
+    sFields.push(
+      'view_epoch: p::view_epoch::ViewEpoch',
+      'ending: bool',
+      'cleanup_pending: usize',
+      'cleanup_owner: Option<g::Entity<Self>>'
+    );
+    initF.push(
+      'view_epoch: p::view_epoch::ViewEpoch::default()',
+      'ending: false',
+      'cleanup_pending: 0',
+      'cleanup_owner: None'
+    );
   }
   if (hasFocus) {
     sFields.push('focus_handle: g::FocusHandle');
@@ -1360,7 +1327,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
       .join(' || ') || 'false';
   const chkIn = body.props
     .flatMap((p, i) =>
-      p.controlMode
+      p.controlMode === 'fixed-instance'
         ? [
             `if self.props.${propIds[i]}.is_some() != props.${propIds[i]}.is_some() { return Err(${N}InputError { field: ${rStr(p.name)}, was_present: self.props.${propIds[i]}.is_some(), requested_present: props.${propIds[i]}.is_some() }); }`,
           ]
@@ -1422,19 +1389,64 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
       );
     });
 
-    const obsRel = sites.length > 0 || unitStyled || body.tasks.length > 0;
+    const obsRel = sites.length > 0 || unitStyled || body.tasks.length > 0 || hasUnmounted;
     const reactCh = sites.some((s) =>
       [s.key, ...s.props.map((p) => p.fn)].some((id) => facts(id).reads.size > 0)
     );
     m.line(
-      'fn __pui_observe_release(cx: &Cx<Self>) { cx.on_release(|o: &mut Self, a| o.__pui_retire(a)).detach(); }'
+      'fn __pui_observe_release(cx: &Cx<Self>) { cx.on_release(|o: &mut Self, a| o.__pui_release(a)).detach(); }'
     );
-    m.block('fn __pui_retire(&mut self, app: &mut g::App) {', () => {
+    m.block('fn __pui_release(&mut self, app: &mut g::App) {', () => {
       m.line('if ::core::mem::replace(&mut self.retired, true) { return; }');
       retires.forEach((s) => m.line(s));
       m.line('self.scope.withdraw(app);');
       m.line('p::replace_opt(app, &mut self.appearance, None);');
     });
+    if (hasUnmounted) {
+      const report = anyFails ? '|failure, cx| cx.emit(failure)' : '|_, _| {}';
+      m.block('fn __pui_queue_unmounted(&mut self, cx: &mut Cx<Self>) {', () => {
+        m.line('self.cleanup_pending -= 1;');
+        for (const id of body.unmounted!)
+          m.line(`self.publication.q.push_back(${N}Command::Unmounted${behIdx.get(id)!});`);
+        m.line('if !self.publication.publishing { self.__pui_resume(cx); }');
+      });
+      m.block('fn __pui_unmounted(&mut self, cx: &mut Cx<Self>) {', () => {
+        m.line(`if ${inactive} { return; }`);
+        m.line('self.cleanup_owner = Some(cx.entity());');
+        m.line('self.cleanup_pending += 1;');
+        m.line(
+          `p::dispatch_action(true, self, cx, |owner, cx| { owner.__pui_queue_unmounted(cx); Committed }, ${report});`
+        );
+      });
+      m.block('fn __pui_finish_cleanup(&mut self, cx: &mut Cx<Self>) {', () => {
+        m.line('if self.cleanup_pending != 0 { return; }');
+        m.line('if self.ending { self.__pui_release(cx); }');
+        m.line('p::replace_opt(cx, &mut self.cleanup_owner, None);');
+      });
+      m.block('fn __pui_retire(&mut self, cx: &mut Cx<Self>) {', () => {
+        m.line(`if ${inactive} { return; }`);
+        m.line('self.ending = true;');
+        body.tasks.forEach((_, i) => m.line(`self.owned_task_${i}.retire(cx);`));
+        m.line(
+          `let (cleanup, discarded): (::std::collections::VecDeque<_>, ::std::collections::VecDeque<_>) = self.publication.q.drain(..).partition(|command| matches!(command, ${[...new Set(body.unmounted!)].map((id) => `${N}Command::Unmounted${behIdx.get(id)!}`).join(' | ')}));`
+        );
+        m.line('self.publication.q = cleanup; p::release_after_update(cx, discarded);');
+        m.line('let cleanup = self.view_epoch.end();');
+        m.line('self.cleanup_pending += 1;');
+        m.line('let owner = cx.entity(); self.cleanup_owner = Some(owner.clone());');
+        m.block(
+          'cx.defer(move |app| owner.update(app, |owner, cx| {',
+          () => {
+            m.line(
+              `p::dispatch_action(true, owner, cx, move |owner, cx| { if cleanup { owner.__pui_queue_unmounted(cx); } else { owner.cleanup_pending -= 1; if !owner.publication.publishing && owner.publication.q.is_empty() { owner.__pui_finish_cleanup(cx); } } Committed }, ${report});`
+            );
+          },
+          '}));'
+        );
+      });
+    } else {
+      m.line('fn __pui_retire(&mut self, cx: &mut Cx<Self>) { self.__pui_release(cx); }');
+    }
     m.block(
       `pub fn mount(props: ${N}Props, scope: &ContextScope, app: &mut g::App) -> Result<g::Entity<Self>, MissingContext> {`,
       () => {
@@ -1468,7 +1480,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     m.block(
       `pub fn set_appearance(&mut self, style: impl Fn(&${N}Projection, &mut Sty) + 'static, cx: &mut Cx<Self>) {`,
       () => {
-        m.line('if self.retired { p::release_after_update(cx, style); return; }');
+        m.line(`if ${inactive} { p::release_after_update(cx, style); return; }`);
         if (!obsRel) m.line('if self.appearance.is_none() { Self::__pui_observe_release(cx); }');
         m.line('p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));');
         m.line('cx.notify();');
@@ -1482,30 +1494,41 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
         const step = needsQueue
           ? `self.__pui_submit(${N}Command::Sync(Some(scope.clone()), None), cx);`
           : 'self.__pui_sync(Some(scope), None, cx);';
-        m.line(`if !self.retired { ${step} }`);
+        m.line(`if !(${inactive}) { ${step} }`);
         m.line('Ok(())');
       }
     );
     m.block(
       `fn __pui_sync(&mut self, sc: Option<&ContextScope>, pr: Option<${N}Props>, cx: &mut Cx<Self>) {`,
       () => {
-        m.line('if self.retired { return; }');
+        m.line(`if ${inactive} { return; }`);
         m.line(
           `let moved = if let Some(scope) = sc { if self.scope.same(scope) { false } else { ${rebinds.join(' ')} self.scope.withdraw(cx); self.scope = scope.clone(); true } } else { false };`
         );
         m.line(
           `let changed = if let Some(props) = pr { let c = ${chg}; self.props = props; moved || c } else { sc.is_none() || moved };`
         );
-        m.line(
-          `if changed { self.__pui_refresh(moved, cx); cx.notify(); ${needsQueue ? 'self.publication.mark(cx, false, Self::__pui_resume);' : ''} }`
-        );
+        m.block('if changed {', () => {
+          if (needsQueue) m.line('p::begin_delivery(cx);');
+          acceptControlledInputs(m);
+          const observerChanges = observers.prepare(inputPublications, m);
+          observerChanges.schedule();
+          m.line('self.__pui_refresh(moved, cx); cx.notify();');
+          if (needsQueue) m.line('self.publication.mark(cx, true, Self::__pui_resume);');
+        });
       }
     );
     m.block('fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {', () => {
       m.line('if self.retired { return; }');
       provPub.forEach((s) => m.line(s));
-      if (sites.length > 0)
-        m.line(reactCh ? 'self.__pui_children(cx);' : 'if moved { self.__pui_children(cx); }');
+      if (sites.length > 0) {
+        const condition = [hasUnmounted ? '!self.ending' : '', !reactCh ? 'moved' : '']
+          .filter(Boolean)
+          .join(' && ');
+        m.line(
+          condition ? `if ${condition} { self.__pui_children(cx); }` : 'self.__pui_children(cx);'
+        );
+      }
     });
     if (sites.length > 0) {
       m.block('fn __pui_children(&mut self, cx: &mut Cx<Self>) {', () => {
@@ -1603,13 +1626,16 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
         : '';
     const wrap = (v: string) => (hasFixed ? `Ok(${v})` : hasA ? v : '');
     m.block(`pub fn set_props(&mut self, props: ${N}Props, cx: &mut Cx<Self>)${ret} {`, () => {
-      if (scoped) m.line(`if self.retired { return ${wrap('Disposed')}; }`);
+      if (scoped) m.line(`if ${inactive} { return ${wrap('Disposed')}; }`);
       if (chkIn) m.line(chkIn);
-      m.line(
-        scoped
-          ? 'self.__pui_sync(None, Some(props), cx);'
-          : `let c = ${chg}; self.props = props; if c { cx.notify(); }`
-      );
+      if (scoped) m.line('self.__pui_sync(None, Some(props), cx);');
+      else {
+        m.line(`let changed = ${chg}; self.props = props;`);
+        m.block('if changed {', () => {
+          acceptControlledInputs(m);
+          m.line('cx.notify();');
+        });
+      }
       if (ret) m.line(wrap('Committed'));
     });
   } else {
@@ -1622,6 +1648,8 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
   }
 
   const ents = [...entries];
+  const unitEntries = ents.filter((id) => beh(id).binding.type === 'unit');
+  const valueEntries = ents.filter((id) => beh(id).binding.type !== 'unit');
   if (body.actions.length > 0) {
     w.line(`pub struct ${N}Actions<'a, 'app> { owner: &'a mut ${N}, cx: &'a mut Cx<'app, ${N}> }`);
     w.block(`impl ${N}Actions<'_, '_> {`, () => {
@@ -1629,9 +1657,30 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
         const fn = beh(a.fn);
         const fm = formalNames(fn.params);
         const ps = fn.params.map((p, j) => `${fm[j]}: ${ty(p.type)}`).join(', ');
-        w.line(
-          `pub fn ${actIds[i]}(&mut self${ps ? `, ${ps}` : ''}) -> ActionOutcome { ${dispatch(a.fn, 'self.owner', 'self.cx', fm)} }`
-        );
+        if (fn.binding.type === 'unit') {
+          w.line(
+            `pub fn ${actIds[i]}(&mut self${ps ? `, ${ps}` : ''}) -> ActionOutcome { ${dispatch(a.fn, 'self.owner', 'self.cx', fm)} }`
+          );
+        } else {
+          const index = behIdx.get(a.fn)!;
+          const args = fm.length ? `, ${fm.join(', ')}` : '';
+          w.block(
+            `pub fn ${actIds[i]}(&mut self${ps ? `, ${ps}` : ''}) -> p::ValueOutcome<${ty(fn.binding.type)}> {`,
+            () => {
+              if (scoped)
+                w.line(
+                  `if ${inactive.replaceAll('self.', 'self.owner.')} { return p::ValueOutcome::Disposed; }`
+                );
+              const idle = needsQueue ? '!self.owner.publication.publishing && ' : '';
+              w.line(
+                `if ${idle}!p::is_delivering(self.cx) { return self.owner.__pui_value_${index}(self.cx${args}).into(); }`
+              );
+              w.line(
+                `p::queue_value(${needsQueue ? '!self.owner.publication.publishing' : 'true'}, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_${index}(cx${args}, reply))`
+              );
+            }
+          );
+        }
       });
     });
     m.line(
@@ -1640,7 +1689,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
   }
 
   if (!needsQueue) {
-    for (const id of ents) {
+    for (const id of unitEntries) {
       const i = behIdx.get(id)!;
       const ps = beh(id)
         .params.map((p, j) => `arg_${j}: ${ty(p.type)}`)
@@ -1648,7 +1697,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
       m.block(
         `fn __pui_action_${i}(&mut self, cx: &mut Cx<Self>${ps ? `, ${ps}` : ''}) -> ActionOutcome {`,
         () => {
-          if (scoped) m.line('if self.retired { return Disposed; }');
+          if (scoped) m.line(`if ${inactive} { return Disposed; }`);
           emitActionBody(id, m);
         }
       );
@@ -1657,18 +1706,23 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     const vars = [
       scoped ? `Sync(Option<ContextScope>, Option<${N}Props>)` : `Props(${N}Props)`,
       ...(scoped ? ctxKeys.map((k) => `Provider${k}(Prov<__PuiContextKey${k}>)`) : []),
-      ...ents.map(
+      ...unitEntries.map(
         (id) =>
           `Action${behIdx.get(id)!}(${beh(id)
             .params.map((p) => ty(p.type))
             .join(', ')})`
       ),
+      ...valueEntries.map(
+        (id) =>
+          `Value${behIdx.get(id)!}(${[...beh(id).params.map((p) => ty(p.type)), `p::ValueReply<${ty(beh(id).binding.type)}>`].join(', ')})`
+      ),
+      ...[...new Set(body.unmounted ?? [])].map((id) => `Unmounted${behIdx.get(id)!}`),
     ];
     w.line(`enum ${N}Command { ${vars.join(', ')} }`);
     m.block(
       `fn __pui_submit(&mut self, cmd: ${N}Command, cx: &mut Cx<Self>) -> ActionOutcome {`,
       () => {
-        if (scoped) m.line('if self.retired { return Disposed; }');
+        if (scoped) m.line(`if ${inactive} { return Disposed; }`);
         m.line(
           'if self.publication.publishing { self.publication.q.push_back(cmd); return Queued; }'
         );
@@ -1676,6 +1730,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
       }
     );
     m.block('fn __pui_resume(&mut self, cx: &mut Cx<Self>) {', () => {
+      if (scoped) m.line('if self.retired { return; }');
       m.line('self.publication.publishing = false;');
       m.block('while !self.publication.publishing {', () => {
         m.line('let Some(cmd) = self.publication.q.pop_front() else { break; };');
@@ -1685,16 +1740,30 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
             : 'self.__pui_run(cmd, cx);'
         );
       });
+      if (hasUnmounted)
+        m.line(
+          'if !self.publication.publishing && self.publication.q.is_empty() { self.__pui_finish_cleanup(cx); }'
+        );
     });
     m.block(
       `fn __pui_run(&mut self, cmd: ${N}Command, cx: &mut Cx<Self>) -> ActionOutcome {`,
       () => {
         m.block('match cmd {', () => {
-          m.line(
-            scoped
-              ? `${N}Command::Sync(s, p) => { self.__pui_sync(s.as_ref(), p, cx); Committed }`
-              : `${N}Command::Props(props) => { let c = ${chg}; self.props = props; if c { cx.notify(); self.publication.mark(cx, false, Self::__pui_resume); } Committed }`
-          );
+          if (scoped)
+            m.line(`${N}Command::Sync(s, p) => { self.__pui_sync(s.as_ref(), p, cx); Committed }`);
+          else
+            m.block(`${N}Command::Props(props) => {`, () => {
+              m.line(`let changed = ${chg}; self.props = props;`);
+              m.block('if changed {', () => {
+                m.line('p::begin_delivery(cx);');
+                acceptControlledInputs(m);
+                const observerChanges = observers.prepare(inputPublications, m);
+                observerChanges.schedule();
+                m.line('cx.notify();');
+                m.line('self.publication.mark(cx, true, Self::__pui_resume);');
+              });
+              m.line('Committed');
+            });
           if (scoped) {
             for (const k of ctxKeys) {
               m.line(
@@ -1702,14 +1771,51 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
               );
             }
           }
-          for (const id of ents) {
+          for (const id of unitEntries) {
             const i = behIdx.get(id)!;
             const args = beh(id)
               .params.map((_, j) => `arg_${j}`)
               .join(', ');
-            m.block(`${N}Command::Action${i}(${args}) => {`, () => emitActionBody(id, m));
+            const cleanup = body.unmounted?.includes(id) ? ` | ${N}Command::Unmounted${i}` : '';
+            m.block(`${N}Command::Action${i}(${args})${cleanup} => {`, () => emitActionBody(id, m));
+          }
+          for (const id of valueEntries) {
+            const i = behIdx.get(id)!;
+            const args = beh(id).params.map((_, j) => `arg_${j}`);
+            m.line(
+              `${N}Command::Value${i}(${[...args, 'reply'].join(', ')}) => { let result = self.__pui_value_${i}(cx${args.length ? `, ${args.join(', ')}` : ''}); reply.complete(result); Committed }`
+            );
           }
         });
+      }
+    );
+  }
+
+  for (const id of valueEntries) {
+    const fn = beh(id),
+      i = behIdx.get(id)!,
+      result = `p::ValueCompletion<${ty(fn.binding.type)}>`;
+    const params = fn.params.map((p, j) => `arg_${j}: ${ty(p.type)}`);
+    const args = fn.params.map((_, j) => `arg_${j}`);
+    m.block(
+      `fn __pui_value_${i}(&mut self, cx: &mut Cx<Self>${params.length ? `, ${params.join(', ')}` : ''}) -> ${result} {`,
+      () => {
+        if (scoped) m.line(`if ${inactive} { return p::ValueCompletion::Disposed; }`);
+        emitActionBody(id, m, 'value');
+      }
+    );
+    m.block(
+      `fn __pui_submit_value_${i}(&mut self, cx: &mut Cx<Self>${params.length ? `, ${params.join(', ')}` : ''}, reply: p::ValueReply<${ty(fn.binding.type)}>) {`,
+      () => {
+        if (scoped)
+          m.line(`if ${inactive} { reply.complete(p::ValueCompletion::Disposed); return; }`);
+        if (needsQueue)
+          m.line(
+            `if self.publication.publishing { self.publication.q.push_back(${N}Command::Value${i}(${[...args, 'reply'].join(', ')})); return; }`
+          );
+        m.line(
+          `let result = self.__pui_value_${i}(cx${args.length ? `, ${args.join(', ')}` : ''}); reply.complete(result);`
+        );
       }
     );
   }
@@ -1769,8 +1875,8 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     }
     const el = node as HtmlView;
     const isRoot = i === 0;
-    const press = isRoot ? (body.connections ?? []).filter((c) => c.event === 'press.commit') : [];
-    const keys = isRoot ? (body.connections ?? []).filter((c) => c.event === 'key.down') : [];
+    const connections = isRoot ? (body.connections ?? []) : [];
+    const press = connections.filter((c) => c.event === 'press.commit');
     const bnd = isRoot ? cap('boundary') : undefined;
     const acc = isRoot ? cap('accessible') : undefined;
     const pos = isRoot ? cap('positioning') : undefined;
@@ -1784,7 +1890,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
         `node = node.${c.kind === 'child' ? 'children' : 'child'}(${emitNode(c, isBtn || inBtn, labels)});`
     );
     let base = el.tag === 'span' || el.tag === 'i' ? 'g::div().flex().flex_row()' : 'g::div()';
-    if (isBtn || el.tag === 'section' || (isRoot && (keys.length > 0 || bnd || hasFocus))) {
+    if (isBtn || el.tag === 'section' || (isRoot && (connections.length > 0 || bnd || hasFocus))) {
       base += `.id((${rStr(elId)}, cx.entity_id()))`;
       if (isBtn) base += '.role(g::Role::Button)';
       else if (el.tag === 'section') base += '.role(g::Role::Section)';
@@ -1832,24 +1938,28 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
 
     const inp: string[] = [];
     if (isBtn && !el.tabIndex) inp.push('node = node.tab_index(0);');
-    for (const fnId of [...(el.activate ? [el.activate] : []), ...press.map((c) => c.fn)]) {
-      const guard = disFn ? `if ${pureOn(disFn, 'view')} { return; } ` : '';
-      inp.push(
-        `node = node.on_click(cx.listener(|view, _: &g::ClickEvent, _, cx| { ${guard}${hostAct(fnId, 'view')} }));`
-      );
-    }
-    if (keys.length > 0 || bnd?.callback) {
-      const parts = keys.map((k) => hostAct(k.fn, 'view'));
-      if (bnd?.callback) {
-        const esc = cin(bnd, 'closeOnEscape');
-        parts.push(
-          `if ${esc ? `${pureOn(esc, 'view')} && ` : ''}ev.keystroke.key == "escape" { ${hostAct(bnd.callback, 'view')} }`
-        );
-      }
-      inp.push(
-        `node = node.on_key_down(cx.listener(|view, ev: &g::KeyDownEvent, _, cx| { ${parts.join(' ')} }));`
-      );
-    }
+    const inputs = gpuiInputHandlers({
+      connections,
+      activate: el.activate,
+      unavailable: [
+        scoped ? 'view.retired' : '',
+        hasUnmounted ? 'view.ending' : '',
+        disFn ? pureOn(disFn, 'view') : '',
+      ]
+        .filter(Boolean)
+        .join(' || '),
+      pure: (id, args) => pureOn(id, 'view', beh(id).params.length ? args : []),
+      action: (id, args) => hostAct(id, 'view', beh(id).params.length ? args : []),
+      pointerPayload: (connection, buttons) => {
+        const index = dataIdx(connection.payload!)!;
+        const record = ir.types[index] as Extract<DataType, { kind: 'record' }>;
+        return `${dataNames[index]} { ${record.fields.map((field, j) => `${recMembers[index]![j]}: String::from(${field.name === 'pointerButtons' ? buttons : '"unknown"'})`).join(', ')} }`;
+      },
+      boundary: bnd?.callback
+        ? { callback: bnd.callback, when: cin(bnd, 'closeOnEscape') }
+        : undefined,
+    });
+    inp.push(...inputs.lines);
     if (disFn) {
       lines.push(`let disabled = ${pureOn(disFn, 'self')};`);
       if (inp.length > 0) lines.push(`if !disabled { ${inp.join(' ')} }`);
@@ -1859,7 +1969,10 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     lines.push(...chL);
     if (cin(ov, 'open'))
       lines.push(`if !(${pureOn(cin(ov, 'open')!, 'self')}) { node = node.invisible(); }`);
-    const fin = disFn ? 'p::button_availability(node, disabled)' : 'node';
+    const available = disFn ? 'p::button_availability(node, disabled)' : 'node';
+    const fin = inputs.boundary
+      ? `p::input_boundary::pointer_boundary(${available}, ${inputs.boundary})`
+      : available;
     const port = cin(ov, 'portal');
     lines.push(
       port
@@ -1878,7 +1991,12 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
           'use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};'
         );
         texts.forEach((t) => w.line(t));
-        w.raw(`    ${rootEx}`);
+        if (hasUnmounted) {
+          w.raw(`    let node = ${rootEx};`);
+          w.line(
+            `if ${inactive} { node.into_any_element() } else { p::view_epoch::view_epoch(node, self.view_epoch.clone(), cx.entity(), Self::__pui_unmounted).into_any_element() }`
+          );
+        } else w.raw(`    ${rootEx}`);
       }
     );
   });

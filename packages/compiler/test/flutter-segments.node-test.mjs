@@ -1,0 +1,184 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { analyzeComponent } from '../src/middle.ts';
+import { inputFields, walkStmts } from '../src/ir.ts';
+import { emitFlutter } from '../src/targets/flutter.ts';
+import { capturedPair } from './fixtures/native-semantics.ts';
+import { authoredControlledSwitchSource } from './fixtures/authoring-source.mjs';
+import {
+  flutterTaskProbe,
+  flutterTransactionProbe,
+  flutterDelayProbe,
+  flutterFocusProbe,
+  flutterRecordObserverProbe,
+  flutterLocalCounter,
+  flutterLifecycleProbe,
+  flutterListBoundaryProbe,
+  flutterPresenceProbe,
+} from './fixtures/flutter-segment-programs.ts';
+
+const bindings = {
+  'fixture.flutter-read': { import: 'segment_externs.dart', name: 'readValue' },
+  'fixture.capture-step': { import: 'segment_externs.dart', name: 'loadNextItem' },
+  'fixture.flutter-list': { import: 'segment_externs.dart', name: 'readList' },
+};
+const programs = () =>
+  new Map([
+    ['transaction', flutterTransactionProbe()],
+    ['latest', flutterTaskProbe('latest')],
+    ['serial', flutterTaskProbe('serial')],
+    ['parallel', flutterTaskProbe('parallel')],
+    ['captured_pair', capturedPair()],
+    ['delay', flutterDelayProbe()],
+    ['focus', flutterFocusProbe()],
+    ['record_observer', flutterRecordObserverProbe()],
+    ['local_counter', flutterLocalCounter()],
+    ['lifecycle', flutterLifecycleProbe()],
+    ['list_boundary', flutterListBoundaryProbe()],
+    ['presence', flutterPresenceProbe()],
+    ['controlled_switch', authoredControlledSwitchSource().component],
+  ]);
+
+test('Flutter accepts shared action/task commits and uses the shared suspension storage plan', () => {
+  for (const [name, program] of programs()) {
+    const unit = analyzeComponent(program, 'flutter');
+    const dart = emitFlutter(program, { bindings });
+    assert.match(dart, /class \w+ extends StatefulWidget/);
+    for (const behavior of unit.ir.behaviors) {
+      if (behavior.phase !== 'task') continue;
+      const plan = unit.bodies.get(unit.ir.id).behaviors.get(behavior.binding.id).task;
+      walkStmts(behavior.body, (statement) => {
+        if (statement.kind !== 'commit') return;
+        assert.ok(plan.publicationIndex.has(statement), `${name} must consume realized commits`);
+      });
+    }
+    assert.doesNotMatch(dart, /List<.*(?:Effect|Signal)|\$effects|\$dirty/);
+  }
+  const local = flutterLocalCounter();
+  assert.equal(analyzeComponent(local, 'flutter').bodies.get(local.id).localOnly, true);
+  assert.doesNotMatch(emitFlutter(local), /proto_support|ProtoAction|OwnedTask|Handle|owner/);
+  const viewOwned = flutterTaskProbe('latest');
+  viewOwned.tasks[0].lifetime = 'view';
+  assert.throws(
+    () => emitFlutter(viewOwned, { bindings }),
+    (error) => error.code === 'host-lowering' && /view-epoch/.test(error.message)
+  );
+  const folded = flutterLocalCounter();
+  folded.behaviors.find((behavior) => behavior.binding.id === 'caption').body = [
+    {
+      kind: 'return',
+      source: folded.source,
+      value: {
+        kind: 'capOp',
+        cap: 'text',
+        op: 'fold',
+        args: [{ kind: 'lit', value: { kind: 'text', value: 'É' } }],
+      },
+    },
+  ];
+  assert.throws(
+    () => emitFlutter(folded),
+    (error) => error.code === 'host-lowering' && /NFKD/.test(error.message)
+  );
+});
+
+test('Flutter accepts nullary keys and rejects unavailable portable keyboard facts', () => {
+  for (const event of ['key.down', 'key.up']) {
+    const program = flutterLocalCounter();
+    program.connections[0].event = event;
+    assert.doesNotThrow(() => emitFlutter(program));
+    program.types = [
+      {
+        kind: 'record',
+        fields: Object.entries(inputFields(event)).map(([name, type]) => ({
+          name,
+          type,
+          source: program.source,
+        })),
+        source: program.source,
+      },
+    ];
+    program.connections[0].payload = 'data:0';
+    program.behaviors.find((behavior) => behavior.binding.id === 'increment').params = [
+      {
+        id: 'keyEvent',
+        name: 'keyEvent',
+        type: 'data:0',
+        source: program.source,
+      },
+    ];
+    assert.throws(
+      () => emitFlutter(program),
+      (error) => error.code === 'host-lowering' && /portable key and code/.test(error.message)
+    );
+  }
+});
+
+test('Flutter executes atomic actions, owned tasks, observers and native outcomes in the real SDK', async (t) => {
+  const flutter = process.env.PUI_FLUTTER;
+  if (!flutter) {
+    t.skip('Set PUI_FLUTTER to run the real Flutter SDK consumer.');
+    return;
+  }
+  const directory =
+    process.env.PUI_FLUTTER_SEGMENT_DIR ??
+    (await mkdtemp(path.join(tmpdir(), 'proto-flutter-segments-')));
+  if (!process.env.PUI_FLUTTER_SEGMENT_DIR) {
+    t.after(() => rm(directory, { recursive: true, force: true }));
+  }
+  await mkdir(path.join(directory, 'lib'), { recursive: true });
+  await mkdir(path.join(directory, 'test'), { recursive: true });
+  await copyFile(
+    new URL('./consumers/flutter/pubspec.yaml', import.meta.url),
+    path.join(directory, 'pubspec.yaml')
+  );
+  for (const file of ['proto_support.dart', 'proto_async.dart']) {
+    await copyFile(
+      new URL(`../support/flutter/${file}`, import.meta.url),
+      path.join(directory, 'lib', file)
+    );
+  }
+  for (const [name, program] of programs()) {
+    await writeFile(
+      path.join(directory, 'lib', `${name}.dart`),
+      emitFlutter(program, { bindings })
+    );
+  }
+  await copyFile(
+    new URL('./consumers/flutter/segment_externs.dart.in', import.meta.url),
+    path.join(directory, 'lib/segment_externs.dart')
+  );
+  await copyFile(
+    new URL('./consumers/flutter/segments_test.dart.in', import.meta.url),
+    path.join(directory, 'test/segments_test.dart')
+  );
+  const environment = { ...process.env, BOT: 'true', CI: 'true' };
+  const run = (command, args) => {
+    const result = spawnSync(command, args, {
+      cwd: directory,
+      env: environment,
+      encoding: 'utf8',
+      maxBuffer: 8 * 1024 * 1024,
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    return result.stdout;
+  };
+  const dart = path.join(path.dirname(flutter), 'dart');
+  run(flutter, ['--suppress-analytics', 'pub', 'get']);
+  run(dart, ['format', 'lib', 'test']);
+  run(dart, ['analyze', '--fatal-infos']);
+  t.diagnostic(
+    run(flutter, [
+      '--suppress-analytics',
+      'test',
+      '--reporter',
+      'expanded',
+      'test/segments_test.dart',
+    ])
+  );
+});

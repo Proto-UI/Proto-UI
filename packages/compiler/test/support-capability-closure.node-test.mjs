@@ -191,7 +191,7 @@ test('reached capability closure scales strictly with authored features and is i
   }
 
   // Controlled toggle: native host state needs action dispatch and fixed inputs,
-  // without the reference lowering's store or transaction support.
+  // with no generic state store, draft, or runtime effect queue.
   const toggleCode = emitReact(produce(toggleSource, 'ControlledToggle'));
   const toggleSymbols = allImportedSupportSymbols(toggleCode);
   for (const needed of ['dispatchAction', 'useFixedInputs']) {

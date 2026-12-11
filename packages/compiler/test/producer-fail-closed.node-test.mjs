@@ -8,7 +8,10 @@ import { produceComponentIR } from '../src/producer.ts';
 const fileName = fileURLToPath(new URL('./fixtures/fail-closed.proto.ts', import.meta.url));
 const produce = (body, declarations = '') => {
   const source = `
-    import { definePrototype, type Definition, type Renderer } from '@proto.ui/core/authoring';
+    import {
+      asAccessible, asControlLabel, asFocusable, asFocusScope,
+      definePrototype, type Definition, type Renderer,
+    } from '@proto.ui/core/authoring';
     ${declarations}
     export default definePrototype({ name: 'fail-closed', setup(def) {
       ${body}
@@ -112,6 +115,224 @@ for (const [name, body, diagnostic] of [
     assert.ok(result.diagnostics.every((item) => item.location?.line > 0));
   });
 }
+
+for (const [name, body, capabilityKey] of [
+  [
+    'a non-text accessible role is not silently removed',
+    `asAccessible().role(44 as any);`,
+    'trait-argument',
+  ],
+  [
+    'an undefined accessible role is not an omitted declaration',
+    `asAccessible().role(undefined as any);`,
+    'trait-argument',
+  ],
+  [
+    'an undefined accessible name is not an omitted declaration',
+    `asAccessible().name(undefined as any);`,
+    'trait-argument',
+  ],
+  [
+    'content naming rejects extra arguments',
+    `(asAccessible().nameFromContent as any)(false);`,
+    'trait-argument',
+  ],
+  [
+    'an unknown accessible state key is diagnosed',
+    `const flag = def.state.define<boolean>('flag', { initialize: () => false });
+     asAccessible().state('unknown' as any, flag);`,
+    'trait-argument',
+  ],
+  [
+    'accessible states reject a read handle of the wrong type',
+    `const count = def.state.define<number>('count', { initialize: () => 0 });
+     asAccessible().state('pressed', count as any);`,
+    'trait-argument',
+  ],
+  [
+    'accessible states require the declared read handle',
+    `asAccessible().state('pressed', false as any);`,
+    'trait-argument',
+  ],
+  [
+    'an unknown accessible action key is not treated as activate',
+    `const action = def.action('activate', () => {});
+     asAccessible().action('unknown' as any, action);`,
+    'trait-argument',
+  ],
+  [
+    'accessible actions reject a plain callback',
+    `asAccessible().action('activate', (() => {}) as any);`,
+    'capability-callback',
+  ],
+  [
+    'accessible actions require a zero-argument action',
+    `const action = def.action('activate', (_run, value: number) => {});
+     asAccessible().action('activate', action as any);`,
+    'capability-callback',
+  ],
+  [
+    'accessible actions require a unit result',
+    `const action = def.action('activate', () => 1);
+     asAccessible().action('activate', action as any);`,
+    'capability-callback',
+  ],
+  [
+    'accessible actions reject a missing handle',
+    `(asAccessible().action as any)('activate');`,
+    'trait-argument',
+  ],
+  [
+    'control label targets reject a pure read handle',
+    `const read = def.derive<boolean>('flag', () => false);
+     asControlLabel().target(read as any);`,
+    'capability-callback',
+  ],
+  [
+    'control label targets reject undefined handles',
+    `asControlLabel().target(undefined as any);`,
+    'capability-callback',
+  ],
+  [
+    'control label naming does not coerce text to true',
+    `asControlLabel().label({ naming: 'false', activation: true } as any);`,
+    'trait-argument',
+  ],
+  [
+    'control label activation does not coerce numbers to false',
+    `asControlLabel().label({ naming: true, activation: 0 } as any);`,
+    'trait-argument',
+  ],
+  [
+    'control labels require both declared boolean options',
+    `asControlLabel().label({ naming: true } as any);`,
+    'trait-argument',
+  ],
+  [
+    'control labels reject unknown options even when undefined',
+    `asControlLabel().label({ naming: true, activation: false, unknown: undefined } as any);`,
+    'options',
+  ],
+  [
+    'control labels require a plain options record',
+    `asControlLabel().label(null as any);`,
+    'options',
+  ],
+  [
+    'focus configuration rejects unknown options even when undefined',
+    `asFocusable().configure({ disabled: false, unknown: undefined } as any);`,
+    'options',
+  ],
+  [
+    'focus configuration requires its disabled input',
+    `asFocusable().configure({} as any);`,
+    'trait-argument',
+  ],
+  [
+    'focus configuration rejects a text disabled value',
+    `asFocusable().configure({ disabled: 'false' } as any);`,
+    'trait-argument',
+  ],
+  [
+    'positioning rejects a viewport point with only one coordinate',
+    `def.view.positioning({ x: 1 } as any);`,
+    'capability-input',
+  ],
+]) {
+  test(name, () => {
+    const result = produce(`${body} return r => r.el('div');`);
+    assert.equal(result.status, 'unavailable', JSON.stringify(result));
+    assert.equal(result.component, undefined);
+    assert.ok(
+      result.diagnostics.some(
+        (item) => item.category === 'source-invalid' && item.capabilityKey === capabilityKey
+      ),
+      JSON.stringify(result.diagnostics)
+    );
+    assert.ok(result.diagnostics.every((item) => item.location?.line > 0));
+  });
+}
+
+test('trait declarations retain valid roles, typed reads and nominal action handles', () => {
+  const result = produce(`
+    const flag = def.state.define<boolean>('flag', { initialize: () => false });
+    const name = def.derive<'Control'>('name', () => 'Control');
+    const action = def.action('activate', () => {});
+    asFocusable().configure({ disabled: false });
+    const accessible = asAccessible();
+    accessible.role('heading');
+    accessible.name(name);
+    accessible.state('disabled', flag);
+    accessible.action('activate', action);
+    asControlLabel().target(action);
+    return r => r.el('div');
+  `);
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const { capabilities, behaviors } = result.component;
+  const accessible = capabilities.find((cap) => cap.kind === 'accessible');
+  const label = capabilities.find((cap) => cap.kind === 'control-label');
+  assert.equal(accessible.meta.role, 'heading');
+  assert.equal(accessible.callback, label.callback);
+  assert.deepEqual(
+    accessible.inputs.map((input) => input.name),
+    ['name', 'disabled']
+  );
+  const focus = capabilities.find((cap) => cap.kind === 'focus');
+  assert.deepEqual(
+    behaviors.find((behavior) => behavior.binding.id === focus.inputs[0].fn).body[0].value,
+    { kind: 'lit', value: { kind: 'bool', value: false } }
+  );
+});
+
+test('label false values and an explicit empty accessible name remain meaningful', () => {
+  const result = produce(`
+    asControlLabel().label({ naming: false, activation: false });
+    asAccessible().name('');
+    return r => r.el('div');
+  `);
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const { capabilities, behaviors } = result.component;
+  assert.deepEqual(capabilities.find((cap) => cap.kind === 'control-label').meta, {
+    kind: 'label',
+    naming: false,
+    activation: false,
+  });
+  const name = capabilities.find((cap) => cap.kind === 'accessible').inputs[0];
+  assert.deepEqual(behaviors.find((behavior) => behavior.binding.id === name.fn).body[0].value, {
+    kind: 'lit',
+    value: { kind: 'text', value: '' },
+  });
+});
+
+test('focus scope keeps its optional configuration defaults', () => {
+  for (const options of [
+    '{}',
+    '{ entry: undefined, restore: undefined, trap: undefined, loop: undefined }',
+  ]) {
+    const result = produce(`asFocusScope(${options}); return r => r.el('div');`);
+    assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+    const scope = result.component.capabilities.find((cap) => cap.kind === 'focusScope');
+    assert.deepEqual(scope.inputs, []);
+    assert.equal(scope.policies, undefined);
+  }
+});
+
+test('positioning retains both viewport coordinates', () => {
+  const result = produce(`def.view.positioning({ x: 1, y: 2 }); return r => r.el('div');`);
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const { capabilities, behaviors } = result.component;
+  const point = capabilities.find((cap) => cap.kind === 'positioning');
+  assert.deepEqual(
+    point.inputs.map((input) => [
+      input.name,
+      behaviors.find((behavior) => behavior.binding.id === input.fn).body[0].value.value.bits,
+    ]),
+    [
+      ['x', numberBits(1)],
+      ['y', numberBits(2)],
+    ]
+  );
+});
 
 test('constant captured tags resolve to their own value', () => {
   const result = produce(

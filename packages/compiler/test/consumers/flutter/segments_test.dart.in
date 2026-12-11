@@ -1,0 +1,774 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_probe/captured_pair.dart';
+import 'package:ledger_probe/controlled_switch.dart';
+import 'package:ledger_probe/delay.dart';
+import 'package:ledger_probe/focus.dart';
+import 'package:ledger_probe/latest.dart' as latest;
+import 'package:ledger_probe/lifecycle.dart';
+import 'package:ledger_probe/local_counter.dart';
+import 'package:ledger_probe/list_boundary.dart';
+import 'package:ledger_probe/parallel.dart' as parallel;
+import 'package:ledger_probe/presence.dart';
+import 'package:ledger_probe/serial.dart' as serial;
+import 'package:ledger_probe/proto_support.dart';
+import 'package:ledger_probe/segment_externs.dart' as host;
+import 'package:ledger_probe/record_observer.dart';
+import 'package:ledger_probe/transaction.dart';
+
+Widget direction(Widget child) =>
+    Directionality(textDirection: TextDirection.ltr, child: child);
+
+void main() {
+  setUp(host.resetReads);
+
+  testWidgets(
+    'native list boundaries snapshot before queued dispatch and retain immutability',
+    (tester) async {
+      final key = GlobalKey<FlutterListBoundaryProbeState>();
+      final input = ['initial'];
+      final optional = ['optional'];
+      late FlutterListBoundaryProbeHandle handle;
+      late ProtoActionDispatch<List<String>> queued;
+      late ProtoActionDispatch<List<String>?> optionalQueued;
+      final widget = FlutterListBoundaryProbe(
+        key: key,
+        items: input,
+        optionalItems: optional,
+        onRequest: (_) {
+          final next = ['queued'];
+          final nextOptional = ['queued optional'];
+          queued = handle.store(next);
+          optionalQueued = handle.storeOptional(nextOptional);
+          expect(queued.queued, isTrue);
+          expect(optionalQueued.queued, isTrue);
+          next.add('mutated after acceptance');
+          nextOptional.add('mutated after acceptance');
+        },
+      );
+      input.add('mutated before mount');
+      optional.add('mutated before mount');
+      expect(widget.items, ['initial']);
+      expect(widget.optionalItems, ['optional']);
+      expect(() => widget.items.add('bad'), throwsUnsupportedError);
+      await tester.pumpWidget(widget);
+      handle = key.currentState!.handle;
+      expect(handle.input, ['initial']);
+      expect(handle.stored, ['initial']);
+      expect(handle.optionalInput, ['optional']);
+      expect(handle.optionalStored, ['optional']);
+      handle.reenter();
+      expect((await queued.completion).value, ['queued']);
+      expect((await optionalQueued.completion).value, ['queued optional']);
+      expect(handle.stored, ['queued']);
+      expect(handle.optionalStored, ['queued optional']);
+      expect(() => handle.stored.add('bad'), throwsUnsupportedError);
+      final immediate = ['immediate'];
+      final result = handle.store(immediate).outcome!.value!;
+      immediate.add('mutated after return');
+      expect(result, ['immediate']);
+      expect(handle.stored, ['immediate']);
+      expect(() => result.add('bad'), throwsUnsupportedError);
+      handle.storeOptional(null);
+      expect(handle.optionalStored, isNull);
+      handle.begin();
+      final loaded = ['loaded'];
+      host.listPending.single.complete(loaded);
+      await tester.pump();
+      loaded.add('mutated after resume');
+      expect(handle.asyncStored, ['loaded']);
+      expect(() => handle.asyncStored.add('bad'), throwsUnsupportedError);
+      final updated = ['updated'];
+      final nextWidget = FlutterListBoundaryProbe(key: key, items: updated);
+      updated.add('mutated after input acceptance');
+      await tester.pumpWidget(nextWidget);
+      expect(handle.input, ['updated']);
+      expect(handle.optionalInput, isNull);
+      expect(handle.stored, ['immediate']);
+    },
+  );
+
+  testWidgets(
+    'presence settles invalid durations at the accepting view commit',
+    (tester) async {
+      final key = GlobalKey<FlutterPresenceProbeState>();
+      Widget view(bool present, double duration) => direction(
+        FlutterPresenceProbe(key: key, present: present, duration: duration),
+      );
+      for (final duration in [
+        double.nan,
+        double.infinity,
+        double.negativeInfinity,
+        -1.0,
+        double.maxFinite,
+        0.0,
+      ]) {
+        await tester.pumpWidget(view(true, 100));
+        await tester.pumpAndSettle();
+        expect(find.text('presence child'), findsOneWidget);
+        await tester.pumpWidget(view(false, 100));
+        expect(find.text('presence child'), findsOneWidget);
+        await tester.pumpWidget(view(false, duration));
+        expect(find.text('presence child'), findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(view(false, 100));
+        expect(
+          find.text('presence child'),
+          findsNothing,
+          reason: 'a later valid input cannot resurrect a retired exit',
+        );
+        await tester.pumpWidget(view(true, duration));
+        expect(find.text('presence child'), findsOneWidget);
+        await tester.pumpWidget(view(false, duration));
+        expect(find.text('presence child'), findsNothing);
+      }
+      await tester.pumpWidget(view(true, 100));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(view(false, 100));
+      await tester.pump(const Duration(milliseconds: 25));
+      await tester.pumpWidget(view(true, 100));
+      await tester.pumpAndSettle();
+      expect(find.text('presence child'), findsOneWidget);
+      await tester.pumpWidget(view(false, 100));
+      await tester.pumpAndSettle();
+      expect(find.text('presence child'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'authored controlled and uncontrolled inputs keep requests separate from accepted state',
+    (tester) async {
+      final key = GlobalKey<ControlledSwitchState>();
+      final trace = <Object>[];
+      late ControlledSwitchHandle handle;
+      Widget controlled(bool active) => direction(
+        ControlledSwitch(
+          key: key,
+          active: active,
+          onActiveChange: (value) => trace.add([value, handle.active]),
+        ),
+      );
+      await tester.pumpWidget(controlled(false));
+      handle = key.currentState!.handle;
+      await tester.tap(find.text('Off'));
+      await tester.pump();
+      expect(trace, [
+        [true, false],
+      ]);
+      expect(handle.active, isFalse);
+      await tester.pumpWidget(controlled(true));
+      expect(handle.active, isTrue);
+      expect(find.text('On'), findsOneWidget);
+      final localKey = GlobalKey<ControlledSwitchState>();
+      await tester.pumpWidget(
+        direction(ControlledSwitch(key: localKey, defaultActive: true)),
+      );
+      final local = localKey.currentState!.handle;
+      expect(local.active, isTrue);
+      await tester.pumpWidget(
+        direction(ControlledSwitch(key: localKey, defaultActive: false)),
+      );
+      expect(local.active, isTrue);
+      local.activate();
+      await tester.pump();
+      expect(local.active, isFalse);
+    },
+  );
+
+  testWidgets(
+    'commits retain operand evaluation, atomic fields, typed returns and reentry order',
+    (tester) async {
+      final key = GlobalKey<FlutterTransactionProbeState>();
+      final trace = <Object>[];
+      late FlutterTransactionProbeHandle handle;
+      await tester.pumpWidget(
+        FlutterTransactionProbe(
+          key: key,
+          onFirst: (value) {
+            trace.add([
+              'first',
+              value,
+              handle.left,
+              handle.right,
+              handle.marker,
+            ]);
+            final queued = handle.mark();
+            expect(queued.queued, isTrue);
+          },
+          onSecond: (value) => trace.add([
+            'second',
+            value,
+            handle.left,
+            handle.right,
+            handle.marker,
+          ]),
+          onWatched: (value) =>
+              trace.add(['watched', value, handle.observed, handle.marker]),
+        ),
+      );
+      handle = key.currentState!.handle;
+      final dispatch = handle.run(1, false);
+      expect(dispatch.queued, isFalse);
+      expect(dispatch.outcome!.value, 3);
+      expect(trace, [
+        ['first', 1, 1, 2, 0],
+        ['second', 3, 1, 2, 0],
+        ['watched', 3, 1, 0],
+      ]);
+      trace.clear();
+      expect(() => handle.run(9, true), throwsA(isA<ProtoActionFailure>()));
+      expect(
+        [handle.left, handle.right, handle.observed, handle.marker],
+        [1, 2, 1, 7],
+      );
+      expect(trace, isEmpty);
+      expect(handle.run(1, false).outcome!.value, 3);
+      expect(
+        handle.observed,
+        1,
+        reason: 'unchanged watched values do not notify',
+      );
+    },
+  );
+
+  testWidgets(
+    'queued failures and postcommit errors preserve distinct observable outcomes',
+    (tester) async {
+      final key = GlobalKey<FlutterTransactionProbeState>();
+      late FlutterTransactionProbeHandle handle;
+      ProtoActionDispatch<void>? queued;
+      var secondCount = 0;
+      var mode = 'queued';
+      await tester.pumpWidget(
+        FlutterTransactionProbe(
+          key: key,
+          onFirst: (_) {
+            if (mode == 'queued') {
+              queued = handle.queuedFailure();
+            } else {
+              throw StateError('listener failed');
+            }
+          },
+          onSecond: (_) => secondCount++,
+        ),
+      );
+      handle = key.currentState!.handle;
+      expect(handle.run(1, false).outcome!.value, 3);
+      expect(tester.takeException(), isA<ProtoActionFailure>());
+      final outcome = await queued!.completion;
+      expect(outcome.status, ProtoActionStatus.failed);
+      expect(outcome.error, isA<ProtoActionFailure>());
+      expect(handle.marker, 0);
+      expect(secondCount, 1);
+      mode = 'effect';
+      expect(
+        () => handle.run(2, false),
+        throwsA(
+          isA<ProtoPostCommitFailure<double>>().having(
+            (failure) => failure.value,
+            'committed return',
+            5,
+          ),
+        ),
+      );
+      expect([handle.left, handle.right, handle.observed], [2, 3, 2]);
+      expect(
+        secondCount,
+        2,
+        reason: 'a failed first listener cannot swallow the second effect',
+      );
+    },
+  );
+
+  testWidgets(
+    'input observers establish one baseline and compare each published input',
+    (tester) async {
+      final key = GlobalKey<FlutterTransactionProbeState>();
+      await tester.pumpWidget(FlutterTransactionProbe(key: key));
+      final handle = key.currentState!.handle;
+      expect(handle.inputSeen, 0);
+      await tester.pumpWidget(FlutterTransactionProbe(key: key, input: 5));
+      expect(handle.inputSeen, 1);
+      await tester.pumpWidget(FlutterTransactionProbe(key: key, input: 5));
+      expect(handle.inputSeen, 1);
+      await tester.pumpWidget(FlutterTransactionProbe(key: key, input: 6));
+      expect(handle.inputSeen, 2);
+    },
+  );
+
+  testWidgets(
+    'two same-typed captured parameters survive two fresh task segments',
+    (tester) async {
+      final key = GlobalKey<CapturedPairState>();
+      await tester.pumpWidget(CapturedPair(key: key));
+      final handle = key.currentState!.handle;
+      handle.begin('left argument', 'right argument');
+      expect(host.capturePending, hasLength(1));
+      expect([handle.first, handle.second], ['', '']);
+      host.capturePending.first.complete('ignored first response');
+      await tester.pump();
+      expect(host.capturePending, hasLength(2));
+      host.capturePending.last.complete('ignored second response');
+      await tester.pump();
+      expect(
+        [handle.first, handle.second],
+        ['left argument', 'right argument'],
+      );
+    },
+  );
+
+  testWidgets(
+    'latest tasks keep their captures, reread Context and reject retired results',
+    (tester) async {
+      final key = GlobalKey<latest.FlutterLatestProbeState>();
+      final provider = latest.flutterTaskContext.createProvider(1);
+      final trace = <Object>[];
+      late latest.FlutterLatestProbeHandle handle;
+      await tester.pumpWidget(
+        direction(
+          latest.flutterTaskContext.provide(
+            provider: provider,
+            child: latest.FlutterLatestProbe(
+              key: key,
+              onChanged: (value) {
+                trace.add([value, handle.phase, handle.value]);
+              },
+            ),
+          ),
+        ),
+      );
+      handle = key.currentState!.handle;
+      expect(
+        () => handle.abortStart('failed', false),
+        throwsA(isA<ProtoActionFailure>()),
+      );
+      expect(host.reads, isEmpty);
+      handle.begin('a', false);
+      expect(
+        [handle.phase, handle.value, handle.observed],
+        ['waiting-first', '', 0],
+      );
+      provider.publish(9);
+      await tester.pump();
+      handle.begin('b', false);
+      expect(host.cancelled, ['first:a']);
+      host.pending['first:a']!.complete('stale');
+      await tester.pump();
+      expect(host.reads, ['first:a', 'first:b']);
+      host.pending['first:b']!.complete('B1');
+      await tester.pump();
+      expect(
+        [handle.phase, handle.value, handle.observed],
+        ['waiting-second', 'B1', 1],
+      );
+      provider.publish(12);
+      await tester.pump();
+      host.pending['second:b']!.complete('B2');
+      await tester.pump();
+      expect(
+        [handle.value, handle.captured, handle.fresh, handle.observed],
+        ['b:B2', 9, 12, 2],
+      );
+      expect(trace, [
+        ['first:a', 'waiting-first', ''],
+        ['first:b', 'waiting-first', ''],
+        ['second:b', 'waiting-second', 'B1'],
+        ['done:b', 'complete', 'b:B2'],
+      ]);
+      handle.begin('skip', true);
+      expect(host.reads.last, 'second:skip');
+      expect(host.reads, isNot(contains('first:skip')));
+      expect([handle.phase, handle.value], ['waiting-second', 'skip:skip']);
+      host.pending['second:skip']!.complete('tail');
+      await tester.pump();
+      expect(handle.value, 'skip:tail');
+      handle.begin('disposed', false);
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(host.cancelled, contains('first:disposed'));
+      host.pending['first:disposed']!.complete('late');
+      await tester.pump();
+      expect(() => handle.value, throwsStateError);
+      expect(tester.takeException(), isNull);
+      provider.dispose();
+    },
+  );
+
+  testWidgets(
+    'serial tasks discard only resumed failure and preserve staged cancel semantics',
+    (tester) async {
+      final key = GlobalKey<serial.FlutterSerialProbeState>();
+      final provider = serial.flutterTaskContext.createProvider(1);
+      await tester.pumpWidget(
+        direction(
+          serial.flutterTaskContext.provide(
+            provider: provider,
+            child: serial.FlutterSerialProbe(key: key),
+          ),
+        ),
+      );
+      final handle = key.currentState!.handle;
+      handle.begin('a', false);
+      handle.begin('b', false);
+      expect(host.reads, ['first:a']);
+      expect(() => handle.abortCancel(), throwsA(isA<ProtoActionFailure>()));
+      expect(host.cancelled, isEmpty);
+      host.pending['first:a']!.complete('A1');
+      await tester.pump();
+      expect(host.reads, ['first:a', 'second:a']);
+      host.pending['second:a']!.complete('fail');
+      await tester.pump();
+      expect(tester.takeException(), isA<ProtoActionFailure>());
+      expect(
+        handle.value,
+        'A1',
+        reason: 'the failed resumed segment cannot replace its previous commit',
+      );
+      expect(handle.observed, 1);
+      expect(host.reads.last, 'first:b');
+      host.pending['first:b']!.complete('B1');
+      await tester.pump();
+      host.pending['second:b']!.complete('B2');
+      await tester.pump();
+      expect([handle.value, handle.observed], ['b:B2', 3]);
+      handle.begin('c', false);
+      handle.begin('d', false);
+      handle.cancel();
+      expect(host.cancelled, ['first:c']);
+      host.pending['first:c']!.complete('retired');
+      await tester.pump();
+      expect(host.reads, isNot(contains('first:d')));
+      expect(handle.value, 'b:B2');
+      await tester.pumpWidget(const SizedBox.shrink());
+      provider.dispose();
+    },
+  );
+
+  testWidgets('parallel task invocations retain independent continuations', (
+    tester,
+  ) async {
+    final key = GlobalKey<parallel.FlutterParallelProbeState>();
+    final provider = parallel.flutterTaskContext.createProvider(2);
+    await tester.pumpWidget(
+      direction(
+        parallel.flutterTaskContext.provide(
+          provider: provider,
+          child: parallel.FlutterParallelProbe(key: key),
+        ),
+      ),
+    );
+    final handle = key.currentState!.handle;
+    handle.begin('a', false);
+    handle.begin('b', false);
+    expect(host.reads, ['first:a', 'first:b']);
+    host.pending['first:b']!.complete('B1');
+    await tester.pump();
+    host.pending['first:a']!.complete('A1');
+    await tester.pump();
+    expect(host.reads, ['first:a', 'first:b', 'second:b', 'second:a']);
+    host.pending['second:b']!.complete('B2');
+    await tester.pump();
+    expect(handle.value, 'b:B2');
+    host.pending['second:a']!.complete('A2');
+    await tester.pump();
+    expect([handle.value, handle.observed], ['a:A2', 4]);
+    await tester.pumpWidget(const SizedBox.shrink());
+    provider.dispose();
+  });
+
+  testWidgets(
+    'ready results still resume through distinct committed task segments',
+    (tester) async {
+      final key = GlobalKey<latest.FlutterLatestProbeState>();
+      final provider = latest.flutterTaskContext.createProvider(4);
+      final trace = <String>[];
+      await tester.pumpWidget(
+        direction(
+          latest.flutterTaskContext.provide(
+            provider: provider,
+            child: latest.FlutterLatestProbe(key: key, onChanged: trace.add),
+          ),
+        ),
+      );
+      final handle = key.currentState!.handle;
+      handle.begin('ready', false);
+      expect(
+        [handle.phase, handle.value, handle.observed],
+        ['waiting-first', '', 0],
+      );
+      expect(trace, ['first:ready']);
+      await tester.pump();
+      expect([handle.value, handle.observed], ['ready:second:ready', 2]);
+      expect(trace, ['first:ready', 'second:ready', 'done:ready']);
+      await tester.pumpWidget(const SizedBox.shrink());
+      provider.dispose();
+    },
+  );
+
+  testWidgets(
+    'intrinsic delay returns typed errors, uses a monotonic clock and cancels its Timer',
+    (tester) async {
+      final key = GlobalKey<FlutterDelayProbeState>();
+      await tester.pumpWidget(FlutterDelayProbe(key: key));
+      final handle = key.currentState!.handle;
+      handle.begin(-1);
+      expect(handle.status, 'waiting');
+      await tester.pump();
+      expect(handle.status, 'err');
+      handle.begin(3);
+      final started = handle.started;
+      await tester.pump(const Duration(milliseconds: 3));
+      expect(handle.status, 'ok');
+      expect(handle.finished, greaterThanOrEqualTo(started));
+      handle.begin(1000);
+      handle.cancel();
+      await tester.pump(const Duration(seconds: 2));
+      expect(
+        handle.status,
+        'waiting',
+        reason: 'cancellation cannot fabricate a successful delay result',
+      );
+      handle.begin(double.maxFinite);
+      expect(handle.status, 'waiting');
+      handle.cancel();
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'native focus publishes host facts and retires its node with the owner',
+    (tester) async {
+      final previous = FocusManager.instance.highlightStrategy;
+      addTearDown(() {
+        FocusManager.instance.highlightStrategy = previous;
+      });
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      final key = GlobalKey<FlutterFocusProbeState>();
+      await tester.pumpWidget(direction(FlutterFocusProbe(key: key)));
+      final handle = key.currentState!.handle;
+      expect([handle.focused, handle.visible], [false, false]);
+      handle.focusSelf(preventScroll: true);
+      await tester.pump();
+      expect([handle.focused, handle.visible], [true, true]);
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTouch;
+      await tester.pump();
+      expect([handle.focused, handle.visible], [true, false]);
+      handle.focusSelf();
+      await tester.pump();
+      expect([handle.focused, handle.visible], [true, false]);
+      await tester.pumpWidget(
+        direction(FlutterFocusProbe(key: key, disabled: true)),
+      );
+      await tester.pump();
+      expect([handle.focused, handle.visible], [false, false]);
+      handle.focusSelf();
+      await tester.pump();
+      expect(handle.focused, isFalse);
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(() => handle.focusSelf(), throwsStateError);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'record observation distinguishes signed zero and suppresses repeated NaN',
+    (tester) async {
+      final key = GlobalKey<FlutterRecordObserverProbeState>();
+      await tester.pumpWidget(FlutterRecordObserverProbe(key: key));
+      final handle = key.currentState!.handle;
+      expect(handle.value.value.isNegative, isTrue);
+      handle.apply(0);
+      expect(handle.changes, 1);
+      handle.apply(double.nan);
+      expect(handle.changes, 2);
+      handle.apply(double.nan);
+      expect(handle.changes, 2);
+      handle.apply(-0.0);
+      expect(handle.changes, 3);
+      expect(handle.value.value.isNegative, isTrue);
+    },
+  );
+
+  testWidgets(
+    'proven local counters use only native Flutter state and callbacks',
+    (tester) async {
+      await tester.pumpWidget(direction(const FlutterLocalCounter()));
+      expect(find.text('zero'), findsOneWidget);
+      await tester.tap(find.text('zero'));
+      await tester.pump();
+      expect(find.text('clicked'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'lifecycle hooks commit once and disposal never rebuilds a retired view',
+    (tester) async {
+      final key = GlobalKey<FlutterLifecycleProbeState>();
+      final trace = <Object>[];
+      FlutterLifecycleProbeHandle? handle;
+      final widget = direction(
+        FlutterLifecycleProbe(
+          key: key,
+          onLifecycle: (event) {
+            handle ??= key.currentState!.handle;
+            trace.add([event, handle!.value]);
+          },
+        ),
+      );
+      await tester.pumpWidget(widget);
+      expect(trace, [
+        ['created', 1],
+      ]);
+      await tester.pump();
+      expect(find.text('live'), findsOneWidget);
+      await tester.pumpWidget(widget);
+      expect(trace, [
+        ['created', 1],
+      ]);
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(trace, [
+        ['created', 1],
+        ['ended', 2],
+      ]);
+      expect(() => handle!.value, throwsStateError);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'unobservable preferences remain unknown instead of pretending a match',
+    (tester) async {
+      var values = <String>[];
+      Widget probe() => Builder(
+        builder: (context) {
+          values = [
+            'preference.reducedMotion',
+            'preference.contrast',
+            'preference.reducedTransparency',
+            'preference.forcedColors',
+          ].map((key) => protoPreference(context, key)).toList();
+          return const SizedBox.shrink();
+        },
+      );
+      await tester.pumpWidget(probe());
+      expect(values, ['no-preference', 'no-preference', 'unknown', 'unknown']);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            disableAnimations: true,
+            highContrast: true,
+          ),
+          child: probe(),
+        ),
+      );
+      expect(values, ['reduce', 'more', 'unknown', 'unknown']);
+    },
+  );
+
+  test('native task handles distinguish cancellation, supersession, completion and owner end', () async {
+    var alive = true;
+    final dispatch = ProtoActionDispatcher(() => alive);
+    final group = OwnedTaskGroup<String>(dispatch, TaskPolicy.latest);
+    final first = group.start(
+      (task) => task.wait(() => Completer<String>().future, task.complete),
+    );
+    final second = group.start(
+      (task) => task.wait(() => Completer<String>().future, task.complete),
+    );
+    expect((await first.completion).status, ProtoTaskStatus.superseded);
+    group.cancel();
+    expect((await second.completion).status, ProtoTaskStatus.cancelled);
+    final completed = group.start((task) => task.complete('native result'));
+    final result = await completed.completion;
+    expect(result.status, ProtoTaskStatus.completed);
+    expect(result.value, 'native result');
+    final ended = group.start(
+      (task) => task.wait(() => Completer<String>().future, task.complete),
+    );
+    alive = false;
+    group.dispose();
+    expect((await ended.completion).status, ProtoTaskStatus.ownerEnded);
+    dispatch.dispose();
+  });
+
+  test('retirement withdraws later effects without discarding the committed return value', () {
+    var alive = true;
+    final dispatch = ProtoActionDispatcher(() => alive);
+    final events = <String>[];
+    expect(
+      () => dispatch.run<int>(() {
+        dispatch.effect(() {
+          alive = false;
+        });
+        dispatch.effect(() {
+          events.add('stale');
+        });
+        return 42;
+      }),
+      throwsA(
+        isA<ProtoPostCommitFailure<int>>()
+            .having((failure) => failure.value, 'committed value', 42)
+            .having(
+              (failure) => failure.errors.single,
+              'retirement',
+              isA<ProtoOwnerEnded>(),
+            ),
+      ),
+    );
+    expect(events, isEmpty);
+  });
+
+  test('an extern retiring its owner during submission still cancels the returned work', () async {
+    final dispatcher = ProtoActionDispatcher(() => true);
+    final group = OwnedTaskGroup<String>(dispatcher, TaskPolicy.latest);
+    final native = Completer<String>();
+    var cancellationCount = 0;
+    var resumed = false;
+    final invocation = group.start((task) {
+      task.wait(
+        () {
+          group.dispose();
+          return ProtoCancellableFuture(native.future, () {
+            cancellationCount++;
+          });
+        },
+        (_) {
+          resumed = true;
+          task.complete('late');
+        },
+      );
+    });
+    expect((await invocation.completion).status, ProtoTaskStatus.ownerEnded);
+    expect(cancellationCount, 1);
+    native.completeError(StateError('late retired failure'));
+    await Future<void>.delayed(Duration.zero);
+    expect(resumed, isFalse);
+    dispatcher.dispose();
+  });
+
+  testWidgets(
+    'retirement observes both a throwing cancellation hook and the late Future',
+    (tester) async {
+      final dispatcher = ProtoActionDispatcher(() => true);
+      final group = OwnedTaskGroup<String>(dispatcher, TaskPolicy.latest);
+      final native = Completer<String>();
+      final invocation = group.start((task) {
+        task.wait(() {
+          group.dispose();
+          return ProtoCancellableFuture(native.future, () {
+            throw StateError('cancel failed');
+          });
+        }, task.complete);
+      });
+      expect((await invocation.completion).status, ProtoTaskStatus.ownerEnded);
+      expect(tester.takeException(), isA<StateError>());
+      native.completeError(StateError('late failure'));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      dispatcher.dispose();
+    },
+  );
+}
