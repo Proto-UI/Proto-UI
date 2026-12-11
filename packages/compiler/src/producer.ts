@@ -327,8 +327,6 @@ class ModuleProducer {
       return key === undefined ? undefined : this.member(base, key, env, ev);
     }
     if (ts.isCallExpression(inner)) {
-      const an = this.authName(inner.expression);
-      if (an && /^(definePrototype|defineAsHook|createContextKey|createAnatomyFamily|declareExtern|tw|equals|asFocusable|asAccessible|asTrigger|asControlLabel|asFocusScope)$/.test(an)) return { kind: 'expr', node: inner, env };
       // Fold the body the callee holds, not the checker's type-picked signature.
       const callee = ev(inner.expression), body = callee?.kind === 'fn' ? callee.decl.body : undefined;
       if (callee?.kind === 'fn' && body) {
