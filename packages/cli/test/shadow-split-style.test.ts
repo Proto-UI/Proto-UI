@@ -354,4 +354,95 @@ describe('private generated Shadow split sizing', () => {
     // rem resolves against the document root in both modes and stays valid.
     expect(() => renderProtoShadowSplitStyleArtifact(['text-2xl', 'p-[1rem]'])).not.toThrow();
   });
+
+  it('keeps hit-envelope-translate-1 on the surface ::before pseudo-element without leaking position onto :host', () => {
+    const tokens = [
+      'hit-envelope-translate-1',
+      'data-[hovered]:hit-envelope-translate-1',
+      'data-[pressed]:not-[data-disabled]:hit-envelope-translate-1',
+    ];
+    const css = renderProtoShadowSplitStyleArtifact(tokens, {
+      rootTokens: tokens,
+      templateTokens: [],
+    }).cssText;
+
+    for (const [token, hostCondition] of [
+      ['hit-envelope-translate-1', ''],
+      ['data-[hovered]:hit-envelope-translate-1', '[data-hovered]'],
+      [
+        'data-[pressed]:not-[data-disabled]:hit-envelope-translate-1',
+        '[data-pressed]:not([data-disabled])',
+      ],
+    ]) {
+      const host = `:host([data-pui-split-root-style~="${token}"]${hostCondition})`;
+      const surfacePseudo = `${host} > [data-pui-split-surface][data-pui-style~="${token}"]::before`;
+      expect(css).toContain(`${surfacePseudo} {\n    content: '';\n    position: absolute;`);
+      const rule = css.slice(css.indexOf(`${surfacePseudo} {`)).split('}')[0];
+      expect(rule).toContain('--pui-split-compiled-receipt:');
+      expect(css).not.toContain(`${host} > [data-pui-split-surface][data-pui-style~="${token}"] {`);
+      expect(css).not.toContain(`${host} {`);
+    }
+  });
+
+  it('supports motion-reduce:* variants in shadow-split and keeps host and surface rules inside reduced-motion media queries', () => {
+    const tokens = [
+      'motion-reduce:animate-none',
+      'motion-reduce:transition-none',
+      'dark:motion-reduce:translate-x-0',
+    ];
+    const css = renderProtoShadowSplitStyleArtifact(tokens, {
+      rootTokens: tokens,
+      templateTokens: [],
+    }).cssText;
+
+    // Strip every balanced @media (prefers-reduced-motion: reduce) { ... } block.
+    const stripReducedMotion = (input: string) => {
+      const marker = '@media (prefers-reduced-motion: reduce) {';
+      let out = '';
+      let cursor = 0;
+      while (cursor < input.length) {
+        const start = input.indexOf(marker, cursor);
+        if (start === -1) {
+          out += input.slice(cursor);
+          break;
+        }
+        out += input.slice(cursor, start);
+        let depth = 0;
+        let i = start + marker.length - 1;
+        for (; i < input.length; i += 1) {
+          if (input[i] === '{') depth += 1;
+          else if (input[i] === '}') {
+            depth -= 1;
+            if (depth === 0) {
+              i += 1;
+              break;
+            }
+          }
+        }
+        cursor = i;
+      }
+      return out;
+    };
+    const outsideReducedMotion = stripReducedMotion(css);
+    for (const token of tokens) {
+      expect(outsideReducedMotion).not.toContain(token);
+    }
+
+    const animateHost = ':host([data-pui-split-root-style~="motion-reduce:animate-none"])';
+    expect(css).toContain(
+      `${animateHost} > [data-pui-split-surface][data-pui-style~="motion-reduce:animate-none"] {\n      animation: none;`
+    );
+
+    const transitionHost = ':host([data-pui-split-root-style~="motion-reduce:transition-none"])';
+    expect(css).toContain(
+      `@media (prefers-reduced-motion: reduce) {\n  ${transitionHost} {\n    transition-property: none;`
+    );
+
+    const translateHost =
+      ':where(:host([data-pui-color-scheme=\'dark\'])):host([data-pui-split-root-style~="dark:motion-reduce:translate-x-0"])';
+    expect(css).toContain(`${translateHost} {\n    --pui-translate-x: 0px;`);
+    expect(css).toContain(
+      `${translateHost} > [data-pui-split-surface][data-pui-style~="dark:motion-reduce:translate-x-0"] {\n      --pui-translate-x: 0px;`
+    );
+  });
 });
