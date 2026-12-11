@@ -126,7 +126,14 @@ type Made =
 /** What `tw` made: the runtime's `{ kind: 'tw', tokens }`, recognised by where it came from. */
 const TW = new WeakSet<object>();
 const twTokens = (t: unknown[]) => { const all = t.join(' ').trim(); return all ? all.split(/\s+/) : []; };
-const literal = (v: unknown): IR.LiteralValue | undefined => typeof v === 'boolean' ? { kind: 'bool', value: v } : typeof v === 'number' ? { kind: 'number', bits: numberBits(v) } : typeof v === 'string' ? { kind: 'text', value: v } : TW.has(v as object) ? { kind: 'tokens', values: [...(v as { tokens: string[] }).tokens] } : undefined;
+const literal = (v: unknown): IR.LiteralValue | undefined => typeof v === 'boolean' ? { kind: 'bool', value: v } : typeof v === 'number' ? { kind: 'number', bits: numberBits(v) } : typeof v === 'string' ? { kind: 'text', value: v } : TW.has(v as object) ? twOf(v as object) : undefined;
+// Read by descriptor, so no author getter runs; a `tw` value that lost the runtime's shape is no style.
+const twOf = (v: object): IR.LiteralValue | undefined => {
+  const d = Object.getOwnPropertyDescriptors(v), t: unknown = d.tokens?.value;
+  if (d.kind?.value !== 'tw' || !Array.isArray(t)) return;
+  const e = Object.getOwnPropertyDescriptors(t as object), values = Array.from({ length: e.length!.value }, (_, i) => e[i]?.value);
+  return values.every((x) => typeof x === 'string') ? { kind: 'tokens', values } : undefined;
+};
 const READS = /^(prop|state|context|derived)$/;
 const DEF_NS = ['view', 'native', 'anatomy', 'props', 'state', 'expose', 'event', 'lifecycle', 'context', 'meta'], DEF_FNS = ['rule', 'observe', 'derive', 'action', 'task'];
 const pick = (o: unknown, k: string): unknown => (o !== null && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined);
@@ -1047,7 +1054,7 @@ class ModuleProducer {
       createAnatomyFamily: this.authFn('createAnatomyFamily', (site, name, spec) => this.make({ kind: 'family', site, name, spec })),
       declareExtern: this.authFn('declareExtern', (site, decl) => this.make({ kind: 'extern', site, decl })),
       delay: this.make({ kind: 'delay' }),
-      tw: this.run.fn((...t: unknown[]) => { const o = this.run.obj({ kind: 'tw', tokens: this.run.list(...twTokens(t)) }); TW.add(o); return o; }),
+      tw: this.run.fn((...t: unknown[]) => { const o = this.run.obj({ kind: 'tw', tokens: this.run.list(...twTokens(t)) }, true); TW.add(o); return o; }),
       equals: this.run.fn((x: unknown, y: unknown) => equalValues(x, y, (a, b) => [a, b].every(v => {
         const proto = Object.getPrototypeOf(v);
         return (proto === null || proto === Object.getPrototypeOf(this.run.library)) && !this.handles.has(v) && !this.made.has(v) && Object.getOwnPropertySymbols(v).length === 0;

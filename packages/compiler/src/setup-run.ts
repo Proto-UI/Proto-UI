@@ -45,7 +45,7 @@ export class SetupRun {
    */
   readonly fn: <F extends (...a: never[]) => unknown>(f: F) => F;
   /** A frozen object of setup's realm with `o`'s entries. */
-  readonly obj: (o?: object) => object;
+  readonly obj: (o?: object, open?: boolean) => object;
   /** An array of setup's realm. */
   readonly list: (...a: unknown[]) => unknown[];
   /** A member read in setup's realm, so a primitive's method is that realm's. */
@@ -61,7 +61,7 @@ export class SetupRun {
     this.ctx = vm.createContext({}, { microtaskMode: 'afterEvaluate' });
     [this.fn, this.obj, this.list, this.member] = vm.runInContext(`((O, E, apply) => (fault) => [
       (f) => ({ fn(...a) { try { return apply(f, this, a); } catch (e) { throw fault(e) ? new E(e.message) : e; } } }).fn,
-      (o) => O.freeze(O.assign({}, o)),
+      (o, open) => (o = O.assign({}, o), open ? o : O.freeze(o)),
       (...a) => a,
       (o, k) => o[k],
     ])(Object, Error, Reflect.apply)`, this.ctx)((e: unknown) => e instanceof Error && (e instanceof RangeError || (this.issue ??= e), true));

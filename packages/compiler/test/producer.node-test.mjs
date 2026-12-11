@@ -1826,6 +1826,7 @@ test('setup reaches only values of its own realm, and what depends on the machin
       let thrown: unknown = 'none';
       try { (() => { throw null; })(); } catch (e) { thrown = e; }
       if (thrown !== null) alien.push('throw');
+      if (Object.isFrozen(tw('a'))) alien.push('tw-frozen');
       roots.forEach(([name, v]) => walk(v, name));
       const label = alien.join(' ') || 'own';
       const same = def.derive<string>('same', () => label);

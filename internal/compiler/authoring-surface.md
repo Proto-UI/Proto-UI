@@ -29,7 +29,7 @@ On 2026-12-10 the user approved running setup instead of walking its source. A w
 The context keeps runs deterministic and bounded; it is not a security boundary. A run that throws or times out is compiler-missing. These rules keep what the compiler reads equal to what the runtime reads:
 
 - **Observed data must stay unchanged.** A lowered function cannot read a binding written anywhere. The run snapshots literals, rechecks reachable data at capture, and checks again after setup and its promise jobs end. An observed change declines even if setup restores the value or catches the refusal. Nothing is frozen.
-- **Setup reaches only its own realm.** Handles, `def`, the library, errors and primitives' methods all come from the run's context. As at runtime, each trait, such as `asFocusable()`, returns one facade per component; `tw(...)` is a frozen `{ kind: 'tw', tokens }`.
+- **Setup reaches only its own realm.** Handles, `def`, the library, errors and primitive methods come from the run's context. As at runtime, a trait such as `asFocusable()` returns one facade per component, and `tw(...)` an open `{ kind: 'tw', tokens }`.
 - **The compiler runs author code only inside the run.** A getter or setter is refused when its module is tagged, and a `Proxy` when made, since either would run outside the time limit. A thrown value with no text is still a located decline.
 - **A refusal stays one.** Each refusal above, a `declare`-only name, a global the sandbox lacks, `globalThis` itself and an import-cycle read are each refused where they are read, even if author code catches the error. Promise jobs run after each call returns; a `def` call from one comes after setup, which the runtime rejects, so it declines.
 
