@@ -1094,7 +1094,21 @@ class ModuleProducer {
     const m = (n: string, f: (s: ts.CallExpression, ...x: unknown[]) => void) => this.authFn(n, f);
     const action = (v: unknown) => { const h = this.asHandle(v); return h.kind === 'action' ? h.id : undefined; };
     if (cap.kind === 'focus') {
-      const f = this.ensureFocusFields(comp, site, cap), st = (id: string) => this.handle({ kind: 'state', id, type: 'bool' });
+      if (!comp.focusFields) {
+        const source = this.spanOf(site);
+        const focused = this.addSynthField(comp, 'focused', 'bool', { kind: 'bool', value: false }, site);
+        const focusVisible = this.addSynthField(comp, 'focusVisible', 'bool', { kind: 'bool', value: false }, site);
+        const pubId = comp.nextId('act_focus_publish');
+        const pf: IR.Binding = { id: `${pubId}_f`, name: 'focused', type: 'bool', source };
+        const pv: IR.Binding = { id: `${pubId}_v`, name: 'focusVisible', type: 'bool', source };
+        comp.behaviors.push({
+          binding: { id: pubId, name: 'publishFocus', type: 'unit', source }, phase: 'action', params: [pf, pv], dependencies: [],
+          body: [{ kind: 'set', target: focused, value: { kind: 'ref', id: pf.id }, source }, { kind: 'set', target: focusVisible, value: { kind: 'ref', id: pv.id }, source }],
+        });
+        (cap.meta ??= {}).publish = pubId;
+        comp.focusFields = { focused, focusVisible };
+      }
+      const f = comp.focusFields, st = (id: string) => this.handle({ kind: 'state', id, type: 'bool' });
       return Object.freeze({
         get focused() { return st(f.focused); }, get focusVisible() { return st(f.focusVisible); },
         focusSelf: this.handle({ kind: 'focus-cmd', cap }),
@@ -1117,7 +1131,6 @@ class ModuleProducer {
         label: m('label', (_, cfg) => { const meta = (cap.meta ??= {}); meta.kind = 'label'; meta.naming = !!pick(cfg, 'naming'); meta.activation = !!pick(cfg, 'activation'); }),
       });
     }
-    return undefined;
   }
 
   defOf(comp: CompBuilder): object {
@@ -1150,13 +1163,13 @@ class ModuleProducer {
       const actFn = comp.behaviors.find((b) => b.binding.id === act.id), items = Array.isArray(a[0]) ? a[0] : [a[0]];
       if (actFn && actFn.params.length > 0) fail('producer/observe', site, 'observe action takes no arguments.');
       if (!items.length) fail('producer/observe', site, 'observe needs at least one target.');
-      const arg = ts.isCallExpression(site) ? site.arguments[0] : undefined, argAt = (i: number) => (arg && ts.isArrayLiteralExpression(arg) ? arg.elements[i] : arg) ?? site;
+      const arg = site.arguments[0], argAt = (i: number) => (arg && ts.isArrayLiteralExpression(arg) ? arg.elements[i] : arg) ?? site;
       comp.observers.push({ watched: items.map((x, i) => this.readOf(comp, `obs_${i}`, this.asHandle(x), 'text', argAt(i))), fn: act.id, source: this.spanOf(site) });
-      return undefined;
+      return;
     }
     if (path === 'rule') {
       const r = a[0], rAt = this.run.objNode(r) ?? site, style = pick(r, 'style'), mv = pick(r, 'material'), sAt = init(this.at(r, 'style', site)), mAt = init(this.at(r, 'material', site));
-      if (r === undefined) return undefined;
+      if (r === undefined) return;
       const whenFn = this.optFn(r, 'when', site), wid = comp.nextId('rule_when');
       let candidate: IR.MaterialCandidate | undefined;
       if (mv !== undefined) {
@@ -1170,7 +1183,7 @@ class ModuleProducer {
       comp.capabilities.push(style !== undefined
         ? { kind: 'style-rule', source: this.spanOf(site), inputs: [when, { name: 'style', fn: this.readOf(comp, 'rule_style', this.asHandle(style), 'tokens', sAt), source: this.spanOf(sAt) }] }
         : { kind: 'material-rule', source: this.spanOf(site), inputs: [when], meta: { candidate: candidate! } });
-      return undefined;
+      return;
     }
     if (path === 'state.define') {
       const name = str(0, 'state'), init = this.optFn(a[1], 'initialize', site) ?? fail('producer/state', site, 'Missing initialize.');
@@ -1206,7 +1219,7 @@ class ModuleProducer {
           else if ((prop.controlMode === 'fixed-instance') !== !lc) fail('producer/controlled', site, 'Controlled prop controlMode conflicts with local state.');
         }
         comp.controlled.push({ prop: pr.id, signal: sg.id, ...(lc?.kind === 'state' ? { local: lc.id } : {}), source: this.spanOf(site) });
-        return undefined;
+        return;
       }
       // An exposed key the runtime rejects (not a non-empty string, or exposed twice) is source-invalid.
       const name = a[0] as string, x = h(1);
@@ -1224,7 +1237,7 @@ class ModuleProducer {
         if (m[k] !== undefined) fail('producer/expose', site, 'One command exposed under two names.');
         m[k] = name;
       }
-      return undefined;
+      return;
     }
     if (ns === 'event' && (method === 'on' || method === 'onGlobal')) {
       const ev = a[0] as IR.InputEventType, act = h(1);
@@ -1240,7 +1253,7 @@ class ModuleProducer {
       comp.connections.push({ event: ev, ...(method === 'onGlobal' ? { scope: 'global' } : {}), ...(payload ? { payload } : {}), fn: act.id, ...(response ? { response } : {}), source });
       return;
     }
-    if (ns === 'lifecycle') { const x = h(0); if (x.kind === 'action') (method === 'onCreated' ? comp.created : comp.unmounted).push(x.id); return undefined; }
+    if (ns === 'lifecycle') { const x = h(0); if (x.kind === 'action') (method === 'onCreated' ? comp.created : comp.unmounted).push(x.id); return; }
     if (ns === 'context') {
       const key = this.ctxKeyOf(a[0], site.arguments[0] ?? site);
       if (method === 'consume') {
@@ -1250,7 +1263,7 @@ class ModuleProducer {
       }
       const pf = method === 'provide' ? this.fnOf(a[1], site, 'producer/context', 'provide needs a function.') : undefined;
       if (pf) { const id = comp.nextId(`prov_${key.debugName}`); this.lowerFn(comp, id, `provide_${key.debugName}`, 'pure', pf, key.binding.type); comp.provides.push({ key: key.binding.id, fn: id, source: this.spanOf(site) }); }
-      return undefined;
+      return;
     }
     if (path === 'meta.preference') {
       const pk = a[0];
@@ -1287,7 +1300,7 @@ class ModuleProducer {
         if (why) rejectSource('PUI_MATERIAL_SLOT', 'material-slot', this.at(o, pick(o, 'source') !== undefined ? 'source' : 'paintReservation', site), `${why}.`);
         this.lowerCap(comp, 'material', site, o, { material });
       } else this.lowerCap(comp, method as IR.CapabilityKind, site, o);
-      return undefined;
+      return;
     }
     if (ns === 'native' && Object.hasOwn(NATIVE_CAPS, method)) {
       const cap = this.lowerCap(comp, NATIVE_CAPS[method]!, site, a[0]);
@@ -1303,7 +1316,7 @@ class ModuleProducer {
         if (typeof role !== 'string' || !fam.roles.some((r) => r.name === role)) rejectSource('PUI_ANATOMY_ROLE', 'anatomy', site, `Unknown role ${typeof role === 'string' ? role : ''}.`);
         meta.role = role;
         (comp.capNodes ??= new Map()).set(cap, site);
-        return undefined;
+        return;
       }
       const role = str(1, ''), fn = this.run.fnInfo(a[2]) && this.fnOf(a[2], site, 'producer/anatomy', 'subscribeParts needs a function.');
       let fnId: string | undefined;
@@ -1312,7 +1325,7 @@ class ModuleProducer {
         const partsT = this.internType(`parts:${fam.id}:${role}`, () => ({ kind: 'parts', family: fam.id, role, source: this.spanOf(site) }));
         this.lowerFn(comp, fnId, `sub_${role}`, 'action', fn, 'unit', { argTypes: [partsT] });
       } else { const ah = h(2); if (ah.kind === 'action') fnId = ah.id; }
-      if (!fnId) return undefined;
+      if (!fnId) return;
       const subs = (meta.subscriptions ??= []), entry = { role, fn: fnId, source: this.spanOf(site) };
       subs.push(entry);
       return this.handle({ kind: 'sub-cancel', subs, entry }, () => { const i = subs.indexOf(entry); if (i >= 0) subs.splice(i, 1); });
@@ -1325,23 +1338,6 @@ class ModuleProducer {
     comp.behaviors.push({ binding: { id: initId, name: `init_${name}`, type, source }, phase: 'init', params: [], dependencies: [], body: [{ kind: 'return', value: { kind: 'lit', value: lit }, source }] });
     comp.fields.push({ kind: 'state', binding: { id, name, type, source }, init: initId });
     return id;
-  }
-
-  ensureFocusFields(comp: CompBuilder, node: ts.Node, existingCap?: IR.CapabilityUse<'focus'>): { focused: string; focusVisible: string } {
-    if (comp.focusFields) return comp.focusFields;
-    const source = this.spanOf(node);
-    const focused = this.addSynthField(comp, 'focused', 'bool', { kind: 'bool', value: false }, node);
-    const focusVisible = this.addSynthField(comp, 'focusVisible', 'bool', { kind: 'bool', value: false }, node);
-    const pubId = comp.nextId('act_focus_publish');
-    const pf: IR.Binding = { id: `${pubId}_f`, name: 'focused', type: 'bool', source };
-    const pv: IR.Binding = { id: `${pubId}_v`, name: 'focusVisible', type: 'bool', source };
-    comp.behaviors.push({
-      binding: { id: pubId, name: 'publishFocus', type: 'unit', source }, phase: 'action', params: [pf, pv], dependencies: [],
-      body: [{ kind: 'set', target: focused, value: { kind: 'ref', id: pf.id }, source }, { kind: 'set', target: focusVisible, value: { kind: 'ref', id: pv.id }, source }],
-    });
-    const cap = existingCap ?? comp.capabilities.find((c) => c.kind === 'focus');
-    if (cap) (cap.meta ??= {}).publish = pubId;
-    return (comp.focusFields = { focused, focusVisible });
   }
 
   declName(v: unknown, at: ts.Node, what: string): string {
