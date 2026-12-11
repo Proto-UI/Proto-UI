@@ -1,13 +1,18 @@
 /** Records setup calls and captures. See internal/compiler/authoring-surface.md.
- * The VM bounds execution time; it is not a security boundary. */
+ * The VM bounds execution time; it is not a security boundary. Setup reaches only values of its own realm, so the
+ * compiler's own `Object`, `Function`, clock and randomness stay out of its reach. */
 import vm from 'node:vm';
 import ts from 'typescript';
 import { AUTHORING_DECLARATIONS, unwrap } from './frontend.ts';
 
 const f = ts.factory;
 const LIMIT_MS = 2000;
-// Clock and randomness refuse; `console` does nothing, so logging in setup changes nothing the compiler reads.
-const PRELUDE = `Math.random = Date = function () { __pui_x('Clock and randomness are not available while the compiler runs setup.'); };
+// What reads the clock, randomness, the machine's locale or the collector refuses, since the runtime would read its
+// own; `console` does nothing, so logging in setup changes nothing the compiler reads.
+const PRELUDE = `{ const no = function () { __pui_x('Clock, randomness, locale and garbage collection depend on the machine, so the compiler cannot run them in setup.'); };
+Math.random = Date = WeakRef = FinalizationRegistry = no;
+Object.defineProperty(globalThis, 'Intl', { get: no });
+for (const p of [Number.prototype, BigInt.prototype, Array.prototype, Object.getPrototypeOf(Int8Array.prototype), String.prototype]) for (const k of ['toLocaleString', 'localeCompare', 'toLocaleUpperCase', 'toLocaleLowerCase']) if (k in p) p[k] = no; }
 console = new Proxy({}, { get: () => () => undefined });
 Proxy = function () { __pui_x('The compiler cannot run a Proxy: its traps would run outside setup.'); };`;
 
@@ -34,34 +39,53 @@ export class SetupRun {
   /** Realm-local errors distinguish author failures from compiler faults. */
   private readonly raise: (kind: 'Error' | 'TypeError' | 'ReferenceError', message: string) => Error;
 
+  /**
+   * A compiler function as setup sees it: a function of setup's realm. What the compiler throws in it reaches setup
+   * as an error of that realm, and stays the run's issue, so it remains a compiler fault whatever setup does with it;
+   * a full stack is setup's own failure.
+   */
+  readonly fn: <F extends (...a: never[]) => unknown>(f: F) => F;
+  /** A frozen object of setup's realm with `o`'s entries. */
+  readonly obj: (o?: object) => object;
+  /** An array of setup's realm. */
+  readonly list: (...a: unknown[]) => unknown[];
+  /** A member read in setup's realm, so a primitive's method is that realm's. */
+  private readonly member: (o: unknown, k: unknown) => unknown;
   private readonly checker: ts.TypeChecker;
   private readonly symOf: (n: ts.Node) => ts.Symbol | undefined;
-  private readonly library: object;
+  /** The authoring library setup imports. */
+  library: object = {};
 
-  constructor(checker: ts.TypeChecker, symOf: (n: ts.Node) => ts.Symbol | undefined, library: object) {
+  constructor(checker: ts.TypeChecker, symOf: (n: ts.Node) => ts.Symbol | undefined) {
     this.checker = checker;
     this.symOf = symOf;
-    this.library = library;
-    this.ctx = vm.createContext({
-      __pui_u: (id: number) => this.refuse(this.nodes[id]!, `${this.nodes[id]!.getText()} has no value while the compiler runs setup.`),
-      __pui_x: (message: string) => this.refuse(this.site, message),
-      __pui_e: () => { this.ended = true; },
-      __pui_f: (id: number, fn: object, reads: (() => unknown)[]) => (this.fns.set(fn, { id, reads }), fn),
+    this.ctx = vm.createContext({}, { microtaskMode: 'afterEvaluate' });
+    [this.fn, this.obj, this.list, this.member] = vm.runInContext(`((O, E, apply) => (fault) => [
+      (f) => ({ fn(...a) { try { return apply(f, this, a); } catch (e) { throw e instanceof O ? e : (fault(e), new E(e && e.message)); } } }).fn,
+      (o) => O.freeze(O.assign({}, o)),
+      (...a) => a,
+      (o, k) => o[k],
+    ])(Object, Error, Reflect.apply)`, this.ctx)((e: unknown) => { if (!(e instanceof RangeError)) this.issue ??= e as Error; });
+    Object.assign(this.ctx, {
+      __pui_u: this.fn((id: number) => this.refuse(this.nodes[id]!, `${this.nodes[id]!.getText()} has no value while the compiler runs setup.`)),
+      __pui_x: this.fn((message: string) => this.refuse(this.site, message)),
+      __pui_e: this.fn(() => { this.ended = true; }),
+      __pui_f: this.fn((id: number, fn: object, reads: (() => unknown)[]) => (this.fns.set(fn, { id, reads }), fn)),
       // The compiler reads a literal from its source, so the literal must still hold that when setup ends.
-      __pui_o: (id: number, o: object) => (ts.isObjectLiteralExpression(this.nodes[id]!) && this.objs.set(o, this.nodes[id] as ts.ObjectLiteralExpression), this.watch(o, this.nodes[id], false), o),
-      __pui_c: (id: number, ...ref: unknown[]) => {
+      __pui_o: this.fn((id: number, o: object) => (ts.isObjectLiteralExpression(this.nodes[id]!) && this.objs.set(o, this.nodes[id] as ts.ObjectLiteralExpression), this.watch(o, this.nodes[id], false), o)),
+      __pui_c: this.fn((id: number, ...ref: unknown[]) => {
         const member = ref.length === 2, recv = member ? ref[0] : undefined;
         if (member && recv == null) throw this.raise('TypeError', `Cannot read a member of ${recv}.`);
-        const fn = member ? (recv as Record<PropertyKey, unknown>)[ref[1] as PropertyKey] : ref[0];
+        const fn = member ? this.member(recv, ref[1]) : ref[0];
         // Resolve the reference before arguments, but enter its source site only when the call starts.
-        return (...args: unknown[]) => {
+        return this.fn((...args: unknown[]) => {
           const outer = [this.site, this.callee] as const;
           if (typeof fn !== 'function') throw this.raise('TypeError', `${(this.nodes[id] as ts.CallExpression).expression.getText()} is not a function.`);
           [this.site, this.callee] = [this.nodes[id] as ts.CallExpression, fn];
           try { return Reflect.apply(fn, recv, args); } finally { [this.site, this.callee] = outer; }
-        };
-      },
-    }, { microtaskMode: 'afterEvaluate' });
+        });
+      }),
+    });
     vm.runInContext(PRELUDE, this.ctx);
     this.objectPrototype = vm.runInContext('Object.prototype', this.ctx);
     this.globals = new Set(vm.runInContext('Object.getOwnPropertyNames(globalThis)', this.ctx));
@@ -75,7 +99,7 @@ export class SetupRun {
   objNode(v: unknown) { return this.objs.get(v as object); }
 
   call(fn: unknown, ...args: unknown[]): unknown {
-    Object.assign(this.ctx, { __pui_t: fn, __pui_a: args });
+    Object.assign(this.ctx, { __pui_t: fn, __pui_a: this.list(...args) });
     const ended = this.ended;
     this.ended = false;
     try { return vm.runInContext('(() => { try { return __pui_t(...__pui_a); } finally { __pui_e(); } })()', this.ctx, { timeout: LIMIT_MS }); } finally { this.ended = ended; }
@@ -89,7 +113,7 @@ export class SetupRun {
   watch(v: unknown, at?: ts.Node, check = true, seen = check ? new Set<object>() : undefined): void {
     if (!v || typeof v !== 'object' || seen?.has(v)) return;
     const shot = this.shots.get(v);
-    if (shot ? !check : v instanceof Object) return;
+    if (shot && !check) return;
     seen?.add(v);
     if (!shot) this.shots.set(v, { at, was: this.shape(v) });
     else if (this.differs(v, shot.was)) this.moved ??= at ?? shot.at ?? null;
@@ -120,10 +144,10 @@ export class SetupRun {
   exportsOf(sf: ts.SourceFile): Record<string, unknown> {
     const done = this.mods.get(sf);
     if (done) return done.exports;
-    const mod: { exports: Record<string, unknown>; done?: boolean } = { exports: {} };
+    const mod: { exports: Record<string, unknown>; done?: boolean } = vm.runInContext('({ exports: {} })', this.ctx);
     this.mods.set(sf, mod);
     const js = ts.transpileModule(ts.createPrinter().printFile(ts.transform(sf, [this.tagger]).transformed[0]!), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-    const require = (spec: string) => {
+    const require = this.fn((spec: string) => {
       const ms = sf.statements.flatMap((s) => (ts.isImportDeclaration(s) || ts.isExportDeclaration(s)) && s.moduleSpecifier && ts.isStringLiteral(s.moduleSpecifier) && s.moduleSpecifier.text === spec ? [s.moduleSpecifier] : [])[0];
       const dep = ms && this.checker.getSymbolAtLocation(ms)?.declarations?.find(ts.isSourceFile);
       if (dep?.fileName === AUTHORING_DECLARATIONS) return this.library;
@@ -134,7 +158,7 @@ export class SetupRun {
         if (m.done || o[k as string] !== undefined || typeof k === 'symbol') return o[k as string];
         return this.refuse(ms, `${k} is read before ${spec} finishes initializing, in an import cycle.`);
       } });
-    };
+    });
     this.call(vm.runInContext(`(function (exports, require, module) {${js}\n})`, this.ctx, { filename: sf.fileName }), mod.exports, require, mod);
     mod.done = true;
     return mod.exports;

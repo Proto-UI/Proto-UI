@@ -21,16 +21,17 @@ The design examples alone do not establish a registered Shenko migration, Adapte
 On 2026-12-10 the user approved running setup instead of walking its source. A walk guessed what setup registers, and it guessed wrong around branches, loops, `try`, early returns, helper parameters and setup-local `let`. The run registers exactly what setup reaches.
 
 - The producer tags each call with its site, each function with its declaration and captures, and each object literal with its node.
-- It runs the tagged modules in a separate `node:vm` context with a two-second limit. Clock and randomness throw. Only modules in the source graph and the authoring library load.
+- It runs the tagged modules in a separate `node:vm` context with a two-second limit. What reads the clock, randomness, locale or collector throws. Only modules in the source graph and the authoring library load.
 - Each `def` method lowers its call at the site the run records. Behaviours, actions and renderers are still lowered from their source, with the values setup gave their captures.
-- Setup equality shares Core's recursive value comparison. The recorder supplies its own record and handle classification because author objects and compiler handles live in different JavaScript realms. Scalars retain exact language equality, including `NaN` and signed zero; this operation does not apply an approximation tolerance.
+- Setup equality shares Core's recursive value comparison. The recorder classifies records and handles; handles are known by identity. Scalars keep exact language equality, `NaN` and signed zero included, with no tolerance.
 - Call tagging preserves the receiver and reads the selected member before evaluating arguments. Parentheses and type assertions do not detach a method from its receiver. Calls through `super`, private members and optional chains retain their native JavaScript references; an authoring API call that cannot be tagged remains compiler-missing.
 
-The context keeps runs deterministic and bounded; it is not a security boundary. A run that throws or times out is compiler-missing. Three rules keep what the compiler reads equal to what the runtime reads:
+The context keeps runs deterministic and bounded; it is not a security boundary. A run that throws or times out is compiler-missing. These rules keep what the compiler reads equal to what the runtime reads:
 
 - **Observed data must stay unchanged.** A lowered function cannot read a binding written anywhere. The run snapshots literals, rechecks reachable data at capture, and checks again after setup and its promise jobs end. An observed change declines even if setup restores the value or catches the refusal. Nothing is frozen.
-- **The compiler runs author code only inside the run.** A getter or setter is refused when its module is tagged, and a `Proxy` when made, since either would run author code in the compiler, outside the time limit. A thrown value with no text is still a located decline.
-- **A refusal stays one.** Clock and randomness, a `declare`-only name, a global the sandbox lacks, `globalThis` itself and an import-cycle read are each refused where they are read, even if author code catches the error. Promise jobs run after each call returns; a `def` call from one comes after setup, which the runtime rejects, so it declines.
+- **Setup reaches only its own realm.** Handles, `def`, the library, errors and primitives' methods all come from the run's context. As at runtime, `asFocusable()` is one facade per component; `tw(...)` is `{ kind: 'tw', tokens }`, frozen.
+- **The compiler runs author code only inside the run.** A getter or setter is refused when its module is tagged, and a `Proxy` when made, since either would run outside the time limit. A thrown value with no text is still a located decline.
+- **A refusal stays one.** Each refusal above, a `declare`-only name, a global the sandbox lacks, `globalThis` itself and an import-cycle read are each refused where they are read, even if author code catches the error. Promise jobs run after each call returns; a `def` call from one comes after setup, which the runtime rejects, so it declines.
 
 An optional call such as `hook?.()` records no site, so a hook called that way is compiler-missing. `console` exists and does nothing. A promise that setup rejects without handling still reaches the host as an unhandled rejection; that gap is open.
 

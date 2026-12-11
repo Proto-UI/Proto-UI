@@ -1686,7 +1686,7 @@ test('a setup helper runs as at runtime, and a call the run cannot place is comp
     // A refusal stays one when author code catches it.
     [
       `let r = 0; try { r = Math.random(); } catch { r = 1; } def.anatomy.claim(fam, { role: r > 0.5 ? 'member' : 'root' }); return view(def);`,
-      /Clock and randomness/,
+      /Clock, randomness/,
     ],
     // What a lowered function reads cannot change after setup: a written binding declines.
     [
@@ -1796,4 +1796,52 @@ test('setup capture accepts unchanged data shared by multiple branches and callb
     } });`
   );
   assert.equal(await p.render(p.produce(), 'shared-capture.ts', {}), '<div>shared</div>');
+});
+
+test('setup reaches only values of its own realm, and what depends on the machine refuses', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `import { asFocusable, definePrototype, equals, tw } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'realm', setup(def) {
+      const seen = new Set<unknown>(), alien: string[] = [];
+      const walk = (v: unknown, at: string): void => {
+        if ((typeof v !== 'object' && typeof v !== 'function') || v === null || seen.has(v)) return;
+        seen.add(v);
+        const proto = Object.getPrototypeOf(v);
+        if (proto !== null && !(v instanceof Object)) alien.push(at);
+        walk(proto, at + '^');
+        for (const k of Reflect.ownKeys(v)) {
+          const d = Reflect.getOwnPropertyDescriptor(v, k)!;
+          [d.value, d.get, d.set].forEach((x) => walk(x, at + '.' + String(k)));
+        }
+      };
+      const props = def.props.define({ a: { type: 'string', default: 'x' } });
+      const n = def.state.define<number>('n', { initialize: () => 0 });
+      const roots: [string, unknown][] = [['global', Function('return this')()], ['def', def], ['def.state', def.state], ['props', props], ['n', n],
+        ['focus', asFocusable()], ['tw', tw('a b')], ['equals', equals], ['derived', def.derive('d', () => 1)], ['split', 'a b'.split(' ')]];
+      roots.forEach(([name, v]) => walk(v, name));
+      const label = alien.join(' ') || 'own';
+      const same = def.derive<string>('same', () => label);
+      return view => view.el('div', {}, [view.get(same)]);
+    } });`
+  );
+  assert.equal(await p.render(p.produce(), 'realm.ts', {}), '<div>own</div>');
+  for (const [name, code] of [
+    ['format', 'new Intl.DateTimeFormat().format()'],
+    ['locale', '(1234.5).toLocaleString()'],
+    ['weak', 'String(new WeakRef({}))'],
+  ]) {
+    await p.write(
+      'entry.ts',
+      `import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: '${name}', setup() {
+        const s = ${code};
+        return view => view.el('div', {}, [s]);
+      } });`
+    );
+    const r = p.produce();
+    assert.notEqual(r.status, 'produced', name);
+    assert.match(JSON.stringify(r.diagnostics), /depend on the machine/, name);
+  }
 });

@@ -123,8 +123,10 @@ type Made =
   | { kind: 'family'; site: ts.CallExpression; name: unknown; spec: unknown }
   | { kind: 'extern'; site: ts.CallExpression; decl: unknown }
   | { kind: 'delay' };
-class Tokens { readonly values: string[]; constructor(values: string[]) { this.values = values; } }
-const literal = (v: unknown): IR.LiteralValue | undefined => typeof v === 'boolean' ? { kind: 'bool', value: v } : typeof v === 'number' ? { kind: 'number', bits: numberBits(v) } : typeof v === 'string' ? { kind: 'text', value: v } : v instanceof Tokens ? { kind: 'tokens', values: v.values } : undefined;
+/** What `tw` made: the runtime's `{ kind: 'tw', tokens }`, recognised by where it came from. */
+const TW = new WeakSet<object>();
+const twTokens = (t: unknown[]) => { const all = t.join(' ').trim(); return all ? all.split(/\s+/) : []; };
+const literal = (v: unknown): IR.LiteralValue | undefined => typeof v === 'boolean' ? { kind: 'bool', value: v } : typeof v === 'number' ? { kind: 'number', bits: numberBits(v) } : typeof v === 'string' ? { kind: 'text', value: v } : TW.has(v as object) ? { kind: 'tokens', values: [...(v as { tokens: string[] }).tokens] } : undefined;
 const READS = /^(prop|state|context|derived)$/;
 const DEF_NS = ['view', 'native', 'anatomy', 'props', 'state', 'expose', 'event', 'lifecycle', 'context', 'meta'], DEF_FNS = ['rule', 'observe', 'derive', 'action', 'task'];
 const pick = (o: unknown, k: string): unknown => (o !== null && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined);
@@ -143,7 +145,7 @@ interface CompBuilder {
   env: Map<ts.Symbol, HandleValue>; helperCache: Map<ts.Node, string>;
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
   renderFn?: ts.FunctionLikeDeclaration; currentHook?: string;
-  focusFields?: { focused: string; focusVisible: string };
+  focusFields?: { focused: string; focusVisible: string }; focusFacade?: object;
   prefFields?: Map<string, string>; prefPub?: IR.Behavior;
 }
 
@@ -174,7 +176,8 @@ class ModuleProducer {
     this.entryFile = entryFile;
     this.rootDir = rootDir;
     this.authExports = getAuthoringExports(program);
-    this.run = new SetupRun(this.checker, (n) => this.symOf(n), this.lib);
+    this.run = new SetupRun(this.checker, (n) => this.symOf(n));
+    this.run.library = this.makeLib();
     const modSym = this.checker.getSymbolAtLocation(entryFile);
     if (modSym) {
       for (const exp of this.checker.getExportsOfModule(modSym)) {
@@ -634,7 +637,7 @@ class ModuleProducer {
       if (ts.isArrayLiteralExpression(expr)) return typed({ kind: 'list', items: expr.elements.map((x) => lowerExpr(x as ts.Expression, 'text').expr), type: 'text' }, this.internTextList(this.spanOf(expr)));
       if (ts.isCallExpression(expr)) {
         const builtIn = this.authName(expr.expression);
-        if (builtIn === 'tw') { const rawTxt = (this.staticString(expr.arguments[0]) ?? fail('producer/static', expr, 'Style tokens are not known at compile time.')).trim(); return this.litOf(new Tokens(rawTxt ? rawTxt.split(/\s+/) : []))!; }
+        if (builtIn === 'tw') return typed({ kind: 'lit', value: { kind: 'tokens', values: twTokens(expr.arguments.map((x) => this.staticString(x) ?? fail('producer/static', expr, 'Style tokens are not known at compile time.'))) } }, 'tokens');
         if (builtIn === 'equals') { const left = lowerExpr(expr.arguments[0]!), right = lowerExpr(expr.arguments[1]!, left.type); return typed({ kind: 'bin', op: 'eq', left: left.expr, right: right.expr, operandType: left.type }, 'bool'); }
         if (ts.isPropertyAccessExpression(expr.expression)) {
           const recv = unwrap(expr.expression.expression), method = expr.expression.name.text;
@@ -894,8 +897,8 @@ class ModuleProducer {
   asHandle(v: unknown): HandleValue {
     return this.handles.get(v as object) ?? { kind: 'value', value: v };
   }
-  handle<T extends object>(h: HandleValue, obj: T = Object.freeze({}) as T): T { this.handles.set(obj, h); return obj; }
-  make(m: Made): object { const o = Object.freeze({}); this.made.set(o, m); return o; }
+  handle<T extends object>(h: HandleValue, obj: T = this.run.obj() as T): T { this.handles.set(obj, h); return obj; }
+  make(m: Made): object { const o = this.run.obj(); this.made.set(o, m); return o; }
   at(o: unknown, key: string, fallback: ts.Node): ts.Node {
     return this.run.objNode(o)?.properties.findLast((p) => p.name && this.keyOf(p.name) === key) ?? fallback;
   }
@@ -1021,7 +1024,7 @@ class ModuleProducer {
    * arguments and span are its own. The first compiler error it raises is kept, since author code may catch it.
    */
   authFn(label: string, impl: (site: ts.CallExpression, ...a: unknown[]) => unknown): (...a: unknown[]) => unknown {
-    const fn = (...a: unknown[]): unknown => {
+    const fn = this.run.fn((...a: unknown[]): unknown => {
       try {
         if (this.run.ended) fail('producer/setup', this.run.site ?? this.entryFile, `${label} runs after setup returned; the runtime rejects it.`);
         for (const x of a) this.run.watch(x, this.run.site);
@@ -1032,25 +1035,26 @@ class ModuleProducer {
         if (this.run.ended) return undefined;
         throw e;
       }
-    };
+    });
     return fn;
   }
 
-  readonly lib: object = Object.freeze({
+  makeLib(): object {
+    return this.run.obj({
       definePrototype: this.authFn('definePrototype', (site, decl) => this.make({ kind: 'proto', site, decl })),
       defineAsHook: this.authFn('defineAsHook', (hsite, decl) => this.authFn('a hook', (site) => this.installHook(decl, hsite, site))),
       createContextKey: this.authFn('createContextKey', (site, name) => this.make({ kind: 'key', site, name })),
       createAnatomyFamily: this.authFn('createAnatomyFamily', (site, name, spec) => this.make({ kind: 'family', site, name, spec })),
       declareExtern: this.authFn('declareExtern', (site, decl) => this.make({ kind: 'extern', site, decl })),
       delay: this.make({ kind: 'delay' }),
-      tw: (t: unknown) => new Tokens(String(t).trim() ? String(t).trim().split(/\s+/) : []),
-      equals: (x: unknown, y: unknown) => equalValues(x, y, (a, b) =>
-        (a instanceof Tokens) === (b instanceof Tokens) && [a, b].every(v => {
-          const proto = Object.getPrototypeOf(v);
-          return (v instanceof Tokens || proto === null || proto === Object.prototype || proto === this.run.objectPrototype) && !this.handles.has(v) && !this.made.has(v) && Object.getOwnPropertySymbols(v).length === 0;
-        })),
+      tw: this.run.fn((...t: unknown[]) => { const o = this.run.obj({ kind: 'tw', tokens: this.run.list(...twTokens(t)) }); TW.add(o); return o; }),
+      equals: this.run.fn((x: unknown, y: unknown) => equalValues(x, y, (a, b) => [a, b].every(v => {
+        const proto = Object.getPrototypeOf(v);
+        return (proto === null || proto === this.run.objectPrototype) && !this.handles.has(v) && !this.made.has(v) && Object.getOwnPropertySymbols(v).length === 0;
+      }))),
       ...Object.fromEntries(Object.keys(TRAIT_CAPS).map((n) => [n, this.authFn(n, (site, ...a) => this.trait(n, a, site))])),
-  });
+    });
+  }
 
   /** A named hook installs once per component: every later call of that name gets the first install's result. */
   installHook(decl: unknown, hsite: ts.CallExpression, site: ts.CallExpression): unknown {
@@ -1084,16 +1088,17 @@ class ModuleProducer {
         (cap.meta ??= {}).publish = pubId;
         comp.focusFields = { focused, focusVisible };
       }
+      // One facade per component, as the runtime's focus module keeps one.
       const f = comp.focusFields, st = (id: string) => this.handle({ kind: 'state', id, type: 'bool' });
-      return Object.freeze({
-        get focused() { return st(f.focused); }, get focusVisible() { return st(f.focusVisible); },
+      return comp.focusFacade ??= this.run.obj({
+        focused: st(f.focused), focusVisible: st(f.focusVisible),
         focusSelf: this.handle({ kind: 'focus-cmd', cap }),
         configure: m('configure', (s, o) => { const d = pick(o, 'disabled'), at = init(this.at(o, 'disabled', s)); if (d !== undefined) (cap.inputs as IR.CapabilityProp[]).push({ name: 'disabled', fn: this.readOf(comp, 'focus_disabled', this.asHandle(d), 'bool', at), source: this.spanOf(at) }); }),
       });
     }
     if (cap.kind === 'accessible') {
       const ins = cap.inputs as IR.CapabilityProp[];
-      return Object.freeze({
+      return this.run.obj({
         role: m('role', (_, r) => { if (r !== undefined) (cap.meta ??= {}).role = typeof r === 'string' ? r : undefined; }),
         nameFromContent: m('nameFromContent', () => { (cap.meta ??= {}).nameFromContent = true; }),
         name: m('name', (s, x) => { if (x !== undefined) ins.push({ name: 'name', fn: this.readOf(comp, 'acc_name', this.asHandle(x), 'text', s.arguments[0] ?? s), source: this.spanOf(s) }); }),
@@ -1102,7 +1107,7 @@ class ModuleProducer {
       });
     }
     if (cap.kind === 'control-label') {
-      return Object.freeze({
+      return this.run.obj({
         target: m('target', (_, x) => { cap.meta ??= {}; const id = action(x); if (id) cap.callback = id; }),
         label: m('label', (_, cfg) => { const meta = (cap.meta ??= {}); meta.kind = 'label'; meta.naming = !!pick(cfg, 'naming'); meta.activation = !!pick(cfg, 'activation'); }),
       });
@@ -1112,8 +1117,8 @@ class ModuleProducer {
   defOf(comp: CompBuilder): object {
     const fns = new Map<string, (...a: unknown[]) => unknown>();
     const call = (path: string) => fns.get(path) ?? fns.set(path, this.authFn(`def.${path}`, (site, ...a) => this.defCall(comp, path, a, site))).get(path)!;
-    const ns = (n: string) => new Proxy({}, { get: (_, m) => (typeof m === 'string' ? call(`${n}.${m}`) : undefined) });
-    return Object.freeze(Object.fromEntries([...DEF_NS.map((n) => [n, ns(n)]), ...DEF_FNS.map((n) => [n, call(n)])]));
+    const ns = (n: string) => new Proxy(this.run.obj(), { get: (_, m) => (typeof m === 'string' ? call(`${n}.${m}`) : undefined) });
+    return this.run.obj(Object.fromEntries([...DEF_NS.map((n) => [n, ns(n)]), ...DEF_FNS.map((n) => [n, call(n)])]));
   }
 
   defCall(comp: CompBuilder, path: string, a: unknown[], site: ts.CallExpression): unknown {
@@ -1182,7 +1187,7 @@ class ModuleProducer {
         comp.props.push({ id, name, type: vt, source, ...(defVal ? { default: defVal } : {}), ...(options ? { options } : {}), ...(cm ? { controlMode: cm } : {}) });
         out[name] = this.handle({ kind: 'prop', id, type: vt });
       }
-      return Object.freeze(out);
+      return this.run.obj(out);
     }
     if (ns === 'expose') {
       if (method === 'controlled') {
@@ -1280,7 +1285,7 @@ class ModuleProducer {
     }
     if (ns === 'native' && Object.hasOwn(NATIVE_CAPS, method)) {
       const cap = this.lowerCap(comp, NATIVE_CAPS[method]!, site, a[0]);
-      return cap.kind === 'file-picker' ? Object.freeze({ reset: this.handle({ kind: 'picker-reset', cap }) }) : undefined;
+      return cap.kind === 'file-picker' ? this.run.obj({ reset: this.handle({ kind: 'picker-reset', cap }) }) : undefined;
     }
     if (ns === 'anatomy' && (method === 'claim' || method === 'subscribeParts')) {
       const fam = this.familyOf(a[0], site.arguments[0] ?? site);
@@ -1304,7 +1309,7 @@ class ModuleProducer {
       if (!fnId) return;
       const subs = (meta.subscriptions ??= []), entry = { role, fn: fnId, source: this.spanOf(site) };
       subs.push(entry);
-      return this.handle({ kind: 'sub-cancel', subs, entry }, () => { const i = subs.indexOf(entry); if (i >= 0) subs.splice(i, 1); });
+      return this.handle({ kind: 'sub-cancel', subs, entry }, this.run.fn(() => { const i = subs.indexOf(entry); if (i >= 0) subs.splice(i, 1); }));
     }
     return fail('producer/setup', site, `The compiler does not know def.${path}.`);
   }
