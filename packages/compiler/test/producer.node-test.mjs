@@ -18,7 +18,7 @@ import {
   emitLiteral,
   emitView,
 } from '@proto.ui/compiler/emit/ts-common';
-import { lookupDataType } from '@proto.ui/compiler/ir';
+import { lookupDataType, walkStmts } from '@proto.ui/compiler/ir';
 import { emitBehavior } from './fixtures/emit-behavior.mjs';
 
 const compiler = fileURLToPath(new URL('../', import.meta.url));
@@ -54,7 +54,9 @@ function emitStage1TestModule(component) {
   });
   cw.block('export function Panel(props: Record<string, any> = {}): string {', () => {
     for (const f of body.fields) cw.line(`let state_${f.binding.name}: any;`);
-    for (const b of body.behaviors) emitBehavior(ctx, b, cw);
+    // This harness checks the initial render; action/task traces run through real host emitters.
+    for (const b of body.behaviors)
+      if (b.phase === 'init' || b.phase === 'pure') emitBehavior(ctx, b, cw);
     for (const f of body.fields) cw.line(`state_${f.binding.name} = ${ctx.fnNames.get(f.init)}();`);
     cw.line(`return ${emitView(ctx, body.view)};`);
   });
@@ -217,7 +219,9 @@ test('React preserves an observable read in an empty conditional before a later 
   const result = p.produce();
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   const generated = emitReact(result.component);
-  assert.match(generated, /if \(\$inputs\.flag\)\s*\{\s*\}/);
+  // The middle end may place the continuation inside both arms. The input read
+  // must survive even though the authored conditional itself has no statements.
+  assert.match(generated, /if \(\$inputs\.flag\)/);
 });
 
 test('Web Components declares inputs for a parts-only provider projection', async (t) => {
@@ -244,13 +248,13 @@ test('Web Components declares inputs for a parts-only provider projection', asyn
   const component = result.component;
   const provider = component.behaviors.find((behavior) => behavior.binding.name === 'readCount');
   assert.ok(provider);
-  provider.kind = 'pure';
+  provider.phase = 'pure';
   component.provides.push({
     key: component.keys[0].binding.id,
     fn: provider.binding.id,
     source: provider.binding.source,
   });
-  component.created = component.created.filter((entry) => entry.fn !== provider.binding.id);
+  component.created = component.created.filter((entry) => entry !== provider.binding.id);
   validateComponent(component);
   const generated = emitWebComponents(component);
   assert.match(generated, /(?:type|interface) \w+Inputs\b/);
@@ -1280,13 +1284,20 @@ test('void TaskContext and ActionContext helpers specialize cleanly and preserve
 
   const unit = analyzeComponent(ir, 'react');
   const copyAfter = unit.ir.behaviors.find((b) => b.binding.id === copy.binding.id);
+  const callsAfter = [];
+  walkStmts(copyAfter.body, (statement) => {
+    if (statement.kind === 'call' && (!statement.effect || statement.effect === 'invoke'))
+      callsAfter.push(statement.fn);
+  });
   assert.ok(
-    copyAfter?.body.some(
-      (s) => s.kind === 'call' && s.effect === 'invoke' && s.fn === helper.binding.id
-    )
+    !callsAfter.includes(helper.binding.id),
+    'early-return helper shares the task segment after expansion'
   );
   const bodyAnalysis = unit.bodies.get(ir.id);
-  assert.ok(bodyAnalysis?.reachedBehaviors.has(helper.binding.id));
+  assert.ok(
+    !bodyAnalysis?.reachedBehaviors.has(helper.binding.id),
+    'expanded private helper no longer needs its own entry'
+  );
   const msgField = ir.fields.find((f) => f.binding.name === 'message');
   assert.ok(
     msgField && bodyAnalysis?.behaviors.get(copy.binding.id)?.writes.has(msgField.binding.id)
@@ -1401,10 +1412,10 @@ test('authoring options read as the runtime builds them, else the compiler says 
     const bad = createAnatomyFamily('bad', { roles: { root: { states: { open: undefined } } } } as never);
     const SPAN = { tabIndex: 0 }, KID = { key: 'k', props: {} }, PATH = { d: 'M0 0' };
     function mark(this: void, n: number) { if (n > 0) return 'y'; return 'n'; }
-    function box(this: void, v: Renderer, o: { tabIndex: number }) { return v.el('b', o, [mark(o.tabIndex)]); }
-    const row = (v: Renderer, ...kids: string[]) => v.el('u', {}, [kids.length === 2 ? 'two' : 'no']);
+    function box(this: void, v: Renderer, o: { tabIndex: number }) { return v.el('span', o, [mark(o.tabIndex)]); }
+    const row = (v: Renderer, ...kids: string[]) => v.el('section', {}, [kids.length === 2 ? 'two' : 'no']);
     const Kid = definePrototype({ name: 'kid', setup: () => (view) => view.el('i', {}, ['k']) }), kid = (v: Renderer) => v.child(Kid, KID), kids = (v: Renderer) => kid(v);
-    const SCROLL = { mode: 'vertical', lineMode: 'single' } as const, useBag = defineAsHook({ name: 'bag', setup(d) { const base = { a: d.state.define<number>('a', init) }; return { ...base, ...undefined, ...null, ...(void 0) }; } });
+    const SCROLL = { mode: 'vertical' } as const, useBag = defineAsHook({ name: 'bag', setup(d) { const base = { a: d.state.define<number>('a', init) }; return { ...base, ...undefined, ...null, ...(void 0) }; } });
     export default definePrototype({ name: 'opts', setup(def) {
       ${body}
       return (view) => { const svg = view.svg; return view.el('span', SPAN, ['x', kids(view), svg.root({ viewBox: '0 0 1 1' }, [svg.path(PATH)]), box(view, { tabIndex: 1 })]); };
@@ -1441,7 +1452,7 @@ test('authoring options read as the runtime builds them, else the compiler says 
       ['made'],
     ]
   );
-  // Scroll reads `mode`, not `lineMode`. A bag reuses the handles its setup made: `on` and `a` are made once.
+  // A bag reuses the handles its setup made: `on` and `a` are made once.
   assert.deepEqual(
     [
       capabilities.map((x) => [x.kind, x.mode, x.inputs.map((i) => i.name)]),
@@ -1622,11 +1633,11 @@ test('a setup helper runs as at runtime, and a call the run cannot place is comp
     function depth(n: number): number { if (n <= 0) { return 0; } const rest = depth(n - 1); return rest + 1; }
     const depthOf = (n: number) => depth(n);
     const view = (d: Definition) => (r: Renderer) => r.el('i', {}, [depthOf(3) > 2 ? 'deep' : 'shallow']);
-    const useView = defineAsHook({ name: 'view', setup: () => (r: Renderer) => r.el('b', {}, ['hook']) });
+    const useView = defineAsHook({ name: 'view', setup: () => (r: Renderer) => r.el('span', {}, ['hook']) });
     const mirror = (d: Definition, s: StateHandle<number>) => d.derive<number>('m', (read) => read.get(s) * 2);
     const claim = (d: Definition, role: 'root' | 'member') => d.anatomy.claim(fam, { role });
     const pref = (d: Definition, k: 'preference.contrast') => d.meta.preference(k);
-    const mk = (d: Definition) => { d.expose.state('s', d.state.define<number>('s', { initialize: () => 3 })); return () => (r: Renderer) => r.el('u', {}, ['mk']); };
+    const mk = (d: Definition) => { d.expose.state('s', d.state.define<number>('s', { initialize: () => 3 })); return () => (r: Renderer) => r.el('section', {}, ['mk']); };
     export default definePrototype({ name: 'p', setup(def) {
       const a = def.state.define<number>('a', { initialize: () => 1 });
       ${body}
@@ -1658,7 +1669,7 @@ test('a setup helper runs as at runtime, and a call the run cannot place is comp
     c.created.length,
   ];
   for (const [body, want] of [
-    [`view(def); return useView();`, ['b', [], [], 0]],
+    [`view(def); return useView();`, ['span', [], [], 0]],
     [`claim(def, 'root'); return view(def);`, ['i', [], [], 0]],
     [`sub.add(def); return view(def);`, ['i', ['base', 'sub'], [], 0]],
     [`Base.hook()(); return view(def);`, ['i', ['static'], [], 0]],
@@ -1668,7 +1679,7 @@ test('a setup helper runs as at runtime, and a call the run cannot place is comp
       ['i', ['late'], [], 0],
     ],
     [`pref(def, 'preference.contrast'); return view(def);`, ['i', [], [], 0]],
-    [`return mk(def)();`, ['u', [], ['s'], 0]],
+    [`return mk(def)();`, ['section', [], ['s'], 0]],
     [
       `const inc = def.action('inc', (run) => run.set(a, run.get(a) + 1)); function times(k: number): void { if (k <= 0) { return; } def.lifecycle.onCreated(inc); times(k - 1); } times(2); return view(def);`,
       ['i', [], [], 2],

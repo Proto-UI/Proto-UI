@@ -17,6 +17,7 @@ import {
   publicationCells,
   TARGET_PROFILES,
 } from '@proto.ui/compiler/middle';
+import { walkStmts } from '@proto.ui/compiler/ir';
 import { CodeWriter } from '@proto.ui/compiler/emit/code-writer';
 import { createTsEmitContext, emitDataDecls, emitView } from '@proto.ui/compiler/emit/ts-common';
 import { emitBehavior } from './fixtures/emit-behavior.mjs';
@@ -37,7 +38,7 @@ async function produce(t, source) {
 
 const span = { file: 'test.ts', start: 0, end: 1 };
 
-test('TARGET_PROFILES covers all 6 Tier-1 targets including flutter', () => {
+test('TARGET_PROFILES covers five targets and the Flutter probe', () => {
   assert.deepEqual(Object.keys(TARGET_PROFILES).sort(), [...PROTO_TARGETS].sort());
   assert.equal(TARGET_PROFILES.flutter.signalListenerProps, true);
   assert.equal(TARGET_PROFILES.vue3.syncNotification, true);
@@ -420,12 +421,22 @@ test('affectedObservers filters observers by published field dependencies and la
     components: [],
   };
 
-  const body = analyzeComponent(ir, 'gpui').bodies.get('Move');
+  const unit = analyzeComponent(ir, 'gpui');
+  const body = unit.bodies.get('Move');
   const lastUse = body.behaviors.get('act').lastUse;
-  assert.equal(lastUse.has(refFirst), false, 'first read of v1 is not last use');
-  assert.equal(lastUse.has(refSecond), true, 'second read of v1 is last use');
-  assert.equal(lastUse.has(refBranchA), true, 'branch A read of v2 is last use in then arm');
-  assert.equal(lastUse.has(refBranchB), true, 'branch B read of v2 is last use in else arm');
+  const references = [];
+  walkStmts(unit.ir.behaviors.find((fn) => fn.binding.id === 'act').body, (statement) => {
+    if (statement.kind !== 'set') return;
+    const expression = statement.value;
+    if (expression.kind === 'ref') references.push(expression);
+    else if (expression.kind === 'bin') references.push(expression.left, expression.right);
+  });
+  assert.equal(references.length, 4);
+  assert.notEqual(references[0], references[1], 'each use has its own occurrence identity');
+  assert.deepEqual(
+    references.map((reference) => lastUse.has(reference)),
+    [false, true, true, true]
+  );
   assert.deepEqual(affectedObservers(body.observers, ['f1']), [
     { watched: ['w1'], fn: 'obs', source: span },
   ]);

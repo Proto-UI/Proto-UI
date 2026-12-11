@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { analyzeComponent } from '@proto.ui/compiler/middle';
+import { walkStmts } from '@proto.ui/compiler/ir';
 import { emitGpui } from '@proto.ui/compiler/targets/gpui';
 import {
   latchedVersion,
@@ -23,7 +24,7 @@ function scratch(t) {
   return dir;
 }
 
-test('middle-end analysis computes facts, ordering diagnostics, and lastUse moves for linked GPUI bodies', () => {
+test('middle-end resolves publication boundaries before linked GPUI bodies are printed', () => {
   const root = mixedLedger();
   const { version, types, externs, keys, components, ...child } = localCounter();
   child.id = '__proto__';
@@ -42,11 +43,13 @@ test('middle-end analysis computes facts, ordering diagnostics, and lastUse move
   assert.ok(ledger.behaviors.get('mixed').reads.has('count'));
   assert.ok(ledger.writtenFields.has('shadow'));
   assert.deepEqual(ledger.emittedSignals, new Set(['changed', 'audit']));
-  assert.ok(
-    ledger.orderingDiagnostics.some(
-      (d) => d.behaviorId === 'mixed' && d.code === 'write-after-emit'
-    )
-  );
+  assert.equal(ledger.behaviors.get('mixed').execution.resolved, true);
+  const commits = [];
+  walkStmts(lowered.ir.behaviors.find((fn) => fn.binding.id === 'mixed').body, (stmt) => {
+    if (stmt.kind === 'commit') commits.push(stmt);
+  });
+  assert.ok(commits.length > 0);
+  assert.ok(commits.some((commit) => commit.effects.some((effect) => effect.kind === 'emit')));
   const rust = emitGpui(root);
   assert.match(rust, /pub struct Ledger/);
   assert.match(rust, /pub struct LocalCounter/);
@@ -62,10 +65,11 @@ test('resolved actions print native writes and only the queue their body needs',
   assert.doesNotMatch(failure, /PublicationQueue|PendingWrite|__pui_submit/);
   const ledger = emitGpui(settledLedger());
   assert.match(ledger, /PublicationQueue/);
-  assert.match(ledger, /cx\.emit\(signal\)/);
+  assert.match(ledger, /cx\.emit\(LedgerSignal::changed\(/);
   const fallback = emitGpui(mixedLedger());
   assert.match(fallback, /PendingWrite/);
-  assert.match(fallback, /signals\.push/);
+  assert.match(fallback, /cx\.emit\(LedgerSignal::changed\(/);
+  assert.doesNotMatch(fallback, /signals\.push|let mut signals = Vec::new/);
 });
 
 test('a generated Rust consumer replays the shared ledger trace and mixed action calls', (t) => {

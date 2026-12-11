@@ -79,6 +79,7 @@ test('public value validation accepts a shared type DAG and keeps nested part va
       (ir, action, type) => {
         action.binding.type = type;
         action.phase = 'pure';
+        action.params = [];
         ir.projections.push({ name: 'payload', fn: action.binding.id });
       },
     ],
@@ -99,6 +100,8 @@ test('public value validation accepts a shared type DAG and keeps nested part va
       (ir, action, type) => {
         action.binding.type = type;
         action.phase = 'pure';
+        action.params = [];
+        ir.keys.push({ binding: binding('payload', type), debugName: 'payload' });
         ir.provides.push({ key: 'payload', fn: action.binding.id, source });
       },
     ],

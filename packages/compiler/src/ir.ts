@@ -4,27 +4,51 @@
  */
 import type { MaterialCandidate, MaterialSlot as PortableMaterialSlot } from '@proto.ui/core';
 
-export const PROTO_TARGETS = ['react', 'gpui', 'vue2', 'vue3', 'web-components', 'flutter'] as const;
+export const PROTO_TARGETS = [
+  'react',
+  'gpui',
+  'vue2',
+  'vue3',
+  'web-components',
+  'flutter',
+] as const;
 export type ProtoTarget = (typeof PROTO_TARGETS)[number];
 export type ScalarType = 'bool' | 'number' | 'text' | 'unit' | 'tokens';
 export type DataRef = `data:${number}`;
 export type ValueType = ScalarType | DataRef;
 
-export interface SourceSpan { readonly file: string; readonly start: number; readonly end: number }
-interface WithSource { readonly source: SourceSpan }
+export interface SourceSpan {
+  readonly file: string;
+  readonly start: number;
+  readonly end: number;
+}
+interface WithSource {
+  readonly source: SourceSpan;
+}
 
-export interface DataField extends WithSource { readonly name: string; readonly type: ValueType }
-export interface TaggedCase extends WithSource { readonly tag: string; readonly payload: DataRef }
-export type DataType = WithSource & (
-  | { kind: 'part' | 'parts'; family: string; role: string }
-  | { kind: 'text-list' }
-  | { kind: 'presence'; value: ValueType }
-  | { kind: 'record'; fields: readonly DataField[] }
-  | { kind: 'text-literal'; value: string }
-  | { kind: 'tagged'; discriminant: string; cases: readonly TaggedCase[] }
-);
+export interface DataField extends WithSource {
+  readonly name: string;
+  readonly type: ValueType;
+}
+export interface TaggedCase extends WithSource {
+  readonly tag: string;
+  readonly payload: DataRef;
+}
+export type DataType = WithSource &
+  (
+    | { kind: 'part' | 'parts'; family: string; role: string }
+    | { kind: 'text-list' }
+    | { kind: 'presence'; value: ValueType }
+    | { kind: 'record'; fields: readonly DataField[] }
+    | { kind: 'text-literal'; value: string }
+    | { kind: 'tagged'; discriminant: string; cases: readonly TaggedCase[] }
+  );
 
-export function lookupDataType(types: readonly DataType[], type: ValueType, before = types.length): DataType | undefined {
+export function lookupDataType(
+  types: readonly DataType[],
+  type: ValueType,
+  before = types.length
+): DataType | undefined {
   if (typeof type !== 'string' || !/^data:(?:0|[1-9]\d*)$/.test(type)) return undefined;
   const index = Number(type.slice(5));
   return index < Math.min(types.length, before) ? types[index] : undefined;
@@ -32,10 +56,17 @@ export function lookupDataType(types: readonly DataType[], type: ValueType, befo
 
 const f64 = new Float64Array(1);
 const u64 = new BigUint64Array(f64.buffer);
-export const numberBits = (value: number): string => ((f64[0] = value), u64[0]!.toString(16).padStart(16, '0'));
+export const numberBits = (value: number): string => (
+  (f64[0] = value),
+  u64[0]!.toString(16).padStart(16, '0')
+);
 export const bitsToNumber = (bits: string): number => ((u64[0] = BigInt(`0x${bits}`)), f64[0]!);
 
-export interface Binding extends WithSource { id: string; name: string; type: ValueType }
+export interface Binding extends WithSource {
+  id: string;
+  name: string;
+  type: ValueType;
+}
 export type LiteralValue =
   | { kind: 'bool'; value: boolean }
   | { kind: 'number'; bits: string }
@@ -48,7 +79,21 @@ export interface InputBinding extends Binding {
   controlMode?: 'fixed-instance' | 'dynamic';
 }
 
-export type BinOp = 'add' | 'sub' | 'mul' | 'div' | 'mod' | 'eq' | 'neq' | 'lt' | 'lte' | 'gt' | 'gte' | 'and' | 'or' | 'concat';
+export type BinOp =
+  | 'add'
+  | 'sub'
+  | 'mul'
+  | 'div'
+  | 'mod'
+  | 'eq'
+  | 'neq'
+  | 'lt'
+  | 'lte'
+  | 'gt'
+  | 'gte'
+  | 'and'
+  | 'or'
+  | 'concat';
 
 export type Expr =
   | { kind: 'lit'; value: LiteralValue }
@@ -65,18 +110,52 @@ export type Expr =
   | { kind: 'call'; fn: string; args: readonly Expr[] }
   | { kind: 'capOp'; cap: string; op: string; args: readonly Expr[]; source?: SourceSpan };
 
-export interface MatchArm { tag: string; binding?: Binding; body: readonly Stmt[] }
+export interface MatchArm {
+  tag: string;
+  binding?: Binding;
+  body: readonly Stmt[];
+}
 
-export type Stmt = WithSource & (
-  | { kind: 'let'; binding: Binding; value: Expr }
-  | { kind: 'if'; test: Expr; then: readonly Stmt[]; else: readonly Stmt[] }
-  | { kind: 'match'; value: Expr; mode: 'tagged' | 'presence'; discriminant?: string; cases: readonly MatchArm[] }
-  | { kind: 'return'; value?: Expr }
-  | { kind: 'set' | 'emit'; target: string; value: Expr }
-  | { kind: 'call'; fn: string; args: readonly Expr[]; effect?: 'invoke' | 'start' | 'cancel' | 'cap'; cap?: string; op?: string }
-  | { kind: 'await'; binding?: Binding; extern: string; args: readonly Expr[] }
-  | { kind: 'fail'; reason: string }
-);
+/** Operands are captured before publication; these effects run in authored order after it. */
+export type CommitEffect = WithSource &
+  (
+    | { kind: 'emit'; target: string; value: Expr }
+    | {
+        kind: 'call';
+        fn: string;
+        args: readonly Expr[];
+        effect: 'start' | 'cancel' | 'cap';
+        cap?: string;
+        op?: string;
+      }
+  );
+
+export type Stmt = WithSource &
+  (
+    | { kind: 'let'; binding: Binding; value: Expr }
+    | { kind: 'if'; test: Expr; then: readonly Stmt[]; else: readonly Stmt[] }
+    | {
+        kind: 'match';
+        value: Expr;
+        mode: 'tagged' | 'presence';
+        discriminant?: string;
+        cases: readonly MatchArm[];
+      }
+    | { kind: 'return'; value?: Expr }
+    | { kind: 'set' | 'emit'; target: string; value: Expr }
+    | {
+        kind: 'call';
+        fn: string;
+        args: readonly Expr[];
+        effect?: 'invoke' | 'start' | 'cancel' | 'cap';
+        cap?: string;
+        op?: string;
+      }
+    | { kind: 'await'; binding?: Binding; extern: string; args: readonly Expr[] }
+    | { kind: 'fail'; reason: string }
+    /** Realization IR only. The middle end supplies every successful segment's publication boundary. */
+    | { kind: 'commit'; fields: readonly string[]; effects: readonly CommitEffect[] }
+  );
 
 export interface Behavior {
   binding: Binding;
@@ -87,36 +166,105 @@ export interface Behavior {
   hookOrigin?: string;
 }
 
-export interface NamedBehavior { name: string; fn: string }
-export interface InitialField { kind: 'state' | 'capture'; binding: Binding; init: string }
-export interface ContextKeyIR { binding: Binding; debugName: string; exportName?: string }
-export interface ContextRead { key: string; binding: Binding }
-export interface ContextProvide extends WithSource { key: string; fn: string }
-export interface ControlledPair extends WithSource { prop: string; signal: string; local?: string }
-export interface ChangeObserver extends WithSource { watched: readonly string[]; fn: string }
-export interface ExternIR {
-  intrinsic?: 'delay'; binding: Binding; name: string; params: readonly Binding[];
-  effect: 'after-state-commit'; lifetime: 'task'; async: true; targets: readonly ProtoTarget[];
+export interface NamedBehavior {
+  name: string;
+  fn: string;
 }
-export interface TaskIR extends WithSource { fn: string; policy: 'latest' | 'parallel' | 'serial'; lifetime?: 'view' }
+export interface InitialField {
+  kind: 'state' | 'capture';
+  binding: Binding;
+  init: string;
+}
+export interface ContextKeyIR {
+  binding: Binding;
+  debugName: string;
+  exportName?: string;
+}
+export interface ContextRead {
+  key: string;
+  binding: Binding;
+}
+export interface ContextProvide extends WithSource {
+  key: string;
+  fn: string;
+}
+export interface ControlledPair extends WithSource {
+  prop: string;
+  signal: string;
+  local?: string;
+}
+/** Domain handles declared by setup; the middle end supplies their storage and host publishers. */
+export type DomainDeclaration = WithSource &
+  (
+    | { kind: 'focus'; focused: Binding; focusVisible: Binding }
+    | { kind: 'preferences'; entries: readonly { key: string; binding: Binding }[] }
+  );
+export interface ChangeObserver extends WithSource {
+  watched: readonly string[];
+  fn: string;
+}
+export interface ExternIR {
+  intrinsic?: 'delay';
+  binding: Binding;
+  name: string;
+  params: readonly Binding[];
+  effect: 'after-state-commit';
+  lifetime: 'task';
+  async: true;
+  targets: readonly ProtoTarget[];
+}
+export interface TaskIR extends WithSource {
+  fn: string;
+  policy: 'latest' | 'parallel' | 'serial';
+  lifetime?: 'view';
+}
 export interface AnatomyRole extends WithSource {
-  name: string; states: readonly DataField[];
+  name: string;
+  states: readonly DataField[];
   actions: readonly { name: string; params: readonly ValueType[]; source: SourceSpan }[];
   focusSelf: boolean;
 }
-export interface AnatomyFamilyIR extends WithSource { id: string; debugName: string; roles: readonly AnatomyRole[] }
+export interface AnatomyFamilyIR extends WithSource {
+  id: string;
+  debugName: string;
+  roles: readonly AnatomyRole[];
+}
 
 export type CapabilityKind =
-  | 'overlay' | 'positioning' | 'boundary' | 'focusScope' | 'geometry' | 'axis' | 'scroll' | 'window' | 'presence' | 'material'
-  | 'text-control' | 'image-view' | 'file-picker' | 'focus' | 'accessible' | 'trigger' | 'control-label' | 'preferences'
-  | 'anatomy' | 'style-rule' | 'material-rule';
+  | 'overlay'
+  | 'positioning'
+  | 'boundary'
+  | 'focusScope'
+  | 'geometry'
+  | 'axis'
+  | 'scroll'
+  | 'window'
+  | 'presence'
+  | 'material'
+  | 'text-control'
+  | 'image-view'
+  | 'file-picker'
+  | 'focus'
+  | 'accessible'
+  | 'trigger'
+  | 'control-label'
+  | 'preferences'
+  | 'anatomy'
+  | 'style-rule'
+  | 'material-rule';
 
-export interface PropFn extends WithSource { name: string; fn: string }
+export interface PropFn extends WithSource {
+  name: string;
+  fn: string;
+}
 export type CapabilityProp = PropFn;
 export type ChildProp = PropFn;
 
 /** A behavior an anatomy family calls with the current parts of one role. */
-export interface PartSubscription extends WithSource { role: string; fn: string }
+export interface PartSubscription extends WithSource {
+  role: string;
+  fn: string;
+}
 /** The authored part of a material slot, in core's own literal domains; `portableMaterialSlot` fills in the fixed rest. */
 export type MaterialSlot = Partial<Pick<PortableMaterialSlot, 'source' | 'paintReservation'>>;
 export type { MaterialCandidate };
@@ -142,71 +290,153 @@ interface CapabilityUseOf<K extends CapabilityKind> extends WithSource {
   policies?: Readonly<Record<string, string>>;
   meta?: K extends keyof CapabilityMetaByKind ? CapabilityMetaByKind[K] : never;
 }
-export type CapabilityUse<K extends CapabilityKind = CapabilityKind> = { [P in K]: CapabilityUseOf<P> }[K];
+export type CapabilityUse<K extends CapabilityKind = CapabilityKind> = {
+  [P in K]: CapabilityUseOf<P>;
+}[K];
 
 /** The first capability of one kind, typed by that kind. */
-export const capabilityOf = <K extends CapabilityKind>(caps: readonly CapabilityUse[], kind: K): CapabilityUse<K> | undefined =>
+export const capabilityOf = <K extends CapabilityKind>(
+  caps: readonly CapabilityUse[],
+  kind: K
+): CapabilityUse<K> | undefined =>
   caps.find((cap) => cap.kind === kind) as CapabilityUse<K> | undefined;
 
 /** The behaviors a capability calls: its callback, a publisher and any part subscriptions. */
 export function capabilityActionIds(cap: CapabilityUse): string[] {
   const out = cap.callback ? [cap.callback] : [];
-  if ((cap.kind === 'focus' || cap.kind === 'preferences') && cap.meta?.publish) out.push(cap.meta.publish);
+  if ((cap.kind === 'focus' || cap.kind === 'preferences') && cap.meta?.publish)
+    out.push(cap.meta.publish);
   if (cap.kind === 'anatomy') for (const sub of cap.meta?.subscriptions ?? []) out.push(sub.fn);
   return out;
 }
 
-export const POINTER_EVENTS = ['pointer.down', 'pointer.move', 'pointer.up', 'pointer.cancel', 'pointer.enter', 'pointer.leave'] as const;
+export const POINTER_EVENTS = [
+  'pointer.down',
+  'pointer.move',
+  'pointer.up',
+  'pointer.cancel',
+  'pointer.enter',
+  'pointer.leave',
+] as const;
 export const KEY_EVENTS = ['key.down', 'key.up'] as const;
 export const PRESS_EVENTS = ['press.start', 'press.end', 'press.cancel', 'press.commit'] as const;
 export const INPUT_EVENTS = [...POINTER_EVENTS, ...KEY_EVENTS, ...PRESS_EVENTS] as const;
 export type InputEventType = (typeof INPUT_EVENTS)[number];
 
-export function inputFields(event: InputEventType): Readonly<Record<string, ScalarType>> | undefined {
+export function inputFields(
+  event: InputEventType
+): Readonly<Record<string, ScalarType>> | undefined {
   if (event.startsWith('pointer.')) return { pointerType: 'text', pointerButtons: 'text' };
-  if (event.startsWith('key.')) return { key: 'text', code: 'text', repeat: 'bool', altKey: 'bool', ctrlKey: 'bool', metaKey: 'bool', shiftKey: 'bool' };
+  if (event.startsWith('key.'))
+    return {
+      key: 'text',
+      code: 'text',
+      repeat: 'bool',
+      altKey: 'bool',
+      ctrlKey: 'bool',
+      metaKey: 'bool',
+      shiftKey: 'bool',
+    };
   return undefined;
 }
 
 export interface EventConnection extends WithSource {
-  event: InputEventType; scope?: 'global'; payload?: DataRef; fn: string;
+  event: InputEventType;
+  scope?: 'global';
+  payload?: DataRef;
+  fn: string;
   response?: { kind: 'prevent-default'; when: string };
 }
 
-export interface TextRegion extends WithSource { kind: 'text'; value: string }
-export interface SlotView extends WithSource { kind: 'slot' }
-export interface ChildView extends WithSource { kind: 'child'; component: string; key: string; props: readonly ChildProp[] }
-export type SvgTag = 'svg' | 'g' | 'path' | 'circle' | 'rect' | 'line' | 'polyline' | 'ellipse' | 'polygon';
-export interface SvgView extends WithSource { kind: 'svg'; tag: SvgTag; attributes: readonly ChildProp[]; children: readonly Geometry[] }
-export interface GeometryChoice extends WithSource { kind: 'geometry-choice'; selector: string; cases: readonly { key: string; children: readonly Geometry[] }[] }
+export interface TextRegion extends WithSource {
+  kind: 'text';
+  value: string;
+}
+export interface SlotView extends WithSource {
+  kind: 'slot';
+}
+export interface ChildView extends WithSource {
+  kind: 'child';
+  component: string;
+  key: string;
+  props: readonly ChildProp[];
+}
+export type SvgTag =
+  | 'svg'
+  | 'g'
+  | 'path'
+  | 'circle'
+  | 'rect'
+  | 'line'
+  | 'polyline'
+  | 'ellipse'
+  | 'polygon';
+export interface SvgView extends WithSource {
+  kind: 'svg';
+  tag: SvgTag;
+  attributes: readonly ChildProp[];
+  children: readonly Geometry[];
+}
+export interface GeometryChoice extends WithSource {
+  kind: 'geometry-choice';
+  selector: string;
+  cases: readonly { key: string; children: readonly Geometry[] }[];
+}
 export type Geometry = SvgView | GeometryChoice;
+export const HTML_TAGS = ['span', 'i', 'section', 'div', 'button', 'native-control'] as const;
+export const isHtmlTag = (tag: string): tag is (typeof HTML_TAGS)[number] =>
+  (HTML_TAGS as readonly string[]).includes(tag);
 export interface HtmlView extends WithSource {
-  kind: 'element'; tag: 'span' | 'i' | 'section' | 'div' | 'button' | 'native-control';
-  children: readonly ViewNode[]; style?: string; disabled?: string; tabIndex?: string; activate?: string;
+  kind: 'element';
+  tag: (typeof HTML_TAGS)[number];
+  children: readonly ViewNode[];
+  style?: string;
+  disabled?: string;
+  tabIndex?: string;
+  activate?: string;
 }
 export type ElementView = HtmlView | SvgView;
 export type RootView = ElementView | SlotView;
 export type ViewNode = TextRegion | ElementView | ChildView | SlotView | GeometryChoice;
 
 export interface ComponentBody extends WithSource {
-  id: string; name: string; prototypeName?: string;
-  props: readonly InputBinding[]; consumes: readonly ContextRead[]; provides: readonly ContextProvide[];
-  fields: readonly InitialField[]; signals: readonly Binding[]; controlled?: readonly ControlledPair[];
-  capabilities: readonly CapabilityUse[]; behaviors: readonly Behavior[]; tasks: readonly TaskIR[];
-  created: readonly string[]; unmounted?: readonly string[]; observers?: readonly ChangeObserver[];
-  connections?: readonly EventConnection[]; projections: readonly NamedBehavior[]; actions: readonly NamedBehavior[];
+  id: string;
+  name: string;
+  prototypeName?: string;
+  props: readonly InputBinding[];
+  consumes: readonly ContextRead[];
+  provides: readonly ContextProvide[];
+  fields: readonly InitialField[];
+  signals: readonly Binding[];
+  controlled?: readonly ControlledPair[];
+  domains?: readonly DomainDeclaration[];
+  capabilities: readonly CapabilityUse[];
+  behaviors: readonly Behavior[];
+  tasks: readonly TaskIR[];
+  created: readonly string[];
+  unmounted?: readonly string[];
+  observers?: readonly ChangeObserver[];
+  connections?: readonly EventConnection[];
+  projections: readonly NamedBehavior[];
+  actions: readonly NamedBehavior[];
   view: RootView;
 }
 
 export interface ComponentIR extends ComponentBody {
-  version: 6; families?: readonly AnatomyFamilyIR[]; types: readonly DataType[];
-  keys: readonly ContextKeyIR[]; externs: readonly ExternIR[]; components: readonly ComponentBody[];
+  version: 6;
+  families?: readonly AnatomyFamilyIR[];
+  types: readonly DataType[];
+  keys: readonly ContextKeyIR[];
+  externs: readonly ExternIR[];
+  components: readonly ComponentBody[];
 }
 
 export function* viewNodes(node: ViewNode): Generator<ViewNode> {
   yield node;
-  if (node.kind === 'element' || node.kind === 'svg') for (const child of node.children) yield* viewNodes(child);
-  else if (node.kind === 'geometry-choice') for (const arm of node.cases) for (const child of arm.children) yield* viewNodes(child);
+  if (node.kind === 'element' || node.kind === 'svg')
+    for (const child of node.children) yield* viewNodes(child);
+  else if (node.kind === 'geometry-choice')
+    for (const arm of node.cases) for (const child of arm.children) yield* viewNodes(child);
 }
 
 export function hasSlot(node: ViewNode): boolean {
@@ -214,45 +444,70 @@ export function hasSlot(node: ViewNode): boolean {
   return false;
 }
 
-export const componentBodies = (ir: ComponentIR): readonly ComponentBody[] => [ir, ...ir.components];
+export const componentBodies = (ir: ComponentIR): readonly ComponentBody[] => [
+  ir,
+  ...ir.components,
+];
 
 export function walkStmts(stmts: readonly Stmt[], visit: (stmt: Stmt) => void): void {
   for (const stmt of stmts) {
     visit(stmt);
-    if (stmt.kind === 'if') { walkStmts(stmt.then, visit); walkStmts(stmt.else, visit); }
-    else if (stmt.kind === 'match') for (const arm of stmt.cases) walkStmts(arm.body, visit);
+    if (stmt.kind === 'if') {
+      walkStmts(stmt.then, visit);
+      walkStmts(stmt.else, visit);
+    } else if (stmt.kind === 'match') for (const arm of stmt.cases) walkStmts(arm.body, visit);
+    else if (stmt.kind === 'commit') for (const effect of stmt.effects) visit(effect);
   }
 }
 
 export function rootBehaviorIds(body: ComponentBody): string[] {
   const out: string[] = [
-    ...body.created, ...(body.unmounted ?? []), ...body.actions.map((a) => a.fn),
-    ...body.projections.map((p) => p.fn), ...body.provides.map((p) => p.fn), ...body.fields.map((f) => f.init),
+    ...body.created,
+    ...(body.unmounted ?? []),
+    ...body.actions.map((a) => a.fn),
+    ...body.projections.map((p) => p.fn),
+    ...body.provides.map((p) => p.fn),
+    ...body.fields.map((f) => f.init),
   ];
   for (const obs of body.observers ?? []) out.push(obs.fn, ...obs.watched);
-  for (const conn of body.connections ?? []) { out.push(conn.fn); if (conn.response) out.push(conn.response.when); }
+  for (const conn of body.connections ?? []) {
+    out.push(conn.fn);
+    if (conn.response) out.push(conn.response.when);
+  }
   for (const cap of body.capabilities) {
     out.push(...capabilityActionIds(cap));
     for (const input of cap.inputs) out.push(input.fn);
   }
   for (const node of viewNodes(body.view)) {
-    if (node.kind === 'element') [node.style, node.disabled, node.tabIndex, node.activate].forEach((id) => id && out.push(id));
+    if (node.kind === 'element')
+      [node.style, node.disabled, node.tabIndex, node.activate].forEach((id) => id && out.push(id));
     else if (node.kind === 'text') out.push(node.value);
-    else if (node.kind === 'child') { out.push(node.key); node.props.forEach((p) => out.push(p.fn)); }
-    else if (node.kind === 'svg') node.attributes.forEach((a) => out.push(a.fn));
+    else if (node.kind === 'child') {
+      out.push(node.key);
+      node.props.forEach((p) => out.push(p.fn));
+    } else if (node.kind === 'svg') node.attributes.forEach((a) => out.push(a.fn));
     else if (node.kind === 'geometry-choice') out.push(node.selector);
   }
   return out;
 }
 
-export function walkReachable(body: ComponentBody, visit: (stmt: Stmt, callPath: readonly string[]) => void): void {
+export function walkReachable(
+  body: ComponentBody,
+  visit: (stmt: Stmt, callPath: readonly string[]) => void
+): void {
   const fns = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
   const paths = new Map<string, readonly string[]>();
-  for (const id of rootBehaviorIds(body)) if (fns.has(id) && !paths.has(id)) paths.set(id, [body.id, id]);
+  for (const id of rootBehaviorIds(body))
+    if (fns.has(id) && !paths.has(id)) paths.set(id, [body.id, id]);
   for (const [id, callPath] of paths) {
     walkStmts(fns.get(id)!.body, (stmt) => {
       visit(stmt, callPath);
-      if (stmt.kind === 'call' && stmt.effect !== 'cap' && fns.has(stmt.fn) && !paths.has(stmt.fn)) {
+      if (
+        stmt.kind === 'call' &&
+        stmt.effect !== 'cap' &&
+        fns.has(stmt.fn) &&
+        !paths.has(stmt.fn)
+      ) {
         paths.set(stmt.fn, [...callPath, stmt.fn]);
       }
     });

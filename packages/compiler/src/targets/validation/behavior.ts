@@ -1,0 +1,916 @@
+/** Typed behavior admission and flow scopes shared by every lowering pass. */
+import {
+  lookupDataType,
+  type AnatomyFamilyIR,
+  type Behavior,
+  type Binding,
+  type ComponentBody,
+  type ComponentIR,
+  type Expr,
+  type ExternIR,
+  type InitialField,
+  type InputBinding,
+  type SourceSpan,
+  type Stmt,
+  type ValueType,
+} from '../../ir.ts';
+
+export interface BehaviorValidationContext {
+  realized?: boolean;
+  expressionTypes?: Map<Expr, ValueType>;
+  /** Validated domain handles are readable until the domain-lowering pass supplies storage. */
+  domainBindings?: readonly Binding[];
+  fail(code: string, source: SourceSpan | undefined, detail: string): never;
+  checkType(type: ValueType, source: SourceSpan): void;
+  checkBinding(binding: Binding): void;
+  uniqueBindings(bindings: readonly Binding[]): void;
+}
+
+interface Scope {
+  locals: Map<string, ValueType>;
+  paths: Map<string, { root: string; type: ValueType }>;
+  tags: Map<string, ReadonlySet<string>>;
+  discriminants: Map<string, string>;
+}
+type EffectScope = 'body' | 'commit-effect';
+
+class BehaviorValidator {
+  private readonly ir: ComponentIR;
+  private readonly body: ComponentBody;
+  private readonly context: BehaviorValidationContext;
+  private readonly functions: ReadonlyMap<string, Behavior>;
+  private readonly props: ReadonlyMap<string, InputBinding>;
+  private readonly states: ReadonlyMap<string, InitialField>;
+  private readonly domainStates: ReadonlyMap<string, Binding>;
+  private readonly captures: ReadonlyMap<string, InitialField>;
+  private readonly contexts: ReadonlyMap<string, Binding>;
+  private readonly signals: ReadonlyMap<string, Binding>;
+  private readonly externs: ReadonlyMap<string, ExternIR>;
+  private readonly families: ReadonlyMap<string, AnatomyFamilyIR>;
+  private readonly claimedFamilies: ReadonlySet<string>;
+  private readonly checkedTypes = new WeakMap<Expr, ValueType>();
+
+  constructor(ir: ComponentIR, body: ComponentBody, context: BehaviorValidationContext) {
+    this.ir = ir;
+    this.body = body;
+    this.context = context;
+    this.functions = new Map(body.behaviors.map((behavior) => [behavior.binding.id, behavior]));
+    this.props = new Map(body.props.map((prop) => [prop.id, prop]));
+    this.states = new Map(
+      body.fields
+        .filter((field) => field.kind === 'state')
+        .map((field) => [field.binding.id, field])
+    );
+    this.domainStates = new Map(
+      (context.domainBindings ?? []).map((binding) => [binding.id, binding])
+    );
+    this.captures = new Map(
+      body.fields
+        .filter((field) => field.kind === 'capture')
+        .map((field) => [field.binding.id, field])
+    );
+    this.contexts = new Map(body.consumes.map((context) => [context.binding.id, context.binding]));
+    this.signals = new Map(body.signals.map((signal) => [signal.id, signal]));
+    this.externs = new Map(ir.externs.map((external) => [external.binding.id, external]));
+    this.families = new Map((ir.families ?? []).map((family) => [family.id, family]));
+    this.claimedFamilies = new Set(
+      body.capabilities.flatMap((capability) =>
+        capability.kind === 'anatomy' && capability.meta?.family ? [capability.meta.family] : []
+      )
+    );
+  }
+
+  private dataType(type?: ValueType) {
+    return type ? lookupDataType(this.ir.types, type) : undefined;
+  }
+  private isText(type: ValueType): boolean {
+    return type === 'text' || this.dataType(type)?.kind === 'text-literal';
+  }
+
+  private childScope(scope: Scope): Scope {
+    return {
+      locals: new Map(scope.locals),
+      paths: new Map(scope.paths),
+      tags: new Map(scope.tags),
+      discriminants: new Map(scope.discriminants),
+    };
+  }
+
+  /** Only immutable locals and their record paths can retain a discriminator refinement. */
+  private referencePath(value: Expr): { key: string; root: string } | undefined {
+    const path = (expression: Expr): string[] | undefined => {
+      if (expression.kind === 'ref') return [expression.id];
+      if (expression.kind !== 'field') return undefined;
+      const parent = path(expression.value);
+      return parent ? [...parent, expression.field] : undefined;
+    };
+    const parts = path(value);
+    return parts ? { key: JSON.stringify(parts), root: parts[0]! } : undefined;
+  }
+
+  private declaredTags(id: string, scope: Scope): readonly string[] {
+    const type = this.dataType(scope.paths.get(id)?.type);
+    return type?.kind === 'presence'
+      ? ['omitted', 'present']
+      : type?.kind === 'tagged'
+        ? type.cases.map((arm) => arm.tag)
+        : [];
+  }
+
+  private refineTag(scope: Scope, id: string, tag: string, equals: boolean): void {
+    const possible = scope.tags.get(id) ?? new Set(this.declaredTags(id, scope));
+    scope.tags.set(id, new Set([...possible].filter((item) => (item === tag) === equals)));
+  }
+
+  private testScope(scope: Scope, test: Expr, truth: boolean): Scope {
+    const refined = this.childScope(scope);
+    const reference = (value: Expr): string | undefined => {
+      const path = this.referencePath(value);
+      const type = this.checkedTypes.get(value);
+      if (path && type) refined.paths.set(path.key, { root: path.root, type });
+      return path?.key;
+    };
+    if (test.kind === 'unary' && test.op === 'not')
+      return this.testScope(scope, test.value, !truth);
+    if (test.kind === 'hasValue') {
+      const key = reference(test.value);
+      if (key) this.refineTag(refined, key, 'present', truth);
+    }
+    if (test.kind === 'bin') {
+      if ((test.op === 'and' && truth) || (test.op === 'or' && !truth))
+        return this.testScope(this.testScope(scope, test.left, truth), test.right, truth);
+      if (test.op === 'eq' || test.op === 'neq') {
+        const discriminated = (value: Expr): string | undefined =>
+          value.kind === 'tag'
+            ? reference(value.value)
+            : value.kind === 'ref'
+              ? scope.discriminants.get(value.id)
+              : undefined;
+        const left = discriminated(test.left),
+          right = discriminated(test.right);
+        const id = left ?? right,
+          value = left ? test.right : test.left;
+        if (id && value.kind === 'lit' && value.value.kind === 'text')
+          this.refineTag(refined, id, value.value.value, test.op === 'eq' ? truth : !truth);
+      }
+    }
+    return refined;
+  }
+
+  private mergeLiveScopes(scope: Scope, live: readonly Scope[]): void {
+    const paths = new Set([
+      ...scope.paths.keys(),
+      ...live.flatMap((branch) => [...branch.paths.keys()]),
+    ]);
+    for (const id of paths) {
+      const references = [
+        scope.paths.get(id),
+        ...live.map((branch) => branch.paths.get(id)),
+      ].filter(
+        (reference): reference is { root: string; type: ValueType } =>
+          reference !== undefined && scope.locals.has(reference.root)
+      );
+      const reference = references[0];
+      if (!reference || references.some((item) => item.type !== reference.type)) {
+        scope.tags.delete(id);
+        continue;
+      }
+      scope.paths.set(id, reference);
+      const declared = this.declaredTags(id, scope);
+      if (!declared.length) continue;
+      const union = new Set(live.flatMap((branch) => [...(branch.tags.get(id) ?? declared)]));
+      scope.tags.set(id, union);
+    }
+  }
+
+  private requireFn(id: string, src: SourceSpan) {
+    return (
+      this.functions.get(id) ?? this.context.fail('unknown-binding', src, `Unknown behavior ${id}.`)
+    );
+  }
+
+  private isAssignable(value: Expr, actual: ValueType, expected: ValueType): boolean {
+    if (actual === expected || (expected === 'text' && this.isText(actual))) return true;
+    const literal = this.dataType(expected);
+    if (literal?.kind === 'text-literal') {
+      if (value.kind === 'lit' && value.value.kind === 'text')
+        return value.value.value === literal.value;
+      if (value.kind === 'cond')
+        return (
+          this.isAssignable(value.then, actual, expected) &&
+          this.isAssignable(value.else, actual, expected)
+        );
+    }
+    return false;
+  }
+
+  private requireType(
+    value: Expr,
+    expected: ValueType,
+    scope: Scope,
+    src: SourceSpan,
+    phase: Behavior['phase'],
+    detail: string
+  ): void {
+    const actual = this.exprType(value, scope, src, phase);
+    if (!this.isAssignable(value, actual, expected))
+      this.context.fail(
+        'type-mismatch',
+        src,
+        `${detail}: expected ${expected}, received ${actual}.`
+      );
+  }
+
+  private literalText(value: Expr | undefined, src: SourceSpan): string {
+    if (value?.kind !== 'lit' || value.value.kind !== 'text')
+      this.context.fail('ir-shape', src, 'This operation requires a literal text name.');
+    return value.value.value;
+  }
+
+  private checkArity(actual: number, expected: number, src: SourceSpan, name: string): void {
+    if (actual !== expected)
+      this.context.fail(
+        'wrong-arity',
+        src,
+        `${name} expects ${expected} arguments, received ${actual}.`
+      );
+  }
+
+  private exprType(e: Expr, scope: Scope, src: SourceSpan, phase: Behavior['phase']): ValueType {
+    const type = this.inferExprType(e, scope, src, phase);
+    this.checkedTypes.set(e, type);
+    this.context.expressionTypes?.set(e, type);
+    const reference = this.referencePath(e);
+    if (reference) scope.paths.set(reference.key, { root: reference.root, type });
+    return type;
+  }
+
+  private inferExprType(
+    e: Expr,
+    scope: Scope,
+    src: SourceSpan,
+    phase: Behavior['phase']
+  ): ValueType {
+    if (!e || typeof e !== 'object') this.context.fail('ir-shape', src, 'Expected an expression.');
+    if (e.kind === 'lit') {
+      if (e.value.kind === 'bool' && typeof e.value.value === 'boolean') return 'bool';
+      if (e.value.kind === 'number' && /^[0-9a-f]{16}$/i.test(e.value.bits)) return 'number';
+      if (e.value.kind === 'text' && typeof e.value.value === 'string') return 'text';
+      if (
+        e.value.kind === 'tokens' &&
+        Array.isArray(e.value.values) &&
+        e.value.values.every((v) => typeof v === 'string')
+      )
+        return 'tokens';
+      return this.context.fail('ir-shape', src, 'Invalid literal value.');
+    }
+    if (e.kind === 'ref')
+      return (
+        scope.locals.get(e.id) ??
+        this.context.fail('unknown-binding', src, `Unknown local ${e.id}.`)
+      );
+    if (e.kind === 'prop')
+      return (
+        this.props.get(e.id)?.type ??
+        this.context.fail('unknown-binding', src, `Unknown prop ${e.id}.`)
+      );
+    if (e.kind === 'state')
+      return (
+        this.states.get(e.id)?.binding.type ??
+        this.domainStates.get(e.id)?.type ??
+        this.context.fail('unknown-binding', src, `Unknown state ${e.id}.`)
+      );
+    if (e.kind === 'capture')
+      return (
+        this.captures.get(e.id)?.binding.type ??
+        this.context.fail('unknown-binding', src, `Unknown capture ${e.id}.`)
+      );
+    if (e.kind === 'context')
+      return (
+        this.contexts.get(e.id)?.type ??
+        this.context.fail('unknown-binding', src, `Unknown context ${e.id}.`)
+      );
+    if (e.kind === 'derived') {
+      const fn = this.requireFn(e.id, src);
+      if (fn.phase !== 'pure')
+        this.context.fail('invalid-phase', src, `Derived read ${e.id} requires a pure behavior.`);
+      this.checkArity(0, fn.params.length, src, e.id);
+      return fn.binding.type;
+    }
+    if (e.kind === 'hasValue') {
+      if (this.dataType(this.exprType(e.value, scope, src, phase))?.kind !== 'presence')
+        this.context.fail('type-mismatch', src, 'hasValue requires presence value.');
+      return 'bool';
+    }
+    if (e.kind === 'record') {
+      const rec = this.dataType(e.type);
+      if (rec?.kind !== 'record' || rec.fields.length !== e.fields.length)
+        this.context.fail('type-mismatch', src, 'Record field count mismatch.');
+      const fmap = new Map(rec.fields.map((f) => [f.name, f.type]));
+      const seen = new Set<string>();
+      for (const field of e.fields) {
+        if (seen.has(field.name) || !fmap.has(field.name))
+          this.context.fail('type-mismatch', src, `Invalid record field ${field.name}.`);
+        seen.add(field.name);
+        this.requireType(
+          field.value,
+          fmap.get(field.name)!,
+          scope,
+          src,
+          phase,
+          `Record field ${field.name}`
+        );
+      }
+      return e.type;
+    }
+    if (e.kind === 'capOp') {
+      const source = e.source ?? src;
+      const args = e.args.map((arg) => this.exprType(arg, scope, source, phase));
+      if (e.cap === 'clock' && e.op === 'now') {
+        this.checkArity(args.length, 0, source, 'clock.now');
+        if (phase === 'pure' || phase === 'init')
+          this.context.fail(
+            'illegal-effect',
+            source,
+            'Clock access is not allowed in pure/init phase.'
+          );
+        return 'number';
+      }
+      if (e.cap === 'text' && (e.op === 'fold' || e.op === 'contains')) {
+        this.checkArity(args.length, e.op === 'fold' ? 1 : 2, source, `text.${e.op}`);
+        if (args.some((type) => !this.isText(type)))
+          this.context.fail('type-mismatch', source, `text.${e.op} requires text arguments.`);
+        return e.op === 'fold' ? 'text' : 'bool';
+      }
+      if (e.cap === 'anatomy') {
+        if (e.op === 'partsOf' || e.op === 'indexOfSelf') {
+          this.checkArity(args.length, e.op === 'partsOf' ? 2 : 1, source, `anatomy.${e.op}`);
+          const family = this.literalText(e.args[0], source);
+          if (!this.claimedFamilies.has(family))
+            this.context.fail('ir-shape', source, `Unclaimed anatomy family ${family}.`);
+          if (e.op === 'indexOfSelf') return 'number';
+          const role = this.literalText(e.args[1], source);
+          if (!this.families.get(family)?.roles.some((item) => item.name === role))
+            this.context.fail('ir-shape', source, `Unknown anatomy role ${role}.`);
+          const index = this.ir.types.findIndex(
+            (type) => type.kind === 'parts' && type.family === family && type.role === role
+          );
+          if (index < 0)
+            this.context.fail(
+              'ir-shape',
+              source,
+              `Missing anatomy parts type for ${family}.${role}.`
+            );
+          return `data:${index}`;
+        }
+        const receiver = this.dataType(args[0]);
+        if (e.op === 'where' || e.op === 'indexOfState' || e.op === 'length' || e.op === 'at') {
+          if (receiver?.kind !== 'parts')
+            this.context.fail('type-mismatch', source, `anatomy.${e.op} requires parts.`);
+          if (e.op === 'length') {
+            this.checkArity(args.length, 1, source, 'anatomy.length');
+            return 'number';
+          }
+          if (e.op === 'at') {
+            this.checkArity(args.length, 2, source, 'anatomy.at');
+            this.requireType(e.args[1]!, 'number', scope, source, phase, 'Anatomy index');
+            const index = this.ir.types.findIndex(
+              (type) =>
+                type.kind === 'part' &&
+                type.family === receiver.family &&
+                type.role === receiver.role
+            );
+            if (index < 0)
+              this.context.fail(
+                'ir-shape',
+                source,
+                `Missing anatomy part type for ${receiver.family}.${receiver.role}.`
+              );
+            return `data:${index}`;
+          }
+          this.checkArity(args.length, 3, source, `anatomy.${e.op}`);
+          const stateName = this.literalText(e.args[1], source);
+          const state = this.families
+            .get(receiver.family)
+            ?.roles.find((role) => role.name === receiver.role)
+            ?.states.find((field) => field.name === stateName);
+          if (!state) this.context.fail('ir-shape', source, `Invalid anatomy state ${stateName}.`);
+          this.requireType(
+            e.args[2]!,
+            state.type,
+            scope,
+            source,
+            phase,
+            `Anatomy state ${stateName}`
+          );
+          return e.op === 'where' ? args[0]! : 'number';
+        }
+        if (e.op === 'get') {
+          this.checkArity(args.length, 2, source, 'anatomy.get');
+          const stateName = this.literalText(e.args[1], source);
+          const state =
+            receiver?.kind === 'part'
+              ? this.families
+                  .get(receiver.family)
+                  ?.roles.find((role) => role.name === receiver.role)
+                  ?.states.find((field) => field.name === stateName)
+              : undefined;
+          if (!state) this.context.fail('ir-shape', source, `Invalid anatomy get ${stateName}.`);
+          return state.type;
+        }
+      }
+      return this.context.fail(
+        'ir-shape',
+        source,
+        `Unknown capability operation ${e.cap}.${e.op}.`
+      );
+    }
+    if (e.kind === 'field') {
+      const type = this.dataType(this.exprType(e.value, scope, src, phase));
+      if (type?.kind === 'record')
+        return (
+          type.fields.find((field) => field.name === e.field)?.type ??
+          this.context.fail('unknown-binding', src, `Unknown record field ${e.field}.`)
+        );
+      const reference = this.referencePath(e.value);
+      const tags = reference ? scope.tags.get(reference.key) : undefined;
+      if (
+        type?.kind === 'presence' &&
+        tags?.size === 1 &&
+        tags.has('present') &&
+        e.field === 'value'
+      )
+        return type.value;
+      if (type?.kind === 'tagged') {
+        const possible = type.cases.filter((arm) => !tags || tags.has(arm.tag));
+        const fields = possible.map((arm) => {
+          const record = this.dataType(arm.payload);
+          return record?.kind === 'record'
+            ? record.fields.find((field) => field.name === e.field)?.type
+            : undefined;
+        });
+        if (fields.length && fields[0] && fields.every((field) => field === fields[0]))
+          return fields[0];
+      }
+      return this.context.fail(
+        'type-mismatch',
+        src,
+        `Field ${e.field} requires a record or a narrowed tagged value.`
+      );
+    }
+    if (e.kind === 'unary') {
+      if (e.op !== 'not' && e.op !== 'neg')
+        this.context.fail('ir-shape', src, `Unknown unary operator ${e.op}.`);
+      const type = e.op === 'not' ? 'bool' : 'number';
+      this.requireType(e.value, type, scope, src, phase, `Unary ${e.op} operand`);
+      return type;
+    }
+    if (e.kind === 'tagged') {
+      const type = this.dataType(e.type);
+      if (type?.kind === 'presence') {
+        if (e.tag === 'present')
+          this.requireType(e.payload, type.value, scope, src, phase, 'Present payload');
+        else if (e.tag === 'omitted') this.exprType(e.payload, scope, src, phase);
+        else this.context.fail('ir-shape', src, `Unknown presence tag ${e.tag}.`);
+      } else if (type?.kind === 'tagged') {
+        const arm =
+          type.cases.find((item) => item.tag === e.tag) ??
+          this.context.fail('ir-shape', src, `Unknown tag ${e.tag}.`);
+        this.requireType(e.payload, arm.payload, scope, src, phase, `${e.tag} payload`);
+      } else
+        this.context.fail(
+          'type-mismatch',
+          src,
+          'Tagged construction requires a tagged or presence type.'
+        );
+      return e.type;
+    }
+    if (e.kind === 'tag') {
+      const type = this.dataType(this.exprType(e.value, scope, src, phase));
+      if (type?.kind !== 'tagged' && type?.kind !== 'presence')
+        this.context.fail('type-mismatch', src, 'Tag access requires a tagged or presence value.');
+      const discriminant = type.kind === 'tagged' ? type.discriminant : 'kind';
+      if (e.discriminant !== undefined && e.discriminant !== discriminant)
+        this.context.fail('ir-shape', src, `Unknown discriminant ${e.discriminant}.`);
+      return 'text';
+    }
+    if (e.kind === 'list') {
+      if (!e.type || this.dataType(e.type)?.kind !== 'text-list')
+        this.context.fail('type-mismatch', src, 'List requires a text-list result type.');
+      e.items.forEach((item) => this.requireType(item, 'text', scope, src, phase, 'List item'));
+      return e.type;
+    }
+    if (e.kind === 'bin') {
+      if (e.op === 'and' || e.op === 'or') {
+        this.requireType(e.left, 'bool', scope, src, phase, `Logical ${e.op} left operand`);
+        this.requireType(
+          e.right,
+          'bool',
+          this.testScope(scope, e.left, e.op === 'and'),
+          src,
+          phase,
+          `Logical ${e.op} right operand`
+        );
+        return 'bool';
+      }
+      const left = this.exprType(e.left, scope, src, phase),
+        right = this.exprType(e.right, scope, src, phase);
+      if (e.op === 'eq' || e.op === 'neq') {
+        if (e.operandType !== undefined) {
+          this.context.checkType(e.operandType, src);
+          this.requireType(e.left, e.operandType, scope, src, phase, 'Equality left operand');
+          this.requireType(e.right, e.operandType, scope, src, phase, 'Equality right operand');
+        } else if (
+          (this.dataType(left) && !this.isText(left)) ||
+          (this.dataType(right) && !this.isText(right))
+        )
+          this.context.fail('type-mismatch', src, 'Composite equality requires an operand type.');
+        return 'bool';
+      }
+      if (e.op === 'concat') {
+        if (!this.isText(left) || !this.isText(right))
+          this.context.fail('type-mismatch', src, 'Concatenation requires text operands.');
+        return 'text';
+      }
+      if (['lt', 'lte', 'gt', 'gte'].includes(e.op)) {
+        if (
+          !(left === 'number' && right === 'number') &&
+          !(this.isText(left) && this.isText(right))
+        )
+          this.context.fail(
+            'type-mismatch',
+            src,
+            'Comparison requires operands from one ordered domain.'
+          );
+        return 'bool';
+      }
+      if (!['add', 'sub', 'mul', 'div', 'mod'].includes(e.op))
+        this.context.fail('ir-shape', src, `Unknown binary operator ${e.op}.`);
+      if (left !== 'number' || right !== 'number')
+        this.context.fail('type-mismatch', src, `Arithmetic ${e.op} requires number operands.`);
+      return 'number';
+    }
+    if (e.kind === 'cond') {
+      this.requireType(e.test, 'bool', scope, src, phase, 'Conditional test');
+      const thenType = this.exprType(e.then, this.testScope(scope, e.test, true), src, phase),
+        elseType = this.exprType(e.else, this.testScope(scope, e.test, false), src, phase);
+      if (thenType === elseType) return thenType;
+      if (this.isText(thenType) && this.isText(elseType)) return 'text';
+      return this.context.fail(
+        'type-mismatch',
+        src,
+        `Conditional arms disagree: ${thenType} and ${elseType}.`
+      );
+    }
+    if (e.kind === 'call') {
+      const callee = this.requireFn(e.fn, src);
+      if (callee.phase !== 'pure' && callee.phase !== 'init')
+        this.context.fail('invalid-phase', src, `Expression call ${e.fn} must be pure.`);
+      this.checkArity(e.args.length, callee.params.length, src, e.fn);
+      e.args.forEach((arg, index) =>
+        this.requireType(
+          arg,
+          callee.params[index]!.type,
+          scope,
+          src,
+          phase,
+          `Call ${e.fn} argument ${index}`
+        )
+      );
+      return callee.binding.type;
+    }
+    return this.context.fail(
+      'ir-shape',
+      src,
+      `Unknown expression kind ${(e as { kind?: unknown }).kind}.`
+    );
+  }
+
+  private bindLocal(binding: Binding, scope: Scope): void {
+    this.context.checkBinding(binding);
+    if (scope.locals.has(binding.id))
+      this.context.fail('ir-shape', binding.source, `Duplicate local ${binding.id}.`);
+    scope.locals.set(binding.id, binding.type);
+  }
+
+  private checkBlock(statements: readonly Stmt[], scope: Scope, behavior: Behavior): boolean {
+    let terminates = false;
+    for (const statement of statements)
+      terminates = this.checkStmt(statement, scope, behavior) || terminates;
+    return terminates;
+  }
+
+  private checkStmt(
+    stmt: Stmt,
+    scope: Scope,
+    behavior: Behavior,
+    effectScope: EffectScope = 'body'
+  ): boolean {
+    const phase = behavior.phase;
+    if (
+      this.context.realized &&
+      effectScope === 'body' &&
+      (stmt.kind === 'emit' ||
+        (stmt.kind === 'call' &&
+          (stmt.effect === 'start' || stmt.effect === 'cancel' || stmt.effect === 'cap')))
+    )
+      this.context.fail('ir-shape', stmt.source, 'Realized effects must occur inside a commit.');
+    const effectful = (): void => {
+      if (phase === 'pure' || phase === 'init')
+        this.context.fail(
+          'illegal-effect',
+          stmt.source,
+          `${stmt.kind} is not allowed in ${phase} behavior ${behavior.binding.id}.`
+        );
+    };
+    if (stmt.kind === 'let') {
+      this.requireType(
+        stmt.value,
+        stmt.binding.type,
+        scope,
+        stmt.source,
+        phase,
+        `Local ${stmt.binding.name}`
+      );
+      this.bindLocal(stmt.binding, scope);
+      if (stmt.value.kind === 'tag') {
+        const reference = this.referencePath(stmt.value.value);
+        if (reference) scope.discriminants.set(stmt.binding.id, reference.key);
+      } else if (stmt.value.kind === 'ref' && scope.discriminants.has(stmt.value.id))
+        scope.discriminants.set(stmt.binding.id, scope.discriminants.get(stmt.value.id)!);
+    } else if (stmt.kind === 'await') {
+      if (phase !== 'task')
+        this.context.fail('invalid-phase', stmt.source, 'Await requires task phase.');
+      const ext =
+        this.externs.get(stmt.extern) ??
+        this.context.fail('unknown-binding', stmt.source, `Unknown extern ${stmt.extern}.`);
+      this.checkArity(stmt.args.length, ext.params.length, stmt.source, ext.name);
+      stmt.args.forEach((arg, index) =>
+        this.requireType(
+          arg,
+          ext.params[index]!.type,
+          scope,
+          stmt.source,
+          phase,
+          `Extern ${ext.name} argument ${index}`
+        )
+      );
+      if (stmt.binding) {
+        if (stmt.binding.type !== ext.binding.type)
+          this.context.fail('type-mismatch', stmt.source, 'Await result type mismatch.');
+        this.bindLocal(stmt.binding, scope);
+      }
+    } else if (stmt.kind === 'set' || stmt.kind === 'emit') {
+      effectful();
+      if (stmt.kind === 'set' && this.domainStates.has(stmt.target))
+        this.context.fail(
+          'illegal-effect',
+          stmt.source,
+          `Domain handle ${stmt.target} is read-only.`
+        );
+      const target =
+        stmt.kind === 'set' ? this.states.get(stmt.target)?.binding : this.signals.get(stmt.target);
+      if (!target)
+        this.context.fail(
+          'unknown-binding',
+          stmt.source,
+          `Unknown ${stmt.kind === 'set' ? 'state' : 'signal'} ${stmt.target}.`
+        );
+      this.requireType(
+        stmt.value,
+        target.type,
+        scope,
+        stmt.source,
+        phase,
+        `${stmt.kind} ${target.name}`
+      );
+    } else if (stmt.kind === 'commit') {
+      if (!this.context.realized)
+        this.context.fail('ir-shape', stmt.source, 'Commit nodes require realized IR validation.');
+      effectful();
+      const fields = new Set<string>();
+      for (const id of stmt.fields) {
+        if (!this.states.has(id))
+          this.context.fail('unknown-binding', stmt.source, `Unknown committed state ${id}.`);
+        if (fields.has(id))
+          this.context.fail('ir-shape', stmt.source, `Duplicate committed state ${id}.`);
+        fields.add(id);
+      }
+      for (const effect of stmt.effects) {
+        if (
+          effect.kind !== 'emit' &&
+          !(effect.kind === 'call' && ['start', 'cancel', 'cap'].includes(effect.effect ?? ''))
+        ) {
+          this.context.fail(
+            'ir-shape',
+            effect.source,
+            'Commit effects must be signals, task operations or capability commands.'
+          );
+        }
+        this.checkStmt(effect, scope, behavior, 'commit-effect');
+      }
+    } else if (stmt.kind === 'return') {
+      if (stmt.value)
+        this.requireType(
+          stmt.value,
+          behavior.binding.type,
+          scope,
+          stmt.source,
+          phase,
+          `Return from ${behavior.binding.id}`
+        );
+      else if (behavior.binding.type !== 'unit')
+        this.context.fail(
+          'type-mismatch',
+          stmt.source,
+          `Return from ${behavior.binding.id} requires ${behavior.binding.type}.`
+        );
+      return true;
+    } else if (stmt.kind === 'fail') {
+      effectful();
+      if (typeof stmt.reason !== 'string')
+        this.context.fail('ir-shape', stmt.source, 'Failure reason requires text.');
+      return true;
+    } else if (stmt.kind === 'if') {
+      this.requireType(stmt.test, 'bool', scope, stmt.source, phase, 'If condition');
+      const thenScope = this.testScope(scope, stmt.test, true),
+        elseScope = this.testScope(scope, stmt.test, false);
+      const thenEnds = this.checkBlock(stmt.then, thenScope, behavior);
+      const elseEnds = this.checkBlock(stmt.else, elseScope, behavior);
+      const live = [...(thenEnds ? [] : [thenScope]), ...(elseEnds ? [] : [elseScope])];
+      if (live.length) this.mergeLiveScopes(scope, live);
+      return !live.length;
+    } else if (stmt.kind === 'match') {
+      const type = this.dataType(this.exprType(stmt.value, scope, stmt.source, phase));
+      if (stmt.mode !== 'presence' && stmt.mode !== 'tagged')
+        this.context.fail('ir-shape', stmt.source, `Unknown match mode ${stmt.mode}.`);
+      if (type?.kind !== stmt.mode)
+        this.context.fail(
+          'type-mismatch',
+          stmt.source,
+          `Match ${stmt.mode} requires a ${stmt.mode} value.`
+        );
+      const tags =
+        type.kind === 'presence' ? ['omitted', 'present'] : type.cases.map((arm) => arm.tag);
+      const discriminant = type.kind === 'presence' ? 'kind' : type.discriminant;
+      if (stmt.discriminant !== undefined && stmt.discriminant !== discriminant)
+        this.context.fail(
+          'ir-shape',
+          stmt.source,
+          `Unknown match discriminant ${stmt.discriminant}.`
+        );
+      const seen = new Set<string>();
+      const live: Scope[] = [];
+      for (const arm of stmt.cases) {
+        if (!tags.includes(arm.tag) || seen.has(arm.tag))
+          this.context.fail('ir-shape', stmt.source, `Invalid or duplicate match tag ${arm.tag}.`);
+        seen.add(arm.tag);
+        const armScope = this.childScope(scope);
+        const reference = this.referencePath(stmt.value);
+        if (reference) armScope.tags.set(reference.key, new Set([arm.tag]));
+        if (arm.binding) {
+          const payload =
+            type.kind === 'presence'
+              ? arm.tag === 'present'
+                ? type.value
+                : undefined
+              : type.cases.find((item) => item.tag === arm.tag)!.payload;
+          if (!payload || arm.binding.type !== payload)
+            this.context.fail('type-mismatch', stmt.source, `${arm.tag} payload type mismatch.`);
+          this.bindLocal(arm.binding, armScope);
+        }
+        if (!this.checkBlock(arm.body, armScope, behavior)) live.push(armScope);
+      }
+      if (seen.size !== tags.length) {
+        const unmatched = this.childScope(scope);
+        const reference = this.referencePath(stmt.value);
+        if (reference)
+          unmatched.tags.set(reference.key, new Set(tags.filter((tag) => !seen.has(tag))));
+        live.push(unmatched);
+      }
+      if (live.length) this.mergeLiveScopes(scope, live);
+      return !live.length;
+    } else if (stmt.kind === 'call') {
+      if (stmt.effect === 'cap') {
+        effectful();
+        const args = stmt.args.map((arg) => this.exprType(arg, scope, stmt.source, phase));
+        if (stmt.cap !== 'anatomy' || (stmt.op !== 'call' && stmt.op !== 'focusSelf'))
+          this.context.fail(
+            'ir-shape',
+            stmt.source,
+            `Unknown capability call ${stmt.cap}.${stmt.op}.`
+          );
+        const receiver = this.dataType(args[0]);
+        const role =
+          receiver?.kind === 'part'
+            ? this.families.get(receiver.family)?.roles.find((item) => item.name === receiver.role)
+            : undefined;
+        if (!role)
+          this.context.fail('type-mismatch', stmt.source, 'Anatomy call requires a part receiver.');
+        if (stmt.op === 'focusSelf') {
+          if (!role.focusSelf || args.length < 1 || args.length > 2)
+            this.context.fail('ir-shape', stmt.source, 'Invalid anatomy focusSelf call.');
+          if (args.length === 2)
+            this.requireType(stmt.args[1]!, 'text', scope, stmt.source, phase, 'Focus options');
+        } else {
+          const name = this.literalText(stmt.args[1], stmt.source);
+          const action =
+            role.actions.find((item) => item.name === name) ??
+            this.context.fail('unknown-binding', stmt.source, `Unknown anatomy action ${name}.`);
+          this.checkArity(args.length - 2, action.params.length, stmt.source, `anatomy.${name}`);
+          action.params.forEach((type, index) =>
+            this.requireType(
+              stmt.args[index + 2]!,
+              type,
+              scope,
+              stmt.source,
+              phase,
+              `Anatomy action ${name} argument ${index}`
+            )
+          );
+        }
+      } else {
+        const callee = this.requireFn(stmt.fn, stmt.source);
+        if (stmt.effect === 'start' || stmt.effect === 'cancel') {
+          effectful();
+          if (!this.body.tasks.some((task) => task.fn === stmt.fn) || callee.phase !== 'task')
+            this.context.fail('unknown-binding', stmt.source, `Unknown task ${stmt.fn}.`);
+          this.checkArity(
+            stmt.args.length,
+            stmt.effect === 'start' ? callee.params.length : 0,
+            stmt.source,
+            `Task ${stmt.effect} ${stmt.fn}`
+          );
+        } else {
+          if (stmt.effect !== undefined && stmt.effect !== 'invoke')
+            this.context.fail('ir-shape', stmt.source, `Unknown call effect ${stmt.effect}.`);
+          if (callee.phase === 'task')
+            this.context.fail(
+              'invalid-phase',
+              stmt.source,
+              `Task ${stmt.fn} requires start or cancel.`
+            );
+          if (callee.phase === 'action') {
+            if (this.context.realized)
+              this.context.fail(
+                'ir-shape',
+                stmt.source,
+                'Realized IR cannot invoke an unexpanded action helper.'
+              );
+            effectful();
+          }
+          this.checkArity(stmt.args.length, callee.params.length, stmt.source, stmt.fn);
+        }
+        stmt.args.forEach((arg, index) =>
+          this.requireType(
+            arg,
+            callee.params[index]!.type,
+            scope,
+            stmt.source,
+            phase,
+            `Call ${stmt.fn} argument ${index}`
+          )
+        );
+      }
+    } else
+      this.context.fail(
+        'ir-shape',
+        (stmt as Stmt).source,
+        `Unknown statement kind ${(stmt as { kind?: unknown }).kind}.`
+      );
+    return false;
+  }
+
+  validate(): void {
+    for (const behavior of this.body.behaviors) {
+      if (!['pure', 'init', 'action', 'task'].includes(behavior.phase))
+        this.context.fail(
+          'invalid-phase',
+          behavior.binding.source,
+          `Unknown phase ${behavior.phase}.`
+        );
+      this.context.uniqueBindings(behavior.params);
+      const scope: Scope = {
+        locals: new Map(behavior.params.map((param) => [param.id, param.type])),
+        paths: new Map(),
+        tags: new Map(),
+        discriminants: new Map(),
+      };
+      const terminates = this.checkBlock(behavior.body, scope, behavior);
+      if (behavior.binding.type !== 'unit' && !terminates)
+        this.context.fail(
+          'type-mismatch',
+          behavior.binding.source,
+          `Behavior ${behavior.binding.id} may complete without returning ${behavior.binding.type}.`
+        );
+    }
+  }
+}
+
+export function validateBehaviors(
+  ir: ComponentIR,
+  body: ComponentBody,
+  context: BehaviorValidationContext
+): void {
+  new BehaviorValidator(ir, body, context).validate();
+}

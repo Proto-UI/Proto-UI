@@ -22,6 +22,11 @@
       "import": "./dist/authoring.js",
       "default": "./dist/authoring.js"
     },
+    "./value-equality": {
+      "types": "./dist/value-equality.d.ts",
+      "import": "./dist/value-equality.js",
+      "default": "./dist/value-equality.js"
+    },
     "./internal": {
       "types": "./dist/internal.d.ts",
       "import": "./dist/internal.js",
