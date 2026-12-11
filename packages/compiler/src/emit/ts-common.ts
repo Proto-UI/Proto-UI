@@ -621,21 +621,6 @@ export const emitStmts = (
   scope: NameAllocator
 ) => stmts.forEach((stmt) => emitStmt(ctx, stmt, writer, scope));
 
-export function emitBehavior(ctx: TsEmitContext, fn: Behavior, writer: CodeWriter): void {
-  const scope = ctx.names.scope();
-  const params = fn.params.map((param) => {
-    const localName = scope.take(param.name);
-    ctx.localNames.set(param.id, localName);
-    return `${localName}: ${emitTsType(ctx, param.type)}`;
-  });
-  const retType = emitTsType(ctx, fn.binding.type),
-    fnName = ctx.fnNames.get(fn.binding.id) ?? fn.binding.name;
-  writer.block(
-    `${fn.phase === 'task' ? 'async ' : ''}function ${fnName}(${params.join(', ')}): ${fn.phase === 'task' ? `Promise<${retType}>` : retType} {`,
-    () => emitStmts(ctx, fn.body, writer, scope)
-  );
-}
-
 export function emitView(ctx: TsEmitContext, node: ViewNode): string {
   const callFn = (id: string) => `${ctx.fnNames.get(id) ?? id}()`;
   if (node.kind === 'text') return ctx.hooks.renderText(callFn(node.value));
@@ -676,54 +661,24 @@ export function emitView(ctx: TsEmitContext, node: ViewNode): string {
 }
 
 export function emitDataDecls(ctx: TsEmitContext, writer: CodeWriter): void {
-  // Propagate transitive eq/same/sameTokens dependencies before emitting helpers.
-  for (let changed = true; changed; ) {
-    changed = false;
-    ctx.ir.types.forEach((dt, idx) => {
-      const usage = ctx.dataUsage.get(`data:${idx}`)!;
+  // Validation requires data references to point to earlier types; visit users before dependencies.
+  for (let idx = ctx.ir.types.length - 1; idx >= 0; idx--) {
+    const dt = ctx.ir.types[idx]!, usage = ctx.dataUsage.get(`data:${idx}`)!;
+    if (!usage.used) continue;
+    const mark = (vt: ValueType) => {
+      const sub = ctx.dataUsage.get(vt as DataRef);
+      if (sub) sub.used = true;
       if (!usage.eq && !usage.same) return;
-      const mark = (vt: ValueType) => {
-        if (vt === 'tokens') {
-          if (!ctx.needSameTokens) {
-            ctx.needSameTokens = true;
-            changed = true;
-          }
-          return;
-        }
-        const inner = lookupDataType(ctx.ir.types, vt);
-        if (!inner || inner.kind === 'text-literal') return;
-        if (inner.kind === 'text-list') {
-          if (!ctx.needSameTokens) {
-            ctx.needSameTokens = true;
-            changed = true;
-          }
-          return;
-        }
-        const sub = ctx.dataUsage.get(vt as DataRef);
-        if (!sub) return;
-        if (!sub.used) {
-          sub.used = true;
-          changed = true;
-        }
-        if (usage.eq && !sub.eq) {
-          sub.eq = true;
-          changed = true;
-        }
-        if (usage.same && !sub.same) {
-          sub.same = true;
-          changed = true;
-        }
-      };
-      if (dt.kind === 'presence') mark(dt.value);
-      else if (dt.kind === 'record') dt.fields.forEach((f) => mark(f.type));
-      else if (dt.kind === 'tagged') {
-        for (const arm of dt.cases) {
-          mark(arm.payload);
-          const rec = lookupDataType(ctx.ir.types, arm.payload);
-          if (rec?.kind === 'record') rec.fields.forEach((f) => mark(f.type));
-        }
+      const inner = lookupDataType(ctx.ir.types, vt);
+      if (vt === 'tokens' || inner?.kind === 'text-list') ctx.needSameTokens = true;
+      else if (sub && inner?.kind !== 'text-literal') {
+        sub.eq ||= usage.eq;
+        sub.same ||= usage.same;
       }
-    });
+    };
+    if (dt.kind === 'presence') mark(dt.value);
+    else if (dt.kind === 'record') dt.fields.forEach((f) => mark(f.type));
+    else if (dt.kind === 'tagged') dt.cases.forEach((arm) => mark(arm.payload));
   }
   if (ctx.needSameTokens)
     writer.line(
@@ -737,21 +692,6 @@ export function emitDataDecls(ctx: TsEmitContext, writer: CodeWriter): void {
     writer.line(
       'function protoTextContains(v: string, q: string): boolean { return v.includes(q); }'
     );
-  for (let pass = 0; pass < ctx.ir.types.length; pass++) {
-    ctx.ir.types.forEach((dataType, idx) => {
-      if (!ctx.dataUsage.get(`data:${idx}`)!.used) return;
-      if (dataType.kind === 'presence') emitTsType(ctx, dataType.value);
-      else if (dataType.kind === 'record')
-        dataType.fields.forEach((field) => emitTsType(ctx, field.type));
-      else if (dataType.kind === 'tagged')
-        dataType.cases.forEach((arm) => {
-          emitTsType(ctx, arm.payload);
-          const payload = lookupDataType(ctx.ir.types, arm.payload);
-          if (payload?.kind === 'record')
-            payload.fields.forEach((field) => emitTsType(ctx, field.type));
-        });
-    });
-  }
   ctx.ir.types.forEach((dataType, idx) => {
     const usage = ctx.dataUsage.get(`data:${idx}`)!;
     if (!usage.used || dataType.kind === 'part' || dataType.kind === 'parts') return;
@@ -1015,7 +955,8 @@ export function emitReadValue(
   raw: string,
   qOrigin: string,
   opts?: readonly string[],
-  trusted = false
+  trusted = false,
+  readNested?: (type: ValueType, raw: string, origin: string) => string
 ): string {
   const val = (name: string) => ctx.imports.add('@proto.ui/compiler/support/values', name);
   const readEnum = (v: string, choices: readonly string[], o = qOrigin) =>
@@ -1031,19 +972,18 @@ export function emitReadValue(
   if (dt.kind === 'text-literal') return trusted ? raw : readEnum(raw, [dt.value]);
   const own = (name: string) => `${val('ownMember')}(o, ${quoteStr(name)}, ${qOrigin})`;
   const wrapObj = (expr: string) => `((o) => ${expr})(${val('readObject')}(${raw}, ${qOrigin}))`;
-  const rawOrig = qOrigin.endsWith('"') ? qOrigin.slice(1, -1) : '';
-  const childOrig = (name: string) =>
-    rawOrig ? quoteStr(`${rawOrig}.${name}`) : `${qOrigin} + ${quoteStr(`.${name}`)}`;
+  const childOrig = (name: string) => `(${qOrigin}) + ${quoteStr(`.${name}`)}`;
+  const read = readNested ?? ((t: ValueType, v: string, o: string) => emitReadValue(ctx, t, v, o));
   const fields = (fs: readonly { name: string; type: ValueType }[]) =>
     fs
       .map(
-        (f) => `${propKey(f.name)}: ${emitReadValue(ctx, f.type, own(f.name), childOrig(f.name))}`
+        (f) => `${propKey(f.name)}: ${read(f.type, own(f.name), childOrig(f.name))}`
       )
       .join(', ');
   if (dt.kind === 'presence') {
     const k = readEnum(own('kind'), ['omitted', 'present'], qOrigin);
     return wrapObj(
-      `${k} === "omitted" ? ${val('omittedInput')} : ${val('presentInput')}(${emitReadValue(ctx, dt.value, own('value'), childOrig('value'))})`
+      `${k} === "omitted" ? ${val('omittedInput')} : ${val('presentInput')}(${read(dt.value, own('value'), childOrig('value'))})`
     );
   }
   if (dt.kind === 'record') return wrapObj(`Object.freeze({ ${fields(dt.fields)} })`);

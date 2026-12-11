@@ -1,0 +1,39 @@
+import { definePrototype, type Result } from '@proto.ui/core/authoring';
+
+type Holder = { readonly outcome: Result<number, string> };
+
+export const NestedTaggedProbe = definePrototype({
+  name: 'nested-tagged-probe',
+  setup(def) {
+    const outcome = def.state.define<Result<number, string>>('outcome', {
+      initialize: () => ({ kind: 'ok', value: 7 }),
+    });
+    const holder = def.derive<Holder>('holder', (read) => ({ outcome: read.get(outcome) }));
+    const value = def.derive('value', (read) => {
+      const snapshot = read.get(holder);
+      return snapshot.outcome.kind === 'ok' ? snapshot.outcome.value : 0;
+    });
+    const error = def.derive('error', (read) => {
+      const current = read.get(outcome);
+      return current.kind !== 'ok' ? current.error : '';
+    });
+    const aliasedValue = def.derive('aliasedValue', (read) => {
+      const current = read.get(outcome);
+      const kind = current.kind;
+      return kind === 'ok' ? current.value : 0;
+    });
+    const missing = def.derive('missing', (read) => {
+      const current = read.get(outcome);
+      return (current.kind as string) === 'missing';
+    });
+    const apply = def.action('apply', (run, next: Result<number, string>) => {
+      run.set(outcome, next);
+    });
+    def.expose.state('value', value);
+    def.expose.state('error', error);
+    def.expose.state('aliasedValue', aliasedValue);
+    def.expose.state('missing', missing);
+    def.expose.action('apply', apply);
+    return (view) => view.el('span', {}, []);
+  },
+});

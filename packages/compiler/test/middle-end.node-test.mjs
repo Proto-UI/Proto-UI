@@ -18,12 +18,8 @@ import {
   TARGET_PROFILES,
 } from '@proto.ui/compiler/middle';
 import { CodeWriter } from '@proto.ui/compiler/emit/code-writer';
-import {
-  createTsEmitContext,
-  emitBehavior,
-  emitDataDecls,
-  emitView,
-} from '@proto.ui/compiler/emit/ts-common';
+import { createTsEmitContext, emitDataDecls, emitView } from '@proto.ui/compiler/emit/ts-common';
+import { emitBehavior } from './fixtures/emit-behavior.mjs';
 
 async function produce(t, source) {
   const root = await mkdtemp(path.join(tmpdir(), 'proto-middle-end-'));

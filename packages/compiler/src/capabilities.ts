@@ -42,7 +42,7 @@ const CAPABILITY_ROWS = {
   presence: { category: 'presentation', inputs: { present: 'bool', duration: 'number' }, required: ['present'], modes: ['transition', 'immediate'], callbackKey: 'onSample' },
   material: { category: 'presentation', inputs: {}, callbackKey: 'onSample', targets: jsHosts({ reservedProps: ['preferenceSource', 'materialProvider'] }) },
   'text-control': { category: 'native', inputs: { value: 'optional-text', defaultValue: 'text', disabled: 'bool', readOnly: 'bool', placeholder: 'text', maxLength: 'number', name: 'text' }, modes: ['single', 'multiline'], callbackKey: 'onEdit' },
-  'image-view': { category: 'native', inputs: { src: 'text', alt: 'text', decorative: 'bool', fit: 'text' }, callbackKey: 'onStatus' },
+  'image-view': { category: 'native', inputs: { src: 'text', alt: 'text', decorative: 'bool', fit: 'text' }, required: ['src'], callbackKey: 'onStatus' },
   'file-picker': { category: 'native', inputs: { accept: 'text', multiple: 'bool', disabled: 'bool' }, callbackKey: 'onSelection' },
   focus: { category: 'trait', inputs: { disabled: 'bool' }, targets: jsHosts({ needsSyncRecord: true }) },
   accessible: { category: 'trait', inputs: { name: 'text', pressed: 'bool', disabled: 'bool' }, callbackKey: 'activate' },

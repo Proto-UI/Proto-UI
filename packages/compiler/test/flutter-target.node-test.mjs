@@ -63,6 +63,11 @@ const controlledSwitch = () => authoredControlledSwitchSource().component;
 const controlledToggle = () =>
   authoredSource('controlled-toggle.proto.ts.txt', 'ControlledToggle').component;
 const compositeProbe = () => authoredFlutterCompositeSource().component;
+const nestedTaggedProbe = () =>
+  produceFixture(
+    './fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt',
+    'NestedTaggedProbe'
+  );
 const levelOwner = () => authoredContextSource().component;
 const syncTree = () => authoredSyncRetirementSource().component;
 const synchronousCreated = () => authoredCreatedSource().component;
@@ -267,6 +272,26 @@ function statelessRecordSummaryV6() {
       children: [{ kind: 'text', value: 'renderLabel', source: span }],
       source: span,
     },
+  };
+}
+
+function remainderProbe() {
+  return {
+    ...statelessRecordSummaryV6(),
+    id: 'remainder-probe',
+    name: 'RemainderProbe',
+    types: [],
+    props: [bind('left', 'number'), bind('right', 'number')],
+    projections: [{ name: 'value', fn: 'readValue' }],
+    behaviors: [
+      readBeh('readValue', 'number', ['left', 'right'], {
+        kind: 'bin',
+        op: 'mod',
+        left: { kind: 'prop', id: 'left' },
+        right: { kind: 'prop', id: 'right' },
+      }),
+    ],
+    view: { kind: 'element', tag: 'span', children: [], source: span },
   };
 }
 
@@ -499,10 +524,12 @@ function capabilityMatrixV6() {
     projections: [
       { name: 'reducedMotion', fn: 'readMotion' },
       { name: 'isFocused', fn: 'readFocus' },
+      { name: 'lastKey', fn: 'readLastKey' },
     ],
     actions: [],
     behaviors: [
       readBeh('initKey', 'text', [], litText(''), 'init'),
+      readBeh('readLastKey', 'text', ['lastKey'], { kind: 'state', id: 'lastKey' }),
       readBeh('isOpen', 'bool', ['open'], { kind: 'prop', id: 'open' }),
       readBeh('isDisabled', 'bool', ['disabled'], { kind: 'prop', id: 'disabled' }),
       readBeh('getTextVal', 'data:0', ['textValue'], { kind: 'prop', id: 'textValue' }),
@@ -636,6 +663,11 @@ test('emitFlutter lowers authored widgets, composite data, nominal Context, Chil
     /sealed class CompositeProbeData\d+ \{ const CompositeProbeData\d+\(\); String get status; \}/
   );
   assert.doesNotMatch(printedComposite, /\bdefault:/);
+  const printedNested = emitFlutter(nestedTaggedProbe());
+  assert.match(printedNested, /snapshot\.outcome as NestedTaggedProbeData\d+_ok/);
+  assert.match(printedNested, /current as NestedTaggedProbeData\d+_err/);
+  assert.match(printedNested, /current as NestedTaggedProbeData\d+_ok/);
+  assert.match(printedNested, /current\.kind == 'missing'/);
 
   // Stateless Presence<Record> omits proto_support.dart completely.
   const stateless = emitFlutter(statelessRecordSummaryV6());
@@ -994,15 +1026,18 @@ test('emitFlutter rejects invalid Dart names, split child topology, nested prese
   assert.match(supportDart, /void syncOverlayPortal\(/);
 });
 
-test('emitted Flutter libraries pass dart format and dart analyze when PUI_FLUTTER is set', async (t) => {
+test('emitted Flutter libraries pass SDK analysis and numeric widget behavior when PUI_FLUTTER is set', async (t) => {
   const flutter = process.env.PUI_FLUTTER;
   if (!flutter) {
     t.skip('Set PUI_FLUTTER to a flutter executable to run Dart SDK verification.');
     return;
   }
   const dart = path.join(path.dirname(flutter), 'dart');
-  const directory = await mkdtemp(path.join(tmpdir(), 'proto-flutter-target-'));
-  t.after(() => rm(directory, { force: true, recursive: true }));
+  const retainedRoot = process.env.PROTO_UI_FLUTTER_CONSUMER_DIR;
+  if (retainedRoot) await mkdir(retainedRoot, { recursive: true });
+  const directory = await mkdtemp(path.join(retainedRoot || tmpdir(), 'proto-flutter-target-'));
+  if (!retainedRoot) t.after(() => rm(directory, { force: true, recursive: true }));
+  t.diagnostic(`Generated Flutter consumer: ${directory}`);
   const run = (command, ...args) => {
     const result = spawnSync(command, args, { cwd: directory, encoding: 'utf8' });
     assert.equal(
@@ -1010,6 +1045,7 @@ test('emitted Flutter libraries pass dart format and dart analyze when PUI_FLUTT
       0,
       `${command} ${args.join(' ')}\n${result.stdout}\n${result.stderr}`
     );
+    return result.stdout;
   };
   await mkdir(path.join(directory, 'lib'));
   const emittedFiles = [
@@ -1018,7 +1054,9 @@ test('emitted Flutter libraries pass dart format and dart analyze when PUI_FLUTT
     ['lib/controlled_switch.dart', emitFlutter(controlledSwitch())],
     ['lib/controlled_toggle.dart', emitFlutter(controlledToggle())],
     ['lib/composite_probe.dart', emitFlutter(compositeProbe())],
+    ['lib/nested_tagged_probe.dart', emitFlutter(nestedTaggedProbe())],
     ['lib/stateless_record_summary.dart', emitFlutter(statelessRecordSummaryV6())],
+    ['lib/remainder_probe.dart', emitFlutter(remainderProbe())],
     ['lib/level_owner.dart', emitFlutter(levelOwner())],
     ['lib/sync_tree.dart', emitFlutter(syncTree())],
     ['lib/synchronous_created.dart', emitFlutter(synchronousCreated())],
@@ -1047,13 +1085,19 @@ test('emitted Flutter libraries pass dart format and dart analyze when PUI_FLUTT
     path.join(directory, 'lib/test_externs.dart')
   );
   await copyFile(asset('./consumers/flutter/pubspec.yaml'), path.join(directory, 'pubspec.yaml'));
+  await mkdir(path.join(directory, 'test'));
+  await copyFile(
+    asset('./consumers/flutter/values_test.dart.in'),
+    path.join(directory, 'test/values_test.dart')
+  );
 
-  run(dart, 'format', 'lib');
-  run(dart, 'format', '--output=none', '--set-exit-if-changed', 'lib');
+  run(dart, 'format', 'lib', 'test');
+  run(dart, 'format', '--output=none', '--set-exit-if-changed', 'lib', 'test');
   const offline = spawnSync(flutter, ['pub', 'get', '--offline'], {
     cwd: directory,
     encoding: 'utf8',
   });
   if (offline.status !== 0) run(flutter, 'pub', 'get');
+  t.diagnostic(run(flutter, 'test', '--reporter', 'expanded', 'test/values_test.dart'));
   run(dart, 'analyze', '--fatal-infos');
 });

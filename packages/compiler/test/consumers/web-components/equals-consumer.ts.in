@@ -1,0 +1,12 @@
+import { EqualsParity } from './EqualsParity';
+import { app, expose, initial, snapshot } from './equals-inputs';
+
+customElements.define('equals-parity', EqualsParity);
+const element = new EqualsParity();
+Object.assign(element, initial);
+app.append(element);
+expose(async (input) => {
+  Object.assign(element, { optA: undefined, optB: undefined, ...input });
+  await Promise.resolve();
+  return snapshot(element);
+});

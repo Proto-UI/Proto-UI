@@ -1,0 +1,15 @@
+import Vue, { type CreateElement } from 'vue';
+import { EqualsParity } from './EqualsParity';
+import { app, expose, initial, snapshot } from './equals-inputs';
+
+const vm = new Vue({
+  data: () => ({ inputs: initial }),
+  render(h: CreateElement) {
+    return h(EqualsParity, { ref: 'parity', props: this.inputs });
+  },
+}).$mount(app.appendChild(document.createElement('div')));
+expose(async (input) => {
+  vm.inputs = input;
+  await Vue.nextTick();
+  return snapshot((vm.$refs.parity as InstanceType<typeof EqualsParity>).handle);
+});

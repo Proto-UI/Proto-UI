@@ -1,0 +1,241 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { createProtoProgram } from '@proto.ui/compiler/frontend';
+import { produceComponentIR } from '@proto.ui/compiler/producer';
+import { planTask } from '@proto.ui/compiler/middle';
+import { validateComponent } from '@proto.ui/compiler/targets/validate';
+
+const source = { file: 'analysis-traversal.proto.ts', start: 0, end: 1 };
+const binding = (id, type = 'text') => ({ id, name: id, type, source });
+const field = (name, type) => ({ name, type, source });
+let shared;
+
+function sharedTypes() {
+  if (!shared) {
+    const entry = fileURLToPath(
+      new URL('./fixtures/authoring-equals/parity.proto.ts.txt', import.meta.url)
+    );
+    const project = fileURLToPath(
+      new URL('./fixtures/authoring-equals/tsconfig.json', import.meta.url)
+    );
+    const types = [
+      'type T0 = { readonly value: number };',
+      ...Array.from(
+        { length: 8 },
+        (_, i) => `type T${i + 1} = { readonly a: T${i}; readonly b: T${i} };`
+      ),
+    ];
+    const text = `
+      import { definePrototype } from '@proto.ui/core/authoring';
+      ${types.join('\n')}
+      export default definePrototype({ name: 'shared-types', setup(def) {
+        const accept = def.action<[T8], void>('accept', (run, value) => {});
+        def.expose.action('accept', accept);
+        return view => view.el('span', {}, []);
+      } });
+    `;
+    const program = createProtoProgram({
+      rootNames: [entry],
+      project,
+      sourceOverrides: { [entry]: text },
+    });
+    const result = produceComponentIR(program, { fileName: entry, publicName: 'SharedTypes' });
+    assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+    shared = result.component;
+  }
+  return structuredClone(shared);
+}
+
+function wrapped(ir) {
+  const action = ir.behaviors.find((fn) => fn.binding.id === ir.actions[0].fn);
+  const root = action.params[0].type;
+  const next = ir.types.length;
+  ir.types.push(
+    { kind: 'presence', value: root, source },
+    { kind: 'record', fields: [field('value', `data:${next}`)], source },
+    {
+      kind: 'tagged',
+      discriminant: 'kind',
+      cases: [{ tag: 'ok', payload: `data:${next + 1}`, source }],
+      source,
+    }
+  );
+  const type = `data:${next + 2}`;
+  action.params[0].type = type;
+  return { action, type };
+}
+
+test('public value validation accepts a shared type DAG and keeps nested part values private', () => {
+  const valid = sharedTypes();
+  wrapped(valid);
+  assert.deepEqual(validateComponent(valid), []);
+
+  const surfaces = [
+    ['Public prop payload', (ir, action, type) => ir.props.push(binding('payload', type))],
+    ['Public signal payload', (ir, action, type) => ir.signals.push(binding('payload', type))],
+    [
+      'Public projection payload',
+      (ir, action, type) => {
+        action.binding.type = type;
+        action.phase = 'pure';
+        ir.projections.push({ name: 'payload', fn: action.binding.id });
+      },
+    ],
+    [
+      'Public action payload',
+      (ir, action) => ir.actions.push({ name: 'payload', fn: action.binding.id }),
+    ],
+    [
+      'Public action result',
+      (ir, action, type) => {
+        action.params = [];
+        action.binding.type = type;
+        ir.actions.push({ name: 'result', fn: action.binding.id });
+      },
+    ],
+    [
+      'Context provider',
+      (ir, action, type) => {
+        action.binding.type = type;
+        action.phase = 'pure';
+        ir.provides.push({ key: 'payload', fn: action.binding.id, source });
+      },
+    ],
+  ];
+  for (const kind of ['part', 'parts']) {
+    const privateValue = sharedTypes();
+    wrapped(privateValue);
+    privateValue.types[0] = { kind, family: 'items', role: 'item', source };
+    privateValue.actions = [];
+    assert.deepEqual(validateComponent(privateValue), []);
+
+    for (const [label, expose] of surfaces) {
+      const ir = sharedTypes();
+      const { action, type } = wrapped(ir);
+      ir.types[0] = { kind, family: 'items', role: 'item', source };
+      ir.actions = [];
+      action.binding.source = source;
+      expose(ir, action, type);
+      assert.throws(
+        () => validateComponent(ir),
+        (error) => {
+          assert.equal(error.code, 'type-mismatch');
+          assert.deepEqual(error.source, source);
+          assert.deepEqual(error.bindings, [ir.id]);
+          assert.ok(error.message.endsWith(`${label} cannot expose part.`), error.message);
+          return true;
+        },
+        `${kind}: ${label}`
+      );
+    }
+  }
+});
+
+test('invalid type declarations still precede public part diagnostics', () => {
+  const ir = sharedTypes();
+  wrapped(ir);
+  ir.types[0] = { kind: 'part', family: 'items', role: 'item', source };
+  const invalidSource = { ...source, start: 10, end: 20 };
+  const next = ir.types.length;
+  for (const [type, detail] of [
+    [
+      { kind: 'presence', value: `data:${next}`, source: invalidSource },
+      `Invalid or forward type reference data:${next}.`,
+    ],
+    [
+      { kind: 'presence', value: `data:${next + 1}`, source: invalidSource },
+      `Invalid or forward type reference data:${next + 1}.`,
+    ],
+    [
+      {
+        kind: 'record',
+        fields: [field('value', 'number'), field('value', 'text')],
+        source: invalidSource,
+      },
+      'Duplicate field value.',
+    ],
+  ]) {
+    assert.throws(
+      () => validateComponent({ ...ir, types: [...ir.types, type] }),
+      (error) => {
+        assert.equal(error.code, 'ir-shape');
+        assert.deepEqual(error.source, invalidSource);
+        assert.ok(error.message.endsWith(detail), error.message);
+        return true;
+      }
+    );
+  }
+});
+
+test('task plans retain first-use carries through sequential awaits, if arms and match arms', () => {
+  const ref = (id) => ({ kind: 'ref', id });
+  const text = (value) => ({ kind: 'lit', value: { kind: 'text', value } });
+  const local = (id, value) => ({ kind: 'let', binding: binding(id), value, source });
+  const use = (...ids) => ({ kind: 'call', fn: 'use', args: ids.map(ref), source });
+  const wait = (id, arg) => ({
+    kind: 'await',
+    extern: 'read',
+    args: [ref(arg)],
+    ...(id ? { binding: binding(id) } : {}),
+    source,
+  });
+  const first = wait('first', 'seed'),
+    left = wait('left', 'local'),
+    right = wait('right', 'branch');
+  const present = wait(undefined, 'payload'),
+    last = wait('last', 'local');
+  const conditional = {
+    kind: 'if',
+    test: ref('flag'),
+    source,
+    then: [left, use('left', 'seed')],
+    else: [local('branch', ref('local')), right, use('right', 'outer')],
+  };
+  const match = {
+    kind: 'match',
+    mode: 'presence',
+    value: ref('choice'),
+    source,
+    cases: [
+      { tag: 'present', binding: binding('payload'), body: [present, use('payload', 'local')] },
+      { tag: 'omitted', body: [use('outer')] },
+    ],
+  };
+  const plain = { kind: 'if', test: ref('flag'), then: [use('seed')], else: [], source };
+  const body = [
+    local('seed', text('seed')),
+    local('outer', text('outer')),
+    plain,
+    first,
+    local('local', { kind: 'bin', op: 'concat', left: ref('first'), right: ref('outer') }),
+    conditional,
+    match,
+    last,
+    use('last', 'seed', 'outer'),
+  ];
+  const before = structuredClone(body);
+  const plan = planTask(body);
+  assert.deepEqual([...plan.splits], [conditional, match]);
+  assert.ok(plan.splits.has(conditional));
+  assert.ok(plan.splits.has(match));
+  for (const wait of [first, left, right, present, last]) assert.ok(plan.carried.has(wait));
+  assert.deepEqual(
+    [...plan.carried],
+    [
+      [first, ['outer', 'flag', 'seed', 'choice']],
+      [left, ['seed', 'choice', 'local', 'outer']],
+      [right, ['outer', 'choice', 'local', 'seed']],
+      [present, ['payload', 'local', 'seed', 'outer']],
+      [last, ['seed', 'outer']],
+    ]
+  );
+  assert.deepEqual(body, before);
+  const synchronous = [
+    ...Array.from({ length: 256 }, (_, i) => local(`item${i}`, text('value'))),
+    plain,
+  ];
+  const withoutAwaits = planTask(synchronous);
+  assert.equal(withoutAwaits.splits.size, 0);
+  assert.equal(withoutAwaits.carried.size, 0);
+});

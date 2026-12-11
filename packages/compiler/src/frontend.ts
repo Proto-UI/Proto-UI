@@ -47,17 +47,6 @@ interface ProtoAnalysis {
 }
 export class ProtoProjectError extends Error { resolutionFiles: Omit<ProtoClosureFile, 'role'>[] = []; resolutionProbes: ProtoResolutionProbe[] = []; }
 
-const PROTO_RULES = Object.freeze({
-  'proto/explicit-bool-condition': { criterion: [fnd('VALUES')] },
-  'proto/no-implicit-coercion': { criterion: [fnd('VALUES'), fnd('EQUALITY')] },
-  'proto/text-api': { criterion: [fnd('TEXT')] },
-  'proto/pure-derivation': { criterion: [fnd('PHASES')] },
-  'proto/input-response': { criterion: [fnd('EFFECTS')] },
-  'proto/no-capability-assertion': { criterion: [fnd('LANGUAGE'), fnd('VALUES')] },
-  'proto/persistent-capture-state': { criterion: [fnd('CAPTURES')] },
-  'proto/composite-value-semantics': { criterion: [fnd('VALUES'), fnd('EQUALITY')] },
-} as const);
-
 const sha256 = (data: string | Uint8Array) => createHash('sha256').update(data).digest('hex');
 const compareCanonicalText = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0);
 
@@ -257,7 +246,7 @@ function getProtoSourceClosure(program: ts.Program): ProtoSourceClosure {
 
 const isWrapperNode = (node: ts.Node): boolean =>
   ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isTypeAssertionExpression(node) || ts.isSatisfiesExpression(node) || ts.isNonNullExpression(node);
-const unwrapParent = (node: ts.Node): ts.Node => { while (node.parent && isWrapperNode(node.parent)) node = node.parent; return node; };
+export const unwrapParent = (node: ts.Node): ts.Node => { while (node.parent && isWrapperNode(node.parent)) node = node.parent; return node; };
 export const unwrap = (expr: ts.Expression): ts.Expression => { while (isWrapperNode(expr)) expr = (expr as ts.ParenthesizedExpression).expression; return expr; };
 export const unalias = (checker: ts.TypeChecker, sym?: ts.Symbol) => (!sym ? undefined : sym.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(sym) : sym);
 const hasMod = (node: ts.Node, kind: ts.SyntaxKind) => ts.canHaveModifiers(node) && (ts.getModifiers(node)?.some((mod) => mod.kind === kind) ?? false);
@@ -341,7 +330,7 @@ function collectWriteTargets(expr: ts.Expression, into: ts.Expression[]): void {
   } else into.push(inner);
 }
 
-function writtenTargets(node: ts.Node): ts.Expression[] {
+export function writtenTargets(node: ts.Node): ts.Expression[] {
   let root: ts.Expression | undefined;
   if (ts.isBinaryExpression(node) && node.operatorToken.kind >= SK.FirstAssignment && node.operatorToken.kind <= SK.LastAssignment) {
     const parent = node.parent;
@@ -576,13 +565,16 @@ function checkPureCallable(checker: ts.TypeChecker, decl: ts.SignatureDeclaratio
   check(decl, site);
 }
 
-const DIAGNOSTIC_RULES: Record<string, readonly [string, keyof typeof PROTO_RULES]> = {
-  bool: ['PUI_BOOL_CONDITION', 'proto/explicit-bool-condition'], coer: ['PUI_IMPLICIT_COERCION', 'proto/no-implicit-coercion'],
-  text: ['PUI_TEXT_API', 'proto/text-api'], uni: ['PUI_UNICODE_LITERAL', 'proto/text-api'],
-  pure: ['PUI_PURE_DERIVATION', 'proto/pure-derivation'], resp: ['PUI_INPUT_RESPONSE_EFFECT', 'proto/input-response'],
-  cap: ['PUI_CAPABILITY_ASSERTION', 'proto/no-capability-assertion'], mut: ['PUI_COMPOSITE_MUTATION', 'proto/composite-value-semantics'],
-  eq: ['PUI_COMPOSITE_OPERATOR_EQUALITY', 'proto/composite-value-semantics'], pc: ['PUI_PERSISTENT_CAPTURE', 'proto/persistent-capture-state'],
-};
+const DIAGNOSTIC_RULES = {
+  bool: ['PUI_BOOL_CONDITION', 'proto/explicit-bool-condition', ['VALUES']],
+  coer: ['PUI_IMPLICIT_COERCION', 'proto/no-implicit-coercion', ['VALUES', 'EQUALITY']],
+  text: ['PUI_TEXT_API', 'proto/text-api', ['TEXT']], uni: ['PUI_UNICODE_LITERAL', 'proto/text-api', ['TEXT']],
+  pure: ['PUI_PURE_DERIVATION', 'proto/pure-derivation', ['PHASES']], resp: ['PUI_INPUT_RESPONSE_EFFECT', 'proto/input-response', ['EFFECTS']],
+  cap: ['PUI_CAPABILITY_ASSERTION', 'proto/no-capability-assertion', ['LANGUAGE', 'VALUES']],
+  mut: ['PUI_COMPOSITE_MUTATION', 'proto/composite-value-semantics', ['VALUES', 'EQUALITY']],
+  eq: ['PUI_COMPOSITE_OPERATOR_EQUALITY', 'proto/composite-value-semantics', ['VALUES', 'EQUALITY']],
+  pc: ['PUI_PERSISTENT_CAPTURE', 'proto/persistent-capture-state', ['CAPTURES']],
+} as const;
 
 export function analyzeProtoProgram(program: ts.Program, input: ProtoAnalysisOptions = {}): ProtoAnalysis {
   if (input.target !== undefined && !PROTO_TARGETS.includes(input.target)) throw new TypeError(`Unknown target: ${input.target}`);
@@ -596,14 +588,15 @@ export function analyzeProtoProgram(program: ts.Program, input: ProtoAnalysisOpt
     return sym ? { relatedLocations: (sym.declarations ?? []).filter((d) => d.getSourceFile().fileName !== PRELUDE_PATH).map(nodeLoc), callChain: [sym.getName()] } : {};
   };
   const reportInvalid = (ruleKey: keyof typeof DIAGNOSTIC_RULES, message: string, node: ts.Node) => {
-    const [code, ruleId] = DIAGNOSTIC_RULES[ruleKey]!;
-    diagnostics.push({ code, ruleId, criterion: [...PROTO_RULES[ruleId].criterion], category: 'source-invalid', severity: 'error', message, location: nodeLoc(node), ...contextOf(node) });
+    const [code, ruleId, criteria] = DIAGNOSTIC_RULES[ruleKey];
+    diagnostics.push({ code, ruleId, criterion: criteria.map(fnd), category: 'source-invalid', severity: 'error', message, location: nodeLoc(node), ...contextOf(node) });
   };
   const reportMissing = (capabilityKey: string, message: string, node?: ts.Node, ruleId = 'proto/complete-analysis', criterion = [fnd('COMPLETE')]) => {
     diagnostics.push({ code: 'PUI_COMPILER_MISSING', ruleId, criterion, category: 'compiler-missing', severity: 'info', message, ...(node ? { location: nodeLoc(node), ...contextOf(node) } : {}), capabilityKey, trackingRef: null });
   };
-  const typeText = (node: ts.Node) => checker.typeToString(checker.getTypeAtLocation(node));
-  const domsOf = (node: ts.Node) => typeDomains(checker.getTypeAtLocation(node), checker);
+  const typeAt = (node: ts.Node) => checker.getTypeAtLocation(node);
+  const typeText = (node: ts.Node) => checker.typeToString(typeAt(node));
+  const domsOf = (node: ts.Node) => typeDomains(typeAt(node), checker);
   const requireScalar = (expr: ts.Expression, expected: 'boolean' | 'number', op?: string) => {
     const doms = domsOf(expr);
     if (isUnknown(doms) || (expected === 'number' && doms.size > 1)) {
@@ -621,15 +614,15 @@ export function analyzeProtoProgram(program: ts.Program, input: ProtoAnalysisOpt
       if (decl?.getSourceFile().fileName === AUTHORING_DECLARATIONS && ts.isMethodSignature(decl) && ts.isInterfaceDeclaration(decl.parent)) {
         const iface = decl.parent.name.text, method = decl.name.getText();
         if (iface === 'EventDefinition' && node.arguments.length === 3) {
-          const prop = checker.getTypeAtLocation(node.arguments[2]!).getProperty('preventDefault');
+          const prop = typeAt(node.arguments[2]!).getProperty('preventDefault');
           if (prop) checkPureCallable(checker, checker.getTypeOfSymbolAtLocation(prop, node.arguments[2]!).getCallSignatures()[0]?.declaration, node.arguments[2]!, true, (site, msg) => reportInvalid('resp', msg, site));
         } else if (((iface === 'Definition' && method === 'derive') || (iface === 'ContextDefinition' && method === 'provide')) && node.arguments[1]) {
-          const fnDecl = checker.getTypeAtLocation(node.arguments[1]!).getCallSignatures()[0]?.declaration;
+          const fnDecl = typeAt(node.arguments[1]!).getCallSignatures()[0]?.declaration;
           if (fnDecl) checkPureCallable(checker, fnDecl, node.arguments[1]!, false, (site, msg) => reportInvalid('pure', msg, site));
         }
       }
     }
-    if ((ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) && isAuthHandle(checker.getTypeAtLocation(node), checker) && !checker.isTypeAssignableTo(checker.getTypeAtLocation(node.expression), checker.getTypeAtLocation(node))) {
+    if ((ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) && isAuthHandle(typeAt(node), checker) && !checker.isTypeAssignableTo(typeAt(node.expression), typeAt(node))) {
       reportInvalid('cap', `Cannot assert to capability ${typeText(node)}.`, node);
     }
     if (mutatedMember(node)) reportInvalid('mut', 'Composite values are immutable.', node);
@@ -647,27 +640,27 @@ export function analyzeProtoProgram(program: ts.Program, input: ProtoAnalysisOpt
     } else if (ts.isPostfixUnaryExpression(node)) requireScalar(node.operand, 'number', ts.tokenToString(node.operator) ?? 'op');
 
     if (ts.isBinaryExpression(node)) {
-      const op = node.operatorToken.kind, leftDom = domsOf(node.left), rightDom = domsOf(node.right);
+      const op = node.operatorToken.kind, leftDom = domsOf(node.left), rightDom = domsOf(node.right), vague = isUnknown(leftDom) || isUnknown(rightDom) || leftDom.size > 1 || rightDom.size > 1;
       if (op === SK.AmpersandAmpersandToken || op === SK.BarBarToken) {
         requireScalar(node.left, 'boolean');
         if (!isOnly(rightDom, 'boolean')) reportMissing('frontend/short-circuit-value-semantics', 'Short-circuit value unresolved.', node);
       } else if (op === SK.PlusToken || op === SK.PlusEqualsToken) {
-        if (isUnknown(leftDom) || isUnknown(rightDom) || leftDom.size > 1 || rightDom.size > 1) reportMissing('frontend/addition-domains', 'Addition domains unresolved.', node, 'proto/no-implicit-coercion', [fnd('VALUES')]);
+        if (vague) reportMissing('frontend/addition-domains', 'Addition domains unresolved.', node, 'proto/no-implicit-coercion', [fnd('VALUES')]);
         else if (!((isOnly(leftDom, 'number') && isOnly(rightDom, 'number')) || (isOnly(leftDom, 'string') && isOnly(rightDom, 'string')))) reportInvalid('coer', `Cannot convert ${typeText(node.left)} and ${typeText(node.right)}.`, node);
       } else if (ARITH_OPS.has(op)) { const label = ts.tokenToString(op) ?? 'op'; requireScalar(node.left, 'number', label); requireScalar(node.right, 'number', label); }
       else if (COMPARE_OPS.has(op)) {
-        if (isUnknown(leftDom) || isUnknown(rightDom) || leftDom.size > 1 || rightDom.size > 1) reportMissing('frontend/comparison-domains', 'Comparison domains unresolved.', node, 'proto/no-implicit-coercion', [fnd('VALUES')]);
+        if (vague) reportMissing('frontend/comparison-domains', 'Comparison domains unresolved.', node, 'proto/no-implicit-coercion', [fnd('VALUES')]);
         else if (isOnly(leftDom, 'string') && isOnly(rightDom, 'string')) reportMissing('frontend/text-ordering', 'Text ordering unadmitted.', node, 'proto/text-api', [fnd('TEXT')]);
         else if (!(isOnly(leftDom, 'number') && isOnly(rightDom, 'number'))) reportInvalid('coer', `Cannot compare ${typeText(node.left)} and ${typeText(node.right)}.`, node);
       } else if (EQUALITY_OPS.has(op)) {
-        if (isCompositeOperand(checker.getTypeAtLocation(node.left), checker) && isCompositeOperand(checker.getTypeAtLocation(node.right), checker)) reportInvalid('eq', 'Use equals(left, right) for composite values.', node);
+        if (isCompositeOperand(typeAt(node.left), checker) && isCompositeOperand(typeAt(node.right), checker)) reportInvalid('eq', 'Use equals(left, right) for composite values.', node);
         else if (!(leftDom.size === 1 && rightDom.size === 1 && [...leftDom][0] === [...rightDom][0] && !isUnknown(leftDom) && !leftDom.has('object'))) {
           if ((op === SK.EqualsEqualsToken || op === SK.ExclamationEqualsToken) && !isUnknown(leftDom) && !isUnknown(rightDom) && !leftDom.has('object') && !rightDom.has('object')) reportInvalid('coer', `${ts.tokenToString(op)} requires one common scalar type.`, node);
           else reportMissing('frontend/equality-domain-compatibility', 'Equality domains unresolved.', node, 'proto/no-implicit-coercion', [fnd('VALUES'), fnd('EQUALITY')]);
         }
       }
     }
-    if ((ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) && isStringType(checker.getTypeAtLocation(node.expression))) {
+    if ((ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) && isStringType(typeAt(node.expression))) {
       const member = ts.isPropertyAccessExpression(node) ? node.name.text : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined;
       const arg = ts.isElementAccessExpression(node) ? node.argumentExpression : undefined;
       if (member === 'length' || member === 'charAt' || (arg && (isOnly(domsOf(arg), 'number') || (ts.isStringLiteralLike(arg) && /^\d+$/.test(arg.text))))) {
