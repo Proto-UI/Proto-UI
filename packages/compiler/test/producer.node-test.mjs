@@ -1868,10 +1868,11 @@ test('setup reaches only values of its own realm, and what depends on the machin
       '(() => { throw { toString() { for (;;); } }; })()',
       /Setup threw: a value with no text/,
     ],
+    ['text', 'text.fold(1 as never)', /Text operations take text/],
   ]) {
     await p.write(
       'entry.ts',
-      `import { definePrototype } from '@proto.ui/core/authoring';
+      `import { definePrototype, text } from '@proto.ui/core/authoring';
       export default definePrototype({ name: '${name}', setup() {
         const s = ${code};
         return view => view.el('div', {}, [s]);

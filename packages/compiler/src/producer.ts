@@ -125,7 +125,7 @@ type Made =
   | { kind: 'delay' };
 /** What `tw` made: the runtime's `{ kind: 'tw', tokens }`, recognised by where it came from. */
 const TW = new WeakMap<object, string[]>();
-const textOf = (v: unknown) => { if (typeof v !== 'string') throw new TypeError('text operations take text.'); return v; };
+const textOf = (s: ts.Node, v: unknown) => (typeof v === 'string' ? v : fail('producer/setup', s, 'Text operations take text.'));
 const twTokens = (t: unknown[]) => { const all = t.join(' ').trim(); return all ? all.split(/\s+/) : []; };
 const literal = (v: unknown): IR.LiteralValue | undefined => typeof v === 'boolean' ? { kind: 'bool', value: v } : typeof v === 'number' ? { kind: 'number', bits: numberBits(v) } : typeof v === 'string' ? { kind: 'text', value: v } : TW.has(v as object) ? { kind: 'tokens', values: [...TW.get(v as object)!] } : undefined;
 const reads = (h: HandleValue): h is { kind: 'prop' | 'state' | 'context' | 'derived'; id: string; type: IR.ValueType } => /^(prop|state|context|derived)$/.test(h.kind);
@@ -1054,7 +1054,7 @@ class ModuleProducer {
       // Open, as at runtime; the change guard holds it from the start, so the tokens it records are the ones that run.
       tw: this.run.fn((...t: unknown[]) => { const tokens = twTokens(t), o = this.run.obj({ kind: 'tw', tokens: this.run.list(...tokens) }, true); TW.set(o, tokens); this.run.watch(o, this.run.site, false); return o; }),
       // As the printed protoTextFold and protoTextContains.
-      text: this.run.obj({ fold: this.run.fn((v: unknown) => textOf(v).normalize('NFKD').replace(/\p{Mn}/gu, '').toLocaleLowerCase('en-US')), contains: this.run.fn((v: unknown, q: unknown) => textOf(v).includes(textOf(q))) }),
+      text: this.run.obj({ fold: this.authFn('text.fold', (s, v) => textOf(s, v).normalize('NFKD').replace(/\p{Mn}/gu, '').toLocaleLowerCase('en-US')), contains: this.authFn('text.contains', (s, v, q) => textOf(s, v).includes(textOf(s, q))) }),
       equals: this.run.fn((x: unknown, y: unknown) => equalValues(x, y, (a, b) => [a, b].every((v) => this.isData(v) && !Object.getOwnPropertySymbols(v).length))),
       // A trait is a named hook, so it installs once per component; a focus scope lowers its options at each call.
       ...Object.fromEntries(Object.keys(TRAIT_CAPS).map((n) => [n, this.authFn(n, (site, ...a) => {
