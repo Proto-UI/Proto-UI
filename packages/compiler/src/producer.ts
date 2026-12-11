@@ -400,7 +400,7 @@ class ModuleProducer {
   }
 
   lowerType(type: ts.Type, node: ts.Node, widen = false, active = new Set<ts.Type>()): IR.ValueType {
-    const ch = this.checker;
+    const ch = this.checker, sp = () => this.spanOf(node);
     const guardCycle = <T>(fn: () => T): T => {
       if (active.has(type)) fail('producer/recursive-data', node, `Recursive data type ${ch.typeToString(type)}.`);
       active.add(type);
@@ -408,32 +408,32 @@ class ModuleProducer {
     };
     const bad = (what: string): never => fail('producer/value-type', node, `${what} ${ch.typeToString(type)}.`);
     if (type.flags & (TF.Void | TF.Undefined)) return 'unit';
-    if ((type.flags & TF.Boolean) || (type.isUnion() && type.types.length === 2 && type.types.every((p) => Boolean(p.flags & TF.BooleanLiteral)))) return 'bool';
+    if ((type.flags & TF.Boolean) || (type.isUnion() && type.types.length === 2 && type.types.every((p) => p.flags & TF.BooleanLiteral))) return 'bool';
     if (type.flags & TF.BooleanLiteral) return widen ? 'bool' : bad('Restricted boolean');
     if (type.flags & TF.Number) return 'number';
     if (type.flags & TF.NumberLiteral) return widen ? 'number' : bad('Restricted number');
     if (type.flags & TF.String) return 'text';
-    if (type.flags & TF.StringLiteral) { const v = (type as ts.StringLiteralType).value; return widen ? 'text' : this.internType(`lit:${v}`, () => ({ kind: 'text-literal', value: v, source: this.spanOf(node) })); }
+    if (type.flags & TF.StringLiteral) { const v = (type as ts.StringLiteralType).value; return widen ? 'text' : this.internType(`lit:${v}`, () => ({ kind: 'text-literal', value: v, source: sp() })); }
     if (this.handleKindOf(type) === 'style-tokens') return 'tokens';
     if (ch.isArrayType(type)) {
       const elem = ch.getTypeArguments(type as ts.TypeReference)[0];
-      if (elem && (elem.flags & TF.String)) return this.internTextList(this.spanOf(node));
+      if (elem && (elem.flags & TF.String)) return this.internTextList(sp());
       return bad('Unsupported array');
     }
     if (type.isUnion()) {
-      if (type.types.every((p) => Boolean(p.flags & TF.NumberLiteral))) return widen ? 'number' : bad('Restricted numeric union');
-      if (type.types.every((p) => Boolean(p.flags & TF.StringLike))) return 'text';
-      if (type.types.length === 2 && type.types.every((p) => Boolean(p.flags & TF.Object))) {
+      if (type.types.every((p) => p.flags & TF.NumberLiteral)) return widen ? 'number' : bad('Restricted numeric union');
+      if (type.types.every((p) => p.flags & TF.StringLike)) return 'text';
+      if (type.types.length === 2 && type.types.every((p) => p.flags & TF.Object)) {
         const omitted = type.types.find((p) => { const k = p.getProperty('kind'), kt = k && ch.getTypeOfSymbolAtLocation(k, node); return p.getProperties().length === 1 && kt?.isStringLiteral() && kt.value === 'omitted'; });
         const present = type.types.find((p) => p !== omitted), pk = present?.getProperty('kind'), pv = present?.getProperty('value');
         if (omitted && present && pk && pv && present.getProperties().length === 2 && (ch.getTypeOfSymbolAtLocation(pk, node) as ts.StringLiteralType).value === 'present') {
           return guardCycle(() => {
             const inner = this.lowerType(ch.getTypeOfSymbolAtLocation(pv, node), node, false, active);
-            return this.internType(`pres:${inner}`, () => ({ kind: 'presence', value: inner, source: this.spanOf(node) }));
+            return this.internType(`pres:${inner}`, () => ({ kind: 'presence', value: inner, source: sp() }));
           });
         }
       }
-      if (type.types.every((p) => Boolean(p.flags & (TF.Object | TF.Intersection)) && !isAuthHandle(p, ch))) {
+      if (type.types.every((p) => p.flags & (TF.Object | TF.Intersection) && !isAuthHandle(p, ch))) {
         const disc = ch.getPropertiesOfType(type.types[0]!).map((p) => p.name).find((nm) => {
           const tags = new Set<string>();
           return type.types.every((arm) => { const p = arm.getProperty(nm), pt = p && ch.getTypeOfSymbolAtLocation(p, node); if (!pt?.isStringLiteral() || tags.has(pt.value)) return false; tags.add(pt.value); return true; });
@@ -442,16 +442,16 @@ class ModuleProducer {
           return guardCycle(() => {
             const cases = type.types.map((arm) => {
               const tag = (ch.getTypeOfSymbolAtLocation(arm.getProperty(disc)!, node) as ts.StringLiteralType).value;
-              return { tag, payload: this.internRecord(this.lowerObjectFields(arm, node, disc, active), this.spanOf(node)), source: this.spanOf(node) };
+              return { tag, payload: this.internRecord(this.lowerObjectFields(arm, node, disc, active), sp()), source: sp() };
             }).sort((a, b) => (a.tag < b.tag ? -1 : 1));
-            return this.internType(`tag:${disc}:${cases.map((c) => `${c.tag}=${c.payload}`).join('|')}`, () => ({ kind: 'tagged', discriminant: disc, cases, source: this.spanOf(node) }));
+            return this.internType(`tag:${disc}:${cases.map((c) => `${c.tag}=${c.payload}`).join('|')}`, () => ({ kind: 'tagged', discriminant: disc, cases, source: sp() }));
           });
         }
       }
       return bad('Unsupported union');
     }
     if ((type.flags & (TF.Object | TF.Intersection)) && !isAuthHandle(type, ch) && type.getCallSignatures().length === 0) {
-      return guardCycle(() => this.internRecord(this.lowerObjectFields(type, node, undefined, active), this.spanOf(node)));
+      return guardCycle(() => this.internRecord(this.lowerObjectFields(type, node, undefined, active), sp()));
     }
     return bad('Unsupported type');
   }
@@ -567,9 +567,13 @@ class ModuleProducer {
       params.push(binding); locals.set(sym, { id: binding.id, type: vt });
     }
 
-    const typed = (expr: IR.Expr, type: IR.ValueType) => ({ expr, type });
+    const typed = (expr: IR.Expr, type: IR.ValueType) => ({ expr, type }), isCtx = (n?: ts.Node) => !!n && ts.isIdentifier(n) && ctxSyms.has(this.symOf(n)!);
     const roleOf = (dt: { family: string; role: string }) => this.families.find((f) => f.id === dt.family)?.roles.find((r) => r.name === dt.role);
     const text = (value: string): IR.Expr => ({ kind: 'lit', value: { kind: 'text', value } });
+    const isDisc = (dt: IR.DataType | undefined, k: string) => (dt?.kind === 'tagged' && dt.discriminant === k) || (dt?.kind === 'presence' && k === 'kind');
+    const effectful = (at: ts.Node) => (phase === 'pure' || phase === 'init') && fail('producer/effectful-result', at, 'Effectful helper cannot return a value.');
+    const add = (h: IR.Behavior) => { comp.behaviors.push(h); h.dependencies.forEach((d) => deps.add(d)); };
+    const cancel = (at: ts.Node) => rejectSource('PUI_ANATOMY_CANCEL', 'anatomy', at, 'Cannot cancel anatomy subscription outside setup.');
     const lowerStatic = (v: Extract<StaticVal, { kind: 'expr' }>, expected?: IR.ValueType) => this.withEnv(v.env, () => lowerExpr(v.node, expected));
     const lowerExpr = (raw: ts.Expression, expected?: IR.ValueType): { expr: IR.Expr; type: IR.ValueType } => {
       const expr = unwrap(raw);
@@ -614,7 +618,7 @@ class ModuleProducer {
         if (ts.isElementAccessExpression(expr)) fail('producer/element-access', expr, 'Only statically indexed arrays are supported.');
         const base = lowerExpr(expr.expression), dt = lookupDataType(this.types, base.type);
         if (dt?.kind === 'parts' && expr.name.text === 'length') return cap('anatomy', 'length', [base.expr], 'number');
-        if ((dt?.kind === 'tagged' && dt.discriminant === expr.name.text) || (dt?.kind === 'presence' && expr.name.text === 'kind')) return typed({ kind: 'tag', value: base.expr, discriminant: expr.name.text }, 'text');
+        if (isDisc(dt, expr.name.text)) return typed({ kind: 'tag', value: base.expr, discriminant: expr.name.text }, 'text');
         return typed({ kind: 'field', value: base.expr, field: expr.name.text }, (dt?.kind === 'record' ? dt.fields.find((f) => f.name === expr.name.text)?.type : undefined) ?? this.exprType(expr, expected));
       }
       if (ts.isObjectLiteralExpression(expr)) {
@@ -626,15 +630,16 @@ class ModuleProducer {
           if (k === undefined) fail('producer/object', p, 'The compiler cannot read this entry of a data literal.');
           return [k, ts.isPropertyAssignment(p) ? p.initializer : (p as ts.ShorthandPropertyAssignment).name] as const;
         }))).get(name) ?? fail('producer/object', lit, `The data literal has no ${name}.`);
+        const fieldsOf = (r: { fields: readonly IR.DataField[] }) => r.fields.map((f) => ({ name: f.name, value: lowerExpr(field(f.name), f.type).expr }));
         if (dt?.kind === 'presence') {
           const omitted = this.staticString(field('kind')) === 'omitted';
           return typed({ kind: 'tagged', type: vt as IR.DataRef, tag: omitted ? 'omitted' : 'present', payload: omitted ? this.litOf(false)!.expr : lowerExpr(field('value'), dt.value).expr }, vt);
         }
         if (dt?.kind === 'tagged') {
           const tag = this.staticString(field(dt.discriminant)) ?? fail('producer/object', expr, 'The data literal tag is not known at compile time.'), arm = dt.cases.find((c) => c.tag === tag)!, rec = lookupDataType(this.types, arm.payload) as Extract<IR.DataType, { kind: 'record' }>;
-          return typed({ kind: 'tagged', type: vt as IR.DataRef, tag, payload: { kind: 'record', type: arm.payload, fields: rec.fields.map((f) => ({ name: f.name, value: lowerExpr(field(f.name), f.type).expr })) } }, vt);
+          return typed({ kind: 'tagged', type: vt as IR.DataRef, tag, payload: { kind: 'record', type: arm.payload, fields: fieldsOf(rec) } }, vt);
         }
-        if (dt?.kind === 'record') return typed({ kind: 'record', type: vt as IR.DataRef, fields: dt.fields.map((f) => ({ name: f.name, value: lowerExpr(field(f.name), f.type).expr })) }, vt);
+        if (dt?.kind === 'record') return typed({ kind: 'record', type: vt as IR.DataRef, fields: fieldsOf(dt) }, vt);
         fail('producer/object', expr, 'Unsupported object literal.');
       }
       if (ts.isArrayLiteralExpression(expr)) return typed({ kind: 'list', items: expr.elements.map((x) => lowerExpr(x as ts.Expression, 'text').expr), type: 'text' }, this.internTextList(this.spanOf(expr)));
@@ -647,7 +652,7 @@ class ModuleProducer {
           if (this.authName(recv) === 'text' && (method === 'fold' || method === 'contains')) return cap('text', method, expr.arguments.map((a) => lowerExpr(a, 'text').expr), method === 'contains' ? 'bool' : 'text');
           const anat = ts.isPropertyAccessExpression(recv) && recv.name.text === 'order' ? unwrap(recv.expression) : undefined;
           const anatRoot = anat && ts.isPropertyAccessExpression(anat) && anat.name.text === 'anatomy' ? unwrap(anat.expression) : undefined;
-          if (anatRoot && ts.isIdentifier(anatRoot) && ctxSyms.has(this.symOf(anatRoot)!)) {
+          if (isCtx(anatRoot)) {
             const fam = this.familyOf(this.valueAt(comp, expr.arguments[0]!, bound), expr.arguments[0]!);
             if (!comp.capabilities.some((c) => c.kind === 'anatomy' && c.meta?.family === fam.id && typeof c.meta?.role === 'string')) {
               rejectSource('PUI_ANATOMY_SCOPE', 'anatomy', expr, `Component must claim ${fam.debugName} before accessing anatomy order.`);
@@ -660,7 +665,7 @@ class ModuleProducer {
               return cap('anatomy', 'indexOfSelf', [text(fam.id)], 'number');
             }
           }
-          if (ts.isIdentifier(recv) && ctxSyms.has(this.symOf(recv)!)) {
+          if (isCtx(recv)) {
             if (method === 'get') {
               const handle = this.lookupHandle(comp, expr.arguments[0]!, bound);
               if (handle) {
@@ -668,11 +673,11 @@ class ModuleProducer {
               }
             }
             if (method === 'now') {
-              if (phase === 'pure' || phase === 'init') fail('producer/effectful-result', expr, 'Effectful helper cannot return a value.');
+              effectful(expr);
               return cap('clock', 'now', [], 'number');
             }
           }
-          if (!ts.isIdentifier(recv) || !ctxSyms.has(this.symOf(recv)!)) {
+          if (!isCtx(recv)) {
             const base = lowerExpr(recv), dt = lookupDataType(this.types, base.type);
             if (dt?.kind === 'parts') {
               const rSpec = roleOf(dt);
@@ -694,10 +699,8 @@ class ModuleProducer {
             }
           }
         }
-        if (this.lookupHandle(comp, expr.expression, bound)?.kind === 'sub-cancel') {
-          rejectSource('PUI_ANATOMY_CANCEL', 'anatomy', expr, 'Cannot cancel anatomy subscription outside setup.');
-        }
-        const fn = this.calleeOf(expr), rt = expected ?? this.lowerType(this.typeOf(expr), expr, true);
+        if (this.lookupHandle(comp, expr.expression, bound)?.kind === 'sub-cancel') cancel(expr);
+        const fn = this.calleeOf(expr), rt = expected ?? this.exprType(expr);
         const helper = fn && lowerHelperCall(expr, fn, rt, 'pure');
         if (helper) return typed({ kind: 'call', fn: helper.fn, args: helper.args }, rt);
         fail('producer/call', expr, `Unsupported call ${expr.getText()}.`);
@@ -724,7 +727,7 @@ class ModuleProducer {
         });
         const specId = comp.nextId(`hlp_${fnLabel}`);
         const helper = this.lowerBehavior(comp, specId, fnLabel, helperPhase, sigDecl, rt, { ctxSym: subCtx, bound: subBound, argTypes: valTypes });
-        comp.behaviors.push(helper); helper.dependencies.forEach((d) => deps.add(d));
+        add(helper);
         return { fn: specId, args: valArgs };
       }
       // One lowering serves every call only when the helper reads nothing a call of an enclosing function binds.
@@ -734,7 +737,7 @@ class ModuleProducer {
         helperId = comp.nextId(`fn_${fnLabel}`);
         if (shared) comp.helperCache.set(sigDecl, helperId);
         const helper = this.lowerBehavior(comp, helperId, fnLabel, helperPhase, sigDecl, rt, { bound: outer });
-        comp.behaviors.push(helper); helper.dependencies.forEach((d) => deps.add(d));
+        add(helper);
       }
       return { fn: helperId, args: callExpr.arguments.map((a) => lowerExpr(a).expr) };
     };
@@ -750,10 +753,9 @@ class ModuleProducer {
       const source = this.spanOf(stmtNode);
       if (ts.isPropertyAccessExpression(callExpr.expression)) {
         const recv = unwrap(callExpr.expression.expression), m = callExpr.expression.name.text;
-        if (ts.isIdentifier(recv) && ctxSyms.has(this.symOf(recv)!)) {
+        if (isCtx(recv)) {
           const h = callExpr.arguments[0] && this.lookupHandle(comp, callExpr.arguments[0], bound);
-          if (m === 'set' && h?.kind === 'state') return { kind: 'set', target: h.id, value: lowerExpr(callExpr.arguments[1]!, h.type).expr, source };
-          if (m === 'emit' && h?.kind === 'event') return { kind: 'emit', target: h.id, value: lowerExpr(callExpr.arguments[1]!, h.type).expr, source };
+          if ((m === 'set' && h?.kind === 'state') || (m === 'emit' && h?.kind === 'event')) return { kind: m, target: h.id, value: lowerExpr(callExpr.arguments[1]!, h.type).expr, source };
           if (m === 'start' && h?.kind === 'task') return { kind: 'call', fn: h.id, effect: 'start', args: callExpr.arguments.slice(1).map((a) => lowerExpr(a).expr), source };
           if (m === 'cancel' && h?.kind === 'task') return { kind: 'call', fn: h.id, effect: 'cancel', args: [], source };
         } else if (m === 'call' || m === 'focusSelf') {
@@ -775,7 +777,7 @@ class ModuleProducer {
         }
       }
       const act = this.lookupHandle(comp, callExpr.expression, bound);
-      if (act?.kind === 'sub-cancel') rejectSource('PUI_ANATOMY_CANCEL', 'anatomy', stmtNode, 'Cannot cancel anatomy subscription outside setup.');
+      if (act?.kind === 'sub-cancel') cancel(stmtNode);
       if (act?.kind === 'action') return { kind: 'call', fn: act.id, effect: 'invoke', args: callExpr.arguments.map((a) => lowerExpr(a).expr), source };
       if (phase === 'action' || phase === 'task') {
         const fn = this.calleeOf(callExpr), helper = fn && lowerHelperCall(callExpr, fn, 'unit', 'action');
@@ -787,7 +789,7 @@ class ModuleProducer {
       const inner = unwrap(expr);
       if (ts.isPropertyAccessExpression(inner) && ts.isIdentifier(unwrap(inner.expression))) {
         const local = locals.get(this.symOf(unwrap(inner.expression))!), dt = local && lookupDataType(this.types, local.type);
-        if (local && ((dt?.kind === 'tagged' && dt.discriminant === inner.name.text) || (dt?.kind === 'presence' && inner.name.text === 'kind'))) return { srcId: local.id, srcType: local.type, disc: inner.name.text };
+        if (local && isDisc(dt, inner.name.text)) return { srcId: local.id, srcType: local.type, disc: inner.name.text };
       }
       return ts.isIdentifier(inner) ? locals.get(this.symOf(inner)!)?.discAlias : undefined;
     };
@@ -806,7 +808,7 @@ class ModuleProducer {
           }
         } else if (ts.isReturnStatement(stmt)) out.push({ kind: 'return', ...(stmt.expression ? { value: lowerExpr(stmt.expression, retType).expr } : {}), source: this.spanOf(stmt) });
         else if (ts.isIfStatement(stmt)) {
-          const cond = unwrap(stmt.expression), thenS = ts.isBlock(stmt.thenStatement) ? [...stmt.thenStatement.statements] : [stmt.thenStatement], elseS = stmt.elseStatement ? (ts.isBlock(stmt.elseStatement) ? [...stmt.elseStatement.statements] : [stmt.elseStatement]) : [];
+          const cond = unwrap(stmt.expression), stmtsOf = (s?: ts.Statement) => (!s ? [] : ts.isBlock(s) ? [...s.statements] : [s]), thenS = stmtsOf(stmt.thenStatement), elseS = stmtsOf(stmt.elseStatement);
           let matchInfo: { srcId: string; srcType: IR.ValueType; disc: string; tag: string; neg: boolean } | undefined;
           if (ts.isBinaryExpression(cond) && [SK.EqualsEqualsEqualsToken, SK.EqualsEqualsToken, SK.ExclamationEqualsEqualsToken, SK.ExclamationEqualsToken].includes(cond.operatorToken.kind)) {
             const neg = cond.operatorToken.kind === SK.ExclamationEqualsEqualsToken || cond.operatorToken.kind === SK.ExclamationEqualsToken;
@@ -826,15 +828,13 @@ class ModuleProducer {
             const staticDisc = this.evalStatic(stmt.expression, this.staticEnv);
             const staticNode = staticDisc?.kind === 'expr' ? staticDisc.node : stmt.expression;
             if (readString(resolveConstExpr(this.checker, staticNode)) === undefined) fail('producer/switch', stmt, 'Switch requires tagged discriminant.');
-            type StaticCase = { tag: string; statements: ts.Statement[] };
-            const cases: StaticCase[] = [];
+            const cases: { tag: string; statements: ts.Statement[] }[] = [];
             let fallthrough: ts.Statement[] = [], defaultBody: ts.Statement[] | undefined;
             for (const clause of [...stmt.caseBlock.clauses].reverse()) {
               if (!ts.isCaseClause(clause) && !ts.isDefaultClause(clause)) fail('producer/switch', clause, 'Switch clauses must be cases or default.');
               const tag = ts.isCaseClause(clause) ? readString(resolveConstExpr(this.checker, clause.expression)) : undefined;
               if (ts.isCaseClause(clause) && tag === undefined) fail('producer/switch', clause, 'Static switch cases need string literals.');
-              const statements = clause.statements.filter((x) => !ts.isBreakStatement(x));
-              const body = [...statements, ...fallthrough];
+              const body = [...clause.statements.filter((x) => !ts.isBreakStatement(x)), ...fallthrough];
               if (tag === undefined) defaultBody = body;
               else cases.unshift({ tag, statements: body });
               fallthrough = body;
@@ -854,7 +854,7 @@ class ModuleProducer {
           else {
             const cs = ts.isCallExpression(inner) ? lowerCallStmt(inner, stmt) : undefined;
             if (cs) {
-              if (phase === 'pure' || phase === 'init') fail('producer/effectful-result', stmt, 'Effectful helper cannot return a value.');
+              effectful(stmt);
               out.push(cs);
             }
             else {
@@ -1083,9 +1083,8 @@ class ModuleProducer {
     const action = (v: unknown) => { const h = this.asHandle(v); return h.kind === 'action' ? h.id : undefined; };
     if (cap.kind === 'focus') {
       if (!comp.focusFields) {
-        const source = this.spanOf(site);
-        const focused = this.addSynthField(comp, 'focused', 'bool', { kind: 'bool', value: false }, site);
-        const focusVisible = this.addSynthField(comp, 'focusVisible', 'bool', { kind: 'bool', value: false }, site);
+        const source = this.spanOf(site), flag = (n: string) => this.addSynthField(comp, n, 'bool', { kind: 'bool', value: false }, site);
+        const focused = flag('focused'), focusVisible = flag('focusVisible');
         const pubId = comp.nextId('act_focus_publish');
         const pf: IR.Binding = { id: `${pubId}_f`, name: 'focused', type: 'bool', source };
         const pv: IR.Binding = { id: `${pubId}_v`, name: 'focusVisible', type: 'bool', source };
