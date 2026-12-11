@@ -231,7 +231,7 @@ function computeLastUse(stmts: readonly Stmt[]): ReadonlySet<Expr> {
 /** Plan where a task body suspends: the branches that split at an await and the locals each continuation carries. */
 export function planTask(stmts: readonly Stmt[]): TaskPlan {
   const splits = new Set<Stmt>(), carried = new Map<Stmt, readonly string[]>();
-  const hasAwait = (list: readonly Stmt[]): boolean => list.some((s) => s.kind === 'await' || (s.kind === 'if' ? hasAwait(s.then) || hasAwait(s.else) : s.kind === 'match' && s.cases.some((arm) => hasAwait(arm.body))));
+  const hasAwait = (s: Stmt): boolean => s.kind === 'await' || (s.kind === 'if' ? s.then.some(hasAwait) || s.else.some(hasAwait) : s.kind === 'match' && s.cases.some((arm) => arm.body.some(hasAwait)));
   const free = (list: readonly Stmt[], bound: Set<string>): string[] => {
     const out = new Set<string>();
     walkStmts(list, (s) => { if (s.kind === 'let' || (s.kind === 'await' && s.binding)) bound.add(s.binding!.id); else if (s.kind === 'match') s.cases.forEach((arm) => arm.binding && bound.add(arm.binding.id)); });
@@ -240,9 +240,10 @@ export function planTask(stmts: readonly Stmt[]): TaskPlan {
     return [...out];
   };
   const walk = (list: readonly Stmt[], tail: readonly Stmt[]): void => list.forEach((s, i) => {
+    if (!hasAwait(s)) return;
     const after = [...list.slice(i + 1), ...tail];
     if (s.kind === 'await') carried.set(s, free(after, new Set(s.binding ? [s.binding.id] : [])));
-    else if ((s.kind === 'if' || s.kind === 'match') && hasAwait([s])) {
+    else if (s.kind === 'if' || s.kind === 'match') {
       splits.add(s);
       (s.kind === 'if' ? [s.then, s.else] : s.cases.map((arm) => arm.body)).forEach((arm) => walk(arm, after));
     }
@@ -347,7 +348,7 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
 
   for (let changed = true; changed; ) {
     changed = false;
-    for (const raw of rawMap.values()) for (const calleeId of [...raw.calls]) {
+    for (const raw of rawMap.values()) for (const calleeId of raw.calls) {
       const callee = rawMap.get(calleeId);
       if (!callee) continue;
       for (const key of keys) for (const item of callee[key]) if (!raw[key].has(item)) { raw[key].add(item); changed = true; }

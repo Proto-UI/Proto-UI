@@ -48,7 +48,7 @@ export class SetupRun {
       __pui_e: () => { this.ended = true; },
       __pui_f: (id: number, fn: object, reads: (() => unknown)[]) => (this.fns.set(fn, { id, reads }), fn),
       // The compiler reads a literal from its source, so the literal must still hold that when setup ends.
-      __pui_o: (id: number, o: object) => (ts.isObjectLiteralExpression(this.nodes[id]!) && this.objs.set(o, this.nodes[id] as ts.ObjectLiteralExpression), this.watch(o, this.nodes[id]), o),
+      __pui_o: (id: number, o: object) => (ts.isObjectLiteralExpression(this.nodes[id]!) && this.objs.set(o, this.nodes[id] as ts.ObjectLiteralExpression), this.watch(o, this.nodes[id], false), o),
       __pui_c: (id: number, ...ref: unknown[]) => {
         const member = ref.length === 2, recv = member ? ref[0] : undefined;
         if (member && recv == null) throw this.raise('TypeError', `Cannot read a member of ${recv}.`);
@@ -84,15 +84,17 @@ export class SetupRun {
   /**
    * Records author data as it is now, deeply, the first time the compiler reads it; a later read finding it changed is
    * kept, since restoring it before setup ends would hide the change. Nothing is frozen, so setup sees what the runtime
-   * gives it, and `changed` compares descriptors by identity, so no getter runs.
+   * gives it, and `changed` compares descriptors by identity, so no getter runs. Literal registration skips known data.
    */
-  watch(v: unknown, at?: ts.Node, seen = new Set<object>()): void {
-    if (!v || typeof v !== 'object' || v instanceof Object || seen.has(v)) return;
-    seen.add(v);
-    const s = this.shots.get(v);
-    if (!s) this.shots.set(v, { at, was: this.shape(v) });
-    else if (this.differs(v, s.was)) this.moved ??= at ?? s.at ?? null;
-    for (const d of Object.values(Object.getOwnPropertyDescriptors(v) as PropertyDescriptorMap)) this.watch(d.value, at, seen);
+  watch(v: unknown, at?: ts.Node, check = true, seen = check ? new Set<object>() : undefined): void {
+    if (!v || typeof v !== 'object' || seen?.has(v)) return;
+    const shot = this.shots.get(v);
+    if (shot ? !check : v instanceof Object) return;
+    seen?.add(v);
+    if (!shot) this.shots.set(v, { at, was: this.shape(v) });
+    else if (this.differs(v, shot.was)) this.moved ??= at ?? shot.at ?? null;
+    for (const d of Object.values(Object.getOwnPropertyDescriptors(v) as PropertyDescriptorMap)) this.watch(d.value, at, check, seen);
+    if (check) this.watch(Object.getPrototypeOf(v), at, true, seen);
   }
   changed(): ts.Node | null | undefined {
     if (this.moved !== undefined) return this.moved;

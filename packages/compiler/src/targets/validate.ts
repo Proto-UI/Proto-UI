@@ -43,6 +43,7 @@ export function unsupportedHostName(target: string, name: string, source: Source
 
 export function validateComponent(ir: ComponentIR, _options?: ValidateOptions): ReachedExtern[] {
   const families = new Map((ir.families ?? []).map((f) => [f.id, f]));
+  const partTypes = new Set<ValueType>();
   const isText = (t: ValueType): boolean => t === 'text' || lookupDataType(ir.types, t)?.kind === 'text-literal';
   const checkPrior = (t: ValueType, before: number, src: SourceSpan): void => {
     if (typeof t === 'string' && t.startsWith('data:') && !lookupDataType(ir.types, t, before)) {
@@ -69,6 +70,10 @@ export function validateComponent(ir: ComponentIR, _options?: ValidateOptions): 
         }
       }
     }
+    if (dt.kind === 'part' || dt.kind === 'parts'
+      || (dt.kind === 'presence' ? partTypes.has(dt.value)
+        : dt.kind === 'record' ? dt.fields.some((f) => partTypes.has(f.type))
+        : dt.kind === 'tagged' && dt.cases.some((c) => partTypes.has(c.payload)))) partTypes.add(`data:${i}`);
   });
 
   const externs = new Map(ir.externs.map((ext) => [ext.binding.id, ext]));
@@ -92,16 +97,6 @@ export function validateComponent(ir: ComponentIR, _options?: ValidateOptions): 
     const dt = lookupDataType(ir.types, t);
     return dt?.kind === 'presence' ? dt.value : t;
   };
-  const containsPart = (t: ValueType): boolean => {
-    const dt = lookupDataType(ir.types, t);
-    if (!dt) return false;
-    if (dt.kind === 'part' || dt.kind === 'parts') return true;
-    if (dt.kind === 'presence') return containsPart(dt.value);
-    if (dt.kind === 'record') return dt.fields.some((f) => containsPart(f.type));
-    if (dt.kind === 'tagged') return dt.cases.some((c) => containsPart(c.payload));
-    return false;
-  };
-
   for (const body of componentBodies(ir)) {
     const fns = new Map(body.behaviors.map((b) => [b.binding.id, b]));
     const props = new Map(body.props.map((p) => [p.id, p]));
@@ -113,14 +108,14 @@ export function validateComponent(ir: ComponentIR, _options?: ValidateOptions): 
     if (body.connections && !body.connections.length) reject('ir-shape', body.source, 'Omit connections when empty.', [body.id]);
 
     for (const p of body.props) {
-      if (containsPart(p.type)) reject('type-mismatch', p.source, `Public prop ${p.name} cannot expose part.`, [body.id]);
+      if (partTypes.has(p.type)) reject('type-mismatch', p.source, `Public prop ${p.name} cannot expose part.`, [body.id]);
       if (p.default && !p.options && ((p.type === 'text' && p.default.kind !== 'text') || (p.type === 'bool' && p.default.kind !== 'bool') || (p.type === 'number' && p.default.kind !== 'number'))) reject('type-mismatch', p.source, 'Default value mismatch.', [body.id]);
       if (p.options && p.default?.kind === 'text' && !p.options.includes(p.default.value)) reject('ir-shape', p.source, `Invalid enum default ${p.default.value}.`, [body.id]);
     }
-    for (const s of body.signals) if (containsPart(s.type)) reject('type-mismatch', s.source, `Public signal ${s.name} cannot expose part.`, [body.id]);
+    for (const s of body.signals) if (partTypes.has(s.type)) reject('type-mismatch', s.source, `Public signal ${s.name} cannot expose part.`, [body.id]);
     for (const proj of body.projections) {
       const fn = fns.get(proj.fn);
-      if (fn && containsPart(fn.binding.type)) reject('type-mismatch', fn.binding.source, `Public projection ${proj.name} cannot expose part.`, [body.id]);
+      if (fn && partTypes.has(fn.binding.type)) reject('type-mismatch', fn.binding.source, `Public projection ${proj.name} cannot expose part.`, [body.id]);
     }
     // One runtime expose registry holds every public name: projections, actions, events and handle commands.
     const exposed = new Set<string>();
@@ -134,13 +129,13 @@ export function validateComponent(ir: ComponentIR, _options?: ValidateOptions): 
     }
     for (const act of body.actions) {
       const fn = fns.get(act.fn);
-      if (fn && (containsPart(fn.binding.type) || fn.params.some((p) => containsPart(p.type)))) {
+      if (fn && (partTypes.has(fn.binding.type) || fn.params.some((p) => partTypes.has(p.type)))) {
         reject('type-mismatch', fn.binding.source, `Public action ${act.name} cannot expose part.`, [body.id]);
       }
     }
     for (const prov of body.provides) {
       const fn = fns.get(prov.fn);
-      if (fn && containsPart(fn.binding.type)) reject('type-mismatch', prov.source, 'Context provider cannot expose part.', [body.id]);
+      if (fn && partTypes.has(fn.binding.type)) reject('type-mismatch', prov.source, 'Context provider cannot expose part.', [body.id]);
     }
 
     for (const obs of body.observers ?? []) {
@@ -216,9 +211,9 @@ export function validateComponent(ir: ComponentIR, _options?: ValidateOptions): 
         }
       }
       for (const req of spec.required ?? []) {
-        if (!cap.inputs.some((i) => i.name === req)) reject('ir-shape', cap.source, `${cap.kind} requires input ${req}.`, [body.id]);
+        if (!seenIn.has(req)) reject('ir-shape', cap.source, `${cap.kind} requires input ${req}.`, [body.id]);
       }
-      if (cap.kind === 'image-view' && !cap.inputs.some((i) => i.name === 'src')) reject('ir-shape', cap.source, 'image-view requires src.', [body.id]);
+      if (cap.kind === 'image-view' && !seenIn.has('src')) reject('ir-shape', cap.source, 'image-view requires src.', [body.id]);
       if (cap.kind === 'file-picker') {
         if (cap.meta && 'reset' in cap.meta && (typeof cap.meta.reset !== 'string' || !cap.meta.reset.trim())) reject('ir-shape', cap.source, 'Invalid file-picker reset command.', [body.id]);
         const cb = cap.callback ? fns.get(cap.callback) : undefined;

@@ -28,7 +28,7 @@ On 2026-12-10 the user approved running setup instead of walking its source. A w
 
 The context keeps runs deterministic and bounded; it is not a security boundary. A run that throws or times out is compiler-missing. Three rules keep what the compiler reads equal to what the runtime reads:
 
-- **What the compiler reads cannot change later.** A lowered function may not read a binding written anywhere, such as a `let`, parameter or `catch` variable. Nothing is frozen. The run records each literal when made and data the compiler reads when first read. If a later read or the end of setup finds it changed, the compiler declines, even if setup restored it.
+- **Observed data must stay unchanged.** A lowered function cannot read a binding written anywhere. The run snapshots literals, rechecks reachable data at capture, and checks again after setup and its promise jobs end. An observed change declines even if setup restores the value or catches the refusal. Nothing is frozen.
 - **The compiler runs author code only inside the run.** A getter or setter is refused when its module is tagged, and a `Proxy` when made, since either would run author code in the compiler, outside the time limit. A thrown value with no text is still a located decline.
 - **A refusal stays one.** Clock and randomness, a `declare`-only name, a global the sandbox lacks, `globalThis` itself and an import-cycle read are each refused where they are read, even if author code catches the error. Promise jobs run after each call returns; a `def` call from one comes after setup, which the runtime rejects, so it declines.
 

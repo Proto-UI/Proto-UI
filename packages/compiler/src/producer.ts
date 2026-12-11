@@ -614,11 +614,12 @@ class ModuleProducer {
       if (ts.isObjectLiteralExpression(expr)) {
         const vt = expected ?? this.lowerType(this.typeOf(expr), expr), dt = lookupDataType(this.types, vt), lit = expr;
         // The last entry with the key wins; an entry the compiler cannot read could set any key.
-        const field = (name: string) => lit.properties.reduce<ts.Expression | undefined>((v, p) => {
+        let fields: Map<string, ts.Expression> | undefined;
+        const field = (name: string) => (fields ??= new Map(lit.properties.map((p) => {
           const k = ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p) ? this.keyOf(p.name) : undefined;
           if (k === undefined) fail('producer/object', p, 'The compiler cannot read this entry of a data literal.');
-          return k !== name ? v : ts.isPropertyAssignment(p) ? p.initializer : (p as ts.ShorthandPropertyAssignment).name;
-        }, undefined) ?? fail('producer/object', lit, `The data literal has no ${name}.`);
+          return [k, ts.isPropertyAssignment(p) ? p.initializer : (p as ts.ShorthandPropertyAssignment).name] as const;
+        }))).get(name) ?? fail('producer/object', lit, `The data literal has no ${name}.`);
         if (dt?.kind === 'presence') {
           const omitted = this.staticString(field('kind')) === 'omitted';
           return typed({ kind: 'tagged', type: vt as IR.DataRef, tag: omitted ? 'omitted' : 'present', payload: omitted ? this.litOf(false)!.expr : lowerExpr(field('value'), dt.value).expr }, vt);
@@ -977,7 +978,7 @@ class ModuleProducer {
     const envOf = (fn: unknown, env: StaticEnv) => {
       for (const [sym, v] of this.captured(fn, at)) {
         // Only a parameter needs the run: the evaluator reads any other name through its declaration, which holds what
-        // the run holds since author literals are frozen; a function read that way may still close over parameters.
+        // the run holds while the observed data is unchanged; a function read that way may still close over parameters.
         const d = sym.valueDeclaration ?? at, param = !!ts.findAncestor(d, ts.isParameter), sv = (param || this.run.fnInfo(v)) && conv(v, d);
         if (!sv || !param) continue;
         env.set(sym, sv);

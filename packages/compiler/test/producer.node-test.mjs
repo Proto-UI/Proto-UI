@@ -96,6 +96,82 @@ async function project(t) {
   };
 }
 
+test('data literals retain the last computed field and shorthand values', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `
+    import { definePrototype, type Presence } from '@proto.ui/core/authoring';
+    const VALUE = 'value';
+    export default definePrototype({ name: 'last-data-field', setup(def) {
+      const other = 2;
+      const record = def.derive<{ value: number; other: number }>('record', () =>
+        ({ value: 1, other, [VALUE]: 3 }));
+      const presence = def.derive<Presence<number>>('presence', () =>
+        ({ kind: 'present', value: 1, [VALUE]: 4 }));
+      const tagged = def.derive<{ kind: 'a'; value: number } | { kind: 'b'; other: string }>('tagged', () =>
+        ({ kind: 'a', value: 1, [VALUE]: 5 }));
+      const label = def.derive('label', read => {
+        const r = read.get(record), p = read.get(presence), t = read.get(tagged);
+        if (p.kind === 'present' && t.kind === 'a') {
+          return r.value === 3 && r.other === 2 && p.value === 4 && t.value === 5 ? 'last-write' : 'wrong';
+        }
+        return 'missing';
+      });
+      return view => view.el('div', {}, [view.get(label)]);
+    } });
+    `
+  );
+  assert.equal(await p.render(p.produce(), 'last-data-field.ts', {}), '<div>last-write</div>');
+});
+
+test('empty record literals do not require reading unused entries', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'empty-data', setup(def) {
+      const item = def.derive<{}>('item', () => ({ ...{} }));
+      def.expose.state('item', item);
+      return view => view.el('div', {}, []);
+    } });
+    `
+  );
+  const result = p.produce();
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  assert.deepEqual(result.component.behaviors[0].body[0].value.fields, []);
+});
+
+test('data literal diagnostics identify unreadable entries before missing fields', async (t) => {
+  const p = await project(t);
+  for (const [literal, message] of [
+    ['{ ...{}, ...{ value: 3 } }', 'The compiler cannot read this entry of a data literal.'],
+    ['{}', 'The data literal has no value.'],
+  ]) {
+    const source = `import { definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({ name: 'invalid-data', setup(def) {
+  const item = def.derive<{ value: number }>('item', () => (${literal} as { value: number }));
+  return view => view.el('div', {}, []);
+} });`;
+    await p.write('entry.ts', source);
+    const result = p.produce();
+    assert.equal(result.status, 'unavailable');
+    assert.equal(result.diagnostics.length, 1);
+    const diagnostic = result.diagnostics[0];
+    assert.equal(diagnostic.capabilityKey, 'producer/object');
+    assert.equal(diagnostic.message, message);
+    const line = source.split('\n')[diagnostic.location.line - 1];
+    assert.equal(
+      line.slice(
+        diagnostic.location.column - 1,
+        diagnostic.location.column - 1 + diagnostic.location.length
+      ),
+      literal === '{}' ? '{}' : '...{}'
+    );
+  }
+});
+
 test('a switch over a static namespace constant lowers without treating it as a record projection', async (t) => {
   const p = await project(t);
   await p.write(
@@ -1649,4 +1725,75 @@ test('a setup helper runs as at runtime, and a call the run cannot place is comp
     );
     assert.match(rejected.diagnostics[0].message, message, body);
   }
+});
+
+for (const [name, body] of [
+  [
+    'a direct array',
+    `const xs: number[] = [];
+    xs.push(1);
+    const d = def.derive<number>('d', () => xs.length);
+    xs.pop();
+    def.expose.state('d', d);`,
+  ],
+  [
+    'a nested array with unchanged parent properties',
+    `const box = { xs: [] as number[] };
+    box.xs.push(1);
+    const d = def.derive<number>('d', () => box.xs.length);
+    box.xs.pop();
+    def.expose.state('d', d);`,
+  ],
+  [
+    'an inherited array',
+    `const proto = { xs: [] as number[] };
+    const box = Object.create(proto) as { xs: number[] };
+    proto.xs.push(1);
+    const d = def.derive<number>('d', () => box.xs.length);
+    proto.xs.pop();
+    def.expose.state('d', d);`,
+  ],
+  [
+    'an author catch around the capture',
+    `const xs: number[] = [];
+    xs.push(1);
+    try { def.derive<number>('d', () => xs.length); } catch {}
+    xs.pop();`,
+  ],
+]) {
+  test(`setup capture rejects restored changes through ${name}`, async (t) => {
+    const p = await project(t);
+    await p.write(
+      'entry.ts',
+      `import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'restored-capture', setup(def) {
+        ${body}
+        return view => view.el('div', {}, []);
+      } });`
+    );
+    const result = p.produce();
+    assert.equal(result.status, 'unavailable');
+    assert.equal(result.diagnostics.length, 1);
+    assert.equal(result.diagnostics[0].category, 'compiler-missing');
+    assert.equal(result.diagnostics[0].capabilityKey, 'producer/setup');
+    assert.match(result.diagnostics[0].message, /changes data after the compiler read it/);
+  });
+}
+
+test('setup capture accepts unchanged data shared by multiple branches and callbacks', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'shared-capture', setup(def) {
+      const branch = { values: [1, 2] };
+      const shared = { left: branch, right: branch };
+      const total = def.derive<number>('total', () =>
+        shared.left.values.length + shared.right.values.length);
+      const label = def.derive<string>('label', read =>
+        read.get(total) === 4 && shared.left.values.length === 2 ? 'shared' : 'wrong');
+      return view => view.el('div', {}, [view.get(label)]);
+    } });`
+  );
+  assert.equal(await p.render(p.produce(), 'shared-capture.ts', {}), '<div>shared</div>');
 });
