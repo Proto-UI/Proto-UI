@@ -155,8 +155,10 @@ export class SetupRun {
       }
       if (ts.isObjectLiteralExpression(n) || ts.isArrayLiteralExpression(n)) return hook('__pui_o', this.id(n), each(n));
       if (ts.isCallExpression(n) && !n.questionDotToken && n.expression.kind !== ts.SyntaxKind.SuperKeyword && n.expression.kind !== ts.SyntaxKind.ImportKeyword && !ts.isOptionalChain(n)) {
-        const c = unwrap(n.expression), args = n.arguments.map(sub), id = this.id(n);
-        const ref = (ts.isPropertyAccessExpression(c) || ts.isElementAccessExpression(c)) && !c.questionDotToken && c.expression.kind !== ts.SyntaxKind.SuperKeyword
+        const c = unwrap(n.expression);
+        if (ts.isOptionalChain(c) || ((ts.isPropertyAccessExpression(c) || ts.isElementAccessExpression(c)) && c.expression.kind === ts.SyntaxKind.SuperKeyword) || (ts.isPropertyAccessExpression(c) && ts.isPrivateIdentifier(c.name))) return each(n);
+        const args = n.arguments.map(sub), id = this.id(n);
+        const ref = ts.isPropertyAccessExpression(c) || ts.isElementAccessExpression(c)
           ? [sub(c.expression), ts.isPropertyAccessExpression(c) ? f.createStringLiteral(c.name.text) : sub(c.argumentExpression)] : [sub(c)];
         return f.createCallExpression(hook('__pui_c', id, ...ref), undefined, args);
       }

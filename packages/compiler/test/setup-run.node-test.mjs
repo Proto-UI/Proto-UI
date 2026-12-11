@@ -24,6 +24,8 @@ test('setup member calls retain their receiver through parentheses and type wrap
     '(names["get"])()',
     '(names.get as () => string)()',
     '(names.get!)()',
+    '(names?.get)()',
+    '(names?.["get"])()',
   ]) {
     const program = programFor(`
       import { definePrototype } from '@proto.ui/core/authoring';
@@ -127,4 +129,42 @@ test('setup rejects a missing member receiver before evaluating arguments', () =
     /Cannot read/
   );
   assert.equal(calls, 0);
+});
+
+test('setup preserves super and private method receivers', () => {
+  for (const call of ['super.name()', 'super["name"]()', 'this.#name()']) {
+    const program = programFor(`
+      import { definePrototype } from '@proto.ui/core/authoring';
+      class Base {
+        value = 'accepted';
+        name() { return this === undefined ? 'lost-receiver' : this.value; }
+      }
+      class Names extends Base {
+        #name() { return this.value; }
+        get() { return ${call}; }
+      }
+      export default definePrototype({ name: 'native-member-call', setup(def) {
+        def.expose.event<string>(new Names().get());
+        return view => view.el('div', {}, []);
+      } });
+    `);
+    const result = produceComponentIR(program, { fileName, publicName: 'Panel' });
+    assert.equal(result.status, 'produced', `${call}: ${JSON.stringify(result.diagnostics)}`);
+    assert.deepEqual(
+      result.component.signals.map((signal) => signal.name),
+      ['accepted'],
+      call
+    );
+  }
+});
+
+test('a parenthesized optional member evaluates arguments after its chain short-circuits', () => {
+  const { run, invoke } = runnable(`
+    export function invoke(receiver: { nested: { method(value: number): number } } | null, input: () => number) {
+      return (receiver?.nested.method)(input());
+    }
+  `);
+  let calls = 0;
+  assert.throws(() => run.call(invoke, null, () => ++calls), /not a function/);
+  assert.equal(calls, 1);
 });

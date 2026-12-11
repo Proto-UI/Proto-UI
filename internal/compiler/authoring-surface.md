@@ -24,7 +24,7 @@ On 2026-12-10 the user approved running setup instead of walking its source. A w
 - It runs the tagged modules in a separate `node:vm` context with a two-second limit. Clock and randomness throw. Only modules in the source graph and the authoring library load.
 - Each `def` method lowers its call at the site the run records. Behaviours, actions and renderers are still lowered from their source, with the values setup gave their captures.
 - Setup equality shares Core's recursive value comparison. The recorder supplies its own record and handle classification because author objects and compiler handles live in different JavaScript realms. Scalars retain exact language equality, including `NaN` and signed zero; this operation does not apply an approximation tolerance.
-- Call tagging preserves the receiver and reads the selected member before evaluating arguments. Parentheses and type assertions do not detach a method from its receiver.
+- Call tagging preserves the receiver and reads the selected member before evaluating arguments. Parentheses and type assertions do not detach a method from its receiver. Calls through `super`, private members and optional chains retain their native JavaScript references; an authoring API call that cannot be tagged remains compiler-missing.
 
 The context keeps runs deterministic and bounded; it is not a security boundary. A run that throws or times out is compiler-missing. Three rules keep what the compiler reads equal to what the runtime reads:
 
