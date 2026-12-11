@@ -960,10 +960,16 @@ class ModuleProducer {
     return fail('producer/static', at, `${what} is not plain data.`);
   }
   returnType(decl: ts.FunctionLikeDeclaration): IR.ValueType { return this.lowerType(this.typeOf(decl).getCallSignatures()[0]!.getReturnType(), decl, true); }
-  fnOf(v: unknown, at: ts.Node, code: string, msg: string): { decl: ts.FunctionLikeDeclaration; bound: Map<ts.Symbol, HandleValue>; env: StaticEnv } | undefined {
+  fnOf(v: unknown, at: ts.Node, code: string, msg: string) {
     if (v === undefined) return undefined;
     const info = this.run.fnInfo(v) ?? fail(code, at, msg);
     return { decl: info.decl, bound: this.boundOf(v, at), env: this.protoEnv(v, at) };
+  }
+  /** The function option `k` holds, as fnOf reads it. */
+  optFn(o: unknown, k: string, site: ts.Node) { return this.fnOf(pick(o, k), this.at(o, k, site), 'producer/options', `${k} is not a function the compiler can read.`); }
+  /** Lowers a function value fnOf read as a behaviour of `comp`. */
+  lowerFn(comp: CompBuilder, id: string, name: string, phase: IR.Behavior['phase'], f: NonNullable<ReturnType<ModuleProducer['fnOf']>>, rt: IR.ValueType, o: { hookOrigin?: string; argTypes?: IR.ValueType[] } = {}): void {
+    comp.behaviors.push(this.lowerBehavior(comp, id, name, phase, f.decl, rt, { ...o, ...f }));
   }
   /** Whether a function reads a name declared in a function around it, which two closures of one declaration may hold differently. */
   readsLocals(fn: ts.FunctionLikeDeclaration): boolean {
@@ -1175,7 +1181,7 @@ class ModuleProducer {
     if (path === 'rule') {
       const r = a[0], rAt = this.run.objNode(r) ?? site, style = pick(r, 'style'), mv = pick(r, 'material'), sAt = init(this.at(r, 'style', site)), mAt = init(this.at(r, 'material', site));
       if (r === undefined) return undefined;
-      const whenFn = this.fnOf(pick(r, 'when'), this.at(r, 'when', site), 'producer/options', 'when is not a function the compiler can read.'), wid = comp.nextId('rule_when');
+      const whenFn = this.optFn(r, 'when', site), wid = comp.nextId('rule_when');
       let candidate: IR.MaterialCandidate | undefined;
       if (mv !== undefined) {
         if (!comp.capabilities.some((c) => c.kind === 'material')) rejectSource('PUI_MATERIAL_SLOT', 'material-slot', site, 'Material rules require def.view.material().');
@@ -1183,7 +1189,7 @@ class ModuleProducer {
         const why = materialError('candidate', candidate);
         if (why) rejectSource('PUI_MATERIAL_CANDIDATE', 'material-candidate', mAt, `${why}.`);
       } else if (style === undefined) rejectSource('PUI_MATERIAL_CANDIDATE', 'material-candidate', rAt, 'A rule needs a style or a material candidate.');
-      if (whenFn) comp.behaviors.push(this.lowerBehavior(comp, wid, 'when', 'pure', whenFn.decl, 'bool', { bound: whenFn.bound, env: whenFn.env }));
+      if (whenFn) this.lowerFn(comp, wid, 'when', 'pure', whenFn, 'bool');
       const when: IR.CapabilityProp = { name: 'when', fn: wid, source: this.spanOf(rAt) };
       comp.capabilities.push(style !== undefined
         ? { kind: 'style-rule', source: this.spanOf(site), inputs: [when, { name: 'style', fn: this.readOf(comp, 'rule_style', this.asHandle(style), 'tokens', sAt), source: this.spanOf(sAt) }] }
@@ -1191,9 +1197,9 @@ class ModuleProducer {
       return undefined;
     }
     if (path === 'state.define') {
-      const name = str(0, 'state'), init = this.fnOf(pick(a[1], 'initialize'), this.at(a[1], 'initialize', site), 'producer/options', 'initialize is not a function the compiler can read.') ?? fail('producer/state', site, 'Missing initialize.');
+      const name = str(0, 'state'), init = this.optFn(a[1], 'initialize', site) ?? fail('producer/state', site, 'Missing initialize.');
       const vt = this.lowerTypeArg(site, 0, () => this.returnType(init.decl)), id = comp.nextId(`st_${name}`), initId = comp.nextId(`init_${name}`);
-      comp.behaviors.push(this.lowerBehavior(comp, initId, `init_${name}`, 'init', init.decl, vt, { hookOrigin, bound: init.bound, env: init.env }));
+      this.lowerFn(comp, initId, `init_${name}`, 'init', init, vt, { hookOrigin });
       comp.fields.push({ kind: 'state', binding: { id, name, type: vt, source: this.spanOf(site) }, init: initId });
       comp.typesById.set(id, vt);
       return this.handle({ kind: 'state', id, type: vt });
@@ -1238,7 +1244,7 @@ class ModuleProducer {
         return this.handle({ kind: 'context', id, type: key.binding.type });
       }
       const pf = method === 'provide' ? this.fnOf(a[1], site, 'producer/context', 'provide needs a function.') : undefined;
-      if (pf) { const id = comp.nextId(`prov_${key.debugName}`); comp.behaviors.push(this.lowerBehavior(comp, id, `provide_${key.debugName}`, 'pure', pf.decl, key.binding.type, { bound: pf.bound, env: pf.env })); comp.provides.push({ key: key.binding.id, fn: id, source: this.spanOf(site) }); }
+      if (pf) { const id = comp.nextId(`prov_${key.debugName}`); this.lowerFn(comp, id, `provide_${key.debugName}`, 'pure', pf, key.binding.type); comp.provides.push({ key: key.binding.id, fn: id, source: this.spanOf(site) }); }
       return undefined;
     }
     if (path === 'meta.preference') {
@@ -1279,7 +1285,7 @@ class ModuleProducer {
       if (fn) {
         fnId = comp.nextId(`sub_${role}`);
         const partsT = this.internType(`parts:${fam.id}:${role}`, () => ({ kind: 'parts', family: fam.id, role, source: this.spanOf(site) }));
-        comp.behaviors.push(this.lowerBehavior(comp, fnId, `sub_${role}`, 'action', fn.decl, 'unit', { argTypes: [partsT], bound: fn.bound, env: fn.env }));
+        this.lowerFn(comp, fnId, `sub_${role}`, 'action', fn, 'unit', { argTypes: [partsT] });
       } else { const ah = h(2); if (ah.kind === 'action') fnId = ah.id; }
       if (!fnId) return undefined;
       const subs = (meta.subscriptions ??= []), entry = { role, fn: fnId, source: this.spanOf(site) };
@@ -1363,8 +1369,8 @@ class ModuleProducer {
       payload = this.internRecord(Object.entries(exp).sort(([x], [y]) => (x < y ? -1 : 1)).map(([n, t]) => ({ name: n, type: t, source })), source);
     }
     let response: IR.EventConnection['response'];
-    const pfn = this.fnOf(pick(resp, 'preventDefault'), this.at(resp, 'preventDefault', site), 'producer/options', 'preventDefault is not a function the compiler can read.');
-    if (pfn) { const wid = comp.nextId('resp_pd'); comp.behaviors.push(this.lowerBehavior(comp, wid, 'preventDefault', 'pure', pfn.decl, 'bool', { argTypes: payload ? [payload] : [], bound: pfn.bound, env: pfn.env })); response = { kind: 'prevent-default', when: wid }; }
+    const pfn = this.optFn(resp, 'preventDefault', site);
+    if (pfn) { const wid = comp.nextId('resp_pd'); this.lowerFn(comp, wid, 'preventDefault', 'pure', pfn, 'bool', { argTypes: payload ? [payload] : [] }); response = { kind: 'prevent-default', when: wid }; }
     comp.connections.push({ event: ev, ...(method === 'onGlobal' ? { scope: 'global' } : {}), ...(payload ? { payload } : {}), fn: act.id, ...(response ? { response } : {}), source });
     return undefined;
   }
