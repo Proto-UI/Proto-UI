@@ -1629,10 +1629,10 @@ test('a setup helper runs as at runtime, and a call the run cannot place is comp
     ],
     // An optional call has no site the run records.
     [`maybe(def, useKeyed); return view(def);`, /where a hook is called/],
-    // Composite values are immutable: the run freezes each literal, so setup cannot fill xs later.
+    // Data the compiler read may not change before setup ends, even where author code hides the change.
     [
-      `const xs: number[] = []; const d = def.derive<number>('d', () => xs.length); xs.push(1); def.expose.state('d', d); return view(def);`,
-      /not extensible/,
+      `const xs: number[] = []; const d = def.derive<number>('d', () => xs.length); try { xs.push(1); } catch {} def.expose.state('d', d); return view(def);`,
+      /changes data after the compiler read it/,
     ],
   ]) {
     await p.write('entry.ts', source(body));

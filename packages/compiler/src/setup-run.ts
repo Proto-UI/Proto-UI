@@ -24,6 +24,7 @@ export class SetupRun {
   private readonly free: ts.Symbol[][] = [];
   private readonly fns = new WeakMap<object, { id: number; reads: (() => unknown)[] }>();
   private readonly objs = new WeakMap<object, ts.ObjectLiteralExpression>();
+  private readonly shots = new Map<object, { at?: ts.Node; was: unknown[] }>();
   private readonly mods = new Map<ts.SourceFile, { exports: Record<string, unknown>; done?: boolean }>();
   private readonly ctx: vm.Context;
   readonly objectPrototype: object;
@@ -44,8 +45,8 @@ export class SetupRun {
       __pui_x: (message: string) => this.refuse(this.site, message),
       __pui_e: () => { this.ended = true; },
       __pui_f: (id: number, fn: object, reads: (() => unknown)[]) => (this.fns.set(fn, { id, reads }), fn),
-      // Composite values are immutable, so what the compiler reads from a literal's source is what the run holds.
-      __pui_o: (id: number, o: object) => (ts.isObjectLiteralExpression(this.nodes[id]!) && this.objs.set(o, this.nodes[id] as ts.ObjectLiteralExpression), Object.freeze(o)),
+      // The compiler reads a literal from its source, so the literal must still hold that when setup ends.
+      __pui_o: (id: number, o: object) => (ts.isObjectLiteralExpression(this.nodes[id]!) && this.objs.set(o, this.nodes[id] as ts.ObjectLiteralExpression), this.watch(o, this.nodes[id]), o),
       __pui_c: (id: number, ...ref: unknown[]) => {
         const member = ref.length === 2, recv = member ? ref[0] : undefined;
         if (member && recv == null) throw this.raise('TypeError', `Cannot read a member of ${recv}.`);
@@ -76,6 +77,29 @@ export class SetupRun {
     const ended = this.ended;
     this.ended = false;
     try { return vm.runInContext('(() => { try { return __pui_t(...__pui_a); } finally { __pui_e(); } })()', this.ctx, { timeout: LIMIT_MS }); } finally { this.ended = ended; }
+  }
+
+  /**
+   * Records author data as it is now, deeply. Nothing is frozen, so setup sees what the runtime gives it; `changed` then
+   * finds data that setup or its promise jobs changed after the compiler read it. Values are compared by identity
+   * through descriptors, so no getter runs.
+   */
+  watch(v: unknown, at?: ts.Node): void {
+    if (!v || typeof v !== 'object' || v instanceof Object || this.shots.has(v)) return;
+    this.shots.set(v, { at, was: this.shape(v) });
+    for (const d of Object.values(Object.getOwnPropertyDescriptors(v) as PropertyDescriptorMap)) this.watch(d.value);
+  }
+  changed(): ts.Node | null | undefined {
+    for (const [v, s] of this.shots) {
+      const now = this.shape(v);
+      if (now.length !== s.was.length || now.some((x, i) => !Object.is(x, s.was[i]))) return s.at ?? null;
+    }
+  }
+  private shape(v: object): unknown[] {
+    return [Object.getPrototypeOf(v), Object.isExtensible(v), ...Reflect.ownKeys(v).flatMap((k) => {
+      const d = Object.getOwnPropertyDescriptor(v, k)!;
+      return [k, d.value, d.get, d.set, d.writable, d.enumerable, d.configurable];
+    })];
   }
 
   private refuse(at: ts.Node | undefined, message: string): never {

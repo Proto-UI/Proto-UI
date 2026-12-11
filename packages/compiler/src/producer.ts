@@ -110,14 +110,6 @@ const undef = (v?: StaticVal, n = leaf(v)) => !v || (!!n && (ts.isVoidExpression
 
 const unionOf = (t: ts.Type): ts.Type[] => (t.isUnion() ? t.types : [t]);
 
-/** Freezes data author code made, deeply; what the compiler made, and accessors, are left alone. */
-const freeze = (v: unknown, seen = new Set<unknown>()): void => {
-  if (!v || typeof v !== 'object' || v instanceof Object || seen.has(v)) return;
-  seen.add(v);
-  Object.freeze(v);
-  for (const p of Object.values(Object.getOwnPropertyDescriptors(v as object))) freeze(p.value, seen);
-};
-
 type HandleValue =
   | { kind: 'prop' | 'state' | 'context' | 'derived' | 'event'; id: string; type: IR.ValueType }
   | { kind: 'action' | 'task'; id: string }
@@ -935,14 +927,14 @@ class ModuleProducer {
   }
   /**
    * What a function closes over, read now; a name not yet initialised is left out. What is read cannot change later: a
-   * binding written anywhere is compiler-missing, and author data read here is frozen, so a later change throws in the run.
+   * binding written anywhere is compiler-missing, and author data read here must not change before setup ends.
    */
   captured(fn: unknown, at: ts.Node): Map<ts.Symbol, unknown> {
     const out = new Map<ts.Symbol, unknown>();
     for (const [sym, read] of this.run.fnInfo(fn)?.captures ?? []) {
       const d = sym.valueDeclaration, list = d && ts.findAncestor(d, ts.isVariableDeclarationList);
       if (d && (ts.isVariableDeclaration(d) || ts.isParameter(d) || ts.isBindingElement(d)) && !(list && list.flags & ts.NodeFlags.Const) && this.reassigned(sym, d)) fail('producer/mutable-capture', at, `${sym.name} can change after setup, and a function here reads it.`);
-      try { const v = read(); freeze(v); out.set(sym, v); } catch { /* not yet initialised */ }
+      try { const v = read(); this.run.watch(v, at); out.set(sym, v); } catch { /* not yet initialised */ }
     }
     return out;
   }
@@ -1011,6 +1003,8 @@ class ModuleProducer {
     }
     if (this.run.issue) throw this.run.issue;
     this.refused(at);
+    const moved = this.run.changed();
+    if (moved !== undefined) fail('producer/setup', moved ?? at, 'Setup changes data after the compiler read it; the runtime would read the changed data.');
     return out;
   }
   /** A refusal stays one even if author code caught it: the first one the run made fails where it was made. */
