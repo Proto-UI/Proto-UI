@@ -12,7 +12,9 @@ const root = new URL('../..', import.meta.url);
 const run = (cmd, args) => spawnSync(cmd, args, { stdio: 'inherit', cwd: root }).status ?? 1;
 
 // The differential test imports the compiler, which imports the workspace packages it
-// depends on through their built entry points. A fresh install has not built them yet.
+// depends on through their built entry points. A fresh install has not built them yet. One build
+// process builds them and what they need once, in dependency order: package build scripts each rebuild
+// their own closure, so running them side by side races on the shared dist directories.
 const manifest = new URL('packages/compiler/package.json', root);
 const { dependencies = {} } = JSON.parse(readFileSync(manifest, 'utf8'));
 const require = createRequire(manifest);
@@ -27,7 +29,10 @@ const unbuilt = Object.keys(dependencies).filter((name) => {
 });
 if (unbuilt.length) {
   console.log(`[compiler-gates] building ${unbuilt.join(', ')} and what they need first`);
-  const built = run('corepack', ['pnpm', '--filter', '@proto.ui/compiler^...', 'run', 'build']);
+  const built = run(process.execPath, [
+    'scripts/build/public-packages.mjs',
+    ...unbuilt.flatMap((name) => ['--package', name]),
+  ]);
   if (built) process.exit(built);
 }
 
