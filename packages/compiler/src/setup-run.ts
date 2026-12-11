@@ -9,8 +9,8 @@ const f = ts.factory;
 const LIMIT_MS = 2000;
 // What reads the clock, randomness, the machine's locale or the collector refuses, since the runtime would read its
 // own; `console` does nothing, so logging in setup changes nothing the compiler reads.
-const PRELUDE = `{ const no = function () { __pui_x('Clock, randomness, locale and garbage collection depend on the machine, so the compiler cannot run them in setup.'); };
-Math.random = Date = WeakRef = FinalizationRegistry = no;
+const PRELUDE = `{ const no = function () { __pui_x('Setup cannot read the machine: its clock, randomness, locale or collector.'); };
+Math.random = Date = WeakRef = FinalizationRegistry = no.now = no.parse = no.UTC = no;
 Object.defineProperty(globalThis, 'Intl', { get: no });
 for (const p of [Number.prototype, BigInt.prototype, Array.prototype, Object.getPrototypeOf(Int8Array.prototype), String.prototype]) for (const k of ['toLocaleString', 'localeCompare', 'toLocaleUpperCase', 'toLocaleLowerCase']) if (k in p) p[k] = no; }
 console = new Proxy({}, { get: () => () => undefined });
@@ -34,15 +34,14 @@ export class SetupRun {
   private moved?: ts.Node | null;
   private readonly mods = new Map<ts.SourceFile, { exports: Record<string, unknown>; done?: boolean }>();
   private readonly ctx: vm.Context;
-  readonly objectPrototype: object;
   private readonly globals: Set<string>;
   /** Realm-local errors distinguish author failures from compiler faults. */
   private readonly raise: (kind: 'Error' | 'TypeError' | 'ReferenceError', message: string) => Error;
 
   /**
-   * A compiler function as setup sees it: a function of setup's realm. What the compiler throws in it reaches setup
-   * as an error of that realm, and stays the run's issue, so it remains a compiler fault whatever setup does with it;
-   * a full stack is setup's own failure.
+   * A compiler function as setup sees it: a function of setup's realm. A compiler error thrown in it reaches setup as
+   * an error of that realm and stays the run's issue, so it remains a compiler fault whatever setup does with it; a full
+   * stack is setup's own failure, and what author code throws passes through as thrown.
    */
   readonly fn: <F extends (...a: never[]) => unknown>(f: F) => F;
   /** A frozen object of setup's realm with `o`'s entries. */
@@ -61,11 +60,11 @@ export class SetupRun {
     this.symOf = symOf;
     this.ctx = vm.createContext({}, { microtaskMode: 'afterEvaluate' });
     [this.fn, this.obj, this.list, this.member] = vm.runInContext(`((O, E, apply) => (fault) => [
-      (f) => ({ fn(...a) { try { return apply(f, this, a); } catch (e) { throw e instanceof O ? e : (fault(e), new E(e && e.message)); } } }).fn,
+      (f) => ({ fn(...a) { try { return apply(f, this, a); } catch (e) { throw fault(e) ? new E(e.message) : e; } } }).fn,
       (o) => O.freeze(O.assign({}, o)),
       (...a) => a,
       (o, k) => o[k],
-    ])(Object, Error, Reflect.apply)`, this.ctx)((e: unknown) => { if (!(e instanceof RangeError)) this.issue ??= e as Error; });
+    ])(Object, Error, Reflect.apply)`, this.ctx)((e: unknown) => e instanceof Error && (e instanceof RangeError || (this.issue ??= e), true));
     Object.assign(this.ctx, {
       __pui_u: this.fn((id: number) => this.refuse(this.nodes[id]!, `${this.nodes[id]!.getText()} has no value while the compiler runs setup.`)),
       __pui_x: this.fn((message: string) => this.refuse(this.site, message)),
@@ -87,7 +86,6 @@ export class SetupRun {
       }),
     });
     vm.runInContext(PRELUDE, this.ctx);
-    this.objectPrototype = vm.runInContext('Object.prototype', this.ctx);
     this.globals = new Set(vm.runInContext('Object.getOwnPropertyNames(globalThis)', this.ctx));
     this.raise = vm.runInContext('(kind, message) => new globalThis[kind](message)', this.ctx);
   }

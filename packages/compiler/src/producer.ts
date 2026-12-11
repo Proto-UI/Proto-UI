@@ -145,7 +145,7 @@ interface CompBuilder {
   env: Map<ts.Symbol, HandleValue>; helperCache: Map<ts.Node, string>;
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
   renderFn?: ts.FunctionLikeDeclaration; currentHook?: string;
-  focusFields?: { focused: string; focusVisible: string }; focusFacade?: object;
+  focusFields?: { focused: string; focusVisible: string }; traits?: Map<string, unknown>;
   prefFields?: Map<string, string>; prefPub?: IR.Behavior;
 }
 
@@ -1050,9 +1050,13 @@ class ModuleProducer {
       tw: this.run.fn((...t: unknown[]) => { const o = this.run.obj({ kind: 'tw', tokens: this.run.list(...twTokens(t)) }); TW.add(o); return o; }),
       equals: this.run.fn((x: unknown, y: unknown) => equalValues(x, y, (a, b) => [a, b].every(v => {
         const proto = Object.getPrototypeOf(v);
-        return (proto === null || proto === this.run.objectPrototype) && !this.handles.has(v) && !this.made.has(v) && Object.getOwnPropertySymbols(v).length === 0;
+        return (proto === null || proto === Object.getPrototypeOf(this.run.library)) && !this.handles.has(v) && !this.made.has(v) && Object.getOwnPropertySymbols(v).length === 0;
       }))),
-      ...Object.fromEntries(Object.keys(TRAIT_CAPS).map((n) => [n, this.authFn(n, (site, ...a) => this.trait(n, a, site))])),
+      // A trait is a named hook, so it installs once per component; a focus scope lowers its options at each call.
+      ...Object.fromEntries(Object.keys(TRAIT_CAPS).map((n) => [n, this.authFn(n, (site, ...a) => {
+        const r = this.trait(n, a, site), done = (this.cur!.traits ??= new Map());
+        return TRAIT_CAPS[n]!.takesConfig ? r : done.get(n) ?? (done.set(n, r), r);
+      })])),
     });
   }
 
@@ -1088,9 +1092,8 @@ class ModuleProducer {
         (cap.meta ??= {}).publish = pubId;
         comp.focusFields = { focused, focusVisible };
       }
-      // One facade per component, as the runtime's focus module keeps one.
       const f = comp.focusFields, st = (id: string) => this.handle({ kind: 'state', id, type: 'bool' });
-      return comp.focusFacade ??= this.run.obj({
+      return this.run.obj({
         focused: st(f.focused), focusVisible: st(f.focusVisible),
         focusSelf: this.handle({ kind: 'focus-cmd', cap }),
         configure: m('configure', (s, o) => { const d = pick(o, 'disabled'), at = init(this.at(o, 'disabled', s)); if (d !== undefined) (cap.inputs as IR.CapabilityProp[]).push({ name: 'disabled', fn: this.readOf(comp, 'focus_disabled', this.asHandle(d), 'bool', at), source: this.spanOf(at) }); }),

@@ -1686,7 +1686,7 @@ test('a setup helper runs as at runtime, and a call the run cannot place is comp
     // A refusal stays one when author code catches it.
     [
       `let r = 0; try { r = Math.random(); } catch { r = 1; } def.anatomy.claim(fam, { role: r > 0.5 ? 'member' : 'root' }); return view(def);`,
-      /Clock, randomness/,
+      /cannot read the machine/,
     ],
     // What a lowered function reads cannot change after setup: a written binding declines.
     [
@@ -1802,7 +1802,8 @@ test('setup reaches only values of its own realm, and what depends on the machin
   const p = await project(t);
   await p.write(
     'entry.ts',
-    `import { asFocusable, definePrototype, equals, tw } from '@proto.ui/core/authoring';
+    `import * as lib from '@proto.ui/core/authoring';
+    import { asAccessible, asControlLabel, asFocusable, definePrototype, equals, tw } from '@proto.ui/core/authoring';
     export default definePrototype({ name: 'realm', setup(def) {
       const seen = new Set<unknown>(), alien: string[] = [];
       const walk = (v: unknown, at: string): void => {
@@ -1819,7 +1820,12 @@ test('setup reaches only values of its own realm, and what depends on the machin
       const props = def.props.define({ a: { type: 'string', default: 'x' } });
       const n = def.state.define<number>('n', { initialize: () => 0 });
       const roots: [string, unknown][] = [['global', Function('return this')()], ['def', def], ['def.state', def.state], ['props', props], ['n', n],
-        ['focus', asFocusable()], ['tw', tw('a b')], ['equals', equals], ['derived', def.derive('d', () => 1)], ['split', 'a b'.split(' ')]];
+        ['focus', asFocusable()], ['tw', tw('a b')], ['equals', equals], ['derived', def.derive('d', () => 1)], ['split', 'a b'.split(' ')],
+        ['lib', lib], ['accessible', asAccessible()], ['label', asControlLabel()]];
+      if (!Object.is(asAccessible(), asAccessible()) || !Object.is(asFocusable(), asFocusable())) alien.push('trait');
+      let thrown: unknown = 'none';
+      try { (() => { throw null; })(); } catch (e) { thrown = e; }
+      if (thrown !== null) alien.push('throw');
       roots.forEach(([name, v]) => walk(v, name));
       const label = alien.join(' ') || 'own';
       const same = def.derive<string>('same', () => label);
@@ -1831,6 +1837,7 @@ test('setup reaches only values of its own realm, and what depends on the machin
     ['format', 'new Intl.DateTimeFormat().format()'],
     ['locale', '(1234.5).toLocaleString()'],
     ['weak', 'String(new WeakRef({}))'],
+    ['now', '(() => { let t = 0; try { t = Date.now(); } catch { t = 1; } return String(t); })()'],
   ]) {
     await p.write(
       'entry.ts',
@@ -1842,6 +1849,15 @@ test('setup reaches only values of its own realm, and what depends on the machin
     );
     const r = p.produce();
     assert.notEqual(r.status, 'produced', name);
-    assert.match(JSON.stringify(r.diagnostics), /depend on the machine/, name);
+    assert.match(JSON.stringify(r.diagnostics), /cannot read the machine/, name);
   }
+  await p.write(
+    'entry.ts',
+    `import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'boom', setup() {
+      const s: string = (() => { throw 'boom'; })();
+      return view => view.el('div', {}, [s]);
+    } });`
+  );
+  assert.match(JSON.stringify(p.produce().diagnostics), /Setup threw: boom/);
 });
