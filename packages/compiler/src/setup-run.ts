@@ -17,8 +17,9 @@ Object.defineProperty(globalThis, 'Intl', { get: no });
 for (const p of [Number.prototype, BigInt.prototype, Array.prototype, Object.getPrototypeOf(Int8Array.prototype), String.prototype]) for (const k of ['toLocaleString', 'localeCompare', 'toLocaleUpperCase', 'toLocaleLowerCase']) if (k in p) p[k] = no; }
 console = new Proxy({}, { get: () => () => undefined });
 { const get = function () { __pui_x('${ACCESSOR}'); }, one = (d) => (d?.get || d?.set ? get() : d), all = (ds) => (ds && Reflect.ownKeys(ds).map((k) => one(ds[k])), ds);
-  const { defineProperty: D, defineProperties: P, create: C } = Object, R = Reflect.defineProperty;
-  Object.defineProperty = (o, k, d) => D(o, k, one(d)); Reflect.defineProperty = (o, k, d) => R(o, k, one(d)); Object.defineProperties = (o, ds) => P(o, all(ds)); Object.create = (p, ds) => C(p, all(ds));
+  const { defineProperty: D, defineProperties: P, create: C } = Object, R = Reflect.defineProperty, M = new WeakSet();
+  __pui_m = () => { const m = { exports: {} }; M.add(m.exports); return m; };
+  Object.defineProperty = (o, k, d) => D(o, k, M.has(o) ? d : one(d)); Reflect.defineProperty = (o, k, d) => R(o, k, one(d)); Object.defineProperties = (o, ds) => P(o, all(ds)); Object.create = (p, ds) => C(p, all(ds));
   Proxy = Object.prototype.__defineGetter__ = Object.prototype.__defineSetter__ = get; }
 `;
 
@@ -148,7 +149,7 @@ export class SetupRun {
   exportsOf(sf: ts.SourceFile): Record<string, unknown> {
     const done = this.mods.get(sf);
     if (done) return done.exports;
-    const mod: { exports: Record<string, unknown>; done?: boolean } = vm.runInContext('({ exports: {} })', this.ctx);
+    const mod: { exports: Record<string, unknown>; done?: boolean } = vm.runInContext('__pui_m()', this.ctx);
     this.mods.set(sf, mod);
     const js = ts.transpileModule(ts.createPrinter().printFile(ts.transform(sf, [this.tagger]).transformed[0]!), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
     const require = this.fn((spec: string) => {
