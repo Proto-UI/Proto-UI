@@ -143,6 +143,8 @@ interface CompBuilder {
   /** The `def` setup runs with, and what each named hook's first install returned, as the runtime hands it to every later call. */
   def?: object; hookResults?: Map<string, unknown>; hooksInstalling?: Set<string>;
   env: Map<ts.Symbol, HandleValue>; helperCache: Map<ts.Node, string>;
+  /** Bodies to lower once setup has returned, when every name they close over holds its value. */
+  later: (() => void)[];
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
   renderFn?: ts.FunctionLikeDeclaration; currentHook?: string;
   focusFields?: { focused: string; focusVisible: string }; traits?: Map<string, unknown>;
@@ -239,8 +241,10 @@ class ModuleProducer {
   /** The function `v` holds if it closes over no binding this setup lacks, such as a factory's arguments. */
   ownFn(v?: StaticVal) { return v?.kind === 'fn' && [...v.env].every(([s, x]) => this.staticEnv.get(s) === x) ? v.decl : undefined; }
   /** The body a call runs, read through its callee, never the checker's type-picked signature: that picks one member of a table or a conditional. */
-  calleeOf(call: ts.CallExpression): ts.FunctionLikeDeclaration | undefined {
-    const fn = this.ownFn(this.evalStatic(call.expression, this.staticEnv));
+  calleeOf(call: ts.CallExpression, comp: CompBuilder, bound?: Map<ts.Symbol, HandleValue>): ts.FunctionLikeDeclaration | undefined {
+    const v = this.valueAt(comp, call.expression, bound), info = v === undefined ? undefined : this.run.fnInfo(v);
+    if (info) return info.decl;
+    const fn = undefined as ts.FunctionLikeDeclaration | undefined;
     return fn ?? (local(this.checker.getResolvedSignature(call)?.declaration) ? fail('producer/helper', call, 'The compiler cannot tell which helper this call runs.') : undefined);
   }
   /** Spreads as nothing: `null`, the global `undefined` or `void` of a literal. */
@@ -701,7 +705,7 @@ class ModuleProducer {
           }
         }
         if (this.lookupHandle(comp, expr.expression, bound)?.kind === 'sub-cancel') cancel(expr);
-        const fn = this.calleeOf(expr), rt = expected ?? this.exprType(expr);
+        const fn = this.calleeOf(expr, comp, bound), rt = expected ?? this.exprType(expr);
         const helper = fn && lowerHelperCall(expr, fn, rt, 'pure');
         if (helper) return typed({ kind: 'call', fn: helper.fn, args: helper.args }, rt);
         fail('producer/call', expr, `Unsupported call ${expr.getText()}.`);
@@ -781,7 +785,7 @@ class ModuleProducer {
       if (act?.kind === 'sub-cancel') cancel(stmtNode);
       if (act?.kind === 'action') return { kind: 'call', fn: act.id, effect: 'invoke', args: callExpr.arguments.map((a) => lowerExpr(a).expr), source };
       if (phase === 'action' || phase === 'task') {
-        const fn = this.calleeOf(callExpr), helper = fn && lowerHelperCall(callExpr, fn, 'unit', 'action');
+        const fn = this.calleeOf(callExpr, comp, bound), helper = fn && lowerHelperCall(callExpr, fn, 'unit', 'action');
         if (helper) return { kind: 'call', fn: helper.fn, effect: 'invoke', args: helper.args, source };
       }
       return undefined;
@@ -922,12 +926,17 @@ class ModuleProducer {
   returnType(decl: ts.FunctionLikeDeclaration): IR.ValueType { return this.lowerType(this.typeOf(decl).getCallSignatures()[0]!.getReturnType(), decl, true); }
   fnOf(v: unknown, at: ts.Node, code: string, msg: string) {
     if (v === undefined) return undefined;
-    const info = this.run.fnInfo(v) ?? fail(code, at, msg);
-    return { decl: info.decl, bound: this.boundOf(v, at), env: this.protoEnv(v, at) };
+    return { decl: (this.run.fnInfo(v) ?? fail(code, at, msg)).decl, v, at };
   }
   optFn(o: unknown, k: string, site: ts.Node) { return this.fnOf(pick(o, k), this.at(o, k, site), 'producer/options', `${k} is not a function the compiler can read.`); }
   lowerFn(comp: CompBuilder, id: string, name: string, phase: IR.Behavior['phase'], f: NonNullable<ReturnType<ModuleProducer['fnOf']>>, rt: IR.ValueType, o: { hookOrigin?: string; argTypes?: IR.ValueType[] } = {}): void {
-    comp.behaviors.push(this.lowerBehavior(comp, id, name, phase, f.decl, rt, { ...o, ...f }));
+    // Holds its place, with the helpers its body lowers, so later bodies see the order setup registered them in.
+    const slot = {} as IR.Behavior;
+    comp.behaviors.push(slot);
+    comp.later.push(() => {
+      const n = comp.behaviors.length, b = this.lowerBehavior(comp, id, name, phase, f.decl, rt, { ...o, bound: this.boundOf(f.v, f.at), env: this.protoEnv(f.v, f.at) });
+      comp.behaviors.splice(comp.behaviors.indexOf(slot), 1, ...comp.behaviors.splice(n), b);
+    });
   }
   /** Whether a function reads a name declared in a function around it, which two closures of one declaration may hold differently. */
   readsLocals(fn: ts.FunctionLikeDeclaration): boolean {
@@ -1146,7 +1155,7 @@ class ModuleProducer {
       const argTypes = t0 && ts.isTupleTypeNode(t0) ? t0.elements.map((el) => this.lowerType(this.checker.getTypeFromTypeNode(ts.isNamedTupleMember(el) ? el.type : el), el)) : undefined;
       const rt = derived ? this.lowerTypeArg(site, 0, () => this.returnType(fn.decl)) : task ? 'unit' : this.lowerTypeArg(site, 1, () => 'unit');
       const id = comp.nextId(`${derived ? 'drv' : task ? 'tsk' : 'act'}_${name}`);
-      comp.behaviors.push(this.lowerBehavior(comp, id, name, derived ? 'pure' : task ? 'task' : 'action', fn.decl, rt, { hookOrigin, argTypes, ...fn }));
+      this.lowerFn(comp, id, name, derived ? 'pure' : task ? 'task' : 'action', fn, rt, { hookOrigin, argTypes });
       if (task) comp.tasks.push({ fn: id, policy: policy as IR.TaskIR['policy'], source: this.spanOf(site) });
       if (derived) return this.handle({ kind: 'derived', id, type: rt });
       return this.handle({ kind: task ? 'task' : 'action', id });
@@ -1154,8 +1163,8 @@ class ModuleProducer {
     if (path === 'observe') {
       const act = h(1);
       if (act.kind !== 'action') fail('producer/observe', site, 'observe needs action.');
-      const actFn = comp.behaviors.find((b) => b.binding.id === act.id), items = Array.isArray(a[0]) ? a[0] : [a[0]];
-      if (actFn && actFn.params.length > 0) fail('producer/observe', site, 'observe action takes no arguments.');
+      const items = Array.isArray(a[0]) ? a[0] : [a[0]];
+      comp.later.push(() => { if (comp.behaviors.find((b) => b.binding?.id === act.id)?.params.length) fail('producer/observe', site, 'observe action takes no arguments.'); });
       if (!items.length) fail('producer/observe', site, 'observe needs at least one target.');
       const arg = site.arguments[0], argAt = (i: number) => (arg && ts.isArrayLiteralExpression(arg) ? arg.elements[i] : arg) ?? site;
       comp.observers.push({ watched: items.map((x, i) => this.readOf(comp, `obs_${i}`, this.asHandle(x), 'text', argAt(i))), fn: act.id, source: this.spanOf(site) });
@@ -1236,15 +1245,17 @@ class ModuleProducer {
     if (ns === 'event' && (method === 'on' || method === 'onGlobal')) {
       const ev = a[0] as IR.InputEventType, act = h(1);
       if (!INPUT_EVENTS.includes(ev) || act.kind !== 'action') fail('producer/event', site, `Unsupported event ${String(ev)}.`);
-      const source = this.spanOf(site), exp = inputFields(ev), actionBeh = comp.behaviors.find((b) => b.binding.id === act.id)!, resp = a[2];
+      const source = this.spanOf(site), exp = inputFields(ev), resp = a[2], pfn = this.optFn(resp, 'preventDefault', site);
+      comp.later.push(() => {
+      const actionBeh = comp.behaviors.find((b) => b.binding?.id === act.id)!;
       let payload: IR.DataRef | undefined;
       if (exp && (actionBeh.params.length > 0 || resp !== undefined)) {
         payload = this.internRecord(Object.entries(exp).sort(([x], [y]) => (x < y ? -1 : 1)).map(([n, t]) => ({ name: n, type: t, source })), source);
       }
       let response: IR.EventConnection['response'];
-      const pfn = this.optFn(resp, 'preventDefault', site);
       if (pfn) { const wid = comp.nextId('resp_pd'); this.lowerFn(comp, wid, 'preventDefault', 'pure', pfn, 'bool', { argTypes: payload ? [payload] : [] }); response = { kind: 'prevent-default', when: wid }; }
       comp.connections.push({ event: ev, ...(method === 'onGlobal' ? { scope: 'global' } : {}), ...(payload ? { payload } : {}), fn: act.id, ...(response ? { response } : {}), source });
+      });
       return;
     }
     if (ns === 'lifecycle') { const x = h(0); if (x.kind === 'action') (method === 'onCreated' ? comp.created : comp.unmounted).push(x.id); return; }
@@ -1348,7 +1359,7 @@ class ModuleProducer {
       compId, seq: 0, nextId: (p) => `${p}:${++comp.seq}`,
       props: [], consumes: [], provides: [], fields: [], signals: [], controlled: [], capabilities: [], behaviors: [],
       tasks: [], created: [], unmounted: [], observers: [], connections: [], projections: [], actions: [], exposed: new Set(),
-      env: new Map(), helperCache: new Map(),
+      env: new Map(), helperCache: new Map(), later: [],
     };
     const prev = this.cur, savedStatic = this.staticEnv, def = (comp.def = this.defOf(comp));
     this.staticEnv = this.protoEnv(setup, call);
@@ -1356,6 +1367,7 @@ class ModuleProducer {
     let render: unknown;
     try {
       render = this.exec(call, () => this.run.call(setup, def));
+      for (let i = 0; i < comp.later.length; i++) comp.later[i]!();
     } finally { this.cur = prev; }
     try {
     comp.renderFn = this.run.fnInfo(render)?.decl;
