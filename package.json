@@ -114,11 +114,13 @@
     "test:draft-packages": "node --test scripts/release/test/draft-prototype-packages.test.mjs scripts/build/test/draft-prototype-consumer.test.mjs",
     "lint:material-composition": "node scripts/analysis/material-composition-lint.mjs",
     "test:material-composition-lint": "node --test scripts/analysis/test/material-composition-lint.test.mjs",
+    "check:compiler-gates": "node scripts/ci/compiler-gates.mjs",
     "test:compiler-analysis": "node --test --test-concurrency=2 packages/compiler/test/*.node-test.mjs",
     "test:app": "node --test packages/app/test/*.node-test.mjs"
   },
   "lint-staged": {
     "*.{js,mjs,cjs,ts,mts,json,css,md,mdx,astro,yaml,yml}": "prettier --write",
-    "internal/**/*.{md,mdx,json}": "node scripts/docs/check-internal-docs.mjs --files"
+    "internal/**/*.{md,mdx,json}": "node scripts/docs/check-internal-docs.mjs --files",
+    "{packages/compiler/**,internal/compiler/review-rules.md}": "node scripts/ci/compiler-gates.mjs"
   }
 }
