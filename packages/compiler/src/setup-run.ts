@@ -2,9 +2,8 @@
  * The VM bounds execution time; it is not a security boundary. */
 import vm from 'node:vm';
 import ts from 'typescript';
-import { unwrap } from './frontend.ts';
+import { AUTHORING_DECLARATIONS, unwrap } from './frontend.ts';
 
-export interface FnInfo { decl: ts.FunctionLikeDeclaration; captures: Map<ts.Symbol, () => unknown> }
 const f = ts.factory;
 const LIMIT_MS = 2000;
 // Clock and randomness refuse; `console` does nothing, so logging in setup changes nothing the compiler reads.
@@ -34,9 +33,9 @@ export class SetupRun {
 
   private readonly checker: ts.TypeChecker;
   private readonly symOf: (n: ts.Node) => ts.Symbol | undefined;
-  private readonly library: (file: ts.SourceFile) => unknown;
+  private readonly library: object;
 
-  constructor(checker: ts.TypeChecker, symOf: (n: ts.Node) => ts.Symbol | undefined, library: (file: ts.SourceFile) => unknown) {
+  constructor(checker: ts.TypeChecker, symOf: (n: ts.Node) => ts.Symbol | undefined, library: object) {
     this.checker = checker;
     this.symOf = symOf;
     this.library = library;
@@ -66,11 +65,11 @@ export class SetupRun {
     this.raise = vm.runInContext('(kind, message) => new globalThis[kind](message)', this.ctx);
   }
 
-  fnInfo(v: unknown): FnInfo | undefined {
-    const m = typeof v === 'function' ? this.fns.get(v) : undefined;
+  fnInfo(v: unknown) {
+    const m = this.fns.get(v as object);
     return m && { decl: this.nodes[m.id] as ts.FunctionLikeDeclaration, captures: new Map(this.free[m.id]!.map((s, i) => [s, m.reads[i]!])) };
   }
-  objNode(v: unknown): ts.ObjectLiteralExpression | undefined { return v && typeof v === 'object' ? this.objs.get(v) : undefined; }
+  objNode(v: unknown) { return this.objs.get(v as object); }
 
   call(fn: unknown, ...args: unknown[]): unknown {
     Object.assign(this.ctx, { __pui_t: fn, __pui_a: args });
@@ -94,8 +93,7 @@ export class SetupRun {
     const require = (spec: string) => {
       const ms = sf.statements.flatMap((s) => (ts.isImportDeclaration(s) || ts.isExportDeclaration(s)) && s.moduleSpecifier && ts.isStringLiteral(s.moduleSpecifier) && s.moduleSpecifier.text === spec ? [s.moduleSpecifier] : [])[0];
       const dep = ms && this.checker.getSymbolAtLocation(ms)?.declarations?.find(ts.isSourceFile);
-      const lib = dep && this.library(dep);
-      if (lib) return lib;
+      if (dep?.fileName === AUTHORING_DECLARATIONS) return this.library;
       if (!dep || dep.isDeclarationFile) throw this.raise('Error', `The compiler cannot run module ${spec}.`);
       const out = this.exportsOf(dep), m = this.mods.get(dep)!;
       // An import cycle: until that module finishes, an export it has not set yet throws, as an ES binding would.
@@ -136,38 +134,34 @@ export class SetupRun {
   }
 
   private readonly tagger = (ctx: ts.TransformationContext) => (sf: ts.SourceFile): ts.SourceFile => {
+    const hook = (name: string, id: number, ...a: ts.Expression[]) => f.createCallExpression(f.createIdentifier(name), undefined, [f.createNumericLiteral(id), ...a]);
     const reg = (n: ts.Node, fn: ts.Expression) => {
       const free = this.freeOf(n);
-      const reads = f.createArrayLiteralExpression(free.map(([name]) => f.createArrowFunction(undefined, undefined, [], undefined, undefined, f.createIdentifier(name))));
-      return f.createCallExpression(f.createIdentifier('__pui_f'), undefined, [f.createNumericLiteral(this.id(n, free.map((e) => e[1]))), fn, reads]);
+      return hook('__pui_f', this.id(n, free.map((e) => e[1])), fn, f.createArrayLiteralExpression(free.map(([name]) => f.createArrowFunction(undefined, undefined, [], undefined, undefined, f.createIdentifier(name)))));
     };
     // A function declaration is hoisted, so its registration runs first in its block.
-    const stmts = (list: ts.NodeArray<ts.Statement>) => {
-      const decls = list.filter((s): s is ts.FunctionDeclaration => ts.isFunctionDeclaration(s) && !!s.name && !!s.body);
-      return [...decls.map((d) => f.createExpressionStatement(reg(d, d.name!))), ...list.flatMap((s) => [ts.visitNode(s, visit) as ts.Statement])];
-    };
+    const nodes = ((list: ts.NodeArray<ts.Node> | undefined, ...rest: [ts.Visitor]) => {
+      const regs = list?.flatMap((d) => (ts.isFunctionDeclaration(d) && d.name && d.body ? [f.createExpressionStatement(reg(d, d.name))] : [])) ?? [], out = ts.visitNodes(list, ...rest);
+      return regs.length ? f.createNodeArray([...regs, ...out!]) : out;
+    }) as typeof ts.visitNodes;
+    const each = <T extends ts.Node>(x: T) => ts.visitEachChild(x, visit, ctx, nodes)!, sub = (x: ts.Node) => ts.visitNode(x, visit) as ts.Expression;
     const visit = (n: ts.Node): ts.Node => {
       if (ts.isGetAccessor(n) || ts.isSetAccessor(n)) this.refuse(n, 'The compiler cannot run a getter or setter: it would run outside setup.');
-      if (this.unsetRead(n)) return f.createCallExpression(f.createIdentifier('__pui_u'), undefined, [f.createNumericLiteral(this.id(n))]);
-      if (ts.isBlock(n)) return f.updateBlock(n, stmts(n.statements));
-      if (ts.isModuleBlock(n)) return f.updateModuleBlock(n, stmts(n.statements));
-      if (ts.isCaseClause(n)) return f.updateCaseClause(n, ts.visitNode(n.expression, visit) as ts.Expression, stmts(n.statements));
-      if (ts.isDefaultClause(n)) return f.updateDefaultClause(n, stmts(n.statements));
-      if (ts.isArrowFunction(n) || ts.isFunctionExpression(n)) return reg(n, ts.visitEachChild(n, visit, ctx));
+      if (this.unsetRead(n)) return hook('__pui_u', this.id(n));
+      if (ts.isArrowFunction(n) || ts.isFunctionExpression(n)) return reg(n, each(n));
       if (ts.isMethodDeclaration(n) && ts.isObjectLiteralExpression(n.parent) && n.body) {
-        const v = ts.visitEachChild(n, visit, ctx);
+        const v = each(n);
         return f.createPropertyAssignment(v.name, reg(n, f.createFunctionExpression(v.modifiers?.filter(ts.isModifier), v.asteriskToken, undefined, undefined, v.parameters, undefined, v.body!)));
       }
-      if (ts.isObjectLiteralExpression(n) || ts.isArrayLiteralExpression(n)) return f.createCallExpression(f.createIdentifier('__pui_o'), undefined, [f.createNumericLiteral(this.id(n)), ts.visitEachChild(n, visit, ctx)]);
+      if (ts.isObjectLiteralExpression(n) || ts.isArrayLiteralExpression(n)) return hook('__pui_o', this.id(n), each(n));
       if (ts.isCallExpression(n) && !n.questionDotToken && n.expression.kind !== ts.SyntaxKind.SuperKeyword && n.expression.kind !== ts.SyntaxKind.ImportKeyword && !ts.isOptionalChain(n)) {
-        const c = unwrap(n.expression), args = n.arguments.map((a) => ts.visitNode(a, visit) as ts.Expression), id = f.createNumericLiteral(this.id(n));
-        const ref = ts.isPropertyAccessExpression(c) && !c.questionDotToken && c.expression.kind !== ts.SyntaxKind.SuperKeyword ? [ts.visitNode(c.expression, visit) as ts.Expression, f.createStringLiteral(c.name.text)]
-          : ts.isElementAccessExpression(c) && !c.questionDotToken && c.expression.kind !== ts.SyntaxKind.SuperKeyword ? [ts.visitNode(c.expression, visit) as ts.Expression, ts.visitNode(c.argumentExpression, visit) as ts.Expression]
-          : [ts.visitNode(c, visit) as ts.Expression];
-        return f.createCallExpression(f.createCallExpression(f.createIdentifier('__pui_c'), undefined, [id, ...ref]), undefined, args);
+        const c = unwrap(n.expression), args = n.arguments.map(sub), id = this.id(n);
+        const ref = (ts.isPropertyAccessExpression(c) || ts.isElementAccessExpression(c)) && !c.questionDotToken && c.expression.kind !== ts.SyntaxKind.SuperKeyword
+          ? [sub(c.expression), ts.isPropertyAccessExpression(c) ? f.createStringLiteral(c.name.text) : sub(c.argumentExpression)] : [sub(c)];
+        return f.createCallExpression(hook('__pui_c', id, ...ref), undefined, args);
       }
-      return ts.visitEachChild(n, visit, ctx);
+      return each(n);
     };
-    return f.updateSourceFile(sf, stmts(sf.statements));
+    return f.updateSourceFile(sf, nodes(sf.statements, visit) as ts.NodeArray<ts.Statement>);
   };
 }

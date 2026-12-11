@@ -183,7 +183,6 @@ class ModuleProducer {
   readonly made = new WeakMap<object, Made>();
   readonly run: SetupRun;
   cur?: CompBuilder;
-  lib?: object;
   globalSeq = 0;
 
   constructor(program: ts.Program, entryFile: ts.SourceFile, rootDir: string) {
@@ -191,7 +190,7 @@ class ModuleProducer {
     this.entryFile = entryFile;
     this.rootDir = rootDir;
     this.authExports = getAuthoringExports(program);
-    this.run = new SetupRun(this.checker, (n) => this.symOf(n), (sf) => (sf.fileName === AUTHORING_DECLARATIONS ? this.library() : undefined));
+    this.run = new SetupRun(this.checker, (n) => this.symOf(n), this.lib);
     const modSym = this.checker.getSymbolAtLocation(entryFile);
     if (modSym) {
       for (const exp of this.checker.getExportsOfModule(modSym)) {
@@ -1083,8 +1082,7 @@ class ModuleProducer {
     return fn;
   }
 
-  library(): object {
-    return (this.lib ??= Object.freeze({
+  readonly lib: object = Object.freeze({
       definePrototype: this.authFn('definePrototype', (site, decl) => this.make({ kind: 'proto', site, decl })),
       defineAsHook: this.authFn('defineAsHook', (hsite, decl) => this.authFn('a hook', (site) => this.installHook(decl, hsite, site))),
       createContextKey: this.authFn('createContextKey', (site, name) => this.make({ kind: 'key', site, name })),
@@ -1098,8 +1096,7 @@ class ModuleProducer {
           return (v instanceof Tokens || proto === null || proto === Object.prototype || proto === this.run.objectPrototype) && !this.handles.has(v) && !this.made.has(v) && Object.getOwnPropertySymbols(v).length === 0;
         })),
       ...Object.fromEntries(Object.keys(TRAIT_CAPS).map((n) => [n, this.authFn(n, (site, ...a) => this.trait(n, a, site))])),
-    }));
-  }
+  });
 
   /** A named hook installs once per component: every later call of that name gets the first install's result. */
   installHook(decl: unknown, hsite: ts.CallExpression, site: ts.CallExpression): unknown {
