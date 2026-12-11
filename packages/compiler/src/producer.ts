@@ -228,7 +228,7 @@ class ModuleProducer {
   }
 
   /** Options as the runtime builds them at the call; what the compiler cannot fold is compiler-missing, not fewer keys. */
-  opts(arg: ts.Expression | undefined, env = this.staticEnv): StaticObj | undefined {
+  opts(arg: ts.Expression | undefined, env: StaticEnv): StaticObj | undefined {
     return arg && this.obj(this.evalStatic(arg, env) ?? { kind: 'expr', node: arg }, arg);
   }
   obj(v: StaticVal | undefined, at?: ts.Node): StaticObj | undefined {
@@ -246,15 +246,6 @@ class ModuleProducer {
   calleeOf(call: ts.CallExpression): ts.FunctionLikeDeclaration | undefined {
     const fn = this.ownFn(this.evalStatic(call.expression, this.staticEnv));
     return fn ?? (local(this.checker.getResolvedSignature(call)?.declaration) ? fail('producer/helper', call, 'The compiler cannot tell which helper this call runs.') : undefined);
-  }
-  /**
-   * The expression an option is written as in its entry, for a read lowered at the call: a handle is named there, while
-   * evalStatic folds a handle const to the call that made it. Only an entry written in the scope being lowered names its
-   * handles: one a folded call wrote names that call's bindings, which comp.env may hold for another call.
-   */
-  written(v: StaticVal, env = this.staticEnv): ts.Expression {
-    const p = v.atEnv === env ? v.at : undefined;
-    return p && ts.isPropertyAssignment(p) ? p.initializer : p && ts.isShorthandPropertyAssignment(p) ? p.name : fail('producer/options', nodeOf(v), 'The compiler cannot read this option.');
   }
   /** Spreads as nothing: `null`, the global `undefined` or `void` of a literal. */
   nil(n?: ts.Node): boolean {
@@ -1399,8 +1390,17 @@ class ModuleProducer {
       comp.behaviors.push(this.lowerBehavior(comp, id, n, 'pure', fakeFn, t, { ctxSym: renderSym }));
       return id;
     });
-    // An entry the renderer's own body wrote lowers there, wherever a helper forwards it.
-    const lo = (n: string, v: StaticVal, rEnv: StaticEnv, t?: IR.ValueType) => { const at = v.atEnv === topRenderEnv ? v.atEnv : rEnv, e = this.written(v, at); return vRead(n, e, t ?? this.exprType(e), at); };
+    /**
+     * Reads an option as the expression it is written as in its entry, lowered at the call: a handle is named there, while
+     * evalStatic folds a handle const to the call that made it. Only an entry written in the scope being lowered names its
+     * handles: one a folded call wrote names that call's bindings, which comp.env may hold for another call. An entry the
+     * renderer's own body wrote lowers there, wherever a helper forwards it.
+     */
+    const lo = (n: string, v: StaticVal, rEnv: StaticEnv, t?: IR.ValueType) => {
+      const at = v.atEnv === topRenderEnv ? v.atEnv : rEnv, p = v.atEnv === at ? v.at : undefined;
+      const e = p && ts.isPropertyAssignment(p) ? p.initializer : p && ts.isShorthandPropertyAssignment(p) ? p.name : fail('producer/options', nodeOf(v), 'The compiler cannot read this option.');
+      return vRead(n, e, t ?? this.exprType(e), at);
+    };
     const odd = (st: ts.Statement) => fail('producer/view', st, 'The compiler cannot read this statement.');
     const optRead = (o: StaticObj | undefined, k: string, t: IR.ValueType, rEnv: StaticEnv, n = k) => { const v = this.opt(o, k); return undef(v) ? undefined : lo(n, v!, rEnv, t); };
     const optReads = (o: StaticObj | undefined, pre: string, rEnv: StaticEnv) => this.entries(o).map(([name, v]) => ({ name, fn: lo(pre + name, v, rEnv), source: this.spanOf(v.at!) }));
@@ -1466,7 +1466,7 @@ class ModuleProducer {
         }),
       };
     };
-    const lowerSvg = (raw: ts.Expression, rEnv: StaticEnv = this.staticEnv, nested = false): IR.Geometry => {
+    const lowerSvg = (raw: ts.Expression, rEnv: StaticEnv, nested = false): IR.Geometry => {
       const expr = unwrap(raw);
       if (ts.isCallExpression(expr) && ts.isPropertyAccessExpression(expr.expression)) {
         return lowerSvgTag(expr.expression.name.text, expr, rEnv, nested);
@@ -1475,7 +1475,7 @@ class ModuleProducer {
       if (ex.svgNodes?.[0]) return ex.svgNodes[0];
       fail('producer/svg', expr, 'Expected view.svg.*.');
     };
-    const lowerView = (raw: ts.Expression, rEnv: StaticEnv = this.staticEnv): IR.ViewNode => {
+    const lowerView = (raw: ts.Expression, rEnv: StaticEnv): IR.ViewNode => {
       const expr = unwrap(raw);
       if (ts.isIdentifier(expr)) {
         const s = this.symOf(expr);
