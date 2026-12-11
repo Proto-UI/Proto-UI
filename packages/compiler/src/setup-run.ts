@@ -44,7 +44,7 @@ export class SetupRun {
    * stack is setup's own failure, and what author code throws passes through as thrown.
    */
   readonly fn: <F extends (...a: never[]) => unknown>(f: F) => F;
-  /** A frozen object of setup's realm with `o`'s entries. */
+  /** An object of setup's realm with `o`'s entries, frozen unless `open`. */
   readonly obj: (o?: object, open?: boolean) => object;
   /** An array of setup's realm. */
   readonly list: (...a: unknown[]) => unknown[];

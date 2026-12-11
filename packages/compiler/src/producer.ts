@@ -124,16 +124,9 @@ type Made =
   | { kind: 'extern'; site: ts.CallExpression; decl: unknown }
   | { kind: 'delay' };
 /** What `tw` made: the runtime's `{ kind: 'tw', tokens }`, recognised by where it came from. */
-const TW = new WeakSet<object>();
+const TW = new WeakMap<object, string[]>();
 const twTokens = (t: unknown[]) => { const all = t.join(' ').trim(); return all ? all.split(/\s+/) : []; };
-const literal = (v: unknown): IR.LiteralValue | undefined => typeof v === 'boolean' ? { kind: 'bool', value: v } : typeof v === 'number' ? { kind: 'number', bits: numberBits(v) } : typeof v === 'string' ? { kind: 'text', value: v } : TW.has(v as object) ? twOf(v as object) : undefined;
-// Read by descriptor, so no author getter runs; a `tw` value that lost the runtime's shape is no style.
-const twOf = (v: object): IR.LiteralValue | undefined => {
-  const d = Object.getOwnPropertyDescriptors(v), t: unknown = d.tokens?.value;
-  if (d.kind?.value !== 'tw' || !Array.isArray(t)) return;
-  const e = Object.getOwnPropertyDescriptors(t as object), values = Array.from({ length: e.length!.value }, (_, i) => e[i]?.value);
-  return values.every((x) => typeof x === 'string') ? { kind: 'tokens', values } : undefined;
-};
+const literal = (v: unknown): IR.LiteralValue | undefined => typeof v === 'boolean' ? { kind: 'bool', value: v } : typeof v === 'number' ? { kind: 'number', bits: numberBits(v) } : typeof v === 'string' ? { kind: 'text', value: v } : TW.has(v as object) ? { kind: 'tokens', values: [...TW.get(v as object)!] } : undefined;
 const READS = /^(prop|state|context|derived)$/;
 const DEF_NS = ['view', 'native', 'anatomy', 'props', 'state', 'expose', 'event', 'lifecycle', 'context', 'meta'], DEF_FNS = ['rule', 'observe', 'derive', 'action', 'task'];
 const pick = (o: unknown, k: string): unknown => (o !== null && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined);
@@ -915,8 +908,8 @@ class ModuleProducer {
     if (typeof v === 'object' && this.isData(v!)) return Object.fromEntries(Object.entries(v as object).map(([k, x]) => [k, this.dataOf(x, what, at)]));
     return fail('producer/static', at, `${what} is not plain data.`);
   }
-  /** Plain data: not a handle or Made, and of a plain or null prototype in either realm. */
-  isData(v: object): boolean { return !this.handles.has(v) && !this.made.has(v) && Object.getPrototypeOf(Object.getPrototypeOf(v) ?? Object.prototype) === null; }
+  /** Plain data as the runtime's `equals` sees it: not a handle or Made, and of setup's plain or a null prototype. */
+  isData(v: object): boolean { return !this.handles.has(v) && !this.made.has(v) && [null, Object.getPrototypeOf(this.run.library)].includes(Object.getPrototypeOf(v)); }
   returnType(decl: ts.FunctionLikeDeclaration): IR.ValueType { return this.lowerType(this.typeOf(decl).getCallSignatures()[0]!.getReturnType(), decl, true); }
   fnOf(v: unknown, at: ts.Node, code: string, msg: string) {
     if (v === undefined) return undefined;
@@ -1054,11 +1047,9 @@ class ModuleProducer {
       createAnatomyFamily: this.authFn('createAnatomyFamily', (site, name, spec) => this.make({ kind: 'family', site, name, spec })),
       declareExtern: this.authFn('declareExtern', (site, decl) => this.make({ kind: 'extern', site, decl })),
       delay: this.make({ kind: 'delay' }),
-      tw: this.run.fn((...t: unknown[]) => { const o = this.run.obj({ kind: 'tw', tokens: this.run.list(...twTokens(t)) }, true); TW.add(o); return o; }),
-      equals: this.run.fn((x: unknown, y: unknown) => equalValues(x, y, (a, b) => [a, b].every(v => {
-        const proto = Object.getPrototypeOf(v);
-        return (proto === null || proto === Object.getPrototypeOf(this.run.library)) && !this.handles.has(v) && !this.made.has(v) && Object.getOwnPropertySymbols(v).length === 0;
-      }))),
+      // Open, as at runtime; the change guard holds it from the start, so the tokens it records are the ones that run.
+      tw: this.run.fn((...t: unknown[]) => { const tokens = twTokens(t), o = this.run.obj({ kind: 'tw', tokens: this.run.list(...tokens) }, true); TW.set(o, tokens); this.run.watch(o, this.run.site, false); return o; }),
+      equals: this.run.fn((x: unknown, y: unknown) => equalValues(x, y, (a, b) => [a, b].every((v) => this.isData(v) && !Object.getOwnPropertySymbols(v).length))),
       // A trait is a named hook, so it installs once per component; a focus scope lowers its options at each call.
       ...Object.fromEntries(Object.keys(TRAIT_CAPS).map((n) => [n, this.authFn(n, (site, ...a) => {
         const r = this.trait(n, a, site), done = (this.cur!.traits ??= new Map());
