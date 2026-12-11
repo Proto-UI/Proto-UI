@@ -134,6 +134,7 @@ function setupTooltipRoot(def: DefHandle<TooltipRootProps, TooltipRootExposes>):
   let lastInteractionVersion = 0;
   let pendingIntent: boolean | null = null;
   let pendingDelay: DelayTask | null = null;
+  let pendingMountInteraction = false;
 
   const cancelPending = () => {
     pendingDelay?.cancel();
@@ -155,6 +156,7 @@ function setupTooltipRoot(def: DefHandle<TooltipRootProps, TooltipRootExposes>):
   };
 
   const syncContext = (run: RunHandle<TooltipRootProps>) => {
+    if (disposed) return;
     const next = { ...snapshot, ...resolveDelays(run), open: open?.get() ?? false };
     snapshot = next;
     if (sameContext(published, next)) return;
@@ -196,9 +198,10 @@ function setupTooltipRoot(def: DefHandle<TooltipRootProps, TooltipRootExposes>):
   ) => {
     cancelPending();
     if (!mounted || disposed || snapshot.disabled || nextOpen === (open?.get() ?? false)) return;
+    const epoch = mountEpoch;
     pendingIntent = nextOpen;
     pendingDelay = delay(interactionDelay(run, nextOpen, reason), () => {
-      if (pendingIntent !== nextOpen) return;
+      if (!mounted || disposed || epoch !== mountEpoch || pendingIntent !== nextOpen) return;
       pendingDelay = null;
       pendingIntent = null;
       const latest = run.context.read(TOOLTIP_CONTEXT);
@@ -208,11 +211,13 @@ function setupTooltipRoot(def: DefHandle<TooltipRootProps, TooltipRootExposes>):
   };
 
   def.context.subscribe(TOOLTIP_CONTEXT, (run, next) => {
+    if (disposed) return;
     snapshot = next;
     published = next;
     if (next.requestVersion !== lastRequestVersion) {
       lastRequestVersion = next.requestVersion;
       lastInteractionVersion = next.interactionVersion;
+      pendingMountInteraction = false;
       cancelPending();
       const epoch = mountEpoch;
       if (!next.controlled) open?.set(next.requestedOpen, 'reason: tooltip request');
@@ -222,6 +227,10 @@ function setupTooltipRoot(def: DefHandle<TooltipRootProps, TooltipRootExposes>):
     }
     if (next.interactionVersion !== lastInteractionVersion) {
       lastInteractionVersion = next.interactionVersion;
+      if (!mounted) {
+        pendingMountInteraction = !next.disabled && deriveTooltipInteractionOpen(next);
+        return;
+      }
       scheduleInteractionRequest(
         run,
         deriveTooltipInteractionOpen(next),
@@ -243,6 +252,7 @@ function setupTooltipRoot(def: DefHandle<TooltipRootProps, TooltipRootExposes>):
     syncContext(run);
     if (disposed || epoch !== mountEpoch) return;
     if (snapshot.disabled) {
+      pendingMountInteraction = false;
       cancelPending();
       if (open?.get()) requestTooltipOpen(run, false, 'disabled');
     }
@@ -271,6 +281,7 @@ function setupTooltipRoot(def: DefHandle<TooltipRootProps, TooltipRootExposes>):
   const releaseGroup = (run: RunHandle<TooltipRootProps>) => {
     mounted = false;
     mountEpoch += 1;
+    pendingMountInteraction = false;
     cancelPending();
     // Do not even publish a request for a Root that no longer owns the Group.
     if (run.context.tryRead(TOOLTIP_GROUP_CONTEXT)?.activeTooltipId !== rootId) return;
@@ -290,12 +301,23 @@ function setupTooltipRoot(def: DefHandle<TooltipRootProps, TooltipRootExposes>):
   };
 
   def.lifecycle.onMounted((run) => {
+    if (disposed) return;
     cleanupRun = run;
     mounted = true;
     const epoch = ++mountEpoch;
+    const reconcilePreMount = pendingMountInteraction;
+    pendingMountInteraction = false;
     syncContext(run);
-    if (disposed || !mounted || epoch !== mountEpoch || !open?.get()) return;
-    announceTooltipToGroup(run, rootId, true, 'root.mounted');
+    if (disposed || !mounted || epoch !== mountEpoch) return;
+    if (open?.get()) {
+      announceTooltipToGroup(run, rootId, true, 'root.mounted');
+      return;
+    }
+    if (!reconcilePreMount) return;
+    const latest = run.context.read(TOOLTIP_CONTEXT);
+    if (!latest.disabled && deriveTooltipInteractionOpen(latest)) {
+      scheduleInteractionRequest(run, true, latest.interactionReason ?? 'interaction');
+    }
   });
   def.lifecycle.onUnmounted(releaseGroup);
   def.lifecycle.onBeforeDispose((run) => {

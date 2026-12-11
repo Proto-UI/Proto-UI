@@ -309,6 +309,51 @@ describe('continuous Carousel through the real Web Component Adapter', () => {
     expect(basis).toContain('max(calc(var(--pui-basis)');
     expect(renderProtoStyleTokenCss([basis])).toContain('flex-basis: min(100%,max(');
   });
+
+  it('recomputes implicit slide current, hidden, and aria-label when slides reorder in DOM without index props', async () => {
+    const root = document.createElement('base-carousel-root') as any;
+    const viewport = document.createElement('base-carousel-viewport') as any;
+    const slides = ['A', 'B', 'C'].map((text) => {
+      const el = document.createElement('base-carousel-slide') as any;
+      el.textContent = text;
+      return el;
+    });
+    viewport.append(...slides);
+    root.append(viewport);
+    document.body.append(root);
+    await flush();
+
+    expect(slides.map((s) => s.getExposes().current.get())).toEqual([true, false, false]);
+    expect(slides.map((s) => s.getExposes().hidden.get())).toEqual([false, true, true]);
+    expect(slides.map((s) => s.getAttribute('aria-label'))).toEqual(['1 / 3', '2 / 3', '3 / 3']);
+
+    // Reorder slides to [C, A, B] without changing slide count or active index.
+    viewport.prepend(slides[2]);
+    await flush();
+
+    expect(slides.map((s) => s.getExposes().current.get())).toEqual([false, false, true]);
+    expect(slides.map((s) => s.getExposes().hidden.get())).toEqual([true, true, false]);
+    expect(slides.map((s) => s.getAttribute('aria-label'))).toEqual(['2 / 3', '3 / 3', '1 / 3']);
+
+    // Reorder again to [B, C, A].
+    viewport.prepend(slides[1]);
+    await flush();
+
+    expect(slides.map((s) => s.getExposes().current.get())).toEqual([false, true, false]);
+    expect(slides.map((s) => s.getExposes().hidden.get())).toEqual([true, false, true]);
+    expect(slides.map((s) => s.getAttribute('aria-label'))).toEqual(['3 / 3', '1 / 3', '2 / 3']);
+
+    // Removing the leading slide B leaves [C, A] and updates implicit positions cleanly.
+    slides[1].remove();
+    await flush();
+
+    expect([slides[2], slides[0]].map((s) => s.getExposes().current.get())).toEqual([true, false]);
+    expect([slides[2], slides[0]].map((s) => s.getExposes().hidden.get())).toEqual([false, true]);
+    expect([slides[2], slides[0]].map((s) => s.getAttribute('aria-label'))).toEqual([
+      '1 / 2',
+      '2 / 2',
+    ]);
+  });
 });
 
 it('chooses the actually nearest end-aligned partial-item snap', () => {

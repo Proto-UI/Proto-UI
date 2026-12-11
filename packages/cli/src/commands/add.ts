@@ -130,7 +130,8 @@ export async function runAddCommand(argv: string[]): Promise<void> {
     }
   }
 
-  if (!noInstall && host === 'vue') ensureInstalledVueRuntime(cwd, adapter, packageManager);
+  if (!noInstall && (host === 'vue' || host === 'vue2'))
+    ensureInstalledVueRuntime(cwd, adapter, packageManager);
 
   const nextConfig = addComponentToConfig(config, host, componentEntry.id, adapter.packageName);
   await saveCliConfig(paths, nextConfig);

@@ -26,11 +26,11 @@ criteria:
   - id: C-COMPILER-FOUNDATION-0001-LANGUAGE
     text:
       zh-CN: >-
-        Proto 是以合法 TypeScript 语法书写的独立语言，不承诺接受任意 TypeScript 或完整 ECMAScript。 复用 TypeScript 的解析、符号绑定、模块解析与类型信息，在 TypeScript checker 之上补充 Proto 自己的阶段、效果、来源、值域、所有权和目标检查，不重新实现 TypeScript 的类型检查；当 Proto 检查比 TypeScript 的接受范围更严时，以 Proto 结果为准。 语义按解析后的绑定身份决定，类型断言不能创造能力来源、静态可求值性或目标支持。编译不导入或执行作者模块，也不以 Proxy 试运行代替分支分析。
+        Proto 是以合法 TypeScript 语法书写的独立语言，不承诺接受任意 TypeScript 或完整 ECMAScript。 复用 TypeScript 的解析、符号绑定、模块解析与类型信息，在 TypeScript checker 之上补充 Proto 自己的阶段、效果、来源、值域、所有权和目标检查，不重新实现 TypeScript 的类型检查；当 Proto 检查比 TypeScript 的接受范围更严时，以 Proto 结果为准。 语义按解析后的绑定身份决定，类型断言不能创造能力来源、静态可求值性或目标支持。编译在受限环境中执行源闭包内实际到达的作者模块和 setup，以记录定义及捕获值；不能用声明替代缺失的实现或为未知值编造占位值。实例初始化、派生、动作和渲染函数仍按其声明的阶段分析并降低，不在构建时试跑以推断运行期分支。
 
 
       en: >-
-        Proto is an independent language using valid TypeScript syntax, not a promise to accept arbitrary TypeScript or all ECMAScript. Reuse TypeScript parsing, symbols, module resolution and type information, adding Proto phase, effect, provenance, value-domain, ownership and target checks on top of the TypeScript checker rather than re-implementing TypeScript type checking. Where a Proto check is stricter than TypeScript's acceptance, the Proto result governs. Semantics follows resolved binding identity; assertions cannot establish capability origin, static evaluability or target support. Compilation neither imports nor executes author modules and does not replace branch analysis with Proxy trial execution.
+        Proto is an independent language using valid TypeScript syntax, not a promise to accept arbitrary TypeScript or all ECMAScript. Reuse TypeScript parsing, symbols, module resolution and type information, adding Proto phase, effect, provenance, value-domain, ownership and target checks on top of the TypeScript checker rather than re-implementing TypeScript type checking. Where a Proto check is stricter than TypeScript's acceptance, the Proto result governs. Semantics follows resolved binding identity; assertions cannot establish capability origin, static evaluability or target support. Compilation runs reached author modules and setup from the source closure in a restricted environment to record declarations and captured values; declarations never replace missing implementations and unknown values never receive fabricated stand-ins. Instance initializers, derivations, actions and renderers are still analyzed and lowered in their declared phases, not sampled at build time to infer runtime branches.
 
 
   - id: C-COMPILER-FOUNDATION-0001-VALUES

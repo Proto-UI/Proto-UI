@@ -37,6 +37,7 @@ import {
   collectAnatomyClaims,
   collectPresViewVals,
   collectWindowRenderers,
+  bodyTsContext,
   createTsEmitContext,
   emitAnatomyClaimAttachments,
   emitAnatomyInterfaces,
@@ -413,16 +414,7 @@ export function emitWebComponentsModule(
       renderChild: NOOP,
     };
 
-    const ctx = createTsEmitContext(unit, body, hooks, options);
-    Object.assign(ctx, {
-      names,
-      imports,
-      dataUsage,
-      fnNames,
-      needTextFold: shared.needTextFold,
-      needTextContains: shared.needTextContains,
-      needSameTokens: shared.needSameTokens,
-    });
+    const ctx = Object.assign(bodyTsContext(shared, body), { hooks, fnNames });
 
     /** Action, helper and task statements, printed as the current `exec` says. */
     const execOps: StmtOps = {
@@ -465,6 +457,7 @@ export function emitWebComponentsModule(
       })();
     const readsInputs = (id: string) => Boolean(analysis.behaviors.get(id)?.readsInputs);
     const readExpr = needsLease ? 'this.#_owner.read()' : 'this.#_read()';
+    const withIn = (e: string, use = hasSnap) => (use ? `this.#_with(${readExpr}, () => ${e})` : e);
     const hostPropType = (p: InputBinding) => {
       if (p.options) return p.options.map(quoteStr).join(' | ');
       const dt = lookupDataType(ir.types, p.type);
@@ -843,9 +836,7 @@ export function emitWebComponentsModule(
             emitClaimRebind();
             if (fields.length) out.line('this.#_create();');
             out.line(
-              hasSnap && readsInputs(pv.fn)
-                ? `return this.#_with(${readExpr}, () => ${callFn(pv.fn)});`
-                : `return ${callFn(pv.fn)};`
+              `return ${withIn(callFn(pv.fn), hasSnap && readsInputs(pv.fn))};`
             );
           },
           '});'
@@ -985,7 +976,7 @@ export function emitWebComponentsModule(
           ),
         ];
         const enabledExpr = disabledFns.length
-          ? `() => ${hasSnap ? `this.#_with(${readExpr}, () => !(${disabledFns.map(callFn).join(' || ')}))` : `!(${disabledFns.map(callFn).join(' || ')})`}`
+          ? `() => ${withIn(`!(${disabledFns.map(callFn).join(' || ')})`)}`
           : undefined;
         const epochHelper = useElements(unmounted.length ? 'bindViewEpoch' : 'bindInputView');
         const unmountedFooter = unmounted.length
@@ -1068,7 +1059,7 @@ export function emitWebComponentsModule(
               focusCap,
               focusVar: 'this.#_foc',
               focusEnabled: focDisFns.length
-                ? `() => ${hasSnap ? `this.#_with(${readExpr}, () => !(${focDisFns.map(callFn).join(' || ')}))` : `!(${focDisFns.map(callFn).join(' || ')})`}`
+                ? `() => ${withIn(`!(${focDisFns.map(callFn).join(' || ')})`)}`
                 : undefined,
               prefCap,
               prefVar: 'this.#_pref',
@@ -1087,7 +1078,7 @@ export function emitWebComponentsModule(
                 c?.callback ? `(f) => { ${dispatch(c.callback, ['f'])}; }` : 'undefined';
               const ro = (c: CapabilityUse, ex: string[] = []) => {
                 const lit = capObjLiteral(c, callFn, ex);
-                return `() => ${hasSnap ? `this.#_with(${readExpr}, () => (${lit}))` : `(${lit})`}`;
+                return `() => ${withIn(`(${lit})`)}`;
               };
               const keeps = overlayKeepsExpr(
                 cap('overlay'),
@@ -1132,11 +1123,8 @@ export function emitWebComponentsModule(
               focusTarget: 'this.#_foc',
               trigSurface: trigCap ? 'this.#_trig.surface' : undefined,
               tsType: emitType,
-              projFn: (name) => byId.get(projections.find((p) => p.name === name)!.fn)!.binding.id,
-              stateBody: (fn) =>
-                hasSnap && readsInputs(fn)
-                  ? `this.#_with(${readExpr}, () => ${callFn(fn)})`
-                  : callFn(fn),
+              projFn: (name) => projections.find((p) => p.name === name)!.fn,
+              stateBody: (fn) => withIn(callFn(fn), hasSnap && readsInputs(fn)),
               actionFn: (name) => actions.find((x) => x.name === name)!.fn,
               actionCall: (fn, args) => dispatch(fn, args ? args.split(', ') : []),
               subHasParam: (fn) => byId.get(fn)!.params.length > 0,
@@ -1173,9 +1161,7 @@ export function emitWebComponentsModule(
         emitClaimRebind();
         if (fields.length) out.line('this.#_create();');
         out.line(
-          needIn
-            ? `return this.#_with(${readExpr}, () => ${callFn(fnId)});`
-            : `return ${callFn(fnId)};`
+          `return ${withIn(callFn(fnId), needIn)};`
         );
       };
       for (const p of props) {

@@ -13,6 +13,7 @@ import {
   ANATOMY_ROOT_TARGET_CAP,
 } from '@proto.ui/module-anatomy';
 import { CONTEXT_INSTANCE_TOKEN_CAP, CONTEXT_PARENT_CAP } from '@proto.ui/module-context';
+import { RAW_PROPS_SOURCE_CAP } from '@proto.ui/module-props';
 import {
   FOCUS_INSTANCE_TOKEN_CAP,
   FOCUS_PARENT_CAP,
@@ -24,11 +25,14 @@ import {
 let fixtureId = 0;
 
 async function fixture(rootProps: Record<string, unknown> = {}) {
+  let contextObserver: ((next: any) => void) | null = null;
   const probeProto = definePrototype({
     name: `tooltip-readiness-probe-${++fixtureId}`,
     setup(def) {
       let run: any;
-      def.context.subscribe(TOOLTIP_CONTEXT);
+      def.context.subscribe(TOOLTIP_CONTEXT, (_run, next) => {
+        contextObserver?.(next);
+      });
       def.lifecycle.onCreated((current) => {
         run = current;
       });
@@ -59,7 +63,9 @@ async function fixture(rootProps: Record<string, unknown> = {}) {
   let now = 0;
   let targetReady = true;
 
-  function make(token: EventTarget, raw: Record<string, unknown>) {
+  function make(token: EventTarget, initialRaw: Record<string, unknown>) {
+    let raw = initialRaw;
+    let rawListener: (() => void) | null = null;
     let record: any;
     let session: ReturnType<typeof createRuntimeSession>;
     const requests: [string, any][] = [];
@@ -108,6 +114,20 @@ async function fixture(rootProps: Record<string, unknown> = {}) {
           [CONTEXT_INSTANCE_TOKEN_CAP, token],
           [CONTEXT_PARENT_CAP, (item: EventTarget) => parents.get(item) ?? null],
         ]);
+        wiring.attach('props', [
+          [
+            RAW_PROPS_SOURCE_CAP,
+            {
+              get: () => raw,
+              subscribe: (cb: () => void) => {
+                rawListener = cb;
+                return () => {
+                  if (rawListener === cb) rawListener = null;
+                };
+              },
+            },
+          ],
+        ]);
         wiring.attach('focus', [
           [FOCUS_INSTANCE_TOKEN_CAP, token],
           [FOCUS_PARENT_CAP, (item: EventTarget) => parents.get(item) ?? null],
@@ -132,6 +152,10 @@ async function fixture(rootProps: Record<string, unknown> = {}) {
       session,
       queue,
       requests,
+      setRawProps(nextRaw: Record<string, unknown>) {
+        raw = nextRaw;
+        rawListener?.();
+      },
       get record() {
         return record;
       },
@@ -184,8 +208,11 @@ async function fixture(rootProps: Record<string, unknown> = {}) {
     mount,
     snapshot,
     requestFocus,
-    fire(type: 'host:focus' | 'host:blur') {
+    fire(type: 'host:focus' | 'host:blur' | 'pointer.enter' | 'pointer.leave') {
       targets.get(triggerToken)!.dispatchEvent(new Event(type));
+    },
+    observeContext(observer: ((next: any) => void) | null) {
+      contextObserver = observer;
     },
     async preparePending() {
       await trigger.session.unmount();
@@ -269,6 +296,97 @@ describe('TooltipTrigger consumes real Focus readiness transitions without owner
       expect(f.snapshot().context.triggerInteractionOwner).toBe(null);
       expect(f.snapshot().open).toBe(false);
     } finally {
+      await f.cleanup();
+    }
+  });
+
+  it('reconciles active trigger focus when Trigger mounts before Root (child-first mount order)', async () => {
+    const f = await fixture({ openDelay: 100, closeDelay: 20 });
+    try {
+      await f.root.session.unmount();
+      await f.preparePending();
+      f.flush();
+
+      // Trigger mounts with fulfilled pending focus before Root mounts.
+      await f.mount(f.trigger);
+      f.tick(50);
+      expect(f.snapshot().context.triggerFocused).toBe(true);
+      expect(f.snapshot().open).toBe(false);
+      expect(f.root.requests).toEqual([]);
+
+      // Mounting Root reconciles the active focus intent immediately (0ms focus delay).
+      await f.mount(f.root);
+      f.tick(0);
+      expect(f.snapshot().open).toBe(true);
+      expect(f.root.requests).toEqual([['openChange', { open: true, reason: 'trigger.focus' }]]);
+    } finally {
+      await f.cleanup();
+    }
+  });
+
+  it('reconciles active trigger hover through openDelay when Trigger hovers before Root mounts', async () => {
+    const f = await fixture({ openDelay: 50, closeDelay: 20 });
+    try {
+      await f.root.session.unmount();
+      f.flush();
+
+      f.fire('pointer.enter');
+      f.flush();
+      f.tick(100);
+      expect(f.snapshot().context.triggerHovered).toBe(true);
+      expect(f.snapshot().open).toBe(false);
+      expect(f.root.requests).toEqual([]);
+
+      // Mounting Root starts openDelay from the new mount epoch.
+      await f.mount(f.root);
+      f.tick(49);
+      expect(f.snapshot().open).toBe(false);
+      f.tick(1);
+      expect(f.snapshot().open).toBe(true);
+      expect(f.root.requests).toEqual([
+        ['openChange', { open: true, reason: 'trigger.pointerenter' }],
+      ]);
+    } finally {
+      await f.cleanup();
+    }
+  });
+
+  it('ignores a stale delay callback when callback-scope prelude remounts Root into a new epoch', async () => {
+    const f = await fixture({ openDelay: 50, closeDelay: 20 });
+    try {
+      f.fire('pointer.enter');
+      f.flush();
+
+      // Queue an un-synced host prop change (openDelay: 80) that CallbackScope drains
+      // right before executing epoch 1's delay callback at t=50. During that prelude,
+      // Root synchronously unmounts epoch 1, remounts epoch 2, and starts a new 80ms hover.
+      let remounted = false;
+      f.root.setRawProps({ openDelay: 80, closeDelay: 20 });
+      f.observeContext((next) => {
+        if (remounted || next.openDelay !== 80) return;
+        remounted = true;
+        void f.root.session.unmount();
+        void f.root.session.mount();
+        f.flush();
+        f.fire('pointer.enter');
+        f.flush();
+      });
+
+      f.tick(50);
+      expect(remounted).toBe(true);
+      expect(f.snapshot().open).toBe(false);
+      expect(f.root.requests).toEqual([]);
+
+      // Epoch 2's own 80ms openDelay must govern opening rather than epoch 1's stale callback.
+      f.tick(79);
+      expect(f.snapshot().open).toBe(false);
+      f.tick(1);
+      expect(f.snapshot().open).toBe(true);
+      expect(f.root.requests).toEqual([
+        ['openChange', { open: true, reason: 'trigger.pointerenter' }],
+      ]);
+    } finally {
+      f.observeContext(null);
       await f.cleanup();
     }
   });
