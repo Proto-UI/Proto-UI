@@ -1,0 +1,31 @@
+export interface Inputs {
+  leftNum: number;
+  rightNum: number;
+  leftText: string;
+  rightText: string;
+  optA?: string;
+  optB?: string;
+  ok: boolean;
+}
+export const initial: Inputs = {
+  leftNum: 0,
+  rightNum: 0,
+  leftText: 'a',
+  rightText: 'a',
+  ok: true,
+};
+export const app = document.getElementById('app')!;
+export function snapshot(handle: {
+  readonly records: string;
+  readonly presence: string;
+  readonly outcome: string;
+  readonly branded: string;
+}) {
+  return {
+    flags: [handle.records, handle.presence, handle.outcome, handle.branded],
+    rendered: app.querySelector('span')?.textContent,
+  };
+}
+export function expose(compare: (input: Inputs) => unknown) {
+  Object.assign(window, { compare });
+}
