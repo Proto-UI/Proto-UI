@@ -48,7 +48,7 @@ The test oracle (`test/fixtures/reference-authoring.mjs`) stays a separate imple
 Each slice removes more than it adds and passes the gates in the review rules. Its acceptance corpus is the audit's twelve cases, the differential test's debt rows and the probe comparison, with no produced output changing to a different produced output.
 
 1. **Setup registration.** Execute `setup` and build registrations from the records. Delete the setup walker's argument readers (`resolveHandle`, `evalSetupBody` and the literal-only option reads). Amend criterion `C-COMPILER-AUTHORING-0001-ENTRY`, which today says the compiler does not execute `setup`, and `authoring-surface.md` in the same change.
-2. **Body environment.** Lower behaviour bodies and the renderer against captured values. Delete `evalStatic`'s declaration reads, `resolveConstExpr` and `isContextParam`.
+2. **Body environment.** Lower behaviour bodies and the renderer against captured values. Delete `evalStatic`'s declaration reads, the producer's `resolveConstExpr` reads and `isContextParam`. The frontend keeps `resolveConstExpr`: its source gate runs before `setup` does.
 3. **Fail closed.** Whatever statement or value lowering cannot read is `PUI_COMPILER_MISSING`.
 
 Slice 1 landed in #2507. Its differential rows for a `this` parameter, a hook passed through a helper parameter and two closures of one helper now match the reference run, and the `R1` and `R2` baselines fell with it.
