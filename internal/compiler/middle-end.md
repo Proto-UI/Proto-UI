@@ -1,216 +1,109 @@
-# Compiler middle end: passes and target descriptions
+# Compiler middle end: checked passes and explicit commits
 
-Generated output approaches the best handwritten host component through target-independent passes, not through work repeated in each backend. This page projects the `IR` and `NATIVE` criteria of the [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) into a pipeline, a pass list and a target model. The [decision notes](../../spec/decisions/D-COMPILER-FOUNDATION-0001.md) record why.
+Action and task segment ordering is resolved in the middle end. A segment reaches a printer with explicit commit fields and ordered effects; helper size cannot select a different transaction model.
 
 ## Scope & Limits
 
-- The contract owns the obligations. This page owns the engineering shape and adds no language rule.
-- `packages/compiler/src/middle.ts` holds the pass manager, normalization, structuring, the reachability and read/write analysis, segment resolution and the target descriptions. Passes marked planned in the table do not exist.
-- Segment resolution covers any order of writes, effects and failures on a path. Vue 2, Vue 3 and Web Components prepare group payloads, publish writes and deliver signals in order.
-- Vue 2 and Vue 3 deliver task start and cancel effects from actions. Their task blocks await typed externs and publish fields through the native host setters. React does the same on host state, where it also prints a group of ordered signals and a created hook. GPUI uses its general lowering for task scheduling.
-- Vue 3, Vue 2.6 and Web Components print synchronous actions from resolved segments. Each target reports a reason when it cannot lower a segment. Web Components maps no attribute to an input.
-- All five printers read structured bodies, inline expressions and resolved segments. GPUI sends them to Rust with per-body facts and reentry decisions in wire version 1.
-- Every TypeScript host still dispatches through the shared action queue, reads inputs through a lease and validates them at run time. Each of those is a separate decision.
-- A run-time error names the component and binding, such as `AsyncTabPanel.appearance`, an extern result or a Context key. No shipped string holds a source position. `ActionFailure` still carries its source span for the failure surface.
-- `src/probes` prints Flutter and Qt Quick from the same forms. They are [host probes](host-probes.md), not targets.
-- Printers read event spelling and handle placement from `TARGETS`. Controlled prop-signal pairs in `ComponentIR.controlled` drive Vue 3 `v-model` (`update:<prop>`) and Vue 2's `model` option without guessing from names.
-- The reference lowering runs no pass. It is the unoptimized reference for differential tests until the Adapter authoring runtime replaces it. Then the backends drop it.
+The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) owns the accepted semantics. Its draft status tracks incomplete implementation and conformance. This page describes current source files and remaining target work. Host AST integration, a complete target-description model and an independent reference lowering remain open.
 
-## Pipeline
+## Pipeline and ownership
 
-```text
-authored source -> frontend / producer -> semantic IR      declarations + behavior CFGs
-                                              |  middle end: IR -> IR passes, validated after each
-                                              v
-                                         realization IR    structured, resolved, with a capability manifest
-                                              |  selection: reads the target description
-                                              v
-                                         printers          React, Vue, Web Components (TS AST), GPUI (Rust syn)
+| Stage | Implementation | Result |
+| --- | --- | --- |
+| Source analysis | `frontend.ts` | TypeScript Program, resolved bindings, source closure and located diagnostics |
+| Setup recording | `setup-run.ts`, `producer.ts` | Reached declarations and actual closure captures; behavior and renderer bodies remain statically lowered |
+| Semantic verification | `targets/validate.ts` | Known bindings, value types, phases, scopes and declaration references |
+| Host-domain declarations | `domains.ts: lowerDomains` | Focus/preferences storage, initializers and publishing actions |
+| Action expansion | `segments.ts: expandActionHelpers` | Synchronous invokes expanded with fresh local IDs and expression occurrences |
+| Controlled inputs | `middle.ts: lowerControlledInputs` | Fixed mode defaults and dynamic local initialization |
+| Segment realization | `segments.ts: resolveSegments` | Operand captures, staged writes, explicit `commit` and failure exits |
+| Analysis and selection | `middle.ts: analyzeComponent` | Reachability, execution decisions, publication cells, observer plans, task plans and Rust last-use facts |
+| Source emission | `emit/*` | Host code built with `CodeWriter` and target-specific bindings |
+
+`analyzeComponent` verifies the IR before the first rewrite and after domain lowering, action expansion, controlled lowering, segment realization and pruning unreached task declarations. Semantic and realized IR have distinct validation modes. A malformed rewritten program cannot proceed to an emitter.
+
+The validator supplies expression types to segment realization. Unknown references and operations produce diagnostics instead of an absent type that disables later checks. Sequential statements share their block scope; a branch receives a copy, and its declarations do not escape.
+
+Setup declares typed focus and preference handles. `lowerDomains` preserves their IDs, creates constant defaults before authored initializers, and generates the host publishing actions. Those actions then receive the ordinary helper and segment passes. Controlled-input synthesis also remains in the middle end.
+
+## Synchronous action realization
+
+An ordinary helper invocation stays within its caller's segment. Expansion handles short helpers, long helpers and early returns with the same rule. A helper return continues at its call site; a helper failure ends the enclosing action. Recursive action expansion and excessive realization size produce explicit compiler-missing diagnostics.
+
+The expansion pass copies every expression occurrence. Rust last-use analysis can therefore distinguish two uses of the same original argument. Source-object aliasing is never used to mean that a runtime value has only one consumer.
+
+Segment realization preserves operand evaluation order and separates it from publication:
+
+1. Evaluate an effect's operands at the original source position, retaining nonliteral results in typed locals.
+2. Keep state writes in the action's working values. Reads in that action observe those values.
+3. At each successful exit, publish the listed fields and then deliver the ordered effects in `commit.effects`.
+4. A failure exit has no commit, so it publishes no pending writes or effects.
+
+For example, `emit(changed, get(count)); set(count, 2)` captures the earlier count as the event payload, publishes `count = 2`, and then emits the captured payload. Moving evaluation of the payload to the commit would change the program.
+
+| Realized operation | Printer responsibility |
+| --- | --- |
+| `let` | Evaluate and bind the typed operand once at this position |
+| `set` | Update the segment's working state value |
+| `if` / `match` | Follow the already selected control-flow shape |
+| `commit { fields, effects }` | Publish the listed working fields, then invoke every effect in list order |
+| `return` | Return the already evaluated result after its successful commit |
+| `fail` | Exit without publishing the current segment |
+
+Branch continuations may be copied during realization. A bounded compiler limit prevents unbounded expansion; it is an analysis limit, not a new language restriction. Further control-flow sharing is a compiler optimization opportunity.
+
+React, Vue 3, Vue 2, Web Components and GPUI consume the synchronous commit form. They no longer choose synchronous effect order from an inline-helper length threshold. Native state publication and host event invocation remain target-specific operations.
+
+## Shared facts and host publication
+
+Each `BehaviorFacts.execution` records whether the body is resolved, whether it writes staged state, whether it has effects and whether entry needs reentry handling. Printers consume these decisions together with transitive read/write/effect sets.
+
+`BodyAnalysis.localOnly` proves the bounded local React path: boolean/number state, local button input and no public handles, props, capabilities, effects, Context, tasks or lifecycle work. React then uses native state/ref hooks without compiler support imports. Public handles continue to require current-value and retirement mechanisms.
+
+### Host publication requirements
+
+`TARGET_PROFILES` currently records synchronous-notification behavior and listener-prop spelling. It is a small implementation profile, not the complete target model described by the long-term `NATIVE` criterion. `CAPABILITY_REGISTRY` owns capability-kind availability for every selectable host; a target also checks the particular options and bindings it implements.
+
+Vue can run synchronous watchers during assignment. The middle end groups mutually published observed fields into `publicationCells`, and Vue publishes each cell through one record update. React's general path retains synchronously readable state because public handles and callbacks can run before React renders again.
+
+`needsSyncRecord`, publication cells, observer plans and Rust last-use facts serve different host requirements. A fact need not be consumed by every printer. It must describe a checked semantic requirement rather than let a printer invent transaction order.
+
+## Owned tasks and runtime boundaries
+
+Tasks also receive explicit commits before suspension and successful return. The shared `TaskPlan` records await-containing branches, carried local IDs and the field group selected by each resolved commit. Every await resumes through the task scheduler in a fresh segment. Task parameters and carried values have separate generated names, including in GPUI.
+
+Both synchronous actions and task segments carry field/effect lists; printers do not accumulate a generic per-segment signal queue. A `commit` specifies publication and effect order. `TaskPlan` supplies suspension data and static field-group selection. Web task schedulers publish that selected group; an empty group does not evaluate observers of fields written in later segments.
+
+Target code still implements host scheduling, ownership checks, cancellation and continuation construction.
+
+Runtime ownership, cancellation, retained inputs, Context subscriptions and callbacks still require host mechanisms. Current support imports include those mechanisms. Removing synchronous signal queues does not establish zero runtime overhead for an arbitrary component.
+
+## Target boundary
+
+| Target | Current boundary |
+| --- | --- |
+| React | Resolved action/task commits; retained ownership and task support remain on the general path |
+| Vue 3 / Vue 2 | Resolved action/task commits and publication cells; task continuations use shared split plans |
+| Web Components | Resolved action/task commits; element lifecycle, input binding and task support remain |
+| GPUI | Resolved action/task commits and shared task continuation data; unsupported connections, observers and unmounted callbacks diagnose |
+| Flutter | Experimental probe; readonly views and direct local writes; tasks, staged transactions and deferred effects diagnose |
+
+All current emitters build text through `CodeWriter`. GPUI returns Rust source directly from TypeScript; it does not invoke a `syn`/`quote`/`prettyplease` generator or formatter. Target compilers and real consumer tests remain necessary to validate generated programs.
+
+## Verification and remaining work
+
+Run the focused semantic checks before changing the passes:
+
+```sh
+node --test packages/compiler/test/producer-fail-closed.node-test.mjs
+node --test packages/compiler/test/domain-lowering.node-test.mjs
+node --test packages/compiler/test/middle-end.node-test.mjs
+node --test packages/compiler/test/segment-reentry.node-test.mjs
+node --test packages/compiler/test/task-publication-fields.node-test.mjs
+node --test packages/compiler/test/vue-staged-observers.node-test.mjs
+node --test packages/compiler/test/gpui-segments.node-test.mjs
 ```
 
-Three invariants hold the shape together.
+Tests must check outcomes and order, including multiple signals, early-return helpers, helper failure, task signals, and values carried over successive awaits. A matching source snapshot alone cannot establish those behaviors.
 
-- **Backends print.** A pass records every fact a printer needs in the IR. The GPUI generator runs in another process and language, so a fact kept in a TypeScript object never reaches it.
-- **A target is data plus a printer.** Adding a host means writing its description and its printer, not deriving the analyses again.
-- **Domain constructs stay declared.** A controlled value, a rule or a hook reaches selection as itself. Passes never recover it from lowered code.
-
-## Passes
-
-Each pass is the Proto UI form of a familiar optimization. The middle four turn transaction semantics into compile-time facts.
-
-| Pass | Work | Classic counterpart | Removes | State |
-| --- | --- | --- | --- | --- |
-| Behavior inlining and folding | Identity projections, call chains, constant tokens | Inlining, constant folding | Wrapper functions | Runs for expression behaviors |
-| CFG simplification and structuring | Recover `if`, `match` and early return | simplifycfg, structurizer | Labeled blocks, one function per block | Runs |
-| Dead capability elimination | Unreached behaviors, state, signals, types | DCE | Anything unused | Runs for behaviors |
-| Write-set scalarization | Pending writes become SSA values with one commit per segment | mem2reg, store-to-load forwarding | Runtime drafts | Runs for synchronous segments |
-| Effect scheduling | Prepare effect operands, publish the pending writes and deliver effects in order | Code sinking | Signal queues | Runs for synchronous segments, including deferred groups within a copy budget |
-| Failure-path analysis | Find segments that can fail; they leave before the commit | nounwind analysis | Rollback protocol | Runs for synchronous segments |
-| Reentry analysis | Identify entries that may call the host | Escape analysis | Deferral queues | TypeScript and GPUI run safe segments directly and defer calls during effect delivery |
-| Dependency analysis | Exact read set of each derivation, projection and view binding | Use-def dataflow | Extra subscriptions, full refreshes | Read sets run; no printer subscribes by them |
-| View partitioning | Hoist static subtrees; fold token choice over a finite domain into a table | LICM, partial evaluation | Per-render class joins, token lookup by string | Planned |
-| Ownership and lifetime analysis | Resources that outlive a segment; last use of each value | Liveness, ownership analysis | Unneeded lifecycle hooks, clones in Rust | Planned |
-| Task structuring | Rebuild await-segmented CFGs as structured async bodies | Coroutine lowering, reversed | One function per continuation | `planTask` plans splits and carried locals; structured bodies are planned |
-
-Every analysis runs once. A target reads the facts its model needs. A custom element uses read sets to decide which write schedules a patch. Vue tracks its own reads and React reruns the render, so both ignore them. Only Rust reads last-use facts.
-
-### What runs today
-
-`analyzeComponent(ir, target)` validates the authored IR, runs the two rewrites below in order, then analyzes each component body. Validation after each rewrite remains open under rule R3 in [#2505](https://github.com/Proto-UI/Proto-UI/pull/2505).
-
-| Rewrite | Rule |
-| --- | --- |
-| `expandAsHooks` | A call to an `asHook` action or a short single-exit action helper becomes the callee's body, so writes across hooks commit together. |
-| `lowerControlledInputs` | A controlled prop without a mode becomes `fixed-instance`, and a dynamic controlled local gets an initializer that reads the prop when present. |
-
-Inlining substitutes a literal, local, prop or capture argument for its parameter. Any other argument, a state read included, is bound to a `let` before the body. It keeps the value it had at the call, even when the body writes that state first.
-
-`analyzeComponent` returns one analysis per component body, taken from the IR the rewrites return.
-
-| Fact | Meaning |
-| --- | --- |
-| Reached behaviors | What execution reaches from the view, field initializers, projections, actions, provides and the created hook. A declared task counts once a reached behavior starts it. |
-| Reads | The props, Context values, state and captures a behavior reads, itself and through its callees. |
-| Writes, emits, schedules tasks | Whether a behavior does so, itself or through a callee, and which fields and signals the body writes and emits at all. |
-| Task plan | A task's `if` and `match` statements that hold an await, and the locals each await's continuation reads. React, Vue 3, Vue 2.6 and Web Components print a closure per await and join; GPUI a method per segment taking the carried locals. |
-
-The TypeScript and Rust printers use these facts to choose behavior parameters and instance storage.
-
-### Resolved segments
-
-The contract fixes what a segment lets others observe: its writes together, then its effects, or nothing when it fails. `resolveSegment` decides at compile time where each of those happens, so a printer needs no draft, no effect queue and no rollback. It works on the structured body of an action entry in five steps.
-
-1. **Join helpers.** A helper an action invokes shares its segment, so its statements join the caller's. A helper that returns early is joined only at the caller's end.
-2. **Drop what a failure discards.** A write or an effect that only failing paths follow is never published or delivered. It leaves the segment.
-3. **Check the order.** An effect group that a write, a failure or another effect follows is deferred. Its operands are captured in `let` statements where it stands, and it joins the `post-commit` at the exit its path reaches. A failure drops what its path held.
-4. **Give each path its exit.** A branch that defers on some arm gives each falling arm its own copy of what follows. Copies may add four times the segment's statements; past that the segment is blocked.
-5. **Place publication.** Writes go to working copies when a later failure is possible or an effect group must prepare operands. Otherwise writes publish in place. A commit publishes the copies before an effect or successful exit.
-
-| Statement | Meaning for a printer |
-| --- | --- |
-| `publish` | Publish one field here. |
-| `stage` | Set the field's working copy. Reads of that field use the copy for the whole segment. |
-| `commit` | Publish the working copies of the listed fields together. |
-| `emit` | Deliver the effect and leave the segment. |
-| `post-commit` | Prepare the group's operands, publish its working copies, then deliver its ordered effects. |
-| `fail` | Leave without publishing. |
-
-A blocked segment carries its reason. React uses the general lowering for that component. GPUI uses it per entry for blocked segments and ordered effect groups, and for task steps. A host without a fallback reports the reason.
-
-### Publication cells
-
-A segment's writes are observed together. Where a host notifies observers after the action returns, field by field publication keeps that. Vue runs a `flush: 'sync'` watcher (`sync: true` in Vue 2) inside the write that reaches it. A parent watching two projections of a handle then saw the first write without the second, a state no action committed.
-
-The description's `notification` says which kind a host is: `synchronous` for Vue 3, Vue 2 and the Qt Quick probe, `deferred` for React, Web Components, GPUI and the Flutter probe. A deferred host gets none of what follows, and its output is unchanged.
-
-| Step | Rule |
-| --- | --- |
-| Observed fields | The fields a projection reads, directly or through a derivation. The view, a listener and a task read after the commit, so only a projection can be read inside one. |
-| Cells | Observed fields that one entry segment or task publishes together, closed over segments that share a field. A cell has two or more fields. |
-| Staging | A segment whose path writes observed fields more than once is staged, so each exit publishes at one point. |
-| Printing | A printer holds a cell as one frozen record in one `shallowRef` or `data` property. A commit stores a new record once, and only when a field changed by Proto sameness. |
-
-A field outside a cell prints as before. The record costs one allocation per commit that changes it, which is the price of one notification per commit on these hosts. A Vue 2 number inside a cell needs no value cell of its own: the commit compares the field itself, and a new record always notifies.
-
-### Host state on React
-
-A component whose action entries all resolve prints on React's own state, ordered signal groups included. Each field the view reads is one `useState`. An action is one function: it reads published inputs, publishes in place or commits its working copies, and calls the listener.
-
-A task whose steps only read and write state prints here as on the other segment hosts. The instance record holds one task group per declaration. An action starts or cancels it among its ordered effects, and the component retires it. A created hook dispatches its action after the first commit.
-
-An authored task can only read, write and await, so the native task printer covers every task the language allows.
-
-React hands state to a render only. A handle getter, a listener and a second action in the same tick read what the last segment published, before React renders. So each instance also keeps the published values in a record, and an action writes both. A field no render reads lives in the record alone and causes no render.
-
-### Native Context
-
-Vue 3 and Vue 2.6 print Context as their own `provide` and `inject`. Each nominal key is one symbol, typed as an `InjectionKey` on Vue 3 and exported when the source exports the key. Two keys with one label are two symbols, so neither answers for the other.
-
-A provider hands down a function that reads its current value. Vue tracks what the function reads, so a consumer's render, derivation and handle getter follow the provider with no store and no subscription. Vue resolves `inject` through the component tree, so a `Teleport` does not change the provider.
-
-Vue 3's `inject` returns `undefined` where no provider exists, and `requireProvider` turns that into the contract's `MissingProviderError`. Vue 2.6 declares injections as an option, so its `default` factory returns `missingProvider`, a read that raises the same error. Those two functions are the only support code Context adds.
-
-A synchronous watcher on a consumer's handle runs at each write, so it could read a provided value while the provider's commit is still writing. A field a provided value reads therefore counts as observed and joins a publication cell.
-
-- A task step's view also holds each Context value it reads. The host reads it again at each resume, as it reads the fields, so a step after an await sees the provider's current value. React host state prints such a task on its own state too.
-- Vue 2.6 has no `Teleport`, so its tests cover no portal.
-
-A custom element has no Context, so Web Components uses the community `context-request` event protocol. A consumer dispatches a request at each connection, so a move finds its new provider. The nearest provider answers with a function that reads its current value, and a write that value reads tells each subscriber to patch. Until a provider answers, the read raises `MissingProviderError`.
-
-A value provided from a consumed one publishes when that one changes. An element that fails before its view is built gives up its subscriptions when it is removed.
-
-React host state reads Context through React's own `createContext`, which already resolves the nearest provider through a portal. A provider hands down a frame from `useProvidedContext`, and the frame's `getSnapshot` reads the instance record, so a consumer's handle, listener and action see what the provider's action published before React renders.
-
-The consumer subscribes with `useContextSnapshot`, and `useRequiredContext` raises `MissingProviderError` for a missing provider. A component with a task that reads inputs while it consumes Context keeps the general lowering.
-
-### Segment printers
-
-Vue 3, Vue 2.6 and Web Components have no general lowering. `emitSegmentModule` is their one entry: it lowers, refuses a body the host does not cover, and prints each body through the host's printer. A printer is a host table, a component shell and four terms: read a field, publish it, whether a write notifies the host, and deliver a signal.
-
-| Host | Shell | State | Signal | Imperative surface |
-| --- | --- | --- | --- | --- |
-| Vue 3 | `defineComponent` and a render function | `shallowRef`, one per field or [cell](#publication-cells) | `emit` | `expose` |
-| Vue 2.6 | `Vue.extend` in the Options API | `data`, one property per field or cell | `$emit` | Methods and a computed `handle` |
-| Web Components | Custom element class, light DOM | Private fields | `CustomEvent` | Accessors and methods |
-
-Each of these hosts reads state where an action wrote it, so none keeps React's record. The host decides the rest.
-
-- **Vue 2 isolates projections and public actions on `handle`.** Props, state, backing methods and Vue internals share the instance, so projections and public actions keep their declared names on `instance.handle` even when they match a prop, `appearance` or `handle`.
-- **Native inputs still enter through Proto value readers.** The readers reject invalid domains and Unicode and retain immutable composite snapshots. Vue 2 stores mutable numbers in frozen value cells inside `data`, because its primitive setter otherwise loses a signed-zero change.
-- **A custom element shares its namespace with the platform.** The printer reads the member names of `HTMLElement` from TypeScript's DOM library. It refuses a prop, projection or action that would replace one.
-- **A custom element patches once per commit.** A write the view reads schedules one patch in a microtask. A view value that reads nothing is set when the view is built.
-- **A custom element retires at the disconnect checkpoint.** The Adapter and compiled synchronous elements retain a same-turn move. A mounted element still disconnected at the latest microtask checkpoint releases its action lease, listeners and generated view. Later insertion initializes the new view and state. The consumer registers the tag.
-- **A custom element builds a child with its constructor.** The parent calls `new` on the child's class, so the consumer's tag stands. The child's own class must be registered; otherwise the parent raises `UnregisteredChildError`.
-- **A press inside a composed child is the child's.** The parent's press listener skips an input whose event path reaches a composed child before the parent, as the Adapter routes it.
-- **A key keeps a child among one host element's children.** Each patch claims the child of every key, sets its props, removes what no key claimed and moves the rest into place in the same turn, which retains them. A component composed under two host elements is refused.
-- **The description spells the event.** Vue 3 emits the declared camelCase name, Vue 2 its kebab-case form and a custom element its lowercase form. Two signals that meet under one spelling are refused.
-
-## Target descriptions
-
-A description is data on two axes.
-
-| Axis | Fields |
-| --- | --- |
-| Language | Memory model (GC or ownership), absence (`undefined`, `Option` or a nullable type), failure (union or `Result`), sum types, async model, naming convention, structural, nominal or dynamic types |
-| Framework | Update model (pull or push), primitives for state, batching, derivation and lifetime, conventions for inputs, events, imperative access, ambient values, composition and styling, instance identity and retention |
-
-Selection picks one realization per reached capability and records it as native, translated or emulated. `TARGETS` in `packages/compiler/src/middle/target.ts` is the canonical data, and anything that is not native carries its reason there. The table is its reader view.
-
-| Capability | React | Vue 3 | Vue 2 | Web Components | GPUI |
-| --- | --- | --- | --- | --- | --- |
-| Local state | `useState` | `shallowRef` | `data` | Private field, patch of bound nodes | Struct field, `notify` |
-| Derivation | Expression in render | Expression in render | Expression in render | Recompute in the patch | Expression in `render` |
-| Atomic publication | Automatic batching | Scheduler | Scheduler | One patch per microtask | One `notify` |
-| Published read | Instance record written at commit (translated) | Ref value | Instance property | Private field | Entity field |
-| Outgoing event | Callback prop | `emits` | `$emit` | `CustomEvent` | `EventEmitter` |
-| Controlled value | `value`, `defaultValue`, `onChange` | `v-model` | `model` option | Property and event | Builder and subscription |
-| Imperative action | `useImperativeHandle` | `expose` | Methods and `handle` (translated) | Element methods | `Entity::update` |
-| Context | `createContext` | `provide`, `inject` | `provide`, `inject` | Event protocol (emulated) | Explicit scope (emulated) |
-| Owned task | `AbortController` | Same, with `onScopeDispose` | Same | Same, with `disconnectedCallback` | Held `Task`, cancelled on drop |
-| Absence | `undefined` | `undefined` | `undefined` | `undefined` property | `Option<T>` |
-
-A host version that cannot provide a behavior declares a bounded degradation in its profile. The output carries no detection code for it.
-
-A description holds host facts only. A printer names the realization forms it consumes when it calls `lower`, so the middle end derives them for no target that cannot print them yet.
-
-Vue prints a derivation as an expression in its render function. `computed` pays when a derivation is costly or read outside the render, and the compiler has no cost model to decide that.
-
-## Correctness
-
-- Each pass maps valid IR to valid IR, and the pipeline validates after every pass.
-- The contract's channel-level traces are the expected results. A pass may change how a result is produced, never the result.
-- `test/middle-end.node-test.mjs` renders the optimized output and the reference lowering from the same inputs and compares the markup. The behavior suites drive actions, tasks and Context against the optimized output.
-- `test/fixtures/ledger-trace.json` states one action trace and every observation it must produce: results, published values read inside a listener, events and the DOM. Two lowerings that agree on a wrong answer therefore fail.
-- React's two lowerings, Vue 3, Vue 2.6 and Web Components replay the trace in Chromium through `test/host-state-*.node-test.mjs`. `test/gpui-segments.node-test.mjs` replays it in a native GPUI consumer.
-
-Consumer scenarios the printers have not replayed yet are listed in [the migration backlog](consumer-scenarios.md).
-
-## Order of work
-
-1. **Done.** The pass manager normalizes the semantic IR and structures behavior bodies for the printers.
-2. **Done.** Reachability, read sets, writes, signals and task flags come from the middle end on all five targets.
-3. **Done for synchronous segments.** Failure-path analysis, write-set scalarization and effect scheduling resolve a segment. React prints eligible components on host state. Vue 3, Vue 2.6 and Web Components print from segments alone.
-4. **Done for synchronous segments.** Ordered effect groups, separate effect groups on one path and task scheduling print on the four TypeScript hosts, and Context on all four. A deferred effect reuses `let` and `post-commit`, so no printer changed.
-5. Then the pieces every TypeScript host still carries: the action queue, the input lease and run-time input validation. Source paths are out of shipped strings. A React build for 19.2 or later leaves out the support for earlier releases.
-6. Each target gains a handwritten component per real family, with retained size, allocations per interaction and host update count reported beside it.
-7. **Done for GPUI.** Rust reads resolved segments and reentry facts from the wire. Other languages can consume the same form. The [host probes](host-probes.md) list the open Flutter and Qt Quick decisions.
+Remaining architecture work includes reducing general-path runtime mechanisms where their preconditions are absent and separating host selection from text printing. The [simplification plan](slim-90-plan.md) tracks these boundaries without imposing source-byte ceilings.

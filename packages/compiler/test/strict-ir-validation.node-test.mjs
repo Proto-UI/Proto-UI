@@ -1,0 +1,501 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { analyzeComponent } from '../src/middle.ts';
+import { ComponentIRDiagnostic, validateComponent } from '../src/targets/validate.ts';
+import { authoredSource } from './fixtures/authoring-source.mjs';
+
+const source = { file: 'strict-ir-validation', start: 4, end: 12 };
+const binding = (id, type) => ({ id, name: id, type, source });
+const number = (bits = '3ff0000000000000') => ({ kind: 'lit', value: { kind: 'number', bits } });
+const text = (value) => ({ kind: 'lit', value: { kind: 'text', value } });
+const bool = (value) => ({ kind: 'lit', value: { kind: 'bool', value } });
+const local = (id) => ({ kind: 'ref', id });
+const stmt = (kind, rest = {}) => ({ kind, ...rest, source });
+const returns = (value) => stmt('return', value ? { value } : {});
+const behavior = (id, type, phase, body, params = []) => ({
+  binding: binding(id, type),
+  phase,
+  body,
+  params,
+  dependencies: [],
+});
+
+function fixture(body = []) {
+  return {
+    version: 6,
+    id: 'strict',
+    name: 'Strict',
+    source,
+    types: [],
+    keys: [],
+    externs: [],
+    components: [],
+    props: [],
+    consumes: [],
+    provides: [],
+    signals: [binding('changed', 'number')],
+    fields: [{ kind: 'state', binding: binding('count', 'number'), init: 'initial' }],
+    capabilities: [],
+    tasks: [],
+    created: [],
+    projections: [],
+    actions: [{ name: 'run', fn: 'run' }],
+    behaviors: [
+      behavior('initial', 'number', 'init', [returns(number())]),
+      behavior('run', 'unit', 'action', body),
+    ],
+    view: { kind: 'element', tag: 'span', children: [], source },
+  };
+}
+
+function rejects(ir, code = 'unknown-binding', options) {
+  assert.throws(
+    () => validateComponent(ir, options),
+    (error) => {
+      assert.ok(error instanceof ComponentIRDiagnostic);
+      assert.equal(error.code, code, error.message);
+      assert.equal(error.category, 'invalid-ir');
+      assert.deepEqual(error.source, source);
+      return true;
+    }
+  );
+}
+
+for (const kind of ['ref', 'prop', 'state', 'capture', 'context', 'derived']) {
+  test(`unknown ${kind} references fail before code generation`, () => {
+    rejects(fixture([stmt('set', { target: 'count', value: { kind, id: 'missing' } })]));
+  });
+}
+
+test('unknown expression calls, statement calls, signals and views are rejected', () => {
+  rejects(
+    fixture([stmt('set', { target: 'count', value: { kind: 'call', fn: 'missing', args: [] } })])
+  );
+  rejects(fixture([stmt('call', { fn: 'missing', args: [], effect: 'invoke' })]));
+  rejects(fixture([stmt('emit', { target: 'missing', value: number() })]));
+  const ir = fixture();
+  ir.view.children.push({ kind: 'text', value: 'missing', source });
+  rejects(ir);
+  ir.view.children = [];
+  ir.view.tag = 'script';
+  rejects(ir, 'ir-shape');
+});
+
+test('a branch keeps sequential locals and does not leak them into siblings or the parent', () => {
+  const then = [
+    stmt('let', { binding: binding('candidate', 'number'), value: number() }),
+    stmt('set', { target: 'count', value: local('candidate') }),
+  ];
+  const branch = stmt('if', { test: bool(true), then, else: [] });
+  assert.doesNotThrow(() => validateComponent(fixture([branch])));
+  then[0].binding.type = 'text';
+  then[0].value = text('wrong');
+  rejects(fixture([branch]), 'type-mismatch');
+  then[0].binding.type = 'number';
+  then[0].value = number();
+  branch.else.push(stmt('set', { target: 'count', value: local('candidate') }));
+  rejects(fixture([branch]));
+  branch.else = [];
+  rejects(fixture([branch, stmt('set', { target: 'count', value: local('candidate') })]));
+});
+
+test('conditions, signals and arithmetic obey their declared value domains', () => {
+  rejects(fixture([stmt('if', { test: number(), then: [], else: [] })]), 'type-mismatch');
+  rejects(fixture([stmt('emit', { target: 'changed', value: text('wrong') })]), 'type-mismatch');
+  rejects(
+    fixture([
+      stmt('set', {
+        target: 'count',
+        value: { kind: 'bin', op: 'add', left: number(), right: bool(false) },
+      }),
+    ]),
+    'type-mismatch'
+  );
+  rejects(
+    fixture([
+      stmt('set', {
+        target: 'count',
+        value: { kind: 'cond', test: bool(true), then: number(), else: text('wrong') },
+      }),
+    ]),
+    'type-mismatch'
+  );
+});
+
+test('return types and all successful return paths are verified', () => {
+  const ir = fixture();
+  ir.behaviors.push(behavior('compute', 'number', 'pure', [returns(text('wrong'))]));
+  rejects(ir, 'type-mismatch');
+  ir.behaviors.at(-1).body = [returns()];
+  rejects(ir, 'type-mismatch');
+  ir.behaviors.at(-1).body = [
+    stmt('if', { test: bool(true), then: [returns(number())], else: [] }),
+  ];
+  rejects(ir, 'type-mismatch');
+  ir.behaviors.at(-1).body.push(returns(number()));
+  assert.doesNotThrow(() => validateComponent(ir));
+});
+
+test('tag refinements follow immutable nested paths, aliases and surviving branch scopes', () => {
+  const ir = fixture();
+  ir.types.push(
+    { kind: 'record', fields: [{ name: 'value', type: 'number', source }], source },
+    { kind: 'record', fields: [{ name: 'error', type: 'text', source }], source },
+    {
+      kind: 'tagged',
+      discriminant: 'kind',
+      cases: [
+        { tag: 'ok', payload: 'data:0', source },
+        { tag: 'err', payload: 'data:1', source },
+      ],
+      source,
+    },
+    {
+      kind: 'record',
+      fields: [
+        { name: 'outcome', type: 'data:2', source },
+        { name: 'other', type: 'data:2', source },
+      ],
+      source,
+    }
+  );
+  const field = (value, name) => ({ kind: 'field', value, field: name });
+  const outcome = () => field(local('snapshot'), 'outcome');
+  const tag = () => ({ kind: 'tag', value: outcome() });
+  const readValue = () => field(outcome(), 'value');
+  const isOk = (value = tag()) => ({ kind: 'bin', op: 'eq', left: value, right: text('ok') });
+  const nested = behavior(
+    'nested',
+    'number',
+    'pure',
+    [returns({ kind: 'cond', test: isOk(), then: readValue(), else: number() })],
+    [binding('snapshot', 'data:3')]
+  );
+  ir.behaviors.push(nested);
+  assert.doesNotThrow(() => validateComponent(ir));
+  const other = field(local('snapshot'), 'other');
+  nested.body = [
+    returns({
+      kind: 'cond',
+      test: { kind: 'bin', op: 'and', left: isOk(), right: isOk({ kind: 'tag', value: other }) },
+      then: { kind: 'bin', op: 'add', left: readValue(), right: field(other, 'value') },
+      else: number(),
+    }),
+  ];
+  assert.doesNotThrow(() => validateComponent(ir));
+  nested.body = [
+    stmt('let', { binding: binding('kind', 'text'), value: tag() }),
+    returns({ kind: 'cond', test: isOk(local('kind')), then: readValue(), else: number() }),
+  ];
+  assert.doesNotThrow(() => validateComponent(ir));
+  nested.body = [
+    stmt('if', { test: isOk(), then: [], else: [returns(number())] }),
+    returns(readValue()),
+  ];
+  assert.doesNotThrow(() => validateComponent(ir));
+  nested.body[1].value = field(field(local('snapshot'), 'other'), 'value');
+  rejects(ir, 'type-mismatch');
+  nested.body = [returns(readValue())];
+  rejects(ir, 'type-mismatch');
+});
+
+test('authored nested tagged reads remain valid through realization', () => {
+  const result = authoredSource(
+    new URL('./fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt', import.meta.url),
+    'NestedTaggedProbe',
+    'NestedTaggedProbe'
+  );
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  assert.doesNotThrow(() =>
+    validateComponent(analyzeComponent(result.component, 'react').ir, { realized: true })
+  );
+});
+
+test('statement helper calls have checked arity, argument types and phase', () => {
+  const call = stmt('call', { fn: 'helper', args: [], effect: 'invoke' });
+  const ir = fixture([call]);
+  ir.behaviors.push(behavior('helper', 'unit', 'action', [], [binding('value', 'number')]));
+  rejects(ir, 'wrong-arity');
+  call.args = [text('wrong')];
+  rejects(ir, 'type-mismatch');
+  call.args = [number()];
+  assert.doesNotThrow(() => validateComponent(ir));
+  ir.behaviors[1].phase = 'pure';
+  ir.actions = [];
+  rejects(ir, 'illegal-effect');
+});
+
+test('unknown types, fields, operations and statement kinds fail closed', () => {
+  const ir = fixture();
+  ir.props.push(binding('integer', 'integer'));
+  rejects(ir, 'ir-shape');
+  ir.props = [];
+  ir.behaviors[1].body = [
+    stmt('let', {
+      binding: binding('value', 'number'),
+      value: {
+        kind: 'field',
+        value: number(),
+        field: 'missing',
+      },
+    }),
+  ];
+  rejects(ir, 'type-mismatch');
+  ir.behaviors[1].body[0].value = { kind: 'capOp', cap: 'clock', op: 'invented', args: [] };
+  rejects(ir, 'ir-shape');
+  ir.behaviors[1].body = [stmt('invented')];
+  rejects(ir, 'ir-shape');
+});
+
+test('list construction has a checked schema and checks every member', () => {
+  const ir = fixture();
+  ir.types.push({ kind: 'text-list', source });
+  const list = { kind: 'list', type: 'data:0', items: [text('first'), text('second')] };
+  ir.behaviors.push(behavior('labels', 'data:0', 'pure', [returns(list)]));
+  assert.doesNotThrow(() => validateComponent(ir));
+  list.items[1] = number();
+  rejects(ir, 'type-mismatch');
+  list.items[1] = text('second');
+  list.type = 'text';
+  rejects(ir, 'type-mismatch');
+});
+
+test('checked types are available to lowering without re-inference', () => {
+  const value = { kind: 'bin', op: 'add', left: number(), right: number() };
+  const ir = fixture([stmt('set', { target: 'count', value })]);
+  const expressionTypes = new Map();
+  validateComponent(ir, { expressionTypes });
+  assert.equal(expressionTypes.get(value), 'number');
+  assert.equal(expressionTypes.get(value.left), 'number');
+  assert.equal(expressionTypes.get(value.right), 'number');
+});
+
+test('commit nodes are limited to realized IR and retain normal effect validation', () => {
+  const commit = stmt('commit', {
+    fields: ['count'],
+    effects: [stmt('emit', { target: 'changed', value: number() })],
+  });
+  const ir = fixture([commit]);
+  rejects(ir, 'ir-shape');
+  assert.doesNotThrow(() => validateComponent(ir, { realized: true }));
+  commit.fields = ['missing'];
+  rejects(ir, 'unknown-binding', { realized: true });
+  commit.fields = ['count'];
+  commit.effects[0].value = text('wrong');
+  rejects(ir, 'type-mismatch', { realized: true });
+  commit.effects = [stmt('set', { target: 'count', value: number() })];
+  rejects(ir, 'ir-shape', { realized: true });
+});
+
+test('realized signal, task and capability effects require the explicit commit scope', () => {
+  const signal = stmt('emit', { target: 'changed', value: number() });
+  const start = stmt('call', { fn: 'worker', effect: 'start', args: [number()] });
+  const cancel = stmt('call', { fn: 'worker', effect: 'cancel', args: [] });
+  const capability = stmt('call', {
+    fn: 'focusSelf',
+    effect: 'cap',
+    cap: 'anatomy',
+    op: 'focusSelf',
+    args: [],
+  });
+  for (const effect of [signal, start, cancel, capability]) {
+    assert.throws(
+      () => validateComponent(fixture([effect]), { realized: true }),
+      /Realized effects must occur inside a commit/
+    );
+    assert.throws(
+      () =>
+        validateComponent(fixture([stmt('if', { test: bool(true), then: [effect], else: [] })]), {
+          realized: true,
+        }),
+      /Realized effects must occur inside a commit/
+    );
+  }
+  const ir = fixture([stmt('commit', { fields: [], effects: [signal, start, cancel] })]);
+  ir.behaviors.push(behavior('worker', 'unit', 'task', [], [binding('input', 'number')]));
+  ir.tasks.push({ fn: 'worker', policy: 'latest', source });
+  assert.doesNotThrow(() => validateComponent(ir, { realized: true }));
+  start.args[0] = text('wrong');
+  rejects(ir, 'type-mismatch', { realized: true });
+});
+
+test('realized action helpers must be expanded while pure helper calls remain valid', () => {
+  const invoke = stmt('call', { fn: 'helper', effect: 'invoke', args: [] });
+  const ir = fixture([invoke]);
+  ir.behaviors.push(behavior('helper', 'unit', 'action', []));
+  assert.throws(() => validateComponent(ir, { realized: true }), /unexpanded action helper/);
+  delete invoke.effect;
+  assert.throws(() => validateComponent(ir, { realized: true }), /unexpanded action helper/);
+  ir.behaviors.at(-1).phase = 'pure';
+  assert.doesNotThrow(() => validateComponent(ir, { realized: true }));
+  ir.behaviors.at(-1).phase = 'action';
+  ir.behaviors.at(-1).body = [
+    stmt('set', { target: 'count', value: number() }),
+    stmt('emit', { target: 'changed', value: number() }),
+  ];
+  assert.doesNotThrow(() =>
+    validateComponent(analyzeComponent(ir, 'react').ir, { realized: true })
+  );
+});
+
+function focusDomainFixture() {
+  const ir = fixture();
+  ir.domains = [
+    {
+      kind: 'focus',
+      focused: binding('focused', 'bool'),
+      focusVisible: binding('focusVisible', 'bool'),
+      source,
+    },
+  ];
+  ir.capabilities.push({ kind: 'focus', inputs: [], source });
+  ir.behaviors.push({
+    ...behavior('isFocused', 'bool', 'pure', [returns({ kind: 'state', id: 'focused' })]),
+    dependencies: ['focused'],
+  });
+  ir.projections.push({ name: 'isFocused', fn: 'isFocused' });
+  return ir;
+}
+
+test('declared domains admit typed reads and dependencies before lowering, but never source writes', () => {
+  const ir = focusDomainFixture();
+  const expressionTypes = new Map();
+  assert.doesNotThrow(() => validateComponent(ir, { expressionTypes }));
+  assert.equal(expressionTypes.get(ir.behaviors.at(-1).body[0].value), 'bool');
+  rejects(ir, 'ir-shape', { realized: true });
+  ir.behaviors[1].body.push(stmt('set', { target: 'focused', value: bool(true) }));
+  rejects(ir, 'illegal-effect');
+});
+
+test('domain declarations share binding uniqueness and require matching capabilities', () => {
+  let ir = focusDomainFixture();
+  ir.domains[0].focused.id = 'count';
+  rejects(ir, 'ir-shape');
+  ir = focusDomainFixture();
+  ir.domains[0].focused.type = 'text';
+  rejects(ir, 'type-mismatch');
+  ir = focusDomainFixture();
+  ir.domains.push(ir.domains[0]);
+  rejects(ir, 'ir-shape');
+  ir = focusDomainFixture();
+  ir.capabilities = [];
+  rejects(ir, 'ir-shape');
+  ir = focusDomainFixture();
+  ir.capabilities[0].meta = { publish: 'run' };
+  rejects(ir, 'ir-shape');
+});
+
+test('preference declarations validate keys, distinct entries and text values', () => {
+  const ir = fixture();
+  ir.domains = [
+    {
+      kind: 'preferences',
+      entries: [{ key: 'preference.reducedMotion', binding: binding('motion', 'text') }],
+      source,
+    },
+  ];
+  ir.capabilities.push({ kind: 'preferences', inputs: [], source });
+  ir.behaviors.push(
+    behavior('motionValue', 'text', 'pure', [returns({ kind: 'state', id: 'motion' })])
+  );
+  assert.doesNotThrow(() => validateComponent(ir));
+  ir.domains[0].entries[0].key = 'preference.invented';
+  rejects(ir, 'ir-shape');
+  ir.domains[0].entries[0].key = 'preference.reducedMotion';
+  ir.domains[0].entries[0].binding.type = 'bool';
+  rejects(ir, 'type-mismatch');
+  ir.domains[0].entries[0].binding.type = 'text';
+  ir.domains[0].entries.push({
+    key: 'preference.reducedMotion',
+    binding: binding('alsoMotion', 'text'),
+  });
+  rejects(ir, 'ir-shape');
+});
+
+test('capability inputs must be zero-argument pure behaviors and callbacks must be actions', () => {
+  const ir = fixture();
+  const input = behavior('disabled', 'bool', 'pure', [returns(bool(false))]);
+  ir.behaviors.push(input);
+  ir.capabilities.push({
+    kind: 'focus',
+    inputs: [{ name: 'disabled', fn: 'disabled', source }],
+    source,
+  });
+  assert.doesNotThrow(() => validateComponent(ir));
+  input.phase = 'action';
+  rejects(ir, 'invalid-phase');
+  input.phase = 'pure';
+  input.params.push(binding('unexpected', 'bool'));
+  rejects(ir, 'wrong-arity');
+  input.params = [];
+  ir.capabilities[0].callback = 'disabled';
+  rejects(ir, 'invalid-phase');
+  ir.capabilities[0].callback = 'missing';
+  rejects(ir);
+});
+
+test('domain publishers have checked behavior references and host callback signatures', () => {
+  const focus = fixture();
+  const focusPublisher = behavior(
+    'publishFocus',
+    'unit',
+    'action',
+    [],
+    [binding('focused', 'bool'), binding('visible', 'bool')]
+  );
+  focus.behaviors.push(focusPublisher);
+  focus.capabilities.push({ kind: 'focus', inputs: [], meta: { publish: 'publishFocus' }, source });
+  assert.doesNotThrow(() => validateComponent(focus));
+  focusPublisher.params[0].type = 'text';
+  rejects(focus, 'type-mismatch');
+  focusPublisher.params[0].type = 'bool';
+  focusPublisher.phase = 'pure';
+  rejects(focus, 'invalid-phase');
+  focusPublisher.phase = 'action';
+  focus.capabilities[0].meta.publish = 'missing';
+  rejects(focus);
+  focus.capabilities[0].meta.publish = 42;
+  rejects(focus, 'ir-shape');
+
+  const preferences = fixture();
+  const preferencesPublisher = behavior(
+    'publishPreferences',
+    'unit',
+    'action',
+    [],
+    [binding('motion', 'text')]
+  );
+  preferences.behaviors.push(preferencesPublisher);
+  const meta = { publish: 'publishPreferences', items: [{ key: 'preference.reducedMotion' }] };
+  preferences.capabilities.push({ kind: 'preferences', inputs: [], meta, source });
+  assert.doesNotThrow(() => validateComponent(preferences));
+  meta.publish = 'missing';
+  rejects(preferences);
+  meta.publish = 'publishPreferences';
+  preferencesPublisher.phase = 'pure';
+  rejects(preferences, 'invalid-phase');
+  preferencesPublisher.phase = 'action';
+  preferencesPublisher.params[0].type = 'bool';
+  rejects(preferences, 'type-mismatch');
+  preferencesPublisher.params[0].type = 'text';
+  preferencesPublisher.params.push(binding('extra', 'text'));
+  rejects(preferences, 'wrong-arity');
+  preferencesPublisher.params.pop();
+  meta.items[0].key = 'preference.invented';
+  rejects(preferences, 'ir-shape');
+});
+
+test('diagnostic category is explicit and independent of code substrings', () => {
+  for (const code of ['unknown-text-reference', 'parent-context', 'numeric-record']) {
+    assert.equal(new ComponentIRDiagnostic(code, source, 'Invalid IR.').category, 'invalid-ir');
+  }
+  assert.equal(
+    new ComponentIRDiagnostic('host-lowering', source, 'Missing target.').category,
+    'backend-missing'
+  );
+  assert.equal(
+    new ComponentIRDiagnostic('text-kind', source, 'Invalid source.', [], 'source-invalid')
+      .category,
+    'source-invalid'
+  );
+});

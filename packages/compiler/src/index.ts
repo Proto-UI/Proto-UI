@@ -1,10 +1,11 @@
-/** Public compiler status metadata covering all six Tier-1 Proto-UI targets. */
+/** Public compiler status metadata for five targets and the experimental Flutter probe. */
 export const COMPILER_STATUS = Object.freeze({
   implementation: 'partial',
   legacyImplementation: 'retired',
   frontend: Object.freeze({
-    implementation: 'complete',
-    analysisComplete: true,
+    // A per-program analysis result does not establish complete language coverage.
+    implementation: 'partial',
+    analysisComplete: false,
     languageVersion: '0.4',
   }),
   targets: Object.freeze({
@@ -13,7 +14,7 @@ export const COMPILER_STATUS = Object.freeze({
     vue2: 'partial',
     vue3: 'partial',
     'web-components': 'partial',
-    flutter: 'partial',
+    flutter: 'probe',
   }),
 } as const);
 

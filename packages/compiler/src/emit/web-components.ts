@@ -4,11 +4,7 @@
  * with pay-only-for-what-you-use runtime glue.
  */
 import ts from 'typescript';
-import {
-  capabilityReservedProps,
-  capabilityTag,
-  svgAttributeName,
-} from '../capabilities.ts';
+import { capabilityReservedProps, capabilityTag, svgAttributeName } from '../capabilities.ts';
 import {
   capabilityActionIds,
   capabilityOf,
@@ -54,6 +50,8 @@ import {
   emitStmt,
   emitStmtList,
   emitStmts,
+  emitTaskCommitSelection,
+  emitTaskPublication,
   emitTraitAttachments,
   emitTsType,
   inlinePredicateExpr,
@@ -119,10 +117,6 @@ function htmlElementMembers(): ReadonlySet<string> {
   ]);
   return cachedDomMembers;
 }
-
-type ExecMode =
-  | { task: false; commit: boolean; post: boolean; reenter?: boolean; rollback?: readonly string[]; deliver?: string }
-  | { task: true };
 
 /** Emits a complete TypeScript Web Components module from Structured HIR v6. */
 export function emitWebComponentsModule(
@@ -224,8 +218,7 @@ export function emitWebComponentsModule(
     );
     const nc = body.capabilities.find((c) => c.kind === 'file-picker');
     const resetCmd = nc?.meta?.reset;
-    if (nc && resetCmd !== undefined)
-      check(resetCmd, nc.source, body.id, propNames.has(resetCmd));
+    if (nc && resetCmd !== undefined) check(resetCmd, nc.source, body.id, propNames.has(resetCmd));
   }
 
   /** Emits one Custom Element class, supporting types, and event-map declaration merging. */
@@ -257,7 +250,15 @@ export function emitWebComponentsModule(
     const isDirectExport = className === pubClassName;
     const cap = <K extends CapabilityKind>(kind: K) => capabilityOf(caps, kind);
     const triggerBodies = triggerBodyIds(bodies);
-    const { hasPres, nativeCap, loneBtn, conns: activeConns, focusCmd, resetCmd, composesTrigger: hasTriggerChild } = bodyFacts(body, triggerBodies);
+    const {
+      hasPres,
+      nativeCap,
+      loneBtn,
+      conns: activeConns,
+      focusCmd,
+      resetCmd,
+      composesTrigger: hasTriggerChild,
+    } = bodyFacts(body, triggerBodies);
     const fixedProps = props.filter((p) => p.controlMode === 'fixed-instance');
     const hasTasks = tasks.length > 0;
     const hasCreated = created.length > 0;
@@ -367,7 +368,6 @@ export function emitWebComponentsModule(
     const rendered = fieldsReadBy(body, analysis, viewReads);
 
     // HostHooks connect ts-common.ts expression/statement lowering to element private fields.
-    let exec: ExecMode = { task: false, commit: false, post: false };
     const hooks: HostHooks = {
       target: 'web-components',
       readProp: (p) => memberAccessExpr('this.#_in!', p.name),
@@ -376,20 +376,20 @@ export function emitWebComponentsModule(
       readContext: (c) => `this.#${idOf(c.binding.id, 'c')}()`,
       writeState: (id, valueExpr) => {
         const assign = `this.#${idOf(id, 's')} = ${valueExpr}`;
-        return exec.task ? assign : `(${assign}, $dirty = true)`;
+        return assign;
       },
       emitSignal: (sig, valueExpr) => {
         const detail = sig.type === 'unit' ? 'null' : valueExpr;
         const dispatch = `this.dispatchEvent(new CustomEvent(${quoteStr(sig.name)}, { detail: ${detail}, bubbles: true, cancelable: true }))`;
-        return !exec.task && exec.commit ? `($commit(), ${dispatch})` : dispatch;
+        return dispatch;
       },
       startTask: (id, args) => {
         const call = `this.#_st_${idOf(id, 't')}(${args.join(', ')})`;
-        return !exec.task && exec.post ? `$post.push(() => ${call})` : call;
+        return call;
       },
       cancelTask: (id) => {
         const call = `this.#_tasks.${idOf(id, 't')}.cancel((cb) => cb())`;
-        return !exec.task && exec.post ? `$post.push(() => ${call})` : call;
+        return call;
       },
       anatomyPart: (famId) => `this.#${families.get(famId)!.slot}`,
       awaitExtern: (ext, args) =>
@@ -400,7 +400,7 @@ export function emitWebComponentsModule(
         isStmt && c === 'anatomy'
           ? (() => {
               const th = anatomyThunk(op, cArgs);
-              return !exec.task && exec.post ? `$post.push(${th})` : `(${th})()`;
+              return `(${th})()`;
             })()
           : c === 'focus'
             ? `this.#_foc.${op === 'focused' ? 'focused' : 'focusVisible'}`
@@ -416,25 +416,6 @@ export function emitWebComponentsModule(
 
     const ctx = Object.assign(bodyTsContext(shared, body), { hooks, fnNames });
 
-    /** Action, helper and task statements, printed as the current `exec` says. */
-    const execOps: StmtOps = {
-      leaf: (st, sc) => {
-        emitStmt(ctx, st, out, sc);
-        if (!exec.task && exec.commit && st.kind === 'call' && (!st.effect || st.effect === 'invoke') && ctx.analysis.behaviors.get(st.fn)?.writes.size)
-          out.line('$dirty = true;');
-      },
-      ret: () => {
-        if (!exec.task)
-          out.line(`${exec.commit ? '$commit(); ' : ''}${exec.post ? '$flushPost(); ' : ''}${exec.deliver ? `return ${exec.deliver};` : 'return;'}`);
-      },
-      fail: (st) => {
-        const span = spanLit(st.source);
-        if (!exec.task && exec.reenter === false) {
-          exec.rollback?.forEach((line) => out.line(line));
-          out.line(`return { status: "failed", reason: ${quoteStr(st.reason)}, source: ${span} } as const;`);
-        } else out.line(`throw new ${useActions('ActionFailure')}(${quoteStr(st.reason)}, ${span});`);
-      },
-    };
     const emitType = (t: ValueType) => emitTsType(ctx, t);
     const callFn = (id: string) => `${fnNames.get(id) ?? id}()`;
     const obsFire = (fn: string) => `${useActions('observeCallback')}(${fnNames.get(fn)!}())`;
@@ -746,23 +727,6 @@ export function emitWebComponentsModule(
       }
     };
 
-    const emitRollback = (
-      mayFail: boolean,
-      written: readonly string[],
-      prefix: string,
-      run: () => void
-    ) => {
-      if (!mayFail || !written.length) return run();
-      out.block('try {', run, '} catch ($e) {');
-      out.indent(() => {
-        out.block(`if ($e instanceof ${useActions('ActionFailure')}) {`, () => {
-          written.forEach((id, idx) => out.line(`this.#${idOf(id, 's')} = ${prefix}${idx};`));
-        });
-        out.line('throw $e;');
-      });
-      out.line('}');
-    };
-
     const withInputs = (enabled: boolean, expr: string, run: () => void) => {
       if (!enabled) return run();
       out.block(`this.#_with(${expr}, () => {`, run, '});');
@@ -787,6 +751,64 @@ export function emitWebComponentsModule(
       claims.length
     );
     const deferDetach = Boolean(unmounted.length || focusCap || cap('preferences') || hasPres);
+
+    const stagedPures = (
+      roots: readonly string[],
+      stagedIds: ReadonlySet<string>,
+      sc: NameAllocator,
+      includeRoots = false
+    ): Map<string, string> => {
+      const fnMap = new Map(fnNames),
+        seen = new Set<string>(),
+        pures: Behavior[] = [];
+      const visit = (fid: string, isRoot = true) => {
+        if (seen.has(fid)) return;
+        seen.add(fid);
+        for (const dep of analysis.behaviors.get(fid)?.calls ?? []) {
+          const b = byId.get(dep);
+          if (b && (b.phase === 'pure' || b.phase === 'init')) visit(dep, false);
+        }
+        const b = byId.get(fid);
+        if ((!isRoot || includeRoots) && b && (b.phase === 'pure' || b.phase === 'init'))
+          pures.push(b);
+      };
+      roots.forEach((r) => visit(r, true));
+      for (const pf of pures) {
+        if (
+          ![...(analysis.behaviors.get(pf.binding.id)?.reads ?? [])].some((r) => stagedIds.has(r))
+        )
+          continue;
+        const prevFns = ctx.fnNames;
+        ctx.fnNames = fnMap;
+        const ln = sc.take(pf.binding.name);
+        fnMap.set(pf.binding.id, ln);
+        const lsc = sc.scope();
+        try {
+          out.block(
+            `const ${ln} = (${fmtParams(pf, lsc)}): ${emitType(pf.binding.type)} => {`,
+            () => emitStmts(ctx, pf.body, out, lsc),
+            '};'
+          );
+        } finally {
+          ctx.fnNames = prevFns;
+        }
+      }
+      return fnMap;
+    };
+    const taskViewTypes = new Map(
+      tasks.map((task) => [task.fn, names.take(`${className}TaskView`)])
+    );
+    for (const task of tasks) {
+      const facts = analysis.behaviors.get(task.fn)!;
+      const members = [...facts.writes].map(
+        (field) =>
+          `${propKey(idOf(field, 's'))}: ${emitType(ctx.fieldsById.get(field)!.binding.type)}`
+      );
+      if (facts.execution.effects)
+        members.push(`$deliver?: () => ${useActions('ActionResult', true)}`);
+      if (facts.task!.publications.length > 1) members.push('$publication?: number');
+      out.line(`interface ${taskViewTypes.get(task.fn)!} { ${members.join('; ')} }`);
+    }
 
     // Emit the Custom Element class definition.
     out.block(`${isDirectExport ? 'export ' : ''}class ${className} extends HTMLElement {`, () => {
@@ -835,9 +857,7 @@ export function emitWebComponentsModule(
           () => {
             emitClaimRebind();
             if (fields.length) out.line('this.#_create();');
-            out.line(
-              `return ${withIn(callFn(pv.fn), hasSnap && readsInputs(pv.fn))};`
-            );
+            out.line(`return ${withIn(callFn(pv.fn), hasSnap && readsInputs(pv.fn))};`);
           },
           '});'
         );
@@ -868,21 +888,33 @@ export function emitWebComponentsModule(
                 const fn = byId.get(t.fn)!;
                 const facts = analysis.behaviors.get(t.fn)!;
                 const written = [...facts.writes];
-                const groupCtor = `${useSupport('owned-tasks', 'OwnedTaskGroup')}<${inputsType}, ${emitType(fn.binding.type)}>`;
+                const groupCtor = `${useSupport('owned-tasks', 'OwnedTaskGroup')}<${taskViewTypes.get(t.fn)!}, ${emitType(fn.binding.type)}>`;
                 out.block(
                   `${key}: new ${groupCtor}(${quoteStr(t.policy)}, ($enter) => ${useActions('dispatchAction')}(owner, ($inputs) => $enter(($body) => {`,
                   () => {
-                    written.forEach((id, idx) =>
-                      out.line(`const $b${idx} = this.#${idOf(id, 's')};`)
-                    );
-                    const inner = () =>
-                      emitRollback(facts.mayFail, written, '$b', () => {
-                        const diff = obsDiff(affectedObservers(analysis.observers, written));
-                        out.line('$body($inputs);');
-                        emitPublish(written, '$b', false);
-                        diff();
-                        out.line(`return ${useActions('finishAction')}(owner);`);
+                    const inner = () => {
+                      out.line(
+                        `const $view: ${taskViewTypes.get(t.fn)!} = { ${written.map((field) => `${propKey(idOf(field, 's'))}: this.#${idOf(field, 's')}`).join(', ')} };`
+                      );
+                      out.line('$body($view);');
+                      emitTaskPublication(out, facts.task!, '$view', (published) => {
+                        const notify = obsDiff(affectedObservers(analysis.observers, published));
+                        published.forEach((field, index) =>
+                          out.line(`const $before${index} = this.#${idOf(field, 's')};`)
+                        );
+                        for (const field of published)
+                          out.line(
+                            `this.#${idOf(field, 's')} = ${memberAccessExpr('$view', idOf(field, 's'))};`
+                          );
+                        emitPublish(published, '$before', false);
+                        notify();
                       });
+                      out.line(
+                        facts.execution.effects
+                          ? `return $view.$deliver?.() ?? ${useActions('finishAction')}(owner);`
+                          : `return ${useActions('finishAction')}(owner);`
+                      );
+                    };
                     if (hasSnap) out.block('return this.#_with($inputs, () => {', inner, '});');
                     else inner();
                   },
@@ -897,28 +929,79 @@ export function emitWebComponentsModule(
           const fn = byId.get(t.fn)!;
           const key = idOf(t.fn, 't');
           const sc = names.scope();
-          exec = { task: true };
           out.block(`#_st_${key}(${fmtParams(fn, sc)}): void {`, () => {
             out.block(
-              `this.#_tasks.${key}.start((cb) => cb(), ($inputs, $task) => {`,
+              `this.#_tasks.${key}.start((cb) => cb(), ($view, $task) => {`,
               () => {
-                emitStmtList(ctx, out, fn.body, sc, {
-                  ...execOps,
-                  task: {
-                    plan: analysis.behaviors.get(t.fn)!.task!,
-                    view: '$inputs',
-                    discard: '$_',
-                    joinSig: () =>
-                      `($inputs: ${inputsType}, $task: ${useSupport('owned-tasks', 'TaskControl', true)}<${inputsType}, any>)`,
-                    command: (st) => {
-                      const ext = ctx.externsById.get(st.extern)!;
-                      const raw = ctx.hooks.awaitExtern(ext, st.args.map((arg) => emitExpr(ctx, arg)));
-                      return ext.intrinsic === 'delay'
-                        ? `($signal) => ${raw}`
-                        : `($signal) => ${useSupport('owned-tasks', 'checkTaskResult')}(${raw}, ($v) => ${readHostValue(ext.binding.type, '$v', `${ctx.body.name}.${ext.binding.name}`)})`;
+                out.line('let $tv = $view;');
+                const facts = analysis.behaviors.get(t.fn)!;
+                const previousHooks = ctx.hooks,
+                  previousFunctions = ctx.fnNames;
+                ctx.hooks = {
+                  ...previousHooks,
+                  readState: (field) =>
+                    facts.writes.has(field.binding.id)
+                      ? memberAccessExpr('$tv', idOf(field.binding.id, 's'))
+                      : previousHooks.readState(field),
+                  writeState: (id, value) => `${memberAccessExpr('$tv', idOf(id, 's'))} = ${value}`,
+                };
+                ctx.fnNames = stagedPures([t.fn], facts.writes, sc);
+                try {
+                  emitStmtList(ctx, out, fn.body, sc, {
+                    fail: (statement) =>
+                      out.line(
+                        `throw new ${useActions('ActionFailure')}(${quoteStr(statement.reason)}, ${spanLit(statement.source)});`
+                      ),
+                    commit: (boundary) => {
+                      emitTaskCommitSelection(out, facts.task!, boundary, '$tv');
+                      if (!boundary.effects.length) return;
+                      const effects = boundary.effects.map((effect) => {
+                        if (effect.kind === 'emit') {
+                          const signal = ctx.signalsById.get(effect.target)!;
+                          const detail =
+                            signal.type === 'unit' ? 'null' : emitExpr(ctx, effect.value);
+                          return `() => { this.dispatchEvent(new CustomEvent(${quoteStr(signal.name)}, { detail: ${detail}, bubbles: true, cancelable: true })); }`;
+                        }
+                        const args = effect.args.map((arg) => emitExpr(ctx, arg));
+                        if (effect.effect === 'start')
+                          return `() => { this.#_st_${idOf(effect.fn, 't')}(${args.join(', ')}); }`;
+                        if (effect.effect === 'cancel')
+                          return `() => { this.#_tasks.${idOf(effect.fn, 't')}.cancel((cb) => cb()); }`;
+                        if (effect.cap === 'anatomy')
+                          return `() => { (${anatomyThunk(effect.op ?? effect.fn, args)})(); }`;
+                        reject(
+                          'host-lowering',
+                          effect.source,
+                          `Web Components cannot deliver ${effect.cap}.${effect.op} from a task.`
+                        );
+                      });
+                      out.line(
+                        `$tv.$deliver = () => ${useActions('sendSignals')}(this.#_owner, ${effects.join(', ')});`
+                      );
                     },
-                  },
-                });
+                    task: {
+                      plan: facts.task!,
+                      view: '$tv',
+                      rebind: true,
+                      discard: '$_',
+                      joinSig: () =>
+                        `($nv: ${taskViewTypes.get(t.fn)!}, $nt: ${useSupport('owned-tasks', 'TaskControl', true)}<${taskViewTypes.get(t.fn)!}, any>)`,
+                      command: (statement) => {
+                        const external = ctx.externsById.get(statement.extern)!;
+                        const raw = ctx.hooks.awaitExtern(
+                          external,
+                          statement.args.map((arg) => emitExpr(ctx, arg))
+                        );
+                        return external.intrinsic === 'delay'
+                          ? `($signal) => ${raw}`
+                          : `($signal) => ${useSupport('owned-tasks', 'checkTaskResult')}(${raw}, ($v) => ${readHostValue(external.binding.type, '$v', `${ctx.body.name}.${external.binding.name}`)})`;
+                      },
+                    },
+                  });
+                } finally {
+                  ctx.hooks = previousHooks;
+                  ctx.fnNames = previousFunctions;
+                }
               },
               `}, ${useSupport('owned-tasks', 'observeNativeTask')});`
             );
@@ -1138,13 +1221,16 @@ export function emitWebComponentsModule(
       // Helper methods (derived, init, view expressions, predicates, internal action helpers).
       for (const fn of helpers) {
         const sc = names.scope();
-        exec = { task: false, commit: false, post: false };
         out.block(
           `${fnNames.get(fn.binding.id)!.slice(5)}(${fmtParams(fn, sc)}): ${emitType(fn.binding.type)} {`,
           () => {
             if (fn.phase === 'action')
-              emitStmtList(ctx, out, fn.body, sc, execOps);
-            else emitStmts(ctx, fn.body, out, sc);
+              reject(
+                'host-lowering',
+                fn.binding.source,
+                'An action helper reached the Web Components printer without expansion.'
+              );
+            emitStmts(ctx, fn.body, out, sc);
           }
         );
       }
@@ -1160,9 +1246,7 @@ export function emitWebComponentsModule(
         }
         emitClaimRebind();
         if (fields.length) out.line('this.#_create();');
-        out.line(
-          `return ${withIn(callFn(fnId), needIn)};`
-        );
+        out.line(`return ${withIn(callFn(fnId), needIn)};`);
       };
       for (const p of props) {
         const pf = idOf(p.id, 'p');
@@ -1243,49 +1327,6 @@ export function emitWebComponentsModule(
         );
       }
 
-      const stagedPures = (
-        roots: readonly string[],
-        stagedIds: ReadonlySet<string>,
-        sc: NameAllocator,
-        includeRoots = false
-      ): Map<string, string> => {
-        const fnMap = new Map(fnNames),
-          seen = new Set<string>(),
-          pures: Behavior[] = [];
-        const visit = (fid: string, isRoot = true) => {
-          if (seen.has(fid)) return;
-          seen.add(fid);
-          for (const dep of analysis.behaviors.get(fid)?.calls ?? []) {
-            const b = byId.get(dep);
-            if (b && (b.phase === 'pure' || b.phase === 'init')) visit(dep, false);
-          }
-          const b = byId.get(fid);
-          if ((!isRoot || includeRoots) && b && (b.phase === 'pure' || b.phase === 'init'))
-            pures.push(b);
-        };
-        roots.forEach((r) => visit(r, true));
-        for (const pf of pures) {
-          if (
-            ![...(analysis.behaviors.get(pf.binding.id)?.reads ?? [])].some((r) => stagedIds.has(r))
-          )
-            continue;
-          const prevFns = ctx.fnNames;
-          ctx.fnNames = fnMap;
-          const ln = sc.take(pf.binding.name);
-          fnMap.set(pf.binding.id, ln);
-          const lsc = sc.scope();
-          try {
-            out.block(
-              `const ${ln} = (${fmtParams(pf, lsc)}): ${emitType(pf.binding.type)} => {`,
-              () => emitStmts(ctx, pf.body, out, lsc),
-              '};'
-            );
-          } finally {
-            ctx.fnNames = prevFns;
-          }
-        }
-        return fnMap;
-      };
       // Action methods with retirement guard, synchronous argument validation, commit & rollback.
       for (const id of actionIds) {
         const fn = byId.get(id)!;
@@ -1303,15 +1344,7 @@ export function emitWebComponentsModule(
         const retType = useActions('ActionDispatch', true);
         const written = [...facts.writes];
         const obsAff = affectedObservers(analysis.observers, written);
-        const post = facts.starts.size > 0 || facts.cancels.size > 0 || facts.capOps.size > 0;
-        const commit = written.length > 0;
-        const hasTokenProp = props.some((p) => p.type === 'tokens');
-        const reenter =
-          unmounted.includes(id) ||
-          facts.hasEffects ||
-          obsAff.length > 0 ||
-          provides.length > 0 ||
-          (hasTokenProp && commit);
+        const reenter = facts.execution.reenter;
 
         out.block(
           `${isPriv ? methodRef : propKey(pubNames[0]!)}(${paramSig}): ${retType} {`,
@@ -1326,84 +1359,94 @@ export function emitWebComponentsModule(
             }
             const emitBody = () => {
               if (fields.length) out.line('this.#_create();');
-              if (commit) {
-                written.forEach((wid, idx) => out.line(`let $p${idx} = this.#${idOf(wid, 's')};`));
-                const diff = obsDiff(obsAff, true);
-                out.line('let $dirty = false;');
-                out.block('const $commit = (): void => {', () => {
-                  out.line('if (!$dirty) return; $dirty = false;');
-                  emitPublish(written, '$p', true);
-                  diff();
-                });
+              const stageMap = new Map<string, string>(),
+                beforeMap = new Map<string, string>();
+              for (const field of written) {
+                const before = sc.take('before');
+                beforeMap.set(field, before);
+                out.line(`const ${before} = this.#${idOf(field, 's')};`);
+                if (facts.execution.stageWrites) {
+                  const local = sc.take('pending');
+                  stageMap.set(field, local);
+                  out.line(`let ${local} = ${before};`);
+                }
               }
-              if (post)
-                out.line(
-                  'const $post: (() => void)[] = [], $flushPost = (): void => { while ($post.length) $post.shift()!(); };'
-                );
-              const stage = commit && facts.hasEffects;
-              const stageEffects = stage && facts.emits.size > 0;
-              const stageMap = new Map<string, string>();
-              if (stage) {
-                written.forEach((wid, idx) => {
-                  const wv = `$w${idx}`;
-                  stageMap.set(wid, wv);
-                  out.line(`let ${wv} = $p${idx};`);
-                });
-                if (stageEffects)
-                  out.line(
-                    'const $effects: (() => void)[] = [];'
-                  );
-                out.line(
-                  `const $flush = (): void => { ${written.map((wid, idx) => `this.#${idOf(wid, 's')} = $w${idx};`).join(' ')} $dirty = true; };`
-                );
-              }
-              const prevHooks = ctx.hooks,
-                prevFns = ctx.fnNames;
-              if (stage) {
-                ctx.hooks = {
-                  ...prevHooks,
-                  readState: (f) => stageMap.get(f.binding.id) ?? prevHooks.readState(f),
-                  readCapture: (f) => stageMap.get(f.binding.id) ?? prevHooks.readCapture(f),
-                  writeState: (id, valueExpr) => `${stageMap.get(id)!} = ${valueExpr}`,
-                  emitSignal: (sig, valueExpr) => {
-                    const detail = sig.type === 'unit' ? 'null' : valueExpr;
-                    return `(($p) => { $flush(); $commit(); $effects.push(() => this.dispatchEvent(new CustomEvent(${quoteStr(sig.name)}, { detail: $p, bubbles: true, cancelable: true }))); })(${detail})`;
-                  },
-                };
-                ctx.fnNames = stagedPures([id], new Set(stageMap.keys()), sc);
-              }
-              const rollback =
-                !reenter && facts.mayFail && written.length
-                  ? written.map((wid, idx) => `this.#${idOf(wid, 's')} = $p${idx};`)
-                  : undefined;
-              exec = {
-                task: false,
-                commit,
-                post,
-                reenter,
-                rollback,
-                deliver: stageEffects ? `${useActions('sendSignals')}(this.#_owner, ...$effects)` : undefined,
+              const previousHooks = ctx.hooks,
+                previousFunctions = ctx.fnNames;
+              ctx.hooks = {
+                ...previousHooks,
+                readState: (field) =>
+                  stageMap.get(field.binding.id) ?? previousHooks.readState(field),
+                writeState: (id, value) =>
+                  stageMap.has(id)
+                    ? `${stageMap.get(id)!} = ${value}`
+                    : previousHooks.writeState(id, value),
               };
-              const emitInner = () => {
-                emitStmtList(ctx, out, fn.body, sc, execOps);
-                if (stage) out.line('$flush();');
-                if (commit) out.line('$commit();');
-                if (post) out.line('$flushPost();');
-                if (stageEffects)
-                  out.line(`return ${useActions('sendSignals')}(this.#_owner, ...$effects);`);
+              ctx.fnNames = facts.execution.stageWrites
+                ? stagedPures([id], new Set(written), sc)
+                : previousFunctions;
+              const effectCode = (effect: import('../ir.ts').CommitEffect): string => {
+                if (effect.kind === 'emit') {
+                  const signal = ctx.signalsById.get(effect.target)!;
+                  const detail = signal.type === 'unit' ? 'null' : emitExpr(ctx, effect.value);
+                  return `this.dispatchEvent(new CustomEvent(${quoteStr(signal.name)}, { detail: ${detail}, bubbles: true, cancelable: true }))`;
+                }
+                const args = effect.args.map((arg) => emitExpr(ctx, arg));
+                if (effect.effect === 'start')
+                  return `this.#_st_${idOf(effect.fn, 't')}(${args.join(', ')})`;
+                if (effect.effect === 'cancel')
+                  return `this.#_tasks.${idOf(effect.fn, 't')}.cancel((cb) => cb())`;
+                if (effect.cap === 'anatomy')
+                  return `(${anatomyThunk(effect.op ?? effect.fn, args)})()`;
+                reject(
+                  'host-lowering',
+                  effect.source,
+                  `Web Components cannot deliver ${effect.cap}.${effect.op}.`
+                );
               };
               try {
-                if (reenter) emitRollback(facts.mayFail, written, '$p', emitInner);
-                else emitInner();
+                emitStmtList(ctx, out, fn.body, sc, {
+                  ret: () => {},
+                  fail: (statement) =>
+                    out.line(
+                      reenter
+                        ? `throw new ${useActions('ActionFailure')}(${quoteStr(statement.reason)}, ${spanLit(statement.source)});`
+                        : `return { status: "failed", reason: ${quoteStr(statement.reason)}, source: ${spanLit(statement.source)} } as const;`
+                    ),
+                  commit: (boundary) => {
+                    const notify = obsDiff(affectedObservers(analysis.observers, boundary.fields));
+                    boundary.fields.forEach((field, index) =>
+                      out.line(`const $previous${index} = ${beforeMap.get(field)!};`)
+                    );
+                    if (facts.execution.stageWrites)
+                      for (const field of boundary.fields)
+                        out.line(`this.#${idOf(field, 's')} = ${stageMap.get(field)!};`);
+                    emitPublish(boundary.fields, '$previous', false);
+                    notify();
+                    const effects = boundary.effects.map(
+                      (effect) => `() => { ${effectCode(effect)}; }`
+                    );
+                    out.line(
+                      effects.length
+                        ? `return ${useActions('sendSignals')}(this.#_owner, ${effects.join(', ')});`
+                        : `return ${useActions('committed')};`
+                    );
+                  },
+                });
               } finally {
-                ctx.hooks = prevHooks;
-                ctx.fnNames = prevFns;
+                ctx.hooks = previousHooks;
+                ctx.fnNames = previousFunctions;
               }
             };
             const via = unmounted.includes(id) && useActions('dispatchViewCleanup'),
               param = reenter ? '$inputs' : hasSnap ? `$inputs: ${inputsType}` : '';
-            emitDispatchShell(out, { reenter, owner: 'this.#_owner', sup: useActions, via, param, guarded: true }, () =>
-              hasSnap ? out.block('return this.#_with($inputs, () => {', emitBody, '});') : emitBody()
+            emitDispatchShell(
+              out,
+              { reenter, owner: 'this.#_owner', sup: useActions, via, param, guarded: true },
+              () =>
+                hasSnap
+                  ? out.block('return this.#_with($inputs, () => {', emitBody, '});')
+                  : emitBody()
             );
           }
         );
@@ -1435,9 +1478,22 @@ export function emitWebComponentsModule(
               for (const p of props) {
                 const raw = `this.#${idOf(p.id, 'p')}`;
                 const origin = `${body.name}.${p.name}`;
-                const { inner, present, omitted } = propPresence(ir, p, quoteStr(origin), useValues);
-                const val = readHostValue(inner, raw, origin, p.options, options.trustedHostTypes === true);
-                out.line(`${propKey(p.name)}: ${raw} === undefined ? ${omitted()} : ${present(val)},`);
+                const { inner, present, omitted } = propPresence(
+                  ir,
+                  p,
+                  quoteStr(origin),
+                  useValues
+                );
+                const val = readHostValue(
+                  inner,
+                  raw,
+                  origin,
+                  p.options,
+                  options.trustedHostTypes === true
+                );
+                out.line(
+                  `${propKey(p.name)}: ${raw} === undefined ? ${omitted()} : ${present(val)},`
+                );
               }
               traitProps.forEach(([name]) => out.line(`${propKey(name)}: this.#_t_${name},`));
               if (projections.length) {

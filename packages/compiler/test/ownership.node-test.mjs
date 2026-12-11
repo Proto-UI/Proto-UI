@@ -123,11 +123,27 @@ test('observer comparisons enter only matching publication points and default fi
   }
 });
 
-test('GPUI natively lowers observers and dynamic inputs and rejects unsupported lowering with source spans', () => {
-  const rust = emitGpui(ir);
-  assert.match(rust, /__pui_changed_/);
+test('GPUI rejects unimplemented teardown and observers while retaining dynamic input lowering', () => {
+  const teardown = ir.behaviors.find((behavior) => behavior.binding.id === ir.unmounted[0]);
+  const rejected = (input, source, binding) =>
+    assert.throws(
+      () => emitGpui(input),
+      (error) => {
+        assert.equal(error.code, 'host-lowering');
+        assert.equal(error.category, 'backend-missing');
+        assert.deepEqual(error.source, source);
+        assert.ok(error.bindings.includes(ir.id));
+        if (binding) assert.ok(error.bindings.includes(binding));
+        return true;
+      }
+    );
+  rejected(ir, teardown.binding.source, teardown.binding.id);
+  rejected({ ...ir, unmounted: [] }, ir.observers[0].source, ir.observers[0].fn);
+  const supported = { ...ir, unmounted: [], observers: [] };
+  delete supported.connections;
+  const rust = emitGpui(supported);
   assert.match(rust, /was_present/);
-  const bad = structuredClone(ir);
+  const bad = structuredClone(supported);
   bad.capabilities.push({ kind: 'preferences', inputs: [], source: ir.source });
   assert.throws(
     () => emitGpui(bad),

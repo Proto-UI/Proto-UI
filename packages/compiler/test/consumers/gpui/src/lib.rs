@@ -1,5 +1,6 @@
 pub mod async_tab_panel;
 pub mod authoring_badge;
+pub mod captured_pair;
 pub mod context_owner;
 pub mod controlled_toggle;
 pub mod delivery_badge;
