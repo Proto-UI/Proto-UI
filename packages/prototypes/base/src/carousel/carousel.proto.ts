@@ -504,6 +504,7 @@ function setupSlide(def: DefHandle<CarouselSlideProps, CarouselSlideExposes>) {
   const sync = (run: RunHandle<CarouselSlideProps>) => {
     const c = run.context.read(CAROUSEL_CONTEXT),
       i = run.props.get().index ?? run.anatomy.order.indexOfSelf(CAROUSEL_FAMILY, 'slide');
+    if (i < 0) return;
     current.set(i === c.index, 'carousel active slide');
     const travel = Math.max(0, c.count - c.visibleSlides);
     const start = c.viewportRatio > 0 ? c.position * travel : Math.min(c.index, travel);
@@ -516,7 +517,11 @@ function setupSlide(def: DefHandle<CarouselSlideProps, CarouselSlideExposes>) {
     label.set(`${i + 1} / ${c.count}`, 'carousel position');
   };
   def.context.subscribe(CAROUSEL_CONTEXT, sync);
+  def.anatomy.subscribeParts(CAROUSEL_FAMILY, 'slide', (run, parts) => {
+    if (parts.length > 0) sync(run);
+  });
   def.lifecycle.onCreated(sync);
+  def.lifecycle.onMounted(sync);
   def.props.watchAll(sync);
   def.feedback.style.use(
     tw(
