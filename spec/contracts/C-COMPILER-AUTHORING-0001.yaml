@@ -5,11 +5,11 @@ status: draft
 since: 0.4.0
 lifecycleRationale:
   zh-CN: >-
-    本合同保留 definePrototype/setup/def 结构。私有编译器已在五条 Web 路径验证部分作者声明，包括原生控件与计时任务。公开的 0.4 作者入口及其与 Adapter 的共同执行仍在迁移范围内，因此保留 draft。
+    本合同保留 definePrototype/setup/def 结构。私有编译器已在四种 Web 宿主、GPUI 及实验性 Flutter 路径验证部分作者声明，包括已实现的原生输入与有归属任务。公开的 0.4 作者入口及其与 Adapter 的共同执行仍在迁移范围内，因此保留 draft。
 
 
   en: >-
-    The private compiler verifies a subset of the definePrototype/setup/def surface on five Web execution paths, including native controls and owned timers. The public 0.4 authoring export and shared execution with the Adapter still require migration, so the contract remains draft.
+    The private compiler verifies a subset of the definePrototype/setup/def surface on four Web hosts, GPUI and an experimental Flutter path, including implemented native input and owned-task slices. The public 0.4 authoring export and shared execution with the Adapter still require migration, so the contract remains draft.
 
 
 summary: Map explicit declarations, instance initialization, pure reads, actions, Context and owned tasks onto the accepted foundation without changing its semantics.
@@ -45,7 +45,7 @@ criteria:
 
   - id: C-COMPILER-AUTHORING-0001-ACTIONS
     text: >-
-      def.action(name, (run, ...typedArguments) => body) declares a typed action handle. run.get reads the current segment, run.set writes an owned state handle, and run.emit queues a declared public event for successful publication. Ordinary synchronous helper calls stay in the current segment; host invocation or implicit callbacks enter through the defined action scheduler. def.event.on(eventName, actionHandle) and def.lifecycle.onCreated(actionHandle) explicitly connect an action to an owned event or creation callback. The event connection still requires the declared semantic-event/host realization; its presence is not evidence of target support. def.observe(handle, action) or def.observe([first, second], action) registers a change action for prop, state or derived handles. A successful commit changes any watched value under reactive structural sameness and schedules the action once, in registration order, after that commit's effects. Initial values establish a baseline. def.lifecycle.onUnmounted(action) runs once when a mounted view epoch ends, while its instance is alive. Both registrations take an action with zero arguments and unit outcome. Connections retire with their owner, and creation is not repeated by physical remount. Action contexts are segment-scoped capabilities rather than transferable writable transaction references.
+      def.action(name, (run, ...typedArguments) => body) declares a typed action handle. run.get reads the current segment, run.set writes an owned state handle, and run.emit queues a declared public event for successful publication. Ordinary synchronous helper calls stay in the current segment; host invocation or implicit callbacks enter through the defined action scheduler. def.event.on(eventName, actionHandle) and def.lifecycle.onCreated(actionHandle) explicitly connect an action to an owned event or creation callback. The event connection still requires the declared semantic-event/host realization; its presence is not evidence of target support. def.observe(handle, action) or def.observe([first, second], action) registers a change action for prop, state or derived handles. A successful commit that changes any watched value under reactive structural sameness reserves the action once at publication, in registration order. The observer executes after that commit's effects, ahead of actions subsequently queued by those effects, as the foundation's REENTRY criterion specifies. Initial values establish a baseline. def.lifecycle.onUnmounted(action) runs once when a mounted view epoch ends, while its instance is alive. Both registrations take an action with zero arguments and unit outcome. Connections retire with their owner, and creation is not repeated by physical remount. Action contexts are segment-scoped capabilities rather than transferable writable transaction references.
 
 
   - id: C-COMPILER-AUTHORING-0001-PUBLIC
@@ -207,4 +207,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Define affirmative preference handles, material feedback slots and candidates, fail-closed optical policy resolution, and host reservation lifecycle.
+  - version: 0.4.0
+    change: revised
+    summary: Distinguish publication-time observer queue reservation from execution after commit effects and order subsequent effect-triggered reentry behind those observers.
 tags: [compiler, authoring, language, migration, controlled, context, async]

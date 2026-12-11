@@ -1,18 +1,18 @@
 import { createRef, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import { Ledger as Reference, type LedgerHandle, type LedgerProps } from './LedgerReference';
-import { Ledger as Optimized } from './LedgerOptimized';
+import { Ledger as Current, type LedgerHandle, type LedgerProps } from './LedgerCurrent';
+import { Ledger as Earlier } from './LedgerEarlier';
 
 type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded' | 'ordered';
 type Outcome = ReturnType<LedgerHandle['silent']>;
-const variant = (Component: typeof Reference) => ({
+const variant = (Component: typeof Current) => ({
   Component,
   handle: createRef<LedgerHandle>(),
   events: [] as unknown[][],
   reenter: false,
 });
-const variants = { reference: variant(Reference), optimized: variant(Optimized) };
+const variants = { current: variant(Current), earlier: variant(Earlier) };
 type Name = keyof typeof variants;
 declare const LEDGER_PROPS: Omit<LedgerProps, 'ref' | 'onChanged' | 'onAudit' | 'appearance'>;
 let props = LEDGER_PROPS;
@@ -78,7 +78,7 @@ const trace = {
   },
 };
 
-/** One lowering's trace in the shape a host with a single component exposes. */
+/** Expose one compatibility profile through the common host trace interface. */
 const only = (name: Name) => ({
   snapshot: () => trace.snapshot(name),
   props: trace.props,

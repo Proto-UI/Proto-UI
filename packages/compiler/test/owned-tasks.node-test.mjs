@@ -5,12 +5,10 @@ import { OwnedTaskGroup, ownedDelay } from '@proto.ui/compiler/support/owned-tas
 import {
   ActionFailure,
   DisposedInstanceError,
-  FieldDraft,
-  FieldStore,
   PublishedInputs,
-  SignalQueue,
+  committed,
   dispatchAction,
-  finishAction,
+  disposed,
   sendSignals,
 } from '../src/support/actions.ts';
 
@@ -40,41 +38,43 @@ test('prepared signals use live inputs, collect failures, and stop when their ow
 });
 
 const source = Object.freeze({ file: 'await-trace.proto.ts', start: 41, end: 53 });
-const sameCount = (left, right) => Object.is(left.count, right.count);
-const sameFactor = (left, right) => Object.is(left.factor, right.factor);
-
-// This handwritten native caller uses the same action, draft, publication and signal
-// primitives available to an emitted function. Its input lease supplies the provider value.
+// A handwritten native caller publishes ordinary local values at a successful boundary.
+// The production task scheduler receives this host-specific publication callback; no
+// draft/store interpreter or transaction effect queue is shipped with the support module.
 function createOwner() {
-  const fields = new FieldStore({ count: 1 });
-  const provider = new FieldStore({ factor: 10 });
+  let count = 1;
+  let factor = 10;
+  const listeners = new Set();
   let alive = true;
-  const lease = { active: () => alive, read: provider.snapshot };
+  const lease = { active: () => alive, read: () => ({ factor }) };
 
   function dispatch(enter) {
     return dispatchAction(lease, (inputs) =>
       enter((body) => {
-        const draft = new FieldDraft(fields.snapshot());
-        const signals = new SignalQueue();
+        let pendingCount = count;
+        const effects = [];
         body({
           segment: Symbol(),
           get count() {
-            return draft.current.count;
+            return pendingCount;
           },
           set count(value) {
-            draft.edit().count = value;
+            pendingCount = value;
           },
           get factor() {
             return inputs.factor;
           },
           get total() {
-            return draft.current.count * inputs.factor;
+            return pendingCount * inputs.factor;
           },
           afterCommit(effect) {
-            signals.send(() => effect, undefined);
+            effects.push(effect);
           },
         });
-        return finishAction(lease, signals, fields, draft.current, sameCount);
+        if (!lease.active()) return disposed;
+        const changed = !Object.is(count, pendingCount);
+        count = pendingCount;
+        return sendSignals(lease, ...(changed ? [...listeners] : []), ...effects);
       })
     );
   }
@@ -83,15 +83,16 @@ function createOwner() {
     dispatch,
     action: (body) => dispatch((commit) => commit(body)),
     snapshot() {
-      const { count } = fields.snapshot();
-      const { factor } = provider.snapshot();
       return [count, factor, count * factor];
     },
-    publishFactor: (factor) =>
-      dispatchAction(lease, () => finishAction(lease, undefined, provider, { factor }, sameFactor)),
+    publishFactor: (nextFactor) =>
+      dispatchAction(lease, () => {
+        if (Object.is(factor, nextFactor)) return committed;
+        factor = nextFactor;
+        return sendSignals(lease, ...listeners);
+      }),
     observe(listener) {
-      fields.subscribe(listener);
-      provider.subscribe(listener);
+      listeners.add(listener);
     },
     release() {
       alive = false;

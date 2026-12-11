@@ -35,19 +35,18 @@ function missingHost(error) {
   return true;
 }
 
-test('GPUI never silently drops lifecycle hooks or observers', () => {
+test('GPUI realizes view cleanup and committed observer publication', () => {
   const unmounted = localComponent();
   unmounted.unmounted = ['noop'];
-  assert.throws(() => emitGpui(unmounted), missingHost);
+  assert.match(emitGpui(unmounted), /view_epoch::view_epoch/);
   const observed = localComponent();
   observed.observers = [{ watched: ['readFirst'], fn: 'noop', source: observed.source }];
-  assert.throws(() => emitGpui(observed), missingHost);
+  assert.match(emitGpui(observed), /observer_value_0/);
 });
 
 test('GPUI rejects event realizations it does not implement', () => {
   for (const connection of [
-    { event: 'key.up' },
-    { event: 'pointer.down' },
+    { event: 'pointer.cancel' },
     { event: 'press.start' },
     { event: 'press.commit', scope: 'global' },
   ]) {
@@ -58,6 +57,10 @@ test('GPUI rejects event realizations it does not implement', () => {
   const supported = localComponent();
   supported.connections = [{ event: 'press.commit', fn: 'noop', source: supported.source }];
   assert.match(emitGpui(supported), /node\.on_click\(/);
+  for (const [event, listener] of [['key.up', 'on_key_up'], ['pointer.down', 'on_any_mouse_down']]) {
+    supported.connections = [{ event, fn: 'noop', source: supported.source }];
+    assert.ok(emitGpui(supported).includes(listener));
+  }
 });
 
 test('GPUI carry bindings do not shadow the continuation parameters they read', () => {
@@ -86,7 +89,7 @@ test('Flutter probe declines placeholder capabilities', () => {
   }
 });
 
-test('Flutter probe rejects effectful transactions instead of reordering callbacks', () => {
+test('Flutter realizes effectful transactions through the shared commit boundary', () => {
   const component = localComponent();
   component.signals = [{ id: 'changed', name: 'changed', type: 'text', source: component.source }];
   component.behaviors.find((fn) => fn.binding.id === 'noop').body = [
@@ -103,7 +106,9 @@ test('Flutter probe rejects effectful transactions instead of reordering callbac
       source: component.source,
     },
   ];
-  assert.throws(() => emitFlutter(component), missingHost);
+  const dart = emitFlutter(component);
+  assert.match(dart, /ProtoActionDispatch/);
+  assert.ok(dart.indexOf('_first = pending_first;') < dart.indexOf('widget.onChanged?.call'));
 });
 
 // Execute the small realized-IR subset used here against independently stated outcomes.

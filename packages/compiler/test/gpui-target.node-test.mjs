@@ -26,6 +26,10 @@ import {
 } from './fixtures/authoring-source.mjs';
 import { equals as runtimeEquals } from '../../core/src/authoring.ts';
 import { capturedPair } from './fixtures/native-semantics.ts';
+import { observerProbe, observedTask } from './fixtures/native-observers.mjs';
+import { lifecycleProbe, lifecycleTree } from './fixtures/native-lifecycle.mjs';
+import { nativeInputs } from './fixtures/native-inputs.mjs';
+import { returnedValues } from './fixtures/public-action-values.mjs';
 
 const sdkRepository = 'https://github.com/zed-industries/zed';
 const sdkRevision = '62e5991dd0f0c8a3af8d5e7e9c4652490d468db8';
@@ -170,7 +174,14 @@ test('Waves 1-3 capabilities lower to native GPUI Rust and unsupported capabilit
       ],
       source: src,
     },
-    { kind: 'positioning', inputs: [{ name: 'x', fn: 'posX', source: src }], source: src },
+    {
+      kind: 'positioning',
+      inputs: [
+        { name: 'x', fn: 'posX', source: src },
+        { name: 'y', fn: 'posX', source: src },
+      ],
+      source: src,
+    },
     {
       kind: 'boundary',
       inputs: [{ name: 'closeOnEscape', fn: 'openFn', source: src }],
@@ -184,6 +195,7 @@ test('Waves 1-3 capabilities lower to native GPUI Rust and unsupported capabilit
   assert.match(rust, /node\.aria_label\(/);
   assert.match(rust, /node\.absolute\(\)/);
   assert.match(rust, /node\.left\(g::px\(/);
+  assert.match(rust, /node\.top\(g::px\(/);
   assert.match(rust, /node\.invisible\(\)/);
   assert.match(rust, /g::deferred\(/);
   assert.match(rust, /ev\.keystroke\.key == "escape"/);
@@ -323,6 +335,16 @@ test('external Rust consumer renders and interacts with generated views in headl
     'fixture.load-keyed-item': { path: 'crate::keyed_loader::load_keyed_item' },
   };
   const programs = [
+    ['observer_probe', observerProbe()],
+    ['lifecycle_probe', lifecycleProbe()],
+    ['lifecycle_tree', lifecycleTree()],
+    ['native_inputs', nativeInputs()],
+    ['returned_values', returnedValues()],
+    [
+      'observer_task',
+      observedTask(),
+      { 'fixture.capture-step': { path: 'crate::keyed_loader::load_next_item' } },
+    ],
     [
       'captured_pair',
       capturedPair(),
@@ -397,6 +419,18 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test authoring_badge::retained_authoring_badge_paints_its_label_chip_and_nested_dot_as_inputs_change \.\.\. ok\r?$/m
   );
   for (const passedCase of [
+    /^test observer_probe::state_observers_follow_effects_and_ignore_failed_or_equal_publications \.\.\. ok\r?$/m,
+    /^test observer_probe::input_and_context_observers_keep_committed_baselines_across_rebinding \.\.\. ok\r?$/m,
+    /^test observer_probe::observer_segments_follow_implicit_reentry_after_all_commit_effects \.\.\. ok\r?$/m,
+    /^test observer_probe::task_segments_publish_one_observation_at_each_await \.\.\. ok\r?$/m,
+    /^test observer_probe::later_native_submissions_cannot_overtake_reserved_change_observers \.\.\. ok\r?$/m,
+    /^test lifecycle_probe::view_epochs_cleanup_detach_and_remount_without_recreation_or_move_cleanup \.\.\. ok\r?$/m,
+    /^test lifecycle_probe::keyed_retirement_runs_cleanup_after_parent_effects_before_withdrawing_context \.\.\. ok\r?$/m,
+    /^test native_inputs::native_input_deadlines_use_entry_state_and_pointer_facts_are_honest \.\.\. ok\r?$/m,
+    /^test public_action_values::public_actions_preserve_scalar_text_record_and_early_return_values \.\.\. ok\r?$/m,
+    /^test public_action_values::queued_typed_results_resolve_in_order_and_wake_their_futures \.\.\. ok\r?$/m,
+    /^test public_action_values::queued_typed_results_become_disposed_when_their_owner_is_released \.\.\. ok\r?$/m,
+    /^test public_action_values::another_owners_signal_queues_a_typed_public_result \.\.\. ok\r?$/m,
     /^test captured_pair::distinct_parameters_survive_two_awaits \.\.\. ok\r?$/m,
     /^test sync_retirement::host_drop::independent_leaf_release_drops_host_resources_while_another_owner_is_live \.\.\. ok\r?$/m,
     /^test sync_retirement::host_drop::host_appearance_on_an_unstyled_reader_releases_after_the_window_drops_it \.\.\. ok\r?$/m,

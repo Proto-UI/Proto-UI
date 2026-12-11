@@ -3,7 +3,7 @@
  *
  * For every program in `manifest.mjs` it records two byte-level baselines:
  *   (a) the ComponentIR the producer (or a fixture IR module) yields, and
- *   (b) the code each of the six Tier-1 targets generates for that IR.
+ *   (b) output from the five required targets and the experimental Flutter probe.
  *
  * The emitters are pure string generators, so no Flutter / cargo toolchain is
  * needed: a target that legitimately refuses a program is recorded as an

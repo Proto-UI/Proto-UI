@@ -38,6 +38,7 @@ import {
 } from './code-writer.ts';
 import {
   SCALAR_READ,
+  actionCompletion,
   allocDataUsage,
   anatomyCallCode,
   bodyFacts,
@@ -607,7 +608,10 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         body,
         (fnId) => fns.get(fnId)!.params,
         tsType,
-        () => useSup('ActionDispatch', true),
+        (fnId) => {
+          const type = fns.get(fnId)!.binding.type;
+          return `${useSup('ActionDispatch', true)}${type === 'unit' ? '' : `<${tsType(type)}>`}`;
+        },
         focusCmd,
         () => useMod('traits', 'FocusRequestOptions', true),
         resetCmd,
@@ -1238,6 +1242,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         const obs = affectedObservers(info.observers, [...f.writes]);
         const reenter = f.execution.reenter;
         const stage = f.execution.stageWrites;
+        const carriesValue = !info.localOnly && fn.binding.type !== 'unit';
         const sc = names.scope(),
           locals = new Map<string, string>(),
           checks: string[] = [],
@@ -1268,6 +1273,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
             }
           const aH: ExprHooks = { ...makeHooks('pub', '$inputs', fMap), locals },
             pH: ExprHooks = { ...lH, locals };
+          const completion = actionCompletion(w, carriesValue, useSup);
           const effectCode = (effect: import('../ir.ts').CommitEffect): string => {
             if (effect.kind === 'emit')
               return `${mem('$i', eventPropName(sigs.get(effect.target)!.name, 'onCamelCase'))}?.(${emitExpr(effect.value, aH)})`;
@@ -1311,13 +1317,14 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
               const effects = boundary.effects.map(
                 (effect) => `($i) => { ${effectCode(effect)}; }`
               );
-              w.line(
+              completion.commit(
                 effects.length
-                  ? `return ${useSup('sendSignals')}($owner, ${effects.join(', ')});`
-                  : 'return;'
+                  ? `${useSup('sendSignals')}($owner, ${effects.join(', ')})`
+                  : undefined,
+                scope
               );
             },
-            ret: () => {},
+            ret: completion.ret,
             fail: ({ reason, source }) =>
               w.line(
                 reenter
@@ -1328,20 +1335,33 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
           emitStmtList(undefined, w, fn.body, sc, ops);
         };
 
-        w.block(
-          `function ${actNames.get(id)!}(${ps.join(', ')}): ${info.localOnly ? 'void' : useSup('ActionDispatch', true)} {`,
-          () => {
-            if (checks.length)
-              w.block('if ($owner.active()) {', () => checks.forEach((c) => w.line(c)));
-            const param = !readsIn
-              ? ''
-              : reenter
-                ? '$inputs'
-                : `$inputs: ${hasIn ? inputsT : 'undefined'}`;
-            if (info.localOnly) emitInner();
-            else emitDispatchShell(w, { reenter, sup: useSup, via: sched, param }, emitInner);
-          }
-        );
+        const resultType = info.localOnly
+          ? 'void'
+          : `${useSup('ActionDispatch', true)}${carriesValue ? `<${tsType(fn.binding.type)}>` : ''}`;
+        w.block(`function ${actNames.get(id)!}(${ps.join(', ')}): ${resultType} {`, () => {
+          if (checks.length)
+            w.block('if ($owner.active()) {', () => checks.forEach((c) => w.line(c)));
+          const param = !readsIn
+            ? ''
+            : reenter
+              ? '$inputs'
+              : `$inputs: ${hasIn ? inputsT : 'undefined'}`;
+          if (info.localOnly) emitInner();
+          else
+            emitDispatchShell(
+              w,
+              {
+                reenter,
+                sup: useSup,
+                via: sched,
+                param,
+                ...(carriesValue && {
+                  result: `${useSup('ActionResult', true)}<${tsType(fn.binding.type)}>`,
+                }),
+              },
+              emitInner
+            );
+        });
       }
 
       // 8. Wire input-change observers, created actions, and render effects.

@@ -68,13 +68,15 @@ Setup records typed focus and preference handles. The shared `lowerDomains` pass
 
 Ordinary synchronous helper calls share their caller's segment. All such helpers expand by the same rule, including helpers longer than eight statements and helpers with early returns. Each expression occurrence is copied before last-use analysis, so Rust ownership cannot depend on shared JavaScript object identity.
 
-Explicit commits list the fields to publish and effects to invoke afterward. Effect arguments are evaluated at their original position. A failed segment has no commit. Tasks use the same explicit commit form at await and return boundaries. `TaskPlan` carries suspension, live-local information and static publication selection; target schedulers still own cancellation and lifetime mechanisms.
+Explicit commits list the fields to publish and effects to invoke afterward. Effect arguments are evaluated at their original position. A failed segment has no commit. Tasks use the same explicit commit form at await and return boundaries. `TaskPlan` carries suspension, live locals, segment storage and static publication selection; target schedulers own cancellation and lifetime mechanisms.
 
-Each task segment publishes only its declared fields and evaluates the affected observers. An empty segment does not sample observers for a later segment's writes. Generated task metadata uses separate names from authored state, including names such as `$publication` and `$deliver`; the [task field regression](test/task-publication-fields.node-test.mjs) checks all four Web hosts.
+Each task segment publishes only its declared fields and evaluates the affected observers. Publication reserves observer order; execution follows all current effects and precedes actions later requested by those effects. An empty segment does not sample observers for a later segment's writes. Generated task metadata uses separate names from authored state, including names such as `$publication` and `$deliver`; the [task field regression](test/task-publication-fields.node-test.mjs) checks all four Web hosts.
 
 The general target paths still import runtime support. Current mechanisms include retained inputs, ownership checks, reentry dispatch, Context and task scheduling. Source-level simplification alone does not establish a zero-overhead component or the foundation's complete native-emission criterion.
 
-React uses native state/ref hooks and local button events when the middle end proves `BodyAnalysis.localOnly`: boolean/number state without public handles, props, capabilities, effects, Context, tasks or lifecycle work. This path imports no compiler support. The [local React regression](test/local-only-react.node-test.mjs) executes authored counter output and checks two same-turn clicks. Exposed handles retain their current-value and retirement support.
+All four Web targets and the Flutter probe use native state and local button events when the middle end proves `BodyAnalysis.localOnly`: boolean/number state without public handles, props, capabilities, effects, Context, tasks or lifecycle work. These paths import no compiler support. The [local Web regression](test/local-only-web.node-test.mjs) executes generated components in Chromium, including batched clicks, signed zero, NaN, disabled input and retained or ended lifetimes.
+
+Public Web actions return `ActionDispatch<T>` for their declared result type. A committed result carries `value`; a queued result exposes `completion: Promise<ActionResult<T>>`. A post-commit delivery failure retains the captured value and its errors. A failed or disposed action has no successful value. The [typed result regression](test/public-action-values-web.node-test.mjs) checks real host behavior and consumer TypeScript types.
 
 ## Target entry points and limits
 
@@ -89,7 +91,11 @@ React uses native state/ref hooks and local button events when the middle end pr
 
 These functions are exported from `@proto.ui/compiler/targets/<target>`. `ComponentIR` is available from `@proto.ui/compiler/ir` and `/targets/ir`; `validateComponent` and `ComponentIRDiagnostic` are exported from `/targets/validate`.
 
-`CAPABILITY_REGISTRY` contains capability-kind availability for every selectable target. Each host additionally validates its implemented option and binding subset. GPUI currently rejects unmounted callbacks, observers and connections outside its implemented local event subset. Flutter admits readonly views and proven direct local writes; it rejects tasks, staged transactions, deferred effects, observers and unavailable capabilities.
+`CAPABILITY_REGISTRY` defines portable capability kinds, declaration keys and the option slice implemented by each target. The middle end checks these declarations before source printing. Unknown portable keys report invalid IR; a valid declaration outside the selected host's slice reports a located backend-missing diagnostic.
+
+GPUI implements committed observers, dynamic controlled input publication and mounted view-epoch cleanup. Native root input covers `press.commit`, nullary `key.down`/`key.up`, and pointer down/up/move/enter/leave. Global routing, keyboard payloads, pointer cancellation, press start/end/cancel and deadline responses on hover transitions still diagnose. Unobservable pointer facts use their declared unknown values. The [native consumers](test/consumers/gpui/tests/native.rs) exercise actual SDK input and lifetime behavior.
+
+Flutter consumes the shared action/task commits and suspension plans. Its SDK consumers cover typed public outcomes, observers, focus facts and commands, current Context after await, concurrency policies, cancellation and owned delay. It remains a probe: retained view-scoped task epochs, portable keyboard payloads, text-edit feedback, positioning and Unicode search folding diagnose missing implementation. Instance-owned tasks and terminal `onUnmounted` callbacks are implemented. Other capability options remain bounded in the registry. [Flutter consumer](test/flutter-segments.node-test.mjs)
 
 ### Extern bindings
 
@@ -114,7 +120,9 @@ TypeScript targets validate external inputs by default. `--trusted-host-types` o
 
 React supports a minimum-host option: `--minimum-react 19.2` or `{ minimumReact: '19.2' }`. Earlier supported React versions use the retained-instance compatibility hooks from `/support/react/earlier`. This changes hook bindings, not Proto transaction semantics.
 
-Generated GPUI modules import the shared support crate in `support/gpui`. The consuming application owns its Cargo manifest, upstream GPUI pin, style resolver and extern functions. Compiling emitted Rust requires that native toolchain; emitting the Rust string does not.
+Generated GPUI modules import the shared support crate in `support/gpui`. Non-unit public actions return `ValueOutcome<T>` with a typed queued `ValueReceipt<T>`; unit actions retain `ActionOutcome`. The consuming application owns its Cargo manifest, upstream GPUI pin, style resolver and extern functions. Compiling emitted Rust requires that native toolchain; emitting the Rust string does not.
+
+Flutter consumers place both `support/flutter/proto_support.dart` and `support/flutter/proto_async.dart` beside generated Dart modules that import support. The latter contains typed dispatch and owned-task primitives. Components proven local-only import neither file.
 
 ## Lint and editor-facing analysis
 
@@ -139,7 +147,7 @@ node --test packages/compiler/test/producer-fail-closed.node-test.mjs
 node --test packages/compiler/test/setup-run.node-test.mjs packages/compiler/test/setup-equals.node-test.mjs
 node --test packages/compiler/test/middle-end.node-test.mjs
 node --test packages/compiler/test/gpui-segments.node-test.mjs
-node --test packages/compiler/test/flutter-target.node-test.mjs
+node --test packages/compiler/test/flutter-target.node-test.mjs packages/compiler/test/flutter-segments.node-test.mjs
 node --test packages/compiler/test/slim-budget.node-test.mjs
 ```
 

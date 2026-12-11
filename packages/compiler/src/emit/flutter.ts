@@ -8,11 +8,11 @@ import {
   viewNodes,
 } from '../ir.ts';
 import type * as IR from '../ir.ts';
-import { analyzeComponent } from '../middle.ts';
-import { capabilitySupported } from '../capabilities.ts';
+import { analyzeComponent, type BehaviorFacts, type TaskPlan } from '../middle.ts';
 import { requireExternBinding, type FlutterExternBindings } from '../targets/extern-bindings.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { CodeWriter, IDENT_RE, NameAllocator } from './code-writer.ts';
+import { emitDartFlow } from './flutter-flow.ts';
 import { eventPropName } from './ts-common.ts';
 
 export type { FlutterExternBindings };
@@ -41,7 +41,7 @@ const DATA_MEMBERS = wordSet(
   OBJECT_MEMBERS
 );
 const CLASS_RESERVED = wordSet(
-  'Error StateError ArgumentError Future Widget StatefulWidget State BuildContext Key ValueKey VoidCallback ValueChanged ProtoContextKey OwnedTaskGroup TaskPolicy TokenStyle ProtoActionFailure',
+  'Error StateError ArgumentError Future Widget StatefulWidget State BuildContext Key ValueKey VoidCallback ValueChanged ProtoContextKey OwnedTaskGroup TaskPolicy TokenStyle ProtoActionFailure ProtoActionDispatch ProtoActionDispatcher ProtoTaskInvocation ProtoPostCommitFailure',
   new Set([...KEYWORDS, ...DATA_MEMBERS])
 );
 const LOCAL_RESERVED = [...KEYWORDS, ...OBJECT_MEMBERS, 'widget', 'context', 'mounted', 'setState'];
@@ -123,6 +123,15 @@ interface StmtEnv {
   readonly types: Map<string, IR.ValueType>;
   readonly promoted: Map<string, string>;
   readonly nonNull: ReadonlySet<string>;
+  readonly pending?: ReadonlyMap<string, string>;
+  readonly discarded?: ReadonlySet<string>;
+  readonly functions?: ReadonlyMap<string, string>;
+}
+
+interface TaskEmission {
+  readonly invocation: string;
+  readonly facts: BehaviorFacts;
+  readonly plan: TaskPlan;
 }
 
 /** Emit one self-contained Dart library of Flutter widgets from Structured HIR v6. */
@@ -159,7 +168,10 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
 
   // Keep missing/invalid extern bindings distinct from unsupported probe semantics.
   const topNames = new NameAllocator([...CLASS_RESERVED, ...claimed.keys()]);
+  const externNames = new Map<string, string>();
+  const externImports = new Map<string, string>();
   for (const reached of unit.reachedExterns) {
+    if (reached.extern.intrinsic === 'delay') continue;
     const binding = requireExternBinding(
       reached.extern,
       'flutter',
@@ -175,6 +187,12 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
         reached.callPath
       );
     }
+    let prefix = externImports.get(binding.import);
+    if (!prefix) {
+      prefix = topNames.take(`extern${externImports.size}`);
+      externImports.set(binding.import, prefix);
+    }
+    externNames.set(reached.extern.binding.id, `${prefix}.${binding.name}`);
   }
 
   // Track Dart imports on demand so minimal components stay self-contained.
@@ -220,6 +238,13 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
 
   const unmodifiableInit = (name: string, lk: 'req' | 'opt'): string =>
     `${name} = ${lk === 'opt' ? `${name} == null ? null : ` : ''}List<String>.unmodifiable(${name})`;
+
+  const snapshotList = (value: string, type: IR.ValueType): string => {
+    const kind = listKindOf(type);
+    return kind
+      ? `${kind === 'opt' ? `${value} == null ? null : ` : ''}List<String>.unmodifiable(${value})`
+      : value;
+  };
 
   const dartType = (type: IR.ValueType, source: IR.SourceSpan, generic = false): string => {
     if (PRIM_TYPES[type]) return PRIM_TYPES[type]!;
@@ -293,12 +318,41 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
     return variantClasses.get(`${type}\0${tag}`)!;
   };
 
+  const sameHelpers = new Map<IR.ValueType, string>();
   const sameHelperFor = (type: IR.ValueType): string => {
     if (type === 'number') return useSupport('sameNumber');
     if (listKindOf(type)) return useSupport('sameTokens');
     const dt = dataTypeOf(type);
     if (dt?.kind === 'presence' && dt.value === 'number') return useSupport('sameOptNumber');
-    return useSupport('sameValue');
+    if (!dt || dt.kind === 'text-literal') return useSupport('sameValue');
+    const existing = sameHelpers.get(type);
+    if (existing) return existing;
+    const helper = topNames.take(`same${ir.name}Data${type.slice(5)}`);
+    sameHelpers.set(type, helper);
+    const valueType = dartType(type, dt.source);
+    let expression: string;
+    if (dt.kind === 'presence') {
+      expression = `left == null || right == null ? left == right : ${sameHelperFor(dt.value)}(left, right)`;
+    } else if (dt.kind === 'record') {
+      expression =
+        dt.fields
+          .map((field) => `${sameHelperFor(field.type)}(left.${field.name}, right.${field.name})`)
+          .join(' && ') || 'true';
+    } else if (dt.kind === 'tagged') {
+      const payload = dt.discriminant === 'payload' ? 'data' : 'payload';
+      expression = dt.cases
+        .map((arm) => {
+          const variant = variantClassOf(type, arm.tag, arm.source);
+          return `(left is ${variant} && right is ${variant} && ${sameHelperFor(arm.payload)}(left.${payload}, right.${payload}))`;
+        })
+        .join(' || ');
+    } else {
+      return useSupport('sameValue');
+    }
+    dataWriter
+      .line(`bool ${helper}(${valueType} left, ${valueType} right) => ${expression};`)
+      .blank();
+    return helper;
   };
 
   // Emit nominal InheritedWidget context keys with phantom marker classes.
@@ -322,33 +376,6 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
   const fnReserved = [...LOCAL_RESERVED, ...claimed.keys()];
   for (const body of allBodies) {
     const analysis = unit.bodies.get(body.id)!;
-    for (const behavior of body.behaviors) {
-      if (!analysis.reachedBehaviors.has(behavior.binding.id)) continue;
-      if (behavior.phase !== 'action' && behavior.phase !== 'task') continue;
-      const execution = analysis.behaviors.get(behavior.binding.id)?.execution;
-      if (
-        behavior.phase === 'task' ||
-        !execution ||
-        execution.stageWrites ||
-        execution.effects ||
-        !execution.resolved
-      ) {
-        reject(
-          'host-lowering',
-          behavior.binding.source,
-          'The Flutter probe does not yet realize transactional writes, deferred effects, or owned task segments.',
-          [body.id, behavior.binding.id]
-        );
-      }
-    }
-    for (const observer of body.observers ?? []) {
-      reject(
-        'host-lowering',
-        observer.source,
-        'The Flutter probe does not yet schedule observers after segment effects.',
-        [body.id, observer.fn]
-      );
-    }
     for (const connection of body.connections ?? []) {
       if (connection.scope || connection.response) {
         reject(
@@ -358,56 +385,12 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
           [body.id, connection.fn]
         );
       }
-    }
-    for (const cap of body.capabilities) {
-      if (!capabilitySupported(cap.kind, 'flutter')) {
+      if (connection.payload && connection.event.startsWith('key.')) {
         reject(
           'host-lowering',
-          cap.source,
-          `Flutter does not support native lowering for capability ${cap.kind}.`,
-          [body.id]
-        );
-      }
-      if (cap.callback && !['accessible', 'text-control', 'boundary'].includes(cap.kind)) {
-        reject(
-          'host-lowering',
-          cap.source,
-          `The Flutter probe does not yet deliver ${cap.kind} callbacks.`,
-          [body.id, cap.callback]
-        );
-      }
-      if (
-        cap.kind === 'boundary' &&
-        cap.inputs.some((input) => input.name !== 'closeOnOutsidePress')
-      ) {
-        reject(
-          'host-lowering',
-          cap.source,
-          'The Flutter probe boundary currently realizes only outside-press dismissal.',
-          [body.id]
-        );
-      }
-      if (
-        cap.kind === 'focusScope' &&
-        (cap.inputs.length || Object.keys(cap.policies ?? {}).length)
-      ) {
-        reject(
-          'host-lowering',
-          cap.source,
-          'The Flutter probe does not yet realize focus-scope policies.',
-          [body.id]
-        );
-      }
-      if (
-        cap.kind === 'positioning' &&
-        (cap.inputs.some((input) => input.name !== 'x' && input.name !== 'y') ||
-          Object.keys(cap.policies ?? {}).length)
-      ) {
-        reject(
-          'host-lowering',
-          cap.source,
-          'The Flutter probe positioning currently realizes only x/y offsets.',
-          [body.id]
+          connection.source,
+          'Flutter does not yet translate portable key and code facts from native keyboard input.',
+          [body.id, connection.fn]
         );
       }
     }
@@ -439,6 +422,11 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
     const stateCls = `${body.name}State`;
     const handleCls = `${body.name}Handle`;
     const behaviorsById = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
+    const usedBindings = new Set(
+      [...analysis.behaviors.values()].flatMap((facts) =>
+        [...facts.lastUse].flatMap((expr) => (expr.kind === 'ref' ? [expr.id] : []))
+      )
+    );
     const connections = body.connections ?? [];
     const fixedProps = body.props.filter((prop) => prop.controlMode === 'fixed-instance');
     const dynamicControlled = (body.controlled ?? []).filter((pair) => pair.local);
@@ -451,6 +439,36 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
     const typeOfId = new Map<string, IR.ValueType>();
     const inputsRef = fixedProps.length ? privName('inputs') : 'widget';
     const createdFlag = body.created.length ? privName('created') : '';
+    const reachedTasks = body.tasks.filter((task) => analysis.reachedBehaviors.has(task.fn));
+    for (const task of reachedTasks) {
+      if (task.lifetime === 'view')
+        reject(
+          'host-lowering',
+          task.source,
+          'Flutter does not yet expose a separate retained view-epoch lifetime for tasks.',
+          [body.id, task.fn]
+        );
+    }
+    const hasActions = body.behaviors.some(
+      (fn) => fn.phase === 'action' && analysis.reachedBehaviors.has(fn.binding.id)
+    );
+    const dispatcher =
+      (hasActions && !analysis.localOnly) || reachedTasks.length ? privName('actions') : '';
+    const taskGroups = new Map(reachedTasks.map((task) => [task.fn, privName('tasks')]));
+    const observerInputs = new Set(analysis.observers.inputDependencies);
+    const inputObservers = analysis.observers.observers.filter((observer) =>
+      observer.watched.some((watched) =>
+        [...(analysis.observers.reads.get(watched) ?? [])].some((id) => observerInputs.has(id))
+      )
+    );
+    const observerCache = new Map(
+      [...new Set(inputObservers.flatMap((observer) => observer.watched))].map((id) => [
+        id,
+        privName('observed'),
+      ])
+    );
+    const observersReady = observerCache.size ? privName('observersReady') : '';
+    const updateObservers = observerCache.size ? privName('observeInputs') : '';
 
     const register = (id: string, member: string, type: IR.ValueType) => {
       memberOf.set(id, member);
@@ -466,12 +484,14 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
 
     const focusCap = capOf('focus');
     const overlayCap = capOf('overlay');
-    const posCap = capOf('positioning');
     const textCap = capOf('text-control');
     const overlayCtrl = overlayCap ? privName('overlay') : '';
-    const layerLink = posCap ? privName('layer') : '';
     const textCtrl = textCap ? privName('textCtrl') : '';
-    const focusedField = focusCap ? privName('focused') : '';
+    const focusNode = focusCap ? privName('focusNode') : '';
+    const syncFocus = typeof focusCap?.meta?.publish === 'string' ? privName('syncFocus') : '';
+    const highlightChanged = syncFocus ? privName('highlightChanged') : '';
+    const focusCommand =
+      typeof focusCap?.meta?.command === 'string' ? focusCap.meta.command : undefined;
     if (textCap) needMaterial = true;
     if (connections.some((conn) => conn.event.startsWith('key.'))) needServices = true;
 
@@ -495,6 +515,10 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
     }
     body.provides.forEach((prov) => addReads(prov.fn));
     body.capabilities.forEach((cap) => cap.inputs.forEach((inp) => addReads(inp.fn)));
+    const retiring =
+      dispatcher && [...analysis.writtenFields].some((id) => renderedFields.has(id))
+        ? privName('viewRetiring')
+        : '';
 
     const callNullary = (fnId: string) => `${memberOf.get(fnId)!}()`;
     const capInput = (cap: IR.CapabilityUse | undefined, name: string) => {
@@ -591,23 +615,24 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
         case 'ref':
           return env.locals.get(expr.id) ?? expr.id;
         case 'state':
+          return env.pending?.get(expr.id) ?? memberOf.get(expr.id)!;
         case 'prop':
         case 'capture':
           return memberOf.get(expr.id)!;
         case 'context':
           return `${memberOf.get(expr.id)!}.read()`;
         case 'derived':
-          return callNullary(expr.id);
+          return `${env.functions?.get(expr.id) ?? memberOf.get(expr.id)!}()`;
         case 'unary':
           return `${expr.op === 'not' ? '!' : '-'}(${sub(expr.value)})`;
         case 'hasValue':
           return `(${sub(expr.value)} != null)`;
         case 'list':
           return expr.items.length
-            ? `<String>[${expr.items.map(sub).join(', ')}]`
+            ? `List<String>.unmodifiable(<String>[${expr.items.map(sub).join(', ')}])`
             : 'const <String>[]';
         case 'call':
-          return `${memberOf.get(expr.fn) ?? expr.fn}(${expr.args.map(sub).join(', ')})`;
+          return `${env.functions?.get(expr.fn) ?? memberOf.get(expr.fn)!}(${expr.args.map(sub).join(', ')})`;
         case 'record':
           return `${dartType(expr.type, source)}(${expr.fields.map((f) => `${f.name}: ${sub(f.value)}`).join(', ')})`;
         case 'tagged': {
@@ -676,11 +701,17 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
         }
         case 'capOp': {
           const args = expr.args.map(sub);
-          if (expr.cap === 'clock') return '(DateTime.now().microsecondsSinceEpoch / 1000.0)';
+          if (expr.cap === 'clock') return `${useSupport('protoNow')}()`;
           if (expr.cap === 'text') {
-            return `(${args[0]!}).${expr.op === 'fold' ? 'toLowerCase()' : `contains(${args[1]!})`}`;
+            if (expr.op === 'fold')
+              reject(
+                'host-lowering',
+                source,
+                'Flutter does not yet bind Unicode NFKD folding and Mark removal.',
+                [body.id]
+              );
+            return `(${args[0]!}).contains(${args[1]!})`;
           }
-          if (expr.cap === 'focus') return focusedField || 'false';
           if (expr.cap === 'preferences')
             return `${useSupport('protoPreference')}(context, ${dartString(expr.op)})`;
           return reject(
@@ -701,168 +732,370 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
       }
     };
 
-    const emitStmts = (
-      stmts: readonly IR.Stmt[],
+    const forkEnv = (env: StmtEnv): StmtEnv => ({
+      ...env,
+      locals: new Map(env.locals),
+      types: new Map(env.types),
+      promoted: new Map(env.promoted),
+      nonNull: new Set(env.nonNull),
+    });
+
+    const emitPendingHelpers = (
+      facts: BehaviorFacts,
       writer: CodeWriter,
       scope: NameAllocator,
       env: StmtEnv
-    ): void => {
-      for (let i = 0; i < stmts.length; i++) {
-        const stmt = stmts[i]!;
-        const expr = (node: IR.Expr) => emitExpr(node, env, stmt.source);
-        switch (stmt.kind) {
-          case 'set': {
-            const writes: Array<readonly [target: string, value: string]> = [
-              [stmt.target, expr(stmt.value)],
-            ];
-            while (stmts[i + 1]?.kind === 'set') {
-              const next = stmts[++i] as Extract<IR.Stmt, { kind: 'set' | 'emit' }>;
-              writes.push([next.target, emitExpr(next.value, env, next.source)]);
-            }
-            const lines = writes.map(([id, val]) => `${memberOf.get(id)!} = ${val};`);
-            if (writes.some(([id]) => renderedFields.has(id))) {
-              writer.block(
-                'setState(() {',
-                () => lines.forEach((line) => writer.line(line)),
-                '});'
-              );
-            } else {
-              lines.forEach((line) => writer.line(line));
-            }
-            break;
+    ): StmtEnv => {
+      if (!env.pending?.size) return { ...env, functions: undefined };
+      const selected = new Set<string>();
+      const ordered: IR.Behavior[] = [];
+      const visit = (id: string) => {
+        if (selected.has(id)) return;
+        const behavior = behaviorsById.get(id);
+        const summary = analysis.behaviors.get(id);
+        if (
+          behavior?.phase !== 'pure' ||
+          !summary ||
+          ![...summary.reads].some((read) => env.pending!.has(read))
+        )
+          return;
+        selected.add(id);
+        summary.calls.forEach(visit);
+        ordered.push(behavior);
+      };
+      facts.calls.forEach(visit);
+      const functions = new Map(
+        ordered.map((behavior) => [
+          behavior.binding.id,
+          scope.take(`read_${behavior.binding.name}`),
+        ])
+      );
+      const current = { ...env, functions };
+      for (const behavior of ordered) {
+        const localScope = scope.scope();
+        const helperEnv: StmtEnv = {
+          ...current,
+          locals: new Map(),
+          types: new Map(),
+          promoted: new Map(),
+          nonNull: new Set(),
+        };
+        const params = behavior.params.map(
+          (param) =>
+            `${dartType(param.type, param.source)} ${bindLocal(localScope, helperEnv, param)}`
+        );
+        writer.block(
+          `${dartType(behavior.binding.type, behavior.binding.source)} ${functions.get(behavior.binding.id)!}(${params.join(', ')}) {`,
+          () => emitStmts(behavior.body, writer, localScope, helperEnv)
+        );
+      }
+      return current;
+    };
+
+    const enterSegment = (
+      facts: BehaviorFacts,
+      writer: CodeWriter,
+      scope: NameAllocator,
+      outer: StmtEnv,
+      statements: readonly IR.Stmt[]
+    ): StmtEnv => {
+      const pending = new Map<string, string>();
+      const discarded = new Set<string>();
+      if (facts.execution.stageWrites) {
+        const fields = facts.task
+          ? (facts.task.segmentFields.get(statements[0]!) ?? [])
+          : facts.writes;
+        for (const id of fields) {
+          if (!facts.reads.has(id) && !facts.publishedFields.has(id)) {
+            discarded.add(id);
+            continue;
           }
-          case 'let':
-            writer.line(`final ${bindLocal(scope, env, stmt.binding)} = ${expr(stmt.value)};`);
-            break;
-          case 'return':
-            writer.line(stmt.value ? `return ${expr(stmt.value)};` : 'return;');
-            break;
-          case 'commit':
-            // Only nontransactional, effect-free actions pass the probe admission above.
-            // Their native assignments already publish through setState.
-            break;
-          case 'fail':
-            writer.line(
-              `throw const ${useSupport('ProtoActionFailure')}(${dartString(stmt.reason)});`
-            );
-            break;
-          case 'emit':
-            reject(
-              'host-lowering',
-              stmt.source,
-              'The Flutter probe does not deliver deferred signal effects.',
-              [body.id]
-            );
-          case 'call': {
-            const args = stmt.args.map(expr);
-            if (stmt.effect && stmt.effect !== 'invoke')
-              reject(
-                'host-lowering',
-                stmt.source,
-                'The Flutter probe does not deliver deferred command effects.',
-                [body.id]
-              );
-            writer.line(`${memberOf.get(stmt.fn)!}(${args.join(', ')});`);
-            break;
-          }
-          case 'await':
-            reject(
-              'host-lowering',
-              stmt.source,
-              'The Flutter probe does not lower owned task segments.',
-              [body.id]
-            );
-          case 'if': {
-            const check = presenceTagTest(stmt.test, env);
-            const thenEnv = check?.isPresent ? withNonNull(env, check.value) : env;
-            const elseEnv = check && !check.isPresent ? withNonNull(env, check.value) : env;
-            emitIf(
-              writer,
-              expr(stmt.test),
-              () => emitStmts(stmt.then, writer, scope.scope(), thenEnv),
-              stmt.else.length
-                ? () => emitStmts(stmt.else, writer, scope.scope(), elseEnv)
-                : undefined
-            );
-            break;
-          }
-          case 'match': {
-            const subject = stmt.value.kind === 'ref' ? expr(stmt.value) : scope.take('matched');
-            if (stmt.value.kind !== 'ref') writer.line(`final ${subject} = ${expr(stmt.value)};`);
-            if (stmt.mode === 'presence') {
-              const present = stmt.cases.find((arm) => arm.tag === 'present');
-              const omitted = stmt.cases.find((arm) => arm.tag === 'omitted');
-              emitIf(
-                writer,
-                `${subject} != null`,
-                () => {
-                  const armScope = scope.scope();
-                  const armEnv = withNonNull(env, stmt.value);
-                  if (present?.binding) {
-                    writer.line(
-                      `final ${bindLocal(armScope, armEnv, present.binding)} = ${subject};`
-                    );
-                  }
-                  if (present) emitStmts(present.body, writer, armScope, armEnv);
-                },
-                omitted?.body.length
-                  ? () => emitStmts(omitted.body, writer, scope.scope(), env)
-                  : undefined
-              );
-            } else {
-              const baseType = inferType(stmt.value, env)!;
-              const dt = dataTypeOf(baseType) as Extract<IR.DataType, { kind: 'tagged' }>;
-              const payloadField = dt.discriminant === 'payload' ? 'data' : 'payload';
-              const byTag = new Map(stmt.cases.map((arm) => [arm.tag, arm]));
-              writer.block(`switch (${subject}) {`, () => {
-                for (const spec of dt.cases) {
-                  const arm = byTag.get(spec.tag);
-                  writer
-                    .line(`case ${variantClassOf(baseType, spec.tag, stmt.source)}():`)
-                    .indent(() => {
-                      const armScope = scope.scope();
-                      const armEnv: StmtEnv = { ...env, promoted: new Map(env.promoted) };
-                      if (stmt.value.kind === 'ref') armEnv.promoted.set(stmt.value.id, spec.tag);
-                      if (arm?.binding) {
-                        const rhs =
-                          arm.binding.type === spec.payload
-                            ? `${subject}.${payloadField}`
-                            : subject;
-                        writer.line(`final ${bindLocal(armScope, armEnv, arm.binding)} = ${rhs};`);
-                      }
-                      if (arm?.body.length) emitStmts(arm.body, writer, armScope, armEnv);
-                      else writer.line('break;');
-                    });
-                }
-              });
-            }
-            break;
-          }
+          const field = body.fields.find((entry) => entry.binding.id === id)!;
+          const name = scope.take(`pending_${field.binding.name}`);
+          pending.set(id, name);
+          writer.line(`var ${name} = ${memberOf.get(id)!};`);
         }
       }
+      return emitPendingHelpers(facts, writer, scope, { ...forkEnv(outer), pending, discarded });
+    };
+
+    const emitCommit = (
+      statement: Extract<IR.Stmt, { kind: 'commit' }>,
+      writer: CodeWriter,
+      scope: NameAllocator,
+      env: StmtEnv,
+      taskBoundary: boolean
+    ) => {
+      const affected = analysis.observers.observers.filter((observer) =>
+        observer.watched.some((watched) =>
+          [...(analysis.observers.reads.get(watched) ?? [])].some((id) =>
+            statement.fields.includes(id)
+          )
+        )
+      );
+      const before = new Map<string, string>();
+      for (const observer of affected) {
+        for (const watched of observer.watched) {
+          if (before.has(watched)) continue;
+          const value = scope.take('beforeCommit');
+          before.set(watched, value);
+          writer.line(`final ${value} = ${callNullary(watched)};`);
+        }
+      }
+      const writes = statement.fields.flatMap((id) => {
+        const pending = env.pending?.get(id);
+        return pending ? [`${memberOf.get(id)!} = ${pending};`] : [];
+      });
+      writes.forEach((line) => writer.line(line));
+      if (statement.fields.some((id) => renderedFields.has(id)))
+        writer.line(`${retiring ? `if (!${retiring}) ` : ''}setState(() {});`);
+      const after = new Map<string, string>();
+      for (const watched of before.keys()) {
+        const value = scope.take('afterCommit');
+        after.set(watched, value);
+        writer.line(`final ${value} = ${callNullary(watched)};`);
+        if (observerCache.has(watched)) writer.line(`${observerCache.get(watched)!} = ${value};`);
+      }
+      const notifications = affected.map((observer) => {
+        const changed = scope.take('observerChanged');
+        const comparison = observer.watched
+          .map((watched) => {
+            const type = behaviorsById.get(watched)!.binding.type;
+            return `!${sameHelperFor(type)}(${before.get(watched)!}, ${after.get(watched)!})`;
+          })
+          .join(' || ');
+        writer.line(`final ${changed} = ${comparison};`);
+        return { changed, fn: observer.fn };
+      });
+      // Reserve observer order before effects can enqueue host reentry. The dispatcher
+      // executes this queue only after the current segment delivers every effect.
+      for (const notification of notifications) {
+        writer.line(`if (${notification.changed}) ${callNullary(notification.fn)};`);
+      }
+      for (const effect of statement.effects) {
+        const expr = (value: IR.Expr) => emitExpr(value, env, effect.source);
+        let call: string;
+        if (effect.kind === 'emit') {
+          const signal = body.signals.find((entry) => entry.id === effect.target)!;
+          call = `widget.${eventPropName(signal.name)}?.call(${signal.type === 'unit' ? '' : expr(effect.value)})`;
+        } else if (effect.effect === 'start') {
+          call = `${memberOf.get(effect.fn)!}(${effect.args.map(expr).join(', ')})`;
+        } else if (effect.effect === 'cancel') {
+          call = `${taskGroups.get(effect.fn)!}.cancel()`;
+        } else {
+          reject(
+            'host-lowering',
+            effect.source,
+            `Flutter does not implement ${effect.cap}.${effect.op}.`,
+            [body.id]
+          );
+        }
+        writer.line(`${dispatcher}.effect(() { ${call}; });`);
+      }
+      if (taskBoundary && statement.effects.length)
+        writer.line(`${dispatcher}.checkpoint<void>();`);
+    };
+
+    const awaitOperation = (
+      statement: Extract<IR.Stmt, { kind: 'await' }>,
+      env: StmtEnv
+    ): string => {
+      const external = ir.externs.find((entry) => entry.binding.id === statement.extern)!;
+      const args = statement.args.map((value) => emitExpr(value, env, statement.source));
+      if (external.intrinsic !== 'delay')
+        return `${externNames.get(statement.extern)!}(${args.join(', ')})`;
+      const delay = `${useSupport('protoDelay')}(${args[0] ?? '0.0'})`;
+      if (external.binding.type === 'unit') return `${delay}.map<void>((_) {})`;
+      const schema = dataTypeOf(external.binding.type) as Extract<IR.DataType, { kind: 'tagged' }>;
+      const ok = schema.cases.find((entry) => entry.tag === 'ok')!;
+      const err = schema.cases.find((entry) => entry.tag === 'err')!;
+      return `${delay}.map<${dartType(external.binding.type, statement.source)}>((time) => time == null ? ${variantClassOf(external.binding.type, 'err', statement.source)}(${dartType(err.payload, statement.source)}(error: 'invalid-duration')) : ${variantClassOf(external.binding.type, 'ok', statement.source)}(${dartType(ok.payload, statement.source)}(value: time)))`;
+    };
+
+    const emitStmts = (
+      statements: readonly IR.Stmt[],
+      writer: CodeWriter,
+      scope: NameAllocator,
+      env: StmtEnv,
+      task?: TaskEmission
+    ): void => {
+      emitDartFlow(statements, writer, scope, env, {
+        expression: (value, current) => emitExpr(value, current, body.source),
+        bind: (binding, current, localScope) =>
+          usedBindings.has(binding.id) ? bindLocal(localScope, current, binding) : '_',
+        leaf: (statement, current, localScope) => {
+          const expr = (value: IR.Expr) => emitExpr(value, current, statement.source);
+          if (statement.kind === 'set') {
+            writer.line(
+              current.discarded?.has(statement.target)
+                ? `{ final _ = ${expr(statement.value)}; }`
+                : `${current.pending?.get(statement.target) ?? memberOf.get(statement.target)!} = ${expr(statement.value)};`
+            );
+          } else if (statement.kind === 'commit') {
+            emitCommit(statement, writer, localScope, current, Boolean(task));
+          } else if (statement.kind === 'fail') {
+            writer.line(
+              `throw const ${useSupport('ProtoActionFailure')}(${dartString(statement.reason)});`
+            );
+          } else {
+            reject(
+              'ir-shape',
+              statement.source,
+              `Unresolved ${statement.kind} in Flutter behavior.`,
+              [body.id]
+            );
+          }
+        },
+        branch: (statement, current, localScope, arm) => {
+          const expr = (value: IR.Expr) => emitExpr(value, current, statement.source);
+          if (statement.kind === 'if') {
+            const check = presenceTagTest(statement.test, current);
+            const thenEnv = forkEnv(check?.isPresent ? withNonNull(current, check.value) : current);
+            const elseEnv = forkEnv(
+              check && !check.isPresent ? withNonNull(current, check.value) : current
+            );
+            let left = false,
+              right = false;
+            emitIf(
+              writer,
+              expr(statement.test),
+              () => {
+                left = arm(statement.then, thenEnv, localScope.scope());
+              },
+              statement.else.length || task?.plan.splits.has(statement)
+                ? () => {
+                    right = arm(statement.else, elseEnv, localScope.scope());
+                  }
+                : undefined
+            );
+            return left && right;
+          }
+          const subject =
+            statement.value.kind === 'ref' ? expr(statement.value) : localScope.take('matched');
+          if (statement.value.kind !== 'ref')
+            writer.line(`final ${subject} = ${expr(statement.value)};`);
+          if (statement.mode === 'presence') {
+            const present = statement.cases.find((entry) => entry.tag === 'present');
+            const omitted = statement.cases.find((entry) => entry.tag === 'omitted');
+            let left = false,
+              right = false;
+            emitIf(
+              writer,
+              `${subject} != null`,
+              () => {
+                const armScope = localScope.scope();
+                const armEnv = forkEnv(withNonNull(current, statement.value));
+                if (present?.binding && usedBindings.has(present.binding.id))
+                  writer.line(
+                    `final ${bindLocal(armScope, armEnv, present.binding)} = ${subject};`
+                  );
+                left = arm(present?.body ?? [], armEnv, armScope);
+              },
+              () => {
+                right = arm(omitted?.body ?? [], forkEnv(current), localScope.scope());
+              }
+            );
+            return left && right;
+          } else {
+            const type = inferType(statement.value, current)!;
+            const schema = dataTypeOf(type) as Extract<IR.DataType, { kind: 'tagged' }>;
+            const payloadField = schema.discriminant === 'payload' ? 'data' : 'payload';
+            let allTerminate = true;
+            writer.block(`switch (${subject}) {`, () => {
+              for (const variant of schema.cases) {
+                const selected = statement.cases.find((entry) => entry.tag === variant.tag);
+                writer
+                  .line(`case ${variantClassOf(type, variant.tag, statement.source)}():`)
+                  .indent(() => {
+                    const armScope = localScope.scope();
+                    const armEnv = forkEnv(current);
+                    if (statement.value.kind === 'ref')
+                      armEnv.promoted.set(statement.value.id, variant.tag);
+                    if (selected?.binding && usedBindings.has(selected.binding.id)) {
+                      const value =
+                        selected.binding.type === variant.payload
+                          ? `${subject}.${payloadField}`
+                          : subject;
+                      writer.line(
+                        `final ${bindLocal(armScope, armEnv, selected.binding)} = ${value};`
+                      );
+                    }
+                    if (!arm(selected?.body ?? [], armEnv, armScope)) {
+                      allTerminate = false;
+                      writer.line('break;');
+                    }
+                  });
+              }
+            });
+            return allTerminate;
+          }
+        },
+        ...(task
+          ? {
+              task: {
+                plan: task.plan,
+                complete: (value: IR.Expr | undefined, current: StmtEnv) =>
+                  `${task.invocation}.complete(${value ? emitExpr(value, current, body.source) : ''});`,
+                join: (name: string, current: StmtEnv, joinScope: NameAllocator) => {
+                  const pending = new Map<string, string>();
+                  const params = [...(current.pending ?? [])].map(([id]) => {
+                    const name = joinScope.take(
+                      `pending_${body.fields.find((field) => field.binding.id === id)!.binding.name}`
+                    );
+                    pending.set(id, name);
+                    return `${dartType(typeOfId.get(id)!, body.source)} ${name}`;
+                  });
+                  return {
+                    header: `void ${name}(${params.join(', ')}) {`,
+                    env: { ...forkEnv(current), pending },
+                  };
+                },
+                callJoin: (name: string, current: StmtEnv) =>
+                  `${name}(${[...(current.pending?.values() ?? [])].join(', ')});`,
+                helpers: (current: StmtEnv, localScope: NameAllocator, out: CodeWriter) =>
+                  emitPendingHelpers(task.facts, out, localScope, current),
+                await: (
+                  statement: Extract<IR.Stmt, { kind: 'await' }>,
+                  continuation: readonly IR.Stmt[],
+                  current: StmtEnv,
+                  localScope: NameAllocator,
+                  out: CodeWriter,
+                  resume: (next: StmtEnv, nextScope: NameAllocator) => void
+                ) => {
+                  const operation = awaitOperation(statement, current);
+                  const nextScope = localScope.scope();
+                  const nextEnv = forkEnv(current);
+                  const value = statement.binding
+                    ? bindLocal(nextScope, nextEnv, statement.binding)
+                    : '_';
+                  const external = ir.externs.find(
+                    (entry) => entry.binding.id === statement.extern
+                  )!;
+                  out.block(
+                    `${task.invocation}.wait<${dartType(external.binding.type, statement.source)}>(() => ${operation}, (${value}) {`,
+                    () => {
+                      if (statement.binding && listKindOf(statement.binding.type)) {
+                        const snapshot = nextScope.take(`${value}Snapshot`);
+                        out.line(
+                          `final ${snapshot} = ${snapshotList(value, statement.binding.type)};`
+                        );
+                        nextEnv.locals.set(statement.binding.id, snapshot);
+                      }
+                      resume(
+                        enterSegment(task.facts, out, nextScope, nextEnv, continuation),
+                        nextScope
+                      );
+                    },
+                    '});'
+                  );
+                },
+              },
+            }
+          : {}),
+      });
     };
 
     // Lower view nodes and native controls (`TextField`, `Image.network`, `TokenStyle`, `ValueKey`).
-    const renderTextOnChanged = (cb: IR.Behavior | undefined): string | undefined => {
-      if (!cb) return undefined;
-      const param = cb.params[0];
-      if (!param) return `(_) => ${callNullary(cb.binding.id)}`;
-      if (param.type === 'text') return memberOf.get(cb.binding.id)!;
-      const fields = recordFieldsOf(param.type);
-      if (!fields) return undefined;
-      const args = fields.map((f) => {
-        if (f.name === 'value') return `${f.name}: v`;
-        if (f.name === 'type') return `${f.name}: 'input'`;
-        if (f.name === 'data') return `${f.name}: v`;
-        if (f.name === 'inputType') return `${f.name}: 'insertText'`;
-        if (dataTypeOf(f.type)?.kind === 'presence') return `${f.name}: null`;
-        if (f.type === 'bool') return `${f.name}: false`;
-        if (f.type === 'number') return `${f.name}: 0.0`;
-        return `${f.name}: ''`;
-      });
-      return `(v) => ${memberOf.get(cb.binding.id)!}(${dartType(param.type, cb.binding.source)}(${args.join(', ')}))`;
-    };
-
     const renderView = (node: IR.ViewNode, isRoot: boolean): string => {
       if (node.kind === 'text') return `Text(${callNullary(node.value)})`;
       if (node.kind === 'slot') return `widget.child ?? ${SHRINK}`;
@@ -887,7 +1120,6 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
           const disabled = capInput(textCap, 'disabled');
           const placeholder = capInput(textCap, 'placeholder');
           const maxLength = capInput(textCap, 'maxLength');
-          const cb = textCap.callback ? behaviorsById.get(textCap.callback) : undefined;
           return `TextField(${namedArgs({
             controller: textCtrl,
             maxLines: textCap.mode === 'multiline' ? 'null' : '1',
@@ -895,7 +1127,6 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
             readOnly: capInput(textCap, 'readOnly'),
             maxLength: maxLength && `(${maxLength}).toInt()`,
             decoration: placeholder && `InputDecoration(hintText: ${placeholder})`,
-            onChanged: renderTextOnChanged(cb),
           })})`;
         }
         const imageCap = capOf('image-view');
@@ -1051,9 +1282,9 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
             break;
           case 'presence':
             tree = wrapWidget(
-              'AnimatedSwitcher',
-              `duration: Duration(milliseconds: (${input('duration') ?? '0.0'}).round())`,
-              `${input('present') ?? 'true'} ? ${tree} : ${SHRINK}`
+              useSupport('ProtoPresenceTransition'),
+              `present: ${input('present') ?? 'true'}, milliseconds: ${input('duration') ?? '0.0'}`,
+              tree
             );
             break;
           case 'accessible': {
@@ -1087,13 +1318,6 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
             );
             break;
           }
-          case 'positioning':
-            tree = wrapWidget(
-              'CompositedTransformFollower',
-              `link: ${layerLink}, offset: Offset(${input('x') ?? '0.0'}, ${input('y') ?? '0.0'})`,
-              tree
-            );
-            break;
         }
       }
 
@@ -1101,22 +1325,15 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
       const keyUp = connections.filter((conn) => conn.event === 'key.up');
       if (focusCap || keyDown.length || keyUp.length) {
         const focusDisabled = capInput(focusCap, 'disabled');
-        const keyCall = (list: IR.EventConnection[]) => {
-          const payload = list.find((conn) => conn.payload)?.payload;
-          const fact = payload
-            ? `${dartType(payload, body.source)}(key: e.logicalKey.keyLabel, code: e.physicalKey.debugName ?? '', repeat: e is KeyRepeatEvent, altKey: HardwareKeyboard.instance.isAltPressed, ctrlKey: HardwareKeyboard.instance.isControlPressed, metaKey: HardwareKeyboard.instance.isMetaPressed, shiftKey: HardwareKeyboard.instance.isShiftPressed)`
-            : '';
-          return invokeAll(list, fact);
-        };
         const onKeyEvent =
           keyDown.length || keyUp.length
-            ? `(_, e) { ${keyDown.length ? `if (e is KeyDownEvent) { ${keyCall(keyDown)} } ` : ''}${keyUp.length ? `if (e is KeyUpEvent) { ${keyCall(keyUp)} } ` : ''}return KeyEventResult.ignored; }`
+            ? `(_, e) { ${keyDown.length ? `if (e is KeyDownEvent || e is KeyRepeatEvent) { ${invokeAll(keyDown)} } ` : ''}${keyUp.length ? `if (e is KeyUpEvent) { ${invokeAll(keyUp)} } ` : ''}return KeyEventResult.ignored; }`
             : undefined;
         tree = wrapWidget(
           'Focus',
           namedArgs({
             canRequestFocus: focusDisabled && `!(${focusDisabled})`,
-            onFocusChange: focusedField ? `(v) => setState(() => ${focusedField} = v)` : undefined,
+            focusNode: focusNode || undefined,
             onKeyEvent,
           }),
           tree
@@ -1131,17 +1348,23 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
     // Emit StatefulWidget class.
     const widgetFields = new Set<string>();
     const ctorParams = ['super.key'];
+    const ctorInitializers: string[] = [];
     const fieldDecls: string[] = [];
     for (const prop of body.props) {
       checkDartName(prop.name, WIDGET_MEMBERS, 'Reserved Widget member.', prop.source, [prop.id]);
       widgetFields.add(prop.name);
+      const parameter = listKindOf(prop.type)
+        ? `${dartType(prop.type, prop.source)} ${prop.name}`
+        : `this.${prop.name}`;
       ctorParams.push(
         dataTypeOf(prop.type)?.kind === 'presence'
-          ? `this.${prop.name}`
+          ? parameter
           : prop.default
-            ? `this.${prop.name} = ${dartLiteral(prop.default)}`
-            : `required this.${prop.name}`
+            ? `${parameter} = ${dartLiteral(prop.default)}`
+            : `required ${parameter}`
       );
+      if (listKindOf(prop.type))
+        ctorInitializers.push(`${prop.name} = ${snapshotList(prop.name, prop.type)}`);
       fieldDecls.push(`  final ${dartType(prop.type, prop.source)} ${prop.name};`);
     }
     for (const sig of body.signals) {
@@ -1168,10 +1391,10 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
       ctorParams.push('this.child');
       fieldDecls.push('  final Widget? child;');
     }
-    componentWriter.w`class ${body.name} extends StatefulWidget {\n  const ${body.name}({${ctorParams.join(', ')}});${fieldDecls.length ? `\n${fieldDecls.join('\n')}` : ''}\n  @override State<${body.name}> createState() => ${stateCls}();\n}`.blank();
+    componentWriter.w`class ${body.name} extends StatefulWidget {\n  ${ctorInitializers.length ? '' : 'const '}${body.name}({${ctorParams.join(', ')}})${ctorInitializers.length ? ` : ${ctorInitializers.join(', ')}` : ''};${fieldDecls.length ? `\n${fieldDecls.join('\n')}` : ''}\n  @override State<${body.name}> createState() => ${stateCls}();\n}`.blank();
 
     // Emit State class with supported lifecycle hooks, behaviors, and build().
-    const hasHandle = body.projections.length + body.actions.length > 0;
+    const hasHandle = body.projections.length + body.actions.length > 0 || Boolean(focusCommand);
     componentWriter
       .block(`class ${stateCls} extends State<${body.name}> {`, () => {
         const line = (text: string) => componentWriter.line(text);
@@ -1179,6 +1402,29 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
         const depLines: string[] = [];
         const updateLines: string[] = [];
         const disposeLines: string[] = [];
+
+        if (dispatcher) {
+          line(
+            `late final ${useSupport('ProtoActionDispatcher')} ${dispatcher} = ProtoActionDispatcher(() => mounted);`
+          );
+        }
+        if (retiring) {
+          line(`bool ${retiring} = false;`);
+          disposeLines.push(`${retiring} = true;`);
+        }
+        for (const task of reachedTasks) {
+          const resultType = dartType(behaviorsById.get(task.fn)!.binding.type, task.source);
+          line(
+            `late final ${useSupport('OwnedTaskGroup')}<${resultType}> ${taskGroups.get(task.fn)!} = OwnedTaskGroup(${dispatcher}, TaskPolicy.${task.policy});`
+          );
+          disposeLines.push(`${taskGroups.get(task.fn)!}.dispose();`);
+        }
+        if (observersReady) {
+          line(`bool ${observersReady} = false;`);
+          for (const [id, name] of observerCache) {
+            line(`late ${dartType(behaviorsById.get(id)!.binding.type, body.source)} ${name};`);
+          }
+        }
 
         if (fixedProps.length) {
           line(`late ${body.name} ${inputsRef};`);
@@ -1198,7 +1444,6 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
           initLines.push(sync);
           updateLines.push(sync);
         }
-        if (layerLink) line(`final LayerLink ${layerLink} = LayerLink();`);
         if (textCtrl) {
           const val = capInput(textCap, 'value');
           const defVal = capInput(textCap, 'defaultValue');
@@ -1212,7 +1457,18 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
           }
           disposeLines.push(`${textCtrl}.dispose();`);
         }
-        if (focusedField) line(`bool ${focusedField} = false;`);
+        if (focusNode) {
+          line(`final FocusNode ${focusNode} = FocusNode();`);
+          if (syncFocus) {
+            initLines.push(`FocusManager.instance.addListener(${syncFocus});`);
+            initLines.push(`FocusManager.instance.addHighlightModeListener(${highlightChanged});`);
+            disposeLines.push(`FocusManager.instance.removeListener(${syncFocus});`);
+            disposeLines.push(
+              `FocusManager.instance.removeHighlightModeListener(${highlightChanged});`
+            );
+          }
+          disposeLines.push(`${focusNode}.dispose();`);
+        }
 
         for (const ctx of body.consumes) {
           const m = memberOf.get(ctx.binding.id)!;
@@ -1234,7 +1490,8 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
           );
           initLines.push(`${m} = ${callNullary(field.init)};`);
         }
-        (body.unmounted ?? []).forEach((fnId) => disposeLines.unshift(`${callNullary(fnId)};`));
+        (body.unmounted ?? []).forEach((fnId) => disposeLines.push(`${callNullary(fnId)};`));
+        if (dispatcher) disposeLines.push(`${dispatcher}.dispose();`);
         for (const pair of dynamicControlled) {
           const prop = body.props.find((entry) => entry.id === pair.prop)!;
           updateLines.push(
@@ -1254,9 +1511,15 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
             `${memberOf.get(prefCap.meta.publish)!}(${pKeys.map((k) => `${useSupport('protoPreference')}(context, ${dartString(k)})`).join(', ')});`
           );
         }
+        if (updateObservers) {
+          depLines.push(`${updateObservers}();`);
+          updateLines.push(`${updateObservers}();`);
+        }
         if (createdFlag) {
           const calls = body.created.map((fnId) => `${callNullary(fnId)};`).join(' ');
-          depLines.push(`if (!${createdFlag}) { ${createdFlag} = true; ${calls} }`);
+          depLines.push(
+            `if (!${createdFlag}) { ${createdFlag} = true; WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) { ${calls} } }); }`
+          );
         }
 
         const lifecycles: readonly (readonly [
@@ -1287,9 +1550,62 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
             });
         }
 
+        if (focusCap && syncFocus) {
+          const publisher = focusCap.meta!.publish as string;
+          componentWriter.blank().block(`void ${syncFocus}() {`, () => {
+            line('if (!mounted) return;');
+            line(`final focused = ${focusNode}.hasPrimaryFocus;`);
+            line(
+              `${memberOf.get(publisher)!}(focused, focused && FocusManager.instance.highlightMode == FocusHighlightMode.traditional);`
+            );
+          });
+          componentWriter.line(`void ${highlightChanged}(FocusHighlightMode _) => ${syncFocus}();`);
+        }
+
+        if (updateObservers) {
+          componentWriter.blank().block(`void ${updateObservers}() {`, () => {
+            componentWriter.block(`if (!${observersReady}) {`, () => {
+              for (const [id, name] of observerCache) line(`${name} = ${callNullary(id)};`);
+              line(`${observersReady} = true;`);
+              line('return;');
+            });
+            componentWriter.block(
+              `${dispatcher}.run<void>(() {`,
+              () => {
+                const next = new Map<string, string>();
+                for (const id of observerCache.keys()) {
+                  const local = `next${next.size}`;
+                  next.set(id, local);
+                  line(`final ${local} = ${callNullary(id)};`);
+                }
+                inputObservers.forEach((observer, index) => {
+                  const tests = observer.watched
+                    .map(
+                      (id) =>
+                        `!${sameHelperFor(behaviorsById.get(id)!.binding.type)}(${observerCache.get(id)!}, ${next.get(id)!})`
+                    )
+                    .join(' || ');
+                  line(`final changed${index} = ${tests};`);
+                });
+                for (const [id, name] of observerCache) line(`${name} = ${next.get(id)!};`);
+                inputObservers.forEach((observer, index) => {
+                  line(`if (changed${index}) ${callNullary(observer.fn)};`);
+                });
+              },
+              '});'
+            );
+          });
+        }
+
         for (const fn of body.behaviors) {
           if (!analysis.reachedBehaviors.has(fn.binding.id)) continue;
-          const scope = new NameAllocator(fnReserved);
+          const scope = new NameAllocator([
+            ...fnReserved,
+            ...memberOf.values(),
+            ...taskGroups.values(),
+            ...observerCache.values(),
+            dispatcher,
+          ]);
           const locals = new Map<string, string>();
           const types = new Map<string, IR.ValueType>();
           const params: string[] = [];
@@ -1300,15 +1616,62 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
             params.push(`${dartType(param.type, param.source)} ${local}`);
           }
           const retType = dartType(fn.binding.type, fn.binding.source);
+          const resultType =
+            fn.phase === 'action' && dispatcher
+              ? `${useSupport('ProtoActionDispatch')}<${retType}>`
+              : fn.phase === 'task'
+                ? `${useSupport('ProtoTaskInvocation')}<${retType}>`
+                : retType;
           componentWriter
             .blank()
-            .block(`${retType} ${memberOf.get(fn.binding.id)!}(${params.join(', ')}) {`, () => {
-              emitStmts(fn.body, componentWriter, scope, {
+            .block(`${resultType} ${memberOf.get(fn.binding.id)!}(${params.join(', ')}) {`, () => {
+              if (fn.phase === 'action' || fn.phase === 'task') {
+                for (const param of fn.params) {
+                  if (!listKindOf(param.type)) continue;
+                  const current = locals.get(param.id)!;
+                  const snapshot = scope.take(`${current}Snapshot`);
+                  line(`final ${snapshot} = ${snapshotList(current, param.type)};`);
+                  locals.set(param.id, snapshot);
+                }
+              }
+              const env: StmtEnv = {
                 locals,
                 types,
                 promoted: new Map(),
                 nonNull: new Set(),
-              });
+              };
+              const facts = analysis.behaviors.get(fn.binding.id)!;
+              if (fn.phase === 'action' && dispatcher) {
+                componentWriter.block(
+                  `return ${dispatcher}.run<${retType}>(() {`,
+                  () => {
+                    emitStmts(
+                      fn.body,
+                      componentWriter,
+                      scope,
+                      enterSegment(facts, componentWriter, scope, env, fn.body)
+                    );
+                  },
+                  '});'
+                );
+              } else if (fn.phase === 'task') {
+                const invocation = scope.take('task');
+                componentWriter.block(
+                  `return ${taskGroups.get(fn.binding.id)!}.start((${invocation}) {`,
+                  () => {
+                    emitStmts(
+                      fn.body,
+                      componentWriter,
+                      scope,
+                      enterSegment(facts, componentWriter, scope, env, fn.body),
+                      { invocation, facts, plan: facts.task! }
+                    );
+                  },
+                  '});'
+                );
+              } else {
+                emitStmts(fn.body, componentWriter, scope, env);
+              }
             });
         }
 
@@ -1365,8 +1728,18 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
             const sig = params.map(([t, n]) => `${t} ${n}`).join(', ');
             const args = params.map(([, n]) => n).join(', ');
             componentWriter.line(
-              `void ${act.name}(${sig}) { ${guard} _state.${memberOf.get(act.fn)!}(${args}); }`
+              `${useSupport('ProtoActionDispatch')}<${dartType(fn.binding.type, fn.binding.source)}> ${act.name}(${sig}) { ${guard} return _state.${memberOf.get(act.fn)!}(${args}); }`
             );
+          }
+          if (focusCommand) {
+            checkHandle(focusCommand, body.id);
+            const disabled = capInput(focusCap, 'disabled');
+            componentWriter.block(`void ${focusCommand}({bool preventScroll = false}) {`, () => {
+              componentWriter.line(guard);
+              if (disabled) componentWriter.line(`if (_state.${disabled}) return;`);
+              componentWriter.line(`_state.${focusNode}.requestFocus();`);
+              if (syncFocus) componentWriter.line(`_state.${syncFocus}();`);
+            });
           }
         })
         .blank();
@@ -1387,6 +1760,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
   );
   if (needServices) out.line("import 'package:flutter/services.dart';");
   if (needSupport) out.line(`import ${dartString(options.support ?? 'proto_support.dart')};`);
+  for (const [path, prefix] of externImports) out.line(`import ${dartString(path)} as ${prefix};`);
   out.blank();
   for (const section of [dataWriter, contextWriter, componentWriter]) {
     const text = section.toString().trimEnd();

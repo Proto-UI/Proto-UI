@@ -1,0 +1,40 @@
+import 'dart:async';
+
+import 'proto_support.dart';
+
+final reads = <String>[];
+final cancelled = <String>[];
+final pending = <String, Completer<String>>{};
+final capturePending = <Completer<String>>[];
+final listPending = <Completer<List<String>>>[];
+void Function(String)? onRead;
+
+void resetReads() {
+  reads.clear();
+  cancelled.clear();
+  pending.clear();
+  capturePending.clear();
+  listPending.clear();
+  onRead = null;
+}
+
+FutureOr<String> readValue(String label) {
+  reads.add(label);
+  onRead?.call(label);
+  if (label.endsWith('ready')) return label;
+  final completion = Completer<String>();
+  pending[label] = completion;
+  return ProtoCancellableFuture(completion.future, () => cancelled.add(label));
+}
+
+Future<String> loadNextItem() {
+  final completion = Completer<String>();
+  capturePending.add(completion);
+  return completion.future;
+}
+
+Future<List<String>> readList() {
+  final completion = Completer<List<String>>();
+  listPending.add(completion);
+  return completion.future;
+}

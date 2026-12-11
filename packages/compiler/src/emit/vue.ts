@@ -29,6 +29,7 @@ import {
   quoteStr as q,
 } from './code-writer.ts';
 import {
+  actionCompletion,
   allocDataUsage,
   bodyFacts,
   bodyTsContext,
@@ -165,6 +166,7 @@ function emitComponent(
 ): void {
   const { body, analysis } = ctx;
   const isVue3 = target === 'vue3';
+  const localOnly = analysis.localOnly;
   const evStyle = isVue3 ? 'camelCase' : 'kebab-case';
   const vue = (exp: string, typeOnly = false) => ctx.imports.add('vue', exp, exp, typeOnly);
   const sup = (mod: string, exp: string, typeOnly = false) =>
@@ -274,13 +276,14 @@ function emitComponent(
     (b) => b.phase === 'action' && analysis.reachedBehaviors.has(b.binding.id)
   );
   const needsOwner =
-    hasActions ||
-    body.tasks.length > 0 ||
-    Boolean(body.observers?.length) ||
-    Boolean(body.unmounted?.length) ||
-    needsInputView ||
-    fixedProps.length > 0 ||
-    hasActivate;
+    !localOnly &&
+    (hasActions ||
+      body.tasks.length > 0 ||
+      Boolean(body.observers?.length) ||
+      Boolean(body.unmounted?.length) ||
+      needsInputView ||
+      fixedProps.length > 0 ||
+      hasActivate);
 
   const projType = ctx.names.take(`${compName}Projection`);
   const handleType = ctx.names.take(`${compName}Handle`);
@@ -294,6 +297,9 @@ function emitComponent(
   ]);
   const vue2DataKey = vmNames.take('proto');
   const vue2StateKey = vmNames.take('protoS');
+  const localRenderKey = vmNames.take('renderLocal');
+  const localActivityKey = vmNames.take('activateLocal');
+  const localDisposeKey = vmNames.take('disposeLocal');
   const fkScope = new NameAllocator();
   for (const reserved of ['$deliver', '$publication', '__proto__']) fkScope.take(reserved);
   const tkScope = new NameAllocator();
@@ -337,20 +343,22 @@ function emitComponent(
   const styleType = isVue3 ? vue('CSSProperties', true) : 'Partial<CSSStyleDeclaration>';
   const numCell = (fid: string) =>
     !isVue3 &&
+    !localOnly &&
     !cellByField.has(fid) &&
     analysis.writtenFields.has(fid) &&
     ctx.fieldsById.get(fid)!.binding.type === 'number';
   const hasReactive =
-    cells.length > 0 ||
-    body.fields.some(
-      (f) => !cellByField.has(f.binding.id) && analysis.writtenFields.has(f.binding.id)
-    );
+    !localOnly &&
+    (cells.length > 0 ||
+      body.fields.some(
+        (f) => !cellByField.has(f.binding.id) && analysis.writtenFields.has(f.binding.id)
+      ));
   const simpleAlive = !needsOwner && hasHandle;
   const hasWatch = analysis.observers.inputDependencies.length > 0;
   const watchTraits = !isVue3 && Boolean(prefCap || matCap || labelCap);
   const hasMount = needsInputView || body.created.length > 0;
   const hasAct = needsInputView || hasActivate;
-  const hasDispose = needsOwner || simpleAlive;
+  const hasDispose = needsOwner || simpleAlive || (localOnly && hasActivate);
   const propsSrc = isVue3 ? '$props' : '$vm';
   const rootEl = isVue3
     ? '$inputRoot.value'
@@ -365,11 +373,16 @@ function emitComponent(
     const c = cellByField.get(fid);
     if (c) return mem(cellExpr(c), fieldKeys.get(fid)!);
     const m = fieldMembers.get(fid)!;
+    if (localOnly && !isVue3) return m;
     if (!analysis.writtenFields.has(fid)) return m;
     return isVue3 ? `${m}.value` : numCell(fid) ? `$st.${m}.value` : `$st.${m}`;
   };
   const writeField = (fid: string, val: string, sc: NameAllocator): void => {
     const m = fieldMembers.get(fid)!;
+    if (localOnly && !isVue3) {
+      w.line(`${m} = ${val};`);
+      return;
+    }
     if (isVue3) {
       w.line(`${m}.value = ${val};`);
       return;
@@ -516,7 +529,10 @@ function emitComponent(
       body,
       (fnId) => behaviors.get(fnId)!.params,
       tsType,
-      () => sup('actions', 'ActionDispatch', true),
+      (fnId) => {
+        const type = behaviors.get(fnId)!.binding.type;
+        return `${sup('actions', 'ActionDispatch', true)}${type === 'unit' ? '' : `<${tsType(type)}>`}`;
+      },
       focusCmd,
       () => sup('traits', 'FocusRequestOptions', true),
       resetCmd
@@ -681,16 +697,20 @@ function emitComponent(
     for (const f of body.fields) {
       const ft = tsType(f.binding.type),
         initFn = behaviors.get(f.init)!;
+      const localMutable = localOnly && !isVue3 && analysis.writtenFields.has(f.binding.id);
       const lv =
-        !cellByField.has(f.binding.id) && !analysis.writtenFields.has(f.binding.id)
+        localMutable ||
+        (!cellByField.has(f.binding.id) && !analysis.writtenFields.has(f.binding.id))
           ? fieldMembers.get(f.binding.id)!
           : ctx.names.take(`init_${f.binding.name}`);
       withEnv(ctx, initHooks, initPures, () => {
         if (initFn.body.length === 1 && initFn.body[0]!.kind === 'return' && initFn.body[0]!.value)
-          w.line(`const ${lv}: ${ft} = ${emitExpr(ctx, initFn.body[0]!.value)};`);
+          w.line(
+            `${localMutable ? 'let' : 'const'} ${lv}: ${ft} = ${emitExpr(ctx, initFn.body[0]!.value)};`
+          );
         else
           w.block(
-            `const ${lv}: ${ft} = (() => {`,
+            `${localMutable ? 'let' : 'const'} ${lv}: ${ft} = (() => {`,
             () => emitStmts(ctx, initFn.body, w, ctx.names.scope()),
             '})();'
           );
@@ -961,6 +981,7 @@ function emitComponent(
       const written = body.fields.map((f) => f.binding.id).filter((id) => facts?.writes.has(id));
       const staged = facts!.execution.stageWrites;
       const reenter = facts!.execution.reenter;
+      const carriesValue = !localOnly && fn.binding.type !== 'unit';
       const pNames = fn.params.map((p) => {
         const n = sc.take(p.name);
         ctx.localNames.set(p.id, n);
@@ -968,10 +989,13 @@ function emitComponent(
       });
       const sigParams = fn.params.map((p, i) => `${pNames[i]!}: ${tsType(p.type)}`);
       if (isCln) sigParams.push(`$dispatch = ${sup('actions', 'dispatchAction')}`);
+      const resultType = localOnly
+        ? 'void'
+        : `${sup('actions', 'ActionDispatch', true)}${carriesValue ? `<${tsType(fn.binding.type)}>` : ''}`;
 
       withEnv(ctx, liveHooks, ctx.fnNames, () =>
         w.block(
-          `const ${fnName(fn.binding.id)} = (${sigParams.join(', ')}): ${sup('actions', 'ActionDispatch', true)} => {`,
+          `const ${fnName(fn.binding.id)} = (${sigParams.join(', ')}): ${resultType} => {`,
           () => {
             if (fn.params.length) {
               w.block('if ($owner.active()) {', () =>
@@ -988,8 +1012,23 @@ function emitComponent(
             }
             const needsIn = hasInputs && runReadsInputs(analysis, facts, written);
             const emitBody = () => {
+              const completion = actionCompletion(
+                w,
+                carriesValue,
+                (name) => sup('actions', name),
+                localOnly ? undefined : () => sup('actions', 'committed')
+              );
               if (needsIn) w.line('$inputs = $in;');
               const stage = new Map<string, string>();
+              const previous = new Map<string, string>();
+              // Vue 2's reactive number setter collapses signed zero. Keep proven local
+              // scalars in the closure and ask Vue to render once after the commit.
+              if (localOnly && !isVue3)
+                for (const field of written) {
+                  const before = sc.take(`before_${ctx.fieldsById.get(field)!.binding.name}`);
+                  previous.set(field, before);
+                  w.line(`const ${before} = ${readField(field)};`);
+                }
               if (staged)
                 for (const fid of written) {
                   const sv = sc.take(`s_${ctx.fieldsById.get(fid)!.binding.name}`);
@@ -1023,7 +1062,7 @@ function emitComponent(
               };
               withEnv(ctx, actHooks, fnMap, () =>
                 emitStmtList(ctx, w, fn.body, sc, {
-                  ret: () => {},
+                  ret: (value) => completion.ret(value && emitExpr(ctx, value)),
                   leaf: (statement, scope) => {
                     if (statement.kind === 'set' && !staged)
                       emitPublish(
@@ -1047,10 +1086,15 @@ function emitComponent(
                     const effects = boundary.effects.map(
                       (effect) => `() => { ${effectCode(effect)}; }`
                     );
-                    w.line(
+                    if (localOnly && !isVue3 && boundary.fields.length)
+                      w.line(
+                        `if (${boundary.fields.map((field) => `!Object.is(${previous.get(field)!}, ${readField(field)})`).join(' || ')}) $vm.$forceUpdate();`
+                      );
+                    completion.commit(
                       effects.length
-                        ? `return ${sup('actions', 'sendSignals')}($owner, ${effects.join(', ')});`
-                        : `return ${sup('actions', 'committed')};`
+                        ? `${sup('actions', 'sendSignals')}($owner, ${effects.join(', ')})`
+                        : undefined,
+                      scope
                     );
                   },
                 })
@@ -1058,11 +1102,22 @@ function emitComponent(
             };
             const via = isCln && '$dispatch',
               param = needsIn ? `$in: ${inputsType}` : '';
-            emitDispatchShell(
-              w,
-              { reenter, sup: (n) => sup('actions', n), via, param, touch: hasInputs },
-              emitBody
-            );
+            if (localOnly) emitBody();
+            else
+              emitDispatchShell(
+                w,
+                {
+                  reenter,
+                  sup: (n) => sup('actions', n),
+                  via,
+                  param,
+                  touch: hasInputs,
+                  ...(carriesValue && {
+                    result: `${sup('actions', 'ActionResult', true)}<${tsType(fn.binding.type)}>`,
+                  }),
+                },
+                emitBody
+              );
           },
           '};'
         )
@@ -1442,13 +1497,19 @@ function emitComponent(
               ? fnName(loneBtn.fn)
               : undefined;
         if (clickFn) {
-          const gs = ['if (!$viewActive || !$owner.active()) return;'];
+          const gs = [
+            localOnly
+              ? 'if (!$viewActive) return;'
+              : 'if (!$viewActive || !$owner.active()) return;',
+          ];
           if (node.disabled) {
             if (analysis.behaviors.get(node.disabled)?.readsInputs)
               gs.push('$inputs = $owner.read();');
             gs.push(`if (${attrs.disabled}) return;`);
           }
-          gs.push(`${sup('actions', 'observeNativeAction')}(${clickFn}());`);
+          gs.push(
+            localOnly ? `${clickFn}();` : `${sup('actions', 'observeNativeAction')}(${clickFn}());`
+          );
           click = `() => { ${gs.join(' ')} }`;
         }
         const tag =
@@ -1522,7 +1583,13 @@ function emitComponent(
       .join(' ');
     const disposeStmts = [
       needsInputView ? '$bindInputs(null);' : '',
-      needsOwner ? '$owner.release();' : '$alive = false;',
+      needsOwner
+        ? '$owner.release();'
+        : localOnly
+          ? hasActivate
+            ? '$viewActive = false;'
+            : ''
+          : '$alive = false;',
       ...body.tasks.map((t) => `$tasks.${taskKeys.get(t.fn)!}.dispose();`),
     ]
       .filter(Boolean)
@@ -1584,9 +1651,14 @@ function emitComponent(
         ...(hasAct ? [`act(on: boolean) { ${actStmts('on')} }`] : []),
         ...(hasDispose ? [`dispose() { ${disposeStmts} }`] : []),
       ];
-      w.line(
-        `return { ${hasReactive ? `${vue2StateKey}: $st, ` : ''}${vue2DataKey}: Object.freeze({ ${api.join(', ')} }) };`
-      );
+      if (localOnly)
+        w.line(
+          `return { ${pk(localRenderKey)}: $render${hasAct ? `, ${pk(localActivityKey)}(on: boolean) { ${actStmts('on')} }` : ''}${hasDispose ? `, ${pk(localDisposeKey)}() { ${disposeStmts} }` : ''} };`
+        );
+      else
+        w.line(
+          `return { ${hasReactive ? `${vue2StateKey}: $st, ` : ''}${vue2DataKey}: Object.freeze({ ${api.join(', ')} }) };`
+        );
     }
   };
 
@@ -1706,12 +1778,16 @@ function emitComponent(
         if (hasMount) w.line(`mounted(): void { this.${vue2DataKey}.mount(); },`);
         if (hasPres || nativeCap) w.line(`updated(): void { this.${vue2DataKey}.sync(); },`);
         if (hasAct) {
-          w.line(`activated(): void { this.${vue2DataKey}.act(true); },`);
-          w.line(`deactivated(): void { this.${vue2DataKey}.act(false); },`);
+          const activity = localOnly ? `this.${localActivityKey}` : `this.${vue2DataKey}.act`;
+          w.line(`activated(): void { ${activity}(true); },`);
+          w.line(`deactivated(): void { ${activity}(false); },`);
         }
-        if (hasDispose) w.line(`beforeDestroy(): void { this.${vue2DataKey}.dispose(); },`);
+        if (hasDispose)
+          w.line(
+            `beforeDestroy(): void { ${localOnly ? `this.${localDisposeKey}` : `this.${vue2DataKey}.dispose`}(); },`
+          );
         w.line(
-          `render(h: ${vue('CreateElement', true)}): ${vue('VNode', true)} { return this.${vue2DataKey}.render(h); },`
+          `render(h: ${vue('CreateElement', true)}): ${vue('VNode', true)} { return ${localOnly ? `this.${localRenderKey}` : `this.${vue2DataKey}.render`}(h); },`
         );
       },
       '});'

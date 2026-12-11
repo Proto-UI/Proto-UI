@@ -40,7 +40,7 @@ A module factory captures a shape builder and returns `{ asHook, prototype }`. A
 
 A selector declares root, choice and indicator roles. The root reads each choice’s exposed label and disabled state. ArrowLeft, ArrowRight, Home and End update the selected label, call the target’s exposed action and focus its button. The author chooses whether navigation wraps or stops at the boundary. [Selector source](../../packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt)
 
-The React, React reference, Vue 3, Vue 2 and Web Components consumers keep keyed nodes through a reorder. Removing the selected part triggers an order notification. Disabling it triggers the author’s change observer. Both select the first remaining enabled part. The indicator and button tab stops follow the nearest root. [Chromium tests](../../packages/compiler/test/anatomy-hosts.node-test.mjs)
+The React, Vue 3, Vue 2 and Web Components consumers keep keyed nodes through a reorder. Removing the selected part triggers an order notification. Disabling it triggers the author’s change observer. Both select the first remaining enabled part. The indicator and button tab stops follow the nearest root. [Chromium tests](../../packages/compiler/test/anatomy-hosts.node-test.mjs)
 
 The Rust receiver checks role membership, exposed signatures, subscribers and typed operands before reporting `host-lowering` at a valid claim. [Authoring, IR and GPUI tests](../../packages/compiler/test/anatomy.node-test.mjs)
 
@@ -53,7 +53,9 @@ The Rust receiver checks role membership, exposed signatures, subscribers and ty
 | `def.native.filePicker` | Copies the count, names and total bytes during selection. Its exposed reset clears the native input. |
 | `task.await(delay, ms)` | Resumes the existing owned task with a timestamp or a typed duration error. A toast can save its deadline minus `run.now()` when paused and start a fresh wait on resume. |
 
-The same definitions run in Chromium through React, React reference, Vue 3, Vue 2 and Web Components. The timer tests exercise pause, resume, replacement and unmount. The GPUI receiver checks the declarations, callback signatures, clock samples and await operands and reports `host-lowering` at the author source. [Author fixture](../../packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt) · [Chromium consumers](../../packages/compiler/test/native-controls-hosts.node-test.mjs) · [Receiver tests](../../packages/compiler/test/native-controls.node-test.mjs)
+The same definitions run in Chromium through React, Vue 3, Vue 2 and Web Components. The timer tests exercise pause, resume, replacement and unmount. [Author fixture](../../packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt) · [Chromium consumers](../../packages/compiler/test/native-controls-hosts.node-test.mjs)
+
+GPUI implements clock sampling and owned delays in its native task path; editor, image and picker capabilities still produce located `host-lowering` diagnostics. The Flutter probe also runs instance-owned delay and cancellation cases. [Receiver tests](../../packages/compiler/test/native-controls.node-test.mjs) · [Flutter task consumer](../../packages/compiler/test/flutter-segments.node-test.mjs)
 
 ## Geometry and presentation
 
@@ -75,7 +77,7 @@ A component that composes a keyed window passes its caller’s `renderItem` or `
 
 `def.view.positioning` measures the anchor and surface at the committed view revision. A viewport point can anchor a context menu. Padded collisions can flip the side and shift alignment. Scroll and resize refresh the open position.
 
-A Dialog can trap Tab while a nested Popover uses manual or first-item entry. Escape closes the top layer and returns focus to its trigger inside the Dialog. The next Escape returns focus to the Dialog opener. The same five Chromium consumers match `Café`, `Crème Brûlée` and `ﬁle` with ASCII queries through `text.fold` and `text.contains`. [Chromium cases](../../packages/compiler/test/overlay-hosts.node-test.mjs) · [Wire validation](../../packages/compiler/test/overlay.node-test.mjs)
+A Dialog can trap Tab while a nested Popover uses manual or first-item entry. Escape closes the top layer and returns focus to its trigger inside the Dialog. The next Escape returns focus to the Dialog opener. The same four Chromium consumers match `Café`, `Crème Brûlée` and `ﬁle` with ASCII queries through `text.fold` and `text.contains`. [Chromium cases](../../packages/compiler/test/overlay-hosts.node-test.mjs) · [Wire validation](../../packages/compiler/test/overlay.node-test.mjs)
 
 ## Preferences and material feedback
 
@@ -92,10 +94,14 @@ The Rust GPUI receiver and probes independently validate tampered preference tra
 | Decision | What to implement | Observation in a generated consumer |
 | --- | --- | --- |
 | Input response | Declare a synchronous response alongside the event's state action. It reads event facts and entry-committed state and can only respond to that input. Reject await, Proto writes and arbitrary host commands there. | A nested Space event is cancelled before its callback returns. Its state action runs after the interrupted segment delivers its remaining effects. |
-| Change observer | Use `def.derive` for pure values and a declarative watch for work. Analyze dependencies at compile time. Queue an observer action after the publishing segment's effects. | An observer sees both values from one commit. Rollback, repeated writes of the same value and structurally equal derived results produce no callback. |
+| Change observer | Use `def.derive` for pure values and a declarative watch for work. Analyze dependencies at compile time. Reserve the observer's queue position at publication and execute it after the segment's effects. | An observer sees both values from one commit before actions queued by those effects. Rollback, repeated writes of the same value and structurally equal derived results produce no callback. |
 | Controlled policy | IR distinguishes fixed and dynamic ownership. Only the dynamic policy emits its declared host-input transitions. | A fixed instance rejects a presence flip. Dynamic Toggle accepts an owner value, requests the next value, and resumes from the last accepted value on release. |
 | Portable traits | Lower `@proto.ui/core/authoring` hooks, composed `defineAsHook` bodies and rule styles through middle-end IR. Select the target capability or its profile's authorized degradation. | A labelled, nested styled Button activates once and paints from the same focus owner. A missing required realization produces a target diagnostic. |
 
-The same authored ownership fixture runs in Chromium on React, Vue 3, Vue 2 and Web Components. Vue deactivation clears `pressed` while its handle stays live. A same-turn custom-element move preserves the view. GPUI validates these declarations and reports `host-lowering` for change observers, view cleanup and dynamic ownership. [Generated Web consumer traces](../../packages/compiler/test/ownership-hosts.node-test.mjs) · [Authoring, IR and GPUI cases](../../packages/compiler/test/ownership.node-test.mjs)
+The same authored ownership fixture runs in Chromium on React, Vue 3, Vue 2 and Web Components. Vue deactivation clears `pressed` while its handle stays live. A same-turn custom-element move preserves the view. [Generated Web consumer traces](../../packages/compiler/test/ownership-hosts.node-test.mjs) · [Authoring and IR cases](../../packages/compiler/test/ownership.node-test.mjs)
 
-The portable-traits fixture checks an outer Button and its inner Toggle against a separate Label. A keyboard press reaches both members once. Rebinding the Label moves its accessible name to another Toggle, whose next request follows its current controlled or uncontrolled owner. The Rust receiver reports source-bound `host-lowering` for each trait and for ordered rules. [Four-host consumer](../../packages/compiler/test/portable-traits-hosts.node-test.mjs) · [IR and GPUI diagnostics](../../packages/compiler/test/portable-traits.node-test.mjs)
+GPUI also executes committed observers, mounted-epoch cleanup and dynamic controlled publication in its pinned native SDK consumer; unsupported capability and event slices retain located diagnostics. [GPUI observer trace](../../packages/compiler/test/consumers/gpui/tests/observer_probe/mod.rs) · [GPUI epoch trace](../../packages/compiler/test/consumers/gpui/tests/lifecycle_probe/mod.rs)
+
+The portable-traits fixture checks an outer Button and its inner Toggle against a separate Label. A keyboard press reaches both members once. Rebinding the Label moves its accessible name to another Toggle, whose next request follows its current controlled or uncontrolled owner. [Four-host consumer](../../packages/compiler/test/portable-traits-hosts.node-test.mjs)
+
+GPUI supports ordered style rules and bounded focus/accessibility capabilities. The richer trait bindings used here, including Trigger and control-label associations, retain source-bound `host-lowering` diagnostics. [IR and GPUI diagnostics](../../packages/compiler/test/portable-traits.node-test.mjs)

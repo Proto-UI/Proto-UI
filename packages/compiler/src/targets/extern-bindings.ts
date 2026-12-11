@@ -1,10 +1,18 @@
-/** Extern binding manifest validation and lookup across all six Tier-1 targets. */
+/** Extern binding manifest validation and lookup for five targets and the Flutter probe. */
 import type { ExternIR, SourceSpan } from '../ir.ts';
 import { reject } from './validate.ts';
 
-export interface EsmBinding { readonly module: string; readonly export: string }
-export interface GpuiBinding { readonly path: string }
-export interface FlutterBinding { readonly import: string; readonly name: string }
+export interface EsmBinding {
+  readonly module: string;
+  readonly export: string;
+}
+export interface GpuiBinding {
+  readonly path: string;
+}
+export interface FlutterBinding {
+  readonly import: string;
+  readonly name: string;
+}
 
 interface TargetBindingMap {
   react: EsmBinding;
@@ -39,17 +47,22 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function hasExactNonEmptyStrings(value: unknown, fields: readonly string[]): boolean {
-  return isRecord(value)
-    && Object.keys(value).length === fields.length
-    && fields.every((field) => typeof value[field] === 'string' && value[field].length > 0);
+  return (
+    isRecord(value) &&
+    Object.keys(value).length === fields.length &&
+    fields.every((field) => typeof value[field] === 'string' && value[field].length > 0)
+  );
 }
 
 export function selectExternBindings<T extends ExternBindingTarget>(
   document: unknown,
   target: T,
-  subject: string,
+  subject: string
 ): BindingTable<T> | undefined {
-  if (!isRecord(document) || Object.keys(document).some((key) => !Object.hasOwn(REQUIRED_FIELDS, key))) {
+  if (
+    !isRecord(document) ||
+    Object.keys(document).some((key) => !Object.hasOwn(REQUIRED_FIELDS, key))
+  ) {
     throw new Error(`${subject} invalid binding document.`);
   }
   if (!Object.hasOwn(document, target)) return undefined;
@@ -58,7 +71,9 @@ export function selectExternBindings<T extends ExternBindingTarget>(
   if (!isRecord(table)) throw new Error(`${target} binding table must be an object.`);
   for (const [name, entry] of Object.entries(table)) {
     if (!name || !hasExactNonEmptyStrings(entry, fields)) {
-      throw new Error(`The ${target} binding for ${JSON.stringify(name)} must declare ${fields.join(' and ')}.`);
+      throw new Error(
+        `The ${target} binding for ${JSON.stringify(name)} must declare ${fields.join(' and ')}.`
+      );
     }
   }
   return table as BindingTable<T>;
@@ -69,13 +84,24 @@ export function requireExternBinding<T extends keyof TargetBindingMap>(
   target: T,
   bindings: BindingTable<NoInfer<T>> | undefined,
   source: SourceSpan,
-  callPath: readonly string[],
+  callPath: readonly string[]
 ): TargetBindingMap[T] {
   if (!extern.targets.includes(target)) {
-    return reject('extern-unbound', source, `Extern ${extern.name} does not declare target ${target}.`, callPath);
+    return reject(
+      'extern-unbound',
+      source,
+      `Extern ${extern.name} does not declare target ${target}.`,
+      callPath
+    );
   }
-  const entry = bindings && Object.hasOwn(bindings, extern.name) ? bindings[extern.name] : undefined;
+  const entry =
+    bindings && Object.hasOwn(bindings, extern.name) ? bindings[extern.name] : undefined;
   return hasExactNonEmptyStrings(entry, REQUIRED_FIELDS[target])
     ? (entry as TargetBindingMap[T])
-    : reject('extern-unbound', source, `Register extern ${JSON.stringify(extern.name)} for target ${target}.`, callPath);
+    : reject(
+        'extern-unbound',
+        source,
+        `Register extern ${JSON.stringify(extern.name)} for target ${target}.`,
+        callPath
+      );
 }

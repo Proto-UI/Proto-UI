@@ -52,17 +52,25 @@ For example, `emit(changed, get(count)); set(count, 2)` captures the earlier cou
 
 Branch continuations may be copied during realization. A bounded compiler limit prevents unbounded expansion; it is an analysis limit, not a new language restriction. Further control-flow sharing is a compiler optimization opportunity.
 
-React, Vue 3, Vue 2, Web Components and GPUI consume the synchronous commit form. They no longer choose synchronous effect order from an inline-helper length threshold. Native state publication and host event invocation remain target-specific operations.
+React, Vue 3, Vue 2, Web Components, GPUI and the Flutter probe consume the synchronous commit form. They no longer choose synchronous effect order from an inline-helper length threshold. Native state publication and host event invocation remain target-specific operations.
 
 ## Shared facts and host publication
 
 Each `BehaviorFacts.execution` records whether the body is resolved, whether it writes staged state, whether it has effects and whether entry needs reentry handling. Printers consume these decisions together with transitive read/write/effect sets.
 
-`BodyAnalysis.localOnly` proves the bounded local React path: boolean/number state, local button input and no public handles, props, capabilities, effects, Context, tasks or lifecycle work. React then uses native state/ref hooks without compiler support imports. Public handles continue to require current-value and retirement mechanisms.
+`BodyAnalysis.localOnly` proves a bounded local path for all four Web targets: boolean/number state, local button input and no public handles, props, capabilities, effects, Context, tasks or lifecycle work. These components use host state and input mechanisms without compiler support imports. Public handles retain their current-value and retirement mechanisms.
+
+Vue 2 keeps these local scalars in its instance closure and requests a native render once at commit. This preserves `-0` changes that Vue 2's ordinary reactive number comparison would suppress. The shared proof also permits ignoring an unexposed action's return value without adding a dispatch wrapper.
 
 ### Host publication requirements
 
-`TARGET_PROFILES` currently records synchronous-notification behavior and listener-prop spelling. It is a small implementation profile, not the complete target model described by the long-term `NATIVE` criterion. `CAPABILITY_REGISTRY` owns capability-kind availability for every selectable host; a target also checks the particular options and bindings it implements.
+`TARGET_PROFILES` records synchronous-notification behavior and listener-prop spelling. It is a small implementation profile, not the complete target model described by the `NATIVE` criterion.
+
+`CAPABILITY_REGISTRY` declares the portable kinds, inputs, source option names and metadata keys. The IR's capability discriminator derives from these declarations. Each registered target binding states its supported input, policy, metadata and callback slice; the middle end checks the entire supplied declaration before invoking a printer.
+
+### Observer ordering and atomic host updates
+
+A successful publication reserves affected observer actions in registration order. They execute after all effects of that commit, ahead of actions subsequently requested by those effects. Native effect deferral cannot let later submissions overtake these reserved entries.
 
 Vue can run synchronous watchers during assignment. The middle end groups mutually published observed fields into `publicationCells`, and Vue publishes each cell through one record update. React's general path retains synchronously readable state because public handles and callbacks can run before React renders again.
 
@@ -70,13 +78,17 @@ Vue can run synchronous watchers during assignment. The middle end groups mutual
 
 ## Owned tasks and runtime boundaries
 
-Tasks also receive explicit commits before suspension and successful return. The shared `TaskPlan` records await-containing branches, carried local IDs and the field group selected by each resolved commit. Every await resumes through the task scheduler in a fresh segment. Task parameters and carried values have separate generated names, including in GPUI.
+Tasks also receive explicit commits before suspension and successful return. The shared `TaskPlan` records await-containing branches, carried local IDs and the field group selected by each resolved commit. It also records each segment's storage fields, including failed-path writes that still need unpublished local storage. Every await resumes through the task scheduler in a fresh segment.
 
 Both synchronous actions and task segments carry field/effect lists; printers do not accumulate a generic per-segment signal queue. A `commit` specifies publication and effect order. `TaskPlan` supplies suspension data and static field-group selection. Web task schedulers publish that selected group; an empty group does not evaluate observers of fields written in later segments.
+
+### Action outcomes and host support
 
 Target code still implements host scheduling, ownership checks, cancellation and continuation construction.
 
 Runtime ownership, cancellation, retained inputs, Context subscriptions and callbacks still require host mechanisms. Current support imports include those mechanisms. Removing synchronous signal queues does not establish zero runtime overhead for an arbitrary component.
+
+Web action outcomes carry the declared return type through both immediate execution and queued completion. The middle end captures the value before commit; a post-commit effect failure retains it alongside the delivery errors. Business failure and owner disposal carry no successful value. The support module supplies dispatch and delivery primitives; the retired draft/store/signal-queue transaction implementation has been removed.
 
 ## Target boundary
 
@@ -85,8 +97,8 @@ Runtime ownership, cancellation, retained inputs, Context subscriptions and call
 | React | Resolved action/task commits; retained ownership and task support remain on the general path |
 | Vue 3 / Vue 2 | Resolved action/task commits and publication cells; task continuations use shared split plans |
 | Web Components | Resolved action/task commits; element lifecycle, input binding and task support remain |
-| GPUI | Resolved action/task commits and shared task continuation data; unsupported connections, observers and unmounted callbacks diagnose |
-| Flutter | Experimental probe; readonly views and direct local writes; tasks, staged transactions and deferred effects diagnose |
+| GPUI | Shared commits and task plans; committed observers, dynamic controlled publication, view-epoch cleanup and a bounded native input subset |
+| Flutter | Experimental probe with shared commits, owned tasks, committed observers, focus and explicit remaining capability boundaries |
 
 All current emitters build text through `CodeWriter`. GPUI returns Rust source directly from TypeScript; it does not invoke a `syn`/`quote`/`prettyplease` generator or formatter. Target compilers and real consumer tests remain necessary to validate generated programs.
 
@@ -101,6 +113,11 @@ node --test packages/compiler/test/middle-end.node-test.mjs
 node --test packages/compiler/test/segment-reentry.node-test.mjs
 node --test packages/compiler/test/task-publication-fields.node-test.mjs
 node --test packages/compiler/test/vue-staged-observers.node-test.mjs
+node --test packages/compiler/test/capability-target-slices.node-test.mjs
+node --test packages/compiler/test/local-only-web.node-test.mjs
+node --test packages/compiler/test/public-action-values-web.node-test.mjs
+node --test packages/compiler/test/observer-publication-order.node-test.mjs
+node --test packages/compiler/test/flutter-segments.node-test.mjs
 node --test packages/compiler/test/gpui-segments.node-test.mjs
 ```
 

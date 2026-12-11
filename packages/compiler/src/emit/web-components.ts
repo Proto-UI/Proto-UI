@@ -25,6 +25,7 @@ import { affectedObservers, analyzeComponent } from '../middle.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { CodeWriter, NameAllocator, memberAccessExpr, propKey, quoteStr } from './code-writer.ts';
 import {
+  actionCompletion,
   anatomyThunk,
   buildAnatomyFamilies,
   capInputFn,
@@ -323,12 +324,13 @@ export function emitWebComponentsModule(
       ...nodes.flatMap((n) => (n.kind === 'element' && n.activate ? [n.activate] : [])),
     ]);
     const needsLease =
-      actionIds.size > 0 ||
-      signals.length > 0 ||
-      hasTasks ||
-      fixedProps.length > 0 ||
-      analysis.observers.observers.length > 0 ||
-      claims.length > 0;
+      !analysis.localOnly &&
+      (actionIds.size > 0 ||
+        signals.length > 0 ||
+        hasTasks ||
+        fixedProps.length > 0 ||
+        analysis.observers.observers.length > 0 ||
+        claims.length > 0);
     const trackRetired = !needsLease && (fields.length > 0 || projections.length > 0);
 
     // Allocate private field & method identifiers inside the Custom Element class.
@@ -605,7 +607,9 @@ export function emitWebComponentsModule(
               'if (this.#_root !== _root) return;',
               ...(composes ? [`if (!${useElements('ownsInput')}(this, $ev)) return;`] : []),
               ...(node.disabled ? [`if (${callFn(node.disabled)}) return;`] : []),
-              `${useActions('observeNativeAction')}(${fnNames.get(activateFn)!}());`,
+              analysis.localOnly
+                ? `${fnNames.get(activateFn)!}();`
+                : `${useActions('observeNativeAction')}(${fnNames.get(activateFn)!}());`,
             ].join(' ');
             const bodyCode =
               node.disabled && readsInputs(node.disabled)
@@ -1341,7 +1345,10 @@ export function emitWebComponentsModule(
           type: emitType(p.type),
         }));
         const paramSig = rawParams.map((r) => `${r.name}: ${r.type}`).join(', ');
-        const retType = useActions('ActionDispatch', true);
+        const carriesValue = !analysis.localOnly && fn.binding.type !== 'unit';
+        const retType = analysis.localOnly
+          ? 'void'
+          : `${useActions('ActionDispatch', true)}${carriesValue ? `<${emitType(fn.binding.type)}>` : ''}`;
         const written = [...facts.writes];
         const obsAff = affectedObservers(analysis.observers, written);
         const reenter = facts.execution.reenter;
@@ -1349,7 +1356,8 @@ export function emitWebComponentsModule(
         out.block(
           `${isPriv ? methodRef : propKey(pubNames[0]!)}(${paramSig}): ${retType} {`,
           () => {
-            out.line(`if (!this.#_owner.active()) return ${useActions('disposed')};`);
+            if (!analysis.localOnly)
+              out.line(`if (!this.#_owner.active()) return ${useActions('disposed')};`);
             for (const { p, name } of rawParams) {
               const valVar = sc.take(`${p.name}V`);
               ctx.localNames.set(p.id, valVar);
@@ -1358,6 +1366,12 @@ export function emitWebComponentsModule(
               );
             }
             const emitBody = () => {
+              const completion = actionCompletion(
+                out,
+                carriesValue,
+                useActions,
+                analysis.localOnly ? undefined : () => useActions('committed')
+              );
               if (fields.length) out.line('this.#_create();');
               const stageMap = new Map<string, string>(),
                 beforeMap = new Map<string, string>();
@@ -1406,14 +1420,14 @@ export function emitWebComponentsModule(
               };
               try {
                 emitStmtList(ctx, out, fn.body, sc, {
-                  ret: () => {},
+                  ret: (value) => completion.ret(value && emitExpr(ctx, value)),
                   fail: (statement) =>
                     out.line(
                       reenter
                         ? `throw new ${useActions('ActionFailure')}(${quoteStr(statement.reason)}, ${spanLit(statement.source)});`
                         : `return { status: "failed", reason: ${quoteStr(statement.reason)}, source: ${spanLit(statement.source)} } as const;`
                     ),
-                  commit: (boundary) => {
+                  commit: (boundary, scope) => {
                     const notify = obsDiff(affectedObservers(analysis.observers, boundary.fields));
                     boundary.fields.forEach((field, index) =>
                       out.line(`const $previous${index} = ${beforeMap.get(field)!};`)
@@ -1426,10 +1440,11 @@ export function emitWebComponentsModule(
                     const effects = boundary.effects.map(
                       (effect) => `() => { ${effectCode(effect)}; }`
                     );
-                    out.line(
+                    completion.commit(
                       effects.length
-                        ? `return ${useActions('sendSignals')}(this.#_owner, ${effects.join(', ')});`
-                        : `return ${useActions('committed')};`
+                        ? `${useActions('sendSignals')}(this.#_owner, ${effects.join(', ')})`
+                        : undefined,
+                      scope
                     );
                   },
                 });
@@ -1440,14 +1455,26 @@ export function emitWebComponentsModule(
             };
             const via = unmounted.includes(id) && useActions('dispatchViewCleanup'),
               param = reenter ? '$inputs' : hasSnap ? `$inputs: ${inputsType}` : '';
-            emitDispatchShell(
-              out,
-              { reenter, owner: 'this.#_owner', sup: useActions, via, param, guarded: true },
-              () =>
-                hasSnap
-                  ? out.block('return this.#_with($inputs, () => {', emitBody, '});')
-                  : emitBody()
-            );
+            if (analysis.localOnly) emitBody();
+            else
+              emitDispatchShell(
+                out,
+                {
+                  reenter,
+                  owner: 'this.#_owner',
+                  sup: useActions,
+                  via,
+                  param,
+                  guarded: true,
+                  ...(carriesValue && {
+                    result: `${useActions('ActionResult', true)}<${emitType(fn.binding.type)}>`,
+                  }),
+                },
+                () =>
+                  hasSnap
+                    ? out.block('return this.#_with($inputs, () => {', emitBody, '});')
+                    : emitBody()
+              );
           }
         );
         if (isPriv) {

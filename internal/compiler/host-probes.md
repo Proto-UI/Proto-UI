@@ -13,19 +13,23 @@ The five delivery targets remain React, GPUI, Vue 3, Vue 2 and Web Components. F
 | Entry | `@proto.ui/compiler/targets/flutter`, `emitFlutter(ir, options)` |
 | Printer | `packages/compiler/src/emit/flutter.ts` using `CodeWriter` |
 | Widget model | Dart `StatefulWidget` / `State`, typed data classes and selected native widgets |
-| Context and styles | Reached declarations may import `support/flutter/proto_support.dart` |
+| Context, styles and native support | Reached declarations import `support/flutter/proto_support.dart`; dispatch and tasks live in `proto_async.dart` |
 | Capability availability | Shared `CAPABILITY_REGISTRY`, followed by per-use checks |
 | Native verification | Optional real Flutter SDK tests selected by `PUI_FLUTTER` |
 
-The probe accepts readonly view construction and proven direct local writes. Tasks, staged transactions, deferred effects, observers, global event connections and input responses diagnose. Axis, geometry, window, material and material-rule have no declared Flutter implementation. A supported capability kind still requires its particular options to be implemented.
+The probe consumes shared commits and task suspension plans. Real SDK consumers cover atomic writes, operand timing, typed action outcomes, committed observers, per-segment task publication, current Context reads, cancellation and terminal cleanup. A proven local scalar component uses native state and callbacks without support imports.
+
+Instance-owned tasks implement latest, parallel and serial policies. Separate retained view-scoped task epochs, global input, keyboard payloads and deadline responses diagnose. Axis, geometry, window, material, material-rule and positioning have no Flutter binding. Text controls do not yet provide portable edit feedback. Supplied capability options are checked against the registry's target slice before printing.
+
+Native List inputs and public action arguments are snapshotted at receipt, before queued execution. Presence uses a native animation controller to withdraw old exits on reversal or invalid duration. These bounded implementations do not establish complete target conformance.
 
 Source generation does not run `dart format` or `dart analyze`. Those belong to native validation. A skipped SDK test or a generated Dart string cannot establish real widget behavior.
 
 ## Run the probe
 
 ```sh
-node --test packages/compiler/test/flutter-target.node-test.mjs
-PUI_FLUTTER=/path/to/flutter node --test packages/compiler/test/flutter-target.node-test.mjs
+node --test packages/compiler/test/flutter-target.node-test.mjs packages/compiler/test/flutter-segments.node-test.mjs
+PUI_FLUTTER=/path/to/flutter node --test packages/compiler/test/flutter-target.node-test.mjs packages/compiler/test/flutter-segments.node-test.mjs
 node packages/compiler/src/cli-entry.mjs --status
 ```
 

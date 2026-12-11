@@ -193,7 +193,7 @@ async function verifyMaterialLifecycle(page) {
   assert.ok((await page.evaluate(() => window.materialTest.sceneProvider.released)) >= 1);
 }
 
-test('preferences and material feedback run consistently across all five Web targets', async (t) => {
+test('preferences and material feedback run consistently across all four Web targets', async (t) => {
   const fileName = fileURLToPath(fixtureUrl);
   const program = createProtoProgram({
     rootNames: [fileName],
@@ -212,17 +212,14 @@ test('preferences and material feedback run consistently across all five Web tar
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
 
-  for (const target of [...Object.keys(emitters), 'react-reference']) {
-    await t.test(target, async () => {
-      const reference = target === 'react-reference';
-      const host = reference ? 'react' : target;
+  for (const host of Object.keys(emitters)) {
+    await t.test(host, async () => {
       const content = await bundleInputConsumer(
-        path.join(dir, target),
+        path.join(dir, host),
         host,
         compiled.component,
         host === 'react' ? 'material-client.tsx' : 'material-client.ts',
-        'shared/material.ts',
-        { reference }
+        'shared/material.ts'
       );
       const page = await browser.newPage({ viewport: { width: 640, height: 480 } });
       page.setDefaultTimeout(3500);

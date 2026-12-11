@@ -25,11 +25,7 @@ function checked(name, source) {
   return JSON.parse(JSON.stringify(result.component));
 }
 
-const targets = {
-  ...emitters,
-  'react-reference': (unit) => emitters.react(unit, { reference: true }),
-};
-test('each fixed export contains just its own geometry on every Web lowering', () => {
+test('each fixed export contains just its own geometry on all four Web targets', () => {
   const first = checked('Fixed');
   const second = checked('Other');
   const dynamic = checked('Dynamic');
@@ -43,7 +39,7 @@ test('each fixed export contains just its own geometry on every Web lowering', (
     ['g']
   );
   assert.deepEqual(dynamic.view.children[0].cases.map((arm) => arm.key).sort(), ['curve', 'ring']);
-  for (const [name, emit] of Object.entries(targets)) {
+  for (const [name, emit] of Object.entries(emitters)) {
     const a = emit(first),
       b = emit(second),
       both = emit(dynamic);
@@ -130,7 +126,7 @@ test('registry keys keep their finite domain through renderer locals and pure co
   const ir = checked('Dynamic', source);
   const choice = ir.view.children[0];
   assert.deepEqual(choice.cases.map((arm) => arm.key).sort(), ['curve', 'ring']);
-  for (const emit of Object.values(targets)) assert.ok(emit(ir).includes('M1 2L9 10'));
+  for (const emit of Object.values(emitters)) assert.ok(emit(ir).includes('M1 2L9 10'));
 });
 
 test('SVG attributes lower string-literal unions and statically indexed spread arrays', () => {
@@ -144,7 +140,7 @@ test('SVG attributes lower string-literal unions and statically indexed spread a
       ]);
     } });`);
   const ir = checked('StaticSvg', source);
-  const markup = targets.react(ir);
+  const markup = emitters.react(ir);
   assert.match(markup, /width: 12/);
   assert.match(markup, /height: 16/);
   assert.match(markup, /strokeLinecap: "round"/);
@@ -170,7 +166,7 @@ test('all portable shape tags retain typed geometry and compound pure reads', ()
   assert.deepEqual(ir.behaviors.find((fn) => fn.binding.id === width.fn).dependencies, [
     ir.props.find((prop) => prop.name === 'size').id,
   ]);
-  for (const emit of Object.values(targets)) assert.match(emit(ir), /ellipse/);
+  for (const emit of Object.values(emitters)) assert.match(emit(ir), /ellipse/);
 });
 
 test('invalid slots, geometry and unproved factory inputs have source locations', () => {

@@ -156,11 +156,11 @@ criteria:
   - id: C-COMPILER-FOUNDATION-0001-REENTRY
     text:
       zh-CN: >-
-        普通同步辅助函数调用在当前段执行；由订阅、状态发布或宿主回调引发的隐式动作重入作为后续的段执行，位于当前段发布且其余效果送达之后。 延迟队列只是这一次序的一种实现，仅当分析无法排除“当前段尚有未送达效果时发生重入”时才需要。 调度器不得在当前未发布写集之上执行其观察者，也不得在提交效果引出回调时递归进入尚未退出的动作栈。 排队顺序须保持同一实例可观察的提交顺序，不承诺跨独立宿主线程的任意全局顺序。 有宿主期限的输入响应采用 EFFECTS 规定的受限同步路径；它不执行排队动作，也不观察被打断段的未发布写集。
+        普通同步辅助函数调用在当前段执行；由订阅、状态发布或宿主回调引发的隐式动作重入作为后续的段执行，位于当前段发布且其余效果送达之后。 延迟队列只是这一次序的一种实现，仅当分析无法排除“当前段尚有未送达效果时发生重入”时才需要。 调度器不得在当前未发布写集之上执行其观察者，也不得在提交效果引出回调时递归进入尚未退出的动作栈。 一次成功发布触发的变化观察者在发布时按注册顺序预留后续段的位置，全部当前效果送达后才执行。效果回调随后触发的动作排在这些观察者之后；宿主延迟效果送达不能使后来提交的外部动作越过已预留的观察者。排队顺序须保持同一实例可观察的提交顺序，不承诺跨独立宿主线程的任意全局顺序。 有宿主期限的输入响应采用 EFFECTS 规定的受限同步路径；它不执行排队动作，也不观察被打断段的未发布写集。
 
 
       en: >-
-        Ordinary synchronous helper calls remain in the current segment; implicit action reentry through subscriptions, publication or host callbacks runs as a later segment, after the current segment has published and its remaining effects have been delivered. A deferral queue is one realization of this order, required only where analysis cannot rule out reentry while effects of the current segment remain undelivered. Observers do not execute over the current unpublished write set and callbacks caused by commit effects do not recursively reenter an unfinished action stack. Queues preserve observable commit order within an instance without promising arbitrary global ordering across independent host threads. Input-deadline responses use the restricted synchronous path defined by EFFECTS; they neither execute the queued action nor observe an interrupted segment's unpublished write set.
+        Ordinary synchronous helper calls remain in the current segment; implicit action reentry through subscriptions, publication or host callbacks runs as a later segment, after the current segment has published and its remaining effects have been delivered. A deferral queue is one realization of this order, required only where analysis cannot rule out reentry while effects of the current segment remain undelivered. Observers do not execute over the current unpublished write set and callbacks caused by commit effects do not recursively reenter an unfinished action stack. Change observers triggered by a successful publication reserve later-segment positions at publication time in registration order and execute only after all current effects have been delivered. Actions subsequently triggered by those effects follow the reserved observers; host deferral of effect delivery cannot let a later external submission overtake them. Queues preserve observable commit order within an instance without promising arbitrary global ordering across independent host threads. Input-deadline responses use the restricted synchronous path defined by EFFECTS; they neither execute the queued action nor observe an interrupted segment's unpublished write set.
 
 
   - id: C-COMPILER-FOUNDATION-0001-ASYNC
@@ -352,4 +352,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Add NATIVE, under which generated output approaches the best handwritten host component through host mechanisms and a host-conventional surface; assign analysis and semantic elimination to target-independent passes with a target description; restate TRANSACTIONS, FAILURE, REENTRY, CONTROLLED, PUBLIC, STYLE, LIFETIME and SUPPORT as observable results realized at compile time or through host mechanisms.
+  - version: 0.4.0
+    change: revised
+    summary: Define publication-time reservation of change-observer order before effect-triggered reentry while retaining execution after all effects of the publishing segment.
 tags: [compiler, language, foundation, reactivity, transaction, async, context, native-source]

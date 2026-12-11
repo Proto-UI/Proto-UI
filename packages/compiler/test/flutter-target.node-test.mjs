@@ -120,11 +120,11 @@ test('Flutter status identifies a probe and accepted pure widgets retain native 
   assert.match(emitFlutter(remainderProbe()), /\.remainder\(/);
 });
 
-test('Flutter declines transactional controls and owned tasks before producing wrong Dart', () => {
+test('Flutter realizes transactional controls and owned tasks from shared commits', () => {
   const control = authoredControlledSwitchSource();
   assert.equal(control.status, 'produced', JSON.stringify(control.diagnostics));
-  assert.throws(() => emitFlutter(control.component), missingHost);
-  assert.throws(() => emitFlutter(capturedPair(), { bindings }), missingHost);
+  assert.match(emitFlutter(control.component), /ProtoActionDispatch/);
+  assert.match(emitFlutter(capturedPair(), { bindings }), /\.wait<String>/);
 });
 
 test('Flutter keeps extern diagnostics distinct from missing native lowering', () => {
@@ -174,7 +174,7 @@ test('Flutter native names and unsupported value shapes fail explicitly', () => 
   assert.throws(() => emitFlutter(nested), missingHost);
 });
 
-test('CLI emits an accepted Flutter probe and declines transactional output', async (t) => {
+test('CLI emits both pure Flutter widgets and realized transactional output', async (t) => {
   const directory = await mkdtemp(path.join(tmpdir(), 'proto-flutter-cli-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const source = path.join(directory, 'entry.proto.ts');
@@ -230,10 +230,10 @@ export const Badge = definePrototype({ name: 'badge', setup(def) {
   return r => r.el('span');
 }});`
   );
-  const denied = await invoke([source, '--export', 'Badge', '--target', 'flutter']);
-  assert.equal(denied.code, 2, denied.stderr);
-  assert.match(denied.stderr, /host-lowering/);
-  assert.equal(denied.stdout, '');
+  const transactional = await invoke([source, '--export', 'Badge', '--target', 'flutter']);
+  assert.equal(transactional.code, 0, transactional.stderr);
+  assert.match(transactional.stdout, /ProtoActionDispatch/);
+  assert.equal(transactional.stderr, '');
 });
 
 test('accepted Flutter probes pass native numeric behavior when the SDK is available', async (t) => {
@@ -293,14 +293,20 @@ void main() {
 `
   );
   const run = (command, args) => {
-    const result = spawnSync(command, args, { cwd: directory, encoding: 'utf8' });
+    const result = spawnSync(command, args, {
+      cwd: directory,
+      env: { ...process.env, BOT: 'true', CI: 'true' },
+      encoding: 'utf8',
+    });
     assert.ifError(result.error);
     assert.equal(result.status, 0, result.stdout + result.stderr);
     return result.stdout;
   };
   const dart = path.join(path.dirname(flutter), 'dart');
-  run(flutter, ['pub', 'get']);
+  run(flutter, ['--suppress-analytics', 'pub', 'get']);
   run(dart, ['format', 'lib', 'test']);
   run(dart, ['analyze', '--fatal-infos']);
-  t.diagnostic(run(flutter, ['test', '--reporter', 'expanded', 'test/probe_test.dart']));
+  t.diagnostic(
+    run(flutter, ['--suppress-analytics', 'test', '--reporter', 'expanded', 'test/probe_test.dart'])
+  );
 });

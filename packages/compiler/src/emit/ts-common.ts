@@ -1,5 +1,9 @@
 /** Shared TS expr/stmt/behavior/view/data emitter parameterized by HostHooks. */
-import { capabilityReservedProps, portableMaterialSlot } from '../capabilities.ts';
+import {
+  CAPABILITY_REGISTRY,
+  capabilityReservedProps,
+  portableMaterialSlot,
+} from '../capabilities.ts';
 import {
   bitsToNumber,
   capabilityOf,
@@ -524,6 +528,8 @@ export interface DispatchShell {
   guarded?: boolean;
   /** Reads the inputs before a `$run` without parameters. */
   touch?: boolean;
+  /** A non-unit action has a total, typed outcome and needs no implicit unit result. */
+  result?: string;
 }
 
 /**
@@ -533,15 +539,45 @@ export interface DispatchShell {
  */
 export function emitDispatchShell(w: CodeWriter, s: DispatchShell, body: () => void): void {
   const { owner: o = '$owner', sup, param: p } = s;
-  if (s.reenter) w.block(`return ${s.via || sup('dispatchAction')}(${o}, (${p}) => {`, body, '});');
+  const result = s.result ? `: ${s.result}` : '';
+  if (s.reenter)
+    w.block(`return ${s.via || sup('dispatchAction')}(${o}, (${p})${result} => {`, body, '});');
   else {
     if (!s.guarded) w.line(`if (!${o}.active()) return ${sup('disposed')};`);
-    w.block(`const $run = (${p}) => {`, body, '};');
+    w.block(`const $run = (${p})${result} => {`, body, '};');
     const defer = sup('deferAction');
     w.line(`if (${defer}) return ${defer}(${o}, $run);`);
     if (s.touch && !p) w.line(`${o}.read();`);
-    w.line(`return $run(${p && `${o}.read()`}) ?? ${sup('committed')};`);
+    w.line(`return $run(${p && `${o}.read()`})${s.result ? '' : ` ?? ${sup('committed')}`};`);
   }
+}
+
+/** Preserve a resolved action's captured return after publication and ordered effects. */
+export function actionCompletion(
+  w: CodeWriter,
+  carriesValue: boolean,
+  sup: (name: string) => string,
+  unitOutcome?: () => string
+): {
+  commit: (outcome: string | undefined, scope: NameAllocator) => void;
+  ret: (value: string | undefined) => void;
+} {
+  // resolveSegments emits a commit immediately before every successful return.
+  let committedOutcome: string;
+  return {
+    commit(outcome, scope) {
+      if (!carriesValue) {
+        const value = outcome ?? unitOutcome?.();
+        w.line(value ? `return ${value};` : 'return;');
+      } else if (outcome) {
+        committedOutcome = scope.take('outcome');
+        w.line(`const ${committedOutcome} = ${outcome};`);
+      } else committedOutcome = sup('committed');
+    },
+    ret(value) {
+      if (carriesValue) w.line(`return ${sup('actionValue')}(${committedOutcome}, ${value});`);
+    },
+  };
 }
 
 export function emitExpr(ctx: TsEmitContext, expr: Expr): string {
@@ -880,17 +916,17 @@ export function emitHandleInterface(
   body: ComponentBody,
   paramsOf: (fnId: string) => readonly Binding[],
   tsType: (t: ValueType) => string,
-  dispatchType: () => string,
+  dispatchType: (fnId: string) => string,
   focusCmd: unknown,
   focusOptType: () => string,
   resetCmd: unknown,
   asProperty = false
 ): void {
-  const disp = body.actions.length ? dispatchType() : '';
   w.block(
     `${exported ? 'export ' : ''}interface ${name}${body.projections.length ? ` extends ${projName}` : ''} {`,
     () => {
       for (const { name: aName, fn } of body.actions) {
+        const disp = dispatchType(fn);
         const sig = paramsOf(fn)
           .map((p, i) => `${propKey(asProperty ? p.name || `a${i}` : `a${i}`)}: ${tsType(p.type)}`)
           .join(', ');
@@ -1108,12 +1144,6 @@ export const PRES_CAPABILITIES = new Set<CapabilityKind>([
   'material',
 ]);
 
-export const NATIVE_CAPABILITIES = new Set<CapabilityKind>([
-  'text-control',
-  'image-view',
-  'file-picker',
-]);
-
 export const capInputFn = (cap: CapabilityUse | undefined, name: string): string | undefined =>
   cap?.inputs.find((i) => i.name === name)?.fn;
 
@@ -1145,7 +1175,7 @@ export const triggerBodyIds = (bodies: readonly ComponentBody[]): Set<string> =>
 export function bodyFacts(body: ComponentBody, triggerBodies: ReadonlySet<string>) {
   const caps = body.capabilities,
     hasPres = caps.some((c) => PRES_CAPABILITIES.has(c.kind)),
-    nativeCap = caps.find((c) => NATIVE_CAPABILITIES.has(c.kind)),
+    nativeCap = caps.find((c) => CAPABILITY_REGISTRY[c.kind].category === 'native'),
     loneBtn = loneButtonPressConn(body, hasPres, Boolean(nativeCap)),
     focusCmd = capabilityOf(caps, 'focus')?.meta?.command,
     resetCmd = capabilityOf(caps, 'file-picker')?.meta?.reset;

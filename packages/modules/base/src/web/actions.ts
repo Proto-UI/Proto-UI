@@ -62,49 +62,23 @@ export class ActionFailure extends Error {
   }
 }
 
-export type ActionResult =
-  | { readonly status: 'committed' }
+type ActionValue<T> = { readonly value: T } | ([T] extends [void] ? {} : never);
+export type ActionResult<T = void> =
+  | ({ readonly status: 'committed' } & ActionValue<T>)
   | { readonly status: 'failed'; readonly reason: string; readonly source: ActionSource }
   | { readonly status: 'disposed' }
-  | { readonly status: 'effect-failed'; readonly errors: readonly unknown[] };
-export type ActionDispatch =
-  | ActionResult
-  | { readonly status: 'queued'; readonly completion: Promise<ActionResult> };
+  | ({ readonly status: 'effect-failed'; readonly errors: readonly unknown[] } & ActionValue<T>);
+export type ActionDispatch<T = void> =
+  | ActionResult<T>
+  | { readonly status: 'queued'; readonly completion: Promise<ActionResult<T>> };
 export const committed = Object.freeze({ status: 'committed' } as const);
 export const disposed = Object.freeze({ status: 'disposed' } as const);
 
-export class FieldDraft<F extends object> {
-  readonly #b: F;
-  current: F;
-  constructor(f: F) {
-    this.#b = this.current = f;
-  }
-  edit(): F {
-    return this.current === this.#b ? (this.current = { ...this.#b }) : this.current;
-  }
-}
-
-export class FieldStore<F extends object> {
-  #f: F;
-  readonly #ls = new Set<() => void>();
-  constructor(f: F) {
-    this.#f = f;
-  }
-  readonly snapshot = () => this.#f;
-  readonly subscribe = (fn: () => void) => (this.#ls.add(fn), () => void this.#ls.delete(fn));
-  publish(next: F, same: (a: F, b: F) => boolean): unknown[] | undefined {
-    if (this.#f === next || same(this.#f, next)) return;
-    this.#f = next;
-    let errs: unknown[] | undefined;
-    for (const fn of this.#ls) {
-      try {
-        fn();
-      } catch (e) {
-        (errs ??= []).push(e);
-      }
-    }
-    return errs;
-  }
+/** A return value was captured before publication; delivery failure cannot undo it. */
+export function actionValue<T>(outcome: ActionResult, value: T): ActionResult<T> {
+  if (outcome.status === 'committed' || outcome.status === 'effect-failed')
+    return { ...outcome, value };
+  return outcome;
 }
 
 function deliver<I>(lease: InputLease<I>, fns: readonly ((i: I) => void)[], errs?: unknown[]) {
@@ -120,17 +94,6 @@ function deliver<I>(lease: InputLease<I>, fns: readonly ((i: I) => void)[], errs
     }
   }
   return errs;
-}
-
-export class SignalQueue<I> {
-  #q?: ((i: I) => void)[];
-  readonly afterCommit = (fn: () => void) => void (this.#q ??= []).push(fn);
-  send<T>(get: (i: I) => ((v: T) => void) | undefined, v: T) {
-    (this.#q ??= []).push((i) => get(i)?.(v));
-  }
-  deliver(lease: InputLease<I>, errs?: unknown[]) {
-    return this.#q ? deliver(lease, this.#q, errs) : errs;
-  }
 }
 
 export const sendSignals = <I>(
@@ -150,26 +113,8 @@ export const sendSignal = <T>(fn: ((v: T) => void) | undefined, v: T): ActionRes
   return committed;
 };
 
-export function finishAction<I>(lease: InputLease<I>, signals?: SignalQueue<I>): ActionResult;
-export function finishAction<I, F extends object>(
-  lease: InputLease<I>,
-  signals: SignalQueue<I> | undefined,
-  store: FieldStore<F>,
-  next: F,
-  same: (a: F, b: F) => boolean
-): ActionResult;
-export function finishAction<I, F extends object>(
-  lease: InputLease<I>,
-  signals?: SignalQueue<I>,
-  store?: FieldStore<F>,
-  next?: F,
-  same?: (a: F, b: F) => boolean
-): ActionResult {
-  if (!lease.active()) return disposed;
-  let errors = store?.publish(next!, same!);
-  if (signals) errors = signals.deliver(lease, errors);
-  return errors ? { status: 'effect-failed', errors } : committed;
-}
+export const finishAction = <I>(lease: InputLease<I>): ActionResult =>
+  lease.active() ? committed : disposed;
 
 type Job = { readonly run: () => void; next?: Job };
 export let deferAction: typeof dispatchAction | undefined;
@@ -182,7 +127,12 @@ export const rethrowAsync = (e: unknown): void => {
   });
 };
 
-function exec<I>(lease: InputLease<I>, fn: (i: I) => ActionResult | void): ActionResult {
+type AnyActionResult = ActionResult | ActionResult<unknown>;
+type AnyActionDispatch =
+  | AnyActionResult
+  | { readonly status: 'queued'; readonly completion: Promise<AnyActionResult> };
+
+function exec<I>(lease: InputLease<I>, fn: (i: I) => AnyActionResult | void): AnyActionResult {
   if (!lease.active()) return disposed;
   try {
     return fn(lease.read()) ?? committed;
@@ -192,20 +142,38 @@ function exec<I>(lease: InputLease<I>, fn: (i: I) => ActionResult | void): Actio
   }
 }
 
-export const dispatchViewCleanup = <I>(
+export function dispatchViewCleanup<I, T>(
+  lease: InputLease<I>,
+  fn: (i: I) => ActionResult<T>
+): ActionDispatch<T>;
+export function dispatchViewCleanup<I>(
   lease: InputLease<I>,
   fn: (i: I) => ActionResult | void
-): ActionDispatch => (deferAction ? exec(lease, fn) : dispatchAction(lease, fn));
+): ActionDispatch;
+export function dispatchViewCleanup<I>(
+  lease: InputLease<I>,
+  fn: (i: I) => AnyActionResult | void
+): AnyActionDispatch {
+  return deferAction ? exec(lease, fn) : dispatchAction(lease, fn);
+}
 
+export function dispatchAction<I, T>(
+  lease: InputLease<I>,
+  fn: (i: I) => ActionResult<T>
+): ActionDispatch<T>;
 export function dispatchAction<I>(
   lease: InputLease<I>,
   fn: (i: I) => ActionResult | void
-): ActionDispatch {
+): ActionDispatch;
+export function dispatchAction<I>(
+  lease: InputLease<I>,
+  fn: (i: I) => AnyActionResult | void
+): AnyActionDispatch {
   if (deferAction) {
     if (!lease.active()) return disposed;
     return {
       status: 'queued',
-      completion: new Promise<ActionResult>((resolve, reject) => {
+      completion: new Promise<AnyActionResult>((resolve, reject) => {
         const job: Job = {
           run() {
             try {
@@ -236,7 +204,7 @@ export function dispatchAction<I>(
   }
 }
 
-export function observeNativeActions(...outcomes: ActionDispatch[]): void {
+export function observeNativeActions(...outcomes: AnyActionDispatch[]): void {
   let first: { e: unknown } | undefined;
   for (let i = 0; i < outcomes.length; i++) {
     const o = outcomes[i]!;
@@ -251,7 +219,7 @@ export function observeNativeActions(...outcomes: ActionDispatch[]): void {
   if (first) throw first.e;
 }
 
-export function observeNativeAction(o: ActionDispatch): void {
+export function observeNativeAction(o: AnyActionDispatch): void {
   if (o.status === 'disposed') throw new DisposedInstanceError();
   if (o.status === 'failed') throw new ActionFailure(o.reason, o.source);
   if (o.status === 'effect-failed')
@@ -259,7 +227,7 @@ export function observeNativeAction(o: ActionDispatch): void {
   if (o.status === 'queued') void o.completion.then(observeNativeAction).catch(rethrowAsync);
 }
 
-export function observeCallback(o: ActionDispatch): void {
+export function observeCallback(o: AnyActionDispatch): void {
   if (o.status === 'queued') void o.completion.then(observeCallback).catch(rethrowAsync);
   else if (o.status !== 'disposed') observeNativeAction(o);
 }

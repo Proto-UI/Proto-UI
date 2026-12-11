@@ -5,7 +5,13 @@
 import path from 'node:path';
 import ts from 'typescript';
 import { equalValues } from '@proto.ui/core/value-equality';
-import { CAPABILITY_REGISTRY, isSvgTag, materialError, PREFERENCE_KEYS } from './capabilities.ts';
+import {
+  CAPABILITY_REGISTRY,
+  capabilityInputIssue,
+  isSvgTag,
+  materialError,
+  PREFERENCE_KEYS,
+} from './capabilities.ts';
 import {
   analyzeProtoProgram,
   AUTHORING_DECLARATIONS,
@@ -2002,19 +2008,13 @@ class ModuleProducer {
       inputs: IR.CapabilityProp[] = [],
       policies: Record<string, string> = {};
     let callback: string | undefined, mode: string | undefined;
-    const metadataKeys =
-      kind === 'overlay'
-        ? ['family', 'trigger', 'anchor']
-        : kind === 'material'
-          ? ['source', 'paintReservation']
-          : [];
-    const modeKey = kind === 'text-control' ? 'lineMode' : 'mode';
+    const modeKey = spec.modeOption ?? 'mode';
     const allowed = [
       ...Object.keys(spec.inputs),
       ...Object.keys(spec.policies ?? {}),
       ...(spec.modes ? [modeKey] : []),
       ...(spec.callbackKey ? [spec.callbackKey] : []),
-      ...metadataKeys,
+      ...(spec.sourceOptions ?? []),
     ];
     for (const [name, v] of this.setupOptions(o, allowed, callNode, kind)) {
       const entry = this.at(o, name, callNode),
@@ -2067,6 +2067,8 @@ class ModuleProducer {
         });
       }
     }
+    const inputIssue = capabilityInputIssue(kind, new Set(inputs.map((input) => input.name)));
+    if (inputIssue) rejectSource('PUI_CAPABILITY_INPUT', 'capability-input', callNode, inputIssue);
     // The casts only restate `kind`: TypeScript cannot relate the per-kind union to a generic key.
     const use = {
       kind,
@@ -2435,10 +2437,51 @@ class ModuleProducer {
     const cap =
       (trait.kind !== 'focusScope' && comp.capabilities.find((c) => c.kind === trait.kind)) ||
       this.lowerCap(comp, trait.kind, site, trait.takesConfig ? a[0] : undefined);
-    const m = (n: string, f: (s: ts.CallExpression, ...x: unknown[]) => void) => this.authFn(n, f);
-    const action = (v: unknown) => {
+    const m = (n: string, count: number, f: (s: ts.CallExpression, ...x: unknown[]) => void) =>
+      this.authFn(n, (s, ...x) => {
+        if (x.length !== count)
+          rejectSource(
+            'PUI_TRAIT_ARGUMENT',
+            'trait-argument',
+            s,
+            `${name}.${n} requires ${count} argument${count === 1 ? '' : 's'}.`
+          );
+        f(s, ...x);
+      });
+    const input = (
+      v: unknown,
+      expected: 'bool' | 'text',
+      at: ts.Node,
+      what: string,
+      handleOnly = false
+    ): HandleValue => {
       const h = this.asHandle(v);
-      return h.kind === 'action' ? h.id : undefined;
+      const valid = reads(h)
+        ? h.type === expected ||
+          (expected === 'text' && lookupDataType(this.types, h.type)?.kind === 'text-literal')
+        : !handleOnly &&
+          h.kind === 'value' &&
+          typeof h.value === (expected === 'bool' ? 'boolean' : 'string');
+      if (!valid)
+        rejectSource(
+          'PUI_TRAIT_ARGUMENT',
+          'trait-argument',
+          at,
+          `${what} requires a ${expected === 'bool' ? 'boolean' : 'text'} ${handleOnly ? 'read handle' : 'value or read handle'}.`
+        );
+      return h;
+    };
+    const action = (v: unknown, at: ts.Node) => {
+      const h = this.asHandle(v);
+      const fn = h.kind === 'action' && comp.behaviors.find((fn) => fn.binding.id === h.id);
+      if (!fn || fn.params.length !== 0 || fn.binding.type !== 'unit')
+        rejectSource(
+          'PUI_CAPABILITY_CALLBACK',
+          'capability-callback',
+          at,
+          `${name} requires an action handle with no arguments and a unit result.`
+        );
+      return fn.binding.id;
     };
     if (cap.kind === 'focus') {
       let domain = comp.domains.find(
@@ -2466,61 +2509,99 @@ class ModuleProducer {
         focused: st(domain.focused),
         focusVisible: st(domain.focusVisible),
         focusSelf: this.handle({ kind: 'focus-cmd', cap }),
-        configure: m('configure', (s, o) => {
-          const d = pick(o, 'disabled'),
-            at = init(this.at(o, 'disabled', s));
-          if (d !== undefined)
-            (cap.inputs as IR.CapabilityProp[]).push({
-              name: 'disabled',
-              fn: this.readOf(comp, 'focus_disabled', this.asHandle(d), 'bool', at),
-              source: this.spanOf(at),
-            });
+        configure: m('configure', 1, (s, o) => {
+          this.setupOptions(o, ['disabled'], s.arguments[0] ?? s, 'focus.configure', false);
+          const at = init(this.at(o, 'disabled', s));
+          const disabled = input(pick(o, 'disabled'), 'bool', at, 'focus.configure.disabled');
+          (cap.inputs as IR.CapabilityProp[]).push({
+            name: 'disabled',
+            fn: this.readOf(comp, 'focus_disabled', disabled, 'bool', at),
+            source: this.spanOf(at),
+          });
         }),
       });
     }
     if (cap.kind === 'accessible') {
       const ins = cap.inputs as IR.CapabilityProp[];
       return this.run.obj({
-        role: m('role', (_, r) => {
-          if (r !== undefined) (cap.meta ??= {}).role = typeof r === 'string' ? r : undefined;
+        role: m('role', 1, (s, r) => {
+          if (typeof r !== 'string')
+            rejectSource(
+              'PUI_TRAIT_ARGUMENT',
+              'trait-argument',
+              s.arguments[0] ?? s,
+              'accessible.role requires text.'
+            );
+          (cap.meta ??= {}).role = r;
         }),
-        nameFromContent: m('nameFromContent', () => {
+        nameFromContent: m('nameFromContent', 0, () => {
           (cap.meta ??= {}).nameFromContent = true;
         }),
-        name: m('name', (s, x) => {
-          if (x !== undefined)
-            ins.push({
-              name: 'name',
-              fn: this.readOf(comp, 'acc_name', this.asHandle(x), 'text', s.arguments[0] ?? s),
-              source: this.spanOf(s),
-            });
+        name: m('name', 1, (s, x) => {
+          const at = s.arguments[0] ?? s;
+          const value = input(x, 'text', at, 'accessible.name');
+          ins.push({
+            name: 'name',
+            fn: this.readOf(comp, 'acc_name', value, 'text', at),
+            source: this.spanOf(s),
+          });
         }),
-        state: m('state', (s, k, x) => {
-          if (x !== undefined && typeof k === 'string' && k)
-            ins.push({
-              name: k,
-              fn: this.readOf(comp, `acc_${k}`, this.asHandle(x), 'bool', s.arguments[1] ?? s),
-              source: this.spanOf(s),
-            });
+        state: m('state', 2, (s, k, x) => {
+          if (k !== 'pressed' && k !== 'disabled')
+            rejectSource(
+              'PUI_TRAIT_ARGUMENT',
+              'trait-argument',
+              s.arguments[0] ?? s,
+              'accessible.state requires the pressed or disabled key.'
+            );
+          const at = s.arguments[1] ?? s;
+          const value = input(x, 'bool', at, `accessible.state(${k})`, true);
+          ins.push({
+            name: k,
+            fn: this.readOf(comp, `acc_${k}`, value, 'bool', at),
+            source: this.spanOf(s),
+          });
         }),
-        action: m('action', (_, __, x) => {
-          const id = action(x);
-          if (id) cap.callback = id;
+        action: m('action', 2, (s, key, x) => {
+          if (key !== 'activate')
+            rejectSource(
+              'PUI_TRAIT_ARGUMENT',
+              'trait-argument',
+              s.arguments[0] ?? s,
+              'accessible.action requires the activate key.'
+            );
+          cap.callback = action(x, s.arguments[1] ?? s);
         }),
       });
     }
     if (cap.kind === 'control-label') {
       return this.run.obj({
-        target: m('target', (_, x) => {
+        target: m('target', 1, (s, x) => {
+          const id = action(x, s.arguments[0] ?? s);
           cap.meta ??= {};
-          const id = action(x);
-          if (id) cap.callback = id;
+          cap.callback = id;
         }),
-        label: m('label', (_, cfg) => {
+        label: m('label', 1, (s, cfg) => {
+          this.setupOptions(
+            cfg,
+            ['naming', 'activation'],
+            s.arguments[0] ?? s,
+            'control-label.label',
+            false
+          );
+          const naming = pick(cfg, 'naming');
+          const activation = pick(cfg, 'activation');
+          if (typeof naming !== 'boolean' || typeof activation !== 'boolean')
+            rejectSource(
+              'PUI_TRAIT_ARGUMENT',
+              'trait-argument',
+              init(this.at(cfg, typeof naming !== 'boolean' ? 'naming' : 'activation', s)),
+              'control-label.label requires boolean naming and activation options.'
+            );
           const meta = (cap.meta ??= {});
           meta.kind = 'label';
-          meta.naming = !!pick(cfg, 'naming');
-          meta.activation = !!pick(cfg, 'activation');
+          meta.naming = naming;
+          meta.activation = activation;
         }),
       });
     }

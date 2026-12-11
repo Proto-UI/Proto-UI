@@ -417,7 +417,7 @@ test('capability inputs must be zero-argument pure behaviors and callbacks must 
   const input = behavior('disabled', 'bool', 'pure', [returns(bool(false))]);
   ir.behaviors.push(input);
   ir.capabilities.push({
-    kind: 'focus',
+    kind: 'accessible',
     inputs: [{ name: 'disabled', fn: 'disabled', source }],
     source,
   });
@@ -432,6 +432,28 @@ test('capability inputs must be zero-argument pure behaviors and callbacks must 
   rejects(ir, 'invalid-phase');
   ir.capabilities[0].callback = 'missing';
   rejects(ir);
+});
+
+test('capabilities reject undeclared callbacks, modes, input names and metadata', () => {
+  for (const capability of [
+    { kind: 'focus', callback: 'run' },
+    { kind: 'focus', meta: { unknown: true } },
+    { kind: 'focus', meta: null },
+    { kind: 'focus', meta: [] },
+    { kind: 'focus', mode: '' },
+    { kind: 'accessible', meta: { role: 44 } },
+    { kind: 'accessible', meta: { nameFromContent: 'false' } },
+    { kind: 'accessible', meta: { nameFromContent: false } },
+    { kind: 'control-label', meta: { naming: 'yes' } },
+    { kind: 'control-label', meta: { kind: 'target' } },
+  ]) {
+    const ir = fixture();
+    ir.capabilities = [{ inputs: [], ...capability, source }];
+    rejects(ir, 'ir-shape');
+  }
+  const ir = fixture();
+  ir.capabilities = [{ kind: 'focus', inputs: [{ name: 'toString', fn: 'run', source }], source }];
+  rejects(ir, 'type-mismatch');
 });
 
 test('domain publishers have checked behavior references and host callback signatures', () => {
