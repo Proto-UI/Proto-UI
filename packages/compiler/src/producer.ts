@@ -907,14 +907,6 @@ class ModuleProducer {
     return { binding: { id, name, type: retType, source: this.spanOf(fn) }, phase, params, body, dependencies: [...deps], ...(opts.hookOrigin ? { hookOrigin: opts.hookOrigin } : {}) };
   }
 
-  makeRead(comp: CompBuilder, name: string, expr: ts.Expression, expected: IR.ValueType, ctxSym?: ts.Symbol): string {
-    const h = !ctxSym ? this.lookupHandle(comp, expr) : undefined;
-    if (h && READS.test(h.kind)) return this.readOf(comp, name, h, expected, expr);
-    const id = comp.nextId(name), fakeFn = { kind: SK.ArrowFunction, body: expr, parameters: ctxSym ? comp.renderFn!.parameters : [], getSourceFile: () => expr.getSourceFile(), getStart: () => expr.getStart(), getEnd: () => expr.getEnd() } as unknown as ts.FunctionLikeDeclaration;
-    comp.behaviors.push(this.lowerBehavior(comp, id, name, 'pure', fakeFn, expected, { ctxSym }));
-    return id;
-  }
-
   readOf(comp: CompBuilder, name: string, h: HandleValue, expected: IR.ValueType, at: ts.Node): string {
     const id = comp.nextId(name), source = this.spanOf(at), r = READS.test(h.kind) ? (h as { kind: 'prop'; id: string; type: IR.ValueType }) : undefined;
     const lit = r ? undefined : (h.kind === 'value' && this.litOf(h.value, expected)) || fail('producer/value', at, `The compiler cannot read ${name} as a value.`);
@@ -1425,7 +1417,13 @@ class ModuleProducer {
       }
     }
     const renderSym = comp.renderFn.parameters[0] && ts.isIdentifier(comp.renderFn.parameters[0].name) ? this.symOf(comp.renderFn.parameters[0].name) : undefined;
-    const vRead = (n: string, e: ts.Expression, t: IR.ValueType, rEnv?: StaticEnv) => this.withEnv(rEnv && new Map([...this.staticEnv, ...rEnv]), () => this.makeRead(comp, n, e, t, renderSym));
+    const vRead = (n: string, e: ts.Expression, t: IR.ValueType, rEnv: StaticEnv) => this.withEnv(new Map([...this.staticEnv, ...rEnv]), () => {
+      const h = !renderSym ? this.lookupHandle(comp, e) : undefined;
+      if (h && READS.test(h.kind)) return this.readOf(comp, n, h, t, e);
+      const id = comp.nextId(n), fakeFn = { kind: SK.ArrowFunction, body: e, parameters: renderSym ? comp.renderFn!.parameters : [], getSourceFile: () => e.getSourceFile(), getStart: () => e.getStart(), getEnd: () => e.getEnd() } as unknown as ts.FunctionLikeDeclaration;
+      comp.behaviors.push(this.lowerBehavior(comp, id, n, 'pure', fakeFn, t, { ctxSym: renderSym }));
+      return id;
+    });
     // An entry the renderer's own body wrote lowers there, wherever a helper forwards it.
     const lo = (n: string, v: StaticVal, rEnv: StaticEnv, t?: IR.ValueType) => { const at = v.atEnv === topRenderEnv ? v.atEnv : rEnv, e = this.written(v, at); return vRead(n, e, t ?? this.exprType(e), at); };
     const odd = (st: ts.Statement) => fail('producer/view', st, 'The compiler cannot read this statement.');
