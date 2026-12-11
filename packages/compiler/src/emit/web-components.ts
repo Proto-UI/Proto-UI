@@ -37,6 +37,7 @@ import {
   collectAnatomyClaims,
   collectPresViewVals,
   collectWindowRenderers,
+  bodyTsContext,
   createTsEmitContext,
   emitAnatomyClaimAttachments,
   emitAnatomyInterfaces,
@@ -413,16 +414,7 @@ export function emitWebComponentsModule(
       renderChild: NOOP,
     };
 
-    const ctx = createTsEmitContext(unit, body, hooks, options);
-    Object.assign(ctx, {
-      names,
-      imports,
-      dataUsage,
-      fnNames,
-      needTextFold: shared.needTextFold,
-      needTextContains: shared.needTextContains,
-      needSameTokens: shared.needSameTokens,
-    });
+    const ctx = Object.assign(bodyTsContext(shared, body), { hooks, fnNames });
 
     /** Action, helper and task statements, printed as the current `exec` says. */
     const execOps: StmtOps = {

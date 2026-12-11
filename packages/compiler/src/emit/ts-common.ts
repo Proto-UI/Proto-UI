@@ -661,54 +661,24 @@ export function emitView(ctx: TsEmitContext, node: ViewNode): string {
 }
 
 export function emitDataDecls(ctx: TsEmitContext, writer: CodeWriter): void {
-  // Propagate transitive eq/same/sameTokens dependencies before emitting helpers.
-  for (let changed = true; changed; ) {
-    changed = false;
-    ctx.ir.types.forEach((dt, idx) => {
-      const usage = ctx.dataUsage.get(`data:${idx}`)!;
+  // Validation requires data references to point to earlier types; visit users before dependencies.
+  for (let idx = ctx.ir.types.length - 1; idx >= 0; idx--) {
+    const dt = ctx.ir.types[idx]!, usage = ctx.dataUsage.get(`data:${idx}`)!;
+    if (!usage.used) continue;
+    const mark = (vt: ValueType) => {
+      const sub = ctx.dataUsage.get(vt as DataRef);
+      if (sub) sub.used = true;
       if (!usage.eq && !usage.same) return;
-      const mark = (vt: ValueType) => {
-        if (vt === 'tokens') {
-          if (!ctx.needSameTokens) {
-            ctx.needSameTokens = true;
-            changed = true;
-          }
-          return;
-        }
-        const inner = lookupDataType(ctx.ir.types, vt);
-        if (!inner || inner.kind === 'text-literal') return;
-        if (inner.kind === 'text-list') {
-          if (!ctx.needSameTokens) {
-            ctx.needSameTokens = true;
-            changed = true;
-          }
-          return;
-        }
-        const sub = ctx.dataUsage.get(vt as DataRef);
-        if (!sub) return;
-        if (!sub.used) {
-          sub.used = true;
-          changed = true;
-        }
-        if (usage.eq && !sub.eq) {
-          sub.eq = true;
-          changed = true;
-        }
-        if (usage.same && !sub.same) {
-          sub.same = true;
-          changed = true;
-        }
-      };
-      if (dt.kind === 'presence') mark(dt.value);
-      else if (dt.kind === 'record') dt.fields.forEach((f) => mark(f.type));
-      else if (dt.kind === 'tagged') {
-        for (const arm of dt.cases) {
-          mark(arm.payload);
-          const rec = lookupDataType(ctx.ir.types, arm.payload);
-          if (rec?.kind === 'record') rec.fields.forEach((f) => mark(f.type));
-        }
+      const inner = lookupDataType(ctx.ir.types, vt);
+      if (vt === 'tokens' || inner?.kind === 'text-list') ctx.needSameTokens = true;
+      else if (sub && inner?.kind !== 'text-literal') {
+        sub.eq ||= usage.eq;
+        sub.same ||= usage.same;
       }
-    });
+    };
+    if (dt.kind === 'presence') mark(dt.value);
+    else if (dt.kind === 'record') dt.fields.forEach((f) => mark(f.type));
+    else if (dt.kind === 'tagged') dt.cases.forEach((arm) => mark(arm.payload));
   }
   if (ctx.needSameTokens)
     writer.line(
@@ -722,21 +692,6 @@ export function emitDataDecls(ctx: TsEmitContext, writer: CodeWriter): void {
     writer.line(
       'function protoTextContains(v: string, q: string): boolean { return v.includes(q); }'
     );
-  for (let pass = 0; pass < ctx.ir.types.length; pass++) {
-    ctx.ir.types.forEach((dataType, idx) => {
-      if (!ctx.dataUsage.get(`data:${idx}`)!.used) return;
-      if (dataType.kind === 'presence') emitTsType(ctx, dataType.value);
-      else if (dataType.kind === 'record')
-        dataType.fields.forEach((field) => emitTsType(ctx, field.type));
-      else if (dataType.kind === 'tagged')
-        dataType.cases.forEach((arm) => {
-          emitTsType(ctx, arm.payload);
-          const payload = lookupDataType(ctx.ir.types, arm.payload);
-          if (payload?.kind === 'record')
-            payload.fields.forEach((field) => emitTsType(ctx, field.type));
-        });
-    });
-  }
   ctx.ir.types.forEach((dataType, idx) => {
     const usage = ctx.dataUsage.get(`data:${idx}`)!;
     if (!usage.used || dataType.kind === 'part' || dataType.kind === 'parts') return;
