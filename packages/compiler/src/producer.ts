@@ -163,13 +163,11 @@ class ModuleProducer {
   readonly types: IR.DataType[] = [];
   readonly typeKeys = new Map<string, IR.DataRef>();
   readonly keys: IR.ContextKeyIR[] = [];
-  readonly keyCache = new Map<Made, IR.ContextKeyIR>();
   readonly externs: IR.ExternIR[] = [];
-  readonly externCache = new Map<unknown, IR.ExternIR>();
   readonly families: IR.AnatomyFamilyIR[] = [];
-  readonly familyCache = new Map<Made, IR.AnatomyFamilyIR>();
   readonly components: IR.ComponentBody[] = [];
-  readonly componentCache = new Map<Made, string>();
+  /** What each Made lowered to: its context key, extern, family or component. */
+  readonly lowered = new Map<Made, unknown>();
   readonly usedCompIds = new Set<string>();
   readonly entryExports = new Map<ts.Symbol, string>();
   staticEnv: StaticEnv = new Map();
@@ -487,44 +485,43 @@ class ModuleProducer {
     return m && (kinds as readonly string[]).includes(m.kind) ? (m as Extract<Made, { kind: K }>) : fail(code, at, msg);
   }
 
+  /** What `m` lowers to: `f` runs once per Made, and its result joins `list`. */
+  once<T>(m: Made, list: T[], f: () => T): T {
+    if (!this.lowered.has(m)) { const x = f(); list.push(x); this.lowered.set(m, x); }
+    return this.lowered.get(m) as T;
+  }
+
   ctxKeyOf(v: unknown, at: ts.Node): IR.ContextKeyIR {
     const m = this.madeOf(v, ['key'], at, 'producer/context-key', 'Expected createContextKey.');
-    let key = this.keyCache.get(m);
-    if (!key) {
+    return this.once(m, this.keys, () => {
       const call = m.site, vt = this.lowerTypeArg(call, 0, () => 'text'), debugName = typeof m.name === 'string' ? m.name : `ctx_${++this.globalSeq}`, exportName = this.exportNameOf(call);
-      key = { binding: { id: `ctxk:${this.keys.length}`, name: this.ownerName(call)?.text ?? debugName, type: vt, source: this.spanOf(call) }, debugName, ...(exportName ? { exportName } : {}) };
-      this.keys.push(key); this.keyCache.set(m, key);
-    }
-    return key;
+      return { binding: { id: `ctxk:${this.keys.length}`, name: this.ownerName(call)?.text ?? debugName, type: vt, source: this.spanOf(call) }, debugName, ...(exportName ? { exportName } : {}) };
+    });
   }
 
   externOf(v: unknown, at: ts.Node): IR.ExternIR {
-    const m = this.madeOf(v, ['extern', 'delay'], at, 'producer/extern', 'Expected declareExtern or delay.'), done = this.externCache.get(m);
-    if (done) return done;
-    let ext: IR.ExternIR;
-    if (m.kind === 'delay') {
-      const source = this.spanOf(at);
-      const okPayload = this.internRecord([{ name: 'value', type: 'number', source }], source);
-      const errLit = this.internType('lit:invalid-duration', () => ({ kind: 'text-literal', value: 'invalid-duration', source }));
-      const errPayload = this.internRecord([{ name: 'error', type: errLit, source }], source);
-      const resType = this.internType(`tag:kind:err=${errPayload}|ok=${okPayload}`, () => ({ kind: 'tagged', discriminant: 'kind', cases: [{ tag: 'err', payload: errPayload, source }, { tag: 'ok', payload: okPayload, source }], source }));
-      ext = { intrinsic: 'delay', binding: { id: `ext:${this.externs.length}`, name: 'delay', type: resType, source }, name: 'delay', params: [{ id: 'ms', name: 'milliseconds', type: 'number', source }], effect: 'after-state-commit', lifetime: 'task', async: true, targets: [...PROTO_TARGETS] };
-    } else {
+    const m = this.madeOf(v, ['extern', 'delay'], at, 'producer/extern', 'Expected declareExtern or delay.');
+    return this.once(m, this.externs, (): IR.ExternIR => {
+      if (m.kind === 'delay') {
+        const source = this.spanOf(at);
+        const okPayload = this.internRecord([{ name: 'value', type: 'number', source }], source);
+        const errLit = this.internType('lit:invalid-duration', () => ({ kind: 'text-literal', value: 'invalid-duration', source }));
+        const errPayload = this.internRecord([{ name: 'error', type: errLit, source }], source);
+        const resType = this.internType(`tag:kind:err=${errPayload}|ok=${okPayload}`, () => ({ kind: 'tagged', discriminant: 'kind', cases: [{ tag: 'err', payload: errPayload, source }, { tag: 'ok', payload: okPayload, source }], source }));
+        return { intrinsic: 'delay', binding: { id: `ext:${this.externs.length}`, name: 'delay', type: resType, source }, name: 'delay', params: [{ id: 'ms', name: 'milliseconds', type: 'number', source }], effect: 'after-state-commit', lifetime: 'task', async: true, targets: [...PROTO_TARGETS] };
+      }
       const call = m.site, name = pick(m.decl, 'name'), targets = [this.dataOf(pick(m.decl, 'targets'), 'The extern targets', call) ?? []].flat().filter((t) => PROTO_TARGETS.includes(t as IR.ProtoTarget)) as IR.ProtoTarget[];
       if (typeof name !== 'string') fail('producer/extern', call, 'declareExtern requires name.');
       const params: IR.Binding[] = call.typeArguments?.[0] && ts.isTupleTypeNode(call.typeArguments[0])
         ? call.typeArguments[0].elements.map((el, i) => ({ id: `p${i}`, name: ts.isNamedTupleMember(el) ? el.name.text : `arg${i}`, type: this.lowerType(this.checker.getTypeFromTypeNode(ts.isNamedTupleMember(el) ? el.type : el), el), source: this.spanOf(el) })) : [];
       const id0 = ts.isIdentifier(at) ? at.text : `ext_${this.externs.length}`, id = this.externs.some((e) => e.binding.id === id0) ? `${id0}_${this.externs.length}` : id0;
-      ext = { binding: { id, name: id, type: this.lowerTypeArg(call, 1, () => 'unit'), source: this.spanOf(call) }, name, params, effect: 'after-state-commit', lifetime: 'task', async: true, targets };
-    }
-    this.externs.push(ext); this.externCache.set(m, ext);
-    return ext;
+      return { binding: { id, name: id, type: this.lowerTypeArg(call, 1, () => 'unit'), source: this.spanOf(call) }, name, params, effect: 'after-state-commit', lifetime: 'task', async: true, targets };
+    });
   }
 
   familyOf(v: unknown, at: ts.Node): IR.AnatomyFamilyIR {
     const m = this.madeOf(v, ['family'], at, 'producer/anatomy', 'Expected createAnatomyFamily.');
-    let fam = this.familyCache.get(m);
-    if (!fam) {
+    return this.once(m, this.families, () => {
       const call = m.site, debugName = typeof m.name === 'string' ? m.name : `fam_${this.families.length}`, scalar = new Map<unknown, IR.ValueType>([['boolean', 'bool'], ['number', 'number'], ['string', 'text']]), rolesV = pick(m.spec, 'roles');
       this.dataOf(rolesV, 'The roles', call);
       const roles: IR.AnatomyRole[] = Object.entries(rolesV ?? {}).map(([name, ro]) => {
@@ -534,10 +531,8 @@ class ModuleProducer {
         });
         return { name, states: part('states', (d, s) => ({ type: s(d) })), actions: part('actions', (d, s) => ({ params: [d].flat().map(s) })), focusSelf: !!pick(ro, 'focusSelf'), source: this.spanOf(this.at(rolesV, name, call)) };
       });
-      fam = { id: `fam:${this.families.length}`, debugName, roles, source: this.spanOf(call) };
-      this.families.push(fam); this.familyCache.set(m, fam);
-    }
-    return fam;
+      return { id: `fam:${this.families.length}`, debugName, roles, source: this.spanOf(call) };
+    });
   }
 
   refOf(comp: CompBuilder, expr: ts.Expression, bound?: Map<ts.Symbol, HandleValue>): HandleValue | undefined {
@@ -1508,11 +1503,7 @@ class ModuleProducer {
           const argNode = unwrap(expr.arguments[0]!), sv = this.evalStatic(argNode, rEnv);
           const v = this.valueAt(comp, argNode) ?? (sv?.kind === 'expr' ? this.valueAt(comp, sv.node) : undefined);
           const pm = this.madeOf(v, ['proto'], expr, 'producer/child', 'Expected Prototype.');
-          let cid = this.componentCache.get(pm);
-          if (!cid) {
-            const cb = this.compilePrototype(pm, ts.isIdentifier(argNode) ? this.entryExports.get(this.symOf(argNode)!) ?? argNode.text : undefined);
-            cid = cb.id; this.componentCache.set(pm, cid); this.components.push(cb);
-          }
+          const cid = this.once(pm, this.components, () => this.compilePrototype(pm, ts.isIdentifier(argNode) ? this.entryExports.get(this.symOf(argNode)!) ?? argNode.text : undefined)).id;
           const opts = this.opts(expr.arguments[1], rEnv), key = optRead(opts, 'key', 'text', rEnv, 'child_key') ?? fail('producer/child', expr, 'The compiler cannot read a key for this child.');
           const node: IR.ChildView = { kind: 'child', component: cid, key, props: optReads(this.obj(this.opt(opts, 'props')), 'cp_', rEnv), source: this.spanOf(expr) };
           childExprs.set(node, expr);
