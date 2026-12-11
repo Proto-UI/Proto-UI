@@ -1603,7 +1603,7 @@ test('a setup helper runs as at runtime, and a call the run cannot place is comp
     `import type { Definition } from '@proto.ui/core/authoring';\nexport function add(d: Definition) { d.expose.event<string>('ns'); }\n`
   );
   const source = (body) => `
-    import { createAnatomyFamily, defineAsHook, definePrototype, type AsHook, type Definition, type Renderer, type StateHandle } from '@proto.ui/core/authoring';
+    import { createAnatomyFamily, defineAsHook, definePrototype, tw, type AsHook, type Definition, type Renderer, type StateHandle } from '@proto.ui/core/authoring';
     import * as events from './events';
     const fam = createAnatomyFamily('f', { roles: { root: {}, member: {} } });
     const H = { add(d: Definition) { d.expose.event<string>('method'); }, more: (d: Definition) => d.expose.event<string>('more') };
@@ -1696,7 +1696,17 @@ test('a setup helper runs as at runtime, and a call the run cannot place is comp
     // The compiler never runs author code outside the run, and a getter could run anywhere.
     [
       `const o = { get v() { return 'a'; } }; return view(o.v === 'a' ? def : def);`,
-      /getter or setter/,
+      /getter, setter or Proxy/,
+    ],
+    // Nor is one defined while setup runs: the compiler reads data at other times and counts than the runtime does.
+    [
+      `const o = Object.create(null, { v: { enumerable: true, get: () => 'a' } }); return view(o.v === 'a' ? def : def);`,
+      /getter, setter or Proxy/,
+    ],
+    // A style the runtime copies at its use declines when it changed there, though setup restores it after.
+    [
+      `const t = tw('a'); (t as any).tokens.push('b'); def.rule({ when: () => true, style: t }); (t as any).tokens.pop(); return view(def);`,
+      /changes data after the compiler read it/,
     ],
     // A def call from a promise job comes after setup returned, which the runtime rejects.
     [

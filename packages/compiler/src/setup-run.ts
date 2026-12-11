@@ -8,13 +8,19 @@ import { AUTHORING_DECLARATIONS, unwrap } from './frontend.ts';
 const f = ts.factory;
 const LIMIT_MS = 2000;
 // What reads the clock, randomness, the machine's locale or the collector refuses, since the runtime would read its
-// own; `console` does nothing, so logging in setup changes nothing the compiler reads.
+// own; `console` does nothing, so logging in setup changes nothing the compiler reads. No accessor is made, as none is
+// written: the compiler reads data at other times and other counts than the runtime does.
+const ACCESSOR = 'The compiler cannot run a getter, setter or Proxy: it would run outside setup.';
 const PRELUDE = `{ const no = function () { __pui_x('Setup cannot read the machine: its clock, randomness, locale or collector.'); };
 Math.random = Date = WeakRef = FinalizationRegistry = no.now = no.parse = no.UTC = no;
 Object.defineProperty(globalThis, 'Intl', { get: no });
 for (const p of [Number.prototype, BigInt.prototype, Array.prototype, Object.getPrototypeOf(Int8Array.prototype), String.prototype]) for (const k of ['toLocaleString', 'localeCompare', 'toLocaleUpperCase', 'toLocaleLowerCase']) if (k in p) p[k] = no; }
 console = new Proxy({}, { get: () => () => undefined });
-Proxy = function () { __pui_x('The compiler cannot run a Proxy: its traps would run outside setup.'); };`;
+{ const get = function () { __pui_x('${ACCESSOR}'); }, one = (d) => (d?.get || d?.set ? get() : d), all = (ds) => (ds && Reflect.ownKeys(ds).map((k) => one(ds[k])), ds);
+  const { defineProperty: D, defineProperties: P, create: C } = Object, R = Reflect.defineProperty;
+  Object.defineProperty = (o, k, d) => D(o, k, one(d)); Reflect.defineProperty = (o, k, d) => R(o, k, one(d)); Object.defineProperties = (o, ds) => P(o, all(ds)); Object.create = (p, ds) => C(p, all(ds));
+  Proxy = Object.prototype.__defineGetter__ = Object.prototype.__defineSetter__ = get; }
+`;
 
 export class SetupRun {
   /** Current author call and callee. */
@@ -201,7 +207,7 @@ export class SetupRun {
     }) as typeof ts.visitNodes;
     const each = <T extends ts.Node>(x: T) => ts.visitEachChild(x, visit, ctx, nodes)!, sub = (x: ts.Node) => ts.visitNode(x, visit) as ts.Expression;
     const visit = (n: ts.Node): ts.Node => {
-      if (ts.isGetAccessor(n) || ts.isSetAccessor(n)) this.refuse(n, 'The compiler cannot run a getter or setter: it would run outside setup.');
+      if (ts.isGetAccessor(n) || ts.isSetAccessor(n)) this.refuse(n, ACCESSOR);
       if (this.unsetRead(n)) return hook('__pui_u', this.id(n));
       if (ts.isArrowFunction(n) || ts.isFunctionExpression(n)) return reg(n, each(n));
       if (ts.isMethodDeclaration(n) && ts.isObjectLiteralExpression(n.parent) && n.body) {

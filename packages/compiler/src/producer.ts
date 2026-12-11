@@ -127,7 +127,7 @@ type Made =
 const TW = new WeakMap<object, string[]>();
 const twTokens = (t: unknown[]) => { const all = t.join(' ').trim(); return all ? all.split(/\s+/) : []; };
 const literal = (v: unknown): IR.LiteralValue | undefined => typeof v === 'boolean' ? { kind: 'bool', value: v } : typeof v === 'number' ? { kind: 'number', bits: numberBits(v) } : typeof v === 'string' ? { kind: 'text', value: v } : TW.has(v as object) ? { kind: 'tokens', values: [...TW.get(v as object)!] } : undefined;
-const READS = /^(prop|state|context|derived)$/;
+const reads = (h: HandleValue): h is { kind: 'prop' | 'state' | 'context' | 'derived'; id: string; type: IR.ValueType } => /^(prop|state|context|derived)$/.test(h.kind);
 const DEF_NS = ['view', 'native', 'anatomy', 'props', 'state', 'expose', 'event', 'lifecycle', 'context', 'meta'], DEF_FNS = ['rule', 'observe', 'derive', 'action', 'task'];
 const pick = (o: unknown, k: string): unknown => (o !== null && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined);
 const init = (n: ts.Node): ts.Node => (ts.isPropertyAssignment(n) ? n.initializer : n);
@@ -661,7 +661,7 @@ class ModuleProducer {
             if (method === 'get') {
               const handle = this.lookupHandle(comp, expr.arguments[0]!, bound);
               if (handle) {
-                if (handle.kind === 'prop' || handle.kind === 'state' || handle.kind === 'context' || handle.kind === 'derived') { deps.add(handle.id); return typed({ kind: handle.kind, id: handle.id }, handle.type); }
+                if (reads(handle)) { deps.add(handle.id); return typed({ kind: handle.kind, id: handle.id }, handle.type); }
               }
             }
             if (method === 'now') {
@@ -870,7 +870,7 @@ class ModuleProducer {
   }
 
   readOf(comp: CompBuilder, name: string, h: HandleValue, expected: IR.ValueType, at: ts.Node): string {
-    const id = comp.nextId(name), source = this.spanOf(at), r = READS.test(h.kind) ? (h as { kind: 'prop'; id: string; type: IR.ValueType }) : undefined;
+    const id = comp.nextId(name), source = this.spanOf(at), r = reads(h) ? h : undefined;
     const lit = r ? undefined : (h.kind === 'value' && this.litOf(h.value, expected)) || fail('producer/value', at, `The compiler cannot read ${name} as a value.`);
     const body: IR.Stmt[] = [{ kind: 'return', value: r ? { kind: r.kind, id: r.id } : lit!.expr, source }];
     comp.behaviors.push(r ? { binding: { id, name, type: r.type, source }, phase: 'pure', params: [], dependencies: [r.id], body } : { binding: { id, name, type: expected, source }, phase: 'pure', params: [], body, dependencies: [] });
@@ -1380,7 +1380,7 @@ class ModuleProducer {
     const renderSym = comp.renderFn.parameters[0] && ts.isIdentifier(comp.renderFn.parameters[0].name) ? this.symOf(comp.renderFn.parameters[0].name) : undefined;
     const vRead = (n: string, e: ts.Expression, t: IR.ValueType, rEnv: StaticEnv) => this.withEnv(new Map([...this.staticEnv, ...rEnv]), () => {
       const h = !renderSym ? this.lookupHandle(comp, e) : undefined;
-      if (h && READS.test(h.kind)) return this.readOf(comp, n, h, t, e);
+      if (h && reads(h)) return this.readOf(comp, n, h, t, e);
       const id = comp.nextId(n), fakeFn = { kind: SK.ArrowFunction, body: e, parameters: renderSym ? comp.renderFn!.parameters : [], getSourceFile: () => e.getSourceFile(), getStart: () => e.getStart(), getEnd: () => e.getEnd() } as unknown as ts.FunctionLikeDeclaration;
       comp.behaviors.push(this.lowerBehavior(comp, id, n, 'pure', fakeFn, t, { ctxSym: renderSym }));
       return id;
