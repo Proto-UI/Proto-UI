@@ -1419,10 +1419,10 @@ class ModuleProducer {
       const st = this.evalStatic(arg, callerEnv);
       return st?.kind !== 'expr' ? st ?? { kind: 'expr', node: unwrap(arg), env: callerEnv } : { ...st, env: st.env ?? callerEnv };
     };
-    /** What a name in a folded body holds: a parameter reads its argument where the caller wrote it. */
+    /** What a name in a folded body holds: what the body's function closes over, else the argument where the caller wrote it. */
     const valueIn = (e: ts.Expression, env: StaticEnv): unknown => {
-      const a = ts.isIdentifier(e) ? env.get(this.symOf(e)!) : undefined, own = this.owners.get(env);
-      return a?.kind === 'expr' && a.node !== e ? valueIn(unwrap(a.node), a.env ?? env) : this.valueAt(comp, e, own === undefined ? undefined : this.boundOf(own, e));
+      const own = this.owners.get(env), v = this.valueAt(comp, e, own === undefined ? undefined : this.boundOf(own, e)), a = ts.isIdentifier(e) ? env.get(this.symOf(e)!) : undefined;
+      return v ?? (a?.kind === 'expr' && a.node !== e ? valueIn(unwrap(a.node), a.env ?? env) : undefined);
     };
     let slotCount = 0;
     const childExprs = new Map<IR.ChildView, ts.Expression>();
