@@ -1,80 +1,53 @@
-# New Proto compiler
+# Proto compiler
 
-The 0.4 compiler lowers portable component behavior to native host source. The [0.3 gap map](prototype-03-gap-map.md) inventories every official family and orders the missing capabilities.
+The private 0.4 compiler records setup and lowers typed behavior into native host source. Shared checked passes own synchronous helper expansion and action/task commit ordering; target completeness remains partial.
 
-## Specification
+## Scope & Limits
 
-The catalog is the sole normative source:
+The catalog owns semantics. The foundation and authoring contracts remain draft while complete implementation and independent conformance are outstanding. This page describes current code and links to the actual entry points. Existing Adapter behavior and historical compiler receipts do not establish completion of this compiler.
 
-- [Decision: the new compiler foundation](../../spec/decisions/D-COMPILER-FOUNDATION-0001.yaml) records the maintainer's accepted direction and alternatives.
-- [Compiler and language contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) defines the language, execution model and lowering obligations.
-- [Independent conformance cases](../../spec/tests/T-COMPILER-FOUNDATION-0001.yaml) define the expected traces for each implementation.
-- [Shared-source and lint contract](../../spec/contracts/C-COMPILER-LINT-0001.yaml) separates source validity, analysis completeness and target compilability; [its implementation notes](source-compatibility-and-lint.md) explain migration and the complete consumer inventory.
-- [Review rules](review-rules.md) are required reading for every compiler change: what must not drift, how a change is checked against the runtime, and the debt that may only fall.
-- [Setup execution](setup-execution.md) records the decision to run `setup` with a recording `def`, and the slices that replace the static setup walker.
-- [Authoring contract](../../spec/contracts/C-COMPILER-AUTHORING-0001.yaml) owns the explicit 0.4 API spellings and their boundary behavior. Its [three complete design inputs](authoring-surface.md) do not by themselves implement the Adapter or compiler.
+## Specification and implementation
 
-These decisions and contracts stay draft while implementation and consumer evidence are incomplete.
-
-## Implementation map
-
-| Layer | Work owned here |
+| Source | Responsibility |
 | --- | --- |
-| TypeScript frontend | Reuse Program, checker, symbols and module resolution; add Proto phase, effect, capture, value-domain and ownership analysis. |
-| Component HIR | Preserve component structure, declarations, reactive dependencies, logical Context topology and lifecycle. |
-| Behavior IR | Lower typed control flow, captures, local transactions, effects and owned async tasks. |
-| Middle end | Run target-independent passes that own analysis and semantic elimination, then select a host realization from each target description. See [passes and target descriptions](middle-end.md). |
-| Target AST | Print the selected realization as ordinary host components using existing target tooling. |
-| Shared support | Carry only what a reached capability needs and the host lacks, as real modules/crates. Do not execute declarations or compiler IR. |
+| [Foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) | Language, value, transaction, task, lifetime and target obligations |
+| [Authoring contract](../../spec/contracts/C-COMPILER-AUTHORING-0001.yaml) | Explicit setup, action, view and capability declarations |
+| [Lint contract](../../spec/contracts/C-COMPILER-LINT-0001.yaml) | Source validity, completeness and target diagnostic boundaries |
+| [Foundation traces](../../spec/tests/T-COMPILER-FOUNDATION-0001.yaml) | Independent expected observations |
+| [Package README](../../packages/compiler/README.md) | Current API, CLI, target limits and verification commands |
+| [Middle end](middle-end.md) | Implemented checked passes, commit representation and shared analyses |
+| [Simplification plan](slim-90-plan.md) | Current architecture debt and outcome-based measurements |
+| [Authoring surface](authoring-surface.md) | Setup recording and runtime-function lowering boundaries |
+| [Review rules](review-rules.md) | Required reading for compiler changes: what must not drift, how a change is checked against the runtime, and the debt that may only fall |
+| [Setup execution](setup-execution.md) | The decision to execute `setup` with a recording `def`, and the slices that replace the static setup walker |
 
-TypeScript factories and printers serve the JavaScript-family targets. Rust emission uses `syn`, `prettyplease` and typed `quote` construction. The authoring contract fixes public spellings; internal layouts belong to the compiler. Source emission does not require LLVM.
+## Current pipeline
 
-## Scope & Limits: current delivery
+The frontend reuses TypeScript parsing, symbols, module resolution and types. The producer executes reached modules and setup with a recording authoring API. Actual captured values retain their closure identity; actions and renderer functions remain statically lowered.
 
-The analysis API, `proto-compiler lint`, Node editor integration and source producer share the controlled TypeScript Program and checker. General lint records raw source bytes, module resolution and configuration and diagnoses implemented boolean, conversion and text-domain violations. `analysisComplete` remains `false`. `sourceValid` is `false` for a proven violation and `null` otherwise. Complete phase, effect and ownership analysis is still missing.
+The validator rejects unknown references, invalid phases, missing types and malformed declaration edges. The middle end validates between domain synthesis, action expansion, controlled-input lowering and segment realization. Successful action paths and task suspension/return boundaries contain explicit commit fields and ordered effects before reaching a target.
 
-The frontend reads all three versioned authoring inputs and resolves compiler-owned typed intrinsic declarations.
+The current emitters construct source with `CodeWriter`. JavaScript-family output is TypeScript text; GPUI is Rust text returned directly by a TypeScript function. The implementation does not currently use TypeScript factory printers or a `syn`/`quote`/`prettyplease` Rust generator.
 
-1. Create the Program with `createProtoProgram` from `@proto.ui/compiler/frontend`.
-2. Select the default export with `produceComponentIR(program, { fileName, publicName })` from `@proto.ui/compiler/producer`. A produced result carries `component` and `sourceClosure`.
-3. Pass that component to `emitReact(component)` from `@proto.ui/compiler/targets/react` or `await emitGpui(component)` from `@proto.ui/compiler/targets/gpui`. `emitVue3`, `emitVue2` and `emitWebComponents` take the same input. All run the [middle end](middle-end.md) before they print.
+`TaskPlan` records suspension branches, carried locals and each commit's static publication group. Runtime support still implements required host ownership, reentry, Context and task scheduling. Capability-kind availability is centralized; concrete host bindings and per-use validation remain in target implementations.
 
-The CLI provides `compile <path> --target react|gpui|vue3|vue2|web-components [--name ...] [--out ...]`. Core exports `equals` from `@proto.ui/core/authoring`. Common-source Adapter execution of the full authoring surface still lacks evidence. [Authoring inputs](authoring-surface.md) · [Package entry](../../packages/compiler/README.md)
+## Targets and verification
 
-The [consumer intake](consumers/README.md) records exact revisions, source hashes, explicit entrypoints and unresolved inventory. Its verifier reuses that shared frontend closure; matching input bytes does not establish language validity, compilation or behavioral conformance.
-
-| Target | Evidence for the versioned readonly Badge |
+| Host | Status |
 | --- | --- |
-| React | Chromium mounts the generated TypeScript component. It observes DOM text, computed color, nested dot width and public `label` and `tone` values after prop updates. |
-| GPUI | A native headless host mounts the generated Rust component. It observes painted text, chip and nested dot and reads `label` and `tone` as each input changes. |
-| Vue 3 | Chromium verifies native text, color, dot size, and public projections. |
-| Vue 2 | The same Badge observations on Vue 2.6.14. |
-| Web Components | Chromium checks detach and reinsertion. |
+| React | Partial target with source and real-browser consumer suites |
+| GPUI | Partial target with emitted Rust and native consumer suites; unsupported hooks and connections diagnose |
+| Vue 3 / Vue 2 | Partial targets sharing commit and publication analysis |
+| Web Components | Partial target with native element lifecycle and shared commits |
+| Flutter | Experimental probe with explicit rejection of unsupported reached semantics |
 
-The foundation PR supplied definitions and retired the former implementation. Direct IR fixtures exercise the emitters independently of source lowering. The version 3 IR represents optional presence, the `fixed-instance` policy and closed records. In the authored Toggle, `active` has a boolean payload when present, and `activeChange` carries the readonly record `{ active: boolean }`.
-
-React and GPUI consumed the same Toggle source, checked IR and source closure.
-
-- Four Chromium cases covered trusted clicks, same-key rejection, retained initialization and invalid first input.
-- Three native controlled-source cases covered pointer requests awaiting owner publication, retained local state and queued owner acceptance.
-- The focused run passed 17 Node and 22 native tests with no skips. Repeat its checks from the repository root:
+Use the same authored source for independent host traces. Check operand evaluation, publication, signal order, helper failure, successive awaits and owner retirement. Source snapshots and agreement between two generators are supplementary evidence.
 
 ```sh
-node --test packages/compiler/test/composite-ir.node-test.mjs
-node --test packages/compiler/test/controlled-source-react.node-test.mjs
-node --test packages/compiler/test/gpui-target.node-test.mjs
+node --test packages/compiler/test/producer-fail-closed.node-test.mjs
+node --test packages/compiler/test/middle-end.node-test.mjs
+node --test packages/compiler/test/segment-reentry.node-test.mjs
+node --test packages/compiler/test/flutter-target.node-test.mjs
 ```
 
-The version 4 unit links actual child definitions and nominal keys reached from the selected export. `LevelOwner` provides a reactive value to keyed `LevelReader`; both hosts consume the same source and checked IR.
-
-Independent cases cover provider updates, equal-valued provider replacement, same-label key rejection and retained initialization across a React portal or GPUI physical detachment. Run the [Context suite](../../packages/compiler/test/context-source-react.node-test.mjs) and GPUI module above. [Authored fixture](../../packages/compiler/test/fixtures/authoring-context/owner.proto.ts.txt)
-
-The version 5 unit preserves tagged state/result payloads, exact text literals, typed match/await edges, creation actions and owned tasks. Both the default Tabs owner and named `AsyncTabPanel` compile through it.
-
-- Each target binds `authoring.load-tab` to an application function: Chromium uses loopback HTTP and Rust reads local documents.
-- Both observe loading before completion, the original request and fresh Context after suspension, business error, supersession, cancellation and panel-retirement withdrawal.
-- Source inventory, common-source Adapter execution and the remaining three targets retain separate acceptance criteria.
-
-Source cases: [React](../../packages/compiler/test/tabs-source-react.node-test.mjs) and [GPUI](../../packages/compiler/test/consumers/gpui/tests/tabs_source/mod.rs).
-
-[Slice 1](library-coverage.md) adds restricted event responses, post-commit observers, static or dynamic control policy in IR, and portable traits with target-specific realizations. The [implementation checklist](atomic-lowering-completion.md) maps these to contract criteria. [Application scenarios](application-consumers.md) guide consumer tests and cost comparisons with handwritten hosts.
+Source size is reported without an upper bound. Artifact and runtime budgets require an equivalent handwritten host baseline. The [implementation checklist](atomic-lowering-completion.md), [official library gap map](prototype-03-gap-map.md), and [consumer intake](consumers/README.md) retain the broader completion obligations.

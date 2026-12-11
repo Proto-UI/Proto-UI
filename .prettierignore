@@ -19,9 +19,3 @@ scripts/analysis/declarative-agent-ui/upstream/catalog.json
 scripts/analysis/declarative-agent-ui/upstream/common_types.json
 scripts/analysis/declarative-agent-ui/upstream/agent_to_renderer.json
 scripts/analysis/declarative-agent-ui/upstream/LICENSE
-# packages/compiler budget scope keeps hand-compacted formatting on purpose:
-# lint-staged's `prettier --write` would re-expand it (raw +47 KB) and turn
-# packages/compiler/test/slim-budget.node-test.mjs red again.
-packages/compiler/src/
-packages/compiler/support/
-packages/compiler/prelude/

@@ -260,7 +260,22 @@ test('TypeScript 校验错误声明并验证 GPUI 原生控制诊断与任务/�
       const unit = JSON.parse(JSON.stringify(authored(name)));
       validateComponent(unit);
       if (name === 'Countdown') {
-        assert.match(emitGpui(unit), /OwnedTaskGroup/);
+        const observer = unit.observers[0];
+        assert.ok(observer);
+        assert.throws(
+          () => emitGpui(unit),
+          (error) => {
+            assert.equal(error.code, 'host-lowering');
+            assert.equal(error.category, 'backend-missing');
+            assert.deepEqual(error.source, observer.source);
+            assert.ok(error.bindings.includes(observer.fn));
+            return true;
+          }
+        );
+        const withoutObservers = { ...unit, observers: [] };
+        const rust = emitGpui(withoutObservers);
+        assert.match(rust, /OwnedTaskGroup/);
+        assert.match(rust, /UNIX_EPOCH/);
       } else {
         assert.throws(
           () => emitGpui(unit),
