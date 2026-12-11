@@ -5,30 +5,44 @@
 // lint-staged appends the staged file names; the gates read the whole tree, so
 // those arguments are ignored.
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { getPublicPackages } from '../build/public-packages.mjs';
 
 const root = new URL('../..', import.meta.url);
 const run = (cmd, args) => spawnSync(cmd, args, { stdio: 'inherit', cwd: root }).status ?? 1;
 
 // The differential test imports the compiler, which imports the workspace packages it
-// depends on through their built entry points. A fresh install has not built them yet. One build
-// process builds them and what they need once, in dependency order: package build scripts each rebuild
-// their own closure, so running them side by side races on the shared dist directories.
+// depends on through their built entry points. A fresh install has not built them, and a
+// pull can leave a built one older than its source. One build process builds those and what
+// they need once, in dependency order: package build scripts each rebuild their own closure,
+// so running them side by side races on the shared dist directories.
+const packages = new Map(getPublicPackages().map((pkg) => [pkg.name, pkg]));
+const newest = (dir) =>
+  existsSync(dir)
+    ? Math.max(
+        0,
+        ...readdirSync(dir, { recursive: true }).map((f) => statSync(join(dir, String(f))).mtimeMs)
+      )
+    : -1;
+const closure = new Set();
+const visit = (name) => {
+  const pkg = packages.get(name);
+  if (!pkg || closure.has(name)) return;
+  closure.add(name);
+  pkg.buildDeps.forEach(visit);
+};
 const manifest = new URL('packages/compiler/package.json', root);
-const { dependencies = {} } = JSON.parse(readFileSync(manifest, 'utf8'));
-const require = createRequire(manifest);
-const unbuilt = Object.keys(dependencies).filter((name) => {
-  if (!String(dependencies[name]).startsWith('workspace:')) return false;
-  try {
-    require.resolve(name);
-    return false;
-  } catch {
-    return true;
-  }
+Object.keys(JSON.parse(readFileSync(manifest, 'utf8')).dependencies ?? {}).forEach(visit);
+const unbuilt = [...closure].filter((name) => {
+  const { dir } = packages.get(name);
+  const built = existsSync(join(dir, 'dist')) ? statSync(join(dir, 'dist')).mtimeMs : -1;
+  return built < 0 || newest(join(dir, 'src')) > built;
 });
 if (unbuilt.length) {
-  console.log(`[compiler-gates] building ${unbuilt.join(', ')} and what they need first`);
+  console.log(
+    `[compiler-gates] building ${unbuilt.join(', ')}: not built, or older than its source`
+  );
   const built = run(process.execPath, [
     'scripts/build/public-packages.mjs',
     ...unbuilt.flatMap((name) => ['--package', name]),

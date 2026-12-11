@@ -24,7 +24,7 @@ const RULES = [
   {
     id: 'R1-second-value-reader',
     pattern: /resolveConstExpr\(/g,
-    baseline: { 'src/producer.ts': 2, 'src/frontend.ts': 3 },
+    baseline: { 'src/producer.ts': 1, 'src/frontend.ts': 3 },
   },
   {
     id: 'R1-raw-parameter-position',
@@ -50,7 +50,7 @@ const RULES = [
     id: 'R4-printer-derives-facts',
     pattern: /walkStmts\(|stmtHas\(/g,
     scope: printers,
-    baseline: { 'src/emit/gpui.ts': 1, 'src/emit/ts-common.ts': 1, 'src/emit/vue.ts': 2 },
+    baseline: { 'src/emit/ts-common.ts': 1 },
   },
 ];
 const DEFAULT_SCOPE = [

@@ -36,7 +36,7 @@ const CASES = [
     source: proto(
       `(def) {
       const t = useTitle();
-      return (view) => view.el('p', {}, [shout(view.get(t), 2), icon(view)]);
+      return (view) => view.el('section', {}, [shout(view.get(t), 2), icon(view)]);
     }`,
       `function shout(s: string, times: number): string { return times > 1 ? s + '!' + s : s; }
 const icon = (v: Renderer) => v.svg.root({ viewBox: '0 0 4 4', width: 4 }, [v.svg.path({ d: 'M0 0h4', strokeWidth: 2 })]);
@@ -49,7 +49,7 @@ const useTitle = defineAsHook({ name: 'title', setup: (d: Definition) => d.deriv
       `(def) {
       return (view) => view.el('div', {}, [row(view, 'a', 'b'), row(view, 'c')]);
     }`,
-      `const row = (v: Renderer, ...kids: string[]) => v.el('u', {}, [kids.length === 2 ? 'two' : 'one']);`
+      `const row = (v: Renderer, ...kids: string[]) => v.el('i', {}, [kids.length === 2 ? 'two' : 'one']);`
     ),
     // #2504 binds the rest parameter; reading its length is not supported yet.
     expect: 'declined',
@@ -86,7 +86,7 @@ function f(c: ReadContext) { return c.get(); }`
       `(def) {
       const props = def.props.define({ n: { type: 'number', default: 1 } });
       const d = def.derive('d', (r) => (add(r.get(props.n)) === 11 ? 'y' : 'n'));
-      return (view) => view.el('b', {}, [view.get(d)]);
+      return (view) => view.el('span', {}, [view.get(d)]);
     }`,
       `function add(a: number, b: number = 10): number { return a + b; }`
     ),
@@ -120,8 +120,6 @@ const useTitle = defineAsHook({ name: 'title', setup: (d: Definition) => d.deriv
       // Not button: printers add type="button" to it, which would hide whether the tag was read.
       `const TAG = 'section';`
     ),
-    debt: 'R2: an unread tag falls back to div',
-    expect: 'differs',
   },
 ];
 
