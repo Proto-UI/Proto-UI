@@ -117,7 +117,8 @@ const useTitle = defineAsHook({ name: 'title', setup: (d: Definition) => d.deriv
       `(def) {
       return (view) => view.el(TAG, {}, ['x']);
     }`,
-      `const TAG = 'button';`
+      // Not button: printers add type="button" to it, which would hide whether the tag was read.
+      `const TAG = 'section';`
     ),
     debt: 'R2: an unread tag falls back to div',
     expect: 'differs',

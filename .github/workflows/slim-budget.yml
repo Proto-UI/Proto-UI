@@ -6,6 +6,8 @@ on:
       - 'packages/compiler/**'
       - 'internal/compiler/review-rules.md'
       - '.github/workflows/slim-budget.yml'
+      - 'scripts/ci/compiler-gates.mjs'
+      - 'scripts/build/public-packages.mjs'
   # Main-head coverage is provided by the daily ci.yml regression cycle
   # (`test:compiler-analysis`); this lane keeps the budget gate visible on the
   # PR itself and stays callable for an exact-ref diagnosis.
@@ -31,3 +33,21 @@ jobs:
         run: node --test packages/compiler/test/slim-budget.node-test.mjs
       - name: Check the architecture rules' debt only falls
         run: node --test packages/compiler/test/architecture.node-test.mjs
+
+  # The gates as a contributor runs them after a fresh install, when no workspace package
+  # is built yet: the gate itself has to build what the compiler imports, once and in order.
+  compiler-gates-clean-install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-pnpm
+        with:
+          activate-corepack: 'false'
+          ignore-scripts: 'true'
+      - name: Run the compiler gates on an unbuilt tree
+        run: |
+          test ! -e packages/core/dist
+          corepack pnpm@10.32.1 -s check:compiler-gates
