@@ -1204,7 +1204,23 @@ class ModuleProducer {
       comp.typesById.set(id, vt);
       return this.handle({ kind: 'state', id, type: vt });
     }
-    if (path === 'props.define') return this.lowerProps(comp, a[0], site);
+    if (path === 'props.define') {
+      const spec = a[0];
+      const out: Record<string, object> = {};
+      for (const [name, pv] of Object.entries(spec !== null && typeof spec === 'object' ? spec : {})) {
+        const at = this.at(spec, name, site), source = this.spanOf(at);
+        const { type: pt, optional, controlMode: cm, default: d, options: o } = (this.dataOf(pv, `Prop ${name}`, at) ?? fail('producer/props', at, `Prop ${name} needs a spec.`)) as { type?: string; optional?: boolean; controlMode?: IR.InputBinding['controlMode']; default?: unknown; options?: string[] };
+        let vt: IR.ValueType = pt === 'boolean' ? 'bool' : pt === 'number' ? 'number' : pt === 'string-list' ? this.internTextList(source) : 'text';
+        const options = pt === 'enum' ? o : undefined;
+        if (optional) vt = this.internType(`pres:${vt}`, () => ({ kind: 'presence', value: vt, source }));
+        const defVal = d === undefined ? undefined : literal(d) ?? fail('producer/props', at, `The compiler cannot carry the default of prop ${name}.`);
+        const id = `prop:${name}`;
+        comp.props.push({ id, name, type: vt, source, ...(defVal ? { default: defVal } : {}), ...(options ? { options } : {}), ...(cm ? { controlMode: cm } : {}) });
+        comp.typesById.set(id, vt);
+        out[name] = this.handle({ kind: 'prop', id, type: vt });
+      }
+      return Object.freeze(out);
+    }
     if (ns === 'expose') {
       if (method === 'controlled') {
         const pr = h(0), sg = h(1), lc = a[2] === undefined ? undefined : h(2);
@@ -1233,7 +1249,20 @@ class ModuleProducer {
       }
       return undefined;
     }
-    if (ns === 'event' && (method === 'on' || method === 'onGlobal')) return this.lowerEventConnection(comp, method, a, site);
+    if (ns === 'event' && (method === 'on' || method === 'onGlobal')) {
+      const ev = a[0] as IR.InputEventType, act = h(1);
+      if (!INPUT_EVENTS.includes(ev) || act.kind !== 'action') fail('producer/event', site, `Unsupported event ${String(ev)}.`);
+      const source = this.spanOf(site), exp = inputFields(ev), actionBeh = comp.behaviors.find((b) => b.binding.id === act.id)!, resp = a[2];
+      let payload: IR.DataRef | undefined;
+      if (exp && (actionBeh.params.length > 0 || resp !== undefined)) {
+        payload = this.internRecord(Object.entries(exp).sort(([x], [y]) => (x < y ? -1 : 1)).map(([n, t]) => ({ name: n, type: t, source })), source);
+      }
+      let response: IR.EventConnection['response'];
+      const pfn = this.optFn(resp, 'preventDefault', site);
+      if (pfn) { const wid = comp.nextId('resp_pd'); this.lowerFn(comp, wid, 'preventDefault', 'pure', pfn, 'bool', { argTypes: payload ? [payload] : [] }); response = { kind: 'prevent-default', when: wid }; }
+      comp.connections.push({ event: ev, ...(method === 'onGlobal' ? { scope: 'global' } : {}), ...(payload ? { payload } : {}), fn: act.id, ...(response ? { response } : {}), source });
+      return;
+    }
     if (ns === 'lifecycle') { const x = h(0); if (x.kind === 'action') (method === 'onCreated' ? comp.created : comp.unmounted).push(x.id); return undefined; }
     if (ns === 'context') {
       const key = this.ctxKeyOf(a[0], site.arguments[0] ?? site);
@@ -1250,7 +1279,27 @@ class ModuleProducer {
     if (path === 'meta.preference') {
       const pk = a[0];
       if (typeof pk !== 'string' || !PREFERENCE_KEYS.includes(pk as (typeof PREFERENCE_KEYS)[number])) rejectSource('PUI_PREFERENCE_KEY', 'preference-key', site, `Unsupported preference key ${typeof pk === 'string' ? pk : ''}.`);
-      return this.handle({ kind: 'state', id: this.ensurePrefField(comp, pk, site), type: 'text' });
+      const map = (comp.prefFields ??= new Map());
+      let fid = map.get(pk);
+      if (!fid) {
+        const source = this.spanOf(site);
+        fid = this.addSynthField(comp, pk.replace(/[^A-Za-z0-9_]/g, '_'), 'text', { kind: 'text', value: 'unknown' }, site);
+        map.set(pk, fid);
+        const cap = comp.capabilities.find((c) => c.kind === 'preferences') ?? this.lowerCap(comp, 'preferences', site);
+        if (!comp.prefPub) {
+          const pubId = comp.nextId('act_pref_publish');
+          comp.prefPub = { binding: { id: pubId, name: 'publishPreferences', type: 'unit', source }, phase: 'action', params: [], dependencies: [], body: [] };
+          comp.behaviors.push(comp.prefPub);
+        }
+        const pIdx = comp.prefPub.params.length;
+        const pb: IR.Binding = { id: `${comp.prefPub.binding.id}_${pIdx}`, name: `v${pIdx}`, type: 'text', source };
+        (comp.prefPub.params as IR.Binding[]).push(pb);
+        (comp.prefPub.body as IR.Stmt[]).push({ kind: 'set', target: fid, value: { kind: 'ref', id: pb.id }, source });
+        const meta = cap.meta ??= {};
+        meta.publish = comp.prefPub.binding.id;
+        meta.items = [...map.keys()].map((key) => ({ key }));
+      }
+      return this.handle({ kind: 'state', id: fid, type: 'text' });
     }
     if (ns === 'view' && Object.hasOwn(CAPABILITY_REGISTRY, method)) {
       const o = a[0], val = (k: string) => this.dataOf(pick(o, k), `The ${k}`, this.at(o, k, site)) as never;
@@ -1318,61 +1367,6 @@ class ModuleProducer {
     const cap = existingCap ?? comp.capabilities.find((c) => c.kind === 'focus');
     if (cap) (cap.meta ??= {}).publish = pubId;
     return (comp.focusFields = { focused, focusVisible });
-  }
-
-  ensurePrefField(comp: CompBuilder, pk: string, node: ts.Node): string {
-    const map = (comp.prefFields ??= new Map());
-    const cur = map.get(pk);
-    if (cur) return cur;
-    const source = this.spanOf(node);
-    const fid = this.addSynthField(comp, pk.replace(/[^A-Za-z0-9_]/g, '_'), 'text', { kind: 'text', value: 'unknown' }, node);
-    map.set(pk, fid);
-    const cap = comp.capabilities.find((c) => c.kind === 'preferences') ?? this.lowerCap(comp, 'preferences', node as ts.CallExpression);
-    if (!comp.prefPub) {
-      const pubId = comp.nextId('act_pref_publish');
-      comp.prefPub = { binding: { id: pubId, name: 'publishPreferences', type: 'unit', source }, phase: 'action', params: [], dependencies: [], body: [] };
-      comp.behaviors.push(comp.prefPub);
-    }
-    const pIdx = comp.prefPub.params.length;
-    const pb: IR.Binding = { id: `${comp.prefPub.binding.id}_${pIdx}`, name: `v${pIdx}`, type: 'text', source };
-    (comp.prefPub.params as IR.Binding[]).push(pb);
-    (comp.prefPub.body as IR.Stmt[]).push({ kind: 'set', target: fid, value: { kind: 'ref', id: pb.id }, source });
-    const meta = cap.meta ??= {};
-    meta.publish = comp.prefPub.binding.id;
-    meta.items = [...map.keys()].map((key) => ({ key }));
-    return fid;
-  }
-
-  lowerProps(comp: CompBuilder, spec: unknown, site: ts.CallExpression): object {
-    const out: Record<string, object> = {};
-    for (const [name, pv] of Object.entries(spec !== null && typeof spec === 'object' ? spec : {})) {
-      const at = this.at(spec, name, site), source = this.spanOf(at);
-      const { type: pt, optional, controlMode: cm, default: d, options: o } = (this.dataOf(pv, `Prop ${name}`, at) ?? fail('producer/props', at, `Prop ${name} needs a spec.`)) as { type?: string; optional?: boolean; controlMode?: IR.InputBinding['controlMode']; default?: unknown; options?: string[] };
-      let vt: IR.ValueType = pt === 'boolean' ? 'bool' : pt === 'number' ? 'number' : pt === 'string-list' ? this.internTextList(source) : 'text';
-      const options = pt === 'enum' ? o : undefined;
-      if (optional) vt = this.internType(`pres:${vt}`, () => ({ kind: 'presence', value: vt, source }));
-      const defVal = d === undefined ? undefined : literal(d) ?? fail('producer/props', at, `The compiler cannot carry the default of prop ${name}.`);
-      const id = `prop:${name}`;
-      comp.props.push({ id, name, type: vt, source, ...(defVal ? { default: defVal } : {}), ...(options ? { options } : {}), ...(cm ? { controlMode: cm } : {}) });
-      comp.typesById.set(id, vt);
-      out[name] = this.handle({ kind: 'prop', id, type: vt });
-    }
-    return Object.freeze(out);
-  }
-
-  lowerEventConnection(comp: CompBuilder, method: string, a: unknown[], site: ts.CallExpression): undefined {
-    const ev = a[0] as IR.InputEventType, act = this.asHandle(a[1]);
-    if (!INPUT_EVENTS.includes(ev) || act.kind !== 'action') fail('producer/event', site, `Unsupported event ${String(ev)}.`);
-    const source = this.spanOf(site), exp = inputFields(ev), actionBeh = comp.behaviors.find((b) => b.binding.id === act.id)!, resp = a[2];
-    let payload: IR.DataRef | undefined;
-    if (exp && (actionBeh.params.length > 0 || resp !== undefined)) {
-      payload = this.internRecord(Object.entries(exp).sort(([x], [y]) => (x < y ? -1 : 1)).map(([n, t]) => ({ name: n, type: t, source })), source);
-    }
-    let response: IR.EventConnection['response'];
-    const pfn = this.optFn(resp, 'preventDefault', site);
-    if (pfn) { const wid = comp.nextId('resp_pd'); this.lowerFn(comp, wid, 'preventDefault', 'pure', pfn, 'bool', { argTypes: payload ? [payload] : [] }); response = { kind: 'prevent-default', when: wid }; }
-    comp.connections.push({ event: ev, ...(method === 'onGlobal' ? { scope: 'global' } : {}), ...(payload ? { payload } : {}), fn: act.id, ...(response ? { response } : {}), source });
-    return undefined;
   }
 
   declName(v: unknown, at: ts.Node, what: string): string {
