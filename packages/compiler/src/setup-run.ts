@@ -250,7 +250,7 @@ export class SetupRun {
       // and name; the compiler cannot lower it.
       if (ts.isMethodDeclaration(n) && ts.isObjectLiteralExpression(n.parent) && n.body && !usesSuper(n) && nameOf(n) !== null) {
         const v = each(n);
-        return f.createPropertyAssignment(v.name, reg(n, f.createFunctionExpression(v.modifiers?.filter(ts.isModifier), v.asteriskToken, undefined, undefined, v.parameters, undefined, v.body!)));
+        return f.createPropertyAssignment(nameOf(n) === '__proto__' ? f.createComputedPropertyName(f.createStringLiteral('__proto__')) : v.name, reg(n, f.createFunctionExpression(v.modifiers?.filter(ts.isModifier), v.asteriskToken, undefined, undefined, v.parameters, undefined, v.body!)));
       }
       if (ts.isObjectLiteralExpression(n) || ts.isArrayLiteralExpression(n)) return hook('__pui_o', this.id(n), each(n));
       if (ts.isCallExpression(n) && !n.questionDotToken && n.expression.kind !== ts.SyntaxKind.SuperKeyword && n.expression.kind !== ts.SyntaxKind.ImportKeyword && !ts.isOptionalChain(n)) {

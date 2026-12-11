@@ -1402,11 +1402,11 @@ test('authoring options read as the runtime builds them, else the compiler says 
     function mark(this: void, n: number) { if (n > 0) return 'y'; return 'n'; }
     function box(this: void, v: Renderer, o: { tabIndex: number }) { return v.el('b', o, [mark(o.tabIndex)]); }
     const row = (v: Renderer, ...kids: string[]) => v.el('u', {}, [kids.length === 2 ? 'two' : 'no']);
-    const Kid = definePrototype({ name: 'kid', setup: () => (view) => view.el('i', {}, ['k']) });
+    const Kid = definePrototype({ name: 'kid', setup: () => (view) => view.el('i', {}, ['k']) }), kid = (v: Renderer) => v.child(Kid, KID), kids = (v: Renderer) => kid(v);
     const SCROLL = { mode: 'vertical', lineMode: 'single' } as const, useBag = defineAsHook({ name: 'bag', setup(d) { const base = { a: d.state.define<number>('a', init) }; return { ...base, ...undefined, ...null, ...(void 0) }; } });
     export default definePrototype({ name: 'opts', setup(def) {
       ${body}
-      return (view) => { const svg = view.svg; return view.el('span', SPAN, ['x', view.child(Kid, KID), svg.root({ viewBox: '0 0 1 1' }, [svg.path(PATH)]), box(view, { tabIndex: 1 })]); };
+      return (view) => { const svg = view.svg; return view.el('span', SPAN, ['x', kids(view), svg.root({ viewBox: '0 0 1 1' }, [svg.path(PATH)]), box(view, { tabIndex: 1 })]); };
     } });`;
   await p.write(
     'entry.ts',
@@ -1838,8 +1838,8 @@ test('setup reaches only values of its own realm, and what depends on the machin
       if (thrown !== null) alien.push('throw');
       if (Object.isFrozen(tw('a'))) alien.push('tw-frozen');
       if (text.fold('ÉCOLE') !== 'ecole' || !text.contains('ab', 'b')) alien.push('text');
-      const named = () => 1, sup = { __proto__: { v: () => 'b' }, v() { return super.v(); } };
-      if ((named as unknown as { name: string }).name !== 'named' || sup.v() !== 'b') alien.push('function-semantics');
+      const named = () => 1, sup = { __proto__: { v: () => 'b' }, v() { return super.v(); } }, own = { __proto__: null, __proto__() { return 1; } };
+      if ((named as unknown as { name: string }).name !== 'named' || sup.v() !== 'b' || !Object.hasOwn(own, '__proto__')) alien.push('function-semantics');
       void Promise.reject(new Error('left unhandled, as setup may'));
       if (!((() => 1) instanceof Function) || typeof Function.prototype.call !== 'function') alien.push('function');
       roots.forEach(([name, v]) => walk(v, name));

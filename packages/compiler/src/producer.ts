@@ -167,6 +167,8 @@ class ModuleProducer {
   readonly writes = new Map<ts.Symbol, boolean>();
   readonly handles = new WeakMap<object, HandleValue>();
   readonly made = new WeakMap<object, Made>();
+  /** What each call made, when it ran once: the static evaluator reaches a call, not the value it made. */
+  readonly sites = new Map<ts.Node, object | null>();
   readonly run: SetupRun;
   cur?: CompBuilder;
   globalSeq = 0;
@@ -900,7 +902,12 @@ class ModuleProducer {
     return this.handles.get(v as object) ?? { kind: 'value', value: v };
   }
   handle<T extends object>(h: HandleValue, obj: T = this.run.obj() as T): T { this.handles.set(obj, h); return obj; }
-  make(m: Made): object { const o = this.run.obj(); this.made.set(o, m); return o; }
+  make(m: Made): object {
+    const o = this.run.obj();
+    this.made.set(o, m);
+    if ('site' in m) this.sites.set(m.site, this.sites.has(m.site) ? null : o);
+    return o;
+  }
   at(o: unknown, key: string, fallback: ts.Node): ts.Node {
     return this.run.objNode(o)?.properties.findLast((p) => p.name && this.keyOf(p.name) === key) ?? fallback;
   }
@@ -1491,9 +1498,10 @@ class ModuleProducer {
         }
         if (method === 'nativeControl') return { kind: 'element', tag: 'native-control', children: [], source: this.spanOf(expr) };
         if (method === 'child') {
-          // The prototype is the value the renderer closes over, or one a render helper is handed.
-          const argNode = unwrap(expr.arguments[0]!), sv = this.evalStatic(argNode, rEnv);
-          const v = this.valueAt(comp, argNode) ?? (sv?.kind === 'expr' ? this.valueAt(comp, sv.node) : undefined);
+          // The prototype is a value the renderer or a render helper closes over, one a helper is handed, or the one a call
+          // the evaluator folds to made.
+          const argNode = unwrap(expr.arguments[0]!), sv = this.evalStatic(argNode, rEnv), at = sv?.kind === 'expr' ? sv.node : argNode;
+          const v = this.valueAt(comp, argNode) ?? this.valueAt(comp, at) ?? this.sites.get(at);
           const pm = this.madeOf(v, ['proto'], expr, 'producer/child', 'Expected Prototype.');
           const cid = this.once(pm, this.components, () => this.compilePrototype(pm, ts.isIdentifier(argNode) ? this.entryExports.get(this.symOf(argNode)!) ?? argNode.text : undefined)).id;
           const opts = this.opts(expr.arguments[1], rEnv), key = optRead(opts, 'key', 'text', rEnv, 'child_key') ?? fail('producer/child', expr, 'The compiler cannot read a key for this child.');
