@@ -1829,7 +1829,7 @@ test('setup reaches only values of its own realm, and what depends on the machin
       };
       const props = def.props.define({ a: { type: 'string', default: 'x' } });
       const n = def.state.define<number>('n', { initialize: () => 0 });
-      const roots: [string, unknown][] = [['global', Function('return this')()], ['def', def], ['def.state', def.state], ['props', props], ['n', n],
+      const roots: [string, unknown][] = [['def', def], ['def.state', def.state], ['props', props], ['n', n],
         ['focus', asFocusable()], ['tw', tw('a b')], ['equals', equals], ['derived', def.derive('d', () => 1)], ['split', 'a b'.split(' ')],
         ['lib', lib], ['accessible', asAccessible()], ['label', asControlLabel()]];
       if (!Object.is(asAccessible(), asAccessible()) || !Object.is(asFocusable(), asFocusable())) alien.push('trait');
@@ -1844,11 +1844,22 @@ test('setup reaches only values of its own realm, and what depends on the machin
     } });`
   );
   assert.equal(await p.render(p.produce(), 'realm.ts', {}), '<div>own</div>');
-  for (const [name, code] of [
+  for (const [name, code, message = /cannot read the machine/] of [
     ['format', 'new Intl.DateTimeFormat().format()'],
     ['locale', '(1234.5).toLocaleString()'],
     ['weak', 'String(new WeakRef({}))'],
     ['now', '(() => { let t = 0; try { t = Date.now(); } catch { t = 1; } return String(t); })()'],
+    [
+      'string',
+      "(() => { try { return (0, eval)('({ get a() { return 1; } })').a; } catch { return 'caught'; } })()",
+      /code from a string/,
+    ],
+    [
+      'function',
+      'String(Object.getPrototypeOf(async () => {}).constructor("return 1"))',
+      /code from a string/,
+    ],
+    ['auto', "new (class { accessor v = 'a'; })().v", /getter, setter or Proxy/],
   ]) {
     await p.write(
       'entry.ts',
@@ -1860,7 +1871,7 @@ test('setup reaches only values of its own realm, and what depends on the machin
     );
     const r = p.produce();
     assert.notEqual(r.status, 'produced', name);
-    assert.match(JSON.stringify(r.diagnostics), /cannot read the machine/, name);
+    assert.match(JSON.stringify(r.diagnostics), message, name);
   }
   await p.write(
     'entry.ts',

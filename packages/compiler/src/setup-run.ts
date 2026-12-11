@@ -16,11 +16,13 @@ Math.random = Date = WeakRef = FinalizationRegistry = no.now = no.parse = no.UTC
 Object.defineProperty(globalThis, 'Intl', { get: no });
 for (const p of [Number.prototype, BigInt.prototype, Array.prototype, Object.getPrototypeOf(Int8Array.prototype), String.prototype]) for (const k of ['toLocaleString', 'localeCompare', 'toLocaleUpperCase', 'toLocaleLowerCase']) if (k in p) p[k] = no; }
 console = new Proxy({}, { get: () => () => undefined });
-{ const get = function () { __pui_x('${ACCESSOR}'); }, one = (d) => (d?.get || d?.set ? get() : d), all = (ds) => (ds && Reflect.ownKeys(ds).map((k) => one(ds[k])), ds);
+{ const get = function () { __pui_x('${ACCESSOR}'); }, code = function () { __pui_x('Setup cannot run code from a string.'); }, one = (d) => (d?.get || d?.set ? get() : d), all = (ds) => (ds && Reflect.ownKeys(ds).map((k) => one(ds[k])), ds);
   const { defineProperty: D, defineProperties: P, create: C } = Object, R = Reflect.defineProperty, M = new WeakSet();
-  __pui_m = () => { const m = { exports: {} }; M.add(m.exports); return m; };
+  __pui_m = (m = { exports: {} }) => (M.add(m.exports), m);
   Object.defineProperty = (o, k, d) => D(o, k, M.has(o) ? d : one(d)); Reflect.defineProperty = (o, k, d) => R(o, k, one(d)); Object.defineProperties = (o, ds) => P(o, all(ds)); Object.create = (p, ds) => C(p, all(ds));
-  Proxy = Object.prototype.__defineGetter__ = Object.prototype.__defineSetter__ = get; }
+  Proxy = Object.prototype.__defineGetter__ = Object.prototype.__defineSetter__ = get;
+  for (const f of [code, async () => {}, function* () {}, async function* () {}]) D(Object.getPrototypeOf(f), 'constructor', { value: code });
+  Function = eval = code; }
 `;
 
 export class SetupRun {
@@ -208,7 +210,7 @@ export class SetupRun {
     }) as typeof ts.visitNodes;
     const each = <T extends ts.Node>(x: T) => ts.visitEachChild(x, visit, ctx, nodes)!, sub = (x: ts.Node) => ts.visitNode(x, visit) as ts.Expression;
     const visit = (n: ts.Node): ts.Node => {
-      if (ts.isGetAccessor(n) || ts.isSetAccessor(n)) this.refuse(n, ACCESSOR);
+      if (ts.isGetAccessor(n) || ts.isSetAccessor(n) || ts.isAutoAccessorPropertyDeclaration(n)) this.refuse(n, ACCESSOR);
       if (this.unsetRead(n)) return hook('__pui_u', this.id(n));
       if (ts.isArrowFunction(n) || ts.isFunctionExpression(n)) return reg(n, each(n));
       if (ts.isMethodDeclaration(n) && ts.isObjectLiteralExpression(n.parent) && n.body) {
