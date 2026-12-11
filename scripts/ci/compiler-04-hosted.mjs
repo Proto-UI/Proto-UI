@@ -32,6 +32,12 @@ const requiredConsumers = [
   'react-previous-peer',
   'react-previous-peer-hydration',
   'gpui-target',
+  'gpui-segments',
+  'flutter-target',
+  'host-values',
+  'host-state-vue2',
+  'host-state-vue3',
+  'host-state-web-components',
   'extern-bindings-cli',
 ].map((name) => `${testDirectory}/${name}.node-test.mjs`);
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -62,13 +68,14 @@ export function assertExactSource(snapshot, expected) {
   assert.equal(snapshot.dirty, false, 'Source must remain clean');
 }
 
-function commandArgs(kind, plan, evidence) {
+export function commandArgs(kind, plan, evidence) {
   if (kind === 'build') return ['scripts/build/public-packages.mjs', '--json'];
   if (kind === 'docs') return ['pnpm@10.32.1', '-s', 'docs:build'];
   if (kind === 'website') return ['scripts/coverage-matrices/check-website-production-bundle.mjs'];
   assert.equal(kind, 'compiler', 'Unknown command');
   return [
     '--test',
+    '--test-concurrency=2',
     '--test-reporter=tap',
     `--test-reporter=${reporter}`,
     '--test-reporter-destination=stdout',
@@ -106,9 +113,9 @@ export function validateWorkflowSteps(steps) {
     'source',
     'controls',
     'dependencies',
+    'flutter',
     'toolchain',
     'environment',
-    'generator',
     'build',
     'compiler',
     'docs',
@@ -226,7 +233,7 @@ function prepare(root, evidence, expectedCandidate, expectedDriver) {
   const manifest = readJson(path.join(root, 'package.json'));
   assert.equal(
     manifest.scripts['test:compiler-analysis'],
-    'node --test packages/compiler/test/*.node-test.mjs',
+    'node --test --test-concurrency=2 packages/compiler/test/*.node-test.mjs',
     'Compiler gate changed'
   );
   assert.equal(manifest.scripts['build:packages'], 'node scripts/build/public-packages.mjs');
@@ -341,6 +348,12 @@ function environment(root, evidence) {
     rustc: execFileSync('rustc', ['--version', '--verbose'], { encoding: 'utf8' }),
     cargo: execFileSync('cargo', ['--version'], { encoding: 'utf8' }).trim(),
     cargoTarget: process.env.CARGO_TARGET_DIR,
+    flutter: execFileSync(process.env.PUI_FLUTTER, ['--version', '--machine'], {
+      encoding: 'utf8',
+    }).trim(),
+    dart: execFileSync(path.join(path.dirname(process.env.PUI_FLUTTER), 'dart'), ['--version'], {
+      encoding: 'utf8',
+    }).trim(),
   });
 }
 
@@ -520,11 +533,6 @@ function finalize(root, evidence) {
         );
       return files;
     });
-  const generator = verify('source-built generator', () => {
-    const file = process.env.PROTO_UI_GPUI_GENERATOR;
-    assert.ok(lstatSync(file).isFile() && !lstatSync(file).isSymbolicLink());
-    return { path: file, sha256: hash(readFileSync(file)) };
-  });
   writeJson(path.join(evidence, 'terminal.json'), {
     schemaVersion: 1,
     passed: problems.length === 0,
@@ -537,7 +545,6 @@ function finalize(root, evidence) {
     publicBuild: build,
     node,
     native,
-    generator,
     artifacts,
     problems,
     acceptance:
