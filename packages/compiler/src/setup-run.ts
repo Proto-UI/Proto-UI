@@ -12,7 +12,7 @@ const nameOf = (n: ts.Node): string | null | undefined => {
   let c = n, p = n.parent;
   while (ts.isParenthesizedExpression(p) || ts.isAssertionExpression(p) || ts.isSatisfiesExpression(p) || ts.isNonNullExpression(p)) [c, p] = [p, p.parent];
   if (ts.isFunctionExpression(n) && n.name) return undefined;
-  if (ts.isExportAssignment(p)) return 'default';
+  if (ts.isExportAssignment(p) || (ts.isFunctionDeclaration(n) && !n.name)) return 'default';
   const k = ts.isMethodDeclaration(n) ? n.name
     : (ts.isVariableDeclaration(p) || ts.isParameter(p) || ts.isBindingElement(p) || ts.isPropertyAssignment(p) || ts.isPropertyDeclaration(p)) && p.initializer === c ? p.name
     : ts.isShorthandPropertyAssignment(p) ? p.name
@@ -238,7 +238,9 @@ export class SetupRun {
     };
     // A function declaration is hoisted, so its registration runs first in its block.
     const nodes = ((list: ts.NodeArray<ts.Node> | undefined, ...rest: [ts.Visitor]) => {
-      const regs = list?.flatMap((d) => (ts.isFunctionDeclaration(d) && d.name && d.body ? [f.createExpressionStatement(reg(d, d.name))] : [])) ?? [], out = ts.visitNodes(list, ...rest);
+      // `export default function () {}` gets a binding to register by; its name stays `default`.
+      const named = list?.map((d) => (ts.isFunctionDeclaration(d) && !d.name && d.body ? f.updateFunctionDeclaration(d, d.modifiers, d.asteriskToken, f.createUniqueName('default'), d.typeParameters, d.parameters, d.type, d.body) : d));
+      const regs = named?.flatMap((d, i) => (ts.isFunctionDeclaration(d) && d.body ? [f.createExpressionStatement(reg(list![i]!, d.name!))] : [])) ?? [], out = ts.visitNodes(named && f.createNodeArray(named), ...rest);
       return regs.length ? f.createNodeArray([...regs, ...out!]) : out;
     }) as typeof ts.visitNodes;
     const each = <T extends ts.Node>(x: T) => ts.visitEachChild(x, visit, ctx, nodes)!, sub = (x: ts.Node) => ts.visitNode(x, visit) as ts.Expression;

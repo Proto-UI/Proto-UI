@@ -594,8 +594,9 @@ export function analyzeProtoProgram(program: ts.Program, input: ProtoAnalysisOpt
   const reportMissing = (capabilityKey: string, message: string, node?: ts.Node, ruleId = 'proto/complete-analysis', criterion = [fnd('COMPLETE')]) => {
     diagnostics.push({ code: 'PUI_COMPILER_MISSING', ruleId, criterion, category: 'compiler-missing', severity: 'info', message, ...(node ? { location: nodeLoc(node), ...contextOf(node) } : {}), capabilityKey, trackingRef: null });
   };
-  const typeText = (node: ts.Node) => checker.typeToString(checker.getTypeAtLocation(node));
-  const domsOf = (node: ts.Node) => typeDomains(checker.getTypeAtLocation(node), checker);
+  const typeAt = (node: ts.Node) => checker.getTypeAtLocation(node);
+  const typeText = (node: ts.Node) => checker.typeToString(typeAt(node));
+  const domsOf = (node: ts.Node) => typeDomains(typeAt(node), checker);
   const requireScalar = (expr: ts.Expression, expected: 'boolean' | 'number', op?: string) => {
     const doms = domsOf(expr);
     if (isUnknown(doms) || (expected === 'number' && doms.size > 1)) {
@@ -613,15 +614,15 @@ export function analyzeProtoProgram(program: ts.Program, input: ProtoAnalysisOpt
       if (decl?.getSourceFile().fileName === AUTHORING_DECLARATIONS && ts.isMethodSignature(decl) && ts.isInterfaceDeclaration(decl.parent)) {
         const iface = decl.parent.name.text, method = decl.name.getText();
         if (iface === 'EventDefinition' && node.arguments.length === 3) {
-          const prop = checker.getTypeAtLocation(node.arguments[2]!).getProperty('preventDefault');
+          const prop = typeAt(node.arguments[2]!).getProperty('preventDefault');
           if (prop) checkPureCallable(checker, checker.getTypeOfSymbolAtLocation(prop, node.arguments[2]!).getCallSignatures()[0]?.declaration, node.arguments[2]!, true, (site, msg) => reportInvalid('resp', msg, site));
         } else if (((iface === 'Definition' && method === 'derive') || (iface === 'ContextDefinition' && method === 'provide')) && node.arguments[1]) {
-          const fnDecl = checker.getTypeAtLocation(node.arguments[1]!).getCallSignatures()[0]?.declaration;
+          const fnDecl = typeAt(node.arguments[1]!).getCallSignatures()[0]?.declaration;
           if (fnDecl) checkPureCallable(checker, fnDecl, node.arguments[1]!, false, (site, msg) => reportInvalid('pure', msg, site));
         }
       }
     }
-    if ((ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) && isAuthHandle(checker.getTypeAtLocation(node), checker) && !checker.isTypeAssignableTo(checker.getTypeAtLocation(node.expression), checker.getTypeAtLocation(node))) {
+    if ((ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) && isAuthHandle(typeAt(node), checker) && !checker.isTypeAssignableTo(typeAt(node.expression), typeAt(node))) {
       reportInvalid('cap', `Cannot assert to capability ${typeText(node)}.`, node);
     }
     if (mutatedMember(node)) reportInvalid('mut', 'Composite values are immutable.', node);
@@ -639,27 +640,27 @@ export function analyzeProtoProgram(program: ts.Program, input: ProtoAnalysisOpt
     } else if (ts.isPostfixUnaryExpression(node)) requireScalar(node.operand, 'number', ts.tokenToString(node.operator) ?? 'op');
 
     if (ts.isBinaryExpression(node)) {
-      const op = node.operatorToken.kind, leftDom = domsOf(node.left), rightDom = domsOf(node.right);
+      const op = node.operatorToken.kind, leftDom = domsOf(node.left), rightDom = domsOf(node.right), vague = isUnknown(leftDom) || isUnknown(rightDom) || leftDom.size > 1 || rightDom.size > 1;
       if (op === SK.AmpersandAmpersandToken || op === SK.BarBarToken) {
         requireScalar(node.left, 'boolean');
         if (!isOnly(rightDom, 'boolean')) reportMissing('frontend/short-circuit-value-semantics', 'Short-circuit value unresolved.', node);
       } else if (op === SK.PlusToken || op === SK.PlusEqualsToken) {
-        if (isUnknown(leftDom) || isUnknown(rightDom) || leftDom.size > 1 || rightDom.size > 1) reportMissing('frontend/addition-domains', 'Addition domains unresolved.', node, 'proto/no-implicit-coercion', [fnd('VALUES')]);
+        if (vague) reportMissing('frontend/addition-domains', 'Addition domains unresolved.', node, 'proto/no-implicit-coercion', [fnd('VALUES')]);
         else if (!((isOnly(leftDom, 'number') && isOnly(rightDom, 'number')) || (isOnly(leftDom, 'string') && isOnly(rightDom, 'string')))) reportInvalid('coer', `Cannot convert ${typeText(node.left)} and ${typeText(node.right)}.`, node);
       } else if (ARITH_OPS.has(op)) { const label = ts.tokenToString(op) ?? 'op'; requireScalar(node.left, 'number', label); requireScalar(node.right, 'number', label); }
       else if (COMPARE_OPS.has(op)) {
-        if (isUnknown(leftDom) || isUnknown(rightDom) || leftDom.size > 1 || rightDom.size > 1) reportMissing('frontend/comparison-domains', 'Comparison domains unresolved.', node, 'proto/no-implicit-coercion', [fnd('VALUES')]);
+        if (vague) reportMissing('frontend/comparison-domains', 'Comparison domains unresolved.', node, 'proto/no-implicit-coercion', [fnd('VALUES')]);
         else if (isOnly(leftDom, 'string') && isOnly(rightDom, 'string')) reportMissing('frontend/text-ordering', 'Text ordering unadmitted.', node, 'proto/text-api', [fnd('TEXT')]);
         else if (!(isOnly(leftDom, 'number') && isOnly(rightDom, 'number'))) reportInvalid('coer', `Cannot compare ${typeText(node.left)} and ${typeText(node.right)}.`, node);
       } else if (EQUALITY_OPS.has(op)) {
-        if (isCompositeOperand(checker.getTypeAtLocation(node.left), checker) && isCompositeOperand(checker.getTypeAtLocation(node.right), checker)) reportInvalid('eq', 'Use equals(left, right) for composite values.', node);
+        if (isCompositeOperand(typeAt(node.left), checker) && isCompositeOperand(typeAt(node.right), checker)) reportInvalid('eq', 'Use equals(left, right) for composite values.', node);
         else if (!(leftDom.size === 1 && rightDom.size === 1 && [...leftDom][0] === [...rightDom][0] && !isUnknown(leftDom) && !leftDom.has('object'))) {
           if ((op === SK.EqualsEqualsToken || op === SK.ExclamationEqualsToken) && !isUnknown(leftDom) && !isUnknown(rightDom) && !leftDom.has('object') && !rightDom.has('object')) reportInvalid('coer', `${ts.tokenToString(op)} requires one common scalar type.`, node);
           else reportMissing('frontend/equality-domain-compatibility', 'Equality domains unresolved.', node, 'proto/no-implicit-coercion', [fnd('VALUES'), fnd('EQUALITY')]);
         }
       }
     }
-    if ((ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) && isStringType(checker.getTypeAtLocation(node.expression))) {
+    if ((ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) && isStringType(typeAt(node.expression))) {
       const member = ts.isPropertyAccessExpression(node) ? node.name.text : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined;
       const arg = ts.isElementAccessExpression(node) ? node.argumentExpression : undefined;
       if (member === 'length' || member === 'charAt' || (arg && (isOnly(domsOf(arg), 'number') || (ts.isStringLiteralLike(arg) && /^\d+$/.test(arg.text))))) {

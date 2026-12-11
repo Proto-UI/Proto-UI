@@ -869,7 +869,7 @@ class ModuleProducer {
     };
 
     const body = ts.isBlock(fn.body!) ? lowerStmts(fn.body.statements)
-      : (() => { const call = retType === 'unit' && ts.isCallExpression(unwrap(fn.body!)) ? lowerCallStmt(unwrap(fn.body!) as ts.CallExpression, fn.body!) : undefined; return call ? [call] : [{ kind: 'return' as const, value: lowerExpr(fn.body!, retType).expr, source: this.spanOf(fn.body!) }]; })();
+      : (() => { const e = fn.body!, inner = unwrap(e), call = retType === 'unit' && ts.isCallExpression(inner) ? lowerCallStmt(inner, e) : undefined; return call ? [call] : [{ kind: 'return' as const, value: lowerExpr(e, retType).expr, source: this.spanOf(e) }]; })();
     return { binding: { id, name, type: retType, source: this.spanOf(fn) }, phase, params, body, dependencies: [...deps], ...(opts.hookOrigin ? { hookOrigin: opts.hookOrigin } : {}) };
   }
 
@@ -1368,25 +1368,20 @@ class ModuleProducer {
       const fam = this.families.find((f) => f.id === famId);
       const roleSpec = fam?.roles.find((r) => r.name === roleName);
       if (!fam || !roleSpec) rejectSource('PUI_ANATOMY_ROLE', 'anatomy', capNode, 'Anatomy usage requires a valid role claim.');
+      const missing = (what: string) => rejectSource('PUI_ANATOMY_CONTRACT', 'anatomy', capNode, `Role ${roleSpec.name} requires exposed ${what}.`);
       for (const st of roleSpec.states) {
         const proj = comp.projections.find((p) => p.name === st.name);
         const beh = proj && comp.behaviors.find((b) => b.binding.id === proj.fn);
-        if (!beh || beh.binding.type !== st.type) {
-          rejectSource('PUI_ANATOMY_CONTRACT', 'anatomy', capNode, `Role ${roleSpec.name} requires exposed state ${st.name}: ${st.type}.`);
-        }
+        if (!beh || beh.binding.type !== st.type) missing(`state ${st.name}: ${st.type}`);
       }
       for (const act of roleSpec.actions) {
         const expAct = comp.actions.find((a) => a.name === act.name);
         const beh = expAct && comp.behaviors.find((b) => b.binding.id === expAct.fn);
-        if (!beh || beh.params.length !== act.params.length || beh.params.some((p, i) => p.type !== act.params[i])) {
-          rejectSource('PUI_ANATOMY_CONTRACT', 'anatomy', capNode, `Role ${roleSpec.name} requires exposed action ${act.name}.`);
-        }
+        if (!beh || beh.params.length !== act.params.length || beh.params.some((p, i) => p.type !== act.params[i])) missing(`action ${act.name}`);
       }
       if (roleSpec.focusSelf) {
         const foc = comp.capabilities.find((c) => c.kind === 'focus');
-        if (foc?.meta?.command !== 'focusSelf') {
-          rejectSource('PUI_ANATOMY_CONTRACT', 'anatomy', capNode, `Role ${roleSpec.name} requires exposed method focusSelf.`);
-        }
+        if (foc?.meta?.command !== 'focusSelf') missing('method focusSelf');
       }
     }
     const renderSym = comp.renderFn.parameters[0] && ts.isIdentifier(comp.renderFn.parameters[0].name) ? this.symOf(comp.renderFn.parameters[0].name) : undefined;

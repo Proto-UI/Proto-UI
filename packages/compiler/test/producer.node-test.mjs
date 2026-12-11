@@ -264,13 +264,14 @@ test('re-exported prototype and imported helper follow the actual source across 
   await p.write('api.ts', `export { definePrototype as build } from '@proto.ui/core/authoring';`);
   await p.write(
     'widget.ts',
-    `import * as proto from './api.ts'; import { decorate as draw } from './helper.ts';
+    `import * as proto from './api.ts'; import { decorate as draw } from './helper.ts'; import start from './start.ts';
     export const View = proto.build({ name: 'unrelated-name', setup(owner) {
-      const inputs = owner.props.define({ value: { type: 'string', default: '' } });
+      const inputs = owner.props.define({ value: { type: 'string', default: '' } }), count = owner.state.define<number>('count', { initialize: start });
       return view => view.el('span', {}, [draw(view.get(inputs.value))]);
     } });`
   );
   await p.write('helper.ts', `export function decorate(text: string) { return 'first ' + text; }`);
+  await p.write('start.ts', `export default function () { return 0; }`);
   const first = p.produce();
   assert.equal(await p.render(first, 'first.ts', { value: 'α' }), '<span>first α</span>');
   await p.write('helper.ts', `export function decorate(text: string) { return text + ' 🙂'; }`);
