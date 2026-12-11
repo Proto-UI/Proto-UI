@@ -168,3 +168,28 @@ test('a parenthesized optional member evaluates arguments after its chain short-
   assert.throws(() => run.call(invoke, null, () => ++calls), /not a function/);
   assert.equal(calls, 1);
 });
+
+test('restoring setup data cannot hide a different captured read', () => {
+  for (const body of [
+    `const xs = ['a']; xs.push('b'); const value = def.derive('value', () => xs.length); xs.pop();`,
+    `const xs = ['a']; const register = (items: string[]) => def.derive('value', () => items.length); xs.push('b'); const value = register(xs); xs.pop();`,
+    `const data = { items: ['a'] }; data.items.push('b'); const value = def.derive('value', () => data.items.length); data.items.pop();`,
+  ]) {
+    const program = programFor(`
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'restored-capture', setup(def) {
+        ${body}
+        def.expose.state('value', value);
+        return view => view.el('div', {}, []);
+      } });
+    `);
+    const result = produceComponentIR(program, { fileName, publicName: 'RestoredCapture' });
+    assert.equal(result.status, 'unavailable', body);
+    assert.ok(
+      result.diagnostics.some((item) =>
+        /changes data after the compiler read it/.test(item.message)
+      ),
+      JSON.stringify(result.diagnostics)
+    );
+  }
+});
