@@ -34,12 +34,13 @@ jobs:
           [[ "$CANDIDATE_SHA" =~ ^[a-f0-9]{40}$ ]]
           [[ "$DRIVER_SHA" =~ ^[a-f0-9]{40}$ ]]
           mkdir "$RUNNER_TEMP/compiler-04-evidence" "$RUNNER_TEMP/compiler-04-consumers"
-          mkdir "$RUNNER_TEMP/compiler-04-consumers/react" "$RUNNER_TEMP/compiler-04-consumers/gpui"
+          mkdir "$RUNNER_TEMP/compiler-04-consumers/react" "$RUNNER_TEMP/compiler-04-consumers/gpui" "$RUNNER_TEMP/compiler-04-consumers/flutter"
           {
             echo "COMPILER_EVIDENCE=$RUNNER_TEMP/compiler-04-evidence"
             echo "CARGO_TARGET_DIR=$RUNNER_TEMP/compiler-04-cargo-target"
             echo "PROTO_UI_REACT_CONSUMER_DIR=$RUNNER_TEMP/compiler-04-consumers/react"
             echo "PROTO_UI_GPUI_CONSUMER_DIR=$RUNNER_TEMP/compiler-04-consumers/gpui"
+            echo "PROTO_UI_FLUTTER_CONSUMER_DIR=$RUNNER_TEMP/compiler-04-consumers/flutter"
           } >> "$GITHUB_ENV"
       - name: Check out the immutable workflow driver
         uses: actions/checkout@v4
@@ -61,7 +62,8 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: '3.50.3'
+          # Generated TextField libraries use Flutter's bundled Material API.
+          flutter-version: '3.44.9'
           cache: true
       - name: Check receipt integrity controls
         id: controls

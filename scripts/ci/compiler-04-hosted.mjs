@@ -199,7 +199,7 @@ export function copyConsumerSources(source, destination) {
   const files = [];
   const walk = (directory, prefix = '') => {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
-      if (entry.name === 'node_modules' || entry.name === 'target') continue;
+      if (['node_modules', 'target', '.dart_tool', 'build'].includes(entry.name)) continue;
       const relative = path.join(prefix, entry.name);
       const input = path.join(directory, entry.name);
       const stat = lstatSync(input);
@@ -209,7 +209,7 @@ export function copyConsumerSources(source, destination) {
         continue;
       }
       assert.ok(stat.isFile(), `Consumer artifact is not a regular file: ${relative}`);
-      if (!/\.(?:tsx?|rs|toml|lock|json|txt)$/.test(entry.name)) continue;
+      if (!/\.(?:tsx?|rs|dart|toml|lock|json|txt|yaml)$/.test(entry.name)) continue;
       const target = path.join(destination, relative);
       mkdirSync(path.dirname(target), { recursive: true });
       copyFileSync(input, target);
@@ -508,6 +508,11 @@ function finalize(root, evidence) {
   });
   for (const [kind, variable, required] of [
     ['react', 'PROTO_UI_REACT_CONSUMER_DIR', ['app.tsx', 'authored-source.json']],
+    [
+      'flutter',
+      'PROTO_UI_FLUTTER_CONSUMER_DIR',
+      ['pubspec.yaml', 'pubspec.lock', 'lib/ledger.dart'],
+    ],
     [
       'gpui',
       'PROTO_UI_GPUI_CONSUMER_DIR',

@@ -250,12 +250,14 @@ test('generated-source collection excludes dependency trees and refuses source s
   mkdirSync(input);
   mkdirSync(outside);
   writeFileSync(path.join(input, 'app.tsx'), 'export const value = 1;\n');
+  writeFileSync(path.join(input, 'widget.dart'), 'void main() {}\n');
+  writeFileSync(path.join(input, 'pubspec.yaml'), 'name: generated_consumer\n');
   writeFileSync(path.join(outside, 'private.ts'), 'must not enter the artifact');
   symlinkSync(outside, path.join(input, 'node_modules'), 'dir');
   const files = copyConsumerSources(input, output);
   assert.deepEqual(
     files.map((file) => file.path),
-    ['app.tsx']
+    ['app.tsx', 'pubspec.yaml', 'widget.dart']
   );
   assert.equal(readFileSync(path.join(output, 'app.tsx'), 'utf8'), 'export const value = 1;\n');
   symlinkSync(path.join(outside, 'private.ts'), path.join(input, 'escape.ts'));
