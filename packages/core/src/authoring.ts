@@ -1,7 +1,9 @@
+import { equalValues } from './internal/value-equality.ts';
+
 type HandleRegistry = { readonly version?: unknown; is?(value: unknown): boolean };
 
-// Same-realm handle identity ABI owned by `./handle`. Reading it here keeps this
-// entry free of imports. Before any Core handle exists the registry is absent,
+// Same-realm handle identity ABI owned by `./handle`. Reading it here avoids
+// loading the handle allocator. Before any Core handle exists the registry is absent,
 // so no value is a registered handle.
 const HANDLE_IDENTITY = Symbol.for('@proto.ui/core/handle-identity/v1');
 let registry: HandleRegistry | undefined;
@@ -34,10 +36,6 @@ function isOpaqueIdentity(value: object): boolean {
   return Object.getOwnPropertySymbols(value).length > 0;
 }
 
-function isPlainRecord(value: object): value is Record<string, unknown> {
-  return !isOpaqueIdentity(value);
-}
-
 /**
  * Structural equality for Proto composite values (records, lists, Presence, Result)
  * and IEEE language equality for scalars; handles compare by identity.
@@ -50,29 +48,5 @@ function isPlainRecord(value: object): value is Record<string, unknown> {
  *   records only have string-named fields, so every compiled record is plain data here.
  */
 export function equals<Value>(left: Value, right: Value): boolean {
-  if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object') {
-    return left === right;
-  }
-  const leftIsArray = Array.isArray(left);
-  const rightIsArray = Array.isArray(right);
-  if (leftIsArray || rightIsArray) {
-    if (!leftIsArray || !rightIsArray) return false;
-    if (left.length !== right.length) return false;
-    for (let index = 0; index < left.length; index += 1) {
-      if (!equals(left[index], right[index])) return false;
-    }
-    return true;
-  }
-  if (isPlainRecord(left) && isPlainRecord(right)) {
-    const leftKeys = Object.keys(left);
-    const rightKeys = Object.keys(right);
-    if (leftKeys.length !== rightKeys.length) return false;
-    for (let index = 0; index < leftKeys.length; index += 1) {
-      const key = leftKeys[index]!;
-      if (!Object.prototype.hasOwnProperty.call(right, key)) return false;
-      if (!equals(left[key], right[key])) return false;
-    }
-    return true;
-  }
-  return left === right;
+  return equalValues(left, right, (a, b) => !isOpaqueIdentity(a) && !isOpaqueIdentity(b));
 }

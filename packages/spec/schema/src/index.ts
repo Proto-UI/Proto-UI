@@ -534,6 +534,34 @@ export const specEntitySchema = z
       });
     }
 
+    if (entity.deprecatedSince && compareSpecVersions(entity.deprecatedSince, entity.since) < 0) {
+      context.addIssue({
+        code: 'custom',
+        path: ['deprecatedSince'],
+        message: 'deprecatedSince must not be earlier than since.',
+      });
+    }
+
+    if (entity.removedSince && compareSpecVersions(entity.removedSince, entity.since) < 0) {
+      context.addIssue({
+        code: 'custom',
+        path: ['removedSince'],
+        message: 'removedSince must not be earlier than since.',
+      });
+    }
+
+    if (
+      entity.deprecatedSince &&
+      entity.removedSince &&
+      compareSpecVersions(entity.removedSince, entity.deprecatedSince) < 0
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['removedSince'],
+        message: 'removedSince must not be earlier than deprecatedSince.',
+      });
+    }
+
     if (entity.activeSince) {
       if (entity.type === 'version') {
         context.addIssue({
@@ -549,7 +577,6 @@ export const specEntitySchema = z
         });
       }
 
-      const terminalBoundary = entity.deprecatedSince ?? entity.removedSince;
       if (compareSpecVersions(entity.activeSince, entity.since) < 0) {
         context.addIssue({
           code: 'custom',
@@ -557,8 +584,9 @@ export const specEntitySchema = z
           message: 'activeSince must not be earlier than since.',
         });
       } else if (
-        terminalBoundary &&
-        compareSpecVersions(entity.activeSince, terminalBoundary) >= 0
+        (entity.deprecatedSince &&
+          compareSpecVersions(entity.activeSince, entity.deprecatedSince) >= 0) ||
+        (entity.removedSince && compareSpecVersions(entity.activeSince, entity.removedSince) >= 0)
       ) {
         context.addIssue({
           code: 'custom',
@@ -919,7 +947,7 @@ export function compareSpecVersions(a: string, b: string): number {
     if (aNumeric && bNumeric) return Number(aIdentifier) - Number(bIdentifier);
     if (aNumeric) return -1;
     if (bNumeric) return 1;
-    return aIdentifier.localeCompare(bIdentifier);
+    return aIdentifier < bIdentifier ? -1 : 1;
   }
 
   return 0;

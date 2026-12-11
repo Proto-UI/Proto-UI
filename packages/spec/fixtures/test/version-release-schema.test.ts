@@ -213,4 +213,101 @@ describe('version release entities', () => {
     expect(compareSpecVersions('0.2.0-1', '0.2.0-rc.0')).toBeLessThan(0);
     expect(compareSpecVersions('0.2.0', '0.2.0-rc.10')).toBeGreaterThan(0);
   });
+
+  it('compares non-numeric prerelease identifiers in SemVer 2.0.0 ASCII sort order', () => {
+    expect(compareSpecVersions('0.2.0-Z', '0.2.0-a')).toBeLessThan(0);
+    expect(compareSpecVersions('0.2.0-a', '0.2.0-Z')).toBeGreaterThan(0);
+    expect(compareSpecVersions('0.2.0-RC', '0.2.0-alpha')).toBeLessThan(0);
+    expect(compareSpecVersions('0.2.0--a', '0.2.0-a')).toBeLessThan(0);
+  });
+
+  it('rejects activeSince that meets or follows removedSince even when deprecatedSince is later', () => {
+    expect(() =>
+      validateSpecEntity({
+        id: 'D-LIFECYCLE-0006',
+        type: 'decision',
+        title: 'Removed before active with later deprecation',
+        status: 'removed',
+        since: '0.1.0',
+        activeSince: '0.3.0',
+        deprecatedSince: '0.4.0',
+        removedSince: '0.2.0',
+      })
+    ).toThrow(/activeSince must precede terminal lifecycle boundaries/);
+
+    expect(() =>
+      validateSpecEntity({
+        id: 'D-LIFECYCLE-0007',
+        type: 'decision',
+        title: 'Removed at active with later deprecation',
+        status: 'removed',
+        since: '0.1.0',
+        activeSince: '0.3.0',
+        deprecatedSince: '0.4.0',
+        removedSince: '0.3.0',
+      })
+    ).toThrow(/activeSince must precede terminal lifecycle boundaries/);
+  });
+
+  it('rejects inverted deprecatedSince and removedSince lifecycle boundaries while allowing monotonic timelines', () => {
+    expect(() =>
+      validateSpecEntity({
+        id: 'D-LIFECYCLE-0008',
+        type: 'decision',
+        title: 'Deprecated before introduction',
+        status: 'deprecated',
+        since: '0.3.0',
+        deprecatedSince: '0.2.0',
+      })
+    ).toThrow(/deprecatedSince must not be earlier than since/);
+
+    expect(() =>
+      validateSpecEntity({
+        id: 'D-LIFECYCLE-0009',
+        type: 'decision',
+        title: 'Removed before introduction',
+        status: 'removed',
+        since: '0.3.0',
+        removedSince: '0.2.0',
+      })
+    ).toThrow(/removedSince must not be earlier than since/);
+
+    expect(() =>
+      validateSpecEntity({
+        id: 'D-LIFECYCLE-0010',
+        type: 'decision',
+        title: 'Removed before deprecation',
+        status: 'removed',
+        since: '0.1.0',
+        deprecatedSince: '0.4.0',
+        removedSince: '0.3.0',
+      })
+    ).toThrow(/removedSince must not be earlier than deprecatedSince/);
+
+    expect(() =>
+      validateSpecEntity({
+        id: 'D-LIFECYCLE-0011',
+        type: 'decision',
+        title: 'Valid monotonic lifecycle',
+        status: 'removed',
+        since: '0.1.0',
+        activeSince: '0.2.0',
+        deprecatedSince: '0.3.0',
+        removedSince: '0.4.0',
+      })
+    ).not.toThrow();
+
+    expect(() =>
+      validateSpecEntity({
+        id: 'D-LIFECYCLE-0012',
+        type: 'decision',
+        title: 'Deprecated and removed in the same release',
+        status: 'removed',
+        since: '0.1.0',
+        activeSince: '0.2.0',
+        deprecatedSince: '0.3.0',
+        removedSince: '0.3.0',
+      })
+    ).not.toThrow();
+  });
 });

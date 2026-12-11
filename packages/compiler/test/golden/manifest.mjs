@@ -315,6 +315,15 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
+    id: 'source/authoring-flutter-composite/nested-tagged.NestedTaggedProbe',
+    kind: 'source',
+    origin: 'flutter-target.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-flutter-composite/tsconfig.json',
+    publicName: 'NestedTaggedProbe',
+    exportName: 'NestedTaggedProbe',
+  },
+  {
     id: 'source/authoring-input/input.InputOwner',
     kind: 'source',
     origin: 'input-hosts.node-test.mjs, input-response.node-test.mjs',

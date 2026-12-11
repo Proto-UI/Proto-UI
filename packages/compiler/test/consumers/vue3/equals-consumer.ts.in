@@ -1,0 +1,12 @@
+import { createApp, h, nextTick, shallowRef } from 'vue';
+import { EqualsParity, type EqualsParityHandle } from './EqualsParity';
+import { app, expose, initial, snapshot } from './equals-inputs';
+
+const inputs = shallowRef(initial);
+const handle = shallowRef<EqualsParityHandle | null>(null);
+createApp({ setup: () => () => h(EqualsParity, { ...inputs.value, ref: handle }) }).mount(app);
+expose(async (input) => {
+  inputs.value = input;
+  await nextTick();
+  return snapshot(handle.value!);
+});

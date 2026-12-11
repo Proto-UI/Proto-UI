@@ -75,7 +75,7 @@ function pascalCase(name: string): string {
 const dataIdx = (t: ValueType) => (t.startsWith('data:') ? Number(t.slice(5)) : undefined);
 const isCopy = (ir: ComponentIR, t: ValueType) =>
   t === 'bool' || t === 'number' || t === 'unit' || lookupDataType(ir.types, t)?.kind === 'text-literal';
-const rustTy = (ir: ComponentIR, root: string, t: ValueType) => SCALARS[t] ?? `${root}Data${dataIdx(t)!}`;
+const rustTy = (root: string, t: ValueType) => SCALARS[t] ?? `${root}Data${dataIdx(t)!}`;
 
 function formalNames(params: readonly Binding[]): string[] {
   const reserved = new Set(params.map((p) => p.name));
@@ -107,7 +107,7 @@ function schemaDefault(lit: LiteralValue): string {
   return type === 'text' ? `String::from(${code})` : code;
 }
 
-function diffExpr(ir: ComponentIR, type: ValueType, a: string, b: string): string {
+function diffExpr(type: ValueType, a: string, b: string): string {
   if (type === 'number') return `p::diff_f64(${a}, ${b})`;
   const di = dataIdx(type);
   return di !== undefined ? `__pui_changed_${di}(&(${a}), &(${b}))` : `(${a} != ${b})`;
@@ -254,17 +254,17 @@ function emitDataAndScope(link: UnitLink, w: CodeWriter): void {
       w.line(`pub type ${nm} = Vec<String>;`);
       changed = 'l != r';
     } else if (dt.kind === 'presence') {
-      w.line(`pub type ${nm} = Option<${rustTy(ir, root, dt.value)}>;`);
-      const inner = diffExpr(ir, dt.value, '*a', '*b');
+      w.line(`pub type ${nm} = Option<${rustTy(root, dt.value)}>;`);
+      const inner = diffExpr(dt.value, '*a', '*b');
       changed = `match (l, r) { (Some(a), Some(b)) => ${inner}, (None, None) => false, _ => true }`;
     } else if (dt.kind === 'text-literal') {
       w.line(`#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)] pub struct ${nm} { _p: () }`);
       w.line(`impl ${nm} { pub const fn as_str(&self) -> &'static str { ${rStr(dt.value)} } }`);
     } else if (dt.kind === 'record') {
       const ms = recMembers[i]!;
-      const fields = dt.fields.map((f, j) => `pub ${ms[j]}: ${rustTy(ir, root, f.type)}`).join(', ');
+      const fields = dt.fields.map((f, j) => `pub ${ms[j]}: ${rustTy(root, f.type)}`).join(', ');
       w.line(`#[derive(Clone, Debug, PartialEq)] pub struct ${nm} { ${fields} }`);
-      changed = dt.fields.map((f, j) => diffExpr(ir, f.type, `l.${ms[j]}`, `r.${ms[j]}`)).join(' || ') || 'false';
+      changed = dt.fields.map((f, j) => diffExpr(f.type, `l.${ms[j]}`, `r.${ms[j]}`)).join(' || ') || 'false';
     } else if (dt.kind === 'tagged') {
       const variants = dt.cases.map((c, j) => `Case${j}(${dataNames[dataIdx(c.payload)!]})`).join(', ');
       w.line(`#[derive(Clone, Debug, PartialEq)] pub enum ${nm} { ${variants} }`);
@@ -283,7 +283,7 @@ function emitDataAndScope(link: UnitLink, w: CodeWriter): void {
             while (used.has(ctor)) ctor += '_';
           }
           used.add(ctor);
-          const params = pl.fields.map((f, k) => `a${k}: ${rustTy(ir, root, f.type)}`).join(', ');
+          const params = pl.fields.map((f, k) => `a${k}: ${rustTy(root, f.type)}`).join(', ');
           const inits = ms.map((m, k) => `${m}: a${k}`).join(', ');
           w.line(`pub fn ${ctor}(${params}) -> Self { Self::Case${j}(${pn} { ${inits} }) }`);
           w.line(`pub fn ${tagGetters[i]![j]}(&self) -> Option<&${pn}> { match self { Self::Case${j}(p) => Some(p), _ => None } }`);
@@ -328,7 +328,7 @@ function emitDataAndScope(link: UnitLink, w: CodeWriter): void {
       });
     }
   }
-  for (const [alias, type] of aliases) w.line(`pub type ${alias} = ${rustTy(ir, root, type)};`);
+  for (const [alias, type] of aliases) w.line(`pub type ${alias} = ${rustTy(root, type)};`);
 
   if (link.scoped) {
     w.line("#[derive(Clone, Copy, Debug, PartialEq, Eq)] pub struct MissingContext { pub key: &'static str, pub file: &'static str, pub start: u64, pub end: u64 }");
@@ -345,9 +345,9 @@ function emitDataAndScope(link: UnitLink, w: CodeWriter): void {
     const same: string[] = [];
     const withdraw: string[] = [];
     ir.keys.forEach((key, k) => {
-      const ty = rustTy(ir, root, key.binding.type);
+      const ty = rustTy(root, key.binding.type);
       const di = dataIdx(key.binding.type);
-      const diff = di !== undefined ? `__pui_changed_${di}(a, b)` : diffExpr(ir, key.binding.type, '*a', '*b');
+      const diff = di !== undefined ? `__pui_changed_${di}(a, b)` : diffExpr(key.binding.type, '*a', '*b');
       fields.push(`provider_${k}: Option<Prov<__PuiContextKey${k}>>`);
       empties.push(`provider_${k}: None`);
       same.push(`self.provider_${k} == o.provider_${k}`);
@@ -386,8 +386,8 @@ function emitDataAndScope(link: UnitLink, w: CodeWriter): void {
   for (const idx of link.reachedExt) {
     const ext = ir.externs[idx]!;
     if (ext.intrinsic) continue;
-    const args = ext.params.map((p) => `${rustTy(ir, root, p.type)}, `).join('');
-    const ret = rustTy(ir, root, ext.binding.type);
+    const args = ext.params.map((p) => `${rustTy(root, p.type)}, `).join('');
+    const ret = rustTy(root, ext.binding.type);
     w.line(`const __pui_ext_${idx}: fn(${args}&mut g::AsyncApp) -> ot::TaskOperation<${ret}> = ${link.extPaths.get(ext.name)!};`);
   }
 }
@@ -478,7 +478,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     });
   }
 
-  const ty = (t: ValueType) => rustTy(ir, root, t);
+  const ty = (t: ValueType) => rustTy(root, t);
   const cp = (t: ValueType) => isCopy(ir, t);
   const inT = (t: ValueType) => (t === 'text' ? '&str' : cp(t) ? ty(t) : `&${ty(t)}`);
   const hasEff = (f: BehaviorFacts) => f.emits.size + f.starts.size + f.cancels.size > 0;
@@ -658,11 +658,11 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     if (staged) {
       if (obs.length) bw.line('let mut changed = false;');
       wr.forEach((p) => {
-        const chk = observed.has(p[2]) ? `changed |= ${diffExpr(ir, p[3], `self.field_${p[1]}`, 'nx')}; ` : '';
+        const chk = observed.has(p[2]) ? `changed |= ${diffExpr(p[3], `self.field_${p[1]}`, 'nx')}; ` : '';
         bw.line(`if let Some(nx) = pending_${p[1]}.finish() { ${chk}self.field_${p[1]} = nx; }`);
       });
     } else if (obs.length) {
-      const diffs = obs.map((p) => diffExpr(ir, p[3], `__prev_${p[1]}`, `self.field_${p[1]}`)).join(' || ');
+      const diffs = obs.map((p) => diffExpr(p[3], `__prev_${p[1]}`, `self.field_${p[1]}`)).join(' || ');
       bw.line(`let changed = ${diffs};`);
     }
     const cond = [obs.length && 'changed', eff && `!${bag}.is_empty()`].filter(Boolean).join(' || ');
@@ -1020,7 +1020,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
   }
 
   const chg = body.props
-    .flatMap((p, i) => (observed.has(p.id) ? [diffExpr(ir, p.type, `self.props.${propIds[i]}`, `props.${propIds[i]}`)] : []))
+    .flatMap((p, i) => (observed.has(p.id) ? [diffExpr(p.type, `self.props.${propIds[i]}`, `props.${propIds[i]}`)] : []))
     .join(' || ') || 'false';
   const chkIn = body.props.flatMap((p, i) =>
     p.controlMode

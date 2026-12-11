@@ -39,7 +39,7 @@ const SUPPORTED_CAPS = wordSet(
 );
 
 const BIN_OPS: Record<string, string> = {
-  add: '+', sub: '-', mul: '*', div: '/', mod: '%',
+  add: '+', sub: '-', mul: '*', div: '/',
   lt: '<', lte: '<=', gt: '>', gte: '>=', and: '&&', or: '||', concat: '+',
 };
 const PRIM_TYPES: Record<string, string> = {
@@ -108,6 +108,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
   const unit = analyzeComponent(authored, 'flutter');
   const ir = unit.ir;
   const allBodies = componentBodies(ir);
+  let emitsUnionCasts = false;
 
   // Validate all top-level Dart declarations independent of component order.
   const claimed = new Map<string, string>();
@@ -509,6 +510,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
           const promotedTag = expr.value.kind === 'ref' ? env.promoted.get(expr.value.id) : undefined;
           const hits = matchingCases(dt, expr.field, promotedTag);
           if (hits.length === 1) {
+            if (!promotedTag) emitsUnionCasts = true;
             const narrowed = promotedTag ? target : `(${target} as ${variantClassOf(baseType!, hits[0]!.tag, source)})`;
             return `${narrowed}.${payloadField}.${expr.field}`;
           }
@@ -524,6 +526,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
           return `(${sub(expr.test)} ? ${emitExpr(expr.then, thenEnv, source)} : ${emitExpr(expr.else, elseEnv, source)})`;
         }
         case 'bin': {
+          if (expr.op === 'mod') return `(${sub(expr.left)}).remainder(${sub(expr.right)})`;
           if (expr.op === 'eq' || expr.op === 'neq') {
             const check = presenceTagTest(expr, env);
             if (check) return `(${sub(check.value)} ${check.isPresent ? '!=' : '=='} null)`;
@@ -1204,6 +1207,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
 
   // Assemble minimal Dart library header and emitted sections.
   const out = new CodeWriter();
+  if (emitsUnionCasts) out.line('// Preserve explicit union casts; Dart can narrow some branches more than the IR.').line('// ignore_for_file: unnecessary_cast').blank();
   if (needUi) out.line("import 'dart:ui';").blank();
   out.line(needMaterial ? "import 'package:flutter/material.dart';" : "import 'package:flutter/widgets.dart';");
   if (needServices) out.line("import 'package:flutter/services.dart';");

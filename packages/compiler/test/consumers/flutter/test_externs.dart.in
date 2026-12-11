@@ -33,8 +33,8 @@ Future<String> loadKeyedItem(String id) {
 }
 
 final List<String> tabLoadCalls = <String>[];
-final Queue<Completer<AsyncTabsOwnerData12>> pendingTabLoads =
-    Queue<Completer<AsyncTabsOwnerData12>>();
+final Queue<Completer<AsyncTabsOwnerData10>> pendingTabLoads =
+    Queue<Completer<AsyncTabsOwnerData10>>();
 void Function(String selected)? onTabLoadStart;
 
 void resetTabLoader() {
@@ -43,10 +43,10 @@ void resetTabLoader() {
   onTabLoadStart = null;
 }
 
-Future<AsyncTabsOwnerData12> loadTab(String selected) {
+Future<AsyncTabsOwnerData10> loadTab(String selected) {
   tabLoadCalls.add(selected);
   onTabLoadStart?.call(selected);
-  final completer = Completer<AsyncTabsOwnerData12>();
+  final completer = Completer<AsyncTabsOwnerData10>();
   pendingTabLoads.add(completer);
   return completer.future;
 }

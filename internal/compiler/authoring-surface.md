@@ -10,25 +10,38 @@ The [authoring contract](../../spec/contracts/C-COMPILER-AUTHORING-0001.yaml) ch
 - `@proto.ui/core/authoring` exports runtime `equals` for structural equality parity with compiled targets; the remaining 0.4 authoring runtime exports, Adapter execution and common-source consumer migration remain open.
 - The readonly Badge, controlled Toggle and both async Tabs exports have run as ordinary React and native Rust GPUI components. Both hosts recorded the same checked IR and source closure for each selected export.
 
-The `.proto.ts.txt` files contain complete TypeScript examples outside the ordinary workspace build. The source producer resolves their imports and analyzes reached declarations without executing author modules. General lint still reports `analysisComplete: false`. `sourceValid` is `false` when a violation is proven and `null` otherwise.
+The `.proto.ts.txt` files contain complete TypeScript examples outside the ordinary workspace build. The source producer resolves their imports, runs the reached modules and setup once with a recording `def`, and lowers the declarations that run makes. Lint analyzes the same sources without running them. General lint still reports `analysisComplete: false`. `sourceValid` is `false` when a violation is proven and `null` otherwise.
 
 The Tabs example covers selection and loading. The full anatomy, keyboard, activation, focus, controlled-selection, accessibility and indicator protocol remains separate work. Its explicit loader is a scenario dependency, not a new platform-extern blocker for ordinary official prototypes.
 
 The design examples alone do not establish a registered Shenko migration, Adapter conformance or completion of the language. Those claims require source manifests, verified transformation and their independent execution routes.
 
+### How the producer runs setup
+
+On 2026-12-10 the user approved running setup instead of walking its source. A walk guessed what setup registers, and it guessed wrong around branches, loops, `try`, early returns, helper parameters and setup-local `let`. The run registers exactly what setup reaches.
+
+- The producer tags each call with its site, each function with its declaration and captures, and each object literal with its node.
+- It runs the tagged modules in a separate `node:vm` context with a two-second limit. What reads the clock, randomness, locale or collector throws. Only modules in the source graph and the authoring library load.
+- Each `def` method lowers its call at the site the run records. Behaviours, actions and renderers are still lowered from their source, with the values setup gave their captures.
+- Setup equality shares Core's recursive value comparison. The recorder classifies records and handles; handles are known by identity. Scalars keep exact language equality, `NaN` and signed zero included, with no tolerance.
+- Call tagging keeps the receiver, even through parentheses and type assertions, and reads the member before the arguments. Calls through `super`, private members and optional chains keep their native references; an authoring call that cannot be tagged is compiler-missing.
+
+The context keeps runs deterministic and bounded; it is not a security boundary. A run that throws or times out is compiler-missing. These rules keep what the compiler reads equal to what the runtime reads:
+
+- **Observed data must stay unchanged.** A lowered function cannot read a binding written anywhere. The run snapshots literals, rechecks reachable data at capture, and again after setup and its promise jobs. A change declines even if setup restores the value or catches the refusal. Nothing is frozen.
+- **Setup reaches only its own realm.** Handles, `def`, the library, errors and primitive methods are the run's. As at runtime, a trait such as `asFocusable()` returns one facade per component, and `tw(...)` an open `{ kind: 'tw', tokens }`.
+- **The compiler runs author code only inside the run.** Getters, setters, `accessor` fields, `Proxy` and string code refuse, as the compiler reads data at other times than the runtime. Only module records keep TypeScript's re-export getters. Of a thrown value it reads a data `message`.
+- **A refusal stays one.** Each refusal above, a `declare`-only name, a missing global, `globalThis` itself and an import-cycle read refuse where read, even if author code catches the error. Promise jobs run after each call; a `def` call from one comes after setup, which the runtime rejects, so it declines.
+
+An optional call such as `hook?.()` records no site, so it is compiler-missing. `console` exists and does nothing. Each call ends by handling the promises it made, so a rejection setup leaves unhandled stays its own, as at runtime. Functions keep inferred names. A method reading `super` or a function under a computed key runs as written, unlowered.
+
 ## Author-facing operations
 
 The entry remains `definePrototype({ name, setup(def) })`. Existing `@proto.ui/core` consumers retain their historical API until a verified common-source migration is ready. Legal helpers remain ordinary authored functions; the compiler resolves and analyzes their bodies instead of requiring every declaration to appear directly inside one setup body.
 
-The compiler runs the setup helper that the callee holds, read through the same value folding as every other compile-time value. It follows imports (namespace imports included), const bindings, const object destructuring (nested patterns included) and object members, methods included. An overloaded function runs its implementation, and a type merged under the same name does not count.
+Setup calls the actual function value selected by JavaScript evaluation, including imports, helpers, methods and factory arguments. Its branches and loops register only the declarations they reach. A type assertion cannot select a different implementation or manufacture authoring provenance.
 
-A member is read from the value its receiver holds, never through the receiver's type, so a cast or an annotation cannot change which body runs. The compiler does not read class instances, so a method called on one names no body the compiler trusts. Static folding follows the same rule: a call folds only through the body its callee holds. These are compiler-missing:
-
-- a callee whose value is not pinned down: a class member or `super`, a conditional, a parameter, `this`, a mutable binding, or a function that closes over bindings setup does not hold, such as the arguments of the factory that made it;
-- a hook call whose hook the compiler cannot tell;
-- a call that passes `def` to a function whose body the compiler cannot read;
-- recursion that reaches setup, through a handle passed in, a handle closed over, or a function it calls;
-- a value the compiler cannot fold where it needs a literal, such as a preference key, style tokens, a material source or paint reservation, or anatomy claim options.
+Behaviour and renderer helpers still use static lowering after setup. That path must resolve the actual helper body and its captures; a type-picked signature is not an implementation. Unresolved helpers, recursive render helpers and unknown values where a literal is required remain compiler-missing. The following folding rules describe that remaining static path, not setup execution.
 
 Folding a call binds its arguments as the runtime does:
 

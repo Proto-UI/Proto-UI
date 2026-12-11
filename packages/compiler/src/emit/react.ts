@@ -62,6 +62,7 @@ import {
   emitPresentationAttachments,
   emitProjectionInterface,
   emitPropsInterface,
+  emitReadValue,
   emitTraitAttachments,
   emitTsType,
   fieldsReadBy,
@@ -1527,49 +1528,10 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
   emitPartAliases(ir, dataUsage, families, headW);
   for (let i = ir.types.length - 1; i >= 0; i--) {
     if (!neededReaders.has(i)) continue;
-    const ref: DataRef = `data:${i}`,
-      dt = lookupDataType(ir.types, ref)!;
-    const rf = (n: string, t: ValueType) =>
-      readVal(t, `${useSup('ownMember')}($r, ${q(n)}, $o)`, `$o + ${q(`[${q(n)}]`)}`);
-    readW.block(`function readData${i}($v: unknown, $o: string): ${tsType(ref)} {`, () => {
-      if (dt.kind === 'text-literal')
-        readW.line(
-          `if ($v === ${q(dt.value)}) return $v; throw new ${useSup('HostValueError')}(${q(q(dt.value))}, $o);`
-        );
-      else if (dt.kind === 'record')
-        readW.line(
-          `const $r = ${useSup('readObject')}($v, $o); return Object.freeze({ ${dt.fields.map((f) => `${pk(f.name)}: ${rf(f.name, f.type)}`).join(', ')} });`
-        );
-      else if (dt.kind === 'presence') {
-        readW.line(
-          `const $r = ${useSup('readObject')}($v, $o), $k = ${useSup('ownMember')}($r, "kind", $o);`
-        );
-        readW.line(`if ($k === "omitted") return ${useSup('omittedInput')};`);
-        readW.line(
-          `if ($k === "present") return ${useSup('presentInput')}(${rf('value', dt.value)});`
-        );
-        readW.line(
-          `throw new ${useSup('HostValueError')}("a present or omitted input value", $o);`
-        );
-      } else if (dt.kind === 'tagged') {
-        readW.line(`const $r = ${useSup('readObject')}($v, $o);`);
-        readW.block(`switch (${useSup('ownMember')}($r, ${q(dt.discriminant)}, $o)) {`, () => {
-          for (const c of dt.cases) {
-            const pl = lookupDataType(ir.types, c.payload),
-              fs =
-                pl?.kind === 'record'
-                  ? pl.fields.map((f) => `${pk(f.name)}: ${rf(f.name, f.type)}`)
-                  : [];
-            readW.line(
-              `case ${q(c.tag)}: return Object.freeze({ ${[`${pk(dt.discriminant)}: ${q(c.tag)} as const`, ...fs].join(', ')} });`
-            );
-          }
-        });
-        readW.line(
-          `throw new ${useSup('HostValueError')}(${q(`a declared ${q(dt.discriminant)} tag`)}, $o);`
-        );
-      }
-    });
+    const ref: DataRef = `data:${i}`;
+    readW.block(`function readData${i}($v: unknown, $o: string): ${tsType(ref)} {`, () =>
+      readW.line(`return ${emitReadValue(tsCtx, ref, '$v', '$o', undefined, false, readVal)};`)
+    );
   }
   for (const [hex, c] of nans)
     constW.line(

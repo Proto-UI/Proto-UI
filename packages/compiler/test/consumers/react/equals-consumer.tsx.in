@@ -1,0 +1,12 @@
+import { createRef } from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import { EqualsParity, type EqualsParityHandle } from './EqualsParity';
+import { app, expose, snapshot } from './equals-inputs';
+
+const root = createRoot(app);
+const handle = createRef<EqualsParityHandle>();
+expose((input) => {
+  flushSync(() => root.render(<EqualsParity {...input} ref={handle} />));
+  return snapshot(handle.current!);
+});

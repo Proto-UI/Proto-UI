@@ -1,5 +1,12 @@
 const BOOLEAN_OPTIONS = new Set(['help', 'yes', 'styles', 'tailwind', 'interactive', 'install']);
 
+function parseBooleanOptionValue(key: string, raw: string): boolean {
+  const normalized = raw.toLowerCase();
+  if (normalized === 'true') return true;
+  if (normalized === 'false') return false;
+  throw new Error(`option --${key} requires a boolean value ("true" or "false")`);
+}
+
 export function parseArgv(argv: string[]): {
   options: Record<string, string | boolean>;
   positionals: string[];
@@ -25,6 +32,11 @@ export function parseArgv(argv: string[]): {
     }
 
     if (token.startsWith('--no-')) {
+      const eqIndex = token.indexOf('=');
+      if (eqIndex !== -1) {
+        const key = token.slice(5, eqIndex);
+        throw new Error(`option --no-${key} does not accept a value`);
+      }
       options[token.slice(5)] = false;
       continue;
     }
@@ -32,7 +44,9 @@ export function parseArgv(argv: string[]): {
     if (token.startsWith('--')) {
       const eqIndex = token.indexOf('=');
       if (eqIndex !== -1) {
-        options[token.slice(2, eqIndex)] = token.slice(eqIndex + 1);
+        const key = token.slice(2, eqIndex);
+        const value = token.slice(eqIndex + 1);
+        options[key] = BOOLEAN_OPTIONS.has(key) ? parseBooleanOptionValue(key, value) : value;
         continue;
       }
 

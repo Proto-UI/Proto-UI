@@ -1,0 +1,126 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_probe/composite_probe.dart';
+import 'package:ledger_probe/nested_tagged_probe.dart';
+import 'package:ledger_probe/remainder_probe.dart';
+
+void main() {
+  testWidgets('nested tagged fields and unknown tags keep branch behavior', (
+    tester,
+  ) async {
+    final key = GlobalKey<NestedTaggedProbeState>();
+    await tester.pumpWidget(NestedTaggedProbe(key: key));
+    final handle = key.currentState!.handle;
+    expect(handle.value, 7.0);
+    expect(handle.aliasedValue, 7.0);
+    expect(handle.error, '');
+    expect(handle.missing, isFalse);
+    handle.apply(
+      const NestedTaggedProbeData2_err(
+        NestedTaggedProbeData1(error: 'blocked'),
+      ),
+    );
+    await tester.pump();
+    expect(handle.value, 0.0);
+    expect(handle.aliasedValue, 0.0);
+    expect(handle.error, 'blocked');
+    expect(handle.missing, isFalse);
+    handle.apply(
+      const NestedTaggedProbeData2_ok(NestedTaggedProbeData0(value: -5.0)),
+    );
+    await tester.pump();
+    expect(handle.value, -5.0);
+    expect(handle.aliasedValue, -5.0);
+    expect(handle.error, '');
+    expect(handle.missing, isFalse);
+  });
+
+  testWidgets('generated remainder preserves IEEE results as inputs change', (
+    tester,
+  ) async {
+    final key = GlobalKey<RemainderProbeState>();
+    const cases = <(double, double, double)>[
+      (-5.0, 3.0, -2.0),
+      (5.0, -3.0, 2.0),
+      (-5.0, -3.0, -2.0),
+      (-6.0, 3.0, -0.0),
+      (-0.0, 3.0, -0.0),
+      (0.0, -3.0, 0.0),
+      (5.5, 2.0, 1.5),
+      (5.0, double.infinity, 5.0),
+      (double.infinity, 3.0, double.nan),
+      (1.0, 0.0, double.nan),
+      (double.nan, 3.0, double.nan),
+    ];
+    for (final (left, right, expected) in cases) {
+      await tester.pumpWidget(
+        RemainderProbe(key: key, left: left, right: right),
+      );
+      final actual = key.currentState!.handle.value;
+      if (expected.isNaN) {
+        expect(actual.isNaN, isTrue, reason: '$left % $right');
+      } else {
+        expect(actual, expected, reason: '$left % $right');
+        if (expected == 0.0) {
+          expect(actual.isNegative, expected.isNegative, reason: 'signed zero');
+        }
+      }
+    }
+  });
+
+  testWidgets(
+    'generated equality and tagged branches retain native value semantics',
+    (tester) async {
+      final key = GlobalKey<CompositeProbeState>();
+      final seen = <CompositeProbeData12>[];
+      const cases = <(double, double, bool, bool)>[
+        (0.0, -0.0, true, true),
+        (double.nan, double.nan, true, false),
+        (2.0, 2.0, true, true),
+        (2.0, 2.0, false, false),
+      ];
+      for (final (left, right, ok, expected) in cases) {
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: CompositeProbe(
+              key: key,
+              leftNum: left,
+              rightNum: right,
+              leftText: 'x',
+              rightText: 'x',
+              ok: ok,
+              onChanged: seen.add,
+            ),
+          ),
+        );
+        expect(key.currentState!.handle.sameOutcome, expected);
+        expect(key.currentState!.handle.sameChip, !left.isNaN);
+        expect(key.currentState!.handle.samePresence, isTrue);
+      }
+      final handle = key.currentState!.handle;
+      handle.apply(
+        const CompositeProbeData13_err(CompositeProbeData7(error: 'blocked')),
+      );
+      await tester.pump();
+      expect(handle.summary.phase.status, 'failed');
+      expect(find.text('v1:failed:blocked'), findsOneWidget);
+      handle.apply(
+        CompositeProbeData13_ok(
+          CompositeProbeData4(
+            value: CompositeProbeData3(
+              version: 'v1',
+              score: 3.0,
+              label: 'ready',
+              tokens: [],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(handle.summary.phase.status, 'ready');
+      expect(find.text('v1:ready:ready'), findsOneWidget);
+      expect(seen.map((summary) => summary.phase.status), ['failed', 'ready']);
+    },
+  );
+}

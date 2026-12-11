@@ -1,0 +1,270 @@
+/** Records setup calls and captures. See internal/compiler/authoring-surface.md.
+ * The VM bounds execution time; it is not a security boundary. Setup reaches only values of its own realm, so the
+ * compiler's own `Object`, `Function`, clock and randomness stay out of its reach. */
+import { promiseHooks } from 'node:v8';
+import vm from 'node:vm';
+import ts from 'typescript';
+import { AUTHORING_DECLARATIONS, unwrap } from './frontend.ts';
+
+const f = ts.factory;
+/** The name JavaScript gives a function where it is written, which the hook around it would hide; null when a computed key gives it. */
+const nameOf = (n: ts.Node): string | null | undefined => {
+  let c = n, p = n.parent;
+  while (ts.isParenthesizedExpression(p) || ts.isAssertionExpression(p) || ts.isSatisfiesExpression(p) || ts.isNonNullExpression(p)) [c, p] = [p, p.parent];
+  if (ts.isFunctionExpression(n) && n.name) return undefined;
+  if (ts.isExportAssignment(p) || (ts.isFunctionDeclaration(n) && !n.name)) return 'default';
+  const k = ts.isMethodDeclaration(n) ? n.name
+    : (ts.isVariableDeclaration(p) || ts.isParameter(p) || ts.isBindingElement(p) || ts.isPropertyAssignment(p) || ts.isPropertyDeclaration(p)) && p.initializer === c ? p.name
+    : ts.isShorthandPropertyAssignment(p) ? p.name
+    : ts.isBinaryExpression(p) && p.right === c && /^(&&|\|\||\?\?)?=$/.test(p.operatorToken.getText()) ? p.left : undefined;
+  return k && ts.isComputedPropertyName(k) ? null : k && (ts.isIdentifier(k) || ts.isPrivateIdentifier(k) || ts.isStringLiteral(k) || ts.isNumericLiteral(k)) ? k.text : undefined;
+};
+const usesSuper = (n: ts.Node): boolean => !!ts.forEachChild(n, (c) => c.kind === ts.SyntaxKind.SuperKeyword || (!(ts.isFunctionLike(c) && !ts.isArrowFunction(c)) && !ts.isClassLike(c) && usesSuper(c)));
+const LIMIT_MS = 2000;
+// What reads the clock, randomness, the machine's locale or the collector refuses, since the runtime would read its
+// own; `console` does nothing, so logging in setup changes nothing the compiler reads. No accessor is made, as none is
+// written: the compiler reads data at other times and other counts than the runtime does.
+const ACCESSOR = 'The compiler cannot run a getter, setter or Proxy: it would run outside setup.';
+const PRELUDE = `{ const no = function () { __pui_x('Setup cannot read the machine: its clock, randomness, locale or collector.'); };
+Math.random = Date = WeakRef = FinalizationRegistry = no.now = no.parse = no.UTC = no;
+Object.defineProperty(globalThis, 'Intl', { get: no });
+for (const p of [Number.prototype, BigInt.prototype, Array.prototype, Object.getPrototypeOf(Int8Array.prototype), String.prototype]) for (const k of ['toLocaleString', 'localeCompare', 'toLocaleUpperCase', 'toLocaleLowerCase']) if (k in p) p[k] = no; }
+console = new Proxy({}, { get: () => () => undefined });
+{ const get = function () { __pui_x('${ACCESSOR}'); }, code = function () { __pui_x('Setup cannot run code from a string.'); }, one = (d) => (d?.get || d?.set ? get() : d), all = (ds) => (ds && Reflect.ownKeys(ds).map((k) => one(ds[k])), ds);
+  const { defineProperty: D, defineProperties: P, create: C } = Object, R = Reflect.defineProperty, M = new WeakSet();
+  __pui_m = (m = { exports: {} }) => (M.add(m.exports), m);
+  Object.defineProperty = (o, k, d) => D(o, k, M.has(o) ? d : one(d)); Reflect.defineProperty = (o, k, d) => R(o, k, one(d)); Object.defineProperties = (o, ds) => P(o, all(ds)); Object.create = (p, ds) => C(p, all(ds));
+  Proxy = Object.prototype.__defineGetter__ = Object.prototype.__defineSetter__ = get;
+  for (const f of [code, async () => {}, function* () {}, async function* () {}]) D(Object.getPrototypeOf(f), 'constructor', { value: code });
+  code.prototype = Object.getPrototypeOf(code); Function = eval = code; }
+`;
+
+export class SetupRun {
+  /** Current author call and callee. */
+  site?: ts.CallExpression;
+  callee?: unknown;
+  /** Compiler errors survive an author's catch. */
+  issue?: Error;
+  /** First refused operation, retained even when author code catches it. */
+  unset?: { error: Error; at?: ts.Node };
+  /** Promise jobs run after the setup call returns. */
+  ended = false;
+  private readonly nodes: ts.Node[] = [];
+  private readonly free: ts.Symbol[][] = [];
+  private readonly fns = new WeakMap<object, { id: number; reads: (() => unknown)[] }>();
+  private readonly objs = new WeakMap<object, ts.ObjectLiteralExpression>();
+  private readonly shots = new Map<object, { at?: ts.Node; was: unknown[] }>();
+  private moved?: ts.Node | null;
+  private readonly mods = new Map<ts.SourceFile, { exports: Record<string, unknown>; done?: boolean }>();
+  private readonly ctx: vm.Context;
+  private readonly globals: Set<string>;
+  /** Realm-local errors distinguish author failures from compiler faults. */
+  private readonly raise: (kind: 'Error' | 'TypeError' | 'ReferenceError', message: string) => Error;
+  /** Handles each promise of setup's realm with the `then` setup started with, and tells such a promise. */
+  private readonly seal: (ps: unknown[]) => object[];
+  private readonly ours: (p: object) => boolean;
+
+  /**
+   * A compiler function as setup sees it: a function of setup's realm. A compiler error thrown in it reaches setup as
+   * an error of that realm and stays the run's issue, so it remains a compiler fault whatever setup does with it; a full
+   * stack is setup's own failure, and what author code throws passes through as thrown.
+   */
+  readonly fn: <F extends (...a: never[]) => unknown>(f: F) => F;
+  /** An object of setup's realm with `o`'s entries, frozen unless `open`. */
+  readonly obj: (o?: object, open?: boolean) => object;
+  /** An array of setup's realm. */
+  readonly list: (...a: unknown[]) => unknown[];
+  /** A member read in setup's realm, so a primitive's method is that realm's. */
+  private readonly member: (o: unknown, k: unknown) => unknown;
+  private readonly checker: ts.TypeChecker;
+  private readonly symOf: (n: ts.Node) => ts.Symbol | undefined;
+  /** The authoring library setup imports. */
+  library: object = {};
+
+  constructor(checker: ts.TypeChecker, symOf: (n: ts.Node) => ts.Symbol | undefined) {
+    this.checker = checker;
+    this.symOf = symOf;
+    this.ctx = vm.createContext({}, { microtaskMode: 'afterEvaluate' });
+    [this.fn, this.obj, this.list, this.member] = vm.runInContext(`((O, E, apply) => (fault) => [
+      (f) => ({ fn(...a) { try { return apply(f, this, a); } catch (e) { throw fault(e) ? new E(e.message) : e; } } }).fn,
+      (o, open) => (o = O.assign({}, o), open ? o : O.freeze(o)),
+      (...a) => a,
+      (o, k) => o[k],
+    ])(Object, Error, Reflect.apply)`, this.ctx)((e: unknown) => e instanceof Error && (e instanceof RangeError || (this.issue ??= e), true));
+    Object.assign(this.ctx, {
+      __pui_u: this.fn((id: number) => this.refuse(this.nodes[id]!, `${this.nodes[id]!.getText()} has no value while the compiler runs setup.`)),
+      __pui_x: this.fn((message: string) => this.refuse(this.site, message)),
+      __pui_e: this.fn(() => { this.ended = true; }),
+      __pui_f: this.fn((id: number, fn: object, reads: (() => unknown)[]) => {
+        const value = nameOf(this.nodes[id]!);
+        if (value != null) Object.defineProperty(fn, 'name', { value });
+        return this.fns.set(fn, { id, reads }), fn;
+      }),
+      // The compiler reads a literal from its source, so the literal must still hold that when setup ends.
+      __pui_o: this.fn((id: number, o: object) => (ts.isObjectLiteralExpression(this.nodes[id]!) && this.objs.set(o, this.nodes[id] as ts.ObjectLiteralExpression), this.watch(o, this.nodes[id], false), o)),
+      __pui_c: this.fn((id: number, ...ref: unknown[]) => {
+        const member = ref.length === 2, recv = member ? ref[0] : undefined;
+        const fn = member ? this.member(recv, ref[1]) : ref[0];
+        // Resolve the reference before arguments, but enter its source site only when the call starts.
+        return this.fn((...args: unknown[]) => {
+          const outer = [this.site, this.callee] as const;
+          if (typeof fn !== 'function') throw this.raise('TypeError', `${(this.nodes[id] as ts.CallExpression).expression.getText()} is not a function.`);
+          [this.site, this.callee] = [this.nodes[id] as ts.CallExpression, fn];
+          try { return Reflect.apply(fn, recv, args); } finally { [this.site, this.callee] = outer; }
+        });
+      }),
+    });
+    vm.runInContext(PRELUDE, this.ctx);
+    this.globals = new Set(vm.runInContext('Object.getOwnPropertyNames(globalThis)', this.ctx));
+    this.raise = vm.runInContext('(kind, message) => new globalThis[kind](message)', this.ctx);
+    this.seal = vm.runInContext('((t, a) => (ps) => { const own = []; for (let i = 0; i < ps.length; i++) own[i] = a(t, ps[i], [undefined, () => {}]); return own; })(Promise.prototype.then, Reflect.apply)', this.ctx);
+    this.ours = Object.prototype.isPrototypeOf.bind(vm.runInContext('Promise.prototype', this.ctx));
+  }
+
+  fnInfo(v: unknown) {
+    const m = this.fns.get(v as object);
+    return m && { decl: this.nodes[m.id] as ts.FunctionLikeDeclaration, captures: new Map(this.free[m.id]!.map((s, i) => [s, m.reads[i]!])) };
+  }
+  objNode(v: unknown) { return this.objs.get(v as object); }
+
+  call(fn: unknown, ...args: unknown[]): unknown {
+    Object.assign(this.ctx, { __pui_t: fn, __pui_a: this.list(...args) });
+    const ended = this.ended, made: object[] = [], stop = promiseHooks.onInit((p) => this.ours(p) && made.push(p));
+    this.ended = false;
+    try { return vm.runInContext('(() => { try { return __pui_t(...__pui_a); } finally { __pui_e(); } })()', this.ctx, { timeout: LIMIT_MS }); } finally {
+      // A rejection setup leaves unhandled is its own, as at runtime; handled here, it cannot end the compiler's process.
+      // Handling drains the jobs an abrupt end left queued, so it repeats until it lists nothing new but its own.
+      const done = new Set<object>();
+      for (let ps; (ps = made.filter((p) => !done.has(p))).length; ) {
+        ps.forEach((p) => done.add(p));
+        const own = vm.runInContext('__pui_t(__pui_a)', Object.assign(this.ctx, { __pui_t: this.seal, __pui_a: this.list(...ps) }), { timeout: LIMIT_MS }) as object[];
+        for (let i = 0; i < own.length; i++) done.add(own[i]!);
+      }
+      stop();
+      this.ended = ended;
+    }
+  }
+
+  /**
+   * Records author data as it is now, deeply, the first time the compiler reads it; a later read finding it changed is
+   * kept, since restoring it before setup ends would hide the change. Nothing is frozen, so setup sees what the runtime
+   * gives it, and `changed` compares descriptors by identity, so no getter runs. Literal registration skips known data.
+   */
+  watch(v: unknown, at?: ts.Node, check = true, seen = check ? new Set<object>() : undefined): void {
+    if (!v || typeof v !== 'object' || seen?.has(v)) return;
+    const shot = this.shots.get(v);
+    if (shot && !check) return;
+    seen?.add(v);
+    if (!shot) this.shots.set(v, { at, was: this.shape(v) });
+    else if (this.differs(v, shot.was)) this.moved ??= at ?? shot.at ?? null;
+    for (const d of Object.values(Object.getOwnPropertyDescriptors(v) as PropertyDescriptorMap)) this.watch(d.value, at, check, seen);
+    if (check) this.watch(Object.getPrototypeOf(v), at, true, seen);
+  }
+  changed(): ts.Node | null | undefined {
+    if (this.moved !== undefined) return this.moved;
+    for (const [v, s] of this.shots) if (this.differs(v, s.was)) return s.at ?? null;
+  }
+  private differs(v: object, was: unknown[]): boolean {
+    const now = this.shape(v);
+    return now.length !== was.length || now.some((x, i) => !Object.is(x, was[i]));
+  }
+  private shape(v: object): unknown[] {
+    return [Object.getPrototypeOf(v), Object.isExtensible(v), ...Reflect.ownKeys(v).flatMap((k) => {
+      const d = Object.getOwnPropertyDescriptor(v, k)!;
+      return [k, d.value, d.get, d.set, d.writable, d.enumerable, d.configurable];
+    })];
+  }
+
+  private refuse(at: ts.Node | undefined, message: string): never {
+    const error = this.raise('ReferenceError', message);
+    this.unset ??= { error, at };
+    throw error;
+  }
+
+  exportsOf(sf: ts.SourceFile): Record<string, unknown> {
+    const done = this.mods.get(sf);
+    if (done) return done.exports;
+    const mod: { exports: Record<string, unknown>; done?: boolean } = vm.runInContext('__pui_m()', this.ctx);
+    this.mods.set(sf, mod);
+    const js = ts.transpileModule(ts.createPrinter().printFile(ts.transform(sf, [this.tagger]).transformed[0]!), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+    const require = this.fn((spec: string) => {
+      const ms = sf.statements.flatMap((s) => (ts.isImportDeclaration(s) || ts.isExportDeclaration(s)) && s.moduleSpecifier && ts.isStringLiteral(s.moduleSpecifier) && s.moduleSpecifier.text === spec ? [s.moduleSpecifier] : [])[0];
+      const dep = ms && this.checker.getSymbolAtLocation(ms)?.declarations?.find(ts.isSourceFile);
+      if (dep?.fileName === AUTHORING_DECLARATIONS) return this.library;
+      if (!dep || dep.isDeclarationFile) throw this.raise('Error', `The compiler cannot run module ${spec}.`);
+      const out = this.exportsOf(dep), m = this.mods.get(dep)!;
+      // An import cycle: until that module finishes, an export it has not set yet throws, as an ES binding would.
+      return m.done ? out : new Proxy(out, { get: (o, k) => {
+        if (m.done || o[k as string] !== undefined || typeof k === 'symbol') return o[k as string];
+        return this.refuse(ms, `${k} is read before ${spec} finishes initializing, in an import cycle.`);
+      } });
+    });
+    this.call(vm.runInContext(`(function (exports, require, module) {${js}\n})`, this.ctx, { filename: sf.fileName }), mod.exports, require, mod);
+    mod.done = true;
+    return mod.exports;
+  }
+
+  private id(n: ts.Node, free: ts.Symbol[] = []) { this.free.push(free); return this.nodes.push(n) - 1; }
+
+  private unsetRead(n: ts.Node): boolean {
+    const p = n.parent as ts.Node & { name?: ts.Node; propertyName?: ts.Node };
+    const s = ts.isIdentifier(n) ? this.checker.getSymbolAtLocation(n) : undefined, d = s?.valueDeclaration, lib = d ? d.getSourceFile().hasNoDefaultLib : s?.escapedName === 'globalThis';
+    // A name only `declare` gives a value, a global the sandbox lacks, or the global object itself, whose missing members read as absent.
+    return !!s && (lib ? !d || !this.globals.has(n.getText()) : !!d && !d.getSourceFile().isDeclarationFile && !!(ts.getCombinedModifierFlags(d as ts.Declaration) & ts.ModifierFlags.Ambient)) && p.name !== n && p.propertyName !== n && !ts.findAncestor(n, ts.isTypeNode);
+  }
+
+
+  private freeOf(fn: ts.Node): [string, ts.Symbol][] {
+    const out = new Map<string, ts.Symbol>();
+    const visit = (n: ts.Node): void => {
+      if (ts.isTypeNode(n)) return;
+      const p = n.parent;
+      if (ts.isIdentifier(n) && !this.unsetRead(n) && !((ts.isPropertyAccessExpression(p) || ts.isPropertyAssignment(p) || ts.isMethodDeclaration(p) || ts.isBindingElement(p)) && p.name === n) && !(ts.isBindingElement(p) && p.propertyName === n)) {
+        const raw = ts.isShorthandPropertyAssignment(p) ? this.checker.getShorthandAssignmentValueSymbol(p) : this.checker.getSymbolAtLocation(n);
+        const d = raw?.valueDeclaration ?? raw?.declarations?.[0], sym = this.symOf(n);
+        if (d && sym && d.getSourceFile() === fn.getSourceFile() && !(d.pos >= fn.pos && d.end <= fn.end)) out.set(n.text, sym);
+      }
+      ts.forEachChild(n, visit);
+    };
+    ts.forEachChild(fn, visit);
+    return [...out];
+  }
+
+  private readonly tagger = (ctx: ts.TransformationContext) => (sf: ts.SourceFile): ts.SourceFile => {
+    const hook = (name: string, id: number, ...a: ts.Expression[]) => f.createCallExpression(f.createIdentifier(name), undefined, [f.createNumericLiteral(id), ...a]);
+    const reg = (n: ts.Node, fn: ts.Expression) => {
+      const free = this.freeOf(n);
+      return hook('__pui_f', this.id(n, free.map((e) => e[1])), fn, f.createArrayLiteralExpression(free.map(([name]) => f.createArrowFunction(undefined, undefined, [], undefined, undefined, f.createIdentifier(name)))));
+    };
+    // A function declaration is hoisted, so its registration runs first in its block.
+    const nodes = ((list: ts.NodeArray<ts.Node> | undefined, ...rest: [ts.Visitor]) => {
+      // `export default function () {}` gets a binding to register by; its name stays `default`.
+      const named = list?.map((d) => (ts.isFunctionDeclaration(d) && !d.name && d.body ? f.updateFunctionDeclaration(d, d.modifiers, d.asteriskToken, f.createUniqueName('default'), d.typeParameters, d.parameters, d.type, d.body) : d));
+      const regs = named?.flatMap((d, i) => (ts.isFunctionDeclaration(d) && d.body ? [f.createExpressionStatement(reg(list![i]!, d.name!))] : [])) ?? [], out = ts.visitNodes(named && f.createNodeArray(named), ...rest);
+      return regs.length ? f.createNodeArray([...regs, ...out!]) : out;
+    }) as typeof ts.visitNodes;
+    const each = <T extends ts.Node>(x: T) => ts.visitEachChild(x, visit, ctx, nodes)!, sub = (x: ts.Node) => ts.visitNode(x, visit) as ts.Expression;
+    const visit = (n: ts.Node): ts.Node => {
+      if (ts.isGetAccessor(n) || ts.isSetAccessor(n) || ts.isAutoAccessorPropertyDeclaration(n)) this.refuse(n, ACCESSOR);
+      if (this.unsetRead(n)) return hook('__pui_u', this.id(n));
+      if ((ts.isArrowFunction(n) || ts.isFunctionExpression(n)) && nameOf(n) !== null) return reg(n, each(n));
+      // A method that reads `super` or a function named by a computed key stays as written, so it keeps its home object
+      // and name; the compiler cannot lower it.
+      if (ts.isMethodDeclaration(n) && ts.isObjectLiteralExpression(n.parent) && n.body && !usesSuper(n) && nameOf(n) !== null) {
+        const v = each(n);
+        return f.createPropertyAssignment(nameOf(n) === '__proto__' ? f.createComputedPropertyName(f.createStringLiteral('__proto__')) : v.name, reg(n, f.createFunctionExpression(v.modifiers?.filter(ts.isModifier), v.asteriskToken, undefined, undefined, v.parameters, undefined, v.body!)));
+      }
+      if (ts.isObjectLiteralExpression(n) || ts.isArrayLiteralExpression(n)) return hook('__pui_o', this.id(n), each(n));
+      if (ts.isCallExpression(n) && !n.questionDotToken && n.expression.kind !== ts.SyntaxKind.SuperKeyword && n.expression.kind !== ts.SyntaxKind.ImportKeyword && !ts.isOptionalChain(n)) {
+        const c = unwrap(n.expression);
+        if (ts.isOptionalChain(c) || ((ts.isPropertyAccessExpression(c) || ts.isElementAccessExpression(c)) && c.expression.kind === ts.SyntaxKind.SuperKeyword) || (ts.isPropertyAccessExpression(c) && ts.isPrivateIdentifier(c.name))) return each(n);
+        const args = n.arguments.map(sub), id = this.id(n);
+        const ref = ts.isPropertyAccessExpression(c) || ts.isElementAccessExpression(c)
+          ? [sub(c.expression), ts.isPropertyAccessExpression(c) ? f.createStringLiteral(c.name.text) : sub(c.argumentExpression)] : [sub(c)];
+        return f.createCallExpression(hook('__pui_c', id, ...ref), undefined, args);
+      }
+      return each(n);
+    };
+    return f.updateSourceFile(sf, nodes(sf.statements, visit) as ts.NodeArray<ts.Statement>);
+  };
+}
