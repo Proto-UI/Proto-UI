@@ -142,7 +142,7 @@ interface CompBuilder {
   exposed: Set<string>;
   /** The `def` setup runs with, and what each named hook's first install returned, as the runtime hands it to every later call. */
   def?: object; hookResults?: Map<string, unknown>; hooksInstalling?: Set<string>;
-  env: Map<ts.Symbol, HandleValue>; helperCache: Map<ts.Node, string>;
+  env: Map<ts.Symbol, HandleValue>; helperCache: Map<unknown, string>;
   /** Bodies to lower once setup has returned, when every name they close over holds its value. */
   later: (() => void)[];
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
@@ -244,10 +244,10 @@ class ModuleProducer {
    * The body a call runs, read through the function its callee holds, never the checker's type-picked signature: that
    * picks one member of a table or a conditional. A function declared in a body that never ran is read where it is.
    */
-  calleeOf(call: ts.CallExpression, comp: CompBuilder, body: ts.Node, bound?: Map<ts.Symbol, HandleValue>): ts.FunctionLikeDeclaration | undefined {
+  calleeOf(call: ts.CallExpression, comp: CompBuilder, body: ts.Node, bound?: Map<ts.Symbol, HandleValue>): { decl: ts.FunctionLikeDeclaration; obj?: unknown } | undefined {
     const v = this.valueAt(comp, call.expression, bound), d = this.symOf(unwrap(call.expression))?.valueDeclaration;
     const sv = d && [body, comp.renderFn].some((f) => f && d.pos >= f.pos && d.end <= f.end) ? this.evalStatic(call.expression, this.staticEnv) : undefined;
-    const fn = (v === undefined ? undefined : this.run.fnInfo(v)?.decl) ?? (sv?.kind === 'fn' ? sv.decl : undefined);
+    const decl = v === undefined ? undefined : this.run.fnInfo(v)?.decl, fn = decl ? { decl, obj: v } : sv?.kind === 'fn' ? { decl: sv.decl } : undefined;
     return fn ?? (local(this.checker.getResolvedSignature(call)?.declaration) ? fail('producer/helper', call, 'The compiler cannot tell which helper this call runs.') : undefined);
   }
   /** Spreads as nothing: `null`, the global `undefined` or `void` of a literal. */
@@ -712,19 +712,19 @@ class ModuleProducer {
         }
         if (this.lookupHandle(comp, expr.expression, bound)?.kind === 'sub-cancel') cancel(expr);
         const callee = this.calleeOf(expr, comp, fn, bound), rt = expected ?? this.exprType(expr);
-        const helper = callee && lowerHelperCall(expr, callee, rt, 'pure');
+        const helper = callee && lowerHelperCall(expr, callee.decl, callee.obj, rt, 'pure');
         if (helper) return typed({ kind: 'call', fn: helper.fn, args: helper.args }, rt);
         fail('producer/call', expr, `Unsupported call ${expr.getText()}.`);
       }
       fail('producer/expr', expr, `Unsupported expression ${SK[expr.kind]}.`);
     };
 
-    const lowerHelperCall = (callExpr: ts.CallExpression, sigDecl: ts.FunctionLikeDeclaration, rt: IR.ValueType, helperPhase: IR.Behavior['phase']): { fn: string; args: IR.Expr[] } | undefined => {
+    const lowerHelperCall = (callExpr: ts.CallExpression, sigDecl: ts.FunctionLikeDeclaration, own: unknown, rt: IR.ValueType, helperPhase: IR.Behavior['phase']): { fn: string; args: IR.Expr[] } | undefined => {
       if (sigDecl.modifiers?.some((m) => m.kind === SK.AsyncKeyword)) return undefined;
       const fnLabel = sigDecl.name?.getText() ?? (ts.isVariableDeclaration(sigDecl.parent) && ts.isIdentifier(sigDecl.parent.name) ? sigDecl.parent.name.text : 'helper');
       const needsSpec = paramsOf(sigDecl).some((p, i) => isContextParam(this.typeOf(p)) || isAuthHandle(this.typeOf(p), this.checker) || (callExpr.arguments[i] && this.lookupHandle(comp, callExpr.arguments[i]!, bound) !== undefined));
       // The helper also reads what its own closure captured, such as a handle of setup.
-      const own = this.valueAt(comp, callExpr.expression, bound), outer = new Map([...(bound ?? []), ...(own ? this.boundOf(own, callExpr) : [])]);
+      const outer = new Map([...(bound ?? []), ...(own ? this.boundOf(own, callExpr) : [])]);
       if (needsSpec) {
         const subBound = new Map(outer), valArgs: IR.Expr[] = [], valTypes: IR.ValueType[] = [];
         let subCtx: ts.Symbol | undefined;
@@ -741,12 +741,12 @@ class ModuleProducer {
         add(helper);
         return { fn: specId, args: valArgs };
       }
-      // One lowering serves every call only when the helper reads nothing a call of an enclosing function binds.
-      const shared = helperPhase === 'pure' && !this.readsLocals(sigDecl);
-      let helperId = shared ? comp.helperCache.get(sigDecl) : undefined;
+      // One lowering serves every call of one function object: it closes over the same values.
+      const shared = helperPhase === 'pure' && own !== undefined;
+      let helperId = shared ? comp.helperCache.get(own) : undefined;
       if (!helperId) {
         helperId = comp.nextId(`fn_${fnLabel}`);
-        if (shared) comp.helperCache.set(sigDecl, helperId);
+        if (shared) comp.helperCache.set(own, helperId);
         const helper = this.lowerBehavior(comp, helperId, fnLabel, helperPhase, sigDecl, rt, { bound: outer });
         add(helper);
       }
@@ -791,7 +791,7 @@ class ModuleProducer {
       if (act?.kind === 'sub-cancel') cancel(stmtNode);
       if (act?.kind === 'action') return { kind: 'call', fn: act.id, effect: 'invoke', args: callExpr.arguments.map((a) => lowerExpr(a).expr), source };
       if (phase === 'action' || phase === 'task') {
-        const callee = this.calleeOf(callExpr, comp, fn, bound), helper = callee && lowerHelperCall(callExpr, callee, 'unit', 'action');
+        const callee = this.calleeOf(callExpr, comp, fn, bound), helper = callee && lowerHelperCall(callExpr, callee.decl, callee.obj, 'unit', 'action');
         if (helper) return { kind: 'call', fn: helper.fn, effect: 'invoke', args: helper.args, source };
       }
       return undefined;
@@ -943,15 +943,6 @@ class ModuleProducer {
       const n = comp.behaviors.length, b = this.lowerBehavior(comp, id, name, phase, f.decl, rt, { ...o, bound: this.boundOf(f.v, f.at), env: this.protoEnv(f.v, f.at) });
       comp.behaviors.splice(comp.behaviors.indexOf(slot), 1, ...comp.behaviors.splice(n), b);
     });
-  }
-  /** Whether a function reads a name declared in a function around it, which two closures of one declaration may hold differently. */
-  readsLocals(fn: ts.FunctionLikeDeclaration): boolean {
-    const visit = (n: ts.Node): boolean => {
-      const d = ts.isIdentifier(n) ? this.checker.getSymbolAtLocation(n)?.valueDeclaration : undefined;
-      if (d && !(d.pos >= fn.pos && d.end <= fn.end) && ts.findAncestor(d.parent, ts.isFunctionLike)) return true;
-      return !!ts.forEachChild(n, visit);
-    };
-    return !!ts.forEachChild(fn, visit);
   }
   /**
    * What a function closes over, read now; a name not yet initialised is left out. What is read cannot change later: a
