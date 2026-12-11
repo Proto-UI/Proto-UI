@@ -201,10 +201,6 @@ class ModuleProducer {
     return cur && ts.isVariableDeclaration(cur) && ts.isIdentifier(cur.name) ? cur.name : undefined;
   }
 
-  localBindingName(call: ts.CallExpression): string | undefined {
-    return this.ownerName(call)?.text;
-  }
-
   exportNameOf(call: ts.CallExpression): string | undefined {
     const id = this.ownerName(call), sym = id && this.symOf(id);
     return sym ? this.entryExports.get(sym) : undefined;
@@ -493,24 +489,24 @@ class ModuleProducer {
     return expected && (type.flags & (TF.NumberLiteral | TF.BooleanLiteral | TF.StringLiteral)) ? expected : this.lowerType(type, expr, true);
   }
 
-  madeOf<K extends Made['kind']>(v: unknown, kinds: readonly K[], at: ts.Node, code: string, what: string): Extract<Made, { kind: K }> {
+  madeOf<K extends Made['kind']>(v: unknown, kinds: readonly K[], at: ts.Node, code: string, msg: string): Extract<Made, { kind: K }> {
     const m = v !== null && (typeof v === 'object' || typeof v === 'function') ? this.made.get(v) : undefined;
-    return m && (kinds as readonly string[]).includes(m.kind) ? (m as Extract<Made, { kind: K }>) : fail(code, at, `Expected ${what}.`);
+    return m && (kinds as readonly string[]).includes(m.kind) ? (m as Extract<Made, { kind: K }>) : fail(code, at, msg);
   }
 
   ctxKeyOf(v: unknown, at: ts.Node): IR.ContextKeyIR {
-    const m = this.madeOf(v, ['key'], at, 'producer/context-key', 'createContextKey');
+    const m = this.madeOf(v, ['key'], at, 'producer/context-key', 'Expected createContextKey.');
     let key = this.keyCache.get(m);
     if (!key) {
       const call = m.site, vt = this.lowerTypeArg(call, 0, () => 'text'), debugName = typeof m.name === 'string' ? m.name : `ctx_${++this.globalSeq}`, exportName = this.exportNameOf(call);
-      key = { binding: { id: `ctxk:${this.keys.length}`, name: this.localBindingName(call) ?? debugName, type: vt, source: this.spanOf(call) }, debugName, ...(exportName ? { exportName } : {}) };
+      key = { binding: { id: `ctxk:${this.keys.length}`, name: this.ownerName(call)?.text ?? debugName, type: vt, source: this.spanOf(call) }, debugName, ...(exportName ? { exportName } : {}) };
       this.keys.push(key); this.keyCache.set(m, key);
     }
     return key;
   }
 
   externOf(v: unknown, at: ts.Node): IR.ExternIR {
-    const m = this.madeOf(v, ['extern', 'delay'], at, 'producer/extern', 'declareExtern or delay'), done = this.externCache.get(m);
+    const m = this.madeOf(v, ['extern', 'delay'], at, 'producer/extern', 'Expected declareExtern or delay.'), done = this.externCache.get(m);
     if (done) return done;
     let ext: IR.ExternIR;
     if (m.kind === 'delay') {
@@ -533,7 +529,7 @@ class ModuleProducer {
   }
 
   familyOf(v: unknown, at: ts.Node): IR.AnatomyFamilyIR {
-    const m = this.madeOf(v, ['family'], at, 'producer/anatomy', 'createAnatomyFamily');
+    const m = this.madeOf(v, ['family'], at, 'producer/anatomy', 'Expected createAnatomyFamily.');
     let fam = this.familyCache.get(m);
     if (!fam) {
       const call = m.site, debugName = typeof m.name === 'string' ? m.name : `fam_${this.families.length}`, scalar = new Map<unknown, IR.ValueType>([['boolean', 'bool'], ['number', 'number'], ['string', 'text']]), rolesV = pick(m.spec, 'roles');
@@ -1368,7 +1364,7 @@ class ModuleProducer {
   compilePrototype(p: Extract<Made, { kind: 'proto' }>, publicName?: string): IR.ComponentBody {
     const call = p.site, protoName = this.declName(pick(p.decl, 'name'), this.at(p.decl, 'name', call), 'Prototype'), setup = pick(p.decl, 'setup');
     if (typeof setup !== 'function') fail('producer/setup', this.at(p.decl, 'setup', call), 'Setup is not a function the compiler can read.');
-    const name = publicName ?? this.exportNameOf(call) ?? this.localBindingName(call) ?? defaultComponentName(call.getSourceFile().fileName);
+    const name = publicName ?? this.exportNameOf(call) ?? this.ownerName(call)?.text ?? defaultComponentName(call.getSourceFile().fileName);
     const compId = this.usedCompIds.has(name) ? `${name}_${++this.globalSeq}` : name;
     this.usedCompIds.add(compId);
     const comp: CompBuilder = {
@@ -1519,16 +1515,10 @@ class ModuleProducer {
           // The prototype is the value the renderer closes over, or one a render helper is handed.
           const argNode = unwrap(expr.arguments[0]!), sv = this.evalStatic(argNode, rEnv);
           const v = this.valueAt(comp, argNode) ?? (sv?.kind === 'expr' ? this.valueAt(comp, sv.node) : undefined);
-          const pm = v !== null && typeof v === 'object' ? this.made.get(v) : undefined;
-          if (pm?.kind !== 'proto') fail('producer/child', expr, 'Expected Prototype.');
+          const pm = this.madeOf(v, ['proto'], expr, 'producer/child', 'Expected Prototype.');
           let cid = this.componentCache.get(pm);
           if (!cid) {
-            const argSym = ts.isIdentifier(argNode) ? this.symOf(argNode) : undefined;
-            const hint = (argSym ? this.entryExports.get(argSym) : undefined)
-              ?? (ts.isIdentifier(argNode) ? argNode.text : undefined)
-              ?? this.exportNameOf(pm.site)
-              ?? this.localBindingName(pm.site);
-            const cb = this.compilePrototype(pm, hint);
+            const cb = this.compilePrototype(pm, ts.isIdentifier(argNode) ? this.entryExports.get(this.symOf(argNode)!) ?? argNode.text : undefined);
             cid = cb.id; this.componentCache.set(pm, cid); this.components.push(cb);
           }
           const opts = this.opts(expr.arguments[1], rEnv), key = optRead(opts, 'key', 'text', rEnv, 'child_key') ?? fail('producer/child', expr, 'The compiler cannot read a key for this child.');
@@ -1623,8 +1613,7 @@ export function produceComponentIR(program: ts.Program, entry: ComponentEntry): 
     const targetExpr = exportDecl && ts.isExportAssignment(exportDecl) && !exportDecl.isExportEquals ? exportDecl.expression : exportDecl && ts.isVariableDeclaration(exportDecl) ? exportDecl.initializer : undefined;
     const callee = targetExpr && ts.isCallExpression(unwrap(targetExpr)) ? prod.symOf((unwrap(targetExpr) as ts.CallExpression).expression) : undefined;
     if (callee?.name === 'definePrototype' && callee.declarations?.[0]?.getSourceFile().fileName !== AUTHORING_DECLARATIONS) fail('producer/authoring-origin', exportDecl!, 'definePrototype must resolve to @proto.ui/core/authoring.');
-    const ex = prod.exec(entryFile, () => prod.run.exportsOf(entryFile))[exportName], pm = ex !== null && typeof ex === 'object' ? prod.made.get(ex) : undefined;
-    if (pm?.kind !== 'proto') fail('producer/entry', exportDecl ?? entryFile, `Export ${exportName} is not a Prototype.`);
+    const pm = prod.madeOf(prod.exec(entryFile, () => prod.run.exportsOf(entryFile))[exportName], ['proto'], exportDecl ?? entryFile, 'producer/entry', `Export ${exportName} is not a Prototype.`);
     const rootName = entry.publicName ?? (exportName === 'default' ? defaultComponentName(filePath) : exportName);
     const root = prod.compilePrototype(pm, rootName);
     return { status: 'produced', sourceClosure, component: { version: 6, ...root, ...(prod.families.length ? { families: prod.families } : {}), types: prod.types, keys: prod.keys, externs: prod.externs, components: prod.components }, diagnostics: [] };
