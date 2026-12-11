@@ -25,6 +25,7 @@ export function buildSplitHostSelector(token: string): string {
   let dark = false;
   for (const variant of variants) {
     if (variant === 'dark') dark = true;
+    else if (variant === 'motion-reduce') continue;
     else if (variant === 'selection' && isStaticSelectionToken(token)) continue;
     else if (variant === 'placeholder' && isStaticPlaceholderColorToken(token)) continue;
     else {
@@ -93,6 +94,7 @@ export function buildSelectors(
     const selector = `${buildSplitHostSelector(token)} > [${SPLIT_SURFACE_ATTR}][${PUI_STYLE_ATTR}~="${escapeCssString(token)}"]`;
     if (isStaticSelectionToken(token)) return applyVariant(selector, 'selection');
     if (isStaticPlaceholderColorToken(token)) return applyVariant(selector, 'placeholder');
+    if (isHitEnvelopeToken(token)) return [`${selector}::before`];
     return [selector];
   }
   const parts = splitVariants(token);
@@ -130,9 +132,12 @@ export function buildSelectors(
     ]);
   }
 
-  if (parts.at(-1) === 'hit-envelope-translate-1')
-    selectors = selectors.map((selector) => `${selector}::before`);
+  if (isHitEnvelopeToken(token)) selectors = selectors.map((selector) => `${selector}::before`);
   return selectors;
+}
+
+export function isHitEnvelopeToken(token: string): boolean {
+  return splitVariants(token).at(-1) === 'hit-envelope-translate-1';
 }
 
 export function hasDarkVariant(token: string): boolean {
