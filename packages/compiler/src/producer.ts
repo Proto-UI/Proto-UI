@@ -117,12 +117,6 @@ const freeze = (v: unknown, seen = new Set<unknown>()): void => {
   Object.freeze(v);
   for (const p of Object.values(Object.getOwnPropertyDescriptors(v as object))) freeze(p.value, seen);
 };
-function mergeStaticEnv(a?: StaticEnv, b?: StaticEnv): StaticEnv {
-  const out = new Map<ts.Symbol, StaticVal>();
-  a?.forEach((v, k) => out.set(k, v));
-  b?.forEach((v, k) => out.set(k, v));
-  return out;
-}
 
 type HandleValue =
   | { kind: 'prop' | 'state' | 'context' | 'derived' | 'event'; id: string; type: IR.ValueType }
@@ -577,16 +571,19 @@ class ModuleProducer {
     return value && { expr: { kind: 'lit', value }, type: value.kind !== 'text' ? value.kind : expected && lookupDataType(this.types, expected)?.kind === 'text-literal' ? expected : 'text' };
   }
 
+  /** Runs `f` with `env` as the static env, when given. */
+  withEnv<T>(env: StaticEnv | undefined, f: () => T): T {
+    const saved = this.staticEnv;
+    if (env) this.staticEnv = env;
+    try { return f(); } finally { this.staticEnv = saved; }
+  }
+
   lowerBehavior(
     comp: CompBuilder, id: string, name: string, phase: IR.Behavior['phase'], fn: ts.FunctionLikeDeclaration, retType: IR.ValueType,
     opts: { ctxSym?: ts.Symbol; bound?: Map<ts.Symbol, HandleValue>; env?: StaticEnv; hookOrigin?: string; argTypes?: IR.ValueType[] } = {},
   ): IR.Behavior {
     // A function setup made reads its own captures first: two closures of one helper differ in them.
-    if (opts.env) {
-      const saved = this.staticEnv;
-      this.staticEnv = mergeStaticEnv(saved, opts.env);
-      try { return this.lowerBehavior(comp, id, name, phase, fn, retType, { ...opts, env: undefined }); } finally { this.staticEnv = saved; }
-    }
+    if (opts.env) return this.withEnv(new Map([...this.staticEnv, ...opts.env]), () => this.lowerBehavior(comp, id, name, phase, fn, retType, { ...opts, env: undefined }));
     const deps = new Set<string>(), params: IR.Binding[] = [];
     const locals = new Map<ts.Symbol, { id: string; type: IR.ValueType; discAlias?: { srcId: string; srcType: IR.ValueType; disc: string } }>();
     const ctxSyms = new Set<ts.Symbol>(opts.ctxSym ? [opts.ctxSym] : []), bound = new Map<ts.Symbol, HandleValue>(opts.bound);
@@ -646,7 +643,7 @@ class ModuleProducer {
         return typed({ kind: 'cond', test: test.expr, then: tVal.expr, else: fVal.expr }, expected ?? tVal.type);
       }
       if (ts.isPropertyAccessExpression(expr) || ts.isElementAccessExpression(expr)) {
-        const v = this.refOf(comp, expr, bound), lit = v?.kind === 'value' ? this.litOf(v.value, expected) : undefined;
+        const lit = this.litOf(this.valueAt(comp, expr, bound), expected);
         if (lit) return lit;
         const stv = this.evalStatic(expr, this.staticEnv);
         if (stv?.kind === 'expr' && stv.node !== expr) return lowerStatic(stv, expected);
@@ -1428,11 +1425,7 @@ class ModuleProducer {
       }
     }
     const renderSym = comp.renderFn.parameters[0] && ts.isIdentifier(comp.renderFn.parameters[0].name) ? this.symOf(comp.renderFn.parameters[0].name) : undefined;
-    const vRead = (n: string, e: ts.Expression, t: IR.ValueType, rEnv?: StaticEnv) => {
-      const saved = this.staticEnv;
-      if (rEnv) this.staticEnv = mergeStaticEnv(saved, rEnv);
-      try { return this.makeRead(comp, n, e, t, renderSym); } finally { this.staticEnv = saved; }
-    };
+    const vRead = (n: string, e: ts.Expression, t: IR.ValueType, rEnv?: StaticEnv) => this.withEnv(rEnv && new Map([...this.staticEnv, ...rEnv]), () => this.makeRead(comp, n, e, t, renderSym));
     // An entry the renderer's own body wrote lowers there, wherever a helper forwards it.
     const lo = (n: string, v: StaticVal, rEnv: StaticEnv, t?: IR.ValueType) => { const at = v.atEnv === topRenderEnv ? v.atEnv : rEnv, e = this.written(v, at); return vRead(n, e, t ?? this.exprType(e), at); };
     const odd = (st: ts.Statement) => fail('producer/view', st, 'The compiler cannot read this statement.');
