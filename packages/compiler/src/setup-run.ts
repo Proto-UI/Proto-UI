@@ -11,8 +11,9 @@ const f = ts.factory;
 const nameOf = (n: ts.Node): string | null | undefined => {
   let c = n, p = n.parent;
   while (ts.isParenthesizedExpression(p) || ts.isAssertionExpression(p) || ts.isSatisfiesExpression(p) || ts.isNonNullExpression(p)) [c, p] = [p, p.parent];
+  if (ts.isFunctionExpression(n) && n.name) return undefined;
   if (ts.isExportAssignment(p)) return 'default';
-  const k = ts.isMethodDeclaration(n) ? n.name : ts.isFunctionExpression(n) && n.name ? undefined
+  const k = ts.isMethodDeclaration(n) ? n.name
     : (ts.isVariableDeclaration(p) || ts.isParameter(p) || ts.isBindingElement(p) || ts.isPropertyAssignment(p) || ts.isPropertyDeclaration(p)) && p.initializer === c ? p.name
     : ts.isShorthandPropertyAssignment(p) ? p.name
     : ts.isBinaryExpression(p) && p.right === c && /^(&&|\|\||\?\?)?=$/.test(p.operatorToken.getText()) ? p.left : undefined;
@@ -60,7 +61,7 @@ export class SetupRun {
   /** Realm-local errors distinguish author failures from compiler faults. */
   private readonly raise: (kind: 'Error' | 'TypeError' | 'ReferenceError', message: string) => Error;
   /** Handles each promise of setup's realm with the `then` setup started with, and tells such a promise. */
-  private readonly seal: (ps: unknown[]) => void;
+  private readonly seal: (ps: unknown[]) => object[];
   private readonly ours: (p: object) => boolean;
 
   /**
@@ -116,7 +117,7 @@ export class SetupRun {
     vm.runInContext(PRELUDE, this.ctx);
     this.globals = new Set(vm.runInContext('Object.getOwnPropertyNames(globalThis)', this.ctx));
     this.raise = vm.runInContext('(kind, message) => new globalThis[kind](message)', this.ctx);
-    this.seal = vm.runInContext('((t, a) => (ps) => { for (let i = 0; i < ps.length; i++) a(t, ps[i], [undefined, () => {}]); })(Promise.prototype.then, Reflect.apply)', this.ctx);
+    this.seal = vm.runInContext('((t, a) => (ps) => { const own = []; for (let i = 0; i < ps.length; i++) own[i] = a(t, ps[i], [undefined, () => {}]); return own; })(Promise.prototype.then, Reflect.apply)', this.ctx);
     this.ours = Object.prototype.isPrototypeOf.bind(vm.runInContext('Promise.prototype', this.ctx));
   }
 
@@ -132,9 +133,15 @@ export class SetupRun {
     this.ended = false;
     try { return vm.runInContext('(() => { try { return __pui_t(...__pui_a); } finally { __pui_e(); } })()', this.ctx, { timeout: LIMIT_MS }); } finally {
       // A rejection setup leaves unhandled is its own, as at runtime; handled here, it cannot end the compiler's process.
+      // Handling drains the jobs an abrupt end left queued, so it repeats until it lists nothing new but its own.
+      const done = new Set<object>();
+      for (let ps; (ps = made.filter((p) => !done.has(p))).length; ) {
+        ps.forEach((p) => done.add(p));
+        const own = vm.runInContext('__pui_t(__pui_a)', Object.assign(this.ctx, { __pui_t: this.seal, __pui_a: this.list(...ps) }), { timeout: LIMIT_MS }) as object[];
+        for (let i = 0; i < own.length; i++) done.add(own[i]!);
+      }
       stop();
       this.ended = ended;
-      if (made.length) vm.runInContext('__pui_t(__pui_a)', Object.assign(this.ctx, { __pui_t: this.seal, __pui_a: this.list(...made) }), { timeout: LIMIT_MS });
     }
   }
 

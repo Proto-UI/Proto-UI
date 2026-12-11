@@ -1872,6 +1872,11 @@ test('setup reaches only values of its own realm, and what depends on the machin
       /Setup threw: a value with no text/,
     ],
     ['text', 'text.fold(1 as never)', /Text operations take text/],
+    [
+      'late',
+      "(() => { void Promise.resolve().then(() => { void Promise.reject('late'); }); throw 'stopped'; })()",
+      /Setup threw: stopped/,
+    ],
   ]) {
     await p.write(
       'entry.ts',
