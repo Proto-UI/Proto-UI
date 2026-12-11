@@ -75,21 +75,32 @@ export function selectFamilyPids(options: {
   const own = sessions.get(options.ownPid);
   if (own === undefined) return [];
 
-  const found = options.shell === undefined ? [] : [options.shell];
-  const known = new Set(found);
-  for (const parent of found) {
-    for (const child of children.get(parent) ?? []) {
-      if (known.has(child)) continue;
-      known.add(child);
-      found.push(child);
+  const found: number[] = [];
+  const known = new Set<number>();
+  const expandFrom = (root: number) => {
+    if (root === options.ownPid || known.has(root)) return;
+    known.add(root);
+    const queue = [root];
+    for (let i = 0; i < queue.length; i += 1) {
+      const pid = queue[i]!;
+      if (sessions.get(pid) === own) found.push(pid);
+      for (const child of children.get(pid) ?? []) {
+        if (child === options.ownPid || known.has(child) || sessions.get(child) !== own) continue;
+        known.add(child);
+        queue.push(child);
+      }
     }
+  };
+  if (
+    options.shell !== undefined &&
+    (sessions.get(options.shell) === own || !sessions.has(options.shell))
+  ) {
+    expandFrom(options.shell);
   }
   for (const pid of options.markedPids ?? []) {
-    if (known.has(pid)) continue;
-    known.add(pid);
-    found.push(pid);
+    if (sessions.get(pid) === own) expandFrom(pid);
   }
-  return found.filter((pid) => pid !== options.ownPid && sessions.get(pid) === own);
+  return found;
 }
 
 /** The host's processes that are there now: every process that descends from `shell`,
