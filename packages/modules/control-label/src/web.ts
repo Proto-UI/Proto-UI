@@ -473,6 +473,7 @@ export function createWebControlLabelParticipant() {
   let ref: ControlLabelRef | null = null;
   let connect: ((ref: ControlLabelRef) => () => void) | undefined;
   let release: (() => void) | undefined;
+  let epoch = 0;
   const owner = {};
   const semanticRef = createA11ySemanticObjectRef();
   const replace = () => {
@@ -559,8 +560,13 @@ export function createWebControlLabelParticipant() {
           }
         };
       }
+      const current = ++epoch;
+      connect = undefined;
+      replace();
+      if (signal.aborted) return;
       let surface: HTMLElement | null = null;
       const refresh = () => {
+        if (current !== epoch) return;
         const next = signal.aborted ? null : route ? route.surface : member;
         if (next === surface) return;
         surface = next;

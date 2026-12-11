@@ -267,13 +267,17 @@ export function validateComponent(ir: ComponentIR, _options?: ValidateOptions): 
           }
         }
       }
-      if (cap.kind === 'focus' && typeof cap.meta?.publish === 'string') {
-        const pub = fns.get(cap.meta.publish) ?? reject('unknown-binding', cap.source, `Unknown focus publisher ${cap.meta.publish}.`, [body.id]);
-        if (pub.phase !== 'action') reject('invalid-phase', cap.source, 'Focus publisher must be action.', [body.id]);
-        if (pub.params.length !== 2) reject('wrong-arity', cap.source, 'Focus publisher expects 2 params.', [body.id]);
+      if ((cap.kind === 'focus' || cap.kind === 'preferences') && typeof cap.meta?.publish === 'string') {
+        const pubId = cap.meta.publish;
+        const pub = fns.get(pubId) ?? reject('unknown-binding', cap.source, `Unknown ${cap.kind} publisher ${pubId}.`, [body.id]);
+        if (pub.phase !== 'action') reject('invalid-phase', cap.source, `${cap.kind} publisher must be action.`, [body.id]);
+        if (cap.kind === 'focus' && pub.params.length !== 2) reject('wrong-arity', cap.source, 'Focus publisher expects 2 params.', [body.id]);
         const targets = pub.body.filter((s): s is Extract<Stmt, { target: string }> => s.kind === 'set').map((s) => s.target);
-        if (targets.some((t) => !states.has(t))) reject('unknown-binding', cap.source, 'Focus publisher writes unknown state.', [body.id]);
-        if (targets.length === 2 && targets[0] === targets[1]) reject('illegal-effect', cap.source, 'Focus publisher must write distinct states.', [body.id]);
+        if (targets.some((t) => !states.has(t))) reject('unknown-binding', cap.source, `${cap.kind} publisher writes unknown state.`, [body.id]);
+        if (cap.kind === 'focus' && targets.length === 2 && targets[0] === targets[1]) reject('illegal-effect', cap.source, 'Focus publisher must write distinct states.', [body.id]);
+        if (body.actions.some((a) => a.fn === pubId) || body.capabilities.some((c) => c.callback === pubId) || body.connections?.some((c) => c.fn === pubId)) {
+          reject('illegal-effect', cap.source, `${cap.kind} publisher is a private host entry.`, [body.id, pubId]);
+        }
       }
       if (cap.kind === 'window') {
         if (!body.capabilities.some((c) => c.kind === 'scroll')) reject('ir-shape', cap.source, 'Window capability requires scroll.', [body.id]);

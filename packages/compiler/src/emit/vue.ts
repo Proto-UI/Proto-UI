@@ -1697,6 +1697,8 @@ export function emitVueModule(
 ): string {
   const unit = analyzeComponent(authored, target);
   const names = new NameAllocator();
+  for (const r of 'Error RangeError Object Number String Symbol Promise ReturnType HTMLElement SVGElement AbortSignal globalThis performance'.split(' '))
+    names.take(r);
   const imports = new ImportBag(names);
   const dataUsage = allocDataUsage(unit.ir, names);
   const baseCtx = moduleTsContext(unit, names, imports, dataUsage, { target } as HostHooks, options);

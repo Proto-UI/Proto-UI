@@ -174,11 +174,13 @@ describe('adapter-base wave-6 shader teardown & shadow-observer regressions', ()
     const fallbackError = new Error('fallback dispose boom');
     const realCreate = shaderHost.createWebShaderPresenter;
     let fallback: ReturnType<typeof realCreate> | undefined;
-    const createSpy = vi.spyOn(shaderHost, 'createWebShaderPresenter').mockImplementation((...args) => {
-      const presenter = realCreate(...args);
-      fallback ??= presenter;
-      return presenter;
-    });
+    const createSpy = vi
+      .spyOn(shaderHost, 'createWebShaderPresenter')
+      .mockImplementation((...args) => {
+        const presenter = realCreate(...args);
+        fallback ??= presenter;
+        return presenter;
+      });
     const sink = createWebShaderPresentationSink(() => root, effects, {
       createScenePresenter: () => {
         if (!allowScene) throw new Error('scene host unavailable yet');

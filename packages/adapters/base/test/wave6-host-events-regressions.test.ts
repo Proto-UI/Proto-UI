@@ -245,7 +245,10 @@ describe('adapter-base wave-6 host & event regressions', () => {
       }
     });
     const later = observeWebPointerContact(host, (sample) => seenLater.push(sample.reason));
-    disposers.push(() => first.dispose(), () => later.dispose());
+    disposers.push(
+      () => first.dispose(),
+      () => later.dispose()
+    );
 
     writer.publish(base);
 

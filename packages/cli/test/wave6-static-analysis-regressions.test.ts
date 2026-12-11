@@ -345,70 +345,86 @@ describe('cli wave-6 static analysis regressions', () => {
       }
     });
 
-    it.each(['Node18', 'Node20'])('uses implicit %s resolution for .mts import conditions', async (moduleKind) => {
-      const dir = await mkdtemp(path.join(tmpdir(), `pui-wave6-${moduleKind.toLowerCase()}-mts-`));
-      try {
-        await writeFile(path.join(dir, 'package.json'), JSON.stringify({ type: 'module' }));
-        await writeFile(
-          path.join(dir, 'tsconfig.json'),
-          JSON.stringify({ compilerOptions: { module: moduleKind } })
+    it.each(['Node18', 'Node20'])(
+      'uses implicit %s resolution for .mts import conditions',
+      async (moduleKind) => {
+        const dir = await mkdtemp(
+          path.join(tmpdir(), `pui-wave6-${moduleKind.toLowerCase()}-mts-`)
         );
-        const pkgDir = path.join(dir, 'node_modules', 'dual-implicit-pkg');
-        await mkdir(pkgDir, { recursive: true });
-        await writeFile(
-          path.join(pkgDir, 'package.json'),
-          JSON.stringify({
-            name: 'dual-implicit-pkg',
-            exports: { '.': { import: './esm.js', require: './cjs.cjs' } },
-          })
-        );
-        await writeFile(
-          path.join(pkgDir, 'esm.js'),
-          "import { defineAsHook } from '@proto.ui/core'; export const asMode = defineAsHook({ name: 'esm', setup() {} });"
-        );
-        await writeFile(path.join(pkgDir, 'cjs.cjs'), 'exports.asMode = () => ({ unrelated: true });');
+        try {
+          await writeFile(path.join(dir, 'package.json'), JSON.stringify({ type: 'module' }));
+          await writeFile(
+            path.join(dir, 'tsconfig.json'),
+            JSON.stringify({ compilerOptions: { module: moduleKind } })
+          );
+          const pkgDir = path.join(dir, 'node_modules', 'dual-implicit-pkg');
+          await mkdir(pkgDir, { recursive: true });
+          await writeFile(
+            path.join(pkgDir, 'package.json'),
+            JSON.stringify({
+              name: 'dual-implicit-pkg',
+              exports: { '.': { import: './esm.js', require: './cjs.cjs' } },
+            })
+          );
+          await writeFile(
+            path.join(pkgDir, 'esm.js'),
+            "import { defineAsHook } from '@proto.ui/core'; export const asMode = defineAsHook({ name: 'esm', setup() {} });"
+          );
+          await writeFile(
+            path.join(pkgDir, 'cjs.cjs'),
+            'exports.asMode = () => ({ unrelated: true });'
+          );
 
-        const entry = path.join(dir, 'entry.mts');
-        const source = "import { asMode } from 'dual-implicit-pkg'; asMode();";
-        await writeFile(entry, source);
-        const modules = createHookSourceModuleContext();
-        expect(modules.resolveModule(entry, 'dual-implicit-pkg')?.file).toMatch(/esm\.js$/);
-      } finally {
-        await rm(dir, { recursive: true, force: true });
+          const entry = path.join(dir, 'entry.mts');
+          const source = "import { asMode } from 'dual-implicit-pkg'; asMode();";
+          await writeFile(entry, source);
+          const modules = createHookSourceModuleContext();
+          expect(modules.resolveModule(entry, 'dual-implicit-pkg')?.file).toMatch(/esm\.js$/);
+        } finally {
+          await rm(dir, { recursive: true, force: true });
+        }
       }
-    });
+    );
 
-    it.each(['Node18', 'Node20'])('uses implicit %s resolution for .cts require conditions and rejects the ESM factory', async (moduleKind) => {
-      const dir = await mkdtemp(path.join(tmpdir(), `pui-wave6-${moduleKind.toLowerCase()}-cts-`));
-      try {
-        await writeFile(path.join(dir, 'package.json'), JSON.stringify({ type: 'module' }));
-        await writeFile(
-          path.join(dir, 'tsconfig.json'),
-          JSON.stringify({ compilerOptions: { module: moduleKind } })
+    it.each(['Node18', 'Node20'])(
+      'uses implicit %s resolution for .cts require conditions and rejects the ESM factory',
+      async (moduleKind) => {
+        const dir = await mkdtemp(
+          path.join(tmpdir(), `pui-wave6-${moduleKind.toLowerCase()}-cts-`)
         );
-        const pkgDir = path.join(dir, 'node_modules', 'dual-implicit-pkg');
-        await mkdir(pkgDir, { recursive: true });
-        await writeFile(
-          path.join(pkgDir, 'package.json'),
-          JSON.stringify({
-            name: 'dual-implicit-pkg',
-            exports: { '.': { import: './esm.js', require: './cjs.cjs' } },
-          })
-        );
-        await writeFile(
-          path.join(pkgDir, 'esm.js'),
-          "import { defineAsHook } from '@proto.ui/core'; export const asMode = defineAsHook({ name: 'esm', setup() {} });"
-        );
-        await writeFile(path.join(pkgDir, 'cjs.cjs'), 'exports.asMode = () => ({ unrelated: true });');
+        try {
+          await writeFile(path.join(dir, 'package.json'), JSON.stringify({ type: 'module' }));
+          await writeFile(
+            path.join(dir, 'tsconfig.json'),
+            JSON.stringify({ compilerOptions: { module: moduleKind } })
+          );
+          const pkgDir = path.join(dir, 'node_modules', 'dual-implicit-pkg');
+          await mkdir(pkgDir, { recursive: true });
+          await writeFile(
+            path.join(pkgDir, 'package.json'),
+            JSON.stringify({
+              name: 'dual-implicit-pkg',
+              exports: { '.': { import: './esm.js', require: './cjs.cjs' } },
+            })
+          );
+          await writeFile(
+            path.join(pkgDir, 'esm.js'),
+            "import { defineAsHook } from '@proto.ui/core'; export const asMode = defineAsHook({ name: 'esm', setup() {} });"
+          );
+          await writeFile(
+            path.join(pkgDir, 'cjs.cjs'),
+            'exports.asMode = () => ({ unrelated: true });'
+          );
 
-        const entry = path.join(dir, 'entry.cts');
-        const source = "import { asMode } from 'dual-implicit-pkg'; asMode();";
-        await writeFile(entry, source);
-        const modules = createHookSourceModuleContext();
-        expect(modules.resolveModule(entry, 'dual-implicit-pkg')?.file).toMatch(/cjs\.cjs$/);
-      } finally {
-        await rm(dir, { recursive: true, force: true });
+          const entry = path.join(dir, 'entry.cts');
+          const source = "import { asMode } from 'dual-implicit-pkg'; asMode();";
+          await writeFile(entry, source);
+          const modules = createHookSourceModuleContext();
+          expect(modules.resolveModule(entry, 'dual-implicit-pkg')?.file).toMatch(/cjs\.cjs$/);
+        } finally {
+          await rm(dir, { recursive: true, force: true });
+        }
       }
-    });
+    );
   });
 });

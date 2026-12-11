@@ -108,7 +108,7 @@ export function createBoundWebScrollSurfaceHost(
           // Even a newly created destination sink must respect a pending retire barrier.
           suspended = phase === 'retire';
           retiringDocument = suspended
-            ? (target ?? options.getTarget())?.ownerDocument ?? document
+            ? ((target ?? options.getTarget())?.ownerDocument ?? document)
             : null;
           if (suspended) {
             binding = null;
