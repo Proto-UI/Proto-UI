@@ -108,6 +108,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
   const unit = analyzeComponent(authored, 'flutter');
   const ir = unit.ir;
   const allBodies = componentBodies(ir);
+  let emitsUnionCasts = false;
 
   // Validate all top-level Dart declarations independent of component order.
   const claimed = new Map<string, string>();
@@ -509,7 +510,9 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
           const promotedTag = expr.value.kind === 'ref' ? env.promoted.get(expr.value.id) : undefined;
           const hits = matchingCases(dt, expr.field, promotedTag);
           if (hits.length === 1) {
-            return `${target}.${payloadField}.${expr.field}`;
+            if (!promotedTag) emitsUnionCasts = true;
+            const narrowed = promotedTag ? target : `(${target} as ${variantClassOf(baseType!, hits[0]!.tag, source)})`;
+            return `${narrowed}.${payloadField}.${expr.field}`;
           }
           const arms = hits
             .map((arm) => `${variantClassOf(baseType!, arm.tag, source)}(${payloadField}: final p) => p.${expr.field}`)
@@ -528,14 +531,6 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
             const check = presenceTagTest(expr, env);
             if (check) return `(${sub(check.value)} ${check.isPresent ? '!=' : '=='} null)`;
             const isEq = expr.op === 'eq';
-            const tag = expr.left.kind === 'tag' ? expr.left : expr.right.kind === 'tag' ? expr.right : undefined;
-            const label = expr.left.kind === 'tag' ? expr.right : expr.left;
-            if (tag && label.kind === 'lit' && label.value.kind === 'text') {
-              const type = inferType(tag.value, env)!;
-              if (dataTypeOf(type)?.kind === 'tagged') {
-                return `(${sub(tag.value)} is${isEq ? '' : '!'} ${variantClassOf(type, label.value.value, source)})`;
-              }
-            }
             const left = sub(expr.left);
             const right = sub(expr.right);
             const operandType = expr.operandType ?? inferType(expr.left, env);
@@ -1212,6 +1207,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
 
   // Assemble minimal Dart library header and emitted sections.
   const out = new CodeWriter();
+  if (emitsUnionCasts) out.line('// Preserve explicit union casts; Dart can narrow some branches more than the IR.').line('// ignore_for_file: unnecessary_cast').blank();
   if (needUi) out.line("import 'dart:ui';").blank();
   out.line(needMaterial ? "import 'package:flutter/material.dart';" : "import 'package:flutter/widgets.dart';");
   if (needServices) out.line("import 'package:flutter/services.dart';");

@@ -63,6 +63,11 @@ const controlledSwitch = () => authoredControlledSwitchSource().component;
 const controlledToggle = () =>
   authoredSource('controlled-toggle.proto.ts.txt', 'ControlledToggle').component;
 const compositeProbe = () => authoredFlutterCompositeSource().component;
+const nestedTaggedProbe = () =>
+  produceFixture(
+    './fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt',
+    'NestedTaggedProbe'
+  );
 const levelOwner = () => authoredContextSource().component;
 const syncTree = () => authoredSyncRetirementSource().component;
 const synchronousCreated = () => authoredCreatedSource().component;
@@ -658,6 +663,11 @@ test('emitFlutter lowers authored widgets, composite data, nominal Context, Chil
     /sealed class CompositeProbeData\d+ \{ const CompositeProbeData\d+\(\); String get status; \}/
   );
   assert.doesNotMatch(printedComposite, /\bdefault:/);
+  const printedNested = emitFlutter(nestedTaggedProbe());
+  assert.match(printedNested, /snapshot\.outcome as NestedTaggedProbeData\d+_ok/);
+  assert.match(printedNested, /current as NestedTaggedProbeData\d+_err/);
+  assert.match(printedNested, /current as NestedTaggedProbeData\d+_ok/);
+  assert.match(printedNested, /current\.kind == 'missing'/);
 
   // Stateless Presence<Record> omits proto_support.dart completely.
   const stateless = emitFlutter(statelessRecordSummaryV6());
@@ -1044,6 +1054,7 @@ test('emitted Flutter libraries pass SDK analysis and numeric widget behavior wh
     ['lib/controlled_switch.dart', emitFlutter(controlledSwitch())],
     ['lib/controlled_toggle.dart', emitFlutter(controlledToggle())],
     ['lib/composite_probe.dart', emitFlutter(compositeProbe())],
+    ['lib/nested_tagged_probe.dart', emitFlutter(nestedTaggedProbe())],
     ['lib/stateless_record_summary.dart', emitFlutter(statelessRecordSummaryV6())],
     ['lib/remainder_probe.dart', emitFlutter(remainderProbe())],
     ['lib/level_owner.dart', emitFlutter(levelOwner())],

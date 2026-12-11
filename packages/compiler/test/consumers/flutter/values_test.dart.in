@@ -1,9 +1,40 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_probe/composite_probe.dart';
+import 'package:ledger_probe/nested_tagged_probe.dart';
 import 'package:ledger_probe/remainder_probe.dart';
 
 void main() {
+  testWidgets('nested tagged fields and unknown tags keep branch behavior', (
+    tester,
+  ) async {
+    final key = GlobalKey<NestedTaggedProbeState>();
+    await tester.pumpWidget(NestedTaggedProbe(key: key));
+    final handle = key.currentState!.handle;
+    expect(handle.value, 7.0);
+    expect(handle.aliasedValue, 7.0);
+    expect(handle.error, '');
+    expect(handle.missing, isFalse);
+    handle.apply(
+      const NestedTaggedProbeData2_err(
+        NestedTaggedProbeData1(error: 'blocked'),
+      ),
+    );
+    await tester.pump();
+    expect(handle.value, 0.0);
+    expect(handle.aliasedValue, 0.0);
+    expect(handle.error, 'blocked');
+    expect(handle.missing, isFalse);
+    handle.apply(
+      const NestedTaggedProbeData2_ok(NestedTaggedProbeData0(value: -5.0)),
+    );
+    await tester.pump();
+    expect(handle.value, -5.0);
+    expect(handle.aliasedValue, -5.0);
+    expect(handle.error, '');
+    expect(handle.missing, isFalse);
+  });
+
   testWidgets('generated remainder preserves IEEE results as inputs change', (
     tester,
   ) async {
