@@ -1781,7 +1781,10 @@ for (const [name, body] of [
     const result = p.produce();
     assert.deepEqual(result.diagnostics, []);
     const d = result.component.behaviors.find((b) => b.binding.name === 'd');
-    assert.deepEqual(d.body.at(-1).value, { kind: 'lit', value: { kind: 'number', bits: '0000000000000000' } });
+    assert.deepEqual(d.body.at(-1).value, {
+      kind: 'lit',
+      value: { kind: 'number', bits: '0000000000000000' },
+    });
   });
 }
 

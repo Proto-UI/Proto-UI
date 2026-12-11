@@ -1422,7 +1422,7 @@ class ModuleProducer {
     /** What a name in a folded body holds: what the body's function closes over, else the argument where the caller wrote it. */
     const valueIn = (e: ts.Expression, env: StaticEnv): unknown => {
       const own = this.owners.get(env), v = this.valueAt(comp, e, own === undefined ? undefined : this.boundOf(own, e)), a = ts.isIdentifier(e) ? env.get(this.symOf(e)!) : undefined;
-      return v ?? (a?.kind === 'expr' && a.node !== e ? valueIn(unwrap(a.node), a.env ?? env) : undefined);
+      return readString(e) ?? v ?? (a?.kind === 'expr' && a.node !== e ? valueIn(unwrap(a.node), a.env ?? env) : undefined);
     };
     let slotCount = 0;
     const childExprs = new Map<IR.ChildView, ts.Expression>();
@@ -1516,7 +1516,7 @@ class ModuleProducer {
           return node;
         }
         if (method === 'el') {
-          const tag = (readString(expr.arguments[0]) ?? 'div') as IR.HtmlView['tag'], opts = this.opts(expr.arguments[1], rEnv), ka = expr.arguments[2] && unwrap(expr.arguments[2]);
+          const t = expr.arguments[0] && valueIn(unwrap(expr.arguments[0]), rEnv), tag = typeof t === 'string' ? (t as IR.HtmlView['tag']) : fail('producer/view', expr, 'The compiler cannot read this tag.'), opts = this.opts(expr.arguments[1], rEnv), ka = expr.arguments[2] && unwrap(expr.arguments[2]);
           const kids = !ka || undef(evalRenderArg(ka, rEnv)) ? [] : ts.isArrayLiteralExpression(ka) ? ka.elements : fail('producer/view', ka, 'The compiler cannot read these children.');
           const children: IR.ViewNode[] = kids.map((k) => {
             const ke = unwrap(k as ts.Expression), ex = ts.isCallExpression(ke) ? inlineShape(ke, rEnv) : {};
