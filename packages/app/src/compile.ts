@@ -7,6 +7,7 @@ import {
 } from '@proto.ui/compiler/frontend';
 import { produceComponentIR, type ComponentProduction } from '@proto.ui/compiler/producer';
 import { ComponentIRDiagnostic, validateComponent } from '@proto.ui/compiler/targets/validate';
+import { TARGET_DESCRIPTIONS } from '@proto.ui/compiler/target-description';
 import type { ProtoTarget } from './config.ts';
 import type { Project, Unit } from './project.ts';
 
@@ -50,14 +51,12 @@ export type Compilation = {
 );
 
 /** The extension of the host source each target prints. */
-export const OUTPUT_EXTENSIONS: Record<ProtoTarget, string> = {
-  react: 'ts',
-  vue3: 'ts',
-  vue2: 'ts',
-  'web-components': 'ts',
-  gpui: 'rs',
-  flutter: 'dart',
-};
+export const OUTPUT_EXTENSIONS = Object.fromEntries(
+  Object.entries(TARGET_DESCRIPTIONS).map(([target, description]) => [
+    target,
+    description.fileExtension.slice(1),
+  ])
+) as Record<ProtoTarget, string>;
 
 type Component = Extract<ComponentProduction, { status: 'produced' }>['component'];
 

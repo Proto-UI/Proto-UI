@@ -67,3 +67,14 @@ export function nativeInputs() {
   ir.connections.push({ ...move, response: undefined });
   return ir;
 }
+
+export function nativeGlobalInputs() {
+  const ir = nativeInputs();
+  ir.id = ir.name = 'NativeGlobalInputs';
+  ir.connections = ir.connections
+    .filter((connection) =>
+      ['pointer.down', 'pointer.move', 'pointer.up'].includes(connection.event)
+    )
+    .map((connection) => ({ ...connection, scope: 'global' }));
+  return ir;
+}

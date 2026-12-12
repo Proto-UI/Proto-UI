@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_probe/captured_pair.dart';
 import 'package:ledger_probe/controlled_switch.dart';
@@ -17,6 +18,8 @@ import 'package:ledger_probe/proto_support.dart';
 import 'package:ledger_probe/segment_externs.dart' as host;
 import 'package:ledger_probe/record_observer.dart';
 import 'package:ledger_probe/transaction.dart';
+import 'package:ledger_probe/view_tasks.dart' as view_tasks;
+import 'package:ledger_probe/global_pointer.dart';
 
 Widget direction(Widget child) =>
     Directionality(textDirection: TextDirection.ltr, child: child);
@@ -615,6 +618,7 @@ void main() {
           onLifecycle: (event) {
             handle ??= key.currentState!.handle;
             trace.add([event, handle!.value]);
+            if (event == 'ended') expect(() => handle!.change(), throwsStateError);
           },
         ),
       );
@@ -692,6 +696,183 @@ void main() {
     group.dispose();
     expect((await ended.completion).status, ProtoTaskStatus.ownerEnded);
     dispatch.dispose();
+  });
+
+  test('view task epochs retire active and queued work without closing their retained group', () async {
+    final dispatch = ProtoActionDispatcher(() => true);
+    final group = OwnedTaskGroup<String>(dispatch, TaskPolicy.serial, ownerActive: false);
+    var starts = 0;
+    ProtoTaskInvocation<String> begin() => group.start((task) {
+      starts++;
+      task.wait(() => Completer<String>().future, task.complete);
+    });
+    expect((await begin().completion).status, ProtoTaskStatus.ownerEnded);
+    expect(starts, 0);
+    group.beginView();
+    final active = begin();
+    final queued = begin();
+    expect(starts, 1);
+    group.endView();
+    expect((await active.completion).status, ProtoTaskStatus.ownerEnded);
+    expect((await queued.completion).status, ProtoTaskStatus.ownerEnded);
+    expect(starts, 1);
+    group.beginView();
+    final fresh = begin();
+    expect(starts, 2);
+    group.dispose();
+    group.beginView();
+    expect((await fresh.completion).status, ProtoTaskStatus.ownerEnded);
+    expect((await begin().completion).status, ProtoTaskStatus.ownerEnded);
+    expect(starts, 2);
+    dispatch.dispose();
+  });
+
+  testWidgets('view tasks survive hidden and moved views, end on detach, and restart on reattach', (tester) async {
+    final key = GlobalKey<view_tasks.FlutterViewTaskProbeState>();
+    final provider = view_tasks.flutterTaskContext.createProvider(1);
+    Widget hostTree({bool hidden = false, bool moved = false}) => direction(
+      view_tasks.flutterTaskContext.provide(
+        provider: provider,
+        child: Row(children: [
+          if (moved) const SizedBox(width: 1),
+          Offstage(offstage: hidden, child: view_tasks.FlutterViewTaskProbe(key: key)),
+        ]),
+      ),
+    );
+    await tester.pumpWidget(hostTree());
+    final state = key.currentState!;
+    final handle = state.handle;
+    expect(handle.createdCount, 1);
+    handle.begin('retained', false);
+    handle.begin('queued', false);
+    handle.beginInstance('retained');
+    await tester.pumpWidget(hostTree(hidden: true));
+    await tester.pumpWidget(hostTree(moved: true));
+    expect(identical(key.currentState, state), isTrue);
+    expect(host.cancelled, isEmpty);
+    expect(handle.endedCount, 0);
+
+    // The host may retain the Element/State while detaching its native render surface.
+    // Use the real Element attachment API; no lifecycle callbacks are invoked directly.
+    final element = tester.element(find.byType(ProtoViewEpoch)) as RenderObjectElement;
+    final slot = element.slot;
+    element.detachRenderObject();
+    await tester.pump();
+    expect(state.mounted, isTrue);
+    expect(handle.endedCount, 1);
+    expect(host.cancelled, ['first:retained']);
+    expect(host.reads, isNot(contains('first:queued')));
+    expect(host.reads, isNot(contains('first:cleanup')));
+    handle.begin('detached', false);
+    expect(host.reads, isNot(contains('first:detached')));
+    host.pending['first:retained']!.complete('late');
+    host.pending['instance:retained']!.complete('instance alive');
+    await tester.pump();
+    expect(handle.value, '');
+    expect(handle.instanceValue, 'instance alive');
+
+    element.attachRenderObject(slot);
+    handle.begin('fresh', false);
+    host.pending['first:fresh']!.complete('fresh first');
+    await tester.pump();
+    host.pending['second:fresh']!.complete('fresh second');
+    await tester.pump();
+    expect(handle.value, 'fresh:fresh second');
+    expect(handle.createdCount, 1);
+    expect(handle.endedCount, 1);
+    handle.begin('terminal', false);
+    handle.beginInstance('terminal');
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(host.cancelled, containsAll(['first:terminal', 'instance:terminal']));
+    expect(host.reads, isNot(contains('first:cleanup')));
+    host.pending['first:terminal']!.complete('late terminal');
+    host.pending['instance:terminal']!.complete('late instance');
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    provider.dispose();
+  });
+
+  testWidgets('global pointer routes observe outside input and follow the native view epoch', (tester) async {
+    final key = GlobalKey<FlutterGlobalPointerProbeState>();
+    final trace = <String>[];
+    final baselineRoutes = GestureBinding.instance.pointerRouter.debugGlobalRouteCount;
+    await tester.pumpWidget(direction(Column(children: [
+      FlutterGlobalPointerProbe(key: key, onSeen: trace.add),
+      const SizedBox(width: 300, height: 200),
+    ])));
+    final handle = key.currentState!.handle;
+    expect(GestureBinding.instance.pointerRouter.debugGlobalRouteCount, baselineRoutes + 1);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(100, 100));
+    trace.clear();
+    await mouse.down(const Offset(100, 100));
+    await mouse.moveTo(const Offset(110, 100));
+    await mouse.up();
+    await mouse.moveTo(const Offset(120, 100));
+    expect(trace, [
+      'pointer.down:mouse:active',
+      'pointer.move:mouse:active',
+      'pointer.up:mouse:none',
+      'pointer.move:mouse:none',
+    ]);
+    final touch = await tester.startGesture(const Offset(100, 100));
+    await touch.cancel();
+    expect(trace.sublist(4), ['pointer.down:touch:active', 'pointer.cancel:touch:none']);
+    final element = tester.element(find.byType(ProtoViewEpoch)) as RenderObjectElement;
+    final slot = element.slot;
+    element.detachRenderObject();
+    expect(GestureBinding.instance.pointerRouter.debugGlobalRouteCount, baselineRoutes);
+    await tester.pump();
+    expect(GestureBinding.instance.pointerRouter.debugGlobalRouteCount, baselineRoutes);
+    final count = handle.count;
+    await mouse.moveTo(const Offset(130, 100));
+    expect(handle.count, count);
+    element.attachRenderObject(slot);
+    expect(GestureBinding.instance.pointerRouter.debugGlobalRouteCount, baselineRoutes + 1);
+    await mouse.moveTo(const Offset(140, 100));
+    expect(handle.count, count + 1);
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(GestureBinding.instance.pointerRouter.debugGlobalRouteCount, baselineRoutes);
+    await mouse.removePointer();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('presence removes the owned view without retiring the retained instance', (tester) async {
+    final key = GlobalKey<view_tasks.FlutterViewTaskProbeState>();
+    final provider = view_tasks.flutterTaskContext.createProvider(1);
+    Widget tree(bool present) => direction(view_tasks.flutterTaskContext.provide(
+      provider: provider,
+      child: view_tasks.FlutterViewTaskProbe(key: key, present: present),
+    ));
+    await tester.pumpWidget(tree(true));
+    final state = key.currentState!;
+    final handle = state.handle;
+    handle.begin('exit', false);
+    handle.begin('queued-exit', false);
+    handle.beginInstance('exit');
+    await tester.pumpWidget(tree(false));
+    expect(identical(key.currentState, state), isTrue);
+    expect(handle.createdCount, 1);
+    expect(handle.endedCount, 1);
+    expect(host.cancelled, ['first:exit']);
+    expect(host.reads, isNot(contains('first:queued-exit')));
+    expect(host.reads, isNot(contains('first:cleanup')));
+    host.pending['instance:exit']!.complete('kept instance');
+    host.pending['first:exit']!.complete('retired view');
+    await tester.pump();
+    expect(handle.instanceValue, 'kept instance');
+    expect(handle.value, '');
+    await tester.pumpWidget(tree(true));
+    handle.begin('remounted', false);
+    expect(host.reads.last, 'first:remounted');
+    expect(handle.createdCount, 1);
+    expect(handle.endedCount, 1);
+    await tester.pumpWidget(tree(false));
+    expect(handle.endedCount, 2);
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(host.cancelled.where((label) => label == 'first:remounted'), hasLength(1));
+    expect(tester.takeException(), isNull);
+    provider.dispose();
   });
 
   test('retirement withdraws later effects without discarding the committed return value', () {

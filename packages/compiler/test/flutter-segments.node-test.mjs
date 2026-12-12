@@ -19,6 +19,8 @@ import {
   flutterLifecycleProbe,
   flutterListBoundaryProbe,
   flutterPresenceProbe,
+  flutterViewTaskProbe,
+  flutterGlobalPointerProbe,
 } from './fixtures/flutter-segment-programs.ts';
 
 const bindings = {
@@ -40,6 +42,8 @@ const programs = () =>
     ['lifecycle', flutterLifecycleProbe()],
     ['list_boundary', flutterListBoundaryProbe()],
     ['presence', flutterPresenceProbe()],
+    ['view_tasks', flutterViewTaskProbe()],
+    ['global_pointer', flutterGlobalPointerProbe()],
     ['controlled_switch', authoredControlledSwitchSource().component],
   ]);
 
@@ -63,10 +67,7 @@ test('Flutter accepts shared action/task commits and uses the shared suspension 
   assert.doesNotMatch(emitFlutter(local), /proto_support|ProtoAction|OwnedTask|Handle|owner/);
   const viewOwned = flutterTaskProbe('latest');
   viewOwned.tasks[0].lifetime = 'view';
-  assert.throws(
-    () => emitFlutter(viewOwned, { bindings }),
-    (error) => error.code === 'host-lowering' && /view-epoch/.test(error.message)
-  );
+  assert.doesNotThrow(() => emitFlutter(viewOwned, { bindings }));
   const folded = flutterLocalCounter();
   folded.behaviors.find((behavior) => behavior.binding.id === 'caption').body = [
     {

@@ -9,6 +9,7 @@ import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 import { flutterTransactionProbe } from './fixtures/flutter-segment-programs.ts';
+import { lowerReference } from './reference/lower.mjs';
 
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
@@ -74,7 +75,43 @@ const client = `import { FlutterTransactionProbe } from 'generated:ObserverOrder
   };
 `;
 
+function referenceOrder() {
+  const trace = [];
+  let handle;
+  const instance = lowerReference(flutterTransactionProbe())({
+    listeners: {
+      first(value) {
+        trace.push(['first', value, handle.left, handle.right, handle.marker]);
+        assert.equal(handle.mark().status, 'queued');
+      },
+      second(value) {
+        trace.push(['second', value, handle.left, handle.right, handle.marker]);
+      },
+      watched(value) {
+        trace.push(['watched', value, handle.observed, handle.marker]);
+      },
+    },
+  });
+  handle = instance.handle;
+  try {
+    const returned = handle.run(1, false);
+    return { trace, returned, final: [handle.left, handle.right, handle.observed, handle.marker] };
+  } finally {
+    instance.dispose();
+  }
+}
+
 test('publication reserves observer order before effect-triggered reentry across Web hosts', async (t) => {
+  const reference = referenceOrder();
+  assert.deepEqual(reference, {
+    trace: [
+      ['first', 1, 1, 2, 0],
+      ['second', 3, 1, 2, 0],
+      ['watched', 3, 1, 0],
+    ],
+    returned: { status: 'committed', value: 3 },
+    final: [1, 2, 1, 7],
+  });
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(targets)) {
@@ -114,15 +151,7 @@ test('publication reserves observer order before effect-triggered reentry across
         await page.addScriptTag({ content: bundle.outputFiles[0].text });
         // TRANSACTIONS reserves observers with the atomic publication. REENTRY delays both
         // that notification and the signal listener's later action until all effects finish.
-        assert.deepEqual(await page.evaluate(() => window.observePublicationOrder()), {
-          trace: [
-            ['first', 1, 1, 2, 0],
-            ['second', 3, 1, 2, 0],
-            ['watched', 3, 1, 0],
-          ],
-          returned: { status: 'committed', value: 3 },
-          final: [1, 2, 1, 7],
-        });
+        assert.deepEqual(await page.evaluate(() => window.observePublicationOrder()), reference);
         assert.deepEqual(errors, []);
       } finally {
         await page.close();
