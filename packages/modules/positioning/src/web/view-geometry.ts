@@ -27,6 +27,8 @@ export class ViewGeometry {
   #report?: (sample: GeometrySample) => void;
   #frame?: LayoutFrame;
   #lastAck?: GeometrySample;
+  #delivering = false;
+  #deferred?: { frame: LayoutFrame; ready: number[] }[];
   #listeners = new Set<(frame: LayoutFrame) => void>();
   #inputs?: readonly unknown[];
   readonly #mode: string;
@@ -90,7 +92,7 @@ export class ViewGeometry {
         this.unavailable();
         return;
       }
-      this.#measure(this.#committedRevision, [], true);
+      this.#measure(this.#committedRevision, true);
     });
     this.#observer.observe(root);
     signal.addEventListener(
@@ -139,6 +141,7 @@ export class ViewGeometry {
   commit(revision: number) {
     if (
       this.#disposed ||
+      !Number.isSafeInteger(revision) ||
       revision < 0 ||
       revision < this.#committedRevision ||
       revision > this.#published
@@ -148,17 +151,31 @@ export class ViewGeometry {
       this.unavailable();
       return;
     }
-    this.#committedRevision = revision;
-    const ready = this.#pending.filter((req) => req <= revision);
-    this.#pending = this.#pending.filter((req) => req > revision);
-    this.#measure(revision, ready, false);
+    this.#measure(revision, false);
   }
 
-  #measure(revision: number, ready: number[], resized: boolean) {
+  #measure(revision: number, resized: boolean) {
     const root = this.#root!;
     const generation = this.#generation;
+    const previous = this.#frame;
     const bounds = root.getBoundingClientRect();
     const measurable = root.getClientRects().length > 0;
+    // Host reads can reenter. Only their original view may claim the waiting requests.
+    if (!this.#live(generation) || this.#frame !== previous) return;
+    if (!root.isConnected) {
+      this.unavailable();
+      return;
+    }
+    this.#committedRevision = revision;
+    const ready: number[] = [];
+    if (!resized) {
+      let kept = 0;
+      for (const request of this.#pending) {
+        if (request <= revision) ready.push(request);
+        else this.#pending[kept++] = request;
+      }
+      this.#pending.length = kept;
+    }
     const width = measurable ? bounds.width : 0;
     const height = measurable ? bounds.height : 0;
     const frame = Object.freeze({ generation, revision, root, bounds, measurable });
@@ -170,8 +187,33 @@ export class ViewGeometry {
       (last.measurable !== measurable || last.width !== width || last.height !== height)
     )
       ready.push(last.requested);
+    // A callback may commit another frame while a coalesced batch is being reported.
+    // The new frame is already current, but its notifications follow this entire batch.
+    if (this.#delivering) {
+      (this.#deferred ??= []).push({ frame, ready });
+      return;
+    }
+    this.#delivering = true;
+    let errors: unknown[] | undefined;
+    try {
+      errors = this.#deliver(frame, ready, errors);
+      if (this.#deferred) {
+        for (const next of this.#deferred) {
+          errors = this.#deliver(next.frame, next.ready, errors);
+        }
+      }
+    } finally {
+      this.#deferred = undefined;
+      this.#delivering = false;
+    }
+    if (errors?.length === 1) throw errors[0];
+    if (errors) throw new AggregateError(errors, 'View subscribers failed');
+  }
+
+  #deliver(frame: LayoutFrame, ready: number[], errors: unknown[] | undefined) {
+    const { generation, revision, root, bounds, measurable } = frame;
     for (const requested of ready) {
-      if (!this.#live(generation)) return;
+      if (!this.#live(generation)) return errors;
       const status = !root.isConnected
         ? 'host-unavailable'
         : this.#mode === 'exact' && requested !== revision
@@ -184,16 +226,25 @@ export class ViewGeometry {
         requested,
         status,
         measurable: ack && measurable,
-        width: ack ? width : 0,
-        height: ack ? height : 0,
+        width: ack && measurable ? bounds.width : 0,
+        height: ack && measurable ? bounds.height : 0,
       });
-      if (ack) this.#lastAck = facts;
-      this.#report?.(facts);
+      if (ack && this.#frame === frame) this.#lastAck = facts;
+      try {
+        this.#report?.(facts);
+      } catch (error) {
+        (errors ??= []).push(error);
+      }
     }
     for (const listener of this.#listeners) {
       if (this.current() !== frame) break;
-      listener(frame);
+      try {
+        listener(frame);
+      } catch (error) {
+        (errors ??= []).push(error);
+      }
     }
+    return errors;
   }
 
   dispose() {

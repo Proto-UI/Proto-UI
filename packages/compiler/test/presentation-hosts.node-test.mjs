@@ -26,11 +26,15 @@ async function geometry(page) {
     exact.map((x) => x.requested),
     [0]
   );
-  await page.evaluate(() => {
+  const beforeCommit = await page.evaluate(() => {
     window.trace.advance();
     window.trace.advance();
+    return [window.trace.log.exact.length, window.trace.log.later.length];
   });
-  await settle(page);
+  assert.deepEqual(beforeCommit, [1, 1]);
+  await page.waitForFunction(() =>
+    ['exact', 'later'].every((kind) => window.trace.log[kind].at(-1)?.revision === 2)
+  );
   for (const kind of ['exact', 'later']) {
     const samples = (await logs(page, kind)).slice(1);
     assert.deepEqual(
@@ -70,8 +74,16 @@ async function geometry(page) {
   });
   await update(page, { identity: 1 });
   assert.equal((await logs(page, 'exact')).at(-1).requested, 0);
+  const replacement = await page.evaluate(() => {
+    const root = document.querySelector('#exact section');
+    return [root !== window.exactRoot, window.exactRoot.isConnected, root.textContent];
+  });
+  assert.deepEqual(replacement, [true, false, 'other']);
   await page.evaluate(() => window.trace.advance());
-  await settle(page);
+  await page.waitForFunction(() =>
+    document.querySelector('#exact section')?.textContent === 'one' &&
+    window.trace.log.exact.at(-1)?.revision === 1
+  );
   assert.equal((await logs(page, 'exact')).at(-1).requested, 1);
 }
 async function gestures(page) {
