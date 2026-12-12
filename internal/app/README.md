@@ -1,14 +1,14 @@
 # The application layer
 
-`@proto.ui/app` uses one manifest and the `pui` command to compile Prototype sources into ordinary host components. The host runs the application. [`pui create`](new-application.md) scaffolds it. [Application-layer decision](../../spec/decisions/D-APP-LAYER-0001.yaml) · [Rationale](../../spec/decisions/D-APP-LAYER-0001.md)
+`@proto.ui/app` generates components and invokes host build, run and package commands through one manifest. [Scaffolding](new-application.md) · [Decision](../../spec/decisions/D-APP-LAYER-0001.yaml)
 
 ## Scope & Limits
 
-- The private [app package](../../packages/app/README.md) owns `proto.config.ts` and the CLI. Its unpublished compiler emits TypeScript that imports `@proto.ui/compiler/support/*`. Link both packages into the project's `node_modules`.
-- In 0.4, portable behavior grows through the compiler. `pui` reports missing capabilities and ships native output without a second UI runtime. [Library coverage](../compiler/library-coverage.md)
+- Link the private [app package](../../packages/app/README.md) and compiler into the project's `node_modules`. Generated TypeScript uses `@proto.ui/compiler/support/*`.
+- General collections and shared row/page construction remain compiler work. Host commands add no language semantics or UI runtime. [Coverage](../compiler/library-coverage.md)
 - Templates: React and Vue 3 with Vite. No Vite plugin exists.
-- `pui dev` reads the manifest once: restart it after editing `proto.config.ts`. Outside the root it follows only files a unit read, so a file that first appears there can need a restart.
-- The gpui target runs the compiler's Rust generator through Cargo, or the built generator that `PROTO_UI_GPUI_GENERATOR` names.
+- Restart `pui dev` after manifest edits. Outside the root it follows only files a unit read; a newly created file there can need a restart.
+- All targets emit source directly through the compiler. GPUI emits Rust and Flutter emits Dart; the application's host toolchain builds that source.
 
 ## Manifest
 
@@ -26,27 +26,34 @@ export default defineConfig({
   bindings: {
     react: { 'app.load-tab': { module: './tabs-loader', export: 'loadTab' } },
   },
+  host: { build: 'vite build', run: 'vite preview', dev: 'vite' },
 });
 ```
 
-| Key | Value | Default |
-| --- | --- | --- |
-| `target` | `react`, `gpui`, `vue2`, `vue3` or `web-components` | Required |
-| `outDir` | Directory inside the project root that receives generated source | `src/generated` |
-| `project` | A tsconfig path | The nearest `tsconfig.json` of each source, as the compiler finds it |
-| `components` | Paths or `{ source, export?, name?, target?, trustedHostTypes? }` | Every `*.proto.ts` under `src` outside `node_modules`, dot-directories and `outDir` |
-| `trustedHostTypes` | Trust typed host props on TypeScript targets. A unit can override either boolean | `false` |
-| `minimumReact` | Earliest React as `major.minor`. From `19.2` React units use React's own retained-instance hooks; the React printer checks it | `18.3` (template: `19.2`) |
-| `bindings` | Extern binding tables per target, in the shape `proto-compiler compile --bindings` reads | None |
-| `host` | `{ dev }`: the host's development command, which [`pui dev` runs](new-application.md#the-host-process) | None |
+Targets: `react`, `gpui`, `vue2`, `vue3`, `web-components` and `flutter`.
 
-Each unit writes `<outDir>/<Component>.ts` (`.rs` for gpui). The name comes from `name`, the named export or the source filename (`status-badge.proto.ts` gives `StatusBadge`). A gpui unit with effective `trustedHostTypes: true` is a configuration error. Trusted TypeScript inputs retain Proto value-domain and presence checks.
+| Key                | Value                            | Default                        |
+| ------------------ | -------------------------------- | ------------------------------ |
+| `target`           | Compiler target                  | Required                       |
+| `outDir`           | Generated source directory       | `src/generated`                |
+| `project`          | A tsconfig path                  | Nearest source `tsconfig.json` |
+| `components`       | Source paths or per-unit options | Discover `src/**/*.proto.ts`   |
+| `trustedHostTypes` | Trust typed TS host props        | `false`                        |
+| `minimumReact`     | Earliest React as `major.minor`  | `18.3` (template: `19.2`)      |
+| `bindings`         | Target extern binding tables     | None                           |
+| `host`             | Host command map                 | None                           |
 
-Diagnostics name invalid keys and both sources of a collision. Give one unit a `name`. An existing recorded owner keeps its file. `outDir` must be inside the root by its manifest path and can be a symlink.
+Per-unit options are `{ source, export?, name?, target?, trustedHostTypes? }`. Discovery excludes `node_modules`, dot-directories and `outDir`. React `19.2` enables its retained-instance hooks.
+
+Bindings use the `proto-compiler compile --bindings` format; `host` accepts optional `build`, `run`, `package` and `dev` commands.
+
+Units write `<outDir>/<Component>.ts`, `.rs` for GPUI or `.dart` for Flutter. Names use `name`, the export or filename. GPUI and Flutter reject `trustedHostTypes: true`; trusted TS inputs retain domain and presence checks.
+
+Collisions name both sources; disambiguate with `name`. A recorded owner keeps its file. `outDir` must have a manifest path inside the root and can be a symlink.
 
 ### Resolving `@proto.ui/core/authoring`
 
-The compiler supplies its authoring declarations. An explicit tsconfig path mapping, including a matching wildcard such as `@proto.ui/*`, must resolve to those declarations or the unit is unavailable. Templates include the editor mapping under `compilerOptions.paths`.
+The compiler supplies authoring declarations. A matching tsconfig path, including wildcards, must resolve there or the unit is unavailable. Templates provide this editor mapping:
 
 ```json
 { "@proto.ui/core/authoring": ["./node_modules/@proto.ui/compiler/prelude/authoring.d.ts"] }
@@ -56,38 +63,47 @@ The compiler supplies its authoring declarations. An explicit tsconfig path mapp
 
 ```sh
 pui build [--root <dir>] [--config <file>]
+pui run [--root <dir>] [--config <file>]
+pui package [--root <dir>] [--config <file>]
 pui check [--root <dir>] [--config <file>] [--audit] [--json]
 pui dev   [--root <dir>] [--config <file>]
 pui create <dir> [--template <name>]
 ```
 
-`--root` defaults to the working directory and `--config` to `proto.config.ts` in the root. In this repository the command is `node packages/app/src/cli-entry.mjs`.
+Defaults: `--root` is the working directory; `--config` is its `proto.config.ts`. In this repository, use `node packages/app/src/cli-entry.mjs`.
 
-`pui build` compiles each unit and reports its source, output, target and time. `pui check` compiles in memory and compares the bytes of each manifest unit with disk. It never writes, adopts or prunes files, including records for units no longer in the manifest. `fresh` includes identical unrecorded files. `stale` means a managed output differs, `missing` means it is absent, and `unmanaged` identifies a conflicting unrecorded file.
+`build` reports source, output, target and time. Without `host.build`, it only generates source.
 
-`pui check --audit` measures the generated UTF-8 bytes and the minified ES2022 ESM bundle from the checkout's esbuild. Compiler support is bundled. React, React DOM, Vue and reached host extern modules stay external. Each row lists runtime support imports, `dispatchAction` retention, effective `trustedHostTypes` and reached extern bindings. Rust reports generated bytes and externs, with `null` for JavaScript-only metrics.
+| Command   | Stages                                                                    |
+| --------- | ------------------------------------------------------------------------- |
+| `build`   | Compile all units, then optional `host.build`                             |
+| `run`     | Compile all units, optional `host.build`, then required `host.run`        |
+| `package` | Compile all units, optional `host.build`, then required `host.package`    |
+| `dev`     | Watch source and invoke optional `host.dev`; host tooling owns hot reload |
 
-`--json` writes the check result to stdout, including diagnostics on failure. `pui dev` watches each unit's source closure and picks up new source directories, removed sources and freed output paths. The host reloads changed files. Watch errors name the directory and reason. The watcher survives unit failures and stops on SIGINT, SIGTERM or SIGHUP.
+`run` and `package` require their command before generating files. Compile failure prevents host commands; command failure or interruption prevents later stages. Commands use the project root, terminal, local executables and [`pui dev` process cleanup](new-application.md#the-host-process). Name host tools directly, such as `cargo build --locked` or `vite build`.
 
-| Exit status | Meaning |
-| --- | --- |
-| 0 | Every unit compiled and any checked outputs are fresh |
-| 1 | Stale or missing output, compile or audit error, or host command failure |
-| 2 | Compilation unavailable for the source or target, including an unbound extern |
-| 64 | Invalid invocation, configuration or `create` directory, including output collisions and unmanaged files |
+`pui check` compares an in-memory compile with disk, without commands, writes, adoption or pruning. Statuses: `fresh` (including identical unrecorded files), `stale` (managed output differs), `missing`, or `unmanaged` (conflicting unrecorded file).
+
+`check --audit` measures UTF-8 source and minified ES2022 ESM bytes with esbuild. Support is bundled; React, React DOM, Vue and host externs stay external. Rows include support imports, `dispatchAction`, `trustedHostTypes` and externs. Rust/Dart have `null` JS metrics. `--json` writes results and failure diagnostics to stdout.
+
+`dev` follows source closures, new directories, removals and freed output paths. The host reloads changes. Watch errors name the directory and reason; unit failures keep watching. SIGINT, SIGTERM or SIGHUP stops it with status 0.
+
+- **0:** Compilation, checks and invoked host commands succeeded; development also returns 0 on interruption.
+- **1:** Stale/missing output, compile/audit error, host command failure or interrupted build/run/package.
+- **2:** Compilation unavailable for source or target, including an unbound extern.
+- **64:** Invalid invocation, configuration or create directory; missing run/package command, output collision or unmanaged file.
 
 With several failures the status is 64 before 1 before 2.
 
 ## What a build guarantees
 
-| Guarantee | How |
-| --- | --- |
-| A host watcher fires only for a real change | A write is one rename of a temporary file in the same directory, and equal bytes are left alone |
-| A failure is loud and leaves the application running | The unit keeps its last output; the diagnostic carries `file:line:column` |
-| The tool replaces and deletes only its own files | `<outDir>/.pui-outputs.json` records what it wrote. A stale output is deleted only when the record lists it, and a unit is refused when its output path holds a file the record does not list |
-| A source is never overwritten | Every file is written directly in `outDir`, and a path that is a file of a unit's source closure is refused |
+- Writes rename a temporary file in the same directory; equal bytes stay untouched.
+- Failures keep the last good output and report `file:line:column`.
+- `.pui-outputs.json` limits replacement and deletion to managed files.
+- Output paths cannot overwrite a unit's source closure.
 
-Commit `.pui-outputs.json` with the generated source. Without the record the tool adopts a file that already holds the bytes its unit would write. A file with any other content stays as it is and the unit is refused: move or delete the file, or give the unit a `name`.
+Commit `.pui-outputs.json` with generated source. An unrecorded file with identical bytes is adopted; different content is preserved and refused. Move it or give the unit another `name`.
 
 ## API
 
@@ -95,23 +111,20 @@ Commit `.pui-outputs.json` with the generated source. Without the record the too
 import { build, check, loadProject, watch } from '@proto.ui/app';
 
 const project = await loadProject(root);
-const built = await build(project);
-const { ok, exitCode, units } = await check(project, { audit: true });
+await build(project);
+await check(project, { audit: true });
 const watcher = await watch(project, { onEvent: (event) => console.log(event.type) });
 await watcher.close();
 ```
 
-`check(project, { audit? })` returns `ok`, `exitCode` and one result per unit with absolute paths, status, diagnostics and optional audit metrics. `build` also reports write times and removals. `watch` resolves after its first build, then emits rebuild, failure and removal events. [API types](../../packages/app/src/index.ts)
-
-Watch batches file events after 40 ms of quiet. Each recompile uses one compiler Program and, for gpui, one generator process.
+`check` returns `ok`, `exitCode` and per-unit paths, status, diagnostics and optional audit metrics. The `build` API generates source with write/removal results; the CLI owns host commands. `watch` resolves after its first build and emits rebuild, failure and removal events. [API types](../../packages/app/src/index.ts)
 
 ## Next steps
 
-1. **Manifest, build and watch.** Done.
-2. **`pui create` templates.** Done for React and Vue 3 with Vite. GPUI follows.
-3. **The host's own development process under `pui dev`.** Done through `host.dev`.
-4. **Migrate Shenko and Verdant.** The decision stays draft until both use the manifest and run the generated components. [Consumer scenarios](../compiler/application-consumers.md)
-5. **Compile keyed lists and Smart Blocks** through shared authoring and IR. Hosts own screens, navigation, routing, query fetching and caching. A block calls host operations through `declareExtern` and manifest `bindings`.
-6. **Further native hosts.**
+1. **Delivered:** Manifest, generation, watch, React/Vue Vite templates and `host.dev`. GPUI scaffolding follows.
+2. **Host build/run/package:** Exercise Context/owned-async Tabs through each stage and record its execution separately.
+3. **Shared feature:** Compile list/detail/edit and save/failure/cancel flows on React and GPUI; add needed collections, keyed rows and page semantics. Externs bind platform I/O.
+4. **Consumer adoption:** Keep the decision draft until Shenko and Verdant use the manifest, run generated components and validate feature traces. [Scenarios](../compiler/application-consumers.md)
+5. **Further native hosts** follow consumer demand.
 
 Run the checks with `corepack pnpm@10.32.1 test:app`.

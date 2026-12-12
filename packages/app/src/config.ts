@@ -45,6 +45,12 @@ export interface HostConfig {
   /** The host's development command, such as `vite`. `pui dev` starts it after the first
    * build and ends when it does. */
   dev?: string;
+  /** Build the host application after all Proto units compile successfully. */
+  build?: string;
+  /** Run the application after compilation and the optional host build. */
+  run?: string;
+  /** Package the application after compilation and the optional host build. */
+  package?: string;
 }
 
 /** Identity helper that types a manifest. */
@@ -77,7 +83,7 @@ export interface ResolvedConfig {
   /** `undefined` selects every `*.proto.ts` under `src`. */
   components: ResolvedComponent[] | undefined;
   bindings: ExternBindingDocument;
-  host: { dev: string | undefined };
+  host: Record<keyof HostConfig, string | undefined>;
 }
 
 const configKeys = [
@@ -90,7 +96,7 @@ const configKeys = [
   'bindings',
   'host',
 ];
-const hostKeys = ['dev'];
+const hostKeys = ['dev', 'build', 'run', 'package'] as const;
 const componentKeys = ['source', 'export', 'name', 'target', 'trustedHostTypes'];
 const identifier = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
@@ -227,6 +233,14 @@ export function parseConfig(value: unknown, label: string): ResolvedConfig {
     project,
     components,
     bindings: bindings as ExternBindingDocument,
-    host: { dev: host.dev === undefined ? undefined : text(host.dev, 'host.dev') },
+    host: Object.fromEntries(
+      hostKeys.map((key) => {
+        const command = host[key] === undefined ? undefined : text(host[key], `host.${key}`);
+        if (command !== undefined && !command.trim()) {
+          fail(`"host.${key}" must contain a command.`);
+        }
+        return [key, command];
+      })
+    ) as ResolvedConfig['host'],
   };
 }
