@@ -1,5 +1,7 @@
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
+import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
 import { asAccessible, asCollectionItem, asFocusable, asTrigger } from '@proto.ui/hooks';
+import { commandSpaceHandler } from '../behaviors/command-substrate';
+import { matchesTab } from './selection';
 import { TABS_CONTEXT, TABS_FAMILY, type TabsContextValue } from './shared';
 import type { TabsTriggerAsHookContract, TabsTriggerExposes, TabsTriggerProps } from './types';
 
@@ -8,7 +10,7 @@ function syncSelectedFromContext(
   ownValue: string,
   selected: { set(value: boolean, reason?: string): void }
 ): void {
-  selected.set(!!ownValue && ownValue === nextValue, 'reason: tabs context sync => selected');
+  selected.set(matchesTab(ownValue, nextValue), 'reason: tabs context sync => selected');
 }
 
 function syncNavParticipationFromContext(
@@ -22,11 +24,11 @@ function syncNavParticipationFromContext(
 ): void {
   // P-BASE-TABS-ACTIVE-VALUE, P-BASE-TABS-LIST-FOCUS-ROVING
   // P-BASE-TABS-TRIGGER-SELECTED-DERIVED
-  const activeValue = ctx.activeValue || ctx.value;
-  const participates = !!ownValue && ownValue === activeValue && !disabled.get();
+  const activeValue = ctx.activeValue === '' ? ctx.value : ctx.activeValue;
+  const participates = matchesTab(ownValue, activeValue) && !disabled.get();
   focusable.setNavParticipation(participates ? 'auto' : 'none');
   focusable.setRovingStatus({
-    selected: !!ownValue && ownValue === ctx.value,
+    selected: matchesTab(ownValue, ctx.value),
     active: participates,
   });
 }
@@ -76,8 +78,6 @@ function setupTabsTrigger(def: DefHandle<TabsTriggerProps, TabsTriggerExposes>):
     disabled: false,
   });
 
-  let ownValue = '';
-
   // P-BASE-TABS-TRIGGER-INTERACTION-STATES, P-BASE-TABS-TRIGGER-CLICK-SIGNAL
   def.expose.state('disabled', disabled);
   def.expose.state('hovered', hovered);
@@ -114,16 +114,14 @@ function setupTabsTrigger(def: DefHandle<TabsTriggerProps, TabsTriggerExposes>):
     }
   };
 
-  const requestSelection = (run: any) => {
+  const requestSelection = (run: RunHandle<TabsTriggerProps>) => {
     // P-BASE-TABS-TRIGGER-ACTIVATION-REQUESTS-SELECTION
     const nextValue = run.props.get().value ?? '';
-    if (!nextValue) return false;
-    let requested = false;
+    if (nextValue === '') return;
     run.context.update(TABS_CONTEXT, (prev: TabsContextValue) => {
       if (prev.value === nextValue) {
         return prev.activeValue === nextValue ? prev : { ...prev, activeValue: nextValue };
       }
-      requested = true;
       return {
         ...prev,
         value: prev.controlled ? prev.value : nextValue,
@@ -132,54 +130,49 @@ function setupTabsTrigger(def: DefHandle<TabsTriggerProps, TabsTriggerExposes>):
         requestVersion: prev.requestVersion + 1,
       };
     });
-    return requested;
   };
 
-  def.context.subscribe(TABS_CONTEXT, (_run, next) => {
+  const syncContext = (run: RunHandle<TabsTriggerProps>, next: TabsContextValue) => {
     // P-BASE-TABS-TRIGGER-CONTEXT-CONSUME, P-BASE-TABS-TRIGGER-SELECTED-DERIVED
+    const ownValue = run.props.get().value ?? '';
     syncSelectedFromContext(next.value, ownValue, selected);
     syncNavParticipationFromContext(next, ownValue, disabled, focusable);
-  });
+  };
+  def.context.subscribe(TABS_CONTEXT, syncContext);
 
   def.lifecycle.onCreated((run) => {
-    ownValue = run.props.get().value ?? '';
-    relationshipKey.set(ownValue, 'reason: tabs relationship key sync');
-    syncDisabled(!!run.props.get().disabled);
+    const props = run.props.get();
+    relationshipKey.set(props.value ?? '', 'reason: tabs relationship key sync');
+    syncDisabled(props.disabled);
   });
 
   def.lifecycle.onMounted((run) => {
-    ownValue = run.props.get().value ?? '';
-    const ctx = run.context.read(TABS_CONTEXT);
-    syncSelectedFromContext(ctx.value, ownValue, selected);
-    syncNavParticipationFromContext(ctx, ownValue, disabled, focusable);
+    syncContext(run, run.context.read(TABS_CONTEXT));
     notifyRootToValidateSelection(run);
   });
 
   def.props.watch(['value'], (run, next) => {
-    ownValue = next.value ?? '';
-    relationshipKey.set(ownValue, 'reason: tabs relationship key sync');
-    const ctx = run.context.read(TABS_CONTEXT);
-    syncSelectedFromContext(ctx.value, ownValue, selected);
-    syncNavParticipationFromContext(ctx, ownValue, disabled, focusable);
+    relationshipKey.set(next.value ?? '', 'reason: tabs relationship key sync');
+    syncContext(run, run.context.read(TABS_CONTEXT));
     notifyRootToValidateSelection(run);
   });
 
   def.props.watch(['disabled'], (run, next) => {
-    syncDisabled(!!next.disabled);
-    syncNavParticipationFromContext(run.context.read(TABS_CONTEXT), ownValue, disabled, focusable);
+    syncDisabled(next.disabled);
+    syncNavParticipationFromContext(run.context.read(TABS_CONTEXT), next.value ?? '', disabled, focusable);
     notifyRootToValidateSelection(run);
   });
 
-  const updateActiveValue = (run: any) => {
+  const updateActiveValue = (run: RunHandle<TabsTriggerProps>) => {
     // P-BASE-TABS-ACTIVE-VALUE
     const nextValue = run.props.get().value ?? '';
-    run.context.update(TABS_CONTEXT, (prev: any) => {
+    run.context.update(TABS_CONTEXT, (prev) => {
       if (prev.activeValue === nextValue) return prev;
       return { ...prev, activeValue: nextValue };
     });
   };
 
-  const notifyRootToValidateSelection = (run: any) => {
+  const notifyRootToValidateSelection = (run: RunHandle<TabsTriggerProps>) => {
     // P-BASE-TABS-SELECTION-FALLBACK
     run.context.update(TABS_CONTEXT, (prev: TabsContextValue) => ({
       ...prev,
@@ -207,21 +200,15 @@ function setupTabsTrigger(def: DefHandle<TabsTriggerProps, TabsTriggerExposes>):
     if (disabled.get()) return;
     const ctx = run.context.read(TABS_CONTEXT);
     if (ctx.activationMode !== 'automatic') return;
-    if (!nextValue || ctx.value === nextValue) return;
+    if (nextValue === '' || ctx.value === nextValue) return;
     requestSelection(run);
   });
 
-  def.event.onGlobal('key.down', (_run, ev) => {
-    // P-BASE-TABS-TRIGGER-KEYBOARD-ACTIVATION
-    const detail = ev;
-    if (disabled.get()) return;
-    if (!focused.get()) return;
-    if (detail?.key !== ' ') return;
-    ev.control.requestDefaultActionPrevention({
-      reason: 'tabs.space-activation',
-      source: 'base-tabs-trigger',
-    });
-  });
+  // P-BASE-TABS-TRIGGER-KEYBOARD-ACTIVATION
+  def.event.onGlobal(
+    'key.down',
+    commandSpaceHandler(disabled, focused, 'tabs.space-activation', 'base-tabs-trigger')
+  );
 
   def.event.on('pointer.enter', () => {
     // P-BASE-TABS-TRIGGER-INTERACTION-STATES
