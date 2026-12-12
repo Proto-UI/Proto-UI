@@ -460,9 +460,12 @@ implementations:
       - T-COMPILER-FOUNDATION-0001-CASE-COMMIT
       - T-COMPILER-FOUNDATION-0001-CASE-REENTRY
       - T-COMPILER-FOUNDATION-0001-CASE-TASKS
+      - T-COMPILER-FOUNDATION-0001-CASE-CONTEXT
+      - T-COMPILER-FOUNDATION-0001-CASE-KEYED-LIFETIME
+      - T-COMPILER-FOUNDATION-0001-CASE-NESTED-INPUT-DEADLINE
     notes:
       - Semantic HIR is independently lowered to test closures, with an executor that receives no expression or statement IR. It imports no production segment passes or host support. Traces cover rollback, publication, effects, observers, queued results, cancellation and latest/serial/parallel tasks.
-      - Unsupported host capabilities, controlled input boundaries, composite topology and view lifetime explicitly decline. Four Web consumers also execute the segment and publication-order fixtures against independent expected traces.
+      - Logical traces cover keyed replacement, nominal provider identity, equal-valued rebinding, synchronous input responses and cleanup of retained views. Native consumers cover physical attachment and portal behavior. Four Web consumers also execute the segment and publication-order fixtures against independent expected traces.
   - id: handwritten-react-cost
     kind: runtime-test
     status: active
