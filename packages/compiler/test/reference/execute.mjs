@@ -21,7 +21,7 @@ export const sync = (iterator) => {
 // Independently lowered owners in one UI domain share ordering, never fields or task groups.
 export const createReferenceDomain = () => ({ busy: false, queue: [] });
 
-export function createReferenceFactory(model) {
+export function createReferenceFactory(root) {
   return function instantiate({
     domain = createReferenceDomain(),
     props = {},
@@ -30,25 +30,45 @@ export function createReferenceFactory(model) {
     externs = {},
     clock = globalThis.performance,
   } = {}) {
-    let alive = true;
+    const inputs = new Map();
+    for (const prop of root.props) {
+      const value = Object.hasOwn(props, prop.id) ? props[prop.id] : prop.default;
+      if (value === undefined) throw new TypeError(`Missing reference input ${prop.name}`);
+      inputs.set(prop.id, value);
+    }
+    const host = { domain, externs, clock, hidden: false };
+    return createOwner(root, host, listeners, inputs, new Map(Object.entries(context))).mount();
+  };
+
+  function requireContext(model, inherited) {
+    for (const required of model.required) {
+      if (!inherited.has(required.key) || inherited.get(required.key) == null)
+        throw Object.assign(new Error(`Missing Context provider for ${required.origin}`), {
+          code: 'missing-provider', ...required,
+        });
+    }
+  }
+
+  function createOwner(model, host, listeners, inputs, inherited) {
+    requireContext(model, inherited);
+    const { domain, externs, clock } = host;
+    let alive = true, initialized = false, closing = false, children = new Map();
+    let parentAttached = true, input, contextSource;
+    const withdrawn = () => ({ status: alive && !closing ? 'detached' : 'disposed' });
     const { queue } = domain,
       taskRuns = new Map(),
       taskWaiting = new Map();
     const runtime = {
       fields: new Map(),
-      props: new Map(
-        model.props.map((prop) => [
-          prop.id,
-          Object.hasOwn(props, prop.id) ? props[prop.id] : prop.default,
-        ])
-      ),
-      context: new Map(Object.entries(context)),
+      props: inputs,
+      context: inherited,
       listeners,
       clock,
       start,
       cancel,
     };
-    const evaluate = (fn, execution = { tx: transaction() }) => sync(fn(runtime, execution, []));
+    const committedView = { tx: transaction() };
+    const evaluate = (fn, args = []) => sync(fn(runtime, committedView, args));
     for (const field of model.fields) runtime.fields.set(field.id, evaluate(field.init));
     const observed = model.observers.map((observer) => ({
       ...observer,
@@ -62,11 +82,69 @@ export function createReferenceFactory(model) {
         if (changed) queue.push(() => action(observer.fn, []));
       }
     }
+    // Resolve the whole affected subtree before exposing changes or withdrawing any owner.
+    // Only the writing owner may see its pending fields. Child binding IDs are local.
+    function prepare(batch, props, context, execution = committedView, attached = parentAttached) {
+      if (initialized) requireContext(model, context);
+      let next = children;
+      const preview = { ...runtime, props, context };
+      const read = (fn) => sync(fn(preview, execution, []));
+      const mounted = attached && (!model.present || read(model.present));
+      batch.install.push(() => {
+        runtime.props = props;
+        runtime.context = context;
+        children = next;
+        parentAttached = attached;
+        if (mounted && !input) {
+          input = function deliver(event, options) { return dispatch(deliver, event, options); };
+        } else if (!mounted) endView(batch.withdraw);
+        if (initialized) reserveObservers();
+        else {
+          initialized = true;
+          for (const fn of model.created) {
+            batch.created.push(() => {
+              if (!alive) return;
+              const result = action(fn, []);
+              if (result.status !== 'committed')
+                throw Object.assign(new Error('Reference creation action failed'), { result });
+            });
+          }
+        }
+      });
+      if (!model.children.length) return;
+      const scope = model.provides.size ? new Map(context) : context;
+      for (const [key, fn] of model.provides) scope.set(key, read(fn));
+      next = new Map();
+      for (const call of model.children) {
+        const key = read(call.key);
+        if (next.has(key)) throw new Error(`Duplicate logical child key ${key}`);
+        const values = new Map();
+        for (const [id, fn] of call.inputs) values.set(id, read(fn));
+        const previous = children.get(key);
+        const child = previous?.model === call.model
+          ? previous
+          : createOwner(call.model, host, {}, values, scope);
+        next.set(key, child);
+        child.prepare(batch, values, scope, undefined, mounted);
+      }
+      for (const [key, old] of children) if (next.get(key) !== old) batch.removed.push(old);
+    }
+    function refresh(props, context, execution = committedView, attached = parentAttached) {
+      const batch = { install: [], removed: [], created: [], withdraw: [] };
+      prepare(batch, props, context, execution, attached);
+      for (const [id, value] of execution.tx.writes) runtime.fields.set(id, value);
+      for (const install of batch.install) install();
+      for (const old of batch.removed) old.retire(batch.withdraw);
+      queue.push(...batch.created);
+      // Listeners may inspect the whole published tree during cleanup or an abort.
+      release(batch.withdraw);
+    }
     function publish(execution) {
       const committed = execution.tx;
-      for (const [id, value] of committed.writes) runtime.fields.set(id, value);
+      if (closing) {
+        for (const [id, value] of committed.writes) runtime.fields.set(id, value);
+      } else if (committed.writes.size) refresh(runtime.props, runtime.context, execution);
       execution.tx = transaction();
-      reserveObservers();
       const errors = [];
       for (const effect of committed.effects) {
         if (!alive) {
@@ -107,13 +185,13 @@ export function createReferenceFactory(model) {
       const result = errors.length ? { status: 'effect-failed', errors } : { status: 'committed' };
       return fn.returnsValue ? { ...result, value } : result;
     }
-    function submit(fn, args) {
-      if (!alive) return { status: 'disposed' };
+    function submit(fn, args, source) {
+      if (!alive || closing || (source && source !== input)) return withdrawn();
       if (domain.busy) {
         const { promise, resolve, reject } = Promise.withResolvers();
         queue.push(() => {
           try {
-            resolve(action(fn, args));
+            resolve(closing || (source && source !== input) ? withdrawn() : action(fn, args));
           } catch (error) {
             reject(error);
           }
@@ -139,7 +217,7 @@ export function createReferenceFactory(model) {
     function start(id, args) {
       const task = model.tasks.get(id);
       if (!task) throw new Error(`Reference execution: undeclared task ${id}`);
-      if (!alive) return;
+      if (!alive || closing || (task.viewOwned && !input)) return;
       if (task.policy === 'latest') cancel(id);
       if (task.policy === 'serial' && taskRuns.get(id)?.size) {
         const waiting = taskWaiting.get(id) ?? [];
@@ -194,27 +272,121 @@ export function createReferenceFactory(model) {
         (error) => enqueue(() => advance(id, run, error, true))
       );
     }
+    function dispatch(source, event, { facts, preventDefault } = {}) {
+      if (!alive || closing || source !== input || host.hidden) return withdrawn();
+      const group = model.connections.get(event);
+      if (!group) throw new Error(`Reference execution: unconnected input ${event}`);
+      const args = group.snapshot ? [group.snapshot(facts)] : [];
+      // All responses see one committed entry view, including during nested delivery.
+      let prevent = false;
+      for (const when of group.responses) if (evaluate(when, args)) prevent = true;
+      if (prevent) preventDefault();
+      return { status: 'delivered', actions: group.actions.map((fn) => submit(fn, args, source)) };
+    }
+    function release(work) {
+      const errors = [];
+      for (const done of work) {
+        try { done(); } catch (error) { errors.push(error); }
+      }
+      if (errors.length) throw new AggregateError(errors, 'Reference view cleanup failed');
+    }
+    function endView(work) {
+      if (!input) return;
+      input = undefined;
+      work.push(() => {
+        for (const id of taskRuns.keys()) if (model.tasks.get(id).viewOwned) cancel(id);
+      });
+      for (const fn of model.unmounted) work.push(() => {
+        const result = action(fn, []);
+        if (result.status !== 'committed')
+          throw Object.assign(new Error('Reference unmount action failed'), { result });
+      });
+    }
+    function retire(work) {
+      if (!alive || closing) return;
+      closing = true;
+      for (const child of children.values()) child.retire(work);
+      endView(work);
+      work.push(() => {
+        alive = false;
+        for (const id of taskRuns.keys()) cancel(id);
+      });
+    }
+    function dispose() {
+      const work = [];
+      retire(work);
+      const busy = domain.busy;
+      domain.busy = true;
+      try { release(work); } finally {
+        domain.busy = busy;
+        drain();
+      }
+    }
+    function setAttached(attached) {
+      enqueue(() => {
+        if (alive && !closing && parentAttached !== attached)
+          refresh(runtime.props, runtime.context, committedView, attached);
+      });
+    }
+    // Returning a writer bound to this placement lets a host retire even equal providers.
+    function bindContext(values) {
+      const source = {};
+      const next = new Map(Object.entries(values));
+      enqueue(() => {
+        if (!alive || closing) return;
+        refresh(runtime.props, next);
+        contextSource = source;
+      });
+      return (changes) => update('context', changes, source);
+    }
+    function update(kind, values, source = contextSource) {
+      if (!alive || closing) return;
+      const entries = Object.entries(values);
+      enqueue(() => {
+        if (!alive || closing || (kind === 'context' && source !== contextSource)) return;
+        const next = new Map(runtime[kind]);
+        for (const [id, value] of entries) {
+          if (value == null) throw new TypeError(`Invalid reference ${kind} value ${id}`);
+          next.set(id, value);
+        }
+        if (kind === 'props') refresh(next, runtime.context);
+        else refresh(runtime.props, next);
+      });
+    }
     const handle = {};
     for (const item of model.projections)
       Object.defineProperty(handle, item.name, { get: () => evaluate(item.fn) });
     for (const item of model.actions) handle[item.name] = (...args) => submit(item.fn, args);
-    return {
+    const child = (key) => children.get(key)?.surface;
+    const surface = {
       handle,
-      updateContext(values) {
-        for (const [id, value] of Object.entries(values)) runtime.context.set(id, value);
-        reserveObservers();
-        drain();
-      },
-      updateProps(values) {
-        for (const [id, value] of Object.entries(values)) runtime.props.set(id, value);
-        reserveObservers();
-        drain();
-      },
-      dispose() {
-        alive = false;
-        for (const id of taskRuns.keys()) cancel(id);
-        drain();
+      child,
+      get dispatch() { return input ?? withdrawn; },
+      get text() {
+        return model.text(evaluate, child);
       },
     };
-  };
+    return {
+      model, surface, prepare, retire,
+      mount() {
+        try {
+          refresh(inputs, inherited);
+          drain();
+        } catch (error) {
+          dispose();
+          throw error;
+        }
+        return Object.assign(surface, {
+          bindContext,
+          updateContext: (values) => update('context', values),
+          detach: () => setAttached(false),
+          attach: () => setAttached(true),
+          hide: () => { host.hidden = true; },
+          show: () => { host.hidden = false; },
+          updateProps: (values) => update('props', values),
+          dispose,
+        });
+      },
+    };
+  }
 }

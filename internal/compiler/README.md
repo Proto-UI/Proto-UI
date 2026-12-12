@@ -54,6 +54,6 @@ node --test packages/compiler/test/segment-reentry.node-test.mjs
 node --test packages/compiler/test/flutter-target.node-test.mjs packages/compiler/test/flutter-segments.node-test.mjs
 ```
 
-Independent reference tests lower semantic HIR to test-only closures and a separate scheduler. They cover rollback, observer ordering, reentry and task policies without importing production segment passes or support. Native capabilities and multi-instance topology remain outside that reference slice.
+Independent reference tests lower semantic HIR to test-only closures and a separate scheduler. They cover rollback, observer ordering, reentry, keyed children, logical Context, local input deadlines and view or instance tasks without importing production passes or support. Real consumers test physical rendering and native capabilities.
 
 Source size is reported without an upper bound. A real handwritten React Toggle now shares types and independent browser traces with generated output. The [consumer measurements](application-consumers.md) report artifact and runtime costs without extrapolating to the full library. The [implementation checklist](atomic-lowering-completion.md), [official library gap map](prototype-03-gap-map.md), and [consumer intake](consumers/README.md) retain the broader completion obligations.
