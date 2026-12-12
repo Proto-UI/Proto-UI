@@ -210,11 +210,14 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     return dt?.kind === 'presence' ? dt.value : t;
   };
   for (const body of componentBodies(ir)) {
-    const fail: (code: DiagnosticCode, src: SourceSpan | undefined, detail: string) => never = (
-      code,
-      src,
-      detail
-    ) => reject(code, src, detail, [body.id]);
+    function fail(
+      code: DiagnosticCode,
+      src: SourceSpan | undefined,
+      detail: string,
+      path?: string[]
+    ): never {
+      return reject(code, src, detail, path ? [body.id, ...path] : [body.id]);
+    }
     const domainBindings: Binding[] = [];
     const domainKinds = new Set<string>();
     for (const domain of body.domains ?? []) {
@@ -717,11 +720,54 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     if (!hasNativeCap && hasNativeNode) {
       fail('ir-shape', body.view.source, 'native-control view requires native capability.');
     }
+    validateBehaviors(ir, body, {
+      ...options,
+      domainBindings,
+      fail,
+      checkType: (type, source) => checkPrior(type, ir.types.length, source),
+      checkBinding,
+      uniqueBindings,
+    });
+    // A single dependency does not prove that a selector returns that prop unchanged.
+    const projectedValue = (id: string): Expr | undefined => {
+      let fn = fns.get(id);
+      while (fn && !fn.params.length && fn.body.length === 1) {
+        const stmt = fn.body[0]!;
+        const value = stmt.kind === 'return' ? stmt.value : undefined;
+        if (value?.kind === 'derived') fn = fns.get(value.id);
+        else if (value?.kind === 'call' && !value.args.length) fn = fns.get(value.fn);
+        else return value;
+      }
+      return undefined;
+    };
+    // Geometry selection needs the finite range, not the identity required by a
+    // controlled prop. Every result arm must be known, regardless of the guard.
+    const choiceKeys = (id: string) => {
+      const pending = [projectedValue(id)];
+      const seen = new Set<Expr>();
+      const keys = new Set<string>();
+      while (pending.length) {
+        const value = pending.pop();
+        if (!value) return undefined;
+        if (seen.has(value)) continue;
+        seen.add(value);
+        if (value.kind === 'cond') pending.push(value.then, value.else);
+        else if (value.kind === 'derived') pending.push(projectedValue(value.id));
+        else if (value.kind === 'call' && !value.args.length) pending.push(projectedValue(value.fn));
+        else if (value.kind === 'lit' && value.value.kind === 'text') keys.add(value.value.value);
+        else if (value.kind === 'prop') {
+          const options = props.get(value.id)?.options;
+          if (!options) return undefined;
+          for (const key of options) keys.add(key);
+        } else return undefined;
+      }
+      return keys;
+    };
     for (const cap of body.capabilities) {
       if (CAPABILITY_REGISTRY[cap.kind]?.category !== 'native') continue;
       for (const inp of cap.inputs) {
-        const fn = fns.get(inp.fn);
-        if (fn && fn.dependencies.length === 1) controlledProps.add(fn.dependencies[0]!);
+        const value = projectedValue(inp.fn);
+        if (value?.kind === 'prop') controlledProps.add(value.id);
       }
     }
     for (const prop of body.props) {
@@ -796,27 +842,13 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         const keys = node.cases.map((c) => c.key);
         if (!keys.length || new Set(keys).size !== keys.length)
           fail('ir-shape', node.source, 'Duplicate or empty geometry choice case.');
-        const selFn = pureRef(node.selector, node.source, 'text');
-        const selProp =
-          selFn?.dependencies.length === 1 ? props.get(selFn.dependencies[0]!) : undefined;
-        if (
-          !selProp?.options ||
-          node.cases.length !== selProp.options.length ||
-          keys.some((k) => !selProp.options!.includes(k))
-        ) {
-          fail('ir-shape', node.source, 'Geometry choice cases do not match prop options.');
+        pureRef(node.selector, node.source, 'text');
+        const options = choiceKeys(node.selector);
+        if (!options || keys.length !== options.size || keys.some((key) => !options.has(key))) {
+          fail('ir-shape', node.source, 'Geometry choice cases do not match selector values.');
         }
       }
     }
-
-    validateBehaviors(ir, body, {
-      ...options,
-      domainBindings,
-      fail,
-      checkType: (type, source) => checkPrior(type, ir.types.length, source),
-      checkBinding,
-      uniqueBindings,
-    });
 
     walkReachable(body, (stmt, callPath) => {
       if (stmt.kind !== 'await') return;

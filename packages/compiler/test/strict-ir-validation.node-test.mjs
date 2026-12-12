@@ -81,6 +81,72 @@ test('unknown expression calls, statement calls, signals and views are rejected'
   rejects(ir, 'ir-shape');
 });
 
+test('pure cycles report the closing use and the exact active binding path', () => {
+  const ir = fixture();
+  const derived = (id) => ({ kind: 'derived', id });
+  const closing = { ...source, start: 24, end: 39 };
+  const leaf = behavior('shared', 'number', 'pure', [returns(number()), returns(derived('shared'))]);
+  const outer = behavior('outer', 'number', 'pure', [returns(derived('left'))]);
+  const left = behavior('left', 'number', 'pure', [
+    returns({ kind: 'bin', op: 'add', left: derived('shared'), right: { kind: 'call', fn: 'right', args: [] } }),
+  ]);
+  const right = behavior('right', 'number', 'pure', [
+    { ...stmt('call', { effect: 'invoke', fn: 'left', args: [] }), source: closing },
+    returns(derived('shared')),
+  ]);
+  ir.behaviors.push(outer, leaf, left, right);
+  ir.projections.push({ name: 'value', fn: 'outer' });
+  assert.throws(() => validateComponent(ir), (error) => {
+    assert.equal(error.code, 'pure-cycle');
+    assert.deepEqual(error.source, closing);
+    assert.deepEqual(error.bindings, [ir.id, 'left', 'right', 'left']);
+    return true;
+  });
+  right.body.shift();
+  const analysis = analyzeComponent(ir, 'react').bodies.get(ir.id);
+  assert.deepEqual(analysis.behaviors.get('left').calls, new Set(['shared', 'right']));
+  leaf.body[0] = returns(derived('shared'));
+  rejects(ir, 'pure-cycle');
+});
+
+test('recursive helpers retain the dependency path back to a derivation', () => {
+  const ir = fixture();
+  const call = (fn) => ({ kind: 'call', fn, args: [number()] });
+  const read = (id) => ({ kind: 'derived', id });
+  const helper = (id, param, value) => behavior(id, 'number', 'pure', [returns(value)], [binding(param, 'number')]);
+  const first = helper('first', 'x', { kind: 'bin', op: 'add', left: call('second'), right: read('total') });
+  const second = helper('second', 'y', call('first'));
+  const total = behavior('total', 'number', 'pure', [returns(call('second'))]);
+  ir.behaviors.push(behavior('outer', 'number', 'pure', [returns(call('first'))]), first, second, total);
+  ir.projections.push({ name: 'value', fn: 'outer' });
+  assert.throws(() => validateComponent(ir), (error) => {
+    assert.equal(error.code, 'pure-cycle');
+    assert.deepEqual(error.bindings, [ir.id, 'total', 'second', 'first', 'total']);
+    return true;
+  });
+});
+
+test('enum selection follows the returned prop through helpers, independent of dependency hints', () => {
+  const ir = fixture();
+  ir.props.push({ ...binding('choice', 'text'), options: ['a', 'b'] });
+  const read = behavior('read', 'text', 'pure', [returns({ kind: 'prop', id: 'choice' })]);
+  ir.behaviors.push(read, behavior('select', 'text', 'pure', [returns({ kind: 'derived', id: 'read' })]));
+  ir.view.children.push({
+    kind: 'geometry-choice', selector: 'select', source,
+    cases: ['a', 'b'].map((key) => ({ key, children: [], source })),
+  });
+  const analysis = analyzeComponent(ir, 'react').bodies.get(ir.id);
+  assert.deepEqual([...analysis.behaviors.get('select').reads], ['choice']);
+  ir.behaviors.at(-1).dependencies = ['choice'];
+  const remap = { kind: 'cond', test: { kind: 'bin', op: 'eq', left: { kind: 'prop', id: 'choice' }, right: text('a') }, then: text('b'), else: text('a') };
+  read.body = [returns(remap)];
+  assert.deepEqual([...analyzeComponent(ir, 'react').bodies.get(ir.id).behaviors.get('select').reads], ['choice']);
+  remap.else = text('outside');
+  rejects(ir, 'ir-shape');
+  read.body = [returns(text('outside'))];
+  rejects(ir, 'ir-shape');
+});
+
 test('a branch keeps sequential locals and does not leak them into siblings or the parent', () => {
   const then = [
     stmt('let', { binding: binding('candidate', 'number'), value: number() }),
