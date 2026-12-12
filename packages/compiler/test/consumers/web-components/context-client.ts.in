@@ -1,5 +1,6 @@
 import { MissingProviderError } from '@proto.ui/compiler/support/context';
-import { LevelOwner, LevelReader } from './LevelOwner.ts';
+import { ElementProvider, requestContext } from '@proto.ui/compiler/support/elements';
+import { LEVEL, LevelOwner, LevelReader } from './LevelOwner.ts';
 import { NoteOwner, NoteReader } from './NoteOwner.ts';
 import { LabelReader, LevelRelay, RelayOwner } from './RelayOwner.ts';
 
@@ -13,6 +14,64 @@ customElements.define('proto-label-reader', LabelReader);
 
 const app = document.getElementById('app')!;
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+async function replaceDuringPublication() {
+  const left = document.createElement('section');
+  const right = document.createElement('section');
+  const witness = left.appendChild(document.createElement('span'));
+  app.append(left, right);
+  let prior = 'equal', next = 'equal';
+  const oldProvider = new ElementProvider(left, LEVEL, () => prior);
+  const newProvider = new ElementProvider(right, LEVEL, () => next);
+  const moving = new LevelReader();
+  let move = false;
+  const stop = requestContext(witness, LEVEL, () => {
+    if (move) right.append(moving);
+  })!;
+  left.append(moving);
+  await settle();
+  const original = moving.firstElementChild;
+  move = true;
+  oldProvider.publish();
+  stop();
+  prior = 'stale';
+  oldProvider.publish();
+  await settle();
+  const afterOld = [moving.current, moving.textContent];
+  next = 'new';
+  newProvider.publish();
+  await settle();
+  const afterNew = [moving.current, moving.textContent];
+  const retained = moving.parentNode === right && moving.firstElementChild === original;
+  left.remove();
+  right.remove();
+  return { afterOld, afterNew, retained };
+}
+
+function failingSubscribers() {
+  const root = document.createElement('section');
+  const target = root.appendChild(document.createElement('span'));
+  let value = 'initial';
+  const provider = new ElementProvider(root, LEVEL, () => value);
+  const seen: string[] = [];
+  const fail = (error: unknown) => requestContext(target, LEVEL, () => {
+    if (value !== 'initial') throw error;
+  })!;
+  const first = fail(false);
+  const second = fail('second');
+  const stop = requestContext(target, LEVEL, (read) => seen.push(read()))!;
+  const failures: unknown[] = [];
+  for (value of ['both', 'one', 'neither']) {
+    if (value === 'one') second();
+    if (value === 'neither') first();
+    try { provider.publish(); } catch (error) {
+      failures.push(error instanceof AggregateError ? error.errors : error);
+    }
+  }
+  stop();
+  provider.publish();
+  return { seen, failures };
+}
 
 async function trace() {
   // The reader finds the nearest LEVEL provider, not the same-label OTHER key.
@@ -76,6 +135,8 @@ async function trace() {
     before,
     noted,
     relayed,
+    replacement: await replaceDuringPublication(),
+    delivery: failingSubscribers(),
     unconnected,
     missingProvider,
   };
