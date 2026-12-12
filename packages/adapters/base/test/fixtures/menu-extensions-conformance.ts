@@ -300,4 +300,210 @@ export async function checkMenuExtensions(driver: MenuExtensionDriver): Promise<
   await driver.event(() => byName('c-sub-item')!.click());
   expect(driver.expose('c-root').open.get()).toBe(false);
   expect(driver.expose('c-sub').open.get()).toBe(false);
+
+  // 4. Menubar with controlled open submenu re-attached with its panel (child mounts before parent in React/Vue)
+  const renderMenubarWithOpenSub = (panelValue: string, subOpen?: boolean) =>
+    driver.render({
+      part: 'menubarRoot',
+      name: 'm2-root',
+      props: { defaultValue: panelValue, value: panelValue, a11yLabel: 'App' },
+      children: [
+        { part: 'menubarTrigger', name: 'm2-t-file', props: { value: 'file' }, children: ['File'] },
+        { part: 'menubarTrigger', name: 'm2-t-edit', props: { value: 'edit' }, children: ['Edit'] },
+        {
+          part: 'menubarContent',
+          name: 'm2-c-file',
+          props: { value: 'file' },
+          children: [
+            {
+              part: 'menubarSub',
+              name: 'm2-sub',
+              props: subOpen === undefined ? { defaultOpen: true } : { open: subOpen },
+              children: [
+                {
+                  part: 'menubarSubTrigger',
+                  name: 'm2-sub-trigger',
+                  props: { value: 'recent' },
+                  children: ['Recent'],
+                },
+                {
+                  part: 'menubarSubContent',
+                  name: 'm2-sub-content',
+                  children: [
+                    {
+                      part: 'menubarItem',
+                      name: 'm2-sub-item',
+                      props: { value: 'doc' },
+                      children: ['Doc'],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          part: 'menubarContent',
+          name: 'm2-c-edit',
+          props: { value: 'edit' },
+          children: [
+            { part: 'menubarItem', name: 'm2-undo', props: { value: 'undo' }, children: ['Undo'] },
+          ],
+        },
+      ],
+    });
+
+  await renderMenubarWithOpenSub('file', true);
+  await renderMenubarWithOpenSub('edit', true);
+  await renderMenubarWithOpenSub('file', true);
+  // Now release controlled ownership so ArrowLeft can close m2-sub and test panel switching
+  await driver.render({
+    part: 'menubarRoot',
+    name: 'm2-root',
+    props: { defaultValue: 'file', a11yLabel: 'App' },
+    children: [
+      { part: 'menubarTrigger', name: 'm2-t-file', props: { value: 'file' }, children: ['File'] },
+      { part: 'menubarTrigger', name: 'm2-t-edit', props: { value: 'edit' }, children: ['Edit'] },
+      {
+        part: 'menubarContent',
+        name: 'm2-c-file',
+        props: { value: 'file' },
+        children: [
+          {
+            part: 'menubarSub',
+            name: 'm2-sub',
+            props: { defaultOpen: true },
+            children: [
+              {
+                part: 'menubarSubTrigger',
+                name: 'm2-sub-trigger',
+                props: { value: 'recent' },
+                children: ['Recent'],
+              },
+              {
+                part: 'menubarSubContent',
+                name: 'm2-sub-content',
+                children: [
+                  {
+                    part: 'menubarItem',
+                    name: 'm2-sub-item',
+                    props: { value: 'doc' },
+                    children: ['Doc'],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        part: 'menubarContent',
+        name: 'm2-c-edit',
+        props: { value: 'edit' },
+        children: [
+          { part: 'menubarItem', name: 'm2-undo', props: { value: 'undo' }, children: ['Undo'] },
+        ],
+      },
+    ],
+  });
+
+  expect(driver.expose('m2-root').value.get()).toBe('file');
+  expect(driver.expose('m2-sub').open.get()).toBe(true);
+  await driver.event(() => driver.expose('m2-sub-item').focusSelf({ reason: 'keyboard' }));
+  expect(document.activeElement).toBe(byName('m2-sub-item'));
+
+  // One ArrowLeft closes ONLY the submenu without switching top-level Menubar panels.
+  await driver.event(() => keyDown(byName('m2-sub-item')!, 'ArrowLeft'));
+  expect(driver.expose('m2-sub').open.get()).toBe(false);
+  expect(driver.expose('m2-root').value.get()).toBe('file');
+  expect(document.activeElement).toBe(byName('m2-sub-trigger'));
+
+  // A second ArrowLeft on top-level SubTrigger switches to the adjacent panel.
+  await driver.event(() => keyDown(byName('m2-sub-trigger')!, 'ArrowLeft'));
+  expect(driver.expose('m2-root').value.get()).toBe('edit');
+
+  // 5. 2-level nested Dropdown submenus re-attached together (inner subContent binds before outer)
+  const renderNestedDropdown = (controlled: boolean, rootOpen = true) =>
+    driver.render({
+      part: 'dropdownRoot',
+      name: 'd2-root',
+      props: controlled ? { open: rootOpen } : { defaultOpen: true },
+      children: [
+        { part: 'dropdownTrigger', name: 'd2-trigger', children: ['Share'] },
+        {
+          part: 'dropdownContent',
+          name: 'd2-content',
+          children: [
+            {
+              part: 'dropdownSub',
+              name: 'd2-sub-outer',
+              props: controlled ? { open: true } : { defaultOpen: true },
+              children: [
+                {
+                  part: 'dropdownSubTrigger',
+                  name: 'd2-sub-outer-trigger',
+                  props: { value: 'export' },
+                  children: ['Export'],
+                },
+                {
+                  part: 'dropdownSubContent',
+                  name: 'd2-sub-outer-content',
+                  children: [
+                    {
+                      part: 'dropdownSub',
+                      name: 'd2-sub-inner',
+                      props: controlled ? { open: true } : { defaultOpen: true },
+                      children: [
+                        {
+                          part: 'dropdownSubTrigger',
+                          name: 'd2-sub-inner-trigger',
+                          props: { value: 'vector' },
+                          children: ['Vector'],
+                        },
+                        {
+                          part: 'dropdownSubContent',
+                          name: 'd2-sub-inner-content',
+                          children: [
+                            {
+                              part: 'dropdownItem',
+                              name: 'd2-sub-inner-item',
+                              props: { value: 'svg' },
+                              children: ['SVG'],
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+  await renderNestedDropdown(true, true);
+  await renderNestedDropdown(true, false);
+  await renderNestedDropdown(true, true);
+  await renderNestedDropdown(false);
+
+  expect(driver.expose('d2-root').open.get()).toBe(true);
+  expect(driver.expose('d2-sub-outer').open.get()).toBe(true);
+  expect(driver.expose('d2-sub-inner').open.get()).toBe(true);
+  await driver.event(() => driver.expose('d2-sub-inner-item').focusSelf({ reason: 'keyboard' }));
+  expect(document.activeElement).toBe(byName('d2-sub-inner-item'));
+
+  // One ArrowLeft closes ONLY the inner submenu and restores focus to its SubTrigger.
+  await driver.event(() => keyDown(byName('d2-sub-inner-item')!, 'ArrowLeft'));
+  expect(driver.expose('d2-sub-inner').open.get()).toBe(false);
+  expect(driver.expose('d2-sub-outer').open.get()).toBe(true);
+  expect(driver.expose('d2-root').open.get()).toBe(true);
+  expect(document.activeElement).toBe(byName('d2-sub-inner-trigger'));
+
+  // A second ArrowLeft closes the outer submenu and restores focus to outer SubTrigger.
+  await driver.event(() => keyDown(byName('d2-sub-inner-trigger')!, 'ArrowLeft'));
+  expect(driver.expose('d2-sub-outer').open.get()).toBe(false);
+  expect(driver.expose('d2-root').open.get()).toBe(true);
+  expect(document.activeElement).toBe(byName('d2-sub-outer-trigger'));
 }

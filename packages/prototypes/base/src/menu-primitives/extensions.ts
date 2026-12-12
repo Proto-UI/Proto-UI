@@ -69,6 +69,7 @@ export function createMenuExtensions<ParentCtx extends Record<string, any>>(
     useParentCollection = false,
     focusableWhenDisabled = true,
     parentHandlesSubmenuArrowRight = false,
+    parentHandlesSubmenuArrowLeft = false,
   } = config;
 
   const groupScopeFamily = createAnatomyFamily(`base-${slug}-group-scope`, {
@@ -112,6 +113,7 @@ export function createMenuExtensions<ParentCtx extends Record<string, any>>(
     useParentCollection,
     focusableWhenDisabled,
     parentHandlesSubmenuArrowRight,
+    parentHandlesSubmenuArrowLeft,
     groupScopeFamily,
     radioGroupFamily,
     radioGroupContext,
