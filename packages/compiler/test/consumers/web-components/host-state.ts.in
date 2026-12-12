@@ -69,6 +69,63 @@ async function toggleDelegation() {
   }
 }
 
+async function toggleAdoption() {
+  customElements.define('proto-adopted-toggle', class extends ControlledToggle {});
+  const toggle = document.createElement('proto-adopted-toggle') as ControlledToggle;
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
+  try {
+    const target = frame.contentDocument!;
+    const realm = target.defaultView!;
+    const changes: boolean[] = [];
+    target.body.addEventListener('activeChange', (event) => {
+      if (event.target === toggle) changes.push((event as CustomEvent<{ active: boolean }>).detail.active);
+    });
+    target.adoptNode(toggle);
+    target.body.append(toggle);
+    const first = toggle.querySelector('button')!;
+    // Appending a foreign node also changes its ownerDocument. Check the creation realm.
+    const initial = {
+      button: first instanceof realm.HTMLButtonElement,
+      text: first.firstChild instanceof realm.Text,
+    };
+    first.click();
+    await settled();
+    document.body.append(toggle);
+    await settled();
+    const moved = { same: toggle.querySelector('button') === first, text: toggle.textContent };
+    toggle.remove();
+    await settled();
+    document.body.append(toggle);
+    const second = toggle.querySelector('button')!;
+    const rebuilt = {
+      fresh: second !== first,
+      button: second instanceof HTMLButtonElement,
+      text: second.firstChild instanceof Text,
+      active: toggle.active,
+    };
+    toggle.remove();
+    await settled();
+    target.body.append(toggle);
+    const third = toggle.querySelector('button')!;
+    first.click();
+    second.click();
+    third.click();
+    await settled();
+    return {
+      initial, moved, rebuilt, changes,
+      reconnected: {
+        button: third instanceof realm.HTMLButtonElement,
+        text: third.firstChild instanceof realm.Text,
+        label: toggle.textContent,
+      },
+    };
+  } finally {
+    toggle.remove();
+    frame.remove();
+  }
+}
+
 async function toggleLifetime() {
   customElements.define('proto-lifetime-toggle', ControlledToggle);
   const toggle = document.createElement('proto-lifetime-toggle') as ControlledToggle;
@@ -294,6 +351,7 @@ function observe(result?: unknown[]) {
 
 const trace = {
   toggleDelegation,
+  toggleAdoption,
   toggleLifetime,
   projectionRetirement,
   moveWithPendingPatch,
