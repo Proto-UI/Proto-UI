@@ -3,10 +3,11 @@ import type { DefHandle, RendererHandle, RunHandle } from './handles';
 import type { Prototype } from './prototype';
 import type { TemplateNode } from './spec/template';
 import type { ActionContext, ActionHandle, AsHook, ConsumedContext, ContextKey, Definition, DerivedHandle, EventHandle,
-  Field, Props, ReadContext, ReadHandle, Renderer, StateHandle } from './authoring-types.ts';
+  Field, Handle, Props, ReadContext, ReadHandle, Renderer, StateHandle } from './authoring-types.ts';
+import { bindings } from './authoring-bindings.ts';
 import { createHandle } from './handle.ts';
 import { inputValue, InputRejection } from './authoring-input.ts';
-import { createTaskGroup, type TaskGroup, type TaskHost, type TaskHandle } from './authoring-task.ts';
+import { createTaskGroup, type TaskGroup, type TaskHost } from './authoring-task.ts';
 import { createProjection, createQueue, deliver, observeDelivery, unchanged,
   type Changes, type Effect, type Outcome } from './authoring-publication.ts';
 import { equalValues } from './internal/value-equality.ts';
@@ -143,7 +144,7 @@ export function definePrototype(decl: Declaration): Prototype {
 }
 
 type AnyRead = ReadHandle<unknown>;
-type Command = (run: ActionContext, ...args: unknown[]) => unknown;
+type TaskLifetime = Pick<TaskGroup<[], void>, 'bindView' | 'dispose'>;
 type Signal = ActionHandle<[], void>;
 type Projection = ReturnType<typeof createProjection>;
 type Provider = { key: HostKey; compute: (read: ReadContext) => unknown; current?: unknown };
@@ -164,7 +165,7 @@ function installOwner(def: DefHandle<PropsBaseType>, decl: Declaration, bind: Br
   const cells: Changes = new Map();
   const initializers = new Map<object, (read: ReadContext) => unknown>();
   const derivations = new Map<object, (read: ReadContext) => unknown>();
-  const actions = new Map<object, Command>();
+  const actions = bindings('action', new WeakMap<Handle<'action'>, object>());
   const events = new Map<object, string>();
   const projections: Projection[] = [];
   const providers: Provider[] = [];
@@ -173,7 +174,8 @@ function installOwner(def: DefHandle<PropsBaseType>, decl: Declaration, bind: Br
   const observers: { keys: readonly AnyRead[]; signal: Signal; last?: readonly unknown[] }[] = [];
   const created: Signal[] = [];
   const cleanup: Signal[] = [];
-  const tasks = new Map<object, TaskGroup<readonly unknown[], unknown>>();
+  const tasks = new Map<Handle<'task'>, TaskLifetime>();
+  const groups = bindings('task', tasks);
   const { dispatch, enqueue } = createQueue();
   let runtime: RunHandle<PropsBaseType>;
   let alive = false;
@@ -198,17 +200,12 @@ function installOwner(def: DefHandle<PropsBaseType>, decl: Declaration, bind: Br
     const view: ReadContext = { get: get as ReadContext['get'] };
     return view;
   }
-  function actionOf(key: object): Command {
-    const operation = actions.get(key);
-    if (!operation) throw new TypeError('[Authoring] foreign action');
-    return operation;
-  }
-  function submit(action: object, args: unknown[] = []) {
+  function submit<A extends readonly unknown[], R>(action: ActionHandle<A, R>, ...args: A) {
     return dispatch(() => {
       if (!alive) return { status: 'disposed' };
       const tx = segment();
       try {
-        const result = actionOf(action)(tx.run, ...args);
+        const result = actions.get(action)(tx.run, ...args);
         return tx.publish(result);
       } finally { tx.discard(); }
     });
@@ -251,11 +248,6 @@ function installOwner(def: DefHandle<PropsBaseType>, decl: Declaration, bind: Br
     return deliver(notifications, value);
   }
 
-  function group<A extends readonly unknown[], R>(key: TaskHandle<A, R>) {
-    const task = tasks.get(key);
-    if (!task) throw new TypeError('[Authoring] foreign task');
-    return task as unknown as TaskGroup<A, R>;
-  }
   function segment() {
     const writes: Changes = new Map();
     const effects: Effect[] = [];
@@ -280,8 +272,8 @@ function installOwner(def: DefHandle<PropsBaseType>, decl: Declaration, bind: Br
         const payload = snapshot(data);
         stage(() => runtime.expose.emit(name, payload));
       },
-      start(task, ...args) { group(task).start(stage, snapshot(args) as typeof args); },
-      cancel(task) { group(task).cancel(stage); },
+      start(task, ...args) { groups.get(task).start(stage, snapshot(args) as typeof args); },
+      cancel(task) { groups.get(task).cancel(stage); },
     };
     return {
       run,
@@ -333,7 +325,7 @@ function installOwner(def: DefHandle<PropsBaseType>, decl: Declaration, bind: Br
     return snapshot(next.value);
   }
   function listen(action: Signal) {
-    actionOf(action);
+    actions.get(action);
     return () => observeDelivery(submit(action));
   }
   const definition: Definition = {
@@ -386,19 +378,19 @@ function installOwner(def: DefHandle<PropsBaseType>, decl: Declaration, bind: Br
     },
     action<A extends readonly unknown[], R>(_name: string, execute: (run: ActionContext, ...args: A) => R) {
       const key = make<ActionHandle<A, R>>();
-      actions.set(key, execute as unknown as Command);
+      actions.set(key, execute);
       return key;
     },
     task(name, options, execute) {
       if (!declaring) throw new Error('[Authoring] tasks require setup');
       const task = createTaskGroup(taskHost(), name, options, execute);
-      tasks.set(task.handle, task as unknown as TaskGroup<readonly unknown[], unknown>);
+      groups.set(task.handle, task);
       return task.handle;
     },
     expose: {
-      action(name, action) {
-        actionOf(action);
-        def.expose.method(name, (...args: unknown[]) => submit(action, snapshot(args) as unknown[]));
+      action<A extends readonly unknown[], R>(name: string, action: ActionHandle<A, R>) {
+        actions.get(action);
+        def.expose.method(name, (...args: A) => submit(action, ...snapshot(args) as A));
       },
       event<T>(name: string) {
         const event = make<EventHandle<T>>();
@@ -419,7 +411,7 @@ function installOwner(def: DefHandle<PropsBaseType>, decl: Declaration, bind: Br
       },
     },
     observe(watched, signal) {
-      actionOf(signal);
+      actions.get(signal);
       observers.push({ keys: Array.isArray(watched) ? [...watched] : [watched as AnyRead], signal });
     },
     event: {
@@ -427,8 +419,8 @@ function installOwner(def: DefHandle<PropsBaseType>, decl: Declaration, bind: Br
       onGlobal(type, action) { def.event.onGlobal(type, listen(action)); },
     },
     lifecycle: {
-      onCreated(action) { actionOf(action); created.push(action); },
-      onUnmounted(action) { actionOf(action); cleanup.push(action); },
+      onCreated(action) { actions.get(action); created.push(action); },
+      onUnmounted(action) { actions.get(action); cleanup.push(action); },
     },
   };
   const parent = installation;

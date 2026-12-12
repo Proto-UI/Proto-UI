@@ -19,10 +19,11 @@ export type PropHandle<T> = ReadHandle<T> & Handle<'prop'>;
 export type DerivedHandle<T> = ReadHandle<T> & Handle<'derived'>;
 export type ConsumedContext<T> = ReadHandle<T> & Handle<'context'>;
 export type StateHandle<T> = ReadHandle<T> & Handle<'state'> & { readonly [signature]: Invariant<T> };
-export type ActionHandle<A extends readonly unknown[], R> = Handle<'action'> & {
+export type Operation<K extends string, A extends readonly unknown[], R> = Handle<K> & {
   readonly [signature]: Invariant<A>;
   readonly [value]: R;
 };
+export type ActionHandle<A extends readonly unknown[], R> = Operation<'action', A, R>;
 export type EventHandle<T> = Handle<'event'> & { readonly [signature]: Invariant<T> };
 
 type Scalar = { string: string; number: number; boolean: boolean };

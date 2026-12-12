@@ -1,14 +1,9 @@
 import { createHandle } from './handle.ts';
+import { bindings } from './authoring-bindings.ts';
 
-import type { Handle, Invariant, ReadContext, ReadHandle, ReadValue, StateHandle } from './authoring-types.ts';
+import type { Handle, Operation, ReadContext, ReadValue, StateHandle } from './authoring-types.ts';
 
 declare const taskCommand: unique symbol;
-declare const args: unique symbol;
-declare const output: unique symbol;
-type Operation<K extends string, A extends readonly unknown[], R> = Handle<K> & {
-  readonly [args]: Invariant<A>;
-  readonly [output]: R;
-};
 export type Result<V, E> = Readonly<
   { kind: 'ok'; value: ReadValue<V> } | { kind: 'err'; error: ReadValue<E> }
 >;
@@ -37,22 +32,45 @@ export type TaskExternDecl = ExternDecl & {
   readonly lifetime: 'task';
   readonly async: true;
 };
-const externs = new WeakMap<object, ExternDecl>();
+type Builtin<A extends readonly unknown[], R> = {
+  readonly lifetime: 'view' | 'instance';
+  readonly invoke: (host: TaskHost, signal: AbortSignal, ...args: A) => R | PromiseLike<R>;
+};
+export type ExternBinding<A extends readonly unknown[], R> = {
+  readonly declaration: ExternDecl;
+  readonly builtin?: Builtin<A, R>;
+};
+const externs = bindings('extern', new WeakMap<Handle<'extern'>, object>());
+
+function isTaskDeclaration(decl: ExternDecl): decl is TaskExternDecl {
+  return decl.effect === 'after-state-commit' && decl.lifetime === 'task' && decl.async === true;
+}
 
 export function declareExtern<A extends readonly unknown[], R>(decl: TaskExternDecl): TaskExtern<A, R>;
 export function declareExtern<A extends readonly unknown[], R>(decl: ExternDecl): ExternHandle<A, R>;
 export function declareExtern<A extends readonly unknown[], R>(decl: ExternDecl): ExternHandle<A, R> {
+  return registerExtern<A, R>(decl);
+}
+
+function registerExtern<A extends readonly unknown[], R>(
+  decl: TaskExternDecl, builtin: Builtin<A, R>
+): TaskExtern<A, R>;
+function registerExtern<A extends readonly unknown[], R>(decl: ExternDecl): ExternHandle<A, R>;
+function registerExtern<A extends readonly unknown[], R>(
+  decl: ExternDecl, builtin?: Builtin<A, R>
+): ExternHandle<A, R> {
   if (!decl.targets.length || !decl.targets.every((target) => targets.includes(target)))
     throw new TypeError(`[Core] Invalid extern targets for ${decl.name}`);
   const handle = createHandle({}) as ExternHandle<A, R>;
-  externs.set(handle, Object.freeze({ ...decl, targets: Object.freeze([...decl.targets]) }));
+  const declaration = Object.freeze({ ...decl, targets: Object.freeze([...decl.targets]) });
+  externs.set(handle, builtin ? { declaration, builtin } : { declaration });
   return handle;
 }
 
 type DelayResult = Result<number, 'invalid-duration'>;
-export const delay = declareExtern<[milliseconds: number], DelayResult>({
+export const delay = registerExtern<[milliseconds: number], DelayResult>({
   name: 'delay', effect: 'after-state-commit', lifetime: 'task', async: true, targets,
-});
+}, { lifetime: 'view', invoke: waitFor });
 
 export interface TaskSegment extends ReadContext {
   readonly set: TaskContext['set'];
@@ -73,7 +91,7 @@ export interface TaskHost {
   report(error: unknown): void;
 }
 
-function waitFor(host: TaskHost, ms: number, signal: AbortSignal): DelayResult | Promise<DelayResult> {
+function waitFor(host: TaskHost, signal: AbortSignal, ms: number): DelayResult | Promise<DelayResult> {
   if (!Number.isFinite(ms) || ms < 0) return { kind: 'err', error: 'invalid-duration' };
   return new Promise((resolve, reject) => {
     const start = host.now();
@@ -86,11 +104,16 @@ function waitFor(host: TaskHost, ms: number, signal: AbortSignal): DelayResult |
       timer = setTimeout(wake, Math.min(0x7fffffff, Math.ceil(remaining)));
     }
     function wake() {
-      const now = host.now();
-      const remaining = ms - (now - start);
-      if (remaining > 0) return arm(remaining);
-      signal.removeEventListener('abort', abort);
-      resolve({ kind: 'ok', value: now });
+      try {
+        const now = host.now();
+        const remaining = ms - (now - start);
+        if (remaining > 0) return arm(remaining);
+        signal.removeEventListener('abort', abort);
+        resolve({ kind: 'ok', value: now });
+      } catch (error) {
+        signal.removeEventListener('abort', abort);
+        reject(error);
+      }
     }
     signal.addEventListener('abort', abort, { once: true });
     arm(ms);
@@ -145,7 +168,7 @@ export function createTaskGroup<A extends readonly unknown[], R>(
 ): TaskGroup<A, R> {
   if (policy !== 'latest' && policy !== 'parallel' && policy !== 'serial')
     throw new TypeError(`[Core] Unsupported task policy for ${name}`);
-  type Job = { begin(): void; end(outcome: TaskOutcome<R>): void };
+  type Job = { epoch: AbortSignal | undefined; begin(): void; end(outcome: TaskOutcome<R>): void };
   let jobs = new Set<Job>();
   let disposed = false;
   let viewOwned = lifetime === 'view';
@@ -168,6 +191,22 @@ export function createTaskGroup<A extends readonly unknown[], R>(
     return !disposed && (!viewOwned || (epoch !== undefined && epoch === view && !epoch.aborted));
   }
 
+  function acquireView() {
+    if (viewOwned) return;
+    viewOwned = true;
+    const head = jobs.values().next().value;
+    const retired: Job[] = [];
+    // Remove every stale invocation before its abort listeners can reenter.
+    for (const job of jobs) {
+      if (eligible(job.epoch)) continue;
+      jobs.delete(job);
+      retired.push(job);
+    }
+    const next = policy === 'serial' && head && !jobs.has(head) ? jobs.values().next().value : undefined;
+    for (const job of retired) job.end(ownerEnded);
+    if (next && jobs.has(next)) next.begin();
+  }
+
   function admit(epoch: AbortSignal | undefined, args: A, settled?: (o: TaskOutcome<R>) => void) {
     if (!eligible(epoch)) {
       if (settled) queueMicrotask(() => settled(ownerEnded));
@@ -176,6 +215,7 @@ export function createTaskGroup<A extends readonly unknown[], R>(
     let turn: Turn | undefined;
     let waiting: Request | undefined;
     const job: Job = {
+      epoch,
       begin: () => enqueue(),
       end(outcome) {
         const current = turn;
@@ -208,15 +248,15 @@ export function createTaskGroup<A extends readonly unknown[], R>(
     }
 
     function issue<B extends readonly unknown[], T>(
-      command: TaskExtern<B, T>, declaration: TaskExternDecl, values: B, resolve: (value: T) => void
+      command: TaskExtern<B, T>, declaration: TaskExternDecl, builtin: Builtin<B, T> | undefined,
+      values: B, resolve: (value: T) => void
     ) {
       const request: Request = { controller: new AbortController() };
       waiting = request;
       const { signal } = request.controller;
       let result: T | PromiseLike<T>;
-      if (Object.is(command, delay)) {
-        // The identity check binds the otherwise abstract tuple and result to delay's signature.
-        result = waitFor(host, values[0] as number, signal) as unknown as T | PromiseLike<T>;
+      if (builtin) {
+        result = builtin.invoke(host, signal, ...values);
       } else {
         const invoke = declaration.targets.includes(host.target) && host.bind(command, declaration);
         if (!invoke) throw new Error(`[Core] extern-unbound: ${declaration.name} on ${host.target}`);
@@ -232,25 +272,21 @@ export function createTaskGroup<A extends readonly unknown[], R>(
     }
 
     const context = Object.freeze<TaskContext>({
-      get: ((handle: ReadHandle<unknown>) => active().segment.get(handle)) as ReadContext['get'],
+      get(handle) { return active().segment.get(handle); },
       set(state, value) { active().segment.set(state, value); },
       now() { active(); return host.now(); },
       await<B extends readonly unknown[], T>(command: TaskExtern<B, T>, ...values: B): Promise<T> {
         const current = active();
-        const decl = externs.get(command);
-        if (decl?.effect !== 'after-state-commit' || decl.lifetime !== 'task' || decl.async !== true)
+        const { declaration, builtin } = externs.get(command);
+        if (!isTaskDeclaration(declaration))
           throw new TypeError(`[Core] ${name} requires a declared asynchronous task command`);
-        // Reaching the bound delay acquires the mounted-view lifetime for this group.
-        if (Object.is(command, delay)) {
-          viewOwned = true;
-          if (!eligible(epoch)) {
-            finish(ownerEnded);
-            throw ownerEnded;
-          }
+        if (builtin?.lifetime === 'view') {
+          acquireView();
+          if (!jobs.has(job)) throw ownerEnded;
         }
         current.open = false;
         return new Promise<T>((resolve) => {
-          current.issue = () => issue(command, decl as TaskExternDecl, values, resolve);
+          current.issue = () => issue(command, declaration, builtin, values, resolve);
         });
       },
     });

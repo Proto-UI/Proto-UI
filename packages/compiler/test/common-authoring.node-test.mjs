@@ -54,13 +54,17 @@ function examples(t) {
 }
 
 const loader = `
+  const cache = new Map<string, string>();
   export async function loadTab(selected: string, signal: AbortSignal) {
+    const cached = cache.get(selected);
+    if (cached !== undefined) return { kind: 'ok', value: cached } as const;
     const response = await fetch('/tab/' + encodeURIComponent(selected), { signal });
     const value = await response.text();
     if (response.status === 404) {
       return { kind: 'err', error: { kind: 'unavailable', message: value } } as const;
     }
     if (response.status !== 200) throw new Error(String(response.status));
+    cache.set(selected, value);
     return { kind: 'ok', value } as const;
   }
 `;
@@ -94,6 +98,27 @@ function checkPublicTypes(modules) {
   const program = ts.createProgram([...files.keys()], options, host);
   const diagnostics = ts.getPreEmitDiagnostics(program);
   assert.equal(diagnostics.length, 0, ts.formatDiagnostics(diagnostics, host));
+
+  // Keep wrong calls outside the accepted program. Every erroneous line must
+  // fail on its own, and the neighboring valid calls must remain accepted.
+  const entry = path.join(import.meta.dirname, 'task-arguments.ts');
+  const source = [
+    `import { delay, type ActionContext, type TaskContext, type TaskHandle } from '@proto.ui/core/authoring';`,
+    `declare const run: ActionContext, task: TaskContext, work: TaskHandle<[string], number>;`,
+    `run.start(work, 'valid');`,
+    `run.start(work, 12);`,
+    `run.start(work);`,
+    `task.await(delay, 10);`,
+    `task.await(delay, 'invalid');`,
+    `task.await(work, 'invalid');`,
+  ].join('\n');
+  files.set(entry, source);
+  const checks = ts.createProgram([entry], options, host);
+  const errors = ts.getPreEmitDiagnostics(checks);
+  assert.deepEqual(errors.map((error) => {
+    assert.equal(error.file?.fileName, entry);
+    return error.file.getLineAndCharacterOfPosition(error.start).line + 1;
+  }), [4, 5, 7, 8], ts.formatDiagnostics(errors, host));
 }
 
 const bindings = {
@@ -102,7 +127,7 @@ const bindings = {
     import badge from 'example:AuthoringBadge';
     import toggle from 'example:ControlledToggle';
     import tabsPrototype from 'example:AsyncTabsOwner';
-    import { bindAuthoring } from '@proto.ui/core/authoring';
+    import { bindAuthoring, declareExtern, definePrototype, delay } from '@proto.ui/core/authoring';
     import { loadTab } from './tabs-loader';
     const adapt = createReactAdapter(React);
     const host = {
@@ -115,6 +140,57 @@ const bindings = {
     const Owner = adapt(bindAuthoring(tabsPrototype, host));
     const expose = ref => ref.current.getExposes();
     const read = (ref, key) => expose(ref)[key].get();
+
+    window.viewRace = async () => {
+      const trace = [], ref = React.createRef(), pending = Promise.withResolvers();
+      const external = declareExtern({ name: 'delay', targets: ['react'], async: true,
+        effect: 'after-state-commit', lifetime: 'task' });
+      const Probe = adapt(bindAuthoring(definePrototype({ name: 'delay-lifetime', setup(def) {
+        const label = def.state.define('label', { initialize: () => 'idle' });
+        const work = def.task('work', { policy: 'parallel' }, async (task, phase) => {
+          if (phase === 'prior') {
+            await task.await(external);
+            task.set(label, 'stale');
+            return;
+          }
+          const result = await task.await(delay, -1);
+          task.set(label, result.error);
+          queueMicrotask(() => {
+            try { task.set(label, 'escaped'); }
+            catch (error) { trace.push(error.message.includes('no active task segment') ? 'closed' : error.message); }
+          });
+        });
+        def.expose.action('start', def.action('start', (run, phase) => run.start(work, phase)));
+        def.expose.action('observe', def.action('observe', run => trace.push(run.get(label))));
+        def.expose.state('label', label);
+        return r => r.el('span', {}, [r.get(label)]);
+      } }), {
+        target: 'react', onTaskError: error => trace.push('failed: ' + error),
+        bind: handle => handle === external ? signal => {
+          trace.push('issued');
+          signal.addEventListener('abort', () => {
+            trace.push(signal.reason.status);
+            trace.push(expose(ref).observe().status);
+          });
+          return pending.promise;
+        } : undefined,
+      }));
+      const tree = createRoot(document.querySelector('main'));
+      const mount = mode => flushSync(() => tree.render(<React.Activity mode={mode}><Probe ref={ref} /></React.Activity>));
+      mount('visible');
+      const original = ref.current;
+      expose(ref).start('prior');
+      mount('hidden');
+      trace.push(ref.current === null);
+      mount('visible');
+      trace.push(ref.current === original);
+      expose(ref).start('current');
+      pending.reject('late');
+      await new Promise(resolve => setTimeout(resolve, 0));
+      trace.push(read(ref, 'label'));
+      flushSync(() => tree.unmount());
+      return trace;
+    };
   `,
   generated: `
     import { AuthoringBadge as Badge } from 'example:AuthoringBadge';
@@ -351,6 +427,9 @@ async function tabs(t, page, observations, pending, requests) {
   await open(2, 'beta');
   (await second).end('B');
   await sample('beta', 'B');
+  await open('cached', 'beta');
+  await sample('beta', 'B');
+  assert.deepEqual(requests.slice(before), ['alpha', 'beta']);
   const failure = issued('missing');
   await open(3, 'missing');
   (await failure).writeHead(404).end('Unavailable');
@@ -409,6 +488,11 @@ test('unchanged authoring examples in the React Adapter and generated React DOM'
       await page.addScriptTag({ content: script });
       assert.deepEqual(errors, [], `${route} initialization: ${errors.join(', ')}`);
       traces[route] = await exercise(t, page, route, pending, requests);
+      if (route === 'adapter') {
+        assert.deepEqual(await page.evaluate(() => window.viewRace()), [
+          'issued', true, true, 'owner-ended', 'queued', 'idle', 'closed', 'invalid-duration',
+        ]);
+      }
     });
   }
   assert.ok(traces.adapter && traces.generated, 'both browser routes must complete');
