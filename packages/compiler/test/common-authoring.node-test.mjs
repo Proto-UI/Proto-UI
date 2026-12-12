@@ -145,7 +145,7 @@ const bindings = {
       const trace = [], ref = React.createRef(), pending = Promise.withResolvers();
       const external = declareExtern({ name: 'delay', targets: ['react'], async: true,
         effect: 'after-state-commit', lifetime: 'task' });
-      const Probe = adapt(bindAuthoring(definePrototype({ name: 'delay-lifetime', setup(def) {
+      const bound = bindAuthoring(definePrototype({ name: 'delay-lifetime', setup(def) {
         const label = def.state.define('label', { initialize: () => 'idle' });
         const work = def.task('work', { policy: 'parallel' }, async (task, phase) => {
           if (phase === 'prior') {
@@ -174,15 +174,26 @@ const bindings = {
           });
           return pending.promise;
         } : undefined,
-      }));
+      });
+      // React publishes its ref before the runtime finishes admitting the view.
+      // Observe the real lifecycle on both mounts of the same logical owner.
+      let mounted = Promise.withResolvers();
+      const Probe = adapt({ ...bound, setup(def) {
+        const render = bound.setup(def);
+        def.lifecycle.onMounted(() => mounted.resolve());
+        return render;
+      } });
       const tree = createRoot(document.querySelector('main'));
       const mount = mode => flushSync(() => tree.render(<React.Activity mode={mode}><Probe ref={ref} /></React.Activity>));
       mount('visible');
+      await mounted.promise;
       const original = ref.current;
       expose(ref).start('prior');
+      mounted = Promise.withResolvers();
       mount('hidden');
       trace.push(ref.current === null);
       mount('visible');
+      await mounted.promise;
       trace.push(ref.current === original);
       expose(ref).start('current');
       pending.reject('late');

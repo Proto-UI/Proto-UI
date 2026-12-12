@@ -280,11 +280,12 @@ export function createTaskGroup<A extends readonly unknown[], R>(
         const { declaration, builtin } = externs.get(command);
         if (!isTaskDeclaration(declaration))
           throw new TypeError(`[Core] ${name} requires a declared asynchronous task command`);
+        // Revoking stale work can synchronously call an abort listener.
+        current.open = false;
         if (builtin?.lifetime === 'view') {
           acquireView();
           if (!jobs.has(job)) throw ownerEnded;
         }
-        current.open = false;
         return new Promise<T>((resolve) => {
           current.issue = () => issue(command, declaration, builtin, values, resolve);
         });
