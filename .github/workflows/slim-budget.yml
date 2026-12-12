@@ -17,13 +17,102 @@ on:
         description: Exact source revision to capture
         type: string
         required: true
+      compare_implementation:
+        description: Earlier compiler to run with the same regression inputs
+        type: string
+        required: false
 
 permissions:
   contents: read
 
 jobs:
+  contrast:
+    if: github.event_name == 'workflow_dispatch' && inputs.compare_implementation != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    env:
+      SUBJECT: ${{ inputs.candidate_sha }}
+      EARLIER: ${{ inputs.compare_implementation }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidate_sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.compare_implementation }}
+          path: comparison
+          sparse-checkout: packages/compiler/src
+          persist-credentials: false
+      - name: Keep the test sources, dependencies and reporter fixed
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SUBJECT"
+          test "$(git -C comparison rev-parse HEAD)" = "$EARLIER"
+          mkdir "$RUNNER_TEMP/outcomes"
+          git rev-parse HEAD HEAD:packages/compiler/{src,test} > "$RUNNER_TEMP/outcomes/subject"
+          git -C comparison rev-parse HEAD HEAD:packages/compiler/src > "$RUNNER_TEMP/outcomes/earlier"
+          mv comparison "$RUNNER_TEMP/comparison"
+      - uses: ./.github/actions/setup-pnpm
+        with:
+          ignore-scripts: 'true'
+      - run: corepack pnpm@10.32.1 -s check:compiler-gates
+      - name: Compare original consumer behavior under both implementations
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/outcomes"
+          files=(packages/compiler/test/{producer-evaluation-provenance,producer-fail-closed,producer-hook-identity,setup-run,frontend,input-response,source-switch,semantic-segments-web,analysis-traversal}.node-test.mjs)
+          sha256sum "${files[@]}" > "$out/inputs"
+          observe() {
+            sha256sum -c "$out/inputs"
+            node --test --test-concurrency=2 --test-reporter=./scripts/ci/compiler-04-hosted.mjs --test-reporter-destination="$out/$1.ndjson" "${files[@]}"
+          }
+          observe candidate
+          mv packages/compiler/src "$RUNNER_TEMP/candidate-src"
+          mv "$RUNNER_TEMP/comparison/packages/compiler/src" packages/compiler/src
+          rc=0
+          observe earlier || rc=$?
+          test "$rc" = 1
+          sha256sum -c "$out/inputs"
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          import { strict as assert } from 'node:assert';
+          import path from 'node:path';
+          const dir = process.env.RUNNER_TEMP + '/outcomes';
+          function cases(phase, success) {
+            const rows = readFileSync(`${dir}/${phase}.ndjson`, 'utf8').trim().split('\n').map(JSON.parse);
+            const end = rows.at(-1);
+            assert.equal(end.type, 'test:summary');
+            assert.equal(end.data.success, success);
+            for (const k of ['todo', 'skipped', 'cancelled']) assert.equal(end.data.counts[k], 0);
+            const selected = new Map();
+            for (const {type, data: d} of rows) {
+              if (d.nesting !== 0 || !['test:pass', 'test:fail'].includes(type)) continue;
+              assert.equal(d.details.type, 'test');
+              assert.ok(d.line && !d.skip && !d.todo && d.file === d.entryFile);
+              const name = `${path.relative(process.cwd(), d.file)}:${d.line} ${d.name}`;
+              assert.ok(!selected.has(name));
+              selected.set(name, type);
+            }
+            return selected;
+          }
+          const candidate = cases('candidate', true), earlier = cases('earlier', false);
+          assert.deepEqual([...candidate.keys()].sort(), [...earlier.keys()].sort());
+          const changed = [...earlier.keys()].filter(key => earlier.get(key) === 'test:fail' && candidate.get(key) === 'test:pass');
+          assert.ok(changed.length);
+          console.log(`${changed.length} of ${candidate.size} original named cases distinguish the revisions`);
+          console.log(changed);
+          writeFileSync(`${dir}/changed.json`, JSON.stringify({ candidate: process.env.SUBJECT, earlier: process.env.EARLIER, total: candidate.size, changed }));
+          NODE
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: contrast-${{ inputs.candidate_sha }}-${{ inputs.compare_implementation }}
+          path: ${{ runner.temp }}/outcomes
+          if-no-files-found: error
+          retention-days: 14
   snapshot:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.compare_implementation == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
@@ -67,6 +156,7 @@ jobs:
         run: node --test packages/compiler/test/{producer-fail-closed,producer-evaluation-provenance,differential}.node-test.mjs
 
   slim-budget:
+    if: inputs.compare_implementation == ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -86,6 +176,7 @@ jobs:
   # The gates as a contributor runs them after a fresh install, when no workspace package
   # is built yet: the gate itself has to build what the compiler imports, once and in order.
   compiler-gates-clean-install:
+    if: inputs.compare_implementation == ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
