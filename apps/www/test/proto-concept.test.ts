@@ -264,4 +264,66 @@ describe('proto-concept: lifecycle and memory management', () => {
       window.history.replaceState({}, '', previousUrl || '/');
     }
   });
+
+  it('omits action links for unsafe URL schemes and control-character obfuscation', async () => {
+    for (const unsafeHref of [
+      'javascript:alert(1)',
+      '  JaVaScRiPt:alert(1)',
+      'java\tscript:alert(1)',
+      'java\nscript:alert(1)',
+      'data:text/html,<script>alert(1)</script>',
+      'vbscript:msgbox(1)',
+    ]) {
+      const conceptEl = document.createElement('proto-concept');
+      conceptEl.setAttribute('slug', 'test-concept');
+      conceptEl.setAttribute('href', unsafeHref);
+      conceptEl.textContent = 'Test';
+      container.appendChild(conceptEl);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      expect(conceptEl.querySelector('.proto-concept__link'), unsafeHref).toBeNull();
+      expect(conceptEl.querySelector('.proto-concept__actions'), unsafeHref).toBeNull();
+      conceptEl.remove();
+    }
+  });
+
+  it('rejects protocol-relative and backslash URLs while preserving safe relative, fragment, and http(s) links', async () => {
+    for (const unsafeHref of [
+      '//evil.example/phish',
+      '/\\evil.example/phish',
+      '\\\\evil.example/phish',
+    ]) {
+      const conceptEl = document.createElement('proto-concept');
+      conceptEl.setAttribute('slug', 'test-concept');
+      conceptEl.setAttribute('href', unsafeHref);
+      conceptEl.textContent = 'Test';
+      container.appendChild(conceptEl);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      expect(conceptEl.querySelector('.proto-concept__link'), unsafeHref).toBeNull();
+      expect(conceptEl.querySelector('.proto-concept__actions'), unsafeHref).toBeNull();
+      conceptEl.remove();
+    }
+
+    for (const safeHref of [
+      '/docs/concepts/host',
+      './host',
+      '../concepts/host',
+      '#overview',
+      'https://example.com/docs',
+      'http://localhost:4321/guide',
+    ]) {
+      const conceptEl = document.createElement('proto-concept');
+      conceptEl.setAttribute('slug', 'test-concept');
+      conceptEl.setAttribute('href', safeHref);
+      conceptEl.textContent = 'Test';
+      container.appendChild(conceptEl);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      const link = conceptEl.querySelector('.proto-concept__link') as HTMLAnchorElement | null;
+      expect(link, safeHref).toBeTruthy();
+      expect(link?.getAttribute('href'), safeHref).toBe(safeHref);
+      conceptEl.remove();
+    }
+  });
 });
