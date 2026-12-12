@@ -404,6 +404,9 @@ describe.sequential('Brutalist Checkbox browser acceptance', () => {
             await geometry(checkbox, `${label}/space`),
             `${label}/space`
           );
+          // The next scheme starts by measuring the unfocused control.
+          await checkbox.blur();
+          await expect.poll(() => checkbox.getAttribute('data-focus-visible')).toBeNull();
 
           expect(
             await page.evaluate(
