@@ -171,6 +171,26 @@ test('invalid type declarations still precede public part diagnostics', () => {
   }
 });
 
+test('long conditional tasks carry the original parameter up to its first read', () => {
+  const ref = (id) => ({ kind: 'ref', id });
+  const steps = Array.from({ length: 2048 }, (_, i) => ({
+    kind: 'if',
+    source,
+    test: ref('active'),
+    then: [
+      { kind: 'await', extern: 'read', binding: binding(`answer${i}`), args: [], source },
+      { kind: 'set', target: 'last', value: ref(`answer${i}`), source },
+    ],
+    else: [],
+  }));
+  const plan = planTask([...steps, { kind: 'return', value: ref('prefix'), source }]);
+  for (const [i, step] of steps.entries()) {
+    const expected = i === steps.length - 1 ? ['prefix'] : ['active', 'prefix'];
+    assert.deepEqual(plan.carried.get(step.then[0]), expected);
+    assert.deepEqual(plan.joined.get(step), expected);
+  }
+});
+
 test('task plans retain first-use carries through sequential awaits, if arms and match arms', () => {
   const ref = (id) => ({ kind: 'ref', id });
   const text = (value) => ({ kind: 'lit', value: { kind: 'text', value } });
