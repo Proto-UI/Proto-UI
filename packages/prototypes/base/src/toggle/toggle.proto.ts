@@ -1,6 +1,7 @@
 import type { DefHandle, RunHandle } from '@proto.ui/core';
 import { defineAsHook, definePrototype } from '@proto.ui/core';
 import { asAccessible, asControlLabel, asFocusable, asTrigger } from '@proto.ui/hooks';
+import { commandSpaceHandler } from '../behaviors/command-substrate';
 import type { ToggleAsHookContract, ToggleExposes, ToggleProps, ToggleStateHandles } from './types';
 
 export type { ToggleProps, ToggleExposes, ToggleStateHandles, ToggleAsHookContract } from './types';
@@ -62,14 +63,14 @@ function setupToggle(def: DefHandle<ToggleProps, ToggleExposes>): void {
   accessible.state('disabled', disabled);
   accessible.action('activate', { event: 'activeChange' });
 
-  let controlled = false;
-
   const activate = (run: RunHandle<ToggleProps>, isCurrent: () => boolean = () => true) => {
     if (disabled.get() || !isCurrent()) return;
     pressed.set(false, 'reason: toggle activation => pressed');
     if (disabled.get() || !isCurrent()) return;
     const nextActive = !active.get();
-    if (!controlled) active.set(nextActive, 'reason: toggle activation => active');
+    if (!run.props.isProvided('active')) {
+      active.set(nextActive, 'reason: toggle activation => active');
+    }
     if (disabled.get() || !isCurrent()) return;
     run.expose.emit('activeChange', { active: nextActive });
   };
@@ -101,37 +102,30 @@ function setupToggle(def: DefHandle<ToggleProps, ToggleExposes>): void {
   // P-BASE-TOGGLE-CONTROLLED-ACTIVE, P-BASE-TOGGLE-CONTROLLED-EMITS-NEXT
   // P-BASE-TOGGLE-UNCONTROLLED-UPDATES-ACTIVE
   def.lifecycle.onCreated((run) => {
-    controlled = run.props.isProvided('active');
+    const props = run.props.get();
     active.set(
-      controlled ? !!run.props.get().active : !!run.props.get().defaultActive,
+      run.props.isProvided('active') ? props.active === true : props.defaultActive === true,
       'reason: toggle initialize active'
     );
-    syncDisabled(!!run.props.get().disabled);
+    syncDisabled(props.disabled);
   });
 
   // P-BASE-TOGGLE-CONTROLLED-ACTIVE
   def.props.watch(['active'], (run, next) => {
-    controlled = run.props.isProvided('active');
-    if (!controlled) return;
-    active.set(!!next.active, 'reason: toggle controlled active sync');
+    if (!run.props.isProvided('active')) return;
+    active.set(next.active === true, 'reason: toggle controlled active sync');
   });
 
   // P-BASE-TOGGLE-DISABLED-EXPOSE, P-BASE-TOGGLE-DISABLED-CLEAR-TRANSIENT
   def.props.watch(['disabled'], (_run, next) => {
-    syncDisabled(!!next.disabled);
+    syncDisabled(next.disabled);
   });
 
   // P-BASE-TOGGLE-KEYBOARD-ACTIVATION, P-BASE-TOGGLE-KEYBOARD-SPACE-PREVENT-DEFAULT
-  def.event.onGlobal('key.down', (_run, ev) => {
-    const detail = ev;
-    if (disabled.get()) return;
-    if (!focused.get()) return;
-    if (detail?.key !== ' ') return;
-    ev.control.requestDefaultActionPrevention({
-      reason: 'toggle.space-activation',
-      source: 'base-toggle',
-    });
-  });
+  def.event.onGlobal(
+    'key.down',
+    commandSpaceHandler(disabled, focused, 'toggle.space-activation', 'base-toggle')
+  );
 
   // P-BASE-TOGGLE-POINTER-HOVER
   def.event.on('pointer.enter', () => {

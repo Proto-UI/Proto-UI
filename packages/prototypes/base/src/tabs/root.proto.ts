@@ -1,5 +1,6 @@
 import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
 import { asCollection } from '@proto.ui/hooks';
+import { resolveTabSelection } from './selection';
 import { TABS_CONTEXT, TABS_FAMILY } from './shared';
 import type { TabsRootAsHookContract, TabsRootExposes, TabsRootProps } from './types';
 
@@ -25,19 +26,6 @@ function readTriggerSnapshot(part: { getExpose(key: string): unknown | null }): 
     return next && typeof next === 'object' ? withLiveDisabled(next as TriggerSnapshot) : {};
   }
   return exposed && typeof exposed === 'object' ? withLiveDisabled(exposed as TriggerSnapshot) : {};
-}
-
-function getTriggerSnapshots(run: RunHandle<TabsRootProps>): TriggerSnapshot[] {
-  return run.anatomy.order
-    .partsOf(TABS_FAMILY, 'trigger')
-    .map(readTriggerSnapshot)
-    .filter((snapshot) => typeof snapshot.value === 'string' && snapshot.value);
-}
-
-function getEnabledTriggerValues(snapshots: TriggerSnapshot[]): string[] {
-  return snapshots
-    .filter((snapshot) => snapshot.disabled !== true)
-    .map((snapshot) => snapshot.value as string);
 }
 
 function hasFocusedTrigger(run: RunHandle<TabsRootProps>): boolean {
@@ -85,9 +73,6 @@ function setupTabsRoot(def: DefHandle<TabsRootProps, TabsRootExposes>): void {
     validationVersion: 0,
   });
   const value = def.state.string('value', '');
-  let currentOrientation: 'horizontal' | 'vertical' = 'horizontal';
-  let currentActivationMode: 'automatic' | 'manual' = 'automatic';
-  let controlled = false;
   let pendingDefaultValue = '';
   let pendingControlledActive = '';
   let activeValue = '';
@@ -98,21 +83,15 @@ function setupTabsRoot(def: DefHandle<TabsRootProps, TabsRootExposes>): void {
   def.expose.state('value', value);
   def.expose.event('valueChange', { payload: 'json' });
 
-  const resolveSelection = (enabledValues: string[], candidate: string): string => {
-    // P-BASE-TABS-VALID-VALUE-REQUIRED, P-BASE-TABS-SELECTION-FALLBACK
-    if (candidate && enabledValues.includes(candidate)) return candidate;
-    const fallback = enabledValues[0];
-    return fallback ?? candidate ?? '';
-  };
-
   const publishContext = (run: RunHandle<TabsRootProps>) => {
     // P-BASE-TABS-CONTEXT-SYNC, P-BASE-TABS-ACTIVE-VALUE
+    const props = run.props.get();
     const next = {
       value: value.get(),
       activeValue,
-      orientation: currentOrientation,
-      activationMode: currentActivationMode,
-      controlled,
+      orientation: props.orientation,
+      activationMode: props.activationMode,
+      controlled: run.props.isProvided('value'),
       requestedValue: '',
       requestVersion: lastRequestVersion,
       validationVersion: lastValidationVersion,
@@ -134,60 +113,49 @@ function setupTabsRoot(def: DefHandle<TabsRootProps, TabsRootExposes>): void {
   };
 
   const validateSelection = (run: RunHandle<TabsRootProps>, reason: string) => {
-    // P-BASE-TABS-SELECTION-FALLBACK, P-BASE-TABS-CONTROLLED-VALUE
-    const snapshots = getTriggerSnapshots(run);
-    const enabledValues = getEnabledTriggerValues(snapshots);
+    // P-BASE-TABS-VALID-VALUE-REQUIRED, P-BASE-TABS-SELECTION-FALLBACK
+    const controlled = run.props.isProvided('value');
+    const pending = controlled ? pendingControlledActive : pendingDefaultValue;
+    let firstEnabled = '';
     const currentValue = value.get();
-    let adoptedPendingDefault = false;
-    let adoptedPendingActive = false;
-    let nextValue = currentValue;
-    if (!controlled) {
-      if (pendingDefaultValue) {
-        const matchingPending = snapshots.filter(
-          (snapshot) => snapshot.value === pendingDefaultValue
-        );
-        if (matchingPending.length > 0) {
-          const target = pendingDefaultValue;
-          pendingDefaultValue = '';
-          if (matchingPending.some((snapshot) => snapshot.disabled !== true)) {
-            nextValue = target;
-            adoptedPendingDefault = true;
-          } else {
-            nextValue = resolveSelection(enabledValues, currentValue);
-          }
-        } else {
-          nextValue = resolveSelection(enabledValues, currentValue);
-        }
-      } else {
-        nextValue = resolveSelection(enabledValues, currentValue);
-      }
-      if (nextValue !== currentValue) {
-        value.set(nextValue, reason);
-      }
-    } else if (pendingControlledActive) {
-      const matchingPending = snapshots.filter(
-        (snapshot) => snapshot.value === pendingControlledActive
-      );
-      if (matchingPending.length > 0) {
-        const target = pendingControlledActive;
-        pendingControlledActive = '';
-        if (matchingPending.some((snapshot) => snapshot.disabled !== true)) {
-          activeValue = target;
-          adoptedPendingActive = true;
-        }
-      }
+    let valueEnabled = false;
+    let activeEnabled = false;
+    let pendingFound = false;
+    let enabledPending = '';
+    for (const part of run.anatomy.order.partsOf(TABS_FAMILY, 'trigger')) {
+      const snapshot = readTriggerSnapshot(part);
+      const key = snapshot.value;
+      if (typeof key !== 'string' || key === '') continue;
+      if (key === pending) pendingFound = true;
+      if (snapshot.disabled === true) continue;
+      if (firstEnabled === '') firstEnabled = key;
+      if (key === currentValue) valueEnabled = true;
+      if (key === activeValue) activeEnabled = true;
+      if (key === pending) enabledPending = key;
     }
-    if (
-      adoptedPendingDefault ||
-      (!adoptedPendingActive && (!activeValue || !enabledValues.includes(activeValue)))
-    ) {
-      activeValue = resolveSelection(enabledValues, nextValue);
+    // An initially disabled match consumes the pending request too. Re-enabling
+    // it later must not take selection back from the user.
+    if (pendingFound) {
+      if (controlled) pendingControlledActive = '';
+      else pendingDefaultValue = '';
+    }
+    const selection = resolveTabSelection(
+      currentValue,
+      controlled,
+      valueEnabled,
+      firstEnabled,
+      enabledPending
+    );
+    if (selection.value !== currentValue) value.set(selection.value, reason);
+    if (enabledPending !== '' || !activeEnabled) {
+      activeValue = selection.preferredActive;
     }
     publishContext(run);
   };
 
   def.context.subscribe(TABS_CONTEXT, (run, next) => {
     // P-BASE-TABS-UNCONTROLLED-UPDATES-VALUE, P-BASE-TABS-CONTROLLED-EMITS-NEXT
+    const controlled = run.props.isProvided('value');
     const prevActiveValue = activeValue;
     activeValue = next.activeValue ?? '';
     if (next.requestVersion !== lastRequestVersion) {
@@ -220,14 +188,12 @@ function setupTabsRoot(def: DefHandle<TabsRootProps, TabsRootExposes>): void {
 
   def.lifecycle.onCreated((run) => {
     // P-BASE-TABS-CONTROLLED-VALUE, P-BASE-TABS-PROP-DEFAULT-VALUE
-    controlled = run.props.isProvided('value');
+    const controlled = run.props.isProvided('value');
     const initialValue = controlled
       ? (run.props.get().value ?? '')
       : (run.props.get().defaultValue ?? '');
     pendingDefaultValue = !controlled ? initialValue : '';
     pendingControlledActive = controlled ? initialValue : '';
-    currentOrientation = run.props.get().orientation ?? 'horizontal';
-    currentActivationMode = run.props.get().activationMode ?? 'automatic';
     value.set(initialValue, 'reason: lifecycle.onCreated => initialize tabs value');
     activeValue = initialValue;
     lastValidationVersion = 0;
@@ -241,16 +207,13 @@ function setupTabsRoot(def: DefHandle<TabsRootProps, TabsRootExposes>): void {
   def.props.watch(['value', 'orientation', 'activationMode'], (run, next) => {
     // P-BASE-TABS-CONTROLLED-VALUE, P-BASE-TABS-CONTEXT-SYNC
     const prevValue = value.get();
-    controlled = run.props.isProvided('value');
-    currentOrientation = next.orientation ?? 'horizontal';
-    currentActivationMode = next.activationMode ?? 'automatic';
-    if (controlled) {
+    if (run.props.isProvided('value')) {
       pendingDefaultValue = '';
       const nextValue = next.value ?? '';
       value.set(nextValue, 'reason: props.watch(value) => controlled tabs sync');
       if (
         nextValue !== prevValue &&
-        (currentActivationMode === 'automatic' || !hasFocusedTrigger(run))
+        (next.activationMode === 'automatic' || !hasFocusedTrigger(run))
       ) {
         activeValue = nextValue;
         pendingControlledActive = nextValue;

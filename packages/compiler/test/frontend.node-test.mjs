@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import ts from 'typescript';
+import { produceComponentIR } from '@proto.ui/compiler/producer';
+import { lowerReference } from './reference/lower.mjs';
 import {
   analyzeProtoFiles,
   analyzeProtoProgram,
@@ -33,6 +35,53 @@ const errors = (result, rule) =>
   result.diagnostics.filter(
     (item) => item.category === 'source-invalid' && (!rule || item.ruleId === rule)
   );
+
+test('Base Tabs uses the production selection helper for controlled and pending inputs', (t) => {
+  const file = path.resolve(import.meta.dirname, '../../prototypes/base/src/tabs/selection.ts');
+  const f = fixture(t);
+  const module = path.relative(f.directory, file).split(path.sep).join('/');
+  writeFileSync(f.file(), `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    import { matchesTab, resolveTabSelection } from ${JSON.stringify(module)};
+    export default definePrototype({ name: 'tab-selection', setup(def) {
+      const p = def.props.define({
+        selected: { type: 'string', default: 'b' },
+        controlled: { type: 'boolean', default: true },
+        enabled: { type: 'boolean', default: false },
+        first: { type: 'string', default: 'a' },
+        pending: { type: 'string', default: '' },
+      });
+      const selection = def.derive('selection', read => resolveTabSelection(
+        read.get(p.selected), read.get(p.controlled), read.get(p.enabled),
+        read.get(p.first), read.get(p.pending)
+      ));
+      const matches = def.derive('matches', read =>
+        matchesTab(read.get(p.selected), read.get(selection).preferredActive));
+      def.expose.state('selection', selection);
+      def.expose.state('matches', matches);
+      return render => render.el('div', {}, [render.get(selection).value]);
+    }});
+  `);
+  const program = createProtoProgram({ rootNames: [f.file()], currentDirectory: f.directory });
+  const result = produceComponentIR(program, {
+    fileName: f.file(), publicName: 'TabSelection', exportName: 'default',
+  });
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const member = result.sourceClosure.files.find((source) => source.path === file);
+  assert.equal(member?.sha256, createHash('sha256').update(readFileSync(file)).digest('hex'));
+  const owner = lowerReference(result.component)();
+  t.after(() => owner.dispose());
+  const read = () => [owner.handle.selection.value, owner.handle.selection.preferredActive, owner.handle.matches];
+  assert.deepEqual(read(), ['b', 'a', false]);
+  owner.updateProps({ controlled: false });
+  assert.deepEqual(read(), ['a', 'a', false]);
+  owner.updateProps({ controlled: false, selected: 'a', enabled: true, pending: 'late' });
+  assert.deepEqual(read(), ['late', 'late', false]);
+  owner.updateProps({ controlled: true, selected: 'b', enabled: true, pending: '' });
+  assert.deepEqual(read(), ['b', 'b', true]);
+  owner.updateProps({ selected: '', first: '', enabled: false });
+  assert.deepEqual(read(), ['', '', false]);
+});
 
 test('only the last bound setup owns persistent writes through reexports and shorthand', (t) => {
   const f = fixture(t, {
