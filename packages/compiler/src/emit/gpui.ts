@@ -1058,17 +1058,17 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
           sw.line(`return p::ValueCompletion::Committed(${v ? own(v) : '()'});`);
         else sw.line('return Committed;');
       } else if (s.kind === 'if' || s.kind === 'match') {
-        const split = ctx.mode === 'task' && Boolean(ctx.facts.task?.splits.has(s));
-        const rest = split ? ss.slice(i + 1) : [];
+        const next = ctx.mode === 'task' ? ctx.facts.task!.splits.get(s) : undefined;
+        const split = next !== undefined;
         let join = ctx.join;
-        if (rest.length) {
+        if (next) {
           const name = `__pui_task_${ctx.taskFn!}_join_${++segSeq}`;
-          const captures = ctx.facts.task!.joined.get(s)!.flatMap((id) => {
+          const captures = next.locals.flatMap((id) => {
             const local = locals.get(id);
             return local ? [[id, local[0], local[1]] as [string, string, LocalType]] : [];
           });
           join = { name, locals: captures.map(([id]) => id) };
-          emitTaskSeg(ctx.taskFn!, name, rest, captures, undefined, ctx.join, true, narrowed);
+          emitTaskSeg(ctx.taskFn!, name, next.body, captures, undefined, ctx.join, true, narrowed);
         }
         const sub = (branch: readonly Stmt[], al = locals, an = narrowed) =>
           emitStmts(
@@ -1150,9 +1150,9 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
           sw.line(`let ${n} = ${own(emitExpr(a, env(), true))};`);
           return n;
         });
-        const rest = ss.slice(i + 1);
+        const next = ctx.facts.task!.resumes.get(s)!;
         const caps: [id: string, varName: string, type: LocalType][] = [];
-        for (const id of ctx.facts.task!.carried.get(s)!) {
+        for (const id of next.locals) {
           const loc = locals.get(id);
           if (!loc) continue;
           // Continuation parameters use cap_N. A new carry must never shadow a
@@ -1175,7 +1175,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
         sw.line(
           `return Ok(ot::TaskStep::awaiting(${start}, move |owner: &mut Self, cx, ${aw ? aw[1] : '_'}| owner.${sm}(cx${passPart})));`
         );
-        emitTaskSeg(ctx.taskFn!, sm, rest, caps, aw, ctx.join, false, narrowed);
+        emitTaskSeg(ctx.taskFn!, sm, next.body, caps, aw, ctx.join, false, narrowed);
         return;
       }
     }

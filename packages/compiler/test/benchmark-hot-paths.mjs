@@ -158,8 +158,8 @@ const workloads = [
     run: planTask,
     output: (plan) =>
       JSON.stringify({
-        splits: [...plan.splits].map((stmt) => stmt.source.start),
-        carried: [...plan.carried].map(([stmt, locals]) => [stmt.source.start, locals]),
+        splits: [...plan.splits.keys()].map((stmt) => stmt.source.start),
+        carried: [...plan.resumes].map(([stmt, next]) => [stmt.source.start, next.locals]),
       }),
   },
 ];

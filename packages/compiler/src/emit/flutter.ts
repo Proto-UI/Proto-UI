@@ -1039,7 +1039,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
             );
           }
         },
-        branch: (statement, current, localScope, arm) => {
+        branch: (statement, current, localScope, split, arm) => {
           const expr = (value: IR.Expr) => emitExpr(value, current, statement.source);
           if (statement.kind === 'if') {
             const check = presenceTagTest(statement.test, current);
@@ -1055,7 +1055,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
               () => {
                 left = arm(statement.then, thenEnv, localScope.scope());
               },
-              statement.else.length || task?.plan.splits.has(statement)
+              statement.else.length || split
                 ? () => {
                     right = arm(statement.else, elseEnv, localScope.scope());
                   }

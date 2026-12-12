@@ -186,8 +186,13 @@ test('long conditional tasks carry the original parameter up to its first read',
   const plan = planTask([...steps, { kind: 'return', value: ref('prefix'), source }]);
   for (const [i, step] of steps.entries()) {
     const expected = i === steps.length - 1 ? ['prefix'] : ['active', 'prefix'];
-    assert.deepEqual(plan.carried.get(step.then[0]), expected);
-    assert.deepEqual(plan.joined.get(step), expected);
+    const resume = plan.resumes.get(step.then[0]);
+    const join = plan.splits.get(step);
+    assert.deepEqual(resume.locals, expected);
+    assert.deepEqual(join.locals, expected);
+    assert.deepEqual(resume.body, [step.then[1]]);
+    assert.equal(join.body.length, 1, 'no continuation retains the overlapping suffix');
+    if (i + 1 < steps.length) assert.equal(join.body[0], steps[i + 1]);
   }
 });
 
@@ -239,12 +244,20 @@ test('task plans retain first-use carries through sequential awaits, if arms and
   ];
   const before = structuredClone(body);
   const plan = planTask(body);
-  assert.deepEqual([...plan.splits], [conditional, match]);
+  assert.deepEqual([...plan.splits.keys()], [conditional, match]);
   assert.ok(plan.splits.has(conditional));
   assert.ok(plan.splits.has(match));
-  for (const wait of [first, left, right, present, last]) assert.ok(plan.carried.has(wait));
+  assert.deepEqual(plan.resumes.get(first).body, [body[4], conditional]);
+  assert.equal(plan.resumes.get(first).body[1], conditional);
+  assert.deepEqual(plan.splits.get(conditional).body, [match]);
+  assert.deepEqual(plan.splits.get(match).body, [last]);
+  assert.deepEqual(plan.resumes.get(last).body, [body[8]]);
+  assert.deepEqual(plan.resumes.get(left).body, [conditional.then[1]]);
+  assert.deepEqual(plan.resumes.get(right).body, [conditional.else[2]]);
+  assert.deepEqual(plan.resumes.get(present).body, [match.cases[0].body[1]]);
+  for (const wait of [first, left, right, present, last]) assert.ok(plan.resumes.has(wait));
   assert.deepEqual(
-    [...plan.carried],
+    [...plan.resumes].map(([statement, next]) => [statement, next.locals]),
     [
       [first, ['outer', 'flag', 'seed', 'choice']],
       [left, ['seed', 'choice', 'local', 'outer']],
@@ -260,5 +273,5 @@ test('task plans retain first-use carries through sequential awaits, if arms and
   ];
   const withoutAwaits = planTask(synchronous);
   assert.equal(withoutAwaits.splits.size, 0);
-  assert.equal(withoutAwaits.carried.size, 0);
+  assert.equal(withoutAwaits.resumes.size, 0);
 });
