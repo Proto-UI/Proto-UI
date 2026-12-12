@@ -324,7 +324,15 @@ export function setupMenuSubContent<ParentCtx extends Record<string, any>>(
   def: DefHandle<MenuSubContentProps, MenuSubContentExposes>,
   env: MenuExtensionsEnv<ParentCtx>
 ): void {
-  const { slug, family, subFamily, subContext, readSub, requestSubOpen } = env;
+  const {
+    slug,
+    family,
+    subFamily,
+    subContext,
+    parentHandlesSubmenuArrowLeft,
+    readSub,
+    requestSubOpen,
+  } = env;
 
   def.anatomy.claim(family, { role: 'subContent' });
   def.anatomy.claim(subFamily, { role: 'content' });
@@ -403,6 +411,40 @@ export function setupMenuSubContent<ParentCtx extends Record<string, any>>(
   let mountedRun: RunHandle<MenuSubContentProps> | null = null;
   let currentSub: MenuSubContext | null = null;
   let lastHandledEntrySeq = 0;
+
+  (def.expose.method as (name: string, fn: () => string) => void)(
+    '__subId',
+    () => currentSub?.subId ?? ''
+  );
+  (def.expose.method as (name: string, fn: () => boolean) => void)('__closeFromArrowLeft', () => {
+    const run = mountedRun;
+    if (!run || !open.get()) return false;
+    return requestSubOpen(run, false, 'arrow-left', 'keyboard');
+  });
+
+  const isDescendantSub = (
+    run: RunHandle<MenuSubContentProps>,
+    candidateSubId: string,
+    ancestorSubId: string
+  ): boolean => {
+    if (!candidateSubId || !ancestorSubId) return false;
+    if (candidateSubId === ancestorSubId) return true;
+    const parentById = new Map<string, string>();
+    for (const part of run.anatomy.partsOf(family, 'sub')) {
+      const getId = part.getExpose('__subId');
+      const getParentId = part.getExpose('__parentSubId');
+      const id = typeof getId === 'function' ? getId() : '';
+      if (id) parentById.set(id, typeof getParentId === 'function' ? getParentId() : '');
+    }
+    const seen = new Set<string>();
+    let cursor = candidateSubId;
+    while (cursor && !seen.has(cursor)) {
+      if (cursor === ancestorSubId) return true;
+      seen.add(cursor);
+      cursor = parentById.get(cursor) ?? '';
+    }
+    return false;
+  };
 
   const getOwnedItems = (run: RunHandle<MenuSubContentProps>) => {
     const subId = currentSub?.subId ?? '';
@@ -551,15 +593,37 @@ export function setupMenuSubContent<ParentCtx extends Record<string, any>>(
       overlay.openOverlay('controlled.sync');
   });
 
-  def.event.onGlobal('key.down', (run, event) => {
-    if (mountedRun !== run || !open.get() || event.key !== 'ArrowLeft') return;
-    if (!getOwnedItems(run).some((entry) => entry.focused)) return;
-    event.control.requestDefaultActionPrevention({
-      reason: `${slug}.sub-content-close`,
-      source: `base-${slug}-sub-content`,
+  if (!parentHandlesSubmenuArrowLeft) {
+    def.event.onGlobal('key.down', (run, event) => {
+      if (mountedRun !== run || !open.get() || event.key !== 'ArrowLeft') return;
+      // Only the outermost open submenu handles ArrowLeft and delegates to the
+      // focused item's owning subContent so bottom-up listener registration
+      // cannot cascade-close ancestor submenus on the same keypress.
+      if (currentSub?.parentSubId) return;
+      const focusedPart = run.anatomy.order.partsOf(family, 'item').find((part) => {
+        const focusedState = part.getExpose('focused') as { get?(): boolean } | undefined;
+        return !!focusedState?.get?.();
+      });
+      if (!focusedPart) return;
+      const ownerGetter = focusedPart.getExpose('__subOwnerId');
+      const ownerSubId = typeof ownerGetter === 'function' ? ownerGetter() : '';
+      if (!ownerSubId || !isDescendantSub(run, ownerSubId, currentSub?.subId ?? '')) return;
+      const ownerSubContent = run.anatomy.partsOf(family, 'subContent').find((part) => {
+        const getId = part.getExpose('__subId');
+        return typeof getId === 'function' && getId() === ownerSubId;
+      });
+      const ownerOpen = (
+        ownerSubContent?.getExpose('open') as { get?(): boolean } | undefined
+      )?.get?.();
+      const closeFromArrowLeft = ownerSubContent?.getExpose('__closeFromArrowLeft');
+      if (!ownerOpen || typeof closeFromArrowLeft !== 'function') return;
+      event.control.requestDefaultActionPrevention({
+        reason: `${slug}.sub-content-close`,
+        source: `base-${slug}-sub-content`,
+      });
+      closeFromArrowLeft();
     });
-    requestSubOpen(run, false, 'arrow-left', 'keyboard');
-  });
+  }
 
   def.rule({
     when: (w) => w.state(transition.isPresent).eq(false),
