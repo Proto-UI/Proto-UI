@@ -76,7 +76,6 @@ import {
   propPresence,
   rootA11yEntries,
   spanLit,
-  stmtHas,
   triggerBodyIds,
   type FamilyEmit,
   type HostHooks,
