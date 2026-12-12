@@ -1,0 +1,11 @@
+ARG TOOLCHAIN_IMAGE=localhost/proto-integration:node24
+FROM ${TOOLCHAIN_IMAGE} AS builder
+ARG CANDIDATE
+RUN test "${#CANDIDATE}" = 40 && git init -q source && cd source \
+    && git fetch --no-tags --depth=1 https://github.com/Proto-UI/Proto-UI.git "$CANDIDATE" \
+    && git checkout -q --detach FETCH_HEAD && test "$(git rev-parse HEAD)" = "$CANDIDATE" \
+    && corepack pnpm@10.32.1 install --frozen-lockfile \
+    && corepack pnpm@10.32.1 build:packages \
+    && node scripts/ci/integration/package-artifact.mjs publish /home/worker/packages
+FROM ${TOOLCHAIN_IMAGE}
+COPY --from=builder --chown=0:0 /home/worker/packages/ /opt/proto-packages/

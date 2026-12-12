@@ -15,7 +15,7 @@ Entry point for coding agents working in this repository. Keep instructions shor
 - **Thin compiler:** Follow [the thin compiler completion standard](internal/compiler/atomic-lowering-completion.md). Compile shared definitions through compile-time IR into native target code—never hard-code component-name dispatch or ship a second framework runtime.
 - **Delete old logic cleanly:** When refactoring or retiring code, delete obsolete paths completely. Do not leave compatibility shims just to keep old tests green. Red intermediate states during a refactor are expected—follow errors forward to the new architecture instead of welding old paths back in.
 - **Test behavior, not source hashes:** Tests and CI should enforce observable behavior, types, contracts, and real build outputs—never lock source files by SHA-256 allowlists or keep historical tombstone fixtures.
-- **Small PRs and fast local loops:** Give each PR one purpose and squash as soon as lightweight PR CI and DCO pass. Verify core semantics in fast local unit/conformance tests instead of blocking inner loops on multi-minute browser shards.
+- **Small PRs and fast local loops:** Give each PR one purpose. Run focused checks while iterating and verify the candidate merge tree before squashing into `main`. Verify core semantics in fast local unit/conformance tests instead of blocking inner loops on multi-minute browser shards.
 - **Ship early, driven by real consumers:** Prioritize work pulled by real apps, demos, and user issues over speculative abstractions built in a spec vacuum. Release working slices frequently rather than holding publication for months waiting on theoretical all-platform completeness.
 - **Gates are not one-way ratchets:** If a check or workflow costs more to maintain than the real risk it prevents, simplify or delete it along with its obsolete assertions.
 - **Present-tense docs, plain commits:** Update living docs in place so they describe the current system. Do not dump one-off debugging logs or forensic receipts into `internal/records/**`; keep ephemeral evidence in PR descriptions or CI artifacts. Write concise commit messages and PR descriptions stating what changed, why, and what commands you ran—skip defensive legal disclaimers.
@@ -40,7 +40,7 @@ Precedence when sources disagree:
 
 ## PR and CI workflow
 
-- **Internal PRs (same-repo branches in `Proto-UI/Proto-UI`):** Run fast, focused local checks, open the PR, let lightweight PR CI (`pr-typecheck`, `lockstep-check`, `ci-config-audit`, `internal-docs-lint`, `public_package_plan`, `test-plan`) and native **DCO** (`git commit -s`) pass, and squash onto `main`. AI contributors may open, review, fix and merge their own PRs. Follow the stack replay procedure in `CONTRIBUTING.md`.
+- **Internal PRs (same-repo branches in `Proto-UI/Proto-UI`):** Run fast, focused local checks, open the PR, let lightweight PR CI (`pr-typecheck`, `lockstep-check`, `ci-config-audit`, `internal-docs-lint`, `public_package_plan`, `test-plan`) and native **DCO** (`git commit -s`) pass, and use the [developer-side merge procedure](scripts/ci/integration/README.md) to verify and squash into `main`. AI contributors may open, review, fix and merge their own PRs. Follow the stack replay procedure in `CONTRIBUTING.md`.
 - **External / fork PRs:** Independent human or peer review (`APPROVED`), provenance/license verification, and DCO remain mandatory before merge.
 - **Check the tracking checkbox when the bounded work lands.** A development criterion is complete once its behavior is implemented, its discriminating validation ran, and the reviewed change is merged — not once the family or the release is finished. Update the Issue checkbox in the same action as the merge with the PR number, merge SHA and the proving command. When one checkbox mixes a done behavior with a larger obligation, keep its original wording and expose the done part as a child checkbox, then check that child. Never substitute "cannot count as complete yet" for checking what is done, and never check anything whose evidence was not run.
 - **Pause only for real gates:** Stop for genuinely unresolved product direction or privileged/irreversible actions (npm publication, releases, access, secrets, rulesets, security disclosure).
@@ -74,7 +74,7 @@ Optional focused engineering guides under `.agents/skills/`:
 
 ## Commands and verification
 
-Use Node.js 24 and Corepack `pnpm@10.32.1`. Keep local PR checks proportional; heavy full-repo suites (`pnpm test`, full `check:types`, full browser shards, Rust/GPUI, `release:rehearse`) run in scheduled Nightly CI (`.github/workflows/ci.yml`).
+Use Node.js 24 and Corepack `pnpm@10.32.1`. Use focused checks during development. Full verification runs on the candidate merge tree through the developer-side merge procedure and on the existing scheduled Nightly CI (`.github/workflows/ci.yml`).
 
 ```sh
 # Fast local PR checks (pick what matches your change)

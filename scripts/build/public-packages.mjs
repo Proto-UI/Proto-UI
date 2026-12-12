@@ -285,15 +285,18 @@ export function buildPublicPackage(pkg, options = {}) {
   ];
   const started = performance.now();
   try {
-    const result = spawnSync(process.execPath, args, {
-      cwd: ROOT_DIR,
-      encoding: 'utf8',
-      timeout: 180000,
-    });
-    if (result.status !== 0) {
-      throw new Error(`${pkg.name}: TypeScript build failed\n${result.stdout}\n${result.stderr}`);
+    if (options.restore) options.restore(pkg, stagingDir);
+    else {
+      const result = spawnSync(process.execPath, args, {
+        cwd: ROOT_DIR,
+        encoding: 'utf8',
+        timeout: 180000,
+      });
+      if (result.status !== 0) {
+        throw new Error(`${pkg.name}: TypeScript build failed\n${result.stdout}\n${result.stderr}`);
+      }
+      rewriteRelativeRuntimeSpecifiers(stagingDir);
     }
-    rewriteRelativeRuntimeSpecifiers(stagingDir);
     if (options.validate !== false) validateBuiltPackage(pkg, stagingDir);
 
     let movedExisting = false;
@@ -419,9 +422,16 @@ async function main() {
     console.log(options.json ? JSON.stringify(plan, null, 2) : plan.packages.join('\n'));
     return;
   }
+  const artifact = process.env.PROTO_UI_PACKAGE_ARTIFACT;
+  const restore =
+    artifact && process.argv.length === 2
+      ? (await import('../ci/integration/package-artifact.mjs')).packageArtifact(artifact, packages)
+      : undefined;
+  if (restore)
+    console.log('[build:packages] restoring verified package outputs from the candidate image');
   const results = [];
   for (const pkg of selected) {
-    const result = buildPublicPackage(pkg);
+    const result = buildPublicPackage(pkg, { restore });
     results.push(result);
     if (!options.json)
       console.log(`[build:packages] ${pkg.name} ${result.durationMs}ms ${result.files} files`);

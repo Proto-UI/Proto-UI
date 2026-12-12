@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { integrationExecutor } from '../helpers/integration-executor';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -59,8 +60,8 @@ let baseUrl: string;
 const results: unknown[] = [];
 
 beforeAll(async () => {
-  if (process.env.GITHUB_ACTIONS !== 'true' || !process.env.CANDIDATE_SHA || !output)
-    throw new Error('Hover native browser evidence requires official exact-head GitHub Actions');
+  if (!integrationExecutor || !process.env.CANDIDATE_SHA || !output)
+    throw new Error('Browser evidence requires an integration executor and its exact checkout.');
   // This immutable source-bound inventory and the initial checkpoint exist even
   // if exact-head checks, server startup or browser launch subsequently fail.
   checkpoint = new LiquidHoverCheckpoint(plan, output);

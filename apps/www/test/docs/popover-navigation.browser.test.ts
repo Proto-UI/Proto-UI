@@ -1,5 +1,6 @@
 // @vitest-environment node
 // Real public consumers only. Collection does not start Git, a server or a browser.
+import { integrationExecutor } from '../helpers/integration-executor';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -68,8 +69,8 @@ let baseUrl = '';
 beforeAll(async () => {
   await mkdir(output, { recursive: true });
   try {
-    if (process.env.GITHUB_ACTIONS !== 'true' || !process.env.CANDIDATE_SHA)
-      throw new Error('Official exact-head CI only; local collection never launches a browser.');
+    if (!integrationExecutor || !process.env.CANDIDATE_SHA)
+      throw new Error('Browser evidence requires an integration executor and its exact checkout.');
     candidate = readSource();
     await writeJson('popover-navigation-source.json', {
       candidate,

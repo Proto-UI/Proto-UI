@@ -1,6 +1,7 @@
 // @vitest-environment node
 // The ordinary runtime inventory collects this suite without starting sockets.
-// Its dedicated Actions step supplies the explicit opt-in and exact source SHA.
+// Its dedicated integration step supplies the explicit opt-in and exact source SHA.
+import { integrationExecutor } from '../helpers/integration-executor';
 import { execFileSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -55,8 +56,10 @@ async function manifest(status: string) {
         expectedSha,
         status,
         startupError,
-        runId: process.env.GITHUB_RUN_ID,
-        runAttempt: process.env.GITHUB_RUN_ATTEMPT,
+        executor: integrationExecutor,
+        runId: integrationExecutor === 'github-actions' ? process.env.GITHUB_RUN_ID : undefined,
+        runAttempt:
+          integrationExecutor === 'github-actions' ? process.env.GITHUB_RUN_ATTEMPT : undefined,
         node: process.version,
         browser: browser?.version(),
         upstream: {
@@ -592,12 +595,12 @@ describe.skipIf(!enabled).sequential('Bootstrap navbar exact-head native evidenc
       sourceSha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
       await manifest('starting');
       if (
-        process.env.GITHUB_ACTIONS !== 'true' ||
+        !integrationExecutor ||
         !expectedSha?.match(/^[a-f0-9]{40}$/) ||
         sourceSha !== expectedSha
       )
         throw new Error(
-          'Navbar evidence requires GitHub Actions and the exact checked-out source SHA.'
+          'Navbar evidence requires an integration executor and the exact checked-out source SHA.'
         );
       if (!directory || process.env.PROTO_UI_BROWSER_BASE_URL)
         throw new Error(

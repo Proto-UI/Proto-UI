@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { integrationExecutor } from '../helpers/integration-executor';
 import { execFileSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import os from 'node:os';
@@ -17,12 +18,8 @@ let browser: Browser;
 let baseUrl: string;
 let binding: { sha: string; tree: string; dirty: boolean };
 beforeAll(async () => {
-  if (
-    process.env.GITHUB_ACTIONS !== 'true' ||
-    !process.env.CANDIDATE_SHA ||
-    !process.env.CHROME_PATH
-  ) {
-    throw new Error('Official exact-head CI only; collection never launches a browser.');
+  if (!integrationExecutor || !process.env.CANDIDATE_SHA || !process.env.CHROME_PATH) {
+    throw new Error('Browser evidence requires an integration executor and its exact checkout.');
   }
   const git = (args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
   binding = {

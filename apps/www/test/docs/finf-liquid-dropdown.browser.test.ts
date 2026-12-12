@@ -1,5 +1,6 @@
 // @vitest-environment node
 // Actual public-page evidence; no Apple-native/GPUI or upstream pixel-parity claim.
+import { integrationExecutor } from '../helpers/integration-executor';
 import { execFileSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -24,10 +25,8 @@ let browser: Browser;
 let baseUrl = '';
 beforeAll(async () => {
   await mkdir(output, { recursive: true });
-  if (process.env.GITHUB_ACTIONS !== 'true' || process.env.CANDIDATE_SHA !== sourceSha)
-    throw new Error(
-      'Official exact-head GitHub Actions evidence only; local native run not authorized here.'
-    );
+  if (!integrationExecutor || process.env.CANDIDATE_SHA !== sourceSha)
+    throw new Error('Browser evidence requires an integration executor and its exact checkout.');
   expect(execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim()).toBe('');
   const external = process.env.PROTO_UI_BROWSER_BASE_URL;
   if (external && !['127.0.0.1', 'localhost', '[::1]'].includes(new URL(external).hostname))
