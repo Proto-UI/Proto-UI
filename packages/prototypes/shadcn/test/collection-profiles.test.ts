@@ -621,6 +621,77 @@ describe('source-bound collection consumers', () => {
     expect(expands).toHaveLength(1);
   });
 
+  it.each([
+    ['vega', 'px-2', 'px-2.5'],
+    ['nova', 'px-2', 'px-2.5'],
+    ['maia', 'px-3', 'px-4'],
+    ['lyra', 'px-2', 'px-2.5'],
+    ['mira', 'px-2', 'px-2.5'],
+    ['luma', 'px-3', 'px-4'],
+    ['sera', 'px-6', 'px-8'],
+    ['rhea', 'px-2', 'px-2.5'],
+  ])('restores %s large item padding when inherited joined spacing is withdrawn', async (profile, joined, separate) => {
+    const scope = element(styleScope.name, { styleProfile: profile });
+    const f = groupFixture({ size: 'lg', spacing: 0 });
+    scope.append(f.root);
+    document.body.append(scope);
+    await flush();
+    const active = f.bold.getExposes().active;
+    const padding = (item: HTMLElement) =>
+      item.getAttribute('data-pui-style')!.split(/\s+/).filter((token) => token.startsWith('px-'));
+    expect(padding(f.bold)).toEqual([joined]);
+    expect(padding(f.italic)).toEqual([joined]);
+    setElementProps(f.italic, { value: 'italic', size: 'sm', styleProfile: 'sera' });
+    await flush();
+    expect(padding(f.italic)).toEqual(['px-6']);
+    setElementProps(f.root, { size: 'lg', spacing: 1 });
+    await flush();
+    expect(styleContains(f.root, 'gap-1')).toBe(true);
+    expect(padding(f.bold)).toEqual([separate]);
+    expect(padding(f.italic)).toEqual(['px-4']);
+    setElementProps(f.italic, { value: 'italic' });
+    setElementProps(f.root, { size: 'lg' });
+    await flush();
+    expect(styleContains(f.root, 'gap-2')).toBe(true);
+    expect(padding(f.italic)).toEqual([separate]);
+    setElementProps(scope, { styleProfile: 'new-york' });
+    await flush();
+    expect(styleContains(f.root, 'gap-0')).toBe(true);
+    expect(padding(f.italic)).toEqual(['px-2.5']);
+    expect(f.bold.getExposes().active).toBe(active);
+    expect(active.get()).toBe(true);
+    expect(f.root.getExposes().getValue()).toEqual(['bold']);
+  });
+
+  it('keeps the group radius separate from endcaps and standalone item sizing', async () => {
+    const f = groupFixture({ spacing: 0, variant: 'outline', styleProfile: 'maia' });
+    document.body.append(f.root);
+    await flush();
+    const frame = 'rounded-[var(--pui-radius-4xl)]';
+    expect(styleContains(f.root, frame)).toBe(true);
+    expect(styleContains(f.bold, 'rounded-l-[var(--pui-radius-3xl)]')).toBe(true);
+    expect(styleContains(f.italic, 'rounded-r-[var(--pui-radius-3xl)]')).toBe(true);
+    setElementProps(f.root, { spacing: 0, orientation: 'vertical', styleProfile: 'maia' });
+    await flush();
+    expect(styleContains(f.root, frame)).toBe(false);
+    expect(styleContains(f.bold, 'rounded-l-[var(--pui-radius-3xl)]')).toBe(false);
+    expect(styleContains(f.bold, 'rounded-t-[var(--pui-radius-3xl)]')).toBe(true);
+    expect(styleContains(f.italic, 'rounded-b-[var(--pui-radius-3xl)]')).toBe(true);
+    for (const [styleProfile, cap, normal] of [
+      ['nova', 'rounded-[min(var(--pui-radius-md),10px)]', 'rounded-lg'],
+      ['mira', 'rounded-[min(var(--pui-radius-md),8px)]', 'rounded-md'],
+    ]) {
+      setElementProps(f.root, { styleProfile, size: 'sm' });
+      await flush();
+      expect(styleContains(f.root, cap)).toBe(true);
+      expect(styleContains(f.root, normal)).toBe(false);
+      setElementProps(f.root, { styleProfile });
+      await flush();
+      expect(styleContains(f.root, cap)).toBe(false);
+      expect(styleContains(f.root, normal)).toBe(true);
+    }
+  });
+
   it('uses logical ToggleGroup membership for joined edges, not values or DOM sibling positions', async () => {
     const f = groupFixture({ value: ['bold'], styleProfile: 'new-york-v4' });
     const wrapper = document.createElement('div');
