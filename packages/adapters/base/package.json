@@ -18,6 +18,11 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./authoring-tasks": {
+      "types": "./dist/authoring-tasks.d.ts",
+      "import": "./dist/authoring-tasks.js",
+      "default": "./dist/authoring-tasks.js"
+    },
     "./internal/instance-associations": {
       "types": "./dist/host/instance-associations.d.ts",
       "import": "./dist/host/instance-associations.js",

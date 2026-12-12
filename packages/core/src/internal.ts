@@ -75,3 +75,4 @@ export function getAsHookRuntime(def: object): AsHookRuntime | undefined {
 }
 
 export { runAllSteps } from './internal/synchronous-steps';
+export { taskFactory, taskOperators, type TaskExecution, type TaskYield } from './internal/task-operators';

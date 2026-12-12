@@ -1,5 +1,6 @@
 import { createHandle } from './handle.ts';
 import { bindings } from './authoring-bindings.ts';
+import { taskFactory, type TaskExecution, type TaskYield } from './internal/task-operators.ts';
 
 import type { Handle, Operation, ReadContext, ReadValue, StateHandle } from './authoring-types.ts';
 
@@ -138,6 +139,9 @@ export type TaskOutcome<R> = Retirement
   | { readonly status: 'completed'; readonly value: R }
   | { readonly status: 'failed'; readonly error: unknown };
 export type TaskPolicy = 'latest' | 'parallel' | 'serial';
+export type IteratorTaskBody<A extends readonly unknown[], R> = (
+  execution: TaskExecution,
+) => (task: TaskContext, ...args: A) => Generator<TaskYield, R, unknown>;
 type PostCommit = (effect: () => void) => void;
 export interface TaskGroup<A extends readonly unknown[], R> {
   readonly handle: TaskHandle<A, R>;
@@ -147,152 +151,154 @@ export interface TaskGroup<A extends readonly unknown[], R> {
   dispose(): void;
 }
 
-interface Turn {
-  segment: TaskSegment;
-  release: () => void;
-  open: boolean;
-  issue?: () => void;
-}
-interface Request {
-  controller: AbortController;
+interface IteratorRequest {
+  readonly controller: AbortController;
+  readonly promise: Promise<unknown>;
+  readonly resolve: (value: unknown) => void;
+  readonly reject: (error: unknown) => void;
+  readonly invoke: (signal: AbortSignal) => unknown | PromiseLike<unknown>;
+  yielded: TaskYield;
   detach?: () => void;
 }
 
-/** One declaration in one logical owner. All groups in a domain use the same host queue. */
-export function createTaskGroup<A extends readonly unknown[], R>(
+interface IteratorTurn {
+  readonly segment: TaskSegment;
+  readonly release: () => void;
+}
+
+/**
+ * Runs an Adapter-emitted synchronous generator. The public await value stays
+ * a Promise for source compatibility, while the generator continuation is
+ * resumed directly inside the next scheduler segment. This keeps arbitrary
+ * Promise observers outside the writable segment.
+ */
+function createIteratorTaskGroup<A extends readonly unknown[], R>(
   host: TaskHost,
   name: string,
   { policy }: { policy: TaskPolicy },
-  execute: (task: TaskContext, ...args: A) => Promise<R>,
-  lifetime: 'instance' | 'view' = 'instance'
+  body: IteratorTaskBody<A, R>,
+  lifetime: 'instance' | 'view',
 ): TaskGroup<A, R> {
-  if (policy !== 'latest' && policy !== 'parallel' && policy !== 'serial')
-    throw new TypeError(`[Core] Unsupported task policy for ${name}`);
-  type Job = { epoch: AbortSignal | undefined; begin(): void; end(outcome: TaskOutcome<R>): void };
+  type Job = {
+    epoch: AbortSignal | undefined;
+    begin(): void;
+    end(outcome: TaskOutcome<R>): void;
+  };
   let jobs = new Set<Job>();
   let disposed = false;
   let viewOwned = lifetime === 'view';
   let view: AbortSignal | undefined;
 
-  function stop(reason: Retirement) {
+  function eligible(epoch: AbortSignal | undefined): boolean {
+    return !disposed && (!viewOwned || (epoch !== undefined && epoch === view && !epoch.aborted));
+  }
+
+  function stop(reason: Retirement): void {
     if (!jobs.size) return;
-    // Withdraw the whole batch before abort listeners can submit replacement work.
     const retired = jobs;
     jobs = new Set();
     for (const job of retired) job.end(reason);
   }
 
-  function endView() {
+  function endView(): void {
     view = undefined;
     if (viewOwned) stop(ownerEnded);
   }
 
-  function eligible(epoch: AbortSignal | undefined) {
-    return !disposed && (!viewOwned || (epoch !== undefined && epoch === view && !epoch.aborted));
-  }
-
-  function acquireView() {
+  function acquireView(job: Job): void {
     if (viewOwned) return;
+      const head = jobs.values().next().value;
     viewOwned = true;
-    const head = jobs.values().next().value;
     const retired: Job[] = [];
-    // Remove every stale invocation before its abort listeners can reenter.
-    for (const job of jobs) {
-      if (eligible(job.epoch)) continue;
-      jobs.delete(job);
-      retired.push(job);
+    for (const candidate of jobs) {
+      if (eligible(candidate.epoch)) continue;
+      jobs.delete(candidate);
+      retired.push(candidate);
     }
-    const next = policy === 'serial' && head && !jobs.has(head) ? jobs.values().next().value : undefined;
-    for (const job of retired) job.end(ownerEnded);
-    if (next && jobs.has(next)) next.begin();
+    for (const candidate of retired) candidate.end(ownerEnded);
+    if (policy === 'serial' && head && !jobs.has(head)) {
+        const next = jobs.values().next().value;
+        if (next) next.begin();
+    }
+    if (!jobs.has(job)) throw ownerEnded;
   }
 
-  function admit(epoch: AbortSignal | undefined, args: A, settled?: (o: TaskOutcome<R>) => void) {
+  function admit(epoch: AbortSignal | undefined, args: A, settled?: (o: TaskOutcome<R>) => void): void {
     if (!eligible(epoch)) {
       if (settled) queueMicrotask(() => settled(ownerEnded));
       return;
     }
-    let turn: Turn | undefined;
-    let waiting: Request | undefined;
+    let turn: IteratorTurn | undefined;
+    let waiting: IteratorRequest | undefined;
+    let iterator: Generator<TaskYield, R, unknown> | undefined;
+    let execution!: TaskExecution;
+
     const job: Job = {
       epoch,
-      begin: () => enqueue(),
+      begin: () => enqueueStep(),
       end(outcome) {
         const current = turn;
         turn = undefined;
         const request = waiting;
         waiting = undefined;
         request?.detach?.();
+        if (request) request.reject(outcome.status === 'failed' ? outcome.error : outcome);
+        request?.controller.abort(outcome.status === 'failed' ? outcome.error : outcome);
         if (settled) queueMicrotask(() => settled(outcome));
         if (outcome.status === 'failed') queueMicrotask(() => host.report(outcome.error));
-        request?.controller.abort(outcome.status === 'failed' ? outcome.error : outcome);
         if (current) {
           try { current.segment.discard(); } finally { current.release(); }
         }
       },
     };
 
-    function finish(outcome: TaskOutcome<R>) {
+    function finish(outcome: TaskOutcome<R>): void {
       if (!jobs.delete(job)) return;
       const next = policy === 'serial' ? jobs.values().next().value : undefined;
       job.end(outcome);
       if (next && jobs.has(next)) next.begin();
     }
-    function fail(error: unknown) {
+
+    function fail(error: unknown): void {
       finish({ status: 'failed', error });
     }
-    function active(): Turn {
-      if (!turn?.open || !jobs.has(job) || !eligible(epoch))
+
+    function active(): IteratorTurn {
+      if (!turn || !jobs.has(job) || !eligible(epoch))
         throw new Error(`[Core] ${name} has no active task segment`);
       return turn;
     }
 
-    function issue<B extends readonly unknown[], T>(
-      command: TaskExtern<B, T>, declaration: TaskExternDecl, builtin: Builtin<B, T> | undefined,
-      values: B, resolve: (value: T) => void
-    ) {
-      const request: Request = { controller: new AbortController() };
-      waiting = request;
-      const { signal } = request.controller;
-      let result: T | PromiseLike<T>;
-      if (builtin) {
-        result = builtin.invoke(host, signal, ...values);
-      } else {
-        const invoke = declaration.targets.includes(host.target) && host.bind(command, declaration);
-        if (!invoke) throw new Error(`[Core] extern-unbound: ${declaration.name} on ${host.target}`);
-        if (signal.aborted) return;
-        result = invoke(signal, ...values);
+    function issue(request: IteratorRequest): void {
+      try {
+        if (request.controller.signal.aborted) throw request.controller.signal.reason;
+        const result = request.invoke(request.controller.signal);
+        const detach = observe(
+          result,
+          (value) => {
+            if (waiting !== request) return;
+            request.resolve(value);
+            waiting = undefined;
+            request.detach = undefined;
+            enqueueStep(value, false);
+          },
+          (error) => {
+            if (waiting !== request) return;
+            request.reject(error);
+            waiting = undefined;
+            request.detach = undefined;
+            enqueueStep(error, true);
+          },
+        );
+        if (waiting === request) request.detach = detach;
+        else detach();
+      } catch (error) {
+        request.reject(error);
+        fail(error);
       }
-      const detach = observe<T>(result, (value) => {
-        waiting = undefined;
-        enqueue(() => resolve(value));
-      }, fail);
-      if (waiting === request) request.detach = detach;
-      else detach(); // Synchronous host reentry retired this invocation during issue.
     }
 
-    const context = Object.freeze<TaskContext>({
-      get(handle) { return active().segment.get(handle); },
-      set(state, value) { active().segment.set(state, value); },
-      now() { active(); return host.now(); },
-      await<B extends readonly unknown[], T>(command: TaskExtern<B, T>, ...values: B): Promise<T> {
-        const current = active();
-        const { declaration, builtin } = externs.get(command);
-        if (!isTaskDeclaration(declaration))
-          throw new TypeError(`[Core] ${name} requires a declared asynchronous task command`);
-        // Revoking stale work can synchronously call an abort listener.
-        current.open = false;
-        if (builtin?.lifetime === 'view') {
-          acquireView();
-          if (!jobs.has(job)) throw ownerEnded;
-        }
-        return new Promise<T>((resolve) => {
-          current.issue = () => issue(command, declaration, builtin, values, resolve);
-        });
-      },
-    });
-
-    function publish(current: Turn, after: () => void) {
+    function commit(current: IteratorTurn, after: () => void): void {
       turn = undefined;
       try {
         current.segment.commit();
@@ -305,51 +311,125 @@ export function createTaskGroup<A extends readonly unknown[], R>(
       }
     }
 
-    function seal(current: Turn) {
-      current.open = false;
-      if (turn !== current) return;
-      if (!eligible(epoch)) return finish(ownerEnded);
-      if (current.issue) return publish(current, current.issue);
-      // A native return or throw already queued the body promise reaction. A further
-      // suspension without an owned boundary cannot keep a writable turn alive.
-      queueMicrotask(() => {
-        if (turn === current) fail(new Error(`[Core] Unsupported untracked suspension in ${name}`));
-      });
+    function continueIterator(value: unknown, throwing: boolean): void {
+      const current = active();
+      let result: IteratorResult<TaskYield, R>;
+      try {
+        result = throwing ? iterator!.throw!(value) : iterator!.next(value);
+      } catch (error) {
+        fail(error);
+        return;
+      }
+      if (result.done) {
+        commit(current, () => finish({ status: 'completed', value: result.value }));
+        return;
+      }
+      const yielded = result.value;
+      if (!yielded || yielded.kind !== 'await' || waiting?.yielded !== yielded) {
+        fail(new Error(`[Core] ${name} yielded an unsupported task operation`));
+        return;
+      }
+      commit(current, () => issue(waiting!));
     }
 
-    function enqueue(resume?: () => void) {
+    function enqueueStep(value?: unknown, throwing = false): void {
       try {
         host.enqueue((release) => {
           if (!jobs.has(job)) return release();
           if (!eligible(epoch)) { finish(ownerEnded); return release(); }
           let segment: TaskSegment;
-          try { segment = host.open(); } catch (error) { fail(error); return release(); }
-          const current: Turn = { segment, release, open: !resume };
+          try { segment = host.open(); } catch (error) { fail(error); release(); return; }
+          const current: IteratorTurn = { segment, release };
           turn = current;
-          if (resume) {
-            // Resolving the private native promise queues its await reaction between
-            // these two jobs. No unrelated queued callback gets the writable view.
-            queueMicrotask(() => { current.open = true; });
-            resume();
-            queueMicrotask(() => seal(current));
-            return;
-          }
           try {
-            void execute(context, ...args).then((value) => {
-              if (!jobs.has(job)) return;
-              if (!turn) return fail(new Error(`[Core] ${name} returned with an outstanding command`));
-              if (!eligible(epoch)) return finish(ownerEnded);
-              publish(turn, () => finish({ status: 'completed', value }));
-            }, fail);
+            if (!iterator) iterator = body(execution)(context, ...args);
+            continueIterator(value, throwing);
           } catch (error) {
             fail(error);
           }
-          seal(current);
         });
       } catch (error) {
         fail(error);
       }
     }
+
+    function makeRequest<B extends readonly unknown[], T>(
+      command: TaskExtern<B, T>,
+      declaration: TaskExternDecl,
+      builtin: Builtin<B, T> | undefined,
+      values: B,
+    ): Promise<T> {
+      if (waiting) throw new Error(`[Core] ${name} created a second task command before yielding the first`);
+      const controller = new AbortController();
+      let resolve!: (value: unknown) => void;
+      let reject!: (error: unknown) => void;
+      const promise = new Promise<T>((accept, refuse) => {
+        resolve = accept as (value: unknown) => void;
+        reject = refuse;
+      });
+      // A transformed direct await has no native rejection reaction. Keep the
+      // public Promise observable without creating an unhandled rejection.
+      void promise.catch(() => undefined);
+      const request = {
+        controller,
+        promise,
+        resolve,
+        reject,
+        invoke: (signal: AbortSignal) => {
+          if (builtin) return builtin.invoke(host, signal, ...values);
+          const invoke = declaration.targets.includes(host.target) && host.bind(command, declaration);
+          if (!invoke) throw new Error(`[Core] extern-unbound: ${declaration.name} on ${host.target}`);
+          return invoke(signal, ...values);
+        },
+      } as IteratorRequest;
+      (request as { yielded: TaskYield }).yielded = { kind: 'await', promise };
+      waiting = request;
+      if (builtin?.lifetime === 'view') acquireView(job);
+      return promise;
+    }
+
+    function makePromiseRequest(operand: unknown): IteratorRequest {
+      const controller = new AbortController();
+      const promise = Promise.resolve(operand);
+      void promise.catch(() => undefined);
+      const request: IteratorRequest = {
+        controller,
+        promise,
+        resolve: () => undefined,
+        reject: () => undefined,
+        invoke: () => promise,
+        yielded: { kind: 'await', promise },
+      };
+      waiting = request;
+      return request;
+    }
+
+    execution = {
+      suspend(operand) {
+        active();
+        if (waiting) {
+          if (waiting.promise !== operand)
+            throw new Error(`[Core] ${name} suspended before its pending task command`);
+          return waiting.yielded;
+        }
+        const request = makePromiseRequest(operand);
+        return request.yielded;
+      },
+      leave() {},
+    };
+
+    const context = Object.freeze<TaskContext>({
+      get(handle) { return active().segment.get(handle); },
+      set(state, value) { active().segment.set(state, value); },
+      now() { active(); return host.now(); },
+      await<B extends readonly unknown[], T>(command: TaskExtern<B, T>, ...values: B): Promise<T> {
+        active();
+        const { declaration, builtin } = externs.get(command);
+        if (!isTaskDeclaration(declaration))
+          throw new TypeError(`[Core] ${name} requires a declared asynchronous task command`);
+        return makeRequest(command, declaration, builtin, values);
+      },
+    });
 
     const previous = jobs.values().next().value;
     jobs.add(job);
@@ -384,4 +464,30 @@ export function createTaskGroup<A extends readonly unknown[], R>(
       stop(ownerEnded);
     },
   };
+}
+
+interface Turn {
+  segment: TaskSegment;
+  release: () => void;
+  open: boolean;
+  issue?: () => void;
+}
+interface Request {
+  controller: AbortController;
+  detach?: () => void;
+}
+
+/** One declaration in one logical owner. All groups in a domain use the same host queue. */
+export function createTaskGroup<A extends readonly unknown[], R>(
+  host: TaskHost,
+  name: string,
+  { policy }: { policy: TaskPolicy },
+  execute: ((task: TaskContext, ...args: A) => Promise<R>) | IteratorTaskBody<A, R>,
+  lifetime: 'instance' | 'view' = 'instance'
+): TaskGroup<A, R> {
+  if (policy !== 'latest' && policy !== 'parallel' && policy !== 'serial')
+    throw new TypeError(`[Core] Unsupported task policy for ${name}`);
+  const emitted = taskFactory(execute as object) as IteratorTaskBody<A, R> | undefined;
+  if (emitted) return createIteratorTaskGroup(host, name, { policy }, emitted, lifetime);
+  throw new TypeError(`[Core] ${name} requires Adapter task lowering before installation`);
 }

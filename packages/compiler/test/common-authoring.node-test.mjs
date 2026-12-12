@@ -7,6 +7,7 @@ import test from 'node:test';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import ts from 'typescript';
+import { authoringTasks } from '../../adapters/base/src/authoring-tasks.ts';
 import { AUTHORING_DECLARATIONS } from '@proto.ui/compiler/frontend';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { authoredSource } from './fixtures/authoring-source.mjs';
@@ -14,6 +15,22 @@ import { authoredSource } from './fixtures/authoring-source.mjs';
 const root = path.resolve(import.meta.dirname, '../../..');
 const tsconfig = path.join(root, 'tsconfig.json');
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
+
+function adapterSource(contents, fileName) {
+  const result = ts.transpileModule(String(contents), {
+    fileName: `${fileName}.tsx`,
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.ESNext,
+      jsx: ts.JsxEmit.Preserve,
+      verbatimModuleSyntax: true,
+    },
+    transformers: { before: [authoringTasks(ts)] },
+    reportDiagnostics: true,
+  });
+  assert.deepEqual(result.diagnostics?.map((item) => item.messageText), []);
+  return result.outputText;
+}
 
 function examples(t) {
   const modules = new Map();
@@ -281,7 +298,9 @@ async function bundle(route, modules) {
     absWorkingDir: root,
     tsconfig,
     stdin: {
-      contents: bindings[route] + wrap + consumer,
+      contents: route === 'adapter'
+        ? adapterSource(bindings[route] + wrap + consumer, 'common-authoring')
+        : bindings[route] + wrap + consumer,
       resolveDir: import.meta.dirname,
       loader: 'tsx',
     },
@@ -300,7 +319,7 @@ async function bundle(route, modules) {
           return { path: input.file, namespace: 'example', pluginData: input };
         });
         builder.onLoad({ filter: /.*/, namespace: 'example' }, ({ pluginData: input }) => ({
-          contents: input.contents,
+          contents: route === 'adapter' ? adapterSource(input.contents, input.file) : input.contents,
           loader: input.loader,
           resolveDir: path.dirname(input.file),
         }));
