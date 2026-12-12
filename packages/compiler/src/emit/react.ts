@@ -1488,7 +1488,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         if (node.kind === 'svg' || node.kind === 'geometry-choice') return renderGeo(node);
         const isRoot = node === body.view,
           a: string[] = [],
-          tag = node.tag === 'native-control' ? (capabilityTag(nativeCap!) ?? 'input') : node.tag;
+          tag = node.tag === 'native-control' ? capabilityTag(nativeCap!) : node.tag;
         if (node.tag === 'button') a.push('type: "button"');
         if (node.tag === 'native-control' && nativeCap?.kind === 'file-picker')
           a.push('type: "file"');

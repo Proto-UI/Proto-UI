@@ -91,7 +91,7 @@ Vue 2 keeps these local scalars in its instance closure and requests a native re
 
 ### Host publication requirements
 
-`TARGET_DESCRIPTIONS` selects host mechanisms as data. Capability bindings are projected from `CAPABILITY_REGISTRY`, keeping portable declarations and host admission aligned.
+`TARGET_DESCRIPTIONS` declares one decision per portable capability for each host. A decision names a native mechanism, explains a translation or emulation, or gives a reason the capability is unavailable. `CAPABILITY_REGISTRY` indexes the supported decisions by kind. The middle end checks every occurrence and records only the implementations reached by each body.
 
 | Description field           | Consumer                                            |
 | --------------------------- | --------------------------------------------------- |

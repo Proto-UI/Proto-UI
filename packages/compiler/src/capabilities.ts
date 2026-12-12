@@ -1,10 +1,20 @@
-/** Portable capability declarations and the exact option slices implemented by each target. */
+/** Portable capability declarations and validation of the selected host binding. */
 import {
   snapshotMaterialCandidate,
   snapshotMaterialSlot,
   type MaterialSlot as PortableMaterialSlot,
 } from '@proto.ui/core';
-import type { CapabilityUse, MaterialSlot, ProtoTarget, SvgTag, ValueType } from './ir.ts';
+import {
+  PROTO_TARGETS,
+  viewNodes,
+  type CapabilityUse,
+  type MaterialSlot,
+  type ProtoTarget,
+  type SvgTag,
+  type ValueType,
+  type ViewNode,
+} from './ir.ts';
+import { DOM_CONTROLS, TARGET_DESCRIPTIONS } from './target-description.ts';
 
 export type CapabilityInputKind =
   | 'bool'
@@ -52,19 +62,7 @@ interface CapabilityDeclaration {
   sourceOptions?: readonly string[];
   modeOption?: string;
   metadata?: Readonly<Record<string, CapabilityMetadataShape>>;
-  targets: Partial<Record<ProtoTarget, CapabilityTargetBinding>>;
 }
-
-/** The four JavaScript-family hosts share one binding; React and Web Components may reserve further props. */
-const jsHosts = (
-  web: CapabilityTargetBinding,
-  reactWc: CapabilityTargetBinding = web
-): CapabilityDeclaration['targets'] => ({
-  react: reactWc,
-  vue3: web,
-  vue2: web,
-  'web-components': reactWc,
-});
 
 const CAPABILITY_ROWS = {
   overlay: {
@@ -73,11 +71,6 @@ const CAPABILITY_ROWS = {
     required: ['open'],
     sourceOptions: ['family', 'trigger', 'anchor'],
     metadata: { regions: 'record' },
-    targets: {
-      ...jsHosts({}),
-      gpui: { inputs: ['open', 'portal'], metadata: [] },
-      flutter: { inputs: ['open'], metadata: [], callback: 'none' },
-    },
   },
   positioning: {
     category: 'presentation',
@@ -96,26 +89,16 @@ const CAPABILITY_ROWS = {
       strategy: ['fixed', 'absolute'],
     },
     callbackKey: 'onSample',
-    targets: {
-      ...jsHosts({}),
-      gpui: { inputs: ['x', 'y'], policies: {}, callback: 'none' },
-    },
   },
   boundary: {
     category: 'presentation',
     inputs: { closeOnEscape: 'bool', closeOnOutsidePress: 'bool', closeOnFocusOutside: 'bool' },
     callbackKey: 'onDismiss',
-    targets: {
-      ...jsHosts({}),
-      gpui: { inputs: ['closeOnEscape'], callback: 'nullary' },
-      flutter: { inputs: ['closeOnOutsidePress'] },
-    },
   },
   focusScope: {
     category: 'presentation',
     inputs: { trap: 'bool', loop: 'bool' },
     policies: { entry: ['first', 'container', 'manual'], restore: ['trigger', 'previous', 'none'] },
-    targets: { ...jsHosts({}), flutter: { inputs: [], policies: {}, callback: 'none' } },
   },
   geometry: {
     category: 'presentation',
@@ -123,28 +106,24 @@ const CAPABILITY_ROWS = {
     required: ['revision'],
     modes: ['exact', 'at-least'],
     callbackKey: 'onSample',
-    targets: jsHosts({}),
   },
   axis: {
     category: 'presentation',
     inputs: { reverse: 'bool', disabled: 'bool' },
     modes: ['horizontal', 'vertical', 'both'],
     callbackKey: 'onSample',
-    targets: jsHosts({}),
   },
   scroll: {
     category: 'presentation',
     inputs: { preserveAnchor: 'bool', position: 'number' },
     modes: ['vertical', 'horizontal'],
     callbackKey: 'onSample',
-    targets: { ...jsHosts({}), flutter: { inputs: [], callback: 'none' } },
   },
   window: {
     category: 'presentation',
     inputs: { keys: 'text-list', itemExtent: 'number', overscan: 'number', limit: 'number' },
     required: ['keys', 'itemExtent'],
     callbackKey: 'onSample',
-    targets: jsHosts({}, { reservedProps: ['renderItem'] }),
   },
   presence: {
     category: 'presentation',
@@ -152,7 +131,6 @@ const CAPABILITY_ROWS = {
     required: ['present'],
     modes: ['transition', 'immediate'],
     callbackKey: 'onSample',
-    targets: { ...jsHosts({}), flutter: { modes: ['transition'], callback: 'none' } },
   },
   material: {
     category: 'presentation',
@@ -160,7 +138,6 @@ const CAPABILITY_ROWS = {
     callbackKey: 'onSample',
     sourceOptions: ['source', 'paintReservation'],
     metadata: { material: 'record' },
-    targets: jsHosts({ reservedProps: ['preferenceSource', 'materialProvider'] }),
   },
   'text-control': {
     category: 'native',
@@ -176,97 +153,98 @@ const CAPABILITY_ROWS = {
     modes: ['single', 'multiline'],
     modeOption: 'lineMode',
     callbackKey: 'onEdit',
-    targets: {
-      ...jsHosts({}),
-      flutter: {
-        inputs: ['value', 'defaultValue', 'disabled', 'readOnly', 'placeholder', 'maxLength'],
-        callback: 'none',
-      },
-    },
   },
   'image-view': {
     category: 'native',
     inputs: { src: 'text', alt: 'text', decorative: 'bool', fit: 'text' },
     required: ['src'],
     callbackKey: 'onStatus',
-    targets: { ...jsHosts({}), flutter: { callback: 'none' } },
   },
   'file-picker': {
     category: 'native',
     inputs: { accept: 'text', multiple: 'bool', disabled: 'bool' },
     callbackKey: 'onSelection',
     metadata: { reset: 'text' },
-    targets: jsHosts({}),
   },
   focus: {
     category: 'trait',
     inputs: { disabled: 'bool' },
     metadata: { publish: 'text', command: 'text' },
-    targets: {
-      ...jsHosts({ needsSyncRecord: true }),
-      gpui: { inputs: [], metadata: [], callback: 'none' },
-      flutter: { callback: 'none' },
-    },
   },
   accessible: {
     category: 'trait',
     inputs: { name: 'text', pressed: 'bool', disabled: 'bool' },
     callbackKey: 'activate',
     metadata: { role: 'text', nameFromContent: [true] },
-    targets: {
-      ...jsHosts({}),
-      gpui: { inputs: ['name', 'disabled'], metadata: ['nameFromContent'], callback: 'none' },
-      flutter: { metadataValues: { role: ['button'] } },
-    },
   },
   trigger: {
     category: 'trait',
     inputs: {},
-    targets: jsHosts({ reservedProps: ['puiTriggerParent'] }),
   },
   'control-label': {
     category: 'trait',
     inputs: {},
     callbackKey: 'activate',
     metadata: { kind: ['label'], naming: 'bool', activation: 'bool' },
-    targets: jsHosts({ reservedProps: ['instanceAssociations'] }),
   },
   preferences: {
     category: 'trait',
     inputs: {},
     metadata: { publish: 'text', items: 'list' },
-    targets: {
-      ...jsHosts({ reservedProps: ['preferenceSource'] }),
-      flutter: { callback: 'none' },
-    },
   },
   anatomy: {
     category: 'anatomy',
     inputs: {},
     metadata: { family: 'text', role: 'text', subscriptions: 'list' },
-    targets: jsHosts({ needsSyncRecord: true }),
   },
   'style-rule': {
     category: 'rule',
     inputs: { when: 'bool', style: 'tokens' },
     required: ['when', 'style'],
-    targets: { ...jsHosts({}), gpui: {}, flutter: { callback: 'none' } },
   },
   'material-rule': {
     category: 'rule',
     inputs: { when: 'bool' },
     required: ['when'],
     metadata: { candidate: 'record' },
-    targets: jsHosts({}),
   },
-} satisfies Record<string, CapabilityDeclaration>;
+} as const satisfies Record<string, CapabilityDeclaration>;
 
 /** The IR discriminator is derived from these declarations, not a second list of kinds. */
 export type CapabilityKind = keyof typeof CAPABILITY_ROWS;
+type Row<K extends CapabilityKind> = (typeof CAPABILITY_ROWS)[K];
+export type NativeControlKind = {
+  [K in CapabilityKind]: Row<K>['category'] extends 'native' ? K : never;
+}[CapabilityKind];
+
+/** Constrain host option spellings and policy values to the corresponding portable row. */
+export type CapabilitySlice<K extends CapabilityKind> = {
+  readonly inputs?: readonly (keyof Row<K>['inputs'] & string)[];
+  readonly modes?: Row<K> extends { modes: readonly (infer M)[] } ? readonly M[] : never;
+  readonly policies?: Row<K> extends { policies: infer P }
+    ? { readonly [N in keyof P]?: P[N] extends readonly (infer V)[] ? readonly V[] : never }
+    : never;
+  readonly metadata?: Row<K> extends { metadata: infer M } ? readonly (keyof M & string)[] : never;
+  readonly metadataValues?: Row<K> extends { metadata: infer M }
+    ? { readonly [N in keyof M]?: readonly (string | boolean)[] }
+    : never;
+  readonly callback?: Row<K> extends { callbackKey: string } ? CapabilityTargetBinding['callback'] : never;
+};
 
 export interface CapabilitySpec extends CapabilityDeclaration {
   kind: CapabilityKind;
   singleton: boolean;
+  /** Public inverse index. Declarations live exclusively on the target. */
+  targets: Readonly<Partial<Record<ProtoTarget, CapabilityTargetBinding>>>;
+}
+
+function targetsFor(kind: CapabilityKind): CapabilitySpec['targets'] {
+  const targets: Partial<Record<ProtoTarget, CapabilityTargetBinding>> = {};
+  for (const target of PROTO_TARGETS) {
+    const binding = TARGET_DESCRIPTIONS[target].capabilities[kind];
+    if (binding) targets[target] = binding;
+  }
+  return Object.freeze(targets);
 }
 
 /** Rules and anatomy may appear several times on one component; every other capability at most once. */
@@ -277,6 +255,7 @@ export const CAPABILITY_REGISTRY: Readonly<Record<CapabilityKind, CapabilitySpec
       {
         kind,
         singleton: row.category !== 'rule' && row.category !== 'anatomy',
+        targets: targetsFor(kind as CapabilityKind),
         ...row,
       },
     ])
@@ -284,7 +263,7 @@ export const CAPABILITY_REGISTRY: Readonly<Record<CapabilityKind, CapabilitySpec
 );
 
 export const capabilitySupported = (kind: CapabilityKind, target: ProtoTarget): boolean =>
-  Boolean(CAPABILITY_REGISTRY[kind]?.targets[target]);
+  Object.hasOwn(TARGET_DESCRIPTIONS[target].capabilities, kind);
 
 /** Portable input presence rules are shared by source recording and direct-IR validation. */
 export function capabilityInputIssue(
@@ -332,8 +311,9 @@ export function capabilityTargetIssue(
   target: ProtoTarget,
   callbackArity: number
 ): string | undefined {
-  const binding = CAPABILITY_REGISTRY[use.kind]?.targets[target];
-  if (!binding) return `${target} does not implement capability ${use.kind}.`;
+  const binding = TARGET_DESCRIPTIONS[target].realizations[use.kind];
+  if (binding.role === 'unsupported')
+    return `${target} does not implement capability ${use.kind}. ${binding.reason}`;
   for (const input of use.inputs) {
     if (binding.inputs && !binding.inputs.includes(input.name))
       return `${target} does not implement ${use.kind} input ${input.name}.`;
@@ -362,23 +342,48 @@ export function capabilityTargetIssue(
   return undefined;
 }
 
-export const capabilityTag = (use: CapabilityUse): 'input' | 'textarea' | 'img' | undefined =>
-  use.kind === 'image-view'
-    ? 'img'
-    : use.kind === 'text-control'
-      ? use.mode === 'multiline'
-        ? 'textarea'
-        : 'input'
-      : use.kind === 'file-picker'
-        ? 'input'
-        : undefined;
+export function isNativeControl(use: CapabilityUse): use is CapabilityUse<NativeControlKind> {
+  return CAPABILITY_REGISTRY[use.kind].category === 'native';
+}
+
+/** A control has one declaration and owns exactly the empty root, even without options. */
+export function nativeControlIssue(
+  caps: readonly CapabilityUse[],
+  root: ViewNode,
+  nodes: Iterable<ViewNode> = viewNodes(root)
+): string | undefined {
+  let declared = false;
+  for (const cap of caps) {
+    if (!isNativeControl(cap)) continue;
+    if (declared) return 'A native control root requires exactly one native control declaration.';
+    declared = true;
+  }
+  if (declared) {
+    if (root.kind !== 'element' || root.tag !== 'native-control' || root.children.length)
+      return 'Native control requires renderer.nativeControl() root.';
+  } else {
+    for (const node of nodes)
+      if (node.kind === 'element' && node.tag === 'native-control')
+        return 'renderer.nativeControl() requires a native control capability.';
+  }
+  return undefined;
+}
+
+type ControlTag = 'input' | 'textarea' | 'img';
+export function capabilityTag(use: CapabilityUse<NativeControlKind>): ControlTag;
+export function capabilityTag(use: CapabilityUse): ControlTag | undefined;
+export function capabilityTag(use: CapabilityUse): ControlTag | undefined {
+  if (!isNativeControl(use)) return undefined;
+  const control = DOM_CONTROLS[use.kind];
+  return 'multiline' in control && use.mode === 'multiline' ? control.multiline : control.mechanism;
+}
 
 export const capabilityReservedProps = (
   caps: readonly CapabilityUse[],
   target: ProtoTarget
 ): string[] => [
   ...new Set(
-    caps.flatMap((cap) => CAPABILITY_REGISTRY[cap.kind].targets[target]?.reservedProps ?? [])
+    caps.flatMap((cap) => TARGET_DESCRIPTIONS[target].capabilities[cap.kind]?.reservedProps ?? [])
   ),
 ];
 

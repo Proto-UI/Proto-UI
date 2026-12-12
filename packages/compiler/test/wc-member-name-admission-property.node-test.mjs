@@ -63,6 +63,7 @@ const roles = [
     make: (member) => {
       const ir = structuredClone(readonlyBadge());
       ir.capabilities = [{ kind: 'file-picker', inputs: [], source: ir.source, meta: { reset: member } }];
+      ir.view = { kind: 'element', tag: 'native-control', children: [], source: ir.source };
       return ir;
     },
   },

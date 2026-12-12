@@ -1513,8 +1513,7 @@ function emitComponent(
           );
           click = `() => { ${gs.join(' ')} }`;
         }
-        const tag =
-          node.tag === 'native-control' ? (capabilityTag(nativeCap!) ?? 'input') : node.tag;
+        const tag = node.tag === 'native-control' ? capabilityTag(nativeCap!) : node.tag;
         let kidExpr = `[${spread(node.children, kids)}]`;
         if (isRoot && hasPres) {
           if (cap('window')) {
