@@ -17,6 +17,7 @@ import {
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runtimeSourceSnapshot } from '../test/runtime-observation.mjs';
+import { regressionArchive } from './compiler-04-regressions.mjs';
 
 const driverRoot = fileURLToPath(new URL('../../', import.meta.url));
 const reporter = fileURLToPath(import.meta.url);
@@ -485,6 +486,7 @@ function finalize(root, evidence) {
       .map(JSON.parse);
     return validateNodeEvents(events, plan.files, root);
   });
+  const regressions = node && verify('miscompilation regressions', () => regressionArchive(events, root));
   const native = verify('native GPUI consumer', () => {
     const messages = events
       .filter(
@@ -561,6 +563,7 @@ function finalize(root, evidence) {
     executions,
     publicBuild: build,
     node,
+    regressions,
     native,
     artifacts,
     problems,
