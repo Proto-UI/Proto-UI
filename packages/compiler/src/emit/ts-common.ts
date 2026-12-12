@@ -1836,8 +1836,8 @@ export function emitEffectCallback(
 
 /**
  * Print a statement list: `let`, `return`, `fail` and branches here, the rest through `ops.leaf`.
- * With `ops.task` an await takes the rest of its list as its continuation, a branch the plan splits
- * gets a `const cont` join for the statements after it, and a tail list that falls off its end
+ * With `ops.task` each await and split branch consumes the continuation planned by the middle end.
+ * A branch with no local join forwards its enclosing tail. A tail list that falls off its end
  * resumes the enclosing join or completes the task. True when the list ends in a return, fail,
  * await or split branch, and always with a task.
  */
@@ -1918,7 +1918,7 @@ export function emitStmtList(
         ops.fail?.(s);
         return true;
       } else if (s.kind === 'await' && t) {
-        const rest = list.slice(i + 1);
+        const rest = t.plan.resumes.get(s)!.body;
         const cmd = t.command(s, sc),
           bn = s.binding ? sc.take(s.binding.name) : t.discard;
         if (s.binding) bind(s.binding, bn);
@@ -1926,11 +1926,11 @@ export function emitStmtList(
         enter(`return $task.await(${cmd}, (${ps}, ${bn}) => {`, rest, sc, join, '});');
         return true;
       } else if (s.kind === 'if' || s.kind === 'match') {
-        const rest = t?.plan.splits.has(s) ? list.slice(i + 1) : [];
-        const split = Boolean(t?.plan.splits.has(s)),
-          armJoin = split && rest.length ? sc.take('cont') : join;
-        if (split && rest.length)
-          enter(`const ${armJoin} = ${t!.joinSig()} => {`, rest, sc.scope(), join, '};');
+        const next = t?.plan.splits.get(s);
+        const split = next !== undefined,
+          armJoin = next ? sc.take('cont') : join;
+        if (next)
+          enter(`const ${armJoin} = ${t!.joinSig()} => {`, next.body, sc.scope(), join, '};');
         emitBranch(ctx, s, w, sc, (b, as) => void walk(b, as, split, armJoin), split, !split, ops);
         if (split) {
           if (s.kind === 'match' && s.mode !== 'presence') finish(armJoin);
