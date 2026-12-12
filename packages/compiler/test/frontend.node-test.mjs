@@ -71,15 +71,18 @@ test('Base Tabs uses the production selection helper for controlled and pending 
   assert.equal(member?.sha256, createHash('sha256').update(readFileSync(file)).digest('hex'));
   const owner = lowerReference(result.component)();
   t.after(() => owner.dispose());
+  const { controlled, selected, enabled, first, pending } = Object.fromEntries(
+    result.component.props.map(({ name, id }) => [name, id])
+  );
   const read = () => [owner.handle.selection.value, owner.handle.selection.preferredActive, owner.handle.matches];
   assert.deepEqual(read(), ['b', 'a', false]);
-  owner.updateProps({ controlled: false });
+  owner.updateProps({ [controlled]: false });
   assert.deepEqual(read(), ['a', 'a', false]);
-  owner.updateProps({ controlled: false, selected: 'a', enabled: true, pending: 'late' });
+  owner.updateProps({ [controlled]: false, [selected]: 'a', [enabled]: true, [pending]: 'late' });
   assert.deepEqual(read(), ['late', 'late', false]);
-  owner.updateProps({ controlled: true, selected: 'b', enabled: true, pending: '' });
+  owner.updateProps({ [controlled]: true, [selected]: 'b', [enabled]: true, [pending]: '' });
   assert.deepEqual(read(), ['b', 'b', true]);
-  owner.updateProps({ selected: '', first: '', enabled: false });
+  owner.updateProps({ [selected]: '', [first]: '', [enabled]: false });
   assert.deepEqual(read(), ['', '', false]);
 });
 
