@@ -607,6 +607,22 @@ function taskSource(prelude, body) {
     } });`;
 }
 
+for (const [name, change] of [
+  ['unknown target among valid targets', `targets: ['react', 'unsupported' as any]`],
+  ['wrong phase', `effect: 'immediate' as any`],
+  ['wrong lifetime', `lifetime: 'global' as any`],
+  ['synchronous command', `async: false as any`],
+]) {
+  test(`an awaited extern never silently rewrites its contract: ${name}`, () => {
+    const key = change.split(':')[0];
+    const source = taskSource('', `const answer = await task.await(load); task.set(value, answer);`);
+    const result = produce(source.replace(new RegExp(`${key}: [^,}]+`), change));
+    assert.equal(result.status, 'unavailable', name);
+    assert.equal(result.diagnostics[0].capabilityKey, 'producer/extern', JSON.stringify(result.diagnostics));
+    assert.equal(result.diagnostics[0].location.file, entry);
+  });
+}
+
 for (const [name, assertion, call] of [
   ['ordinary object result', '', `const answer = await fake.await(load); task.set(value, answer);`],
   ['ordinary object discarded result', '', `await fake.await(load); task.set(value, 'after');`],

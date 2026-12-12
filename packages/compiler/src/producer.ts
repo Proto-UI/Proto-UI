@@ -194,11 +194,15 @@ const paramsOf = (fn: ts.SignatureDeclarationBase) =>
   fn.parameters.filter((p) => p.name.getText() !== 'this');
 const local = (d?: ts.Node): d is ts.FunctionLikeDeclaration =>
   !!d && ts.isFunctionLike(d) && 'body' in d && !!d.body && !d.getSourceFile().isDeclarationFile;
-const undef = (v?: StaticVal, n = leaf(v)) =>
-  !v ||
-  (v.kind === 'value'
-    ? v.value === undefined
-    : !!n && (ts.isVoidExpression(n) || (ts.isIdentifier(n) && n.text === 'undefined')));
+function checkArguments(call: ts.CallExpression, min: number, max = min): void {
+  if (call.arguments.length < min || call.arguments.length > max)
+    rejectSource(
+      'PUI_OPERATION_ARGUMENTS',
+      'arguments',
+      call.arguments[max] ?? call,
+      `${call.expression.getText()} expects ${min === max ? min : `${min} to ${max}`} arguments.`
+    );
+}
 const scalarOf = (v?: StaticVal) =>
   v?.kind === 'value' ? v.value : (readString(leaf(v)) ?? readNumber(leaf(v)) ?? readBool(leaf(v)));
 
@@ -407,7 +411,7 @@ class ModuleProducer {
       return Object.fromEntries([...v.props].map(([k, x]) => [k, this.data(x, what)]));
     if (v?.kind === 'arr') return v.items.map((x) => this.data(x, what));
     const n = leaf(v);
-    return undef(v)
+    return this.absent(v)
       ? undefined
       : (readString(n) ??
           readNumber(n) ??
@@ -424,7 +428,7 @@ class ModuleProducer {
   obj(v: StaticVal | undefined, at?: ts.Node): StaticObj | undefined {
     return v?.kind === 'obj'
       ? v
-      : undef(v)
+      : this.absent(v)
         ? undefined
         : fail('producer/options', at ?? nodeOf(v!), 'The compiler cannot read these options.');
   }
@@ -485,6 +489,12 @@ class ModuleProducer {
         ? fail('producer/helper', call, 'The compiler cannot tell which helper this call runs.')
         : undefined;
   }
+  absent(v: StaticVal | undefined): boolean {
+    if (!v || v.kind === 'value') return !v || v.value === undefined;
+    const n = leaf(v);
+    return !!n && n.kind !== SK.NullKeyword && this.nil(n);
+  }
+
   /** Spreads as nothing: `null`, the global `undefined` or `void` of a literal. */
   nil(n?: ts.Node): boolean {
     return (
@@ -565,6 +575,8 @@ class ModuleProducer {
   ): StaticVal | undefined {
     if (depth > 24) return undefined;
     const inner = unwrap(expr);
+    if (ts.isVoidExpression(inner) && !this.nil(inner))
+      fail('producer/void', inner, 'Folding void here would discard evaluation of its operand.');
     const ev = (x: ts.Expression) => this.evalStatic(x, env, depth + 1, active);
     if (ts.isIdentifier(inner)) {
       const sym = this.symOf(inner);
@@ -667,18 +679,13 @@ class ModuleProducer {
             const v = p.dotDotDotToken
               ? { kind: 'arr' as const, items: args.slice(i), node: p.name }
               : (args[i] ?? { kind: 'value' as const, value: undefined, node: inner });
-            if (ps && p.initializer && undef(v)) sub.set(ps, fold(p.initializer));
+            if (ps && p.initializer && this.absent(v)) sub.set(ps, fold(p.initializer));
             else if (ps && v && !(p.initializer && mayUnset(v))) sub.set(ps, v);
           });
           if (ts.isBlock(body)) {
             for (const st of body.statements) {
               if (ts.isVariableStatement(st) && st.declarationList.flags & ts.NodeFlags.Const) {
-                for (const d of st.declarationList.declarations) {
-                  if (ts.isIdentifier(d.name) && d.initializer) {
-                    const ds = this.symOf(d.name);
-                    if (ds) sub.set(ds, fold(d.initializer));
-                  }
-                }
+                this.bindConstants(st, sub, fold);
               } else if (ts.isReturnStatement(st) && st.expression) {
                 return fold(st.expression);
               } else if (!plain(st)) return undefined;
@@ -692,6 +699,20 @@ class ModuleProducer {
       }
     }
     return { kind: 'expr', node: inner, env };
+  }
+
+  bindConstants(
+    st: ts.VariableStatement,
+    env: StaticEnv,
+    evaluate: (e: ts.Expression) => StaticVal
+  ): void {
+    for (const d of st.declarationList.declarations) {
+      if (!ts.isIdentifier(d.name) || !d.initializer)
+        fail('producer/decl', d, 'This declaration needs a direct identifier and initializer.');
+      const sym = this.symOf(d.name);
+      if (!sym) fail('producer/decl', d.name, 'The compiler cannot resolve this binding.');
+      env.set(sym, evaluate(unwrap(d.initializer)));
+    }
   }
 
   handleKindOf(type: ts.Type): string | undefined {
@@ -968,29 +989,43 @@ class ModuleProducer {
       }
       const call = m.site,
         name = pick(m.decl, 'name'),
-        targets = [this.dataOf(pick(m.decl, 'targets'), 'The extern targets', call) ?? []]
-          .flat()
-          .filter((t) => PROTO_TARGETS.includes(t as IR.ProtoTarget)) as IR.ProtoTarget[];
+        targets = pick(m.decl, 'targets');
+      if (
+        !Array.isArray(targets) ||
+        !targets.length ||
+        !targets.every((t): t is IR.ProtoTarget => PROTO_TARGETS.includes(t))
+      )
+        fail('producer/extern', call, 'Every extern target must name a supported compiler target.');
+      if (
+        pick(m.decl, 'effect') !== 'after-state-commit' ||
+        pick(m.decl, 'lifetime') !== 'task' ||
+        pick(m.decl, 'async') !== true
+      )
+        fail(
+          'producer/extern',
+          call,
+          'An awaited extern must be asynchronous and owned by a task after state commit.'
+        );
+      const [args, result] = call.typeArguments ?? [];
+      if (!args || !ts.isTupleTypeNode(args) || !result)
+        fail('producer/extern', call, 'An extern needs explicit tuple and result types.');
       if (typeof name !== 'string') fail('producer/extern', call, 'declareExtern requires name.');
-      const params: IR.Binding[] =
-        call.typeArguments?.[0] && ts.isTupleTypeNode(call.typeArguments[0])
-          ? call.typeArguments[0].elements.map((el, i) => ({
-              id: `p${i}`,
-              name: ts.isNamedTupleMember(el) ? el.name.text : `arg${i}`,
-              type: this.lowerType(
-                this.checker.getTypeFromTypeNode(ts.isNamedTupleMember(el) ? el.type : el),
-                el
-              ),
-              source: this.spanOf(el),
-            }))
-          : [];
+      const params: IR.Binding[] = args.elements.map((el, i) => ({
+        id: `p${i}`,
+        name: ts.isNamedTupleMember(el) ? el.name.text : `arg${i}`,
+        type: this.lowerType(
+          this.checker.getTypeFromTypeNode(ts.isNamedTupleMember(el) ? el.type : el),
+          el
+        ),
+        source: this.spanOf(el),
+      }));
       const id0 = ts.isIdentifier(at) ? at.text : `ext_${this.externs.length}`,
         id = this.externs.some((e) => e.binding.id === id0) ? `${id0}_${this.externs.length}` : id0;
       return {
         binding: {
           id,
           name: id,
-          type: this.lowerTypeArg(call, 1, () => 'unit'),
+          type: this.lowerType(this.checker.getTypeFromTypeNode(result), call),
           source: this.spanOf(call),
         },
         name,
@@ -1155,7 +1190,7 @@ class ModuleProducer {
       if (!ts.isIdentifier(param.name))
         fail('producer/param', param, 'Destructured parameter unsupported.');
       const sym = this.symOf(param.name);
-      if (!sym) continue;
+      if (!sym) fail('producer/param', param, 'The compiler cannot resolve this parameter.');
       const pt = this.typeOf(param);
       if (ctxSyms.has(sym)) continue;
       if (bound.has(sym)) continue;
@@ -1521,6 +1556,7 @@ class ModuleProducer {
             : evaluatedCall('tokens_value', 'tokensValue', expr, 'tokens', evaluated, () => result);
         }
         if (builtIn === 'equals') {
+          checkArguments(expr, 2);
           const left = lowerExpr(expr.arguments[0]!),
             right = lowerExpr(expr.arguments[1]!, left.type);
           return typed(
@@ -1547,6 +1583,7 @@ class ModuleProducer {
               ? unwrap(anat.expression)
               : undefined;
           if (isCtx(anatRoot)) {
+            checkArguments(expr, method === 'partsOf' ? 2 : 1);
             const fam = this.familyOf(
               this.valueAt(comp, expr.arguments[0]!, bound),
               expr.arguments[0]!
@@ -1593,6 +1630,7 @@ class ModuleProducer {
           }
           if (isCtx(recv)) {
             if (method === 'get') {
+              checkArguments(expr, 1);
               const handle = this.lookupHandle(comp, expr.arguments[0]!, bound);
               if (handle) {
                 if (reads(handle)) {
@@ -1602,6 +1640,7 @@ class ModuleProducer {
               }
             }
             if (method === 'now') {
+              checkArguments(expr, 0);
               effectful(expr);
               return cap('clock', 'now', [], 'number');
             }
@@ -1612,6 +1651,7 @@ class ModuleProducer {
             if (dt?.kind === 'parts') {
               const rSpec = roleOf(dt);
               if (method === 'where' || method === 'indexOfState') {
+                checkArguments(expr, 2);
                 const stName = staticName(
                   expr.arguments[0],
                   'producer/anatomy',
@@ -1635,6 +1675,7 @@ class ModuleProducer {
                 );
               }
               if (method === 'at') {
+                checkArguments(expr, 1);
                 const idx = lowerExpr(expr.arguments[0]!, 'number');
                 return cap(
                   'anatomy',
@@ -1650,6 +1691,7 @@ class ModuleProducer {
               }
             }
             if (dt?.kind === 'part' && method === 'get') {
+              checkArguments(expr, 1);
               const stName = staticName(
                 expr.arguments[0],
                 'producer/anatomy',
@@ -1806,6 +1848,8 @@ class ModuleProducer {
         !isCtx(unwrap(inner.expression.expression))
       )
         fail('producer/await', aw, 'Expected task.await on an actual Context binding.');
+      if (!inner.arguments.length)
+        rejectSource('PUI_OPERATION_ARGUMENTS', 'arguments', inner, 'task.await needs a command.');
       const ext = this.externOf(
           this.valueAt(comp, inner.arguments[0]!, bound),
           unwrap(inner.arguments[0]!)
@@ -1833,6 +1877,8 @@ class ModuleProducer {
         const recv = unwrap(callExpr.expression.expression),
           m = callExpr.expression.name.text;
         if (isCtx(recv)) {
+          if (m === 'set' || m === 'emit') checkArguments(callExpr, 2);
+          if (m === 'cancel') checkArguments(callExpr, 1);
           const h = callExpr.arguments[0] && this.lookupHandle(comp, callExpr.arguments[0], bound);
           if ((m === 'set' && h?.kind === 'state') || (m === 'emit' && h?.kind === 'event'))
             return {
@@ -1856,6 +1902,7 @@ class ModuleProducer {
             dt = lookupDataType(this.types, base.type);
           if (dt?.kind === 'part') {
             if (m === 'focusSelf') {
+              checkArguments(callExpr, 0, 1);
               const argument = callExpr.arguments[0],
                 o =
                   argument &&
@@ -2418,7 +2465,6 @@ class ModuleProducer {
       })
     );
   }
-  /** Whether a function reads a name declared in a function around it, which two closures of one declaration may hold differently. */
   /**
    * What a function closes over, read now; a name not yet initialised is left out. What is read cannot change later: a
    * binding written anywhere is compiler-missing, and author data read here must not change before setup ends.
@@ -3614,7 +3660,7 @@ class ModuleProducer {
         n = k
       ) => {
         const v = this.opt(o, k);
-        return undef(v) ? undefined : lo(n, v!, rEnv, t);
+        return this.absent(v) ? undefined : lo(n, v!, rEnv, t);
       };
       const optReads = (o: StaticObj | undefined, pre: string, rEnv: StaticEnv) =>
         this.entries(o).map(([name, v]) => ({
@@ -3758,6 +3804,7 @@ class ModuleProducer {
         if (nested && tag === 'svg')
           rejectSource('PUI_SVG_NESTED', 'svg', expr, 'Nested svg.root is not allowed inside SVG.');
         if (!isSvgTag(tag)) fail('producer/svg', expr, `Unknown svg ${tag}.`);
+        checkArguments(expr, tag === 'g' ? 0 : 1, tag === 'svg' || tag === 'g' ? 2 : 1);
         const childArg = expr.arguments[1] && unwrap(expr.arguments[1]);
         const kids = childArg
           ? ts.isArrayLiteralExpression(childArg)
@@ -3894,7 +3941,7 @@ class ModuleProducer {
               ka = expr.arguments[2] && unwrap(expr.arguments[2]);
             this.checkOptions(opts, ['style', 'disabled', 'tabIndex'], 'el');
             const kids =
-              !ka || undef(evalRenderArg(ka, rEnv))
+              !ka || this.absent(evalRenderArg(ka, rEnv))
                 ? []
                 : ts.isArrayLiteralExpression(ka)
                   ? ka.elements
@@ -3933,13 +3980,7 @@ class ModuleProducer {
       if (ts.isBlock(comp.renderFn.body)) {
         for (const st of comp.renderFn.body.statements) {
           if (ts.isVariableStatement(st) && st.declarationList.flags & ts.NodeFlags.Const) {
-            for (const d of st.declarationList.declarations) {
-              if (!ts.isIdentifier(d.name) || !d.initializer) continue;
-              const ds = this.symOf(d.name),
-                init = unwrap(d.initializer);
-              if (!ds) continue;
-              topRenderEnv.set(ds, evalRenderArg(init, topRenderEnv));
-            }
+            this.bindConstants(st, topRenderEnv, (init) => evalRenderArg(init, topRenderEnv));
           } else if (ts.isReturnStatement(st) && st.expression) {
             rootExpr = st.expression;
             break;
