@@ -233,6 +233,17 @@ const archive = [
     ],
   },
   {
+    id: 'numeric-prelude-bindings',
+    criterion: 'C03',
+    expected: 'Reject ambient declarations without a value. Read the prelude constants and a same-named action argument from their own bindings.',
+    file: 'packages/compiler/test/producer-evaluation-provenance.node-test.mjs',
+    cases: [
+      "a module's ambient NaN cannot supply the prelude value",
+      "a module's ambient Infinity cannot supply the prelude value",
+      'numeric prelude constants and same-named action parameters keep distinct values',
+    ],
+  },
+  {
     id: 'renderer-identity',
     criterion: 'C03',
     expected: 'Each factory retains its own tag and text. Capture signed zero and NaN without substitution.',
