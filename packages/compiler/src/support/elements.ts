@@ -143,13 +143,27 @@ export class ContextRequestEvent<T> extends Event {
 export class ElementProvider<T> {
   readonly publish: Fn;
   constructor(el: Element, ctx: Ctx<T>, read: () => T) {
-    const subs = new Set<Receive<T>>(), send = (fn: Receive<T>) => fn(read, () => void subs.delete(fn));
+    const subs = new Set<Fn>();
     el.addEventListener(CTX_REQ, (e) => {
       const r = e as ContextRequestEvent<T>;
       if (r.context !== ctx || r.contextTarget === el) return;
-      e.stopPropagation(); r.subscribe ? (subs.add(r.callback), send(r.callback)) : r.callback(read);
+      e.stopPropagation();
+      const receive = r.callback;
+      if (!r.subscribe) return receive(read);
+      const notify: Fn = () => receive(read, release);
+      const release = () => void subs.delete(notify);
+      subs.add(notify);
+      try { notify(); } catch (error) { release(); throw error; }
     });
-    this.publish = () => [...subs].forEach(send);
+    this.publish = () => {
+      // A preceding callback may move a reader to another provider during publication.
+      let errors: unknown[] | undefined;
+      for (const notify of [...subs]) {
+        if (!subs.has(notify)) continue;
+        try { notify(); } catch (error) { (errors ??= []).push(error); }
+      }
+      if (errors) throw errors.length === 1 ? errors[0] : new AggregateError(errors, 'Context subscribers failed.');
+    };
   }
 }
 export function requestContext<T>(el: Element, ctx: Ctx<T>, recv: (r: () => T) => void) {
