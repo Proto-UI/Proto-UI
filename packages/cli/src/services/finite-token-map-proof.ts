@@ -2,7 +2,7 @@ import ts from 'typescript';
 import path from 'node:path';
 import { realpathSync, statSync } from 'node:fs';
 
-import { unwrap } from './ast-utils.js';
+import { isConstList, unwrap } from './ast-utils.js';
 import { createHookSourceModuleContext, type HookSourceModule } from './hook-source-module.js';
 import { constantModuleHasUnmodeledEffects } from './constant-module-effects.js';
 
@@ -20,8 +20,7 @@ const outer = (node: ts.Node): ts.Node => {
   return node;
 };
 
-const isConst = (node: ts.VariableDeclaration): boolean =>
-  ts.isVariableDeclarationList(node.parent) && (node.parent.flags & ts.NodeFlags.Const) !== 0;
+const isConst = (node: ts.VariableDeclaration): boolean => isConstList(node.parent);
 
 const isValueReference = (node: ts.Identifier): boolean => {
   const parent = node.parent;

@@ -8,6 +8,7 @@ import {
   functionScope,
   hasFunctionBody,
   isConditionallyReached,
+  isConstList,
   isDeferredWrite,
   isLoopStatement,
   isVarList,
@@ -1405,9 +1406,7 @@ function scanRuleStateSource(
     const nextChain = introducesScope(node) ? [node, ...chain] : chain;
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
       // `var` binds to the enclosing function however deeply it is nested.
-      const isVar =
-        ts.isVariableDeclarationList(node.parent) &&
-        !(node.parent.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const));
+      const isVar = isVarList(node.parent);
       const enclosingFunction = isVar
         ? ts.findAncestor(node, (candidate): candidate is ts.FunctionLikeDeclaration =>
             ts.isFunctionLike(candidate)
@@ -2970,10 +2969,9 @@ function scanRuleStateSource(
     if (seen.has(key)) return null;
     const declaration = provider.declaration;
     const list = declaration.parent;
-    if (!ts.isVariableDeclarationList(list)) return null;
     // `const` is the value's own promise: a `let` may be replaced, and the
     // constants loader's admission does not prove that it is not.
-    if ((list.flags & ts.NodeFlags.Const) === 0) return null;
+    if (!isConstList(list)) return null;
     if (!ts.isIdentifier(declaration.name) || !declaration.initializer) return null;
     const writes = writeNamesOf(provider.module);
     for (const name of aliasNamesOf(provider.module, declaration.name.text)) {
@@ -3004,8 +3002,7 @@ function scanRuleStateSource(
     const declaration = binding.bindingNode;
     if (!declaration || !ts.isVariableDeclaration(declaration)) return null;
     const list = declaration.parent;
-    if (!ts.isVariableDeclarationList(list)) return null;
-    if ((list.flags & ts.NodeFlags.Const) === 0) return null;
+    if (!isConstList(list)) return null;
     // A conditional or opaque value is not one row list, and a member write
     // replaced what the initializer installed.
     if (binding.opaque || (binding.alternates?.length ?? 0) > 0) return null;
@@ -3674,8 +3671,7 @@ function scanRuleStateSource(
         declaration.initializer !== binding.initializer ||
         !declaration.initializer ||
         !ts.isIdentifier(declaration.name) ||
-        !ts.isVariableDeclarationList(declaration.parent) ||
-        (declaration.parent.flags & ts.NodeFlags.Const) === 0
+        !isConstList(declaration.parent)
       )
         return null;
       const statement = declaration.parent.parent;
