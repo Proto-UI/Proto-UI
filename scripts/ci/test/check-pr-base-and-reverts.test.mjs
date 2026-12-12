@@ -1,11 +1,12 @@
 // Fixtures build real repositories, so every assertion below runs against
 // git's own object model rather than a mock of it.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { evaluate, INTENDED_REVERT_LABEL } from '../check-pr-base-and-reverts.mjs';
 
@@ -28,6 +29,61 @@ function repo(t) {
   };
   return { root, git, commit, write };
 }
+
+test('PR merge verification binds direct and stacked checkouts to the event and preserves revert checks', (t) => {
+  const r = repo(t);
+  r.write('shared', 'original');
+  const root = r.commit('root');
+  r.write('shared', 'updated');
+  const base = r.commit('target');
+  r.write('change', 'feature');
+  const head = r.commit('child');
+  r.write('shared', 'original');
+  const revert = r.commit('restore old shared file');
+  const merge = (first, second, result = second) =>
+    r.git('commit-tree', `${result}^{tree}`, '-p', first, '-p', second, '-m', 'proposed merge');
+  const guard = fileURLToPath(new URL('../check-pr-base-and-reverts.mjs', import.meta.url));
+  const event = join(r.root, '.git', 'event.json');
+  function check(commit, { tip = head, stack, labels = [], sha = commit } = {}) {
+    r.git('switch', '--detach', '-q', commit);
+    writeFileSync(
+      event,
+      JSON.stringify({ pull_request: { base: { sha: base }, head: { sha: tip }, stack, labels } })
+    );
+    return spawnSync(process.execPath, [guard, '--verify-merge'], {
+      cwd: r.root,
+      env: { ...process.env, GITHUB_EVENT_PATH: event, GITHUB_SHA: sha, PR_GUARD_CWD: r.root },
+      encoding: 'utf8',
+    });
+  }
+  const direct = merge(base, head);
+  const parent = merge(root, base);
+  const stacked = merge(parent, head);
+  const stack = { base: { sha: root }, position: 2 };
+  assert.equal(check(direct).status, 0);
+  assert.equal(check(stacked, { stack }).status, 0);
+  assert.equal(check(direct, { stack }).status, 0);
+  const otherRoot = r.git('commit-tree', `${root}^{tree}`, '-m', 'unrelated history');
+  const wrongRoot = { ...stack, base: { sha: otherRoot } };
+  assert.equal(check(stacked, { stack: wrongRoot }).status, 2);
+  const previous = r.git('commit-tree', `${root}^{tree}`, '-p', root, '-m', 'prior layer');
+  const nested = merge(merge(merge(root, previous), base), head);
+  assert.equal(check(nested, { stack: { ...stack, position: 3 } }).status, 0);
+  assert.equal(check(nested, { stack }).status, 2);
+  assert.equal(check(stacked).status, 2);
+  assert.equal(check(stacked, { stack, sha: direct }).status, 2);
+  assert.equal(check(stacked, { stack, tip: revert }).status, 2);
+  assert.equal(check(merge(parent, head, base), { stack }).status, 2);
+  assert.equal(check(merge(merge(root, base, head), head), { stack }).status, 2);
+  const unrelated = merge(root, head, base);
+  const labels = [{ name: INTENDED_REVERT_LABEL }];
+  assert.equal(check(merge(unrelated, head), { stack, labels }).status, 2);
+  const restored = merge(parent, revert);
+  const flagged = check(restored, { stack, tip: revert });
+  assert.equal(flagged.status, 1);
+  assert.match(flagged.stderr, /shared.*restores the previous target version/);
+  assert.equal(check(restored, { stack, tip: revert, labels }).status, 0);
+});
 
 test('a child keeps independent parent changes and flags a restored target blob', (t) => {
   const r = repo(t);

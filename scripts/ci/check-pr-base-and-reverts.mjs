@@ -35,6 +35,48 @@ function treeEntry(cwd, tree, path) {
   return git(cwd, ['--literal-pathspecs', 'ls-tree', '-z', tree, '--', path]);
 }
 
+// GitHub can merge a stacked head onto the preceding PR's proposed merge.
+// Bind both layers to the event, never to a branch that may have moved since.
+function proposedMerge(cwd, env) {
+  const pr = readEvent(env).pull_request;
+  const head = pr?.head?.sha;
+  const base = pr?.base?.sha;
+  const merge = revParse(cwd, 'HEAD');
+  const sha = /^[0-9a-f]{40}$/;
+  if (merge !== env.GITHUB_SHA || !sha.test(head) || !sha.test(base))
+    throw new GitError(
+      `checkout or PR identity mismatch (checkout=${merge}, event=${env.GITHUB_SHA})`
+    );
+
+  const parents = (commit) => git(cwd, ['show', '-s', '--format=%P', commit]).trim().split(' ');
+  function verifyLayer(commit, expectedHead) {
+    const [left, right, extra] = parents(commit);
+    if (!right || extra || (expectedHead && right !== expectedHead))
+      throw new GitError(
+        `expected a two-parent merge of ${expectedHead ?? 'a stack layer'} at ${commit}, got ${left} ${right}`
+      );
+    const tree = git(cwd, ['rev-parse', `${commit}^{tree}`]).trim();
+    if (tree !== git(cwd, ['merge-tree', '--write-tree', left, right]).trim())
+      throw new GitError(`checkout ${commit} differs from merging ${right} into ${left}`);
+    return left;
+  }
+
+  const first = verifyLayer(merge, head);
+  if (first !== base) {
+    const root = pr.stack?.base?.sha;
+    const position = pr.stack?.position;
+    if (!sha.test(root) || !Number.isSafeInteger(position) || position < 2 || root === base)
+      throw new GitError(`first parent ${first} is not target ${base} and has no valid stack`);
+    // Merged entries can still count towards position. Use it as an upper
+    // bound, and require the actual first-parent chain to end at the event root.
+    let cursor = verifyLayer(first, base);
+    for (let depth = 2; cursor !== root && depth < position; depth++) cursor = verifyLayer(cursor);
+    if (cursor !== root) throw new GitError(`stack parent ${first} does not lead to ${root}`);
+  }
+  console.log(`[pr-guard] verified merge=${merge} parent=${first} base=${base} head=${head}`);
+  return { headSha: head, targetRef: base, labels: splitLabels(pr.labels ?? []) };
+}
+
 export function evaluate({ cwd, headSha, targetRef, labels = [] }) {
   const head = revParse(cwd, headSha);
   const target = revParse(cwd, targetRef);
@@ -119,7 +161,10 @@ function main() {
   const cwd = process.env.PR_GUARD_CWD ?? process.cwd();
   let inputs;
   try {
-    inputs = resolveInputs(process.argv.slice(2), process.env, cwd);
+    const args = process.argv.slice(2);
+    inputs = args.includes('--verify-merge')
+      ? proposedMerge(cwd, process.env)
+      : resolveInputs(args, process.env, cwd);
   } catch (error) {
     console.error(`[pr-guard] cannot resolve inputs: ${error.message}`);
     process.exit(2);

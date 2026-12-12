@@ -33,7 +33,7 @@ CI 在 pull request、手动触发，以及每天三次针对默认分支 head �
 
 `release-consumer-react` 会从当前源码构建全部公开 package tarball，并在 monorepo 外的临时 React + Vite 项目中安装当前发布依赖闭包。该门禁禁止 `@proto.ui/*` 回退到 npm registry 或 workspace 源码，验证 staged manifest 的全部非通配 export target，并验证 CLI facade 生成、TypeScript、production build 和基础运行时行为。在扩展完整 fixture 前，它还会先只生成 Shadcn Button，并检查最终 Rollup module graph 不包含其他 Base/Shadcn prototype family；这是一项 family 边界检测，不是固定 bundle 大小预算。
 
-PR 更新仅自动运行轻量编译与 lint 门禁（`pr-typecheck`、`ci-config-audit`、`lockstep-check`、`internal-docs-lint`、`public_package_plan` 与 `test-plan`）以及原生 DCO。重型的全量构建、Astro/文档检查、全仓覆盖矩阵扫描、Rust/GPUI、浏览器分片与 package consumer 统一在定时 Nightly/周期 cycle（或显式 dispatch）中运行，由独立的 Agent Loop 持续集成并向 `main` 线性合入修复。
+PR 更新自动运行 `pr-typecheck`、`ci-config-audit`、`lockstep-check`、`internal-docs-lint`、`public_package_plan`、`test-plan` 和原生 DCO。`pr-typecheck` 会核对事件指定的合并提交及 GitHub 堆叠中的前序合并，再以直接目标为准检查意外回退。此检查还会运行工作区 TypeScript 类型检查，以及编译器前端排序和参考执行的单元测试。全量构建、Astro 文档检查、全仓覆盖矩阵扫描、Rust/GPUI、浏览器分片与包消费者检查在定时周期或显式调度中运行。
 
 按 2026-11-27 维护者策略，仓库内部 PR（维护者/写权限协作者及 Agent）在聚焦本地校验、轻量 PR CI 与 DCO 通过后即可线性快速合入，不再等待第二个 Agent 的 Review 或逐 PR 扇出全量回归；独立 Review 仅保留给外部 / fork PR 与发布/特权审计。PR 上跳过的重型检查仍不代表发布验收，发布验收由主干定时周期产出。
 
