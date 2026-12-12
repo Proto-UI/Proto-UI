@@ -380,6 +380,20 @@ test('label false values and an explicit empty accessible name remain meaningful
   });
 });
 
+test('transparent wrappers retain the clock, write and SVG operations at valid arity', () => {
+  const result = produce(`
+    const s = def.state.define<number>('n', { initialize: () => 1 });
+    const tick = def.action('tick', run => { (run.set!)(s, (run.now!)()); });
+    def.expose.action('tick', tick);
+    return r => (r.svg.root!)({ viewBox: '0 0 4 4' }, [(r.svg.path!)({ d: 'M0 0h4' })]);
+  `);
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const write = result.component.behaviors.find((fn) => fn.phase === 'action').body[0];
+  assert.equal(write.kind, 'set');
+  assert.equal(write.value.op, 'now');
+  assert.equal(result.component.view.children[0].tag, 'path');
+});
+
 test('focus scope keeps its optional configuration defaults', () => {
   for (const options of [
     '{}',

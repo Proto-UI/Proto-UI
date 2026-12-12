@@ -607,6 +607,12 @@ function taskSource(prelude, body) {
     } });`;
 }
 
+test('an asserted await cannot drop an argument outside the extern tuple', () => {
+  const result = produce(taskSource('', `await (task.await as any)(load, task.now());`));
+  assert.equal(result.status, 'unavailable');
+  assert.equal(result.diagnostics[0].capabilityKey, 'arguments', JSON.stringify(result.diagnostics));
+});
+
 for (const [name, change] of [
   ['unknown target among valid targets', `targets: ['react', 'unsupported' as any]`],
   ['wrong phase', `effect: 'immediate' as any`],
