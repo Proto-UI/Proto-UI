@@ -54,9 +54,9 @@ jobs:
           test "$(git rev-parse HEAD)" = "$SOURCE"
           echo "Guard source $SOURCE"
           guard="$PWD/scripts/ci/check-pr-base-and-reverts.mjs"
-          for number in 2523 2542 2543 2574; do
+          for number in 2523 2542 2543 2562 2574; do
             event="$RUNNER_TEMP/proposal-$number.json"
-            gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '{pull_request: {head:{sha:.head.sha},base:{sha:.base.sha},stack:.stack,labels:[.labels[].name],merge_commit_sha:.merge_commit_sha,state:.state}}' > "$event"
+            gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '{pull_request: {head:{sha:.head.sha},base:{sha:.base.sha,ref:.base.ref,repo:{full_name:.base.repo.full_name}},stack:.stack,labels:[.labels[].name],merge_commit_sha:.merge_commit_sha,state:.state}}' > "$event"
             proposal=$(jq -er '.pull_request | select(.state=="open") | .merge_commit_sha' "$event")
             [[ "$proposal" =~ ^[a-f0-9]{40}$ ]]
             git fetch --no-tags origin "refs/pull/$number/merge"
@@ -64,7 +64,12 @@ jobs:
             tree="$RUNNER_TEMP/checkout-$number"
             git worktree add --quiet --detach --no-checkout "$tree" "$proposal"
             echo "PR $number at $proposal"
-            PR_GUARD_CWD="$tree" GITHUB_EVENT_PATH="$event" GITHUB_SHA="$proposal" node "$guard" --verify-merge
+            result="$RUNNER_TEMP/target-$number"
+            PR_GUARD_CWD="$tree" GITHUB_EVENT_PATH="$event" GITHUB_OUTPUT="$result" GITHUB_SHA="$proposal" node "$guard" --verify-merge
+            if [[ "$number" != 2523 ]]; then
+              target=$(jq -er '.pull_request.base.ref' "$event")
+              test "$(cat "$result")" = "target_sha=$(git show-ref --verify --hash "refs/remotes/origin/$target")"
+            fi
           done
   verified-source:
     if: github.event_name == 'workflow_dispatch' && !contains(fromJSON('["snapshot","proposals"]'), inputs.verify) && inputs.compare_implementation == ''
