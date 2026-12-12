@@ -164,12 +164,12 @@ jobs:
     permissions:
       contents: read
 
-  # Lightweight PR-only TypeScript workspace compile check (no Astro build, no
-  # browser, no full test fan-out). Scheduled/dispatched cycles run full `type-check`.
+  # Workspace types and focused compiler tests stay in one PR job. The full
+  # type-check, including Astro, runs on scheduled and dispatched cycles.
   pr-typecheck:
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -183,23 +183,27 @@ jobs:
           ignore-scripts: 'true'
 
       - name: Check the proposed merge for accidental reverts
-        env:
-          PR_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}
-          PR_TARGET_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
-          PR_LABELS: ${{ github.event_name == 'pull_request' && join(github.event.pull_request.labels.*.name, ',') || '' }}
-        run: |
-          test "$(git rev-parse HEAD^1)" = "$PR_TARGET_REF"
-          test "$(git rev-parse HEAD^2)" = "$PR_HEAD_SHA"
-          echo "Verified merge=$GITHUB_SHA base=$PR_TARGET_REF head=$PR_HEAD_SHA"
-          corepack pnpm@10.32.1 -s check:pr-base-and-reverts
+        id: proposal
+        run: node scripts/ci/check-pr-base-and-reverts.mjs --verify-merge
 
       - name: Check internal docs debt baseline monotonicity
         env:
-          PR_TARGET_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
+          PR_TARGET_REF: ${{ steps.proposal.outputs.target_sha }}
         run: node scripts/docs/check-internal-docs.mjs --check-baseline-monotonic "$PR_TARGET_REF"
 
-      - name: Type check workspace TypeScript packages
-        run: corepack pnpm@10.32.1 -s check:types:packages
+      - name: Type check workspace TypeScript
+        run: |
+          corepack pnpm@10.32.1 --filter apps-www generate:proto-ui-style
+          corepack pnpm@10.32.1 -s check:types:workspace
+
+      # The producer imports built workspace exports even in source tests.
+      - name: Prepare compiler dependencies and run the compiler review gates
+        run: corepack pnpm@10.32.1 -s check:compiler-gates
+
+      - name: Run compiler frontend and reference execution unit tests
+        run: |
+          node --test packages/compiler/test/canonical-order-property.node-test.mjs \
+            packages/compiler/test/reference-lowering.node-test.mjs
 
       - name: Check generated coverage matrices and style-token presets
         run: |
