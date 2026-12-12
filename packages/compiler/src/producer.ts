@@ -1693,6 +1693,29 @@ class ModuleProducer {
           ? sigDecl.parent.name.text
           : 'helper');
       const parameters = paramsOf(sigDecl);
+      // A scalar literal reads no bindings and cannot throw. Never move an
+      // arbitrary initializer out of the callee's parameter environment.
+      const argumentAt = (index: number) => {
+        const supplied = callExpr.arguments[index];
+        const initial = parameters[index]?.initializer;
+        if (!initial) return supplied;
+        if (supplied) {
+          const arg = unwrap(supplied);
+          const sym = ts.isIdentifier(arg) && this.symOf(arg);
+          if (!sym || !this.checker.isUndefinedSymbol(sym)) return supplied;
+        }
+        if (
+          readNumber(initial) !== undefined ||
+          readBool(initial) !== undefined ||
+          readString(initial) !== undefined
+        )
+          return initial;
+        fail(
+          'producer/parameter-default',
+          initial,
+          'This default needs the callee parameter environment.'
+        );
+      };
       const needsSpec = parameters.some(
         (p, i) =>
           this.authContext(this.typeOf(p)) ||
@@ -1718,7 +1741,7 @@ class ModuleProducer {
         parameters.forEach((p, i) => {
           if (!ts.isIdentifier(p.name)) return;
           const ps = this.symOf(p.name)!,
-            arg = callExpr.arguments[i];
+            arg = argumentAt(i);
           const contextType = this.authContext(this.typeOf(p));
           const contextValue = arg !== undefined && isCtx(unwrap(arg));
           if (contextType || contextValue) {
@@ -1763,7 +1786,14 @@ class ModuleProducer {
         });
         add(helper);
       }
-      return { fn: helperId, args: callExpr.arguments.map((a) => lowerExpr(a).expr) };
+      const args: IR.Expr[] = [];
+      const count = Math.max(parameters.length, callExpr.arguments.length);
+      for (let i = 0; i < count; i++) {
+        const arg = argumentAt(i);
+        if (!arg) break;
+        args.push(lowerExpr(arg).expr);
+      }
+      return { fn: helperId, args };
     };
 
     const lowerAwait = (aw: ts.AwaitExpression, target?: ts.Identifier) => {
