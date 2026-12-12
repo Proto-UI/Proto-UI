@@ -512,7 +512,7 @@ export function emitWebComponentsModule(
       const name = priv.take('t');
       if (keep) retain(name, 'Text');
       build.push(
-        `${keep ? `this.#${name} = ` : `const ${name} = `}document.createTextNode(""); ${parent}.append(${keep ? `this.#${name}` : name});`
+        `${keep ? `this.#${name} = ` : `const ${name} = `}this.ownerDocument.createTextNode(""); ${parent}.append(${keep ? `this.#${name}` : name});`
       );
       return name;
     };
@@ -532,7 +532,7 @@ export function emitWebComponentsModule(
         .map((a) => setAttr(lv, svgAttributeName(a.name), `String(${callFn(a.fn)})`))
         .join(' ');
       const append = shape.children.length ? `${lv}.append(${kids(shape.children)});` : '';
-      return `(() => { const ${lv} = document.createElementNS(${SVG_NS}, ${quoteStr(shape.tag)}); ${attrs} ${append} return ${lv}; })()`;
+      return `(() => { const ${lv} = this.ownerDocument.createElementNS(${SVG_NS}, ${quoteStr(shape.tag)}); ${attrs} ${append} return ${lv}; })()`;
     };
 
     const transparent = view.kind === 'slot';
@@ -548,7 +548,7 @@ export function emitWebComponentsModule(
         const patchStart = patch.length;
         const tag = !isSvg && node.tag === 'native-control' ? capabilityTag(nativeCap!) : node.tag;
         build.push(
-          `const ${loc} = ${isSvg ? `document.createElementNS(${SVG_NS}, ${quoteStr(node.tag)})` : `document.createElement(${quoteStr(tag)})`};`
+          `const ${loc} = this.ownerDocument.${isSvg ? `createElementNS(${SVG_NS}, ${quoteStr(node.tag)})` : `createElement(${quoteStr(tag)})`};`
         );
         if (!isSvg && node.tag === 'button') build.push(`${loc}.type = "button";`);
         if (isSvg)
@@ -665,7 +665,7 @@ export function emitWebComponentsModule(
             const s = addTextMarker(loc);
             const e = addTextMarker(loc);
             patch.push(
-              `{ const $s = ${svgExpr(ch)}, $r = document.createRange(); $r.setStartAfter(this.#${s}!); $r.setEndBefore(this.#${e}!); $r.deleteContents(); this.#${e}!.before(...$s); }`
+              `{ const $s = ${svgExpr(ch)}, $r = this.ownerDocument.createRange(); $r.setStartAfter(this.#${s}!); $r.setEndBefore(this.#${e}!); $r.deleteContents(); this.#${e}!.before(...$s); }`
             );
           } else if (ch.kind === 'element' || ch.kind === 'svg') {
             visit(ch, loc);
@@ -676,7 +676,7 @@ export function emitWebComponentsModule(
         if (isRoot && cap('window')) {
           retain('_track', 'HTMLDivElement');
           build.push(
-            `const _track = document.createElement("div"); this.#_track = _track; ${loc}.append(_track);`
+            `const _track = this.ownerDocument.createElement("div"); this.#_track = _track; ${loc}.append(_track);`
           );
         }
         groups.forEach((g) => patch.push(`this.#${g}!.settle();`));
@@ -687,7 +687,7 @@ export function emitWebComponentsModule(
           const ke = overlayKeepsExpr(cap('overlay'), cap('presence'), 'this.#_pres', callFn);
           const kidPatches = patch.splice(childrenPatchStart).join(' ');
           patch.push(
-            `{ const $k = ${ke}; if ($k) { if (!this.#_shown) { this.#_root!.append(this.#_park); this.#_shown = true; } ${kidPatches} } else if (this.#_shown) { this.#_park.append(...this.#_root!.childNodes); this.#_shown = false; } }`
+            `{ const $k = ${ke}; if ($k) { if (!this.#_shown) { this.#_root!.append(this.#_park!); this.#_shown = true; } ${kidPatches} } else if (this.#_shown) { this.#_park!.append(...this.#_root!.childNodes); this.#_shown = false; } }`
           );
         }
         build.push(`${parent ?? 'this'}.append(${loc});`);
@@ -702,8 +702,11 @@ export function emitWebComponentsModule(
         release.unshift(`this.#${unslot}?.();`);
       }
       if (gatePres) {
-        decls.push('#_park = document.createDocumentFragment(); #_shown = true;');
-        release.push('this.#_park.replaceChildren(); this.#_shown = true;');
+        release.push('this.#_park?.replaceChildren();');
+        retain('_park', 'DocumentFragment');
+        decls.push('#_shown = true;');
+        build.unshift('this.#_park = this.ownerDocument.createDocumentFragment();');
+        release.push('this.#_shown = true;');
       }
     }
 
