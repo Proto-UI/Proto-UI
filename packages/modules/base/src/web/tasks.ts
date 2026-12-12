@@ -108,11 +108,15 @@ export class OwnedTaskGroup<V, R> {
     first: TaskSegment<V, R>,
     issued?: (t: TaskInvocation<R>) => void
   ): void {
-    afterCommit(() => this.#admit(first, issued));
+    const view = this.#view;
+    afterCommit(() => this.#admit(view, first, issued));
   }
 
   cancel(afterCommit: PostCommit, id?: symbol): void {
+    const view = this.#view;
     afterCommit(() => {
+      // An earlier effect may already have replaced this view and started new work.
+      if (view !== this.#view || view?.aborted) return;
       if (id === undefined) this.#stopAll(cancelled);
       else {
         const inv = this.#invs.get(id);
@@ -127,8 +131,12 @@ export class OwnedTaskGroup<V, R> {
     this.#endView();
   }
 
-  #admit(first: TaskSegment<V, R>, issued?: (t: TaskInvocation<R>) => void): void {
-    if (this.#disposed || (this.#viewOwned && !this.#view)) {
+  #admit(
+    view: AbortSignal | undefined,
+    first: TaskSegment<V, R>,
+    issued?: (t: TaskInvocation<R>) => void
+  ): void {
+    if (this.#disposed || (this.#viewOwned && (!view || view !== this.#view || view.aborted))) {
       issued?.({ id: Symbol(), completion: Promise.resolve(ownerEnded) });
       return;
     }
@@ -223,10 +231,8 @@ export class OwnedTaskGroup<V, R> {
       detach();
       this.#run(inv, (view, task) => resume(view, task, v));
     };
-    reject = (error) => {
-      detach();
-      this.#finish(inv, { status: 'defect', error });
-    };
+    // Keep the rejection's controller until #finish aborts outstanding host work.
+    reject = (error) => this.#finish(inv, { status: 'defect', error });
     inv.waiting = { ac, detach };
     try {
       void Promise.resolve(cmd(ac.signal)).then(

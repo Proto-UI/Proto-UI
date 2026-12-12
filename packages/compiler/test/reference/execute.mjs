@@ -174,12 +174,12 @@ export function createReferenceFactory(model) {
         finish(id, run);
         return;
       }
-      publish(run.execution);
-      if (result.done) {
+      const errors = publish(run.execution);
+      if (!alive || !run.active) return;
+      if (result.done || errors.length) {
         finish(id, run);
         return;
       }
-      if (!alive || !run.active) return;
       const external = externs[result.value.external];
       if (!external)
         throw new Error(`Reference execution: missing external ${result.value.external}`);

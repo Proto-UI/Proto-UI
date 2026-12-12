@@ -457,6 +457,88 @@ test('post-commit delivery failure preserves publication, and a rejected native 
   assert.deepEqual(await next.completion, { status: 'completed', value: 8 });
 });
 
+test('a rejected extern releases its resources before the next serial invocation', async () => {
+  const owner = createOwner();
+  const group = new OwnedTaskGroup('serial', owner.dispatch);
+  const events = [];
+  const failed = Promise.withResolvers();
+  const first = start(owner, group, (view, task) => {
+    view.count = 7;
+    return task.await(
+      (signal) => {
+        signal.addEventListener('abort', () => events.push(['release', signal.reason]));
+        return failed.promise;
+      },
+      () => assert.fail('a rejection cannot resume the task')
+    );
+  });
+  const next = start(owner, group, (view, task) => {
+    events.push(['next', view.count]);
+    return task.complete(view.count);
+  });
+  assert.deepEqual(events, []);
+  const rejection = new Error('lost connection');
+  failed.reject(rejection);
+  await assert.rejects(first.completion, (error) => error === rejection);
+  assert.deepEqual(await next.completion, { status: 'completed', value: 7 });
+  group.dispose();
+  assert.deepEqual(events, [['release', rejection], ['next', 7]]);
+});
+
+test('a failed resume effect preserves its commit, skips the next await and releases the queue', async () => {
+  const owner = createOwner();
+  const group = new OwnedTaskGroup('serial', owner.dispatch);
+  const resumed = Promise.withResolvers();
+  const events = [];
+  const error = new Error('delivery failed');
+  const first = start(owner, group, (_view, task) => task.await(
+    () => resumed.promise,
+    (view, control, value) => {
+      view.count = value;
+      view.afterCommit(() => { throw error; });
+      return control.await(() => events.push('unexpected issue'), () => control.complete(0));
+    }
+  ));
+  const next = start(owner, group, (view, task) => {
+    events.push(['next', view.count]);
+    return task.complete(view.count);
+  });
+  resumed.resolve(6);
+  assert.deepEqual(await first.completion, { status: 'effect-failed', errors: [error] });
+  assert.deepEqual(await next.completion, { status: 'completed', value: 6 });
+  assert.deepEqual(events, [['next', 6]]);
+});
+
+for (const policy of ['latest', 'serial', 'parallel']) {
+  test(`${policy} does not transfer a staged start or cancellation to a replacement view`, async () => {
+    const owner = createOwner();
+    const group = new OwnedTaskGroup(policy, owner.dispatch, true);
+    const original = new AbortController();
+    const replacement = new AbortController();
+    group.bindView(original.signal);
+    const events = [];
+    const fresh = command('new', events);
+    let oldHandle, newHandle;
+    const result = owner.action((view) => {
+      view.afterCommit(() => {
+        group.bindView(replacement.signal);
+        group.start((effect) => effect(), fresh.segment, (handle) => { newHandle = handle; });
+      });
+      group.start(view.afterCommit, command('old', events).segment, (handle) => { oldHandle = handle; });
+      group.cancel(view.afterCommit);
+    });
+    assert.equal(result.status, 'committed');
+    assert.deepEqual(await oldHandle.completion, { status: 'owner-ended' });
+    original.abort();
+    assert.deepEqual(events, ['start new']);
+    fresh.resolve(14);
+    assert.deepEqual(await newHandle.completion, { status: 'completed', value: 14 });
+    assert.deepEqual(events, ['start new', 'resume new']);
+    assert.equal(owner.snapshot()[0], 14);
+    group.dispose();
+  });
+}
+
 test('a synchronous extern failure releases work acquired during issue and preserves the committed segment', async () => {
   const owner = createOwner();
   const group = new OwnedTaskGroup('serial', owner.dispatch);
