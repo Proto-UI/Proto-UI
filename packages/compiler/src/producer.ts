@@ -20,6 +20,7 @@ import {
   isAuthHandle,
   locationOf,
   nodeLoc,
+  PRELUDE_PATH,
   staticPropertyName,
   unalias,
   unwrap,
@@ -1364,8 +1365,11 @@ class ModuleProducer {
           )
             return lowerExpr(decl.initializer, expected);
         }
-        if (expr.text === 'NaN' || expr.text === 'Infinity')
-          return this.litOf(expr.text === 'NaN' ? NaN : Infinity)!;
+        if (
+          (sym?.name === 'NaN' || sym?.name === 'Infinity') &&
+          sym.valueDeclaration?.getSourceFile().fileName === PRELUDE_PATH
+        )
+          return this.litOf(sym.name === 'NaN' ? NaN : Infinity)!;
         fail('producer/identifier', expr, `Unresolved ${expr.text}.`);
       }
       if (ts.isBinaryExpression(expr)) {
