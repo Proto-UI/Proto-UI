@@ -153,6 +153,68 @@ test('record construction evaluates retained, overwritten and projected operands
   assert.equal(reads, 6);
 });
 
+const lookupHelpers = `
+  function key(stamp: number): 'selected' { return 'selected'; }
+  function identity(value: number): number { return value; }
+  function choose(stamp: number) { return identity; }
+  const values = { selected: 10 };
+  const functions = { selected: identity };`;
+
+function ordinaryAction(body, prelude) {
+  const js = ts.transpileModule(`${prelude}\nconst action = ${body};`, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  return new Function(`${js}\nreturn action;`)();
+}
+
+for (const [name, expression, expected] of [
+  ['projected index', 'values[key(run.now())] + run.now()', 12],
+  ['computed callee', 'functions[key(run.now())](run.now())', 2],
+  ['returned callee', 'choose(run.now())(run.now())', 2],
+]) {
+  test(`${name} cannot erase an earlier clock read or failure`, () => {
+    const body = `(run): number => ${expression}`;
+    const action = ordinaryAction(body, lookupHelpers);
+    let reads = 0;
+    assert.equal(action({ now: () => ++reads }), expected);
+    assert.equal(reads, 2);
+    const failure = new Error('lookup failed');
+    reads = 0;
+    assert.throws(
+      () => action({ now() { reads++; throw failure; } }),
+      (error) => error === failure
+    );
+    assert.equal(reads, 1);
+    const result = produce(author(body, lookupHelpers));
+    assert.equal(result.status, 'unavailable');
+    assert.ok(
+      result.diagnostics.some((item) =>
+        item.capabilityKey === 'producer/runtime-reference' && item.location?.file === entry
+      ),
+      JSON.stringify(result.diagnostics)
+    );
+  });
+}
+
+test('bound lookups, short circuiting and conditional arguments preserve the JavaScript trace', async (t) => {
+  const body = `(run, enabled: boolean): number => {
+    const selected = key(run.now());
+    const take = enabled && run.now() > 0;
+    const skip = take || run.now() > 0;
+    return values[selected] + functions[selected](take ? run.now() : (skip ? 5 : run.now())) + run.now();
+  }`;
+  const action = ordinaryAction(body, lookupHelpers);
+  let reads = 0;
+  const { ref } = await mount(t, produce(author(body, lookupHelpers)), { now: () => ++reads });
+  for (const enabled of [true, false]) {
+    let expectedReads = 0;
+    const value = action({ now: () => ++expectedReads }, enabled);
+    reads = 0;
+    assert.deepEqual(ref.current.exercise(enabled), { status: 'committed', value });
+    assert.equal(reads, expectedReads);
+  }
+});
+
 const tokenHelper = `const KEY: string = 'n';
   function token(value: number): string { return 'text-red-500'; }
   function pair(first: number, second: number): string { return 'text-red-500'; }`;
