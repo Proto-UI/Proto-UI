@@ -769,14 +769,15 @@ function writeAlias(writer: CodeWriter, name: string, type: ts.TypeNode): void {
   writer.line(printNode(tsFactory.createTypeAliasDeclaration(undefined, name, undefined, type)));
 }
 
-function dataTypeNode(
-  ctx: TsEmitContext,
-  data: Exclude<DataType, { kind: 'part' | 'parts' }>
-): ts.TypeNode {
+function dataTypeNode(ctx: TsEmitContext, data: DataType): ts.TypeNode | undefined {
   const typeOf = (type: ValueType) =>
     isScalar(type) ? scalarType(type) : tsFactory.createTypeReferenceNode(dataAlias(ctx, type));
   const field = (item: DataField) => readonlyField(item.name, typeOf(item.type));
   switch (data.kind) {
+    case 'part':
+    case 'parts':
+      // Anatomy projections belong to the host API and have no data alias.
+      return undefined;
     case 'text-list':
       return scalarType('tokens');
     case 'text-literal':
@@ -841,8 +842,10 @@ export function emitDataDecls(ctx: TsEmitContext, writer: CodeWriter): void {
     );
   ctx.ir.types.forEach((dataType, idx) => {
     const usage = ctx.dataUsage.get(`data:${idx}`)!;
-    if (!usage.used || dataType.kind === 'part' || dataType.kind === 'parts') return;
-    writeAlias(writer, usage.alias, dataTypeNode(ctx, dataType));
+    if (!usage.used) return;
+    const node = dataTypeNode(ctx, dataType);
+    if (!node) return;
+    writeAlias(writer, usage.alias, node);
     const emitCmp = (fnName: string, commitSame: boolean) =>
       writer.block(`function ${fnName}(a: ${usage.alias}, b: ${usage.alias}): boolean {`, () => {
         if (dataType.kind === 'record')
