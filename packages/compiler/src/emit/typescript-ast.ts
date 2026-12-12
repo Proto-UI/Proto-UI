@@ -1,6 +1,13 @@
 /** TypeScript's own syntax nodes and printer. No source-unit template or private target AST. */
 import ts from 'typescript';
-import { bitsToNumber, type BinOp, type Expr, type LiteralValue } from '../ir.ts';
+import {
+  bitsToNumber,
+  numberBits,
+  type BinOp,
+  type Expr,
+  type LiteralValue,
+  type ValueType,
+} from '../ir.ts';
 
 export const factory = ts.factory;
 const f = factory;
@@ -31,15 +38,43 @@ export const member = (object: ts.Expression, name: string): ts.Expression =>
   /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name)
     ? f.createPropertyAccessExpression(object, name)
     : f.createElementAccessExpression(object, f.createStringLiteral(name));
+const propertyName = (name: string): ts.PropertyName =>
+  name === '__proto__'
+    ? f.createComputedPropertyName(f.createStringLiteral(name))
+    : /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name)
+      ? identifier(name)
+      : f.createStringLiteral(name);
 export const property = (name: string, value: ts.Expression): ts.PropertyAssignment =>
-  f.createPropertyAssignment(
-    name === '__proto__'
-      ? f.createComputedPropertyName(f.createStringLiteral(name))
-      : /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name)
-        ? identifier(name)
-        : f.createStringLiteral(name),
-    value
+  f.createPropertyAssignment(propertyName(name), value);
+export const readonlyField = (name: string, type: ts.TypeNode): ts.PropertySignature =>
+  f.createPropertySignature(
+    [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
+    propertyName(name),
+    undefined,
+    type
   );
+export const textType = (value: string): ts.LiteralTypeNode =>
+  f.createLiteralTypeNode(f.createStringLiteral(value));
+export const readonlyArray = (element: ts.TypeNode): ts.TypeOperatorNode =>
+  f.createTypeOperatorNode(ts.SyntaxKind.ReadonlyKeyword, f.createArrayTypeNode(element));
+
+export function scalarType(value: ValueType): ts.TypeNode {
+  switch (value) {
+    case 'bool':
+      return f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword);
+    case 'number':
+      return f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword);
+    case 'text':
+      return f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword);
+    case 'unit':
+      return f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword);
+    case 'tokens':
+      return readonlyArray(scalarType('text'));
+    default:
+      throw new TypeError(`Expected a scalar type, received ${value}.`);
+  }
+}
+
 const freeze = (value: ts.Expression) => call(member(identifier('Object'), 'freeze'), [value]);
 
 export function literalNode(value: LiteralValue): ts.Expression {
@@ -70,6 +105,21 @@ export function literalNode(value: LiteralValue): ts.Expression {
         f.createNumericLiteral(Math.abs(number))
       )
     : f.createNumericLiteral(number);
+}
+
+/** Checked host metadata keeps ordinary object and array semantics. */
+export function plainNode(value: unknown): ts.Expression {
+  if (value === null) return f.createNull();
+  if (value === undefined) return identifier('undefined');
+  if (typeof value === 'string') return f.createStringLiteral(value);
+  if (typeof value === 'boolean') return value ? f.createTrue() : f.createFalse();
+  if (typeof value === 'number') return literalNode({ kind: 'number', bits: numberBits(value) });
+  if (Array.isArray(value)) return f.createArrayLiteralExpression(value.map(plainNode));
+  if (typeof value === 'object')
+    return f.createObjectLiteralExpression(
+      Object.entries(value).map(([key, item]) => property(key, plainNode(item)))
+    );
+  throw new TypeError(`Unsupported metadata literal: ${typeof value}.`);
 }
 
 const operators: Record<Exclude<BinOp, 'eq' | 'neq'>, ts.BinaryOperator> = {
