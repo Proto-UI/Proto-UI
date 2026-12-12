@@ -34,6 +34,53 @@ const errors = (result, rule) =>
     (item) => item.category === 'source-invalid' && (!rule || item.ruleId === rule)
   );
 
+test('only the last bound setup owns persistent writes through reexports and shorthand', (t) => {
+  const f = fixture(t, {
+    'surface.ts': `export { definePrototype as make } from '@proto.ui/core/authoring';`,
+    'entry.ts': `import * as surface from './surface';
+      import type { Definition, Renderer } from '@proto.ui/core/authoring';
+      const { make } = surface;
+      function setup(d: Definition) {
+        let value = 0;
+        d.action('increment', () => { value++; });
+        return (view: Renderer) => view.el('div');
+      }
+      const clean = { setup: () => (view: Renderer) => view.el('div') };
+      const dirty = { setup };
+      export default make({ name: 'owner', ...clean, ...dirty });`,
+  });
+  const changed = f.analyze();
+  assert.deepEqual(errors(changed).map((d) => [d.code, d.location.line]), [['PUI_PERSISTENT_CAPTURE', 6]]);
+  const original = readFileSync(f.file(), 'utf8');
+  const clean = f.analyze({ sourceOverrides: { [f.file()]: original.replace('...clean, ...dirty', '...dirty, ...clean') } });
+  assert.equal(clean.sourceValid, true, JSON.stringify(clean.diagnostics));
+});
+
+test('a typed derivation and an overload use their concrete bodies across module aliases', (t) => {
+  const f = fixture(t, {
+    'entry.ts': `import { definePrototype } from '@proto.ui/core/authoring';
+      import { compute } from './barrel';
+      export default definePrototype({ name: 'owner', setup(def) {
+        def.derive('value', compute);
+        return view => view.el('span');
+      } });`,
+    'barrel.ts': `export { selected as compute } from './helper';`,
+    'helper.ts': `import type { ActionContext } from '@proto.ui/core/authoring';
+      declare const run: ActionContext;
+      function helper(): number;
+      function helper() { return run.now(); }
+      const handlers: { read(): number } = { read: helper };
+      export const selected: () => number = () => handlers.read();`,
+  });
+  const result = f.analyze();
+  assert.deepEqual(errors(result).map((d) => [d.code, path.basename(d.location.file), d.location.line]), [
+    ['PUI_PURE_DERIVATION', 'helper.ts', 4],
+  ]);
+  const helper = f.file('helper.ts');
+  const pure = f.analyze({ sourceOverrides: { [helper]: readFileSync(helper, 'utf8').replace('run.now()', '7') } });
+  assert.equal(pure.sourceValid, true, JSON.stringify(pure.diagnostics));
+});
+
 test('real cross-file aliases and reexports bind a transitive helper and invalidate its digest', (t) => {
   const f = fixture(t, {
     'entry.ts': 'import { flag as predicate } from "./public.ts"; if (predicate) {}',
