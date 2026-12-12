@@ -205,17 +205,32 @@ class BehaviorValidator {
     if (!calls.has(id)) calls.set(id, source);
   }
 
-  // A shared callee can finish once. Only a call back into the current path closes a cycle.
+  // A derivation has no arguments. Its dependency walk can cross recursive helpers,
+  // but a helper called with new arguments does not itself read a derived value.
   private checkPureCycles(): void {
     if (!this.pureCalls.size) return;
     const finished = new Set<string>();
     const active = new Map<string, number>();
-    const stack: { id: string; calls: Iterator<[string, SourceSpan]> }[] = [];
-    const enter = (id: string) => {
+    const stack: {
+      id: string;
+      calls: Iterator<[string, SourceSpan]>;
+      helpers?: Set<string>;
+    }[] = [];
+    const enter = (id: string, parent?: (typeof stack)[number]) => {
       const calls = this.pureCalls.get(id);
       if (!calls || finished.has(id)) return;
-      active.set(id, stack.length);
-      stack.push({ id, calls: calls.entries() });
+      let helpers: Set<string> | undefined;
+      if (this.functions.get(id)!.params.length) {
+        if (!parent) return;
+        // Share visits only within this derivation. Another derivation may call the
+        // same recursive group on a path back to itself.
+        helpers = (parent.helpers ??= new Set());
+        if (helpers.has(id)) return;
+        helpers.add(id);
+      } else {
+        active.set(id, stack.length);
+      }
+      stack.push({ id, calls: calls.entries(), helpers });
     };
     for (const root of this.pureCalls.keys()) {
       enter(root);
@@ -224,8 +239,7 @@ class BehaviorValidator {
         const next = top.calls.next();
         if (next.done) {
           stack.pop();
-          active.delete(top.id);
-          finished.add(top.id);
+          if (active.delete(top.id)) finished.add(top.id);
           continue;
         }
         const [callee, source] = next.value;
@@ -240,7 +254,7 @@ class BehaviorValidator {
             cycle
           );
         }
-        enter(callee);
+        enter(callee, top);
       }
     }
   }
