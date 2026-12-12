@@ -153,27 +153,34 @@ test('escaped structural keys narrow to readonly payloads in checked consumers',
     }
   `;
   checkTypes({ 'escaped.generated.ts': generated });
+  const write = `a[${JSON.stringify('line\nbreak')}] = 1;`;
+  const invalid = `const invalid: ReturnType<typeof read> = 'unknown';`;
+  const incomplete = `const incomplete: Payload = { [${JSON.stringify(key)}]: ${JSON.stringify(tag)} };`;
   const rejected = [
     `import { read } from './escaped.generated';`,
     `type Payload = Parameters<typeof read>[0];`,
     `declare const a: Payload;`,
     `if (a[${JSON.stringify(key)}] === ${JSON.stringify(tag)}) {`,
-    `  a[${JSON.stringify('line\nbreak')}] = 1;`,
+    `  ${write}`,
     `}`,
     `const valid: ReturnType<typeof read> = 'empty';`,
-    `const invalid: ReturnType<typeof read> = 'unknown';`,
-    `const incomplete: Payload = { [${JSON.stringify(key)}]: ${JSON.stringify(tag)} };`,
+    invalid,
+    incomplete,
   ].join('\n');
   const errors = typeDiagnostics({ 'escaped.generated.ts': generated, 'rejected.ts': rejected });
   const entry = fileURLToPath(new URL('rejected.ts', import.meta.url));
-  assert.deepEqual(
-    errors.map(({ file, start, code }) => {
-      assert.equal(file?.fileName, entry);
-      return [file.getLineAndCharacterOfPosition(start).line + 1, code];
-    }),
-    [[5, 2540], [8, 2322], [9, 2322]],
-    errors.map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n')).join('\n')
-  );
+  // The tag contains a literal U+2028, which TypeScript counts as a line break.
+  const messages = errors.map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n')).join('\n');
+  assert.equal(errors.length, 3, messages);
+  for (const [statement, code] of [[write, 2540], [invalid, 2322], [incomplete, 2322]]) {
+    const offset = rejected.indexOf(statement);
+    assert.ok(offset >= 0);
+    const matches = errors.filter(
+      ({ file, start }) =>
+        file?.fileName === entry && start >= offset && start < offset + statement.length
+    );
+    assert.deepEqual(matches.map((d) => d.code), [code], messages);
+  }
   const sandbox = { exports: {} };
   vm.runInNewContext(ts.transpileModule(generated, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
