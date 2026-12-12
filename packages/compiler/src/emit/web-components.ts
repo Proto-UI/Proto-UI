@@ -5,6 +5,7 @@
  */
 import ts from 'typescript';
 import { capabilityReservedProps, capabilityTag, svgAttributeName } from '../capabilities.ts';
+import { DOM_CONTROLS } from '../target-description.ts';
 import {
   capabilityActionIds,
   capabilityOf,
@@ -1030,14 +1031,9 @@ export function emitWebComponentsModule(
         }
       }
       if (nativeCap) {
-        const factory =
-          nativeCap.kind === 'image-view'
-            ? 'createImageView'
-            : nativeCap.kind === 'file-picker'
-              ? 'createFilePicker'
-              : 'createTextControl';
+        const { factory, containEvents } = DOM_CONTROLS[nativeCap.kind];
         out.line(
-          `#_nat = ${useSupport('native-controls', factory)}(${nativeCap.kind === 'image-view' ? '' : 'true'});`
+          `#_nat = ${useSupport('native-controls', factory)}(${containEvents ? 'true' : ''});`
         );
       }
       if (hasPres) {

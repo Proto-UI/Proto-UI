@@ -28,11 +28,25 @@ const missing = (reason: string): Missing => ({ role: 'unsupported', reason });
 export const DOM_CONTROLS = {
   'text-control': {
     ...translated('input', 'Preserve selection and defer controlled edits during composition.'),
+    factory: 'createTextControl',
+    containEvents: true,
     multiline: 'textarea',
   },
-  'image-view': translated('img', 'Retire status callbacks when the image request changes.'),
-  'file-picker': translated('input', 'Project native files to immutable selection facts.'),
-} as const satisfies Record<NativeControlKind, Implementation & { multiline?: 'textarea' }>;
+  'image-view': {
+    ...translated('img', 'Retire status callbacks when the image request changes.'),
+    factory: 'createImageView',
+    containEvents: false,
+  },
+  'file-picker': {
+    ...translated('input', 'Project native files to immutable selection facts.'),
+    factory: 'createFilePicker',
+    containEvents: true,
+  },
+} as const satisfies Record<NativeControlKind, Implementation & {
+  factory: keyof typeof import('./support/native-controls.ts');
+  containEvents: boolean;
+  multiline?: 'textarea';
+}>;
 
 const web = {
   ...DOM_CONTROLS,
