@@ -38,12 +38,12 @@ const RULES = [
   },
   // R2: a read the compiler cannot make is a diagnostic, never a different read.
   { id: 'R2-binding-dropped', pattern: /comp\.env\.delete\(/g, baseline: { 'src/producer.ts': 0 } },
-  // R3: produced IR is valid IR. The producer validates what it returns (goal: 1).
+  // R3: the producer validates its complete result at a single boundary.
   {
     id: 'R3-produce-validates',
     pattern: /validateComponent\(/g,
     scope: ['src/producer.ts'],
-    baseline: { 'src/producer.ts': 0 },
+    baseline: { 'src/producer.ts': 1 },
   },
   // R4: printers print what the middle end decided; they do not search behavior bodies for facts.
   {
