@@ -220,7 +220,7 @@ test('actual GPUI-generated string functions preserve backslashes, controls and 
   assert.equal(executed.status, 0, executed.stderr);
 });
 
-test('GPUI diagnoses unpaired UTF-16 rather than replacing it or emitting invalid Rust', () => {
+test('GPUI rejects unpaired UTF-16 at the invalid expression before Rust emission', () => {
   for (const value of ['\ud800', '\udfff']) {
     const ir = produce('rust-strings.proto.ts.txt', 'RustStrings', 'default');
     const fn = ir.projections.find((projection) => projection.name === 'paths').fn;
@@ -229,10 +229,10 @@ test('GPUI diagnoses unpaired UTF-16 rather than replacing it or emitting invali
     assert.throws(
       () => emitGpui(ir),
       (error) => {
-        assert.equal(error.code, 'host-lowering');
-        assert.equal(error.category, 'backend-missing');
-        assert.deepEqual(error.source, ir.source);
-        assert.match(error.message, /unpaired UTF-16/);
+        assert.equal(error.code, 'ir-shape');
+        assert.equal(error.category, 'invalid-ir');
+        assert.deepEqual(error.source, behavior.body[0].source);
+        assert.match(error.message, /Invalid literal value/);
         return true;
       }
     );
