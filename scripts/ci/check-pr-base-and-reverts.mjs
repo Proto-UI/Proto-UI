@@ -1,7 +1,7 @@
 // Check the proposed merge against the current target branch. A pull request
 // that restores the previous target version of a path needs an explicit label.
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -33,6 +33,66 @@ function revParse(cwd, rev) {
 
 function treeEntry(cwd, tree, path) {
   return git(cwd, ['--literal-pathspecs', 'ls-tree', '-z', tree, '--', path]);
+}
+
+// GitHub can regenerate the preceding proposal before the child PR's base SHA
+// catches up. Only accept a fast-forward proven by the checkout's own refs.
+function advancedParent(cwd, pr, env, proposed) {
+  const { ref, repo, sha } = pr.base;
+  if (!ref || !repo?.full_name || repo.full_name !== env.GITHUB_REPOSITORY ||
+      !pr.stack.base.ref || ref === pr.stack.base.ref)
+    throw new GitError(`cannot bind the preceding proposal to ${ref}`);
+  const remote = `refs/remotes/origin/${ref}`;
+  git(cwd, ['check-ref-format', remote]);
+  const fetched = git(cwd, ['show-ref', '--verify', '--hash', remote]).trim();
+  if (proposed !== fetched)
+    throw new GitError(`preceding proposal contains ${proposed}, expected ${fetched} from ${remote}`);
+  git(cwd, ['merge-base', '--is-ancestor', sha, fetched]);
+  return fetched;
+}
+
+// Bind this checkout to the event and verify every synthetic merge back to its stack root.
+function proposedMerge(cwd, env) {
+  const pr = readEvent(env).pull_request;
+  const head = pr?.head?.sha;
+  const base = pr?.base?.sha;
+  const merge = revParse(cwd, 'HEAD');
+  const sha = /^[0-9a-f]{40}$/;
+  if (merge !== env.GITHUB_SHA || !sha.test(head) || !sha.test(base))
+    throw new GitError(
+      `checkout or PR identity mismatch (checkout=${merge}, event=${env.GITHUB_SHA})`
+    );
+
+  const parents = (commit) => git(cwd, ['show', '-s', '--format=%P', commit]).trim().split(' ');
+  function verifyLayer(commit, expectedHead) {
+    const [left, right, extra] = parents(commit);
+    if (!right || extra || (expectedHead && right !== expectedHead))
+      throw new GitError(
+        `expected a two-parent merge of ${expectedHead ?? 'a stack layer'} at ${commit}, got ${left} ${right}`
+      );
+    const tree = git(cwd, ['rev-parse', `${commit}^{tree}`]).trim();
+    if (tree !== git(cwd, ['merge-tree', '--write-tree', left, right]).trim())
+      throw new GitError(`checkout ${commit} differs from merging ${right} into ${left}`);
+    return left;
+  }
+
+  const first = verifyLayer(merge, head);
+  let targetRef = base;
+  if (first !== base) {
+    const root = pr.stack?.base?.sha;
+    const position = pr.stack?.position;
+    if (!sha.test(root) || !Number.isSafeInteger(position) || position < 2 || root === base)
+      throw new GitError(`first parent ${first} is not target ${base} and has no valid stack`);
+    // Merged entries can still count towards position. Use it as an upper
+    // bound, and require the actual first-parent chain to end at the event root.
+    const proposed = parents(first)[1];
+    if (proposed !== base) targetRef = advancedParent(cwd, pr, env, proposed);
+    let cursor = verifyLayer(first, targetRef);
+    for (let depth = 2; cursor !== root && depth < position; depth++) cursor = verifyLayer(cursor);
+    if (cursor !== root) throw new GitError(`stack parent ${first} does not lead to ${root}`);
+  }
+  console.log(`[pr-guard] verified merge=${merge} parent=${first} base=${base} target=${targetRef} head=${head}`);
+  return { headSha: head, targetRef, labels: splitLabels(pr.labels ?? []) };
 }
 
 export function evaluate({ cwd, headSha, targetRef, labels = [] }) {
@@ -119,7 +179,10 @@ function main() {
   const cwd = process.env.PR_GUARD_CWD ?? process.cwd();
   let inputs;
   try {
-    inputs = resolveInputs(process.argv.slice(2), process.env, cwd);
+    const args = process.argv.slice(2);
+    inputs = args.includes('--verify-merge')
+      ? proposedMerge(cwd, process.env)
+      : resolveInputs(args, process.env, cwd);
   } catch (error) {
     console.error(`[pr-guard] cannot resolve inputs: ${error.message}`);
     process.exit(2);
@@ -137,7 +200,9 @@ function main() {
     console.error(
       `[pr-guard] ${JSON.stringify(path)} restores the previous target version. Review the change and label deliberate reverts '${INTENDED_REVERT_LABEL}'.`
     );
-  process.exit(result.revertedPaths.length ? 1 : 0);
+  if (result.revertedPaths.length) process.exit(1);
+  if (process.argv.includes('--verify-merge') && process.env.GITHUB_OUTPUT)
+    appendFileSync(process.env.GITHUB_OUTPUT, `target_sha=${inputs.targetRef}\n`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();
