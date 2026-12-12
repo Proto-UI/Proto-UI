@@ -188,6 +188,66 @@ fn assert_requests(requests: &Requests, expected: &[(bool, bool)]) {
 }
 
 #[test]
+fn accesskit_pressed_follows_accepted_input_and_preserves_disabled_naming() {
+    use generated_gpui_consumer::accessible_toggle::{
+        ControlledToggle as Toggle, ControlledToggleProps as Props, ControlledToggleSignal as Signal,
+    };
+    use gpui::{accesskit, point, Element, Toggled};
+
+    let text = Arc::new(ObservedText::default());
+    let mut cx = TestAppContext::build_with_text_system(TestDispatcher::new(0), None, text);
+    let plain = cx.add_window(|_, _| ControlledToggle::new(props(Some(true), false, false), bind_token));
+    plain.update(&mut cx, |view, window, cx| {
+        let element = view.render(window, cx).into_element();
+        let mut node = accesskit::Node::new(element.a11y_role().unwrap());
+        element.write_a11y_info(&mut node);
+        assert_eq!(node.role(), accesskit::Role::Button);
+        assert_eq!(node.label(), Some("On"));
+        assert_eq!(node.toggled(), None, "an ordinary button has no pressed declaration");
+    }).unwrap();
+
+    let input = |active, disabled| Props { active: Some(active), defaultActive: true, disabled };
+    let window = cx.add_window(|_, _| Toggle::new(input(false, false), bind_token));
+    let owner = window.root(&mut cx).unwrap();
+    let requests = Rc::new(RefCell::new(Vec::new()));
+    let observed = requests.clone();
+    let _watch = cx.update(|app| app.subscribe(&owner, move |_, event: &Signal, _| {
+        let Signal::activeChange(payload) = event;
+        observed.borrow_mut().push(payload.active);
+    }));
+    let mut ui = VisualTestContext::from_window(window.into(), &cx);
+    let check = |ui: &mut VisualTestContext, label: &str, toggled: Toggled, disabled: bool| {
+        ui.run_until_parked();
+        window.update(&mut ui.cx, |view, window, cx| {
+            let element = view.render(window, cx).into_element();
+            let mut node = accesskit::Node::new(element.a11y_role().unwrap());
+            element.write_a11y_info(&mut node);
+            assert_eq!(node.role(), accesskit::Role::Button);
+            assert_eq!(node.label(), Some(label));
+            assert_eq!(node.toggled(), Some(toggled));
+            assert_eq!(node.is_disabled(), disabled);
+        }).unwrap();
+    };
+    let center = point(px(WIDTH / 2.), px(HEIGHT / 2.));
+    check(&mut ui, "Off", Toggled::False, false);
+    ui.simulate_mouse_move(center, None, Modifiers::default());
+    ui.simulate_click(center, Modifiers::default());
+    check(&mut ui, "Off", Toggled::False, false);
+    assert_eq!(&*requests.borrow(), &[true]);
+
+    owner.update(&mut ui, |view, cx| view.set_props(input(true, false), cx)).unwrap();
+    check(&mut ui, "On", Toggled::True, false);
+    owner.update(&mut ui, |view, cx| view.set_props(input(true, true), cx)).unwrap();
+    ui.simulate_click(center, Modifiers::default());
+    check(&mut ui, "On", Toggled::True, true);
+    assert_eq!(&*requests.borrow(), &[true]);
+    owner.update(&mut ui, |view, cx| view.set_props(input(false, true), cx)).unwrap();
+    check(&mut ui, "Off", Toggled::False, true);
+    drop((_watch, owner, ui));
+    cx.quit();
+}
+
+#[test]
 fn repeated_controlled_pointer_requests_wait_for_the_owner_to_publish() {
     with_toggle(props(Some(false), true, false), |mounted| {
         let (requests, _subscription) = mounted.watch_requests();
