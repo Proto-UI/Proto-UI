@@ -7,6 +7,7 @@ import test from 'node:test';
 import { analyzeComponent } from '../src/middle.ts';
 import { inputFields, walkStmts } from '../src/ir.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
+import { settledLedger } from './fixtures/backend-programs.ts';
 import { capturedPair } from './fixtures/native-semantics.ts';
 import { authoredControlledSwitchSource, authoredSource } from './fixtures/authoring-source.mjs';
 import {
@@ -39,6 +40,7 @@ function authoredBoundary(name) {
 }
 const programs = () =>
   new Map([
+    ['ledger', settledLedger()],
     ['transaction', flutterTransactionProbe()],
     ['latest', flutterTaskProbe('latest')],
     ['serial', flutterTaskProbe('serial')],
@@ -138,10 +140,11 @@ test('Flutter executes atomic actions, owned tasks, observers and native outcome
     t.skip('Set PUI_FLUTTER to run the real Flutter SDK consumer.');
     return;
   }
+  const retained = process.env.PROTO_UI_FLUTTER_CONSUMER_DIR;
   const directory =
     process.env.PUI_FLUTTER_SEGMENT_DIR ??
-    (await mkdtemp(path.join(tmpdir(), 'proto-flutter-segments-')));
-  if (!process.env.PUI_FLUTTER_SEGMENT_DIR) {
+    (await mkdtemp(path.join(retained || tmpdir(), 'proto-flutter-segments-')));
+  if (!retained && !process.env.PUI_FLUTTER_SEGMENT_DIR) {
     t.after(() => rm(directory, { recursive: true, force: true }));
   }
   await mkdir(path.join(directory, 'lib'), { recursive: true });
@@ -169,6 +172,10 @@ test('Flutter executes atomic actions, owned tasks, observers and native outcome
   await copyFile(
     new URL('./consumers/flutter/segments_test.dart.in', import.meta.url),
     path.join(directory, 'test/segments_test.dart')
+  );
+  await copyFile(
+    new URL('./fixtures/ledger-trace.json', import.meta.url),
+    path.join(directory, 'test/ledger-trace.json')
   );
   const environment = { ...process.env, BOT: 'true', CI: 'true' };
   const run = (command, args) => {

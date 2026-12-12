@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter/gestures.dart';
@@ -13,6 +15,7 @@ import 'package:ledger_probe/scoped_effects.dart';
 import 'package:ledger_probe/delay.dart';
 import 'package:ledger_probe/focus.dart';
 import 'package:ledger_probe/latest.dart' as latest;
+import 'package:ledger_probe/ledger.dart';
 import 'package:ledger_probe/lifecycle.dart';
 import 'package:ledger_probe/local_counter.dart';
 import 'package:ledger_probe/list_boundary.dart';
@@ -31,6 +34,86 @@ Widget direction(Widget child) =>
 
 void main() {
   setUp(host.resetReads);
+
+  testWidgets('native ledger follows the shared action trace', (tester) async {
+    final trace = jsonDecode(File('test/ledger-trace.json').readAsStringSync())
+        as Map<String, dynamic>;
+    final props = trace['props'] as Map<String, dynamic>;
+    final key = GlobalKey<LedgerState>();
+    final events = <List<Object?>>[];
+    var reenter = false;
+    Widget hostWidget() => direction(Ledger(
+      key: key,
+      allowed: props['allowed'] as String,
+      next: props['next'] as String,
+      locked: props['locked'] as bool,
+      initial: props['initial'] as String,
+      onChanged: (value) {
+        final handle = key.currentState!.handle;
+        events.add(['changed', value, handle.value, handle.count]);
+        if (reenter) {
+          reenter = false;
+          final nested = handle.silent();
+          events.add(['nested', nested.queued ? 'queued' : 'immediate', handle.count]);
+        }
+      },
+    ));
+
+    await tester.pumpWidget(hostWidget());
+    final handle = key.currentState!.handle;
+    final steps = trace['steps'] as List;
+    final expected = trace['expected'] as List;
+    expect(steps.length, expected.length);
+    for (var index = 0; index < steps.length; index++) {
+      final [kind, ...args] = steps[index] as List;
+      List<String>? result;
+      switch (kind) {
+        case 'props':
+          props.addAll(args.single as Map<String, dynamic>);
+          await tester.pumpWidget(hostWidget());
+          expect(expected[index], isNull);
+          continue;
+        case 'reenter':
+          reenter = true;
+          expect(expected[index], isNull);
+          continue;
+        case 'click':
+          await tester.tap(find.byType(GestureDetector));
+          await tester.pump();
+        case 'call':
+          try {
+            final dispatch = switch (args.first) {
+              'apply' => handle.apply(),
+              'reset' => handle.reset(),
+              'silent' => handle.silent(),
+              'bump' => handle.bump(),
+              'guarded' => handle.guarded(),
+              'rename' => handle.rename(args[1] as String),
+              final other => throw ArgumentError(other),
+            };
+            expect(dispatch.outcome!.status, ProtoActionStatus.completed);
+            result = ['committed'];
+          } on ProtoActionFailure catch (error) {
+            result = ['failed', error.reason];
+          }
+          await tester.pump();
+        case 'snapshot':
+          break;
+        default:
+          throw ArgumentError(kind);
+      }
+      expect({
+        if (result != null) 'result': result,
+        'value': handle.value,
+        'count': handle.count,
+        'text': tester.widget<Text>(find.byType(Text)).data,
+        'tone': tester.widget<TokenStyle>(find.byType(TokenStyle)).tokens.join(' '),
+        'disabled': tester.widget<GestureDetector>(find.byType(GestureDetector)).onTap == null,
+        'events': events,
+      }, expected[index], reason: 'step $index ${steps[index]}');
+    }
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'helper exits and conditional effect slots preserve capture order and final publication',

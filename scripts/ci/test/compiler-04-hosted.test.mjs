@@ -10,6 +10,7 @@ import {
   commandArgs,
   copyConsumerSources,
   validateExecution,
+  validateFlutterSources,
   validateNodeEvents,
   validatePublicBuild,
   validateWorkflowSteps,
@@ -272,6 +273,30 @@ test('a failed hosted run preserves the original workflow outcome before conclus
       problem.startsWith('workflow steps: compiler did not succeed')
     )
   );
+});
+
+test('a Flutter consumer cannot borrow the other project’s lockfile or generated ledger', () => {
+  const files = [
+    'segments/test/segments_test.dart',
+    'segments/test/ledger-trace.json',
+    'segments/lib/transaction.dart',
+    'segments/lib/ledger.dart',
+    'segments/pubspec.yaml',
+    'segments/pubspec.lock',
+    'probe/test/probe_test.dart',
+    'probe/lib/remainder_probe.dart',
+    'probe/lib/record_summary.dart',
+    'probe/pubspec.yaml',
+    'probe/pubspec.lock',
+  ].map((path) => ({ path, bytes: 10 }));
+  validateFlutterSources(files);
+  const without = (name) => files.filter((file) => file.path !== name);
+  assert.throws(() => validateFlutterSources(without('probe/pubspec.lock')), /pubspec.lock/);
+  assert.throws(
+    () => validateFlutterSources([...without('segments/lib/ledger.dart'), { path: 'probe/lib/ledger.dart', bytes: 10 }]),
+    /ledger.dart/
+  );
+  assert.throws(() => validateFlutterSources(without('segments/test/segments_test.dart')), /segments/);
 });
 
 test('generated-source collection excludes dependency trees and refuses source symlinks', (t) => {

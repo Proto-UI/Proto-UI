@@ -247,8 +247,9 @@ test('accepted Flutter probes pass native numeric behavior when the SDK is avail
     t.skip('Set PUI_FLUTTER to a Flutter executable for native SDK verification.');
     return;
   }
-  const directory = await mkdtemp(path.join(tmpdir(), 'proto-flutter-probe-'));
-  t.after(() => rm(directory, { recursive: true, force: true }));
+  const retained = process.env.PROTO_UI_FLUTTER_CONSUMER_DIR;
+  const directory = await mkdtemp(path.join(retained || tmpdir(), 'proto-flutter-probe-'));
+  if (!retained) t.after(() => rm(directory, { recursive: true, force: true }));
   await mkdir(path.join(directory, 'lib'));
   await mkdir(path.join(directory, 'test'));
   await writeFile(path.join(directory, 'lib/remainder_probe.dart'), emitFlutter(remainderProbe()));
