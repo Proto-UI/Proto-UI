@@ -129,19 +129,32 @@ export class SetupRun {
 
   call(fn: unknown, ...args: unknown[]): unknown {
     Object.assign(this.ctx, { __pui_t: fn, __pui_a: this.list(...args) });
-    const ended = this.ended, made: object[] = [], stop = promiseHooks.onInit((p) => this.ours(p) && made.push(p));
+    const ended = this.ended, pending = new Set<object>();
+    const stop = promiseHooks.onInit((p) => { if (this.ours(p)) pending.add(p); });
+    let returned = false;
     this.ended = false;
-    try { return vm.runInContext('(() => { try { return __pui_t(...__pui_a); } finally { __pui_e(); } })()', this.ctx, { timeout: LIMIT_MS }); } finally {
+    try {
+      const result = vm.runInContext('(() => { try { return __pui_t(...__pui_a); } finally { __pui_e(); } })()', this.ctx, { timeout: LIMIT_MS });
+      returned = true;
+      return result;
+    } finally {
+      // A VM timeout can skip the in-realm finally. No queued job may register more definitions.
+      this.ended = true;
       // A rejection setup leaves unhandled is its own, as at runtime; handled here, it cannot end the compiler's process.
-      // Handling drains the jobs an abrupt end left queued, so it repeats until it lists nothing new but its own.
-      const done = new Set<object>();
-      for (let ps; (ps = made.filter((p) => !done.has(p))).length; ) {
-        ps.forEach((p) => done.add(p));
-        const own = vm.runInContext('__pui_t(__pui_a)', Object.assign(this.ctx, { __pui_t: this.seal, __pui_a: this.list(...ps) }), { timeout: LIMIT_MS }) as object[];
-        for (let i = 0; i < own.length; i++) done.add(own[i]!);
+      try {
+        while (pending.size) {
+          const batch = this.list(...pending);
+          pending.clear();
+          const own = vm.runInContext('__pui_t(__pui_a)', Object.assign(this.ctx, { __pui_t: this.seal, __pui_a: batch }), { timeout: LIMIT_MS }) as object[];
+          for (let i = 0; i < own.length; i++) pending.delete(own[i]!);
+        }
+      } catch (error) {
+        // Promise species construction may fail. Preserve the original throw, including undefined.
+        if (returned) throw error;
+      } finally {
+        this.ended = ended;
+        stop();
       }
-      stop();
-      this.ended = ended;
     }
   }
 
