@@ -9,7 +9,9 @@ const RESERVED_WORDS = new Set(
 
 export const IDENT_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 export const quoteStr = (value: string) => JSON.stringify(value);
-export const propKey = (name: string) => (IDENT_RE.test(name) ? name : quoteStr(name));
+// A colon after a bare or quoted __proto__ changes the prototype instead of defining a field.
+export const propKey = (name: string) =>
+  name === '__proto__' ? '["__proto__"]' : IDENT_RE.test(name) ? name : quoteStr(name);
 export const memberAccessExpr = (obj: string, prop: string) =>
   IDENT_RE.test(prop) ? `${obj}.${prop}` : `${obj}[${quoteStr(prop)}]`;
 
