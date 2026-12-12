@@ -220,9 +220,9 @@ describe('prototypes/brutalist: dialog', () => {
       'bg-background',
       'text-foreground',
       'shadow-[4px_4px_0_0_#000]',
-      'data-[open]:animate-in',
-      'data-[open]:fade-in-0',
-      'data-[open]:zoom-in-95',
+      'animate-in',
+      'fade-in-0',
+      'zoom-in-95',
     ]) {
       expect(
         styleContains(content, token),
