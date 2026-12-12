@@ -9,6 +9,7 @@ import {
   type ExternBindingDocument,
   type ProtoTarget,
   type ResolvedComponent,
+  type ResolvedConfig,
 } from './config.ts';
 
 /** One export of one source file, compiled for one target into one file. */
@@ -36,7 +37,7 @@ export interface Project {
   /** The manifest's `minimumReact`; React units print for this floor. */
   minimumReact: string | undefined;
   /** The host's own commands from the manifest. */
-  host: { dev: string | undefined };
+  host: ResolvedConfig['host'];
   /** True when the manifest lists no components: units follow `*.proto.ts` under `src`. */
   discover: boolean;
   units: readonly Unit[];

@@ -5,42 +5,42 @@ status: draft
 since: 0.4.0
 lifecycleRationale:
   zh-CN: >-
-    维护者已于 2026-12-02 确定应用层方向。此决策保持 draft，直至 Shenko（React）和 Verdant（GPUI）将编译单元迁入清单，并在各自的宿主应用中运行生成的组件。
+    维护者已确定应用层方向，并将共享范围扩展至可移植的功能、页面组合、状态和用户流程。此决策保持 draft，直至 Shenko（React）和 Verdant（GPUI）将编译单元迁入清单，在各自的宿主应用中运行生成的组件，并完成相应功能轨迹验证。宿主命令编排不代表集合、页面组合或完整应用能力已经交付。
 
 
   en: >-
-    The maintainer chose the application layer on 2026-12-02. The decision stays draft until Shenko (React) and Verdant (GPUI) move their compile units onto the manifest and run the generated components in their host applications.
+    The maintainer chose an application layer whose shared scope includes portable features, screen composition, state and user workflows. The decision stays draft until Shenko (React) and Verdant (GPUI) move their compile units onto the manifest, run the generated components in their host applications and execute the corresponding feature traces. Host command orchestration does not establish delivered collections, screen composition or complete application support.
 
 
-summary: Proto is a compiler-first meta-language for Components and Smart Blocks. The pui command orchestrates native output for host applications.
+summary: Share feature state and workflows through native components and use pui to orchestrate host builds, runs and packages.
 statement:
   zh-CN: >-
-    0.4 采用编译器优先的上位框架边界。作者在 Proto 中定义 Component 和 Smart Block（可复用的组件组合）。@proto.ui/app 通过 `pui` 为这些定义提供清单、构建、监听与脚手架，把普通宿主源码写入应用目录。宿主框架负责运行应用。
+    0.4 的应用层以 Component 为组合基础，共享可移植的功能、页面、状态和交互流程。@proto.ui/app 通过 `pui` 提供清单、源码生成、宿主构建、运行、打包、监听与脚手架，把普通宿主源码写入应用目录。宿主框架负责具体窗口、输入与渲染，宿主工具链负责原生产物。语言与目标能力按真实消费方需要逐步交付。
 
 
   en: >-
-    In 0.4 Proto serves as a compiler-first meta-language for Components and Smart Blocks (reusable compositions of Components). Through `pui`, @proto.ui/app supplies their manifest, build, watch and scaffolding. It writes ordinary source into the application's tree. The host framework runs the application.
+    The 0.4 application layer composes Components to share portable features, screens, state and interaction workflows. Through `pui`, @proto.ui/app supplies the manifest, source generation, host build, run, package, watch and scaffolding. It writes ordinary source into the application's tree. Host frameworks provide concrete windows, input and rendering; host toolchains produce native artifacts. Language and target capabilities are delivered incrementally for real consumers.
 
 
 criteria:
   - id: D-APP-LAYER-0001-BOUNDARY
     text:
       zh-CN: >-
-        Component 的独立交互关系沿用白皮书第 3、7 章的边界。宿主负责应用界面、导航、路由、应用级表单状态、查询取数与缓存。组件通过 Props 和 Expose 与宿主组合，需要调用宿主操作时使用有类型的 `declareExtern` 和目标绑定。协议实体独立于应用层。移除 packages/app 后，协议、Adapter 和编译器的检查仍可通过。
+        Component 的独立交互关系沿用白皮书第 3、7 章的边界。应用层可组合组件并共享页面、应用状态、校验、导航状态及加载、保存、失败恢复和取消流程。宿主负责具体窗口、输入与渲染、网络与存储等平台服务，以及构建部署工具。组件通过 Props 和 Expose 组合，有类型的 `declareExtern` 和目标绑定实现原子宿主操作；不得把整个功能的状态与流程移入逐目标实现以绕过共享降低。协议实体独立于应用层。移除 packages/app 后，协议、Adapter 和编译器的检查仍可通过。
 
 
       en: >-
-        Whitepaper chapters 3 and 7 place independent interaction relations at the Component boundary. The host owns screens, navigation, routing, application form state, query fetching and caching. It composes Components through Props and Expose and binds any host operation a Component calls through a typed `declareExtern`. Protocol entities are independent of the application layer. Protocol, Adapter and compiler checks pass with packages/app removed.
+        Whitepaper chapters 3 and 7 place independent interaction relations at the Component boundary. The application layer can compose components and share screens, application state, validation, navigation state and loading, saving, recovery and cancellation workflows. Hosts provide concrete windows, input and rendering, platform services such as networking and storage, and build/deployment tools. Components compose through Props and Expose; typed `declareExtern` declarations and target bindings implement atomic host operations, not a whole feature's state and workflow rewritten per target to bypass shared lowering. Protocol entities are independent of the application layer. Protocol, Adapter and compiler checks pass with packages/app removed.
 
 
   - id: D-APP-LAYER-0001-NATIVE-BY-DESIGN
     text:
       zh-CN: >-
-        可移植能力经共享编译器 IR 降低为普通宿主源码。缺失的语义在语言与编译器中补齐，宿主绑定仅实现声明的原子操作。产物遵循 NATIVE，不引入第二套 JavaScript 或宿主 UI 运行时。
+        可移植能力经共享编译器 IR 降低为普通宿主源码。优先复用已有表达、分析和宿主实现；真实消费方需要而现有语言无法表达的语义，先定义再最小扩充。宿主绑定仅实现声明的原子操作。应用入口、资源和构建部署配置由应用工程层管理。产物遵循 NATIVE，不引入第二套 JavaScript 或宿主 UI 运行时。
 
 
       en: >-
-        Portable capabilities lower through shared compiler IR to ordinary host source. Missing portable semantics extend the language and compiler. Host bindings implement declared atomic operations. Output meets NATIVE without a second JavaScript or host UI runtime.
+        Portable capabilities lower through shared compiler IR to ordinary host source. Reuse existing expressions, analyses and host implementations first; define and minimally extend missing semantics when a real consumer requires them. Host bindings implement declared atomic operations. The application tooling owns entrypoints, resources and build/deployment configuration. Output meets NATIVE without a second JavaScript or host UI runtime.
 
 
     references:
@@ -50,31 +50,31 @@ criteria:
   - id: D-APP-LAYER-0001-ONE-TOOL
     text:
       zh-CN: >-
-        一个工具负责全部编译目标的清单、构建与监听。宿主自己的热更新观察重新生成的文件；工具不另建热更新通道。
+        一个工具负责全部编译目标的清单、源码生成、宿主命令编排与监听。`host.build`、`host.run`、`host.package` 和 `host.dev` 命名宿主自己的命令。`pui build` 在源码编译成功后执行可选的 `host.build`；`pui run` 和 `pui package` 再执行对应的必需命令。缺少终端命令时，在写入生成文件或启动命令前拒绝；编译失败、命令失败或停止后不启动后续阶段。`pui dev` 保留现有监听和使用最后成功输出的开发流程。宿主自己的热更新观察重新生成的文件；工具不另建热更新通道。
 
 
       en: >-
-        One tool owns manifest, build and watch for every compiler target. A host's own hot reload observes the regenerated files; the tool adds no reload channel of its own.
+        One tool owns the manifest, source generation, host command orchestration and watch for every compiler target. `host.build`, `host.run`, `host.package` and `host.dev` name the host's own commands. `pui build` runs optional `host.build` after successful source compilation; `pui run` and `pui package` then run their required named command. A missing terminal command is refused before writing generated files or starting commands; compilation failure, command failure or stopping prevents later stages. `pui dev` retains its watch workflow with the last successful output. A host's own hot reload observes the regenerated files; the tool adds no reload channel of its own.
 
 
   - id: D-APP-LAYER-0001-CONSUMER-DRIVEN
     text:
       zh-CN: >-
-        每一步都由真实应用的需要拉动。internal/compiler/application-consumers.md 列出的两个应用优先。
+        每一步都由真实应用的需要拉动，优先使用 internal/compiler/application-consumers.md 列出的消费方和已有 React、GPUI 路径。共享功能的验收包括同一份源码在 Web 与原生宿主中的状态、输入、效果、失败和生命周期轨迹，以及真实宿主构建与运行结果。源码生成、宿主编译、运行与打包证据分别记录。
 
 
       en: >-
-        Each step is pulled by a real application. The two applications named in internal/compiler/application-consumers.md come first.
+        Each step is pulled by a real application, prioritizing the consumers in internal/compiler/application-consumers.md and the existing React and GPUI paths. Shared feature acceptance covers state, input, effect, failure and lifetime traces from the same source on Web and native hosts, together with real host builds and execution. Source generation, host compilation, execution and packaging evidence are recorded separately.
 
 
   - id: D-APP-LAYER-0001-ORDER
     text:
       zh-CN: >-
-        （1）提供清单、构建和监听。（2）提供 `pui create` 项目模板。（3）由 `pui dev` 启动宿主自己的开发进程与热更新。（4）语言覆盖所需能力后，Shenko 和 Verdant 将各自的编译单元迁入清单。（5）作者语言与 IR 表达键控列表、集合和 Smart Block。应用界面、导航、路由与查询取数、缓存由宿主负责，按需通过 extern 绑定调用。（6）扩展至更多原生宿主。
+        （1）提供清单、源码生成、监听与 `pui create` 模板。（2）由 `pui dev` 使用宿主开发进程与热更新，并通过宿主命令贯通构建、运行和打包。（3）从已有 Context 与自有异步任务组合开始，以 React 和 GPUI 上的真实功能验证共享状态和流程。（4）按该功能需要补齐类型化集合、键控行构造和页面组合；平台 I/O 经原子 extern 绑定。（5）Shenko 和 Verdant 将相应编译单元迁入清单并运行生成物。（6）由实际消费方需要驱动更多原生宿主。
 
 
       en: >-
-        (1) Deliver manifest, build and watch. (2) Scaffold projects with `pui create`. (3) Run the host's development process and hot reload under `pui dev`. (4) Move Shenko and Verdant units onto the manifest as the language covers their needs. (5) Express keyed lists, collections and Smart Blocks in the authoring language and IR. Hosts own screens, navigation, routing, query fetching and caching, with extern bindings for operations the block calls. (6) Add further native hosts.
+        (1) Deliver manifest, source generation, watch and `pui create` templates. (2) Use the host's development process and hot reload under `pui dev`, and connect build, run and package through host commands. (3) Start with existing Context and owned-async composition and validate shared state and workflows in a real feature on React and GPUI. (4) Add typed collections, keyed row construction and screen composition as that feature requires, with platform I/O bound through atomic externs. (5) Move Shenko and Verdant units onto the manifest and execute their output. (6) Add further native hosts when a real consumer needs them.
 
 
 relates:
@@ -98,4 +98,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Keep keyed collections and Smart Blocks in compiler IR and assign screens, navigation and application queries to the host.
+  - version: 0.4.0
+    change: revised
+    summary: Include portable feature state, screen composition and workflows in application scope; orchestrate existing host build, run and package commands while retaining draft status and separate consumer evidence.
 tags: [application, cli, compiler, architecture]

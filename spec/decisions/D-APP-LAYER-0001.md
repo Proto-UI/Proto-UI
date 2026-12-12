@@ -2,15 +2,23 @@
 
 ## Decision
 
-In 0.4 Proto is a compiler-first meta-language for Components and Smart Blocks, reusable compositions of Components. `@proto.ui/app` orchestrates their build through one manifest and the `pui` command. The decision stays draft until Shenko and Verdant migrate their units to the manifest and run the output.
+The application layer composes Components into portable features, screens, state and user workflows. `@proto.ui/app` uses one manifest and the `pui` command to generate ordinary host source and invoke the host's build, run and package tools.
+
+The decision stays draft until Shenko and Verdant adopt the manifest, execute generated components and validate their feature traces. Command orchestration is available independently of the remaining collection and page-composition language work.
 
 ## Rationale
 
 **Why an application layer at all.** Interaction knowledge that no application uses is not preserved in practice. An application author needs one path from source to a running application, and each consumer builds that path by hand today: a list of compile units and a script that regenerates and checks them.
 
-**Who owns a conversation list.** A Smart Block declares keyed message rows. The compiler preserves each row's identity as the list changes. The host chooses the screen and route, handles navigation and owns the query and its cache. If the block requests more messages, a typed `declareExtern` names that operation and the manifest binds it to the host loader.
+**Who owns a conversation workflow.** Shared application code can own the selected conversation, editing state, navigation state, save/retry policy and cancellation. A typed `declareExtern` binds an operation such as loading or saving a record to the host. Concrete windows, network/storage access and rendering remain host responsibilities. Generic typed collections and shared row/page construction are still implementation work.
 
-**Why the protocol stays at Component level.** The row owns its interaction channels, and the block composes rows. Other frameworks can use both through Props and Expose. A missing portable behavior extends the shared language and IR before target realization. `pui` writes native components without shipping another UI runtime. [Component boundaries](../../apps/www/src/content/docs/en/whitepaper/3-component-boundary.md) · [Ownership above Components](../../apps/www/src/content/docs/en/whitepaper/7-evolving-within-boundaries.md)
+**Why the protocol stays at Component level.** Each Component owns its interaction channels; the application layer composes them and owns higher-level policy. This permits shared screens without turning every individual Prototype into an application. Existing expressions, analyses and host mechanisms come first; a real missing portable behavior receives a minimal language extension. [Component boundaries](../../apps/www/src/content/docs/en/whitepaper/3-component-boundary.md) · [Ownership above Components](../../apps/www/src/content/docs/en/whitepaper/7-evolving-within-boundaries.md)
+
+**Why host commands belong in the manifest.** `pui build` first regenerates source, then runs optional `host.build`. `pui run` and `pui package` also require and invoke `host.run` or `host.package`. A missing final command refuses before generation. Compilation failure, a failed command or stopping ends the pipeline. The existing host process lifecycle serves these commands as well as development.
+
+**Why build and development differ on broken source.** Build, run and package need a completely successful generation before a host command starts. Development deliberately keeps the last good outputs available while the author repairs a source. `pui dev` retains that behavior and invokes only `host.dev`; it does not run the build pipeline after every edit.
+
+**Why an application feature is the acceptance unit.** Existing Context/owned-async Tabs consumers provide a shared workflow to exercise through the application tools. A later list/detail/edit feature must keep its state and save/failure/cancel policy in shared source and execute on Web and a native host. A generated file, a successful host build and a running or packaged application each supply different evidence.
 
 **Why files in the application's tree and not a bundler plugin or a runtime.** A file works for every target, Rust included, and under any bundler. The host's own tools compile it, type-check it and reload it. The project still runs when the tool is removed. A bundler plugin serves the JavaScript hosts only and can be added on top of the files later. A runtime would be the second framework that the compiler's native-output bar forbids.
 

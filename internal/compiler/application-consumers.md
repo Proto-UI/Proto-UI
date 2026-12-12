@@ -2,6 +2,12 @@
 
 This is an implementation and acceptance projection of [C-COMPILER-FOUNDATION-0001](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml). Application adoption requires the application's common source, actual host build and independent interaction traces. Compiler fixtures establish the bounded capabilities they execute; they do not establish application acceptance.
 
+Prioritize a shared feature on React and GPUI before adding another native target. Its application state and workflows stay in shared source; host bindings implement platform operations.
+
+## Scope & Limits
+
+This planning projection follows [the compiler foundation](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) and [application-layer decision](../../spec/decisions/D-APP-LAYER-0001.yaml). Scenarios below do not assert consumer adoption or fresh execution. Generated files, host builds, runtime traces and packages each need their own evidence.
+
 | Consumer | Useful independent scenarios | Target |
 | --- | --- | --- |
 | [Shenko](https://github.com/cyjin-yl/shenko) | Status props update rendered text and appearance; controlled selections remain requests until their owner accepts; conversation children retain identity; nested Context follows logical ancestry; owned tasks cannot update retired views. | React |
@@ -10,6 +16,28 @@ This is an implementation and acceptance projection of [C-COMPILER-FOUNDATION-00
 Neither row is recorded as accepted by this compiler work. The [Shenko source intake](consumers/shenko-intake.md) remains an unmigrated input record. No application version pin or application source is changed by the compiler's library inventory and cost commands.
 
 Verdant’s typed pressed/selected state drives appearance without another interaction owner. Continuous gesture previews and final commits preserve their declared action boundaries. Text, selection and scroll remain native host operations; cleanup ends stale input and async work.
+
+## Existing shared workflow
+
+The Context/owned-async Tabs source already has [React consumer tests](../../packages/compiler/test/tabs-source-react.node-test.mjs) and [GPUI consumer tests](../../packages/compiler/test/consumers/gpui/tests/tabs_source/mod.rs). It combines controlled selection, Context, child panels, host loading and task ownership. Use it as the first application-tooling input instead of introducing a second implementation of those behaviors.
+
+Run its compile units through the app manifest and the host build/run commands. Record source generation and actual host execution separately; the existing test files identify the path to validate, not a new native run.
+
+## Shared feature acceptance
+
+A list/detail/edit feature is the next language and application acceptance unit. It uses one authored source on React and GPUI, with a real host loader and saver behind typed externs.
+
+| Interaction | Shared responsibility | Host responsibility |
+| --- | --- | --- |
+| Select, add or remove a row | Typed data, stable identity and selected item | Native view and input delivery |
+| Open details, edit and return | Screen composition, navigation and editing state | Window and platform presentation |
+| Load, save and retry | Validation, task order, commit and recovery policy | Declared network/storage operation |
+| Leave during a pending request | Owner lifetime, cancellation and stale-result handling | Operation cancellation and resource release |
+| Build, run and package | Manifest and ordered host commands | Toolchain, resources and deployment artifacts |
+
+General typed collections and shared row/page construction remain compiler work. Start with the feature's concrete requirements and reuse existing types, structured statements and task analyses before extending them. A whole feature implemented inside each target's extern bindings leaves shared-source acceptance unmet.
+
+Validation changes one rule or save workflow in shared source and observes both consumers. Exercise input, state, effect order, failure and cleanup against independent expected traces. The Web and native applications must build and execute their generated code; packaging is a separate host-tool check.
 
 ## Reproducible host cost baseline
 
