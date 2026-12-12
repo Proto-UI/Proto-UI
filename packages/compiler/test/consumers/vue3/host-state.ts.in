@@ -1,4 +1,4 @@
-import { createApp, defineComponent, h, KeepAlive, nextTick, ref, shallowRef } from 'vue';
+import { createApp, defineComponent, h, KeepAlive, nextTick, ref, shallowRef, watch } from 'vue';
 import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
 import { AuthoringBadge, type AuthoringBadgeHandle } from './AuthoringBadge';
 import { ControlledSwitch, type ControlledSwitchHandle } from './ControlledSwitch';
@@ -189,6 +189,33 @@ const trace = {
     },
   },
   modelSwitch: {
+    async observePublication() {
+      const saved = modelSwitchControlled.value!;
+      const seen: Array<[boolean, boolean]> = [];
+      const stop = watch(
+        [() => saved.active, () => saved.disabled] as const,
+        ([active, disabled]) => { seen.push([active, disabled]); },
+        { flush: 'sync', immediate: true }
+      );
+      try {
+        const start = modelControlledUpdates.length;
+        modelControlledInputs.value = { active: false, disabled: true };
+        await nextTick();
+        const button = document.querySelector<HTMLButtonElement>('#model-switch-controlled button')!;
+        const disabledView = [button.textContent, button.disabled];
+        saved.activate();
+        modelControlledInputs.value = { active: true, disabled: false };
+        await nextTick();
+        const request = saved.activate().status;
+        await nextTick();
+        return {
+          seen, disabledView, enabledView: [button.textContent, button.disabled],
+          request, updates: modelControlledUpdates.slice(start), same: saved === modelSwitchControlled.value && button.isConnected,
+        };
+      } finally {
+        stop();
+      }
+    },
     async publishControlled(active: boolean, disabled: boolean) {
       modelControlledInputs.value = { active, disabled };
       await nextTick();
