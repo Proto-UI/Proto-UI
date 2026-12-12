@@ -1,4 +1,6 @@
 import { validateBehaviors } from './validation/behavior.ts';
+import { literalType, validSequence } from './validation/literal.ts';
+import { isScalarText } from '../support/value-domain.ts';
 /** Compact structural IR checks and extern reachability validator for HIR v6. */
 import {
   CAPABILITY_REGISTRY,
@@ -135,23 +137,31 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       )
     )
       reject('ir-shape', dt.source, `Unknown data type ${dt.kind}.`);
+    if (dt.kind === 'text-literal' && !isScalarText(dt.value))
+      reject('ir-shape', dt.source, 'Invalid text literal type.');
     if (dt.kind === 'presence') checkPrior(dt.value, i, dt.source);
     else if (dt.kind === 'record') {
       const seen = new Set<string>();
       for (const f of dt.fields) {
+        if (!isScalarText(f.name)) reject('ir-shape', f.source, 'Invalid record field name.');
         if (seen.has(f.name)) reject('ir-shape', dt.source, `Duplicate field ${f.name}.`);
         seen.add(f.name);
         checkPrior(f.type, i, f.source);
       }
     } else if (dt.kind === 'tagged') {
+      if (!isScalarText(dt.discriminant) || !dt.cases.length)
+        reject('ir-shape', dt.source, 'A tagged type requires a discriminant and at least one case.');
       const tags = new Set<string>();
       for (const arm of dt.cases) {
+        if (!isScalarText(arm.tag)) reject('ir-shape', arm.source, 'Invalid tag text.');
         if (tags.has(arm.tag)) reject('ir-shape', arm.source, `Duplicate tag ${arm.tag}.`);
         tags.add(arm.tag);
         checkPrior(arm.payload, i, arm.source);
-        if (lookupDataType(ir.types, arm.payload, i)?.kind !== 'record') {
+        const payload = lookupDataType(ir.types, arm.payload, i);
+        if (payload?.kind !== 'record')
           reject('ir-shape', arm.source, `Tagged arm ${arm.tag} requires record payload.`);
-        }
+        if (payload.fields.some((field) => field.name === dt.discriminant))
+          reject('ir-shape', arm.source, `Payload would overwrite discriminant ${dt.discriminant}.`);
       }
     }
     if (
@@ -346,15 +356,23 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       if (partTypes.has(p.type))
         fail('type-mismatch', p.source, `Public prop ${p.name} cannot expose part.`);
       if (
-        p.default &&
-        !p.options &&
-        ((p.type === 'text' && p.default.kind !== 'text') ||
-          (p.type === 'bool' && p.default.kind !== 'bool') ||
-          (p.type === 'number' && p.default.kind !== 'number'))
+        p.options !== undefined &&
+        (p.type !== 'text' || !validSequence(p.options) || !p.options.length)
       )
-        fail('type-mismatch', p.source, 'Default value mismatch.');
-      if (p.options && p.default?.kind === 'text' && !p.options.includes(p.default.value))
-        fail('ir-shape', p.source, `Invalid enum default ${p.default.value}.`);
+        fail('ir-shape', p.source, `Invalid enum options for ${p.name}.`);
+      if (p.default !== undefined) {
+        const actual = literalType(p.default);
+        if (!actual) fail('ir-shape', p.source, `Invalid default literal for ${p.name}.`);
+        const type = dtOf(p.type);
+        if (
+          type?.kind === 'text-literal'
+            ? p.default.kind !== 'text' || type.value !== p.default.value
+            : p.type !== actual
+        )
+          fail('type-mismatch', p.source, 'Default value mismatch.');
+        if (p.options && p.default.kind === 'text' && !p.options.includes(p.default.value))
+          fail('ir-shape', p.source, `Invalid enum default ${p.default.value}.`);
+      }
     }
     for (const s of body.signals)
       if (partTypes.has(s.type))

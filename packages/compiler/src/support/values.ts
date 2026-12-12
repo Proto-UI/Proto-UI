@@ -1,3 +1,5 @@
+import { isScalarText, isStyleToken } from './value-domain.ts';
+
 export class HostValueError extends TypeError {
   readonly code = 'invalid-host-value';
   readonly origin: string;
@@ -8,8 +10,6 @@ export class HostValueError extends TypeError {
   }
 }
 
-const loneSurrogate = /[\uD800-\uDFFF]/u;
-const badToken = /[\t\n\f\r \uD800-\uDFFF]/u;
 const fail = (expected: string, origin: string): never => {
   throw new HostValueError(expected, origin);
 };
@@ -22,9 +22,9 @@ export const readObject = (v: unknown, o: string): Readonly<Record<string, unkno
 export const ownMember = (v: Readonly<Record<string, unknown>>, name: string, o: string): unknown =>
   Object.hasOwn(v, name) ? v[name] : fail(`an own field ${JSON.stringify(name)}`, o);
 export const readText = (v: unknown, o: string): string =>
-  typeof v === 'string' && !loneSurrogate.test(v) ? v : fail('well-formed Unicode text', o);
+  isScalarText(v) ? v : fail('well-formed Unicode text', o);
 export const readEnum = <const K extends string>(v: unknown, opts: readonly K[], o: string): K =>
-  typeof v === 'string' && opts.includes(v as K)
+  isScalarText(v) && opts.includes(v as K)
     ? (v as K)
     : fail('one of its declared text options', o);
 export const readBool = (v: unknown, o: string): boolean =>
@@ -33,23 +33,33 @@ export const readNumber = (v: unknown, o: string): number =>
   typeof v === 'number' ? v : fail('a binary64 number', o);
 export const readUnit = (v: unknown, o: string): undefined =>
   v === undefined ? undefined : fail('undefined', o);
-export const readTextList = (v: unknown, o: string): readonly string[] => {
-  if (!Array.isArray(v)) return fail('an ordered list of text', o);
+function readList(
+  v: unknown,
+  o: string,
+  valid: (item: unknown) => item is string,
+  list: string,
+  element: string
+): readonly string[] {
+  if (!Array.isArray(v)) return fail(list, o);
   const out: string[] = [];
-  for (let i = 0; i < v.length; i++) out.push(readText(v[i], `${o}[${i}]`));
-  return Object.freeze(out);
-};
-export const readTokens = (v: unknown, o: string): readonly string[] => {
-  if (!Array.isArray(v)) return fail('an ordered list of style tokens', o);
-  const out: string[] = [];
-  for (let i = 0; i < v.length; i++) {
-    const t: unknown = v[i];
-    if (typeof t !== 'string' || !t || badToken.test(t))
-      return fail('a nonempty Unicode token without ASCII whitespace', `${o}[${i}]`);
-    out.push(t);
+  // A getter may change length or delete a later element. Never fill a hole from the prototype.
+  for (let i = 0, length = v.length; i < length; i++) {
+    const item: unknown = Object.hasOwn(v, i) ? v[i] : undefined;
+    if (!valid(item)) return fail(element, `${o}[${i}]`);
+    out.push(item);
   }
   return Object.freeze(out);
-};
+}
+export const readTextList = (v: unknown, o: string): readonly string[] =>
+  readList(v, o, isScalarText, 'an ordered list of text', 'well-formed Unicode text');
+export const readTokens = (v: unknown, o: string): readonly string[] =>
+  readList(
+    v,
+    o,
+    isStyleToken,
+    'an ordered list of style tokens',
+    'a nonempty Unicode token without ASCII whitespace'
+  );
 export const sameTokens = (a: readonly string[], b: readonly string[]): boolean =>
   a === b || (a.length === b.length && a.every((t, i) => t === b[i]));
 export const readCallback = <T extends (...args: never[]) => unknown>(
