@@ -539,8 +539,15 @@ function setupSelectContent(def: DefHandle<SelectContentProps, SelectContentExpo
       alignment?.deliver();
   });
   def.props.watch(['position'], (run) => alignment?.reconcile(run));
+  const syncTriggerAnchor = (trigger: AnatomyPartView | null) => {
+    if (trigger) overlay.registerAnchorPart(trigger);
+    else overlay.registerAnchor(null);
+  };
   for (const role of ['surface', 'viewport', 'item', 'item-text', 'trigger', 'value']) {
-    def.anatomy.subscribeParts(SELECT_FAMILY, role, (run) => alignment?.structureChanged(run));
+    def.anatomy.subscribeParts(SELECT_FAMILY, role, (run, parts) => {
+      if (role === 'trigger') syncTriggerAnchor(parts[0] ?? null);
+      alignment?.structureChanged(run);
+    });
   }
   def.lifecycle.onUpdated((run) => alignment?.updated(run));
   def.lifecycle.onBeforeDispose(() => {
@@ -595,8 +602,7 @@ function setupSelectContent(def: DefHandle<SelectContentProps, SelectContentExpo
   });
   def.lifecycle.onMounted((run) => {
     activeRun = run;
-    const trigger = run.anatomy.partsOf(SELECT_FAMILY, 'trigger')[0] ?? null;
-    if (trigger) overlay.registerAnchorPart(trigger);
+    syncTriggerAnchor(run.anatomy.partsOf(SELECT_FAMILY, 'trigger')[0] ?? null);
     syncPosition(run);
     const ctx = run.context.read(SELECT_CONTEXT);
     const replayDeferredEntry = ctx.open && open.get();
