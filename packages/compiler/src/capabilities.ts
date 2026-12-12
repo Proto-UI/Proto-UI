@@ -10,6 +10,7 @@ import {
   type CapabilityUse,
   type MaterialSlot,
   type ProtoTarget,
+  type RootView,
   type SvgTag,
   type ValueType,
   type ViewNode,
@@ -36,6 +37,7 @@ export const PREFERENCE_KEYS: readonly PreferenceKey[] = [
 ];
 
 export interface CapabilityTargetBinding {
+  roots?: readonly (RootView['kind'] | 'native-control')[];
   reservedProps?: readonly string[];
   needsSyncRecord?: boolean;
   /** Omitted constraints admit the portable declaration; explicit lists bound a host slice. */
@@ -309,11 +311,17 @@ export function capabilityMetadataIssue(use: CapabilityUse): string | undefined 
 export function capabilityTargetIssue(
   use: CapabilityUse,
   target: ProtoTarget,
-  callbackArity: number
+  callbackArity: number,
+  root: RootView
 ): string | undefined {
   const binding = TARGET_DESCRIPTIONS[target].realizations[use.kind];
   if (binding.role === 'unsupported')
     return `${target} does not implement capability ${use.kind}. ${binding.reason}`;
+  if (binding.roots) {
+    const kind = root.kind === 'element' && root.tag === 'native-control' ? root.tag : root.kind;
+    if (!binding.roots.includes(kind))
+      return `${target} does not implement ${use.kind} on root kind ${kind}. Supported roots: ${binding.roots.join(', ')}.`;
+  }
   for (const input of use.inputs) {
     if (binding.inputs && !binding.inputs.includes(input.name))
       return `${target} does not implement ${use.kind} input ${input.name}.`;
