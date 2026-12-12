@@ -109,6 +109,23 @@ test('pure cycles report the closing use and the exact active binding path', () 
   rejects(ir, 'pure-cycle');
 });
 
+test('recursive helpers retain the dependency path back to a derivation', () => {
+  const ir = fixture();
+  const call = (fn) => ({ kind: 'call', fn, args: [number()] });
+  const read = (id) => ({ kind: 'derived', id });
+  const helper = (id, param, value) => behavior(id, 'number', 'pure', [returns(value)], [binding(param, 'number')]);
+  const first = helper('first', 'x', { kind: 'bin', op: 'add', left: call('second'), right: read('total') });
+  const second = helper('second', 'y', call('first'));
+  const total = behavior('total', 'number', 'pure', [returns(call('second'))]);
+  ir.behaviors.push(behavior('outer', 'number', 'pure', [returns(call('first'))]), first, second, total);
+  ir.projections.push({ name: 'value', fn: 'outer' });
+  assert.throws(() => validateComponent(ir), (error) => {
+    assert.equal(error.code, 'pure-cycle');
+    assert.deepEqual(error.bindings, [ir.id, 'total', 'second', 'first', 'total']);
+    return true;
+  });
+});
+
 test('enum selection follows the returned prop through helpers, independent of dependency hints', () => {
   const ir = fixture();
   ir.props.push({ ...binding('choice', 'text'), options: ['a', 'b'] });
@@ -121,6 +138,11 @@ test('enum selection follows the returned prop through helpers, independent of d
   const analysis = analyzeComponent(ir, 'react').bodies.get(ir.id);
   assert.deepEqual([...analysis.behaviors.get('select').reads], ['choice']);
   ir.behaviors.at(-1).dependencies = ['choice'];
+  const remap = { kind: 'cond', test: { kind: 'bin', op: 'eq', left: { kind: 'prop', id: 'choice' }, right: text('a') }, then: text('b'), else: text('a') };
+  read.body = [returns(remap)];
+  assert.deepEqual([...analyzeComponent(ir, 'react').bodies.get(ir.id).behaviors.get('select').reads], ['choice']);
+  remap.else = text('outside');
+  rejects(ir, 'ir-shape');
   read.body = [returns(text('outside'))];
   rejects(ir, 'ir-shape');
 });
