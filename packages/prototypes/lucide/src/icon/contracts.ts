@@ -1,11 +1,6 @@
-import type {
-  RendererHandle,
-  SvgFactories,
-  SvgTemplateNode,
-  TemplateChildren,
-} from '@proto.ui/core';
+import type { SvgFactories, SvgNode } from '@proto.ui/core/authoring';
 
-export type LucideShapeFactory = (svg: SvgFactories) => TemplateChildren;
+export type LucideShapeFactory = (svg: SvgFactories) => SvgNode | readonly SvgNode[];
 
 export interface LucideVisualProps {
   size?: number;
@@ -14,5 +9,5 @@ export interface LucideVisualProps {
   fill?: string;
 }
 
-export type SvgRendererHandle = Pick<RendererHandle<any>, 'svg'>;
-export type SvgRenderResult = SvgTemplateNode;
+export type SvgRendererHandle = { svg: SvgFactories };
+export type SvgRenderResult = SvgNode;

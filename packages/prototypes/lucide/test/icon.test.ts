@@ -1,7 +1,10 @@
+import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { createRendererPrimitives, isSvgTemplateNode, type TemplateChildren } from '@proto.ui/core';
 import type { RuntimeHost } from '@proto.ui/runtime';
 import { executeWithHost } from '@proto.ui/runtime';
+import * as publicIcons from '../src';
+import zoomOut, { renderLucideZoomOutIcon } from '../src/icons/zoom-out';
 import lucideIcon from '../src/icon/icon.proto';
 import { asLucideIcon } from '../src/icon/icon.proto';
 import { renderLucideIcon } from '../src/icon/render-icon';
@@ -116,6 +119,67 @@ describe('prototypes/lucide: icon', () => {
     expect(node.props.width).toBe(14);
     expect(typeof asLucideChevronDownIcon).toBe('function');
     expect(typeof lucideChevronDownIcon).toBe('object');
+  });
+
+  it('matches fixed and dynamic drawing operations to every upstream icon', () => {
+    const require = createRequire(import.meta.url);
+    const source = require('lucide-static/icon-nodes.json') as Record<string, [string, Record<string, string | number>][]>;
+    const renderer = createRendererPrimitives();
+    const exports: Record<string, unknown> = publicIcons;
+    function geometry(root: ReturnType<typeof renderLucideIcon>) {
+      const children = Array.isArray(root.children) ? root.children : [root.children];
+      return children.map((child) => {
+        if (!isSvgTemplateNode(child)) throw new TypeError('Expected SVG geometry');
+        const attrs = Object.fromEntries(Object.entries(child.props).map(([key, value]) => [
+          key.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase()), String(value),
+        ]));
+        return [child.tag, attrs];
+      });
+    }
+    for (const entry of LUCIDE_ICON_MANIFEST) {
+      const fixed = exports[entry.renderExport] as typeof renderLucideZoomOutIcon;
+      const expected = source[entry.name]!.map(([tag, attributes]) => [tag,
+        Object.fromEntries(Object.entries(attributes).map(([key, value]) => [key, String(value).trim()])),
+      ]);
+      expect(geometry(fixed(renderer)), entry.name).toEqual(expected);
+      expect(geometry(renderLucideIcon(renderer, { name: entry.name })), entry.name).toEqual(expected);
+    }
+  }, 30_000);
+
+  it('binds every advertised fixed prototype to a distinct public export', () => {
+    const exports: Record<string, unknown> = publicIcons;
+    const fixed = new Set<unknown>();
+    expect(publicIcons.lucideIcon).toBe(lucideIcon);
+    expect(publicIcons.lucideZoomOutIcon).toBe(zoomOut);
+    expect(LUCIDE_ICON_MANIFEST.map((entry) => entry.name)).toEqual(publicIcons.LUCIDE_ICON_NAMES);
+    for (const entry of LUCIDE_ICON_MANIFEST) {
+      const prototype = exports[entry.prototypeExport];
+      expect(prototype).toMatchObject({ name: `lucide-${entry.name}-icon`, setup: expect.any(Function) });
+      expect(exports[entry.renderExport]).toBeTypeOf('function');
+      expect(exports[entry.asHookExport]).toBeTypeOf('function');
+      fixed.add(prototype);
+    }
+    expect(fixed.size).toBe(LUCIDE_ICON_MANIFEST.length);
+    expect(fixed.has(publicIcons.lucideIcon)).toBe(false);
+  });
+
+  it('preserves the complete ordered zoom-out geometry through fixed and name-based exports', () => {
+    const renderer = createRendererPrimitives();
+    const visual = { size: -1, strokeWidth: Number.POSITIVE_INFINITY, stroke: 'red', fill: 'blue' };
+    for (const root of [
+      renderLucideZoomOutIcon(renderer, visual),
+      publicIcons.renderLucideIcon(renderer, { ...visual, name: 'zoom-out' }),
+    ]) {
+      expect(root).toMatchObject({
+        tag: 'svg',
+        props: { viewBox: '0 0 24 24', width: 24, height: 24, strokeWidth: 2, stroke: 'red', fill: 'blue' },
+        children: [
+          { tag: 'circle', props: { cx: 11, cy: 11, r: 8 } },
+          { tag: 'line', props: { x1: 21, x2: 16.65, y1: 21, y2: 16.65 } },
+          { tag: 'line', props: { x1: 8, x2: 14, y1: 11, y2: 11 } },
+        ],
+      });
+    }
   });
 
   it('provides manifest/snippet metadata for docs code copy', () => {
