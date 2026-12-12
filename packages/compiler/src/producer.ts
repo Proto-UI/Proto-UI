@@ -297,7 +297,7 @@ interface CompBuilder {
   def?: object;
   hooks?: Map<string, { caller: object; installed: boolean; result?: unknown }>;
   env: Map<ts.Symbol, HandleValue>;
-  helperCache: Map<ts.Node, string>;
+  helperCache: WeakMap<object, string>;
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
   renderFn?: ts.FunctionLikeDeclaration;
   currentHook?: string;
@@ -1774,12 +1774,13 @@ class ModuleProducer {
         add(helper);
         return { fn: specId, args: valArgs };
       }
-      // One lowering serves every call only when the helper reads nothing a call of an enclosing function binds.
-      const shared = helperPhase === 'pure' && !this.readsLocals(sigDecl);
-      let helperId = shared ? comp.helperCache.get(sigDecl) : undefined;
+      // A declaration can create multiple closures. Aliases of a recorded
+      // function share its captures, while separate factory calls never do.
+      const identity = helperPhase === 'pure' && typeof own === 'function' ? own : undefined;
+      let helperId = identity && comp.helperCache.get(identity);
       if (!helperId) {
         helperId = comp.nextId(`fn_${fnLabel}`);
-        if (shared) comp.helperCache.set(sigDecl, helperId);
+        if (identity) comp.helperCache.set(identity, helperId);
         const helper = this.lowerBehavior(comp, helperId, fnLabel, helperPhase, sigDecl, rt, {
           bound: outer,
           env: callee.env,
@@ -2418,21 +2419,6 @@ class ModuleProducer {
     );
   }
   /** Whether a function reads a name declared in a function around it, which two closures of one declaration may hold differently. */
-  readsLocals(fn: ts.FunctionLikeDeclaration): boolean {
-    const visit = (n: ts.Node): boolean => {
-      const d = ts.isIdentifier(n)
-        ? this.checker.getSymbolAtLocation(n)?.valueDeclaration
-        : undefined;
-      if (
-        d &&
-        !(d.pos >= fn.pos && d.end <= fn.end) &&
-        ts.findAncestor(d.parent, ts.isFunctionLike)
-      )
-        return true;
-      return !!ts.forEachChild(n, visit);
-    };
-    return !!ts.forEachChild(fn, visit);
-  }
   /**
    * What a function closes over, read now; a name not yet initialised is left out. What is read cannot change later: a
    * binding written anywhere is compiler-missing, and author data read here must not change before setup ends.
@@ -3515,7 +3501,7 @@ class ModuleProducer {
       actions: [],
       exposed: new Set(),
       env: new Map(),
-      helperCache: new Map(),
+      helperCache: new WeakMap(),
     };
     const prev = this.cur,
       savedStatic = this.staticEnv,
@@ -3574,10 +3560,8 @@ class ModuleProducer {
           if (foc?.meta?.command !== 'focusSelf') missing('method focusSelf');
         }
       }
-      const renderSym =
-        comp.renderFn.parameters[0] && ts.isIdentifier(comp.renderFn.parameters[0].name)
-          ? this.symOf(comp.renderFn.parameters[0].name)
-          : undefined;
+      const renderer = paramsOf(comp.renderFn)[0]?.name;
+      const renderSym = renderer && ts.isIdentifier(renderer) ? this.symOf(renderer) : undefined;
       const vRead = (n: string, e: ts.Expression, t: IR.ValueType, rEnv: StaticEnv) =>
         this.withEnv(new Map([...this.staticEnv, ...rEnv]), () => {
           const h = !renderSym ? this.lookupHandle(comp, e) : undefined;
