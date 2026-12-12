@@ -21,7 +21,7 @@ import {
   type InputBinding,
   type ValueType,
 } from '../ir.ts';
-import { affectedObservers, analyzeComponent } from '../middle.ts';
+import { affectedObservers, analyzeComponent, propPublication } from '../middle.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { CodeWriter, NameAllocator, memberAccessExpr, propKey, quoteStr } from './code-writer.ts';
 import {
@@ -234,7 +234,6 @@ export function emitWebComponentsModule(
       actions,
       projections,
       signals,
-      controlled = [],
       capabilities: caps,
       behaviors,
       created,
@@ -1271,8 +1270,8 @@ export function emitWebComponentsModule(
           .filter((pv) => pv.reads.has(p.id))
           .map((pv) => ` this.#${pv.field}.publish();`)
           .join('');
-        const dyn = controlled.filter((c) => c.prop === p.id && c.local);
-        const propObs = affectedObservers(analysis.observers, [p.id, ...dyn.map((d) => d.local!)]);
+        const { controlled: dyn, bindings } = propPublication(analysis.inputPublication, p.id);
+        const propObs = affectedObservers(analysis.observers, bindings);
         if (!dyn.length && !propObs.length) {
           out.line(
             `set ${propKey(p.name)}(value: ${ht}) { this.#${pf} = value;${hasPres ? ' this.#_pubView();' : ''} this.#_inv();${pubNotify} }`
@@ -1296,7 +1295,7 @@ export function emitWebComponentsModule(
                     `const $prev = this.#_with($before, () => [${watched.map(callFn).join(', ')}] as const);`
                   );
                 for (const pair of dyn) {
-                  const lid = pair.local!,
+                  const lid = pair.local,
                     sf = idOf(lid, 's'),
                     inp = memberAccessExpr('$after', p.name);
                   out.block(`if (${inp}.kind === "present") {`, () => {

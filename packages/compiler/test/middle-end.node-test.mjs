@@ -13,6 +13,7 @@ import {
   expandActionHelpers,
   lowerControlledInputs,
   planTask,
+  propPublication,
   publicationCells,
   TARGET_DESCRIPTIONS,
 } from '@proto.ui/compiler/middle';
@@ -282,7 +283,24 @@ test('lowerControlledInputs normalizes fixed-instance and generates presence-mat
   assert.equal(initFn.phase, 'init');
   assert.equal(initFn.body[0].kind, 'match');
   assert.equal(initFn.body[0].mode, 'presence');
-  assert.equal(analyzeComponent(ir, 'react').bodies.get('Panel').needsSyncRecord, true);
+  const value = ir.props.find((p) => p.name === 'value').id;
+  const fallback = ir.props.find((p) => p.name === 'fallback').id;
+  const local = localField.binding.id;
+  for (const target of PROTO_TARGETS) {
+    const analysis = analyzeComponent(ir, target).bodies.get('Panel');
+    assert.equal(analysis.needsSyncRecord, true, target);
+    assert.deepEqual(analysis.writtenFields, new Set([local]), target);
+    for (const facts of analysis.behaviors.values()) {
+      assert.equal(facts.writes.size, 0, target);
+      assert.equal(facts.publishedFields.size, 0, target);
+    }
+    assert.deepEqual(analysis.observers.inputDependencies, [value], target);
+    assert.deepEqual(analysis.inputPublication.bindings, [value, local], target);
+    assert.deepEqual(propPublication(analysis.inputPublication, fallback), {
+      controlled: [],
+      bindings: [fallback],
+    });
+  }
 });
 
 test('affectedObservers filters observers by published field dependencies and lastUse marks final local reads', () => {

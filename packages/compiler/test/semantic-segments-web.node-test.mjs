@@ -276,6 +276,100 @@ test('converging action calls keep one emitted body per branch depth', (t) => {
   }
 });
 
+// The owner is the sole writer. No action, observer or fixed prop can incidentally
+// supply mutable storage or an input owner for this component.
+function passiveSelection() {
+  return {
+    version: 6,
+    id: 'passive-selection',
+    name: 'PassiveSelection',
+    source,
+    types: [{ kind: 'presence', value: 'text', source }],
+    keys: [],
+    externs: [],
+    components: [],
+    props: [{ ...binding('selection', 'data:0'), controlMode: 'dynamic' }],
+    consumes: [],
+    provides: [],
+    capabilities: [],
+    fields: [{ kind: 'state', binding: binding('accepted', 'text'), init: 'initial' }],
+    signals: [binding('request', 'text')],
+    controlled: [{ prop: 'selection', local: 'accepted', signal: 'request', source }],
+    behaviors: [
+      behavior('initial', 'text', 'init', [returns(text('initial'))]),
+      behavior('label', 'text', 'pure', [returns(state('accepted'))], [], ['accepted']),
+    ],
+    actions: [],
+    projections: [],
+    tasks: [],
+    created: [],
+    view: {
+      kind: 'element',
+      tag: 'span',
+      children: [{ kind: 'text', value: 'label', source }],
+      source,
+    },
+  };
+}
+
+async function checkPassiveSelection(t, target, emitter, window) {
+  const Vue = target === 'vue2' ? require('vue2') : target === 'vue3' ? require('vue') : undefined;
+  const { PassiveSelection } = load(emitter(passiveSelection()), Vue ? { vue: Vue } : {});
+  const host = window.document.createElement('main');
+  window.document.body.append(host);
+  t.after(() => host.remove());
+  let update;
+  if (target === 'react') {
+    const React = require('react');
+    const root = require('react-dom/client').createRoot(host);
+    t.after(() => React.act(() => root.unmount()));
+    update = (selection) =>
+      React.act(async () => {
+        root.render(React.createElement(PassiveSelection, { selection }));
+      });
+    await update(undefined);
+  } else if (target === 'vue3') {
+    const selection = Vue.ref();
+    const app = Vue.createApp({
+      render: () => Vue.h(PassiveSelection, { selection: selection.value }),
+    });
+    app.mount(host);
+    t.after(() => app.unmount());
+    update = (value) => {
+      selection.value = value;
+      return Vue.nextTick();
+    };
+  } else if (target === 'vue2') {
+    const vm = new Vue({
+      data: () => ({ selection: undefined }),
+      render(h) {
+        return h(PassiveSelection, { props: { selection: this.selection } });
+      },
+    }).$mount();
+    host.append(vm.$el);
+    t.after(() => vm.$destroy());
+    update = (value) => {
+      vm.selection = value;
+      return Vue.nextTick();
+    };
+  } else {
+    window.customElements.define('passive-selection', PassiveSelection);
+    const element = window.document.createElement('passive-selection');
+    host.append(element);
+    update = (value) => {
+      element.selection = value;
+      return flush();
+    };
+  }
+  const read = () => host.querySelector('span').textContent;
+  const trace = [read()];
+  for (const value of ['accepted', undefined, '', undefined, 'again']) {
+    await update(value);
+    trace.push(read());
+  }
+  assert.deepEqual(trace, ['initial', 'accepted', 'accepted', '', '', 'again']);
+}
+
 test('the web targets execute shared helper, failure, publication and task traces', async (t) => {
   const window = new Window({ url: 'http://localhost/' });
   const globals = [
@@ -312,6 +406,10 @@ test('the web targets execute shared helper, failure, publication and task trace
   });
 
   for (const [target, emitter] of Object.entries(emitters)) {
+    if (emitter)
+      await t.test(`${target} accepts and retains input without an authored writer`, (t) =>
+        checkPassiveSelection(t, target, emitter, window)
+      );
     await t.test(target, async (t) => {
       const pending = [],
         events = [],
