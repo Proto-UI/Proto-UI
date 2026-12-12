@@ -155,15 +155,36 @@ export function expandActionHelpers(
         for (const label of block.exits) exits.add(label);
         return block.fallsThrough;
       };
-      for (const stmt of list) {
+      for (const original of list) {
         if (++count > MAX_REALIZATION_STATEMENTS)
           reject(
             'segment-complexity',
-            stmt.source,
+            original.source,
             'Action expansion exceeds the compiler realization limit.',
             [],
             'compiler-missing'
           );
+        // A diamond of calls must expand the callee once. Select the arguments lazily, before
+        // the common body. Only a bound boolean can be reused across several conditionals.
+        let stmt = original;
+        if (original.kind === 'if' && original.then.length === 1 && original.else.length === 1) {
+          const left = original.then[0]!, right = original.else[0]!;
+          if (
+            left.kind === 'call' && right.kind === 'call' && left.fn === right.fn &&
+            (left.effect ?? 'invoke') === 'invoke' && (right.effect ?? 'invoke') === 'invoke' &&
+            functions.get(left.fn)?.phase === 'action' &&
+            (left.args.length <= 1 || original.test.kind === 'ref')
+          ) {
+            if (!left.args.length)
+              out.push({ ...original, test: expression(original.test), then: [], else: [] });
+            stmt = {
+              ...left,
+              args: left.args.map((arg, i) => ({
+                kind: 'cond', test: original.test, then: arg, else: right.args[i]!,
+              })),
+            };
+          }
+        }
         if (stmt.kind === 'return') {
           const value = stmt.value ? expression(stmt.value) : undefined;
           if (helper) {
