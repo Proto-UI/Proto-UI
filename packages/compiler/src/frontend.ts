@@ -252,7 +252,7 @@ export const unalias = (checker: ts.TypeChecker, sym?: ts.Symbol) => (!sym ? und
 const hasMod = (node: ts.Node, kind: ts.SyntaxKind) => ts.canHaveModifiers(node) && (ts.getModifiers(node)?.some((mod) => mod.kind === kind) ?? false);
 export const isAuthHandle = (type: ts.Type, checker: ts.TypeChecker) => checker.getPropertiesOfType(type).some((prop) => String(prop.escapedName).startsWith('__@kind@') && prop.declarations?.some((decl) => decl.getSourceFile().fileName === AUTHORING_DECLARATIONS) === true);
 
-const locationOf = (file: ts.SourceFile, start: number, length: number): ProtoSourceLocation => {
+export const locationOf = (file: ts.SourceFile, start: number, length: number): ProtoSourceLocation => {
   const pos = file.getLineAndCharacterOfPosition(Math.min(start, file.text.length));
   return { file: file.fileName, line: pos.line + 1, column: pos.character + 1, length };
 };

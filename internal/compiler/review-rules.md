@@ -68,13 +68,13 @@ The recording environment has bounded execution and explicit authoring operation
 
 ## R3: produced IR is valid IR
 
-The required producer boundary is: `produced` means the shared validator accepts the component. Analysis diagnostics must stop production. A malformed program first rejected by a target identifies a producer gap.
+The producer validates the complete component before returning `produced`. If the shared validator rejects malformed IR, callers receive `unavailable` with a `proto/checked-ir` diagnostic, the source location and the validator's binding path. This records a compiler gap and leaves source validity unchanged. Unexpected exceptions propagate.
 
 | Rule | Requires | Current gap |
 | --- | --- | --- |
-| `R3-produce-validates` | Validate production output before returning it | The producer currently lacks the shared validator call; the architecture baseline records this debt |
+| `R3-produce-validates` | Validate production output before returning it | One shared validation call covers the root and nested components |
 
-Target emission validates its input and every middle-end rewrite. Pass prerequisites, expression types and realized-IR checks prevent malformed pass output from reaching the next stage. Producer-boundary validation remains an explicit admission gap.
+The [producer tests](../../packages/compiler/test/producer-fail-closed.node-test.mjs) exercise a missing required argument and its explicit counterpart. Omitted or explicitly undefined arguments can use scalar literal defaults. Initializers that need the callee's parameter environment receive a diagnostic. Target emission still validates direct IR input and every middle-end rewrite.
 
 ### Preserve evaluation and control flow
 
@@ -127,7 +127,7 @@ For a changed reader, binder or call path, exercise the applicable forms below. 
 
 Prefer removing incorrect interpretation, sharing an existing implementation or declining an unsupported slice. Add compiler abstractions only when those choices cannot preserve the required behavior. Follow the current [measurement and simplification policy](slim-90-plan.md); source-byte counts do not replace behavior or artifact measurements.
 
-1. Close remaining silent semantic differences and the producer-validation gap with executable cases.
+1. Close remaining silent semantic differences with executable cases.
 2. Consolidate runtime-function readers and parameter binding around actual captured values.
 3. Move any remaining target-side semantic analysis into checked passes with concrete consumers.
 4. Extend target AST construction, independent reference coverage and equivalent handwritten-host measurements.

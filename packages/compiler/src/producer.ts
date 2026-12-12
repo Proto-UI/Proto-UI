@@ -18,6 +18,7 @@ import {
   getAuthoringExports,
   getAuthoringName,
   isAuthHandle,
+  locationOf,
   nodeLoc,
   staticPropertyName,
   unalias,
@@ -37,6 +38,7 @@ import {
 } from './ir.ts';
 import type * as IR from './ir.ts';
 import { SetupRun } from './setup-run.ts';
+import { ComponentIRDiagnostic, validateComponent } from './targets/validate.ts';
 
 export { AUTHORING_DECLARATIONS };
 export interface ComponentEntry {
@@ -354,14 +356,16 @@ class ModuleProducer {
     return sym ? this.entryExports.get(sym) : undefined;
   }
 
+  sourceName(file: string): string {
+    const rel = path.relative(this.rootDir, file);
+    return rel && !rel.startsWith('..') && !path.isAbsolute(rel)
+      ? rel.split(path.sep).join('/')
+      : path.basename(file);
+  }
+
   spanOf(node: ts.Node): IR.SourceSpan {
-    const file = node.getSourceFile().fileName,
-      rel = path.relative(this.rootDir, file);
     return {
-      file:
-        rel && !rel.startsWith('..') && !path.isAbsolute(rel)
-          ? rel.split(path.sep).join('/')
-          : path.basename(file),
+      file: this.sourceName(node.getSourceFile().fileName),
       start: node.getStart(),
       end: node.getEnd(),
     };
@@ -1662,7 +1666,31 @@ class ModuleProducer {
         (ts.isVariableDeclaration(sigDecl.parent) && ts.isIdentifier(sigDecl.parent.name)
           ? sigDecl.parent.name.text
           : 'helper');
-      const needsSpec = paramsOf(sigDecl).some(
+      const parameters = paramsOf(sigDecl);
+      // A scalar literal reads no bindings and cannot throw. Never move an
+      // arbitrary initializer out of the callee's parameter environment.
+      const argumentAt = (index: number) => {
+        const supplied = callExpr.arguments[index];
+        const initial = parameters[index]?.initializer;
+        if (!initial) return supplied;
+        if (supplied) {
+          const arg = unwrap(supplied);
+          const sym = ts.isIdentifier(arg) && this.symOf(arg);
+          if (!sym || !this.checker.isUndefinedSymbol(sym)) return supplied;
+        }
+        if (
+          readNumber(initial) !== undefined ||
+          readBool(initial) !== undefined ||
+          readString(initial) !== undefined
+        )
+          return initial;
+        fail(
+          'producer/parameter-default',
+          initial,
+          'This default needs the callee parameter environment.'
+        );
+      };
+      const needsSpec = parameters.some(
         (p, i) =>
           this.authContext(this.typeOf(p)) ||
           (callExpr.arguments[i] && isCtx(unwrap(callExpr.arguments[i]!))) ||
@@ -1678,10 +1706,10 @@ class ModuleProducer {
           valArgs: IR.Expr[] = [],
           valTypes: IR.ValueType[] = [];
         const subCtx = new Set<ts.Symbol>();
-        paramsOf(sigDecl).forEach((p, i) => {
+        parameters.forEach((p, i) => {
           if (!ts.isIdentifier(p.name)) return;
           const ps = this.symOf(p.name)!,
-            arg = callExpr.arguments[i];
+            arg = argumentAt(i);
           const contextType = this.authContext(this.typeOf(p));
           const contextValue = arg !== undefined && isCtx(unwrap(arg));
           if (contextType || contextValue) {
@@ -1726,7 +1754,14 @@ class ModuleProducer {
         });
         add(helper);
       }
-      return { fn: helperId, args: callExpr.arguments.map((a) => lowerExpr(a).expr) };
+      const args: IR.Expr[] = [];
+      const count = Math.max(parameters.length, callExpr.arguments.length);
+      for (let i = 0; i < count; i++) {
+        const arg = argumentAt(i);
+        if (!arg) break;
+        args.push(lowerExpr(arg).expr);
+      }
+      return { fn: helperId, args };
     };
 
     const lowerAwait = (aw: ts.AwaitExpression, target?: ts.Identifier) => {
@@ -4044,21 +4079,52 @@ export function produceComponentIR(
     );
     const rootName =
       entry.publicName ?? (exportName === 'default' ? defaultComponentName(filePath) : exportName);
-    const root = prod.compilePrototype(pm, rootName);
-    return {
-      status: 'produced',
-      sourceClosure,
-      component: {
-        version: 6,
-        ...root,
-        ...(prod.families.length ? { families: prod.families } : {}),
-        types: prod.types,
-        keys: prod.keys,
-        externs: prod.externs,
-        components: prod.components,
-      },
-      diagnostics: [],
+    const component: IR.ComponentIR = {
+      version: 6,
+      ...prod.compilePrototype(pm, rootName),
+      ...(prod.families.length ? { families: prod.families } : {}),
+      types: prod.types,
+      keys: prod.keys,
+      externs: prod.externs,
+      components: prod.components,
     };
+    try {
+      validateComponent(component);
+    } catch (error) {
+      if (!(error instanceof ComponentIRDiagnostic)) throw error;
+      // Validation describes our lowering. A malformed IR does not establish
+      // that the original TypeScript violated the authoring contract.
+      const category = error.category === 'invalid-ir' ? 'compiler-missing' : error.category;
+      const span = error.source;
+      const files = span
+        ? program.getSourceFiles().filter((file) => prod.sourceName(file.fileName) === span.file)
+        : [];
+      // External modules can share the same shortened name. Never attribute
+      // their offsets to an arbitrary file with that basename.
+      const location =
+        span && files.length === 1
+          ? locationOf(files[0]!, span.start, span.end - span.start)
+          : nodeLoc(exportDecl ?? entryFile);
+      return {
+        status: 'unavailable',
+        sourceClosure,
+        diagnostics: [
+          {
+            code: error.code,
+            ruleId: 'proto/checked-ir',
+            criterion: [`${FND}IR`, `${FND}DIAGNOSTICS`],
+            category,
+            severity: category === 'source-invalid' ? 'error' : 'info',
+            message: error.message,
+            location,
+            callChain: [...error.bindings],
+            capabilityKey: `producer/checked-ir/${error.code}`,
+            trackingRef: TRACKING,
+          },
+        ],
+      };
+    }
+    return { status: 'produced', sourceClosure, component, diagnostics: [] };
   } catch (error) {
     if (error instanceof ProducerIssue) {
       return {

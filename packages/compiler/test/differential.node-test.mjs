@@ -14,9 +14,7 @@ import { emitReact } from '@proto.ui/compiler/targets/react';
 
 // Each case runs twice: as plain JavaScript against the reference authoring
 // surface, and through the compiler to React. The first render must match, or
-// the compiler must decline the source. A case with `debt` names the rule in
-// internal/compiler/review-rules.md that the compiler still breaks; `expect`
-// pins that wrong outcome, so the fix fails here and removes both marks.
+// the compiler must decline the source. An exception is never a refusal.
 const head = `import { definePrototype, defineAsHook, type Definition, type Renderer } from '@proto.ui/core/authoring';\n`;
 const proto = (setup, prelude = '') =>
   `${head}${prelude}\nexport default definePrototype({ name: 'p', setup${setup} });\n`;
@@ -89,8 +87,18 @@ function f(c: ReadContext) { return c.get(); }`
     }`,
       `function add(a: number, b: number = 10): number { return a + b; }`
     ),
-    debt: 'R3-produce-validates: a text helper binds arguments by position',
-    expect: 'throws',
+  },
+  {
+    name: 'an undefined argument selects the default while false and zero remain values',
+    source: proto(
+      `(def) {
+      const d = def.derive('d', () => label(undefined, false, 0));
+      return (view) => view.el('span', {}, [view.get(d)]);
+    }`,
+      `function label(text: string = 'ok', off: boolean = true, count: number = 1): string {
+        return off || count !== 0 ? 'wrong' : text;
+      }`
+    ),
   },
   {
     name: 'a setup with a this parameter reads its definition',
