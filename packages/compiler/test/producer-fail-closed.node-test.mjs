@@ -255,7 +255,7 @@ for (const [name, body, capabilityKey] of [
 }
 
 test('a malformed helper call is diagnosed at its authored use before any target runs', () => {
-  const helper = 'function add(a: number, b: number = 10): number { return a + b; }';
+  const helper = 'function add(a: number, b: number): number { return a + b; }';
   const compile = (args) =>
     produce(
       `const props = def.props.define({ n: { type: 'number', default: 1 } });
@@ -278,6 +278,18 @@ test('a malformed helper call is diagnosed at its authored use before any target
   const valid = compile('r.get(props.n), 10');
   assert.equal(valid.status, 'produced', JSON.stringify(valid.diagnostics));
   assert.deepEqual(validateComponent(valid.component), []);
+});
+
+test('a default that reads an earlier parameter cannot capture a same-named caller binding', () => {
+  const result = produce(
+    `const a = 22;
+     const total = def.derive('total', () => add(1));
+     return r => r.el('span', {}, [r.get(total) === 11 ? 'y' : 'n']);`,
+    'function add(a: number, b: number = a + 9): number { return a + b; }'
+  );
+  assert.equal(result.status, 'unavailable');
+  assert.equal(result.diagnostics[0].capabilityKey, 'producer/parameter-default');
+  assert.equal(result.diagnostics[0].location.length, 'a + 9'.length);
 });
 
 test('trait declarations retain valid roles, typed reads and nominal action handles', () => {
