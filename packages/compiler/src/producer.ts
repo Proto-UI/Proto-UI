@@ -19,7 +19,6 @@ import {
   getAuthoringName,
   isAuthHandle,
   nodeLoc,
-  resolveConstExpr,
   staticPropertyName,
   unalias,
   unwrap,
@@ -1851,48 +1850,91 @@ class ModuleProducer {
               source: this.spanOf(stmt),
             });
         } else if (ts.isSwitchStatement(stmt)) {
+          const clauses = [...stmt.caseBlock.clauses];
+          const tags = new Map(
+            clauses.map((clause) => [
+              clause,
+              ts.isCaseClause(clause)
+                ? (this.staticString(clause.expression) ??
+                  fail('producer/switch', clause, 'Switch cases need static string values.'))
+                : undefined,
+            ])
+          );
+          const clauseBodies = new Map<ts.CaseOrDefaultClause, readonly ts.Statement[]>();
+          let tail: readonly ts.Statement[] = [];
+          for (const clause of [...clauses].reverse()) {
+            const body: ts.Statement[] = [];
+            let terminated = false;
+            for (const statement of clause.statements) {
+              if (ts.isBreakStatement(statement)) {
+                if (statement.label)
+                  fail('producer/switch', statement, 'Labeled switch breaks are unsupported.');
+                terminated = true;
+                break;
+              }
+              body.push(statement);
+              if (ts.isReturnStatement(statement)) {
+                terminated = true;
+                break;
+              }
+            }
+            tail = terminated ? body : [...body, ...tail];
+            clauseBodies.set(clause, tail);
+          }
+          const before = new Map(locals);
+          const lowerCase = (clause?: ts.CaseOrDefaultClause): IR.Stmt[] => {
+            try {
+              return lowerStmts(clause ? clauseBodies.get(clause)! : []);
+            } finally {
+              locals.clear();
+              before.forEach((value, key) => locals.set(key, value));
+            }
+          };
+          const fallback = clauses.find(ts.isDefaultClause);
           const disc = discOf(stmt.expression);
           if (disc) {
+            const type = lookupDataType(this.types, disc.srcType)!;
+            const variants =
+              type.kind === 'presence'
+                ? ['present', 'omitted']
+                : type.kind === 'tagged'
+                  ? type.cases.map((arm) => arm.tag)
+                  : [];
+            for (const tag of tags.values())
+              if (tag !== undefined && !variants.includes(tag))
+                fail('producer/switch', stmt, `Unknown switch case ${tag} for this discriminant.`);
             out.push({
               kind: 'match',
-              mode:
-                lookupDataType(this.types, disc.srcType)?.kind === 'presence'
-                  ? 'presence'
-                  : 'tagged',
+              mode: type.kind === 'presence' ? 'presence' : 'tagged',
               discriminant: disc.disc,
               value: { kind: 'ref', id: disc.srcId },
-              cases: stmt.caseBlock.clauses.filter(ts.isCaseClause).map((c) => ({
-                tag:
-                  readString(c.expression) ??
-                  fail('producer/switch', c, 'Case needs string literal.'),
-                body: lowerStmts(c.statements.filter((x) => !ts.isBreakStatement(x))),
+              cases: variants.map((tag) => ({
+                tag,
+                body: lowerCase(clauses.find((clause) => tags.get(clause) === tag) ?? fallback),
               })),
               source: this.spanOf(stmt),
             });
           } else {
             if (this.staticString(stmt.expression) === undefined)
-              fail('producer/switch', stmt, 'Switch requires tagged discriminant.');
-            const cases: { tag: string; statements: ts.Statement[] }[] = [];
-            let fallthrough: ts.Statement[] = [],
-              defaultBody: ts.Statement[] | undefined;
-            for (const clause of [...stmt.caseBlock.clauses].reverse()) {
-              if (!ts.isCaseClause(clause) && !ts.isDefaultClause(clause))
-                fail('producer/switch', clause, 'Switch clauses must be cases or default.');
-              const tag = ts.isCaseClause(clause)
-                ? readString(resolveConstExpr(this.checker, clause.expression))
-                : undefined;
-              if (ts.isCaseClause(clause) && tag === undefined)
-                fail('producer/switch', clause, 'Static switch cases need string literals.');
-              const body = [
-                ...clause.statements.filter((x) => !ts.isBreakStatement(x)),
-                ...fallthrough,
-              ];
-              if (tag === undefined) defaultBody = body;
-              else cases.unshift({ tag, statements: body });
-              fallthrough = body;
-            }
-            let lowered: IR.Stmt[] = defaultBody ? lowerStmts(defaultBody) : [];
-            for (const item of cases.reverse())
+              fail(
+                'producer/switch',
+                stmt,
+                'Switch requires a tagged discriminant or a static string.'
+              );
+            const selected = comp.nextId('switchValue');
+            out.push({
+              kind: 'let',
+              binding: {
+                id: selected,
+                name: 'switchValue',
+                type: 'text',
+                source: this.spanOf(stmt.expression),
+              },
+              value: lowerExpr(stmt.expression, 'text').expr,
+              source: this.spanOf(stmt),
+            });
+            let lowered: IR.Stmt[] = lowerCase(fallback);
+            for (const clause of clauses.filter(ts.isCaseClause).reverse())
               lowered = [
                 {
                   kind: 'if',
@@ -1900,10 +1942,10 @@ class ModuleProducer {
                     kind: 'bin',
                     op: 'eq',
                     operandType: 'text',
-                    left: lowerExpr(stmt.expression, 'text').expr,
-                    right: text(item.tag),
+                    left: { kind: 'ref', id: selected },
+                    right: text(tags.get(clause)!),
                   },
-                  then: lowerStmts(item.statements),
+                  then: lowerCase(clause),
                   else: lowered,
                   source: this.spanOf(stmt),
                 },
@@ -2372,10 +2414,7 @@ class ModuleProducer {
       // As the printed protoTextFold and protoTextContains.
       text: this.run.obj({
         fold: this.run.fn((v: unknown) =>
-          this.textOf(v)
-            .normalize('NFKD')
-            .replace(/\p{Mn}/gu, '')
-            .toLocaleLowerCase('en-US')
+          this.textOf(v).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
         ),
         contains: this.run.fn((v: unknown, q: unknown) => this.textOf(v).includes(this.textOf(q))),
       }),

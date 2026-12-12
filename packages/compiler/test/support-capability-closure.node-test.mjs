@@ -243,7 +243,8 @@ test('reached capability closure scales strictly with authored features and is i
     assert.equal(tabsSymbols.has(needed), true, `Async tabs must import ${needed}`);
   }
 
-  // Measure tree-shaken retained bundle bytes (excluding React) for Badge vs Toggle vs handwritten Badge.
+  // Compare reached feature closures, excluding React. Equivalent handwritten
+  // host cost is measured separately in handwritten-cost.node-test.mjs.
   const badgeBundle = await bundleReactComponent(t, { 'Badge.tsx': badgeCode }, 'Badge.tsx');
   const toggleBundle = await bundleReactComponent(t, { 'Toggle.tsx': toggleCode }, 'Toggle.tsx');
   assert.equal(badgeBundle.text.includes('OwnedTaskGroup'), false);

@@ -25,9 +25,9 @@ The catalog owns semantics. The foundation and authoring contracts remain draft 
 
 The frontend reuses TypeScript parsing, symbols, module resolution and types. The producer executes reached modules and setup with a recording authoring API. Actual captured values retain their closure identity; actions and renderer functions remain statically lowered.
 
-The validator rejects unknown references, invalid phases, missing types and malformed declaration edges. The middle end validates between domain synthesis, action expansion, controlled-input lowering and segment realization. Successful action paths and task suspension/return boundaries contain explicit commit fields and ordered effects before reaching a target.
+The validator rejects unknown references, invalid phases, missing types and malformed declaration edges. A checked pass manager validates prerequisites and each domain, occurrence, action-expansion, controlled-input, segment and host-selection boundary. Successful action paths and task suspension/return boundaries contain explicit commit fields and ordered effects before reaching a target.
 
-The current emitters construct source with `CodeWriter`. JavaScript-family output is TypeScript text; GPUI is Rust text returned directly by a TypeScript function. The implementation does not currently use TypeScript factory printers or a `syn`/`quote`/`prettyplease` Rust generator.
+Shared Web expressions and imports use TypeScript factory nodes and its official printer. The scalar local React realization constructs a complete synthetic source file, without parsing a generated source unit. General host shells still use `CodeWriter` and bridge their host expression leaves. Rust and Dart AST migration remains outstanding; GPUI still returns Rust text directly.
 
 ### Shared decisions and native paths
 
@@ -40,10 +40,10 @@ All four Web targets and the Flutter probe use a support-free path when shared a
 | Host | Status |
 | --- | --- |
 | React | Partial target with source and real-browser consumer suites |
-| GPUI | Partial target with native observers, view-epoch cleanup, typed action outcomes and bounded local input |
+| GPUI | Partial target with native observers, view-epoch cleanup, typed action outcomes and root input and window-global pointer input |
 | Vue 3 / Vue 2 | Partial targets sharing commit and publication analysis |
 | Web Components | Partial target with native element lifecycle and shared commits |
-| Flutter | Experimental probe with shared commits, owned tasks and real SDK consumers; missing slices diagnose |
+| Flutter | Experimental probe with shared commits, view-owned tasks, native view epochs, global pointers and real SDK consumers; missing slices diagnose |
 
 Use the same authored source for independent host traces. Check operand evaluation, publication, signal order, helper failure, successive awaits and owner retirement. Source snapshots and agreement between two generators are supplementary evidence.
 
@@ -54,4 +54,6 @@ node --test packages/compiler/test/segment-reentry.node-test.mjs
 node --test packages/compiler/test/flutter-target.node-test.mjs packages/compiler/test/flutter-segments.node-test.mjs
 ```
 
-Source size is reported without an upper bound. Artifact and runtime budgets require an equivalent handwritten host baseline. The [implementation checklist](atomic-lowering-completion.md), [official library gap map](prototype-03-gap-map.md), and [consumer intake](consumers/README.md) retain the broader completion obligations.
+Independent reference tests lower semantic HIR to test-only closures and a separate scheduler. They cover rollback, observer ordering, reentry and task policies without importing production segment passes or support. Native capabilities and multi-instance topology remain outside that reference slice.
+
+Source size is reported without an upper bound. A real handwritten React Toggle now shares types and independent browser traces with generated output. The [consumer measurements](application-consumers.md) report artifact and runtime costs without extrapolating to the full library. The [implementation checklist](atomic-lowering-completion.md), [official library gap map](prototype-03-gap-map.md), and [consumer intake](consumers/README.md) retain the broader completion obligations.

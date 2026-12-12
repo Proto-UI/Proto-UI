@@ -7,7 +7,12 @@ pub struct PointerBoundaryEvent {
     pub entered: bool,
     pub buttons: &'static str,
 }
+pub struct GlobalPointerEvent {
+    pub kind: &'static str,
+    pub buttons: &'static str,
+}
 type Listener = Rc<dyn Fn(&PointerBoundaryEvent, &mut Window, &mut App)>;
+type GlobalListener = Rc<dyn Fn(&GlobalPointerEvent, &mut Window, &mut App)>;
 
 pub fn pointer_boundary<E: IntoElement>(
     element: E,
@@ -15,13 +20,28 @@ pub fn pointer_boundary<E: IntoElement>(
 ) -> impl IntoElement {
     Boundary {
         element: element.into_element(),
-        listener: Rc::new(listener),
+        listener: Some(Rc::new(listener)),
+        global: None,
+    }
+}
+
+/// A window listener is installed only while this native element is painted.
+/// Capture-phase delivery observes input outside the element and precedes local actions.
+pub fn global_pointer_input<E: IntoElement>(
+    element: E,
+    listener: impl Fn(&GlobalPointerEvent, &mut Window, &mut App) + 'static,
+) -> impl IntoElement {
+    Boundary {
+        element: element.into_element(),
+        listener: None,
+        global: Some(Rc::new(listener)),
     }
 }
 
 struct Boundary<E> {
     element: E,
-    listener: Listener,
+    listener: Option<Listener>,
+    global: Option<GlobalListener>,
 }
 #[cfg(not(feature = "gpui-blanket-into-element"))]
 impl<E: Element> IntoElement for Boundary<E> {
@@ -46,7 +66,7 @@ fn update(
 
 impl<E: Element> Element for Boundary<E> {
     type RequestLayoutState = E::RequestLayoutState;
-    type PrepaintState = (E::PrepaintState, Hitbox, Rc<Cell<bool>>);
+    type PrepaintState = (E::PrepaintState, Option<(Hitbox, Rc<Cell<bool>>)>);
     fn id(&self) -> Option<ElementId> {
         self.element.id()
     }
@@ -77,19 +97,20 @@ impl<E: Element> Element for Boundary<E> {
         window: &mut Window,
         app: &mut App,
     ) -> Self::PrepaintState {
-        let inside = window.with_element_state(
-            id.expect("pointer boundary id"),
-            |state: Option<Rc<Cell<bool>>>, _| {
-                let state = state.unwrap_or_default();
-                (state.clone(), state)
-            },
-        );
-        let hitbox = window.insert_hitbox(bounds, HitboxBehavior::Normal);
+        let membership = self.listener.as_ref().map(|_| {
+            let inside = window.with_element_state(
+                id.expect("pointer boundary id"),
+                |state: Option<Rc<Cell<bool>>>, _| {
+                    let state = state.unwrap_or_default();
+                    (state.clone(), state)
+                },
+            );
+            (window.insert_hitbox(bounds, HitboxBehavior::Normal), inside)
+        });
         (
             self.element
                 .prepaint(id, inspector, bounds, layout, window, app),
-            hitbox,
-            inside,
+            membership,
         )
     }
     fn paint(
@@ -104,7 +125,56 @@ impl<E: Element> Element for Boundary<E> {
     ) {
         self.element
             .paint(id, inspector, bounds, layout, &mut state.0, window, app);
-        let (hitbox, inside, listener) = (state.1.clone(), state.2.clone(), self.listener.clone());
+        if let Some(listener) = &self.global {
+            let down = listener.clone();
+            window.on_mouse_event(move |_: &MouseDownEvent, phase, window, app| {
+                if phase == DispatchPhase::Capture {
+                    down(
+                        &GlobalPointerEvent {
+                            kind: "pointer.down",
+                            buttons: "active",
+                        },
+                        window,
+                        app,
+                    );
+                }
+            });
+            let up = listener.clone();
+            window.on_mouse_event(move |_: &MouseUpEvent, phase, window, app| {
+                if phase == DispatchPhase::Capture {
+                    up(
+                        &GlobalPointerEvent {
+                            kind: "pointer.up",
+                            buttons: "unknown",
+                        },
+                        window,
+                        app,
+                    );
+                }
+            });
+            let movement = listener.clone();
+            window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, app| {
+                if phase == DispatchPhase::Capture {
+                    movement(
+                        &GlobalPointerEvent {
+                            kind: "pointer.move",
+                            buttons: if event.pressed_button.is_some() {
+                                "active"
+                            } else {
+                                "none"
+                            },
+                        },
+                        window,
+                        app,
+                    );
+                }
+            });
+        }
+        let Some(listener) = &self.listener else {
+            return;
+        };
+        let (hitbox, inside) = state.1.as_ref().expect("pointer membership");
+        let (hitbox, inside, listener) = (hitbox.clone(), inside.clone(), listener.clone());
         window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, app| {
             if phase == DispatchPhase::Bubble {
                 update(
@@ -121,13 +191,21 @@ impl<E: Element> Element for Boundary<E> {
                 );
             }
         });
-        let (inside, listener) = (state.2.clone(), self.listener.clone());
+        let (inside, listener) = (
+            state.1.as_ref().unwrap().1.clone(),
+            self.listener.as_ref().unwrap().clone(),
+        );
         window.on_mouse_event(move |_: &MouseExitEvent, phase, window, app| {
             if phase == DispatchPhase::Bubble {
                 update(&inside, false, "unknown", &listener, window, app);
             }
         });
-        let (hitbox, inside, listener) = (state.1.clone(), state.2.clone(), self.listener.clone());
+        let (hitbox, inside) = state.1.as_ref().unwrap();
+        let (hitbox, inside, listener) = (
+            hitbox.clone(),
+            inside.clone(),
+            self.listener.as_ref().unwrap().clone(),
+        );
         window.defer(app, move |window, app| {
             update(
                 &inside,

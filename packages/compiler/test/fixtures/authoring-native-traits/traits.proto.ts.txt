@@ -1,0 +1,26 @@
+import { asControlLabel, asTrigger, definePrototype } from '@proto.ui/core/authoring';
+
+export const NativeTrigger = definePrototype({
+  name: 'native-trigger',
+  setup() {
+    asTrigger();
+    return (view) => view.el('div', {}, ['Trigger']);
+  },
+});
+
+export const NativeControlTarget = definePrototype({
+  name: 'native-control-target',
+  setup(def) {
+    const activate = def.action('activate', () => {});
+    asControlLabel().target(activate);
+    return (view) => view.el('div', {}, ['Target']);
+  },
+});
+
+export const NativeControlLabel = definePrototype({
+  name: 'native-control-label',
+  setup() {
+    asControlLabel().label({ naming: true, activation: true });
+    return (view) => view.el('span', {}, ['Label']);
+  },
+});

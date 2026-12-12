@@ -14,7 +14,7 @@ import {
   lowerControlledInputs,
   planTask,
   publicationCells,
-  TARGET_PROFILES,
+  TARGET_DESCRIPTIONS,
 } from '@proto.ui/compiler/middle';
 import { walkStmts } from '@proto.ui/compiler/ir';
 import { CodeWriter } from '@proto.ui/compiler/emit/code-writer';
@@ -38,12 +38,12 @@ async function produce(t, source) {
 
 const span = { file: 'test.ts', start: 0, end: 1 };
 
-test('TARGET_PROFILES covers five targets and the Flutter probe', () => {
-  assert.deepEqual(Object.keys(TARGET_PROFILES).sort(), [...PROTO_TARGETS].sort());
-  assert.equal(TARGET_PROFILES.flutter.signalListenerProps, true);
-  assert.equal(TARGET_PROFILES.vue3.syncNotification, true);
-  assert.equal(TARGET_PROFILES.vue2.syncNotification, true);
-  assert.equal(TARGET_PROFILES.react.syncNotification, false);
+test('TARGET_DESCRIPTIONS covers five targets and the Flutter probe', () => {
+  assert.deepEqual(Object.keys(TARGET_DESCRIPTIONS).sort(), [...PROTO_TARGETS].sort());
+  assert.equal(TARGET_DESCRIPTIONS.flutter.events, 'listener-props');
+  assert.equal(TARGET_DESCRIPTIONS.vue3.publication, 'synchronous');
+  assert.equal(TARGET_DESCRIPTIONS.vue2.publication, 'synchronous');
+  assert.equal(TARGET_DESCRIPTIONS.react.publication, 'deferred');
 });
 
 test('pay-only-for-what-you-use needsSyncRecord is false for simple counter and true when required', async (t) => {

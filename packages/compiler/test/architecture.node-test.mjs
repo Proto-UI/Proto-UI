@@ -24,7 +24,7 @@ const RULES = [
   {
     id: 'R1-second-value-reader',
     pattern: /resolveConstExpr\(/g,
-    baseline: { 'src/producer.ts': 1, 'src/frontend.ts': 3 },
+    baseline: { 'src/producer.ts': 0, 'src/frontend.ts': 3 },
   },
   {
     id: 'R1-raw-parameter-position',

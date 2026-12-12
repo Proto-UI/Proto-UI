@@ -3,9 +3,66 @@ library;
 
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 export 'proto_async.dart';
+
+/// Observe the native render attachment, independently of the retained State.
+/// Coalesce same-frame moves; hiding an attached subtree does not end its epoch.
+final class ProtoViewEpoch extends SingleChildRenderObjectWidget {
+  const ProtoViewEpoch({
+    super.key,
+    required this.onMounted,
+    required this.onUnmounted,
+    this.onDetached,
+    required super.child,
+  });
+  final VoidCallback onMounted;
+  final VoidCallback onUnmounted;
+  final VoidCallback? onDetached;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _ProtoViewEpochRenderBox(onMounted, onUnmounted, onDetached);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant RenderObject renderObject,
+  ) {
+    final epoch = renderObject as _ProtoViewEpochRenderBox;
+    epoch.onMounted = onMounted;
+    epoch.onUnmounted = onUnmounted;
+    epoch.onDetached = onDetached;
+  }
+}
+
+final class _ProtoViewEpochRenderBox extends RenderProxyBox {
+  _ProtoViewEpochRenderBox(this.onMounted, this.onUnmounted, this.onDetached);
+  VoidCallback onMounted;
+  VoidCallback onUnmounted;
+  VoidCallback? onDetached;
+  int _revision = 0;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _revision++;
+    onMounted();
+  }
+
+  @override
+  void detach() {
+    super.detach();
+    onDetached?.call();
+    final revision = ++_revision;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!attached && revision == _revision) onUnmounted();
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+}
 
 bool sameTokens(List<String>? a, List<String>? b) {
   if (identical(a, b)) return true;

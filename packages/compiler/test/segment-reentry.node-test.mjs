@@ -48,7 +48,8 @@ function reentry(ir, target) {
     if (!f || !fn || alwaysFails(fn.body)) continue;
     const obs = affectedObservers(info.observers, [...f.writes]);
     const watchedWrite =
-      (unit.profile.syncNotification || (target === 'web-components' && hasTokenOrPresenceProp)) &&
+      (unit.description.publication === 'synchronous' ||
+        (target === 'web-components' && hasTokenOrPresenceProp)) &&
       [...f.writes].some((id) => info.observedFields.has(id));
     if (
       f.hasEffects ||
@@ -65,7 +66,7 @@ function reentry(ir, target) {
     mayReenter,
     needsQueue:
       mayReenter.size > 0 ||
-      (unit.profile.syncNotification &&
+      (unit.description.publication === 'synchronous' &&
         info.observedFields.size > 0 &&
         info.writtenFields.size > 0),
   };

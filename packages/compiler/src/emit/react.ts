@@ -1,4 +1,4 @@
-/** Direct React (TS/TSX) emitter over Structured HIR v6 + CodeWriter + ts-common. */
+/** React host realization with a direct TypeScript AST path for proven local components. */
 import {
   bitsToNumber,
   capabilityActionIds,
@@ -7,7 +7,6 @@ import {
   hasSlot,
   lookupDataType,
   viewNodes,
-  type Behavior,
   type CapabilityKind,
   type CapabilityUse,
   type ChildView,
@@ -23,8 +22,16 @@ import {
   type ValueType,
   type ViewNode,
 } from '../ir.ts';
+import { lowerLocalReact } from './react-ast.ts';
+import { printFile } from './typescript-ast.ts';
 import { capabilityTag, PREFERENCE_KEYS } from '../capabilities.ts';
-import { affectedObservers, analyzeComponent, mapExpr, runReadsInputs } from '../middle.ts';
+import {
+  affectedObservers,
+  analyzeComponent,
+  mapExpr,
+  runReadsInputs,
+  trivialPureValue,
+} from '../middle.ts';
 import { requireExternBinding, type ReactExternBindings } from '../targets/extern-bindings.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import {
@@ -190,13 +197,6 @@ type ReactOps = Pick<StmtOps, 'fail' | 'task' | 'commit'> & {
   ret?: (v?: string) => void;
 };
 
-const isTrivialPure = (fn: Behavior) =>
-  fn.params.length === 0 &&
-  fn.body.length === 1 &&
-  fn.body[0]!.kind === 'return' &&
-  Boolean(fn.body[0]!.value) &&
-  /^(lit|prop|state|capture|context)$/.test(fn.body[0]!.value!.kind);
-
 /** Emit a complete TypeScript/TSX React module for a Structured HIR v6 component unit. */
 export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions = {}): string {
   const earlier = supportsEarlierReact(options.minimumReact),
@@ -211,6 +211,8 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
   const unit = analyzeComponent(authored, 'react'),
     ir = unit.ir,
     bodies = componentBodies(ir);
+  const localAst = lowerLocalReact(unit, options.componentName);
+  if (localAst) return printFile(localAst);
   const triggerBodies = triggerBodyIds(bodies);
   const windowRenderers = collectWindowRenderers(bodies);
 
@@ -507,10 +509,8 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       }
       if (e.kind === 'derived' || (e.kind === 'call' && !e.args.length)) {
         const id = e.kind === 'call' ? e.fn : e.id,
-          fn = fns.get(id);
-        return fn && isTrivialPure(fn)
-          ? bindExpr((fn.body[0] as Extract<Stmt, { kind: 'return' }>).value!)
-          : { kind: 'call', fn: id, args: capExprs(id) };
+          value = trivialPureValue(fns.get(id));
+        return value ? bindExpr(value) : { kind: 'call', fn: id, args: capExprs(id) };
       }
       if (e.kind === 'call')
         return { kind: 'call', fn: e.fn, args: [...capExprs(e.fn), ...e.args.map(bindExpr)] };
@@ -651,7 +651,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       if (
         !info.reachedBehaviors.has(fn.binding.id) ||
         (fn.phase !== 'pure' && fn.phase !== 'init') ||
-        isTrivialPure(fn)
+        trivialPureValue(fn)
       )
         continue;
       const sc = names.scope(),

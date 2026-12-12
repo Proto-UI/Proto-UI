@@ -24,7 +24,6 @@ const before = {
   LocalCounter: { react: 3753, vue3: 2162, vue2: 2291, 'web-components': 3033 },
   Toggle: { react: 5806, vue3: 4011, vue2: 3946, 'web-components': 5160 },
 };
-const handwrittenReactToggle = 735; // D-COMPILER-FOUNDATION-0001
 
 async function bytes(contents) {
   const bundle = await build({
@@ -76,10 +75,8 @@ test('minified component bytes include retained compiler support on all four Typ
         );
         t.diagnostic(`${name} react minimumReact=19.2 trusted=${current} B`);
         assert.ok(current <= trusted - 1000, `${name}/react: 19.2=${current}, any=${trusted}`);
-        if (name === 'Toggle')
-          t.diagnostic(
-            `React Toggle handwritten=${handwrittenReactToggle} B, trusted overhead=${current - handwrittenReactToggle} B`
-          );
+        // Equivalent handwritten cost is measured from checked-in source and an
+        // independent behavioral trace in handwritten-cost.node-test.mjs.
       }
     }
   }

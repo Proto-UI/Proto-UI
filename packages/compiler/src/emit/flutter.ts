@@ -41,7 +41,7 @@ const DATA_MEMBERS = wordSet(
   OBJECT_MEMBERS
 );
 const CLASS_RESERVED = wordSet(
-  'Error StateError ArgumentError Future Widget StatefulWidget State BuildContext Key ValueKey VoidCallback ValueChanged ProtoContextKey OwnedTaskGroup TaskPolicy TokenStyle ProtoActionFailure ProtoActionDispatch ProtoActionDispatcher ProtoTaskInvocation ProtoPostCommitFailure',
+  'Error StateError ArgumentError Future Widget StatefulWidget State BuildContext Key GlobalKey ValueKey VoidCallback ValueChanged ProtoContextKey ProtoViewEpoch OwnedTaskGroup TaskPolicy TokenStyle ProtoActionFailure ProtoActionDispatch ProtoActionDispatcher ProtoTaskInvocation ProtoPostCommitFailure',
   new Set([...KEYWORDS, ...DATA_MEMBERS])
 );
 const LOCAL_RESERVED = [...KEYWORDS, ...OBJECT_MEMBERS, 'widget', 'context', 'mounted', 'setState'];
@@ -199,6 +199,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
   let needSupport = false;
   let needMaterial = false;
   let needServices = false;
+  let needGestures = false;
   const useSupport = <T>(sym: T): T => {
     needSupport = true;
     return sym;
@@ -377,11 +378,17 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
   for (const body of allBodies) {
     const analysis = unit.bodies.get(body.id)!;
     for (const connection of body.connections ?? []) {
-      if (connection.scope || connection.response) {
+      if (
+        connection.response ||
+        (connection.scope &&
+          !['pointer.down', 'pointer.move', 'pointer.up', 'pointer.cancel'].includes(
+            connection.event
+          ))
+      ) {
         reject(
           'host-lowering',
           connection.source,
-          'The Flutter probe does not yet lower global event connections or input responses.',
+          'Flutter supports global pointer down/move/up/cancel; this global event or input response has no native lowering.',
           [body.id, connection.fn]
         );
       }
@@ -423,11 +430,10 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
     const handleCls = `${body.name}Handle`;
     const behaviorsById = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
     const usedBindings = new Set(
-      [...analysis.behaviors.values()].flatMap((facts) =>
-        [...facts.lastUse].flatMap((expr) => (expr.kind === 'ref' ? [expr.id] : []))
-      )
+      [...analysis.behaviors.values()].flatMap((facts) => [...facts.usedLocals])
     );
-    const connections = body.connections ?? [];
+    const connections = (body.connections ?? []).filter((connection) => !connection.scope);
+    const globalConnections = (body.connections ?? []).filter((connection) => connection.scope);
     const fixedProps = body.props.filter((prop) => prop.controlMode === 'fixed-instance');
     const dynamicControlled = (body.controlled ?? []).filter((pair) => pair.local);
     const capOf = <K extends IR.CapabilityKind>(kind: K) => capabilityOf(body.capabilities, kind);
@@ -440,15 +446,18 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
     const inputsRef = fixedProps.length ? privName('inputs') : 'widget';
     const createdFlag = body.created.length ? privName('created') : '';
     const reachedTasks = body.tasks.filter((task) => analysis.reachedBehaviors.has(task.fn));
-    for (const task of reachedTasks) {
-      if (task.lifetime === 'view')
-        reject(
-          'host-lowering',
-          task.source,
-          'Flutter does not yet expose a separate retained view-epoch lifetime for tasks.',
-          [body.id, task.fn]
-        );
-    }
+    const viewTasks = reachedTasks.filter((task) => task.lifetime === 'view');
+    const hasViewEpoch =
+      viewTasks.length > 0 || (body.unmounted?.length ?? 0) > 0 || globalConnections.length > 0;
+    const viewMounted = hasViewEpoch ? privName('viewMounted') : '';
+    const beginView = hasViewEpoch ? privName('beginView') : '';
+    const endView = hasViewEpoch ? privName('endView') : '';
+    const viewKey = hasViewEpoch ? privName('viewKey') : '';
+    const globalPointer = globalConnections.length ? privName('globalPointer') : '';
+    const globalViewId = globalPointer ? privName('inputViewId') : '';
+    const globalAttached = globalPointer ? privName('inputsAttached') : '';
+    const detachInputs = globalPointer ? privName('detachInputs') : '';
+    if (globalPointer) needGestures = true;
     const hasActions = body.behaviors.some(
       (fn) => fn.phase === 'action' && analysis.reachedBehaviors.has(fn.binding.id)
     );
@@ -516,7 +525,11 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
     body.provides.forEach((prov) => addReads(prov.fn));
     body.capabilities.forEach((cap) => cap.inputs.forEach((inp) => addReads(inp.fn)));
     const retiring =
-      dispatcher && [...analysis.writtenFields].some((id) => renderedFields.has(id))
+      dispatcher &&
+      (body.actions.length ||
+        focusCommand ||
+        globalPointer ||
+        [...analysis.writtenFields].some((id) => renderedFields.has(id)))
         ? privName('viewRetiring')
         : '';
 
@@ -1264,11 +1277,14 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
         [
           ['enter', 'onEnter'],
           ['leave', 'onExit'],
+          ['move', 'onHover'],
         ],
         pointerHandler
       );
       if (listenerArgs) tree = wrapWidget('Listener', listenerArgs, tree);
       if (mouseArgs) tree = wrapWidget('MouseRegion', mouseArgs, tree);
+      if (hasViewEpoch)
+        tree = `${useSupport('ProtoViewEpoch')}(key: ${viewKey}, onMounted: ${beginView}, onUnmounted: ${endView}${globalPointer ? `, onDetached: ${detachInputs}` : ''}, child: ${tree})`;
 
       for (const cap of body.capabilities) {
         const input = (name: string) => capInput(cap, name);
@@ -1412,10 +1428,16 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
           line(`bool ${retiring} = false;`);
           disposeLines.push(`${retiring} = true;`);
         }
+        if (globalPointer) {
+          line(`late int ${globalViewId};`);
+          line(`bool ${globalAttached} = false;`);
+          depLines.push(`${globalViewId} = View.of(context).viewId;`);
+          disposeLines.push(`${detachInputs}();`);
+        }
         for (const task of reachedTasks) {
           const resultType = dartType(behaviorsById.get(task.fn)!.binding.type, task.source);
           line(
-            `late final ${useSupport('OwnedTaskGroup')}<${resultType}> ${taskGroups.get(task.fn)!} = OwnedTaskGroup(${dispatcher}, TaskPolicy.${task.policy});`
+            `late final ${useSupport('OwnedTaskGroup')}<${resultType}> ${taskGroups.get(task.fn)!} = OwnedTaskGroup(${dispatcher}, TaskPolicy.${task.policy}${task.lifetime === 'view' ? ', ownerActive: false' : ''});`
           );
           disposeLines.push(`${taskGroups.get(task.fn)!}.dispose();`);
         }
@@ -1490,7 +1512,11 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
           );
           initLines.push(`${m} = ${callNullary(field.init)};`);
         }
-        (body.unmounted ?? []).forEach((fnId) => disposeLines.push(`${callNullary(fnId)};`));
+        if (hasViewEpoch) {
+          line(`final GlobalKey ${viewKey} = GlobalKey();`);
+          line(`bool ${viewMounted} = false;`);
+          disposeLines.push(`${endView}();`);
+        }
         if (dispatcher) disposeLines.push(`${dispatcher}.dispose();`);
         for (const pair of dynamicControlled) {
           const prop = body.props.find((entry) => entry.id === pair.prop)!;
@@ -1548,6 +1574,57 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
               lines.forEach(line);
               if (superAtEnd) line(superCall);
             });
+        }
+
+        if (hasViewEpoch) {
+          componentWriter.blank().block(`void ${beginView}() {`, () => {
+            line(`if (!mounted${retiring ? ` || ${retiring}` : ''}) return;`);
+            if (globalPointer)
+              componentWriter.block(`if (!${globalAttached}) {`, () => {
+                line(`${globalAttached} = true;`);
+                line(`GestureBinding.instance.pointerRouter.addGlobalRoute(${globalPointer});`);
+              });
+            line(`if (${viewMounted}) return;`);
+            line(`${viewMounted} = true;`);
+            viewTasks.forEach((task) => line(`${taskGroups.get(task.fn)!}.beginView();`));
+          });
+          componentWriter.blank().block(`void ${endView}() {`, () => {
+            line(`if (!${viewMounted}) return;`);
+            line(`${viewMounted} = false;`);
+            if (globalPointer) line(`${detachInputs}();`);
+            viewTasks.forEach((task) => line(`${taskGroups.get(task.fn)!}.endView();`));
+            (body.unmounted ?? []).forEach((fnId) => line(`${callNullary(fnId)};`));
+          });
+        }
+
+        if (globalPointer) {
+          componentWriter.blank().block(`void ${detachInputs}() {`, () => {
+            line(`if (!${globalAttached}) return;`);
+            line(`${globalAttached} = false;`);
+            line(`GestureBinding.instance.pointerRouter.removeGlobalRoute(${globalPointer});`);
+          });
+          componentWriter.blank().block(`void ${globalPointer}(PointerEvent event) {`, () => {
+            line(
+              `if (!mounted || ${retiring ? `${retiring} || ` : ''}!${globalAttached} || event.viewId != ${globalViewId}) return;`
+            );
+            for (const [event, type] of [
+              ['pointer.down', 'event is PointerDownEvent'],
+              ['pointer.move', 'event is PointerMoveEvent || event is PointerHoverEvent'],
+              ['pointer.up', 'event is PointerUpEvent'],
+              ['pointer.cancel', 'event is PointerCancelEvent'],
+            ]) {
+              const selected = globalConnections.filter((connection) => connection.event === event);
+              if (!selected.length) continue;
+              componentWriter.block(`if (${type}) {`, () => {
+                for (const connection of selected) {
+                  const argument = connection.payload
+                    ? `${dartType(connection.payload, connection.source)}(pointerType: ${useSupport('protoPointerType')}(event.kind), pointerButtons: event.buttons == 0 ? 'none' : 'active')`
+                    : '';
+                  line(`${memberOf.get(connection.fn)!}(${argument});`);
+                }
+              });
+            }
+          });
         }
 
         if (focusCap && syncFocus) {
@@ -1698,6 +1775,9 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
     if (hasHandle) {
       const seenHandle = new Set<string>();
       const guard = "if (!_state.mounted) throw StateError('Disposed.');";
+      const actionGuard = retiring
+        ? `if (!_state.mounted || _state.${retiring}) throw StateError('Disposed.');`
+        : guard;
       const checkHandle = (name: string, fnId: string) => {
         const source = behaviorsById.get(fnId)?.binding.source ?? body.source;
         checkDartName(name, OBJECT_MEMBERS, 'Reserved Object member.', source, [fnId]);
@@ -1728,14 +1808,14 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
             const sig = params.map(([t, n]) => `${t} ${n}`).join(', ');
             const args = params.map(([, n]) => n).join(', ');
             componentWriter.line(
-              `${useSupport('ProtoActionDispatch')}<${dartType(fn.binding.type, fn.binding.source)}> ${act.name}(${sig}) { ${guard} return _state.${memberOf.get(act.fn)!}(${args}); }`
+              `${useSupport('ProtoActionDispatch')}<${dartType(fn.binding.type, fn.binding.source)}> ${act.name}(${sig}) { ${actionGuard} return _state.${memberOf.get(act.fn)!}(${args}); }`
             );
           }
           if (focusCommand) {
             checkHandle(focusCommand, body.id);
             const disabled = capInput(focusCap, 'disabled');
             componentWriter.block(`void ${focusCommand}({bool preventScroll = false}) {`, () => {
-              componentWriter.line(guard);
+              componentWriter.line(actionGuard);
               if (disabled) componentWriter.line(`if (_state.${disabled}) return;`);
               componentWriter.line(`_state.${focusNode}.requestFocus();`);
               if (syncFocus) componentWriter.line(`_state.${syncFocus}();`);
@@ -1759,6 +1839,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
       : "import 'package:flutter/widgets.dart';"
   );
   if (needServices) out.line("import 'package:flutter/services.dart';");
+  if (needGestures) out.line("import 'package:flutter/gestures.dart';");
   if (needSupport) out.line(`import ${dartString(options.support ?? 'proto_support.dart')};`);
   for (const [path, prefix] of externImports) out.line(`import ${dartString(path)} as ${prefix};`);
   out.blank();

@@ -53,43 +53,70 @@ export function copyExpr(expr: Expr, bindings: ReadonlyMap<string, Expr> = new M
 
 const MAX_REALIZATION_STATEMENTS = 100_000;
 
-/** Copy trees by occurrence, including pure and initializer bodies supplied by direct IR callers. */
-export function ownExpressionOccurrences(ir: ComponentIR): ComponentIR {
-  const statements = (list: readonly Stmt[]): Stmt[] =>
-    list.map((stmt) => {
+/** Copy live trees by occurrence, including pure and initializer bodies from direct IR callers. */
+export function ownExpressionOccurrences(
+  ir: ComponentIR,
+  checkedTypes?: ReadonlyMap<Expr, ValueType>
+): ComponentIR {
+  const statements = (list: readonly Stmt[]): { body: Stmt[]; terminal: boolean } => {
+    const body: Stmt[] = [];
+    let terminal = false;
+    for (const stmt of list) {
       if (stmt.kind === 'let' || stmt.kind === 'set' || stmt.kind === 'emit')
-        return { ...stmt, value: copyExpr(stmt.value) };
-      if (stmt.kind === 'return')
-        return { ...stmt, ...(stmt.value ? { value: copyExpr(stmt.value) } : {}) };
-      if (stmt.kind === 'call' || stmt.kind === 'await')
-        return { ...stmt, args: stmt.args.map((arg) => copyExpr(arg)) };
-      if (stmt.kind === 'if')
-        return {
+        body.push({ ...stmt, value: copyExpr(stmt.value) });
+      else if (stmt.kind === 'return') {
+        body.push({ ...stmt, ...(stmt.value ? { value: copyExpr(stmt.value) } : {}) });
+        terminal = true;
+      } else if (stmt.kind === 'fail') {
+        body.push({ ...stmt });
+        terminal = true;
+      } else if (stmt.kind === 'call' || stmt.kind === 'await')
+        body.push({ ...stmt, args: stmt.args.map((arg) => copyExpr(arg)) });
+      else if (stmt.kind === 'if') {
+        const then = statements(stmt.then),
+          otherwise = statements(stmt.else);
+        body.push({
           ...stmt,
           test: copyExpr(stmt.test),
-          then: statements(stmt.then),
-          else: statements(stmt.else),
-        };
-      if (stmt.kind === 'match')
-        return {
+          then: then.body,
+          else: otherwise.body,
+        });
+        terminal = then.terminal && otherwise.terminal;
+      } else if (stmt.kind === 'match') {
+        const arms = stmt.cases.map((arm) => ({ arm, ...statements(arm.body) }));
+        const type = checkedTypes?.get(stmt.value);
+        const schema = type ? lookupDataType(ir.types, type) : undefined;
+        const tags =
+          stmt.mode === 'presence' && schema?.kind === 'presence'
+            ? ['present', 'omitted']
+            : stmt.mode === 'tagged' && schema?.kind === 'tagged'
+              ? schema.cases.map((arm) => arm.tag)
+              : [];
+        body.push({
           ...stmt,
           value: copyExpr(stmt.value),
-          cases: stmt.cases.map((arm) => ({ ...arm, body: statements(arm.body) })),
-        };
-      if (stmt.kind === 'commit')
-        return {
+          cases: arms.map(({ arm, body }) => ({ ...arm, body })),
+        });
+        terminal =
+          tags.length > 0 &&
+          tags.every((tag) => arms.some(({ arm }) => arm.tag === tag)) &&
+          arms.every((arm) => arm.terminal);
+      } else if (stmt.kind === 'commit')
+        body.push({
           ...stmt,
           effects: stmt.effects.map((effect) =>
             effect.kind === 'emit'
               ? { ...effect, value: copyExpr(effect.value) }
               : { ...effect, args: effect.args.map((arg) => copyExpr(arg)) }
           ),
-        };
-      return { ...stmt };
-    });
+        });
+      if (terminal) break;
+    }
+    return { body, terminal };
+  };
   const body = (value: ComponentBody): ComponentBody => ({
     ...value,
-    behaviors: value.behaviors.map((fn) => ({ ...fn, body: statements(fn.body) })),
+    behaviors: value.behaviors.map((fn) => ({ ...fn, body: statements(fn.body).body })),
   });
   return { ...ir, ...body(ir), components: ir.components.map(body) };
 }

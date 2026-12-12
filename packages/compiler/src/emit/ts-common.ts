@@ -1,4 +1,5 @@
-/** Shared TS expr/stmt/behavior/view/data emitter parameterized by HostHooks. */
+/** Shared TS expression nodes and host statement/view realization. */
+import ts from 'typescript';
 import {
   CAPABILITY_REGISTRY,
   capabilityReservedProps,
@@ -45,6 +46,15 @@ import {
   type EsmTarget,
 } from '../targets/extern-bindings.ts';
 import { reject, unsupportedHostName, type ReachedExtern } from '../targets/validate.ts';
+import {
+  call,
+  factory as tsFactory,
+  hostExpression,
+  identifier,
+  lowerExpression,
+  member,
+  printExpression,
+} from './typescript-ast.ts';
 import {
   CodeWriter,
   ImportBag,
@@ -274,21 +284,6 @@ const SCALAR_TS: Record<string, string> = {
   unit: 'void',
   tokens: 'readonly string[]',
 };
-const BIN_JS: Record<string, string> = {
-  add: '+',
-  sub: '-',
-  mul: '*',
-  div: '/',
-  mod: '%',
-  lt: '<',
-  lte: '<=',
-  gt: '>',
-  gte: '>=',
-  and: '&&',
-  or: '||',
-  concat: '+',
-};
-
 export function emitTsType(ctx: TsEmitContext, type: ValueType): string {
   if (SCALAR_TS[type]) return SCALAR_TS[type]!;
   const usage = ctx.dataUsage.get(type as DataRef)!;
@@ -431,6 +426,29 @@ function inferAnatomyStateType(
     .find((s) => s.name === stName)?.type;
 }
 
+function lowerEquality(
+  ctx: TsEmitContext,
+  type: ValueType | undefined,
+  left: ts.Expression,
+  right: ts.Expression,
+  commitSame = false
+): ts.Expression {
+  if (type === 'number' && commitSame)
+    return call(member(identifier('Object'), 'is'), [left, right]);
+  const dataType = type && lookupDataType(ctx.ir.types, type);
+  if (type === 'tokens' || dataType?.kind === 'text-list') {
+    ctx.needSameTokens = true;
+    return call(identifier('sameTokens'), [left, right]);
+  }
+  if (!dataType || dataType.kind === 'text-literal')
+    return tsFactory.createBinaryExpression(left, ts.SyntaxKind.EqualsEqualsEqualsToken, right);
+  const usage = ctx.dataUsage.get(type as DataRef)!;
+  usage.used = true;
+  if (commitSame) usage.same = true;
+  else usage.eq = true;
+  return call(identifier(commitSame ? usage.sameName : usage.eqName), [left, right]);
+}
+
 export function emitEquality(
   ctx: TsEmitContext,
   type: ValueType | undefined,
@@ -438,28 +456,9 @@ export function emitEquality(
   right: string,
   commitSame = false
 ): string {
-  if (!type || type === 'bool' || type === 'text' || type === 'unit')
-    return `(${left} === ${right})`;
-  if (type === 'number')
-    return commitSame ? `Object.is(${left}, ${right})` : `(${left} === ${right})`;
-  if (type === 'tokens') {
-    ctx.needSameTokens = true;
-    return `sameTokens(${left}, ${right})`;
-  }
-  const dataType = lookupDataType(ctx.ir.types, type);
-  if (!dataType || dataType.kind === 'text-literal') return `(${left} === ${right})`;
-  if (dataType.kind === 'text-list') {
-    ctx.needSameTokens = true;
-    return `sameTokens(${left}, ${right})`;
-  }
-  const usage = ctx.dataUsage.get(type)!;
-  usage.used = true;
-  if (commitSame) {
-    usage.same = true;
-    return `${usage.sameName}(${left}, ${right})`;
-  }
-  usage.eq = true;
-  return `${usage.eqName}(${left}, ${right})`;
+  return printExpression(
+    lowerEquality(ctx, type, hostExpression(left), hostExpression(right), commitSame)
+  );
 }
 
 /** How one printer names, reads and fires in {@link observeDiff}. */
@@ -581,91 +580,82 @@ export function actionCompletion(
 }
 
 export function emitExpr(ctx: TsEmitContext, expr: Expr): string {
-  switch (expr.kind) {
-    case 'lit':
-      return emitLiteral(expr.value);
-    case 'ref':
-      return ctx.localNames.get(expr.id) ?? expr.id;
-    case 'prop':
-      return ctx.hooks.readProp(ctx.propsById.get(expr.id)!);
-    case 'state':
-      return ctx.hooks.readState(ctx.fieldsById.get(expr.id)!);
-    case 'capture':
-      return ctx.hooks.readCapture(ctx.fieldsById.get(expr.id)!);
-    case 'context':
-      return ctx.hooks.readContext(ctx.contextsById.get(expr.id)!);
-    case 'derived':
-      return `${ctx.fnNames.get(expr.id) ?? expr.id}()`;
-    case 'unary':
-      return `${expr.op === 'not' ? '!' : '-'}(${emitExpr(ctx, expr.value)})`;
-    case 'field':
-      return memberAccessExpr(emitExpr(ctx, expr.value), expr.field);
-    case 'tag':
-      return memberAccessExpr(emitExpr(ctx, expr.value), expr.discriminant ?? 'kind');
-    case 'hasValue':
-      return `(${emitExpr(ctx, expr.value)}.kind === "present")`;
-    case 'record':
-      return `Object.freeze({ ${expr.fields.map((field) => `${propKey(field.name)}: ${emitExpr(ctx, field.value)}`).join(', ')} })`;
-    case 'tagged': {
-      const dataType = lookupDataType(ctx.ir.types, expr.type);
-      if (dataType?.kind === 'presence')
-        return expr.tag === 'omitted'
-          ? 'Object.freeze({ kind: "omitted" as const })'
-          : `Object.freeze({ kind: "present" as const, value: ${emitExpr(ctx, expr.payload)} })`;
-      const head = `${propKey(dataType?.kind === 'tagged' ? dataType.discriminant : 'kind')}: ${quoteStr(expr.tag)} as const`;
-      return expr.payload.kind === 'record'
-        ? `Object.freeze({ ${[head, ...expr.payload.fields.map((field) => `${propKey(field.name)}: ${emitExpr(ctx, field.value)}`)].join(', ')} })`
-        : `Object.freeze({ ${head}, ...${emitExpr(ctx, expr.payload)} })`;
-    }
-    case 'list':
-      return `Object.freeze([${expr.items.map((item) => emitExpr(ctx, item)).join(', ')}])`;
-    case 'cond':
-      return `(${emitExpr(ctx, expr.test)} ? ${emitExpr(ctx, expr.then)} : ${emitExpr(ctx, expr.else)})`;
-    case 'call':
-      return `${ctx.fnNames.get(expr.fn) ?? expr.fn}(${expr.args.map((arg) => emitExpr(ctx, arg)).join(', ')})`;
-    case 'bin': {
-      const left = emitExpr(ctx, expr.left),
-        right = emitExpr(ctx, expr.right);
-      return expr.op === 'eq' || expr.op === 'neq'
-        ? `${expr.op === 'neq' ? '!' : ''}${emitEquality(ctx, expr.operandType, left, right)}`
-        : `(${left} ${BIN_JS[expr.op]!} ${right})`;
-    }
-    case 'capOp': {
-      const args = expr.args.map((arg) => emitExpr(ctx, arg));
-      if (expr.cap === 'clock' && expr.op === 'now') return 'performance.now()';
-      if (expr.cap === 'text' && expr.op === 'fold') {
-        ctx.needTextFold = true;
-        return `protoTextFold(${args[0]!})`;
-      }
-      if (expr.cap === 'text' && expr.op === 'contains') {
-        ctx.needTextContains = true;
-        return `protoTextContains(${args[0]!}, ${args[1]!})`;
-      }
-      if (expr.cap === 'anatomy' && ctx.hooks.anatomyPart) {
-        const partVar = ctx.hooks.anatomyPart;
-        if (expr.op === 'partsOf') return `${partVar(litText(expr.args[0]))}.partsOf(${args[1]!})`;
-        if (expr.op === 'indexOfSelf') return `${partVar(litText(expr.args[0]))}.indexOfSelf()`;
-        if (expr.op === 'length') return `${args[0]!}.length`;
-        if (expr.op === 'at') return `${args[0]!}[${args[1]!}]!`;
-        if (expr.op === 'get')
-          return `${memberAccessExpr(`${args[0]!}()`, litText(expr.args[1]))}()`;
-        if (expr.op === 'where' || expr.op === 'indexOfState') {
-          const stName = litText(expr.args[1]);
-          const cmp = emitEquality(
-            ctx,
-            inferAnatomyStateType(ctx, expr.args[0], stName),
-            `${memberAccessExpr('$p()', stName)}()`,
-            args[2]!,
-            true
-          );
-          return `${args[0]!}.${expr.op === 'where' ? 'filter' : 'findIndex'}(($p) => ${cmp})`;
+  return printExpression(
+    lowerExpression(expr, {
+      reference(value) {
+        switch (value.kind) {
+          case 'ref':
+            return hostExpression(ctx.localNames.get(value.id) ?? value.id);
+          case 'prop':
+            return hostExpression(ctx.hooks.readProp(ctx.propsById.get(value.id)!));
+          case 'state':
+            return hostExpression(ctx.hooks.readState(ctx.fieldsById.get(value.id)!));
+          case 'capture':
+            return hostExpression(ctx.hooks.readCapture(ctx.fieldsById.get(value.id)!));
+          case 'context':
+            return hostExpression(ctx.hooks.readContext(ctx.contextsById.get(value.id)!));
+          case 'derived':
+            return call(identifier(ctx.fnNames.get(value.id) ?? value.id));
         }
-      }
-      return ctx.hooks.callCapOp
-        ? ctx.hooks.callCapOp(expr.cap, expr.op, args, false)
-        : `/* ${expr.cap}.${expr.op} */ (${args.join(', ')})`;
-    }
-  }
+      },
+      invoke(fn, args) {
+        return call(identifier(ctx.fnNames.get(fn) ?? fn), args);
+      },
+      equal(value, left, right) {
+        return lowerEquality(ctx, value.operandType, left, right);
+      },
+      tagged(value) {
+        const type = lookupDataType(ctx.ir.types, value.type);
+        return {
+          discriminant: type?.kind === 'tagged' ? type.discriminant : 'kind',
+          presence: type?.kind === 'presence',
+        };
+      },
+      capability(expr, nodes) {
+        const spelling = (): string => {
+          const args = nodes.map(printExpression);
+          if (expr.cap === 'clock' && expr.op === 'now') return 'performance.now()';
+          if (expr.cap === 'text' && expr.op === 'fold') {
+            ctx.needTextFold = true;
+            return `protoTextFold(${args[0]!})`;
+          }
+          if (expr.cap === 'text' && expr.op === 'contains') {
+            ctx.needTextContains = true;
+            return `protoTextContains(${args[0]!}, ${args[1]!})`;
+          }
+          if (expr.cap === 'anatomy' && ctx.hooks.anatomyPart) {
+            const partVar = ctx.hooks.anatomyPart;
+            if (expr.op === 'partsOf')
+              return `${partVar(litText(expr.args[0]))}.partsOf(${args[1]!})`;
+            if (expr.op === 'indexOfSelf') return `${partVar(litText(expr.args[0]))}.indexOfSelf()`;
+            if (expr.op === 'length') return `${args[0]!}.length`;
+            if (expr.op === 'at') return `${args[0]!}[${args[1]!}]!`;
+            if (expr.op === 'get')
+              return `${memberAccessExpr(`${args[0]!}()`, litText(expr.args[1]))}()`;
+            if (expr.op === 'where' || expr.op === 'indexOfState') {
+              const stName = litText(expr.args[1]);
+              const cmp = emitEquality(
+                ctx,
+                inferAnatomyStateType(ctx, expr.args[0], stName),
+                `${memberAccessExpr('$p()', stName)}()`,
+                args[2]!,
+                true
+              );
+              return `${args[0]!}.${expr.op === 'where' ? 'filter' : 'findIndex'}(($p) => ${cmp})`;
+            }
+          }
+          if (!ctx.hooks.callCapOp)
+            reject(
+              'host-lowering',
+              expr.source ?? ctx.body.source,
+              `No TypeScript realization for ${expr.cap}.${expr.op}.`
+            );
+          return ctx.hooks.callCapOp(expr.cap, expr.op, args, false);
+        };
+        return hostExpression(spelling());
+      },
+    })
+  );
 }
 
 export function emitStmt(
@@ -789,7 +779,7 @@ export function emitDataDecls(ctx: TsEmitContext, writer: CodeWriter): void {
     );
   if (ctx.needTextFold)
     writer.line(
-      'function protoTextFold(v: string): string { return v.normalize("NFKD").replace(/\\p{Mn}/gu, "").toLocaleLowerCase("en-US"); }'
+      'function protoTextFold(v: string): string { return v.normalize("NFKD").replace(/\\p{M}/gu, "").toLowerCase(); }'
     );
   if (ctx.needTextContains)
     writer.line(
@@ -864,7 +854,7 @@ export function emitPropsInterface(
         `readonly ${propKey(prop.name)}${pres?.kind === 'presence' || prop.default !== undefined ? '?' : ''}: ${pres?.kind === 'presence' ? emitTsType(ctx, pres.value) : prop.options ? prop.options.map(quoteStr).join(' | ') : emitTsType(ctx, prop.type)};`
       );
     }
-    if (ctx.unit.profile.signalListenerProps)
+    if (ctx.unit.description.events === 'listener-props')
       for (const sig of ctx.body.signals)
         writer.line(
           `readonly ${propKey(eventPropName(sig.name, 'onCamelCase'))}?: (value: ${emitTsType(ctx, sig.type)}) => void;`

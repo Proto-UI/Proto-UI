@@ -49,6 +49,7 @@
       "types": "./src/emit/ts-common.ts",
       "default": "./src/emit/ts-common.ts"
     },
+    "./target-description": "./src/target-description.ts",
     "./targets/ir": "./src/ir.ts",
     "./targets/validate": "./src/targets/validate.ts",
     "./targets/extern-bindings": "./src/targets/extern-bindings.ts",

@@ -1,103 +1,131 @@
 # Compiler review rules
 
-Read this before writing or reviewing any change under `packages/compiler`. The compiler's worst failure is silent wrong output: source that compiles but renders or behaves differently from the runtime. A loud `PUI_COMPILER_MISSING` is acceptable; a quiet wrong answer is not. Every rule below comes from a class of silent wrong output that the compiler has actually shipped.
+Read this before changing `packages/compiler`. A compiler diagnostic is preferable to successful emission with different behavior. Review binding identity, source phases and observable outcomes. Execute generated behavior to establish correctness.
 
-The back half of the compiler has a compiler's shape: component IR, the [middle end](middle-end.md), then one printer per target. The producer in front of it statically evaluates authoring TypeScript. Most defects found so far are drift between several independent answers to three questions: what a name holds, which body a call runs, and what a parameter binds to. The rules exist to leave one answer to each.
+## Scope & Limits
+
+The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) owns semantics. These rules describe review obligations and current implementation gaps. Earlier static-setup defects are historical evidence, not a description of today's recorder. The architecture counter remains a bounded source-shape check; its rules and baselines are unchanged by this document.
+
+## Current architecture
+
+| Stage | Current implementation |
+| --- | --- |
+| Setup | Reached author modules and setup execute with a recording definition; actual closure captures retain identity |
+| Runtime functions | Initializers, derivations, actions and renderers are statically lowered in their declared phases |
+| Middle end | Checked passes expand helpers, lower controlled inputs and realize commits before collecting host facts |
+| Output | Target descriptions select host mechanisms; printers consume shared facts; AST migration is partial |
+
+The remaining static readers must agree about what a binding holds, which body a call runs and how its arguments bind. Executing setup removed the old registration walker; it did not eliminate every runtime-function lowering gap.
 
 ## How a change is checked
 
-- `packages/compiler/test/architecture.node-test.mjs` counts the shapes these rules forbid. Each count is known debt and must equal its baseline. A change that adds an occurrence fails. A change that removes one lowers the baseline in the same diff, so the debt only falls. The slim-budget workflow runs it on every compiler PR.
-- Goldens prove a change kept output byte-identical. They do not reach the edges below, and every silent wrong case so far had identical goldens. A change to how the producer reads, binds or calls is also compared against the runtime on the edge cases in [the edge catalogue](#edge-catalogue).
-- `packages/compiler/test/differential.node-test.mjs` runs each case twice: as plain JavaScript on a reference reading of the authoring surface, and compiled to React. The first renders must match, or the compiler must decline. A change to how the producer reads, binds or calls adds a row for its edge.
-- A differential row marked `debt` pins a finding's wrong outcome, so the fix flips the row and removes the mark.
-- A fix for silent wrong output lands with a test row that fails on `main` and passes on the change.
-- These gates take about a second and run locally before CI: the pre-commit hook runs them on any commit that touches `packages/compiler` or this file, and `pnpm check:compiler-gates` runs them by hand. First the gate builds any package the compiler imports that is unbuilt or older than its source, in one ordered pass.
+| Gate | Evidence |
+| --- | --- |
+| `architecture.node-test.mjs` | Counts the prohibited source shapes below. Counts must equal their checked-in baseline; removing debt lowers that baseline in the same diff |
+| `differential.node-test.mjs` | Executes authored setup against an independent test surface and compares first renders with generated React |
+| `reference-lowering.node-test.mjs` | Independently executes a bounded semantic-HIR slice without production lowering or scheduling |
+| Real host consumers | Exercise emitted code, host types, publication, input and lifetime behavior |
+| Goldens | Record emitted source and rejection changes across the complete source inventory |
 
-## R1: read a value through its declaration, never choose it by its type
+A differential row marked `debt` records an unresolved outcome. A repair removes that mark only when the behavior passes. A silent-wrong-output fix includes a discriminating case that fails before the repair and passes afterward.
 
-The checker's type describes every value a name might hold; the program runs one. The compiler reads what a name holds through its declaration, the way `evalStatic` and `symVal` do. Types only lower data types to IR types. A type never picks which body a call runs, which role a parameter plays, or which value a name holds.
+`pnpm check:compiler-gates` runs the local architecture and differential gates. The pre-commit hook invokes them for compiler and review-rule changes; missing or stale imported packages are built first. Additional focused host tests follow the affected behavior. Timing depends on whether those dependencies already exist.
 
-| Rule | Forbids | Why |
-| --- | --- | --- |
-| `R1-checker-picks-body` | `getResolvedSignature` choosing a body | It picks the first member of a union or a conditional, the declared base method of a subclass, or a bodiless overload. |
-| `R1-type-name-picks-role` | Picking a context or renderer parameter by type name (`isContextParam`, `symbol?.name`) | A user type with the same name rebinds the argument, and an annotation can hide the real role. |
-| `R1-second-value-reader` | `resolveConstExpr` beside `evalStatic` | It follows only `const` initializers and ignores the static environment, so a function declaration, factory call or table entry reads differently. |
-| `R1-raw-parameter-position` | `fn.parameters[i]` | A `this` parameter takes no argument; arguments bind through `paramsOf` and one shared binder. |
-| `R1-cache-keyed-by-declaration` | Caching a lowered helper by its declaration | Two closures of one declaration hold different values; the key is the declaration and its environment. |
+## R1: read a value through its binding, never choose it by its type
 
-## R2: a read the compiler cannot make is a diagnostic
-
-When a read cannot be made, the value is unknown, and using an unknown value is `PUI_COMPILER_MISSING` at the place it is used. A fallback that tries another reader, drops a binding or returns an empty result turns "unknown" into a different answer. That is how most silent wrong output entered.
+The checker describes possible values; it does not choose the value a program supplies. Setup recording supplies actual captured values. Static behavior and renderer lowering must preserve those bindings. Types describe value domains and do not select a helper body, parameter role or captured value.
 
 | Rule | Forbids | Why |
 | --- | --- | --- |
-| `R2-binding-dropped` | Deleting a parameter's binding because its value is not a handle | Static arguments and defaults then never reach the helper body, and the parameter reads as something else. |
+| `R1-checker-picks-body` | `getResolvedSignature` choosing a body | A signature can identify a union member, base declaration or bodiless overload instead of the actual callee |
+| `R1-type-name-picks-role` | Picking a context or renderer by a type name | A same-named user type or annotation does not create a capability |
+| `R1-second-value-reader` | `resolveConstExpr` beside a separate value reader | Readers with different environments disagree on aliases, factories and declarations |
+| `R1-raw-parameter-position` | Binding with `fn.parameters[i]` | A `this` parameter consumes no argument; defaults, rest and omitted arguments need one binding rule |
+| `R1-cache-keyed-by-declaration` | Caching helpers only by declaration | Two closures of one declaration can retain different values |
 
-The same rule covers fallbacks the counter cannot see. Review rejects a `??` or `||` after a failed read that substitutes another reading, and an empty result that callers treat as "not this kind".
+## R2: an unreadable value produces a diagnostic
 
-The setup evaluator is closed-world. Every setup statement kind is either handled or `PUI_COMPILER_MISSING`, and every authoring call reads its arguments through a reader that returns the value or fails. Today it is fail-open: these compile with no diagnostic and drop or change what setup does.
+Using an unknown value must report `PUI_COMPILER_MISSING` at the relevant source. Falling back to another interpretation, dropping a binding or returning an empty result can turn an unsupported program into a different successful program.
 
-- A registration under `if`, `&&`, `for` or `try` is dropped; an early `return` of a renderer is ignored.
-- A handle chosen by a conditional (`FLAG ? a : b`) drops the `expose`, `onCreated` or accessible action that receives it.
-- `view.el(TAG)` with `const TAG = 'button'` prints `div`, and an accessible role or state key read through a `const` is dropped.
+| Rule | Forbids | Why |
+| --- | --- | --- |
+| `R2-binding-dropped` | Deleting a parameter binding because it is not a handle | Static values and defaults would disappear before the helper executes |
+
+The counter sees only some shapes. Review every fallback after a failed read and every empty result treated as successful absence.
+
+### Historical setup failures and current handling
+
+| Earlier failure | Current mechanism |
+| --- | --- |
+| Registrations under `if`, `&&`, loops or `try` disappeared | Setup executes once in the recording environment; reached registrations are recorded |
+| Conditional handles lost their registrations | The recorder passes the actual selected handle and its identity |
+| A constant element tag became `div` | The producer resolves supported tags and diagnoses unsupported or dynamic tags |
+| Two factory calls shared one capture environment | Separate recorded function values retain separate environments |
+
+The recording environment has bounded execution and explicit authoring operations. Unimplemented behavior-body or renderer constructs still require diagnostics. The [setup tests](../../packages/compiler/test/setup-run.node-test.mjs) and [fail-closed tests](../../packages/compiler/test/producer-fail-closed.node-test.mjs) cover these boundaries.
 
 ## R3: produced IR is valid IR
 
-`produceComponentIR` reports `produced` only for IR that `validateComponent` accepts. An analysis diagnostic stops production. A defect that surfaces only when a printer or the validator runs at emit time is a producer defect.
+The required producer boundary is: `produced` means the shared validator accepts the component. Analysis diagnostics must stop production. A malformed program first rejected by a target identifies a producer gap.
 
-| Rule | Requires | Why |
+| Rule | Requires | Current gap |
 | --- | --- | --- |
-| `R3-produce-validates` | The producer validates what it returns (goal: one call) | A helper with a default parameter produced IR that failed validation at emit time with an argument-count mismatch. |
+| `R3-produce-validates` | Validate production output before returning it | The producer currently lacks the shared validator call; the architecture baseline records this debt |
 
-The same holds after every middle-end rewrite, so a rewrite cannot change what the IR means:
+Target emission validates its input and every middle-end rewrite. Pass prerequisites, expression types and realized-IR checks prevent malformed pass output from reaching the next stage. Producer-boundary validation remains an explicit admission gap.
 
-- A read of state inside an action is a value at the moment it runs. Inlining an action binds a `state` argument to a `let` before the body, never substitutes it by name. Substituting turned `store(run.get(n))` after `run.set(n, 0)` into a read of the new value.
-- `switch` lowering follows JavaScript: an arm without `break` falls through, and `break` ends the arm. Both were lowered wrongly.
+### Preserve evaluation and control flow
 
-## R4: printers print
+- Synchronous helper arguments are values at the call site. Expansion captures a state read before the helper can write that state.
+- A helper return resumes its caller; a failure ends the enclosing segment without publication.
+- Branch-local bindings stay inside their scope. Every referenced value has a checked type.
+- A switch must implement fallthrough and break, or decline the unsupported form. Filtering out break statements does not implement switch semantics.
 
-Analysis and decisions belong in the middle end, considered for all six targets at once. A printer reads `LoweredUnit` facts and prints them. When a printer needs a fact the middle end lacks, the middle end gains it and every target reads the same answer.
+The shared helper and segment passes implement the first two rules. Switch lowering assembles each selected case with its fallthrough tail and stops at a top-level break or return. Tagged defaults cover the remaining variants; a missing default continues after the switch. Conditional and labeled breaks diagnose unsupported source. The [source switch regression](../../packages/compiler/test/source-switch.node-test.mjs) executes generated React against the same body as ordinary JavaScript.
+
+## R4: printers print the selected realization
+
+The middle end owns reachability, reads and writes, effects, publication, observers, task continuations and ownership facts. A printer consumes those results. If a new output path needs a missing fact, add it to the shared analysis with a real consumer and a behavioral test.
 
 | Rule | Forbids | Why |
 | --- | --- | --- |
-| `R4-printer-derives-facts` | A printer searching behavior bodies for facts (`walkStmts`, `stmtHas`) | Each printer then decides semantics its own way. Vue already reaches a different final state when one action calls another. |
+| `R4-printer-derives-facts` | Searching behavior bodies with `walkStmts` or `stmtHas` to rederive facts | Independent analyses can select different transaction or lifecycle behavior |
 
-The counter sees only body searches. Review also rejects a printer that rebuilds a middle-end set, such as the behaviors behind the view or which writes need staging, or classifies effects itself.
+Review also catches semantic decisions outside those counted searches: rebuilding dependency sets, choosing staged writes and classifying effects inside a printer.
 
-An operation means the same on every target. Printers that map an operation to a host call each pick a meaning, and three already differ:
+### Shared operations and remaining target gaps
 
-- `text.fold` strips accents on the TypeScript targets but only lowercases on Flutter and GPUI.
-- Flutter calls an event listener before the action's write; React publishes after it.
-- An unknown capability operation prints a comment or an empty statement instead of failing.
+| Operation | Current boundary |
+| --- | --- |
+| Action and task publication | Shared explicit commits publish fields before captured effects on all six target paths |
+| Observer reentry | Publication reserves observers before actions subsequently requested by effects |
+| Unknown capability operations | Admission and emission must diagnose unsupported operations, never emit an empty placeholder |
+| Unicode search folding | Setup and Web apply NFKD, remove every Unicode Mark and lowercase independently of locale; GPUI and Flutter explicitly decline the missing folding implementation |
 
-The fix is shared: a closed operation vocabulary in the IR with one support table, and one middle-end pass that orders each segment's writes before its effects.
+Native Unicode folding remains unimplemented. The former GPUI lowercase-only output now diagnoses the unsupported operation; the former Flutter emit-before-write behavior is replaced by shared commits.
 
 ## Edge catalogue
 
-A change to how the producer reads, binds or calls is checked against the runtime on each form below that it touches. Each one compiled to silently wrong output at some point.
+For a changed reader, binder or call path, exercise the applicable forms below. Each case states whether its source matches, is explicitly declined or remains debt.
 
-- **Closures:** one helper declaration closed over two different values, for example a hook factory called twice.
-- **Parameters:** a `this` parameter, a rest parameter, a spread of a known array, a default, a missing argument, a destructured parameter.
-- **Callees:** a callee picked at run time from a table, a conditional, a union-typed value, an instance method, an overload, or a parameter annotated as a plain function type.
-- **Names:** a destructured `const`, a function declaration, an export assignment, a user type named like an authoring type.
-- **Statements:** a helper body with an `if`, an early `return`, a nested function declaration, or a reassignment. A setup registration under `if`, `&&`, `for` or `try`. A `switch` arm with and without `break`.
-- **Actions:** an action called with a state read, whose body writes that state first.
-- **Constants:** a tag, role or state key read through a `const`.
-- **Callbacks:** a `provide` or `subscribeParts` callback written as a factory call, an object member, a conditional or a function declaration.
-- **Views:** a render helper that returns `svg.root` inside SVG, a geometry picked by a run-time key, and options or children left out.
-- **Targets:** `text.fold` on a non-ASCII letter, an `emit` before a `set`, `%` of a negative number, and `clock.now`.
+- **Closures:** two factory calls producing helpers with different captures.
+- **Parameters:** `this`, rest, known spread arrays, defaults, missing arguments and destructuring.
+- **Callees:** tables, conditionals, unions, instance methods, overloads and function-valued parameters.
+- **Names:** destructured constants, function declarations, export assignments and authoring-like user type names.
+- **Statements:** branches, early return, nested declarations, reassignment and switches with fallthrough or break.
+- **Actions:** a helper whose first write changes the state used to compute its argument.
+- **Constants:** tags, roles and state keys captured through bindings.
+- **Callbacks:** factory calls, object members, conditionals and function declarations.
+- **Views:** nested SVG helpers, runtime geometry choices and omitted options or children.
+- **Targets:** Unicode folding, emit-before-set, negative remainder, clock boundaries, typed returns and owner retirement.
 
-## Debt and fix order
+## Remaining repair order
 
-Each fix removes one duplicate and routes its callers through the survivor, with a failing-on-`main` test row and no budget growth.
+Prefer removing incorrect interpretation, sharing an existing implementation or declining an unsupported slice. Add compiler abstractions only when those choices cannot preserve the required behavior. Follow the current [measurement and simplification policy](slim-90-plan.md); source-byte counts do not replace behavior or artifact measurements.
 
-0. Fail closed: turn the setup evaluator's skip sites into diagnostics and delete `comp.unread`. This closes the R2 setup cases now, at about ±1 KB.
-1. One binder: extract the call binding from `evalStatic` and use it for render, text and setup helpers. Key the helper cache by closure. This clears `R1-raw-parameter-position`, `R1-cache-keyed-by-declaration` and `R2-binding-dropped`.
-2. One reader: delete `resolveConstExpr` from the producer, the checker body fallback and `isContextParam`. Unreadable reads become diagnostics. This clears `R1-second-value-reader`, `R1-checker-picks-body` and `R1-type-name-picks-role` in the producer.
-3. Validate at the end of production and stop on analysis diagnostics. This meets `R3-produce-validates`.
-4. Move the purity lint onto lowered IR, which clears the frontend's `R1-checker-picks-body`.
-5. The middle end owns transaction joins, effect classes, view dependencies and staging. This clears `R4-printer-derives-facts`.
-6. IR as a checked contract: bind inlined state arguments with `let`, fix `switch` lowering, carry each expression's type, and validate after every middle-end pass.
-7. Close the operation vocabulary and order writes before effects in the middle end, so every target prints one meaning.
+1. Close remaining silent semantic differences and the producer-validation gap with executable cases.
+2. Consolidate runtime-function readers and parameter binding around actual captured values.
+3. Move any remaining target-side semantic analysis into checked passes with concrete consumers.
+4. Extend target AST construction, independent reference coverage and equivalent handwritten-host measurements.
 
-On 2026-12-10 the owner decided that the compiler executes `setup` with a recording `def`. [Setup execution](setup-execution.md) records the design and its slices. They replace steps 0 and 2, and narrow step 1 to helper calls inside behaviour bodies. It supersedes the recorded decision to compile without executing author modules once its first slice lands.
+Setup execution landed in #2507 and supersedes repairs to the deleted setup walker. The [setup execution decision](setup-execution.md) remains the historical design context; current implementation and completion boundaries are described in the [middle-end guide](middle-end.md).

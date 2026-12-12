@@ -4,6 +4,9 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
+import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { walkStmts } from '../src/ir.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
@@ -44,11 +47,80 @@ test('GPUI realizes view cleanup and committed observer publication', () => {
   assert.match(emitGpui(observed), /observer_value_0/);
 });
 
+test('GPUI refuses Unicode search folding instead of silently substituting lowercase', () => {
+  for (const [input, expected] of [
+    ['é', 'e'],
+    ['İ', 'i'],
+    ['ﬁ', 'fi'],
+    ['Ａ', 'a'],
+  ]) {
+    assert.notEqual(
+      input.toLowerCase(),
+      expected,
+      'the input must distinguish lowercase from folding'
+    );
+    const component = localComponent();
+    const source = { file: 'unicode-search.proto.ts', start: 31, end: 48 };
+    component.behaviors.find((fn) => fn.binding.id === 'readFirst').body = [
+      {
+        kind: 'return',
+        value: {
+          kind: 'capOp',
+          cap: 'text',
+          op: 'fold',
+          args: [{ kind: 'lit', value: { kind: 'text', value: input } }],
+          source,
+        },
+        source,
+      },
+    ];
+    assert.throws(
+      () => emitGpui(component),
+      (error) => {
+        assert.equal(error.code, 'host-lowering');
+        assert.equal(error.category, 'backend-missing');
+        assert.deepEqual(error.source, source);
+        assert.match(error.message, /text\.fold.*NFKD.*Mark/);
+        return true;
+      }
+    );
+  }
+});
+
+test('GPUI keeps ordinary setup lowercase and substring operations distinct from search folding', () => {
+  const fileName = fileURLToPath(new URL('./fixtures/native-lowercase.proto.ts', import.meta.url));
+  const input = 'ÉİﬁＡ';
+  const program = createProtoProgram({
+    rootNames: [fileName],
+    sourceOverrides: {
+      [fileName]: `
+      import { definePrototype, text } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'case-label', setup(def) {
+        const label: string = ${JSON.stringify(input)}.toLowerCase();
+        const value = def.derive('value', (): string => label);
+        const matches = def.derive('matches', (read): boolean => text.contains(read.get(value), 'é'));
+        def.expose.state('value', value);
+        def.expose.state('matches', matches);
+        return view => view.el('span', {}, [view.get(value)]);
+      } });
+    `,
+    },
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+  });
+  const result = produceComponentIR(program, { fileName, publicName: 'CaseLabel' });
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const source = emitGpui(result.component);
+  assert.ok(source.includes(JSON.stringify(input.toLowerCase())));
+  assert.match(source, /\.contains\(/);
+});
+
 test('GPUI rejects event realizations it does not implement', () => {
   for (const connection of [
     { event: 'pointer.cancel' },
     { event: 'press.start' },
     { event: 'press.commit', scope: 'global' },
+    { event: 'key.down', scope: 'global' },
+    { event: 'pointer.leave', scope: 'global' },
   ]) {
     const component = localComponent();
     component.connections = [{ ...connection, fn: 'noop', source: component.source }];
@@ -57,9 +129,16 @@ test('GPUI rejects event realizations it does not implement', () => {
   const supported = localComponent();
   supported.connections = [{ event: 'press.commit', fn: 'noop', source: supported.source }];
   assert.match(emitGpui(supported), /node\.on_click\(/);
-  for (const [event, listener] of [['key.up', 'on_key_up'], ['pointer.down', 'on_any_mouse_down']]) {
+  for (const [event, listener] of [
+    ['key.up', 'on_key_up'],
+    ['pointer.down', 'on_any_mouse_down'],
+  ]) {
     supported.connections = [{ event, fn: 'noop', source: supported.source }];
     assert.ok(emitGpui(supported).includes(listener));
+  }
+  for (const event of ['pointer.down', 'pointer.move', 'pointer.up']) {
+    supported.connections = [{ event, scope: 'global', fn: 'noop', source: supported.source }];
+    assert.match(emitGpui(supported), /global_pointer_input/);
   }
 });
 

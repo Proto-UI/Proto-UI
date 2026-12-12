@@ -3,10 +3,15 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+import { chromium } from 'playwright-core';
+import ts from 'typescript';
 import { createProtoProgram } from '@proto.ui/compiler/frontend';
+import { analyzeComponent } from '@proto.ui/compiler/middle';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { emitGpui } from '@proto.ui/compiler/targets/gpui';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
+import { lowerLocalReact } from '../src/emit/react-ast.ts';
 import { emitters } from './fixtures/input-consumer.mjs';
 
 const fixture = new URL('./fixtures/authoring-feedback/feedback.proto.ts.txt', import.meta.url);
@@ -129,7 +134,7 @@ test('registry keys keep their finite domain through renderer locals and pure co
   for (const emit of Object.values(emitters)) assert.ok(emit(ir).includes('M1 2L9 10'));
 });
 
-test('SVG attributes lower string-literal unions and statically indexed spread arrays', () => {
+test('SVG attributes lower string-literal unions and statically indexed spread arrays', async (t) => {
   const source = changed(`import { definePrototype } from '@proto.ui/core/authoring';
     const strokeLinecap = 'round' as 'round' | 'butt';
     const first = [8] as const;
@@ -140,10 +145,60 @@ test('SVG attributes lower string-literal unions and statically indexed spread a
       ]);
     } });`);
   const ir = checked('StaticSvg', source);
+  const ast = lowerLocalReact(analyzeComponent(ir, 'react'));
+  assert.ok(ast);
+  assert.deepEqual(
+    ast.statements.filter(ts.isFunctionDeclaration).map((fn) => fn.name.text),
+    ['StaticSvg'],
+    'Static attributes need no generated helper functions.'
+  );
   const markup = emitters.react(ir);
-  assert.match(markup, /width: 12/);
-  assert.match(markup, /height: 16/);
-  assert.match(markup, /strokeLinecap: "round"/);
+  const bundle = await build({
+    stdin: {
+      contents: `${markup}
+        import * as React from 'react';
+        import { createRoot } from 'react-dom/client';
+        import { flushSync } from 'react-dom';
+        flushSync(() => createRoot(document.getElementById('app')!).render(React.createElement(StaticSvg)));
+      `,
+      resolveDir: fileURLToPath(new URL('../', import.meta.url)),
+      loader: 'ts',
+    },
+    bundle: true,
+    write: false,
+    define: { 'process.env.NODE_ENV': '"development"' },
+  });
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.setContent('<main id="app"></main>');
+  await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  assert.deepEqual(
+    await page.evaluate(() => {
+      const svg = document.querySelector('svg');
+      return {
+        nativeSvg: svg instanceof SVGSVGElement,
+        namespace: svg.namespaceURI,
+        viewBox: svg.getAttribute('viewBox'),
+        width: svg.width.baseVal.value,
+        height: svg.height.baseVal.value,
+        strokeLinecap: svg.getAttribute('stroke-linecap'),
+        path: svg.querySelector('path').getAttribute('d'),
+      };
+    }),
+    {
+      nativeSvg: true,
+      namespace: 'http://www.w3.org/2000/svg',
+      viewBox: '0 0 16 16',
+      width: 12,
+      height: 16,
+      strokeLinecap: 'round',
+      path: 'M0 0L12 12',
+    }
+  );
+  assert.deepEqual(errors, []);
 });
 
 test('all portable shape tags retain typed geometry and compound pure reads', () => {

@@ -19,11 +19,22 @@ The five delivery targets remain React, GPUI, Vue 3, Vue 2 and Web Components. F
 
 The probe consumes shared commits and task suspension plans. Real SDK consumers cover atomic writes, operand timing, typed action outcomes, committed observers, per-segment task publication, current Context reads, cancellation and terminal cleanup. A proven local scalar component uses native state and callbacks without support imports.
 
-Instance-owned tasks implement latest, parallel and serial policies. Separate retained view-scoped task epochs, global input, keyboard payloads and deadline responses diagnose. Axis, geometry, window, material, material-rule and positioning have no Flutter binding. Text controls do not yet provide portable edit feedback. Supplied capability options are checked against the registry's target slice before printing.
+### Native lifetime and input
 
-Native List inputs and public action arguments are snapshotted at receipt, before queued execution. Presence uses a native animation controller to withdraw old exits on reversal or invalid duration. These bounded implementations do not establish complete target conformance.
+Instance-owned and view-owned tasks implement latest, parallel and serial policies. A small render-attachment wrapper tracks the mounted view separately from its retained `State`. Same-frame moves and Offstage preserve the epoch.
 
-Source generation does not run `dart format` or `dart analyze`. Those belong to native validation. A skipped SDK test or a generated Dart string cannot establish real widget behavior.
+- Actual view removal, including completed presence removal, ends active and queued view-owned work and runs `onUnmounted` once.
+- Instance-owned work survives view detach. Reattachment opens a fresh view epoch without repeating initialization or reviving old invocations.
+- Terminal disposal ends both lifetimes before cleanup can submit new work.
+- Global pointer down/move/up/cancel uses the native pointer router, filters by owner `viewId`, and unbinds immediately on detach. Move includes hover.
+
+Global keyboard routing, keyboard payloads and deadline responses still diagnose. Axis, geometry, window, material and positioning lack Flutter bindings. Text controls lack portable edit feedback; all supplied options are checked against the registry.
+
+### Native verification
+
+List inputs and public action arguments are snapshotted before queue admission. Presence withdraws old animation exits on reversal or invalid duration. The SDK consumer exercises GlobalKey moves, Offstage, actual detach/reattach, presence removal, late completions, cleanup and outside pointer delivery.
+
+Source generation and native validation remain separate: the real test harness runs `dart format`, `dart analyze` and widget tests. The reported executed cases identify the delivered slice.
 
 ## Run the probe
 

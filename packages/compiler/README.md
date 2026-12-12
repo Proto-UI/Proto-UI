@@ -8,14 +8,14 @@ The private 0.4 compiler records authored setup, lowers behavior into checked IR
 | --- | --- |
 | Frontend | TypeScript Program, checker, source closure and Proto diagnostics in `src/frontend.ts` |
 | Producer | Executes reached modules and setup with a recording authoring API; statically lowers runtime functions |
-| Middle end | Synthesizes domain storage, expands action helpers, lowers controlled inputs and resolves commits |
+| Middle end | Checked pass plan for domains, action expansion, controlled inputs, explicit commits and host selection |
 | Verification | Checks semantic IR and each rewritten form before a target prints |
-| Emitters | `CodeWriter` text construction for TypeScript, Rust and probe Dart |
+| Emitters | TypeScript factory expressions/imports and complete local React modules; general host shells, Rust and probe Dart still use `CodeWriter` |
 | Support | Reached host primitives for input boundaries, logical lifetime, reentry, Context and owned tasks |
 
 The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) and [authoring contract](../../spec/contracts/C-COMPILER-AUTHORING-0001.yaml) own the accepted direction. They remain draft while complete implementation and conformance are outstanding. [Current middle end](../../internal/compiler/middle-end.md) · [Simplification plan](../../internal/compiler/slim-90-plan.md)
 
-The implementation does not use target AST printers or a Rust `syn`/`quote`/`prettyplease` generator. GPUI emission is a synchronous TypeScript function returning Rust source. Native compiler and real host validation remain separate checks on that source.
+TypeScript factory nodes now own shared expression construction, imports and complete scalar local React modules. That module path constructs declarations, statements and native component calls directly, then uses the official printer. General TypeScript host shells retain text construction and bridge host expression leaves. Rust and Dart still require real target AST migration; GPUI does not invoke a `syn`/`quote`/`prettyplease` generator.
 
 ## Compile an author source
 
@@ -62,7 +62,7 @@ The current portable element set is declared by `HTML_TAGS` in `src/ir.ts`. `nat
 
 ## Middle-end contract
 
-`analyzeComponent(ir, target)` from `@proto.ui/compiler/middle` validates input IR and every rewrite boundary. It returns a `LoweredUnit` containing realized IR, the target profile, reached externs and per-component facts.
+`analyzeComponent(ir, target)` from `@proto.ui/compiler/middle` validates input IR and every rewrite boundary. It returns a `LoweredUnit` containing realized IR, the target description, the executed pass trace, reached externs and per-component facts. The pass manager verifies prerequisites before running and validates IR after each rewrite. Language, source extension, publication, event and ownership choices have actual compiler and application-output consumers.
 
 Setup records typed focus and preference handles. The shared `lowerDomains` pass creates their storage, constant defaults and host publishing actions. The producer does not synthesize those actions; they receive the same segment realization as authored actions.
 
@@ -93,9 +93,11 @@ These functions are exported from `@proto.ui/compiler/targets/<target>`. `Compon
 
 `CAPABILITY_REGISTRY` defines portable capability kinds, declaration keys and the option slice implemented by each target. The middle end checks these declarations before source printing. Unknown portable keys report invalid IR; a valid declaration outside the selected host's slice reports a located backend-missing diagnostic.
 
-GPUI implements committed observers, dynamic controlled input publication and mounted view-epoch cleanup. Native root input covers `press.commit`, nullary `key.down`/`key.up`, and pointer down/up/move/enter/leave. Global routing, keyboard payloads, pointer cancellation, press start/end/cancel and deadline responses on hover transitions still diagnose. Unobservable pointer facts use their declared unknown values. The [native consumers](test/consumers/gpui/tests/native.rs) exercise actual SDK input and lifetime behavior.
+GPUI implements committed observers, dynamic controlled inputs and mounted view epochs. Root input covers `press.commit`, nullary keys and pointer down/up/move/enter/leave; window-global pointer down/move/up also runs on the pinned SDK. Mouse callbacks supply known device facts, while incomplete chord state remains unknown. Global keys, complete keyboard payloads, pointer cancel, press start/end/cancel and Unicode `text.fold` still diagnose. [Native consumers](test/consumers/gpui/tests/native.rs)
 
-Flutter consumes the shared action/task commits and suspension plans. Its SDK consumers cover typed public outcomes, observers, focus facts and commands, current Context after await, concurrency policies, cancellation and owned delay. It remains a probe: retained view-scoped task epochs, portable keyboard payloads, text-edit feedback, positioning and Unicode search folding diagnose missing implementation. Instance-owned tasks and terminal `onUnmounted` callbacks are implemented. Other capability options remain bounded in the registry. [Flutter consumer](test/flutter-segments.node-test.mjs)
+Flutter consumes shared commits and suspension plans. Real SDK consumers cover outcomes, observers, focus, current Context after await and task policies. View-owned work ends on sustained native detach or presence removal; same-frame moves and Offstage retain the epoch. Instance-owned work survives view detach. Global pointer down/move/up/cancel is scoped by native view ID and unbinds immediately on detach. [Flutter consumer](test/flutter-segments.node-test.mjs)
+
+Flutter remains a probe. Global keys, keyboard payloads, input-deadline responses, text-edit feedback, positioning and Unicode search folding still diagnose. The registry retains the other host capability boundaries.
 
 ### Extern bindings
 

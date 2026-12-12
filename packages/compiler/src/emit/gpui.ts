@@ -817,7 +817,12 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
       case 'capOp': {
         const a = e.args.map((x) => emitExpr(x, env));
         if (e.cap === 'text' && e.op === 'fold')
-          return [`(${str(a[0]!)}).to_lowercase()`, 'text', true];
+          throw new ComponentIRDiagnostic(
+            'host-lowering',
+            e.source ?? body.source,
+            'GPUI does not yet bind text.fold Unicode NFKD decomposition and Mark removal.',
+            [body.id]
+          );
         if (e.cap === 'text' && e.op === 'contains')
           return [`(${str(a[0]!)}).contains(${str(a[1]!)})`, 'bool', true];
         if (e.cap === 'clock' && e.op === 'now') {
@@ -1953,7 +1958,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
       pointerPayload: (connection, buttons) => {
         const index = dataIdx(connection.payload!)!;
         const record = ir.types[index] as Extract<DataType, { kind: 'record' }>;
-        return `${dataNames[index]} { ${record.fields.map((field, j) => `${recMembers[index]![j]}: String::from(${field.name === 'pointerButtons' ? buttons : '"unknown"'})`).join(', ')} }`;
+        return `${dataNames[index]} { ${record.fields.map((field, j) => `${recMembers[index]![j]}: String::from(${field.name === 'pointerButtons' ? buttons : connection.event === 'pointer.enter' || connection.event === 'pointer.leave' ? '"unknown"' : '"mouse"'})`).join(', ')} }`;
       },
       boundary: bnd?.callback
         ? { callback: bnd.callback, when: cin(bnd, 'closeOnEscape') }
@@ -1970,9 +1975,10 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     if (cin(ov, 'open'))
       lines.push(`if !(${pureOn(cin(ov, 'open')!, 'self')}) { node = node.invisible(); }`);
     const available = disFn ? 'p::button_availability(node, disabled)' : 'node';
-    const fin = inputs.boundary
+    let fin = inputs.boundary
       ? `p::input_boundary::pointer_boundary(${available}, ${inputs.boundary})`
       : available;
+    if (inputs.global) fin = `p::input_boundary::global_pointer_input(${fin}, ${inputs.global})`;
     const port = cin(ov, 'portal');
     lines.push(
       port

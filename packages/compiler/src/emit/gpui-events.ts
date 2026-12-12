@@ -11,11 +11,13 @@ const LOCAL_EVENTS = new Set([
   'pointer.enter',
   'pointer.leave',
 ]);
+const GLOBAL_EVENTS = new Set(['pointer.down', 'pointer.move', 'pointer.up']);
 
 export function validateGpuiConnections(body: ComponentBody): void {
   for (const connection of body.connections ?? []) {
     let reason: string | undefined;
-    if (connection.scope) reason = 'Window-global event routing is not implemented.';
+    if (connection.scope && !GLOBAL_EVENTS.has(connection.event))
+      reason = `Window-global ${connection.event} routing is not implemented.`;
     else if (!LOCAL_EVENTS.has(connection.event))
       reason = `The native ${connection.event} lifecycle is not implemented.`;
     else if (connection.payload && connection.event.startsWith('key.'))
@@ -41,7 +43,10 @@ interface NativeInputEmission {
 /** Native listeners and immutable deadline decisions; action execution stays in the shared plan. */
 export function gpuiInputHandlers(options: NativeInputEmission) {
   const { connections, activate, unavailable, pure, action, pointerPayload, boundary } = options;
-  const group = (event: string) => connections.filter((connection) => connection.event === event);
+  const group = (event: string, global = false) =>
+    connections.filter(
+      (connection) => connection.event === event && Boolean(connection.scope) === global
+    );
   const calls = (items: readonly EventConnection[], buttons = '"unknown"') => {
     const inputs = items.flatMap((connection, i) =>
       connection.payload ? [`let input_${i} = ${pointerPayload(connection, buttons)};`] : []
@@ -77,7 +82,9 @@ export function gpuiInputHandlers(options: NativeInputEmission) {
       group(event!),
       event === 'pointer.move'
         ? '(if ev.pressed_button.is_some() { "active" } else { "none" })'
-        : '"unknown"'
+        : event === 'pointer.down'
+          ? '"active"'
+          : '"unknown"'
     );
     if (event === 'key.down' && boundary)
       code += ` if ${boundary.when ? `${pure(boundary.when, [])} && ` : ''}ev.keystroke.key == "escape" { ${action(boundary.callback, [])} }`;
@@ -89,6 +96,12 @@ export function gpuiInputHandlers(options: NativeInputEmission) {
     leave = calls(group('pointer.leave'), 'ev.buttons');
   return {
     lines,
+    global: connections.some((connection) => connection.scope)
+      ? callback(
+          'p::input_boundary::GlobalPointerEvent',
+          `match ev.kind { ${[...GLOBAL_EVENTS].map((event) => `"${event}" => { ${calls(group(event, true), 'ev.buttons')} }`).join(', ')} _ => {} }`
+        )
+      : undefined,
     boundary:
       enter || leave
         ? callback(

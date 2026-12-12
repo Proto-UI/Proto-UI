@@ -274,14 +274,16 @@ final class ProtoTaskInvocation<T> {
 
 /// Owns invocation eligibility, not transaction state or compiler IR.
 final class OwnedTaskGroup<T> {
-  OwnedTaskGroup(this.dispatcher, this.policy);
+  OwnedTaskGroup(this.dispatcher, this.policy, {bool ownerActive = true})
+    : _ownerActive = ownerActive;
   final ProtoActionDispatcher dispatcher;
   final TaskPolicy policy;
   final LinkedHashSet<ProtoTaskInvocation<T>> _invocations = LinkedHashSet();
   ProtoTaskInvocation<T>? _serial;
   bool _disposed = false;
+  bool _ownerActive;
   bool _advancing = false;
-  bool get _alive => !_disposed && dispatcher.alive;
+  bool get _alive => !_disposed && _ownerActive && dispatcher.alive;
 
   ProtoTaskInvocation<T> start(ProtoTaskSegment<T> first) {
     final invocation = ProtoTaskInvocation<T>._(this, first);
@@ -391,6 +393,17 @@ final class OwnedTaskGroup<T> {
   }
 
   void cancel() => _stop(ProtoTaskStatus.cancelled);
+
+  /// A retained instance may acquire a fresh view without reviving old invocations.
+  void beginView() {
+    if (!_disposed) _ownerActive = true;
+  }
+
+  void endView() {
+    _ownerActive = false;
+    _stop(ProtoTaskStatus.ownerEnded);
+  }
+
   void dispose() {
     _disposed = true;
     _stop(ProtoTaskStatus.ownerEnded);

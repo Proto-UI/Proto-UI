@@ -1,0 +1,177 @@
+import {
+  createElement,
+  forwardRef,
+  useImperativeHandle,
+  useInsertionEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import type { ControlledToggleHandle, ControlledToggleProps } from './generated-toggle';
+
+// This independent host implementation deliberately keeps the public contract:
+// fixed ownership, committed reads, ordered reentry, immutable requests and
+// retained Activity lifetime. Type-only imports cost nothing in either bundle.
+type Result = Exclude<ReturnType<ControlledToggleHandle['activate']>, { status: 'queued' }>;
+const committed = Object.freeze({ status: 'committed' } as const);
+const disposed = Object.freeze({ status: 'disposed' } as const);
+let delivering = false;
+const pending: Array<() => void> = [];
+
+function schedule(run: () => Result): ReturnType<ControlledToggleHandle['activate']> {
+  if (delivering) {
+    return {
+      status: 'queued',
+      completion: new Promise<Result>((resolve, reject) => {
+        pending.push(() => {
+          try {
+            resolve(run());
+          } catch (error) {
+            reject(error);
+          }
+        });
+      }),
+    };
+  }
+  delivering = true;
+  try {
+    return run();
+  } finally {
+    try {
+      while (pending.length) pending.shift()!();
+    } finally {
+      delivering = false;
+    }
+  }
+}
+
+function unavailable(): never {
+  throw Object.assign(new Error('This component handle has been released.'), {
+    name: 'DisposedInstanceError',
+    code: 'disposed',
+  });
+}
+
+function invalid(name: string, expected: string): TypeError & { code: string; origin: string } {
+  return Object.assign(new TypeError(`ControlledToggle.${name} requires ${expected}.`), {
+    name: 'HostValueError',
+    code: 'invalid-host-value',
+    origin: `ControlledToggle.${name}`,
+  });
+}
+
+function readInputs(props: ControlledToggleProps) {
+  // trustedHostTypes removes redundant bool checks, not missing-own-input or
+  // fixed-instance ownership checks.
+  for (const name of ['active', 'defaultActive', 'disabled'] as const) {
+    if (Object.hasOwn(props, name) && props[name] == null)
+      throw invalid(name, 'an explicitly supplied input');
+  }
+  return {
+    controlled: Object.hasOwn(props, 'active'),
+    active: props.active,
+    defaultActive: props.defaultActive ?? false,
+    disabled: props.disabled ?? false,
+    onActiveChange: props.onActiveChange,
+    appearance: props.appearance,
+  };
+}
+
+type Inputs = ReturnType<typeof readInputs>;
+
+export const ControlledToggle = forwardRef<ControlledToggleHandle, ControlledToggleProps>(
+  function ControlledToggle(props, ref) {
+    const accepted = useRef<Inputs | undefined>(undefined);
+    let inputs: Inputs;
+    let rejection: ReturnType<typeof invalid> | undefined;
+    try {
+      inputs = readInputs(props);
+      if (accepted.current && accepted.current.controlled !== inputs.controlled)
+        throw invalid('active', 'the same input presence for this instance');
+    } catch (error) {
+      if (!accepted.current) throw error;
+      rejection = error as ReturnType<typeof invalid>;
+      inputs = accepted.current;
+    }
+    useInsertionEffect(() => {
+      accepted.current = inputs;
+    }, [inputs]);
+    const lastRejection = useRef<string | undefined>(undefined);
+    useLayoutEffect(() => {
+      const message = rejection?.message;
+      if (lastRejection.current !== message) {
+        lastRejection.current = message;
+        if (rejection) console.error(rejection);
+      }
+    }, [rejection]);
+
+    const [local, setLocal] = useState(inputs.defaultActive);
+    const current = useRef<{ inputs?: Inputs; local: boolean }>({ local }).current;
+    useInsertionEffect(() => {
+      current.inputs = inputs;
+    }, [current, inputs]);
+    // React keeps insertion effects installed for Activity hiding, but releases
+    // them on terminal removal. A retained handle remains usable while hidden.
+    useInsertionEffect(
+      () => () => {
+        current.inputs = undefined;
+      },
+      [current]
+    );
+
+    const [handle] = useState<ControlledToggleHandle>(() => {
+      const read = () => current.inputs ?? unavailable();
+      return Object.freeze({
+        get active() {
+          const input = read();
+          return input.controlled ? input.active! : current.local;
+        },
+        get disabled() {
+          return read().disabled;
+        },
+        activate() {
+          if (!current.inputs) return disposed;
+          return schedule(() => {
+            const input = current.inputs;
+            if (!input) return disposed;
+            if (input.disabled) return committed;
+            const active = !(input.controlled ? input.active! : current.local);
+            if (!input.controlled) {
+              current.local = active;
+              setLocal(active);
+            }
+            try {
+              input.onActiveChange?.(Object.freeze({ active }));
+            } catch (error) {
+              return { status: 'effect-failed', errors: [error] };
+            }
+            return committed;
+          });
+        },
+      });
+    });
+    useImperativeHandle(ref, () => handle, [handle]);
+    const active = inputs.controlled ? inputs.active! : local;
+    function report(outcome: ReturnType<ControlledToggleHandle['activate']>): void {
+      if (outcome.status === 'effect-failed')
+        throw new AggregateError(outcome.errors, 'Post-commit delivery failed.');
+      if (outcome.status === 'disposed') unavailable();
+      if (outcome.status === 'queued')
+        void outcome.completion.then(report).catch((error) => {
+          queueMicrotask(() => {
+            throw error;
+          });
+        });
+    }
+    return createElement(
+      'button',
+      {
+        type: 'button',
+        className: 'authoring-toggle',
+        onClick: () => report(handle.activate()),
+        style: inputs.appearance?.(Object.freeze({ active, disabled: inputs.disabled })),
+      },
+      active ? 'On' : 'Off'
+    );
+  }
+);

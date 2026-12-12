@@ -1,0 +1,257 @@
+import { Activity, createRef, type ComponentType, type RefAttributes } from 'react';
+import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
+import { ControlledToggle } from './selected-toggle';
+import type { ControlledToggleHandle, ControlledToggleProps } from './generated-toggle';
+
+// Both implementations must fit the same generated public host types.
+const Toggle: ComponentType<ControlledToggleProps & RefAttributes<ControlledToggleHandle>> =
+  ControlledToggle;
+const container = document.getElementById('app')!;
+const root = createRoot(container);
+const ref = createRef<ControlledToggleHandle>();
+let saved: ControlledToggleHandle | undefined;
+let key = 0;
+let hidden = false;
+let props: ControlledToggleProps = {};
+let painted = 0;
+let channel = 'local';
+let record = true;
+let callback: (() => void) | undefined;
+const events: unknown[] = [];
+const rejected: string[] = [];
+let trustedClicks = 0;
+container.addEventListener(
+  'click',
+  (event) => {
+    if (event.isTrusted) trustedClicks++;
+  },
+  true
+);
+console.error = (error: unknown) => {
+  if (error && typeof error === 'object' && 'code' in error && error.code === 'invalid-host-value')
+    rejected.push(String('origin' in error ? error.origin : 'unknown'));
+  else throw error;
+};
+
+const current = () => ref.current ?? saved!;
+function render() {
+  const capturedChannel = channel;
+  flushSync(() =>
+    root.render(
+      <Activity mode={hidden ? 'hidden' : 'visible'}>
+        <Toggle
+          key={key}
+          {...props}
+          ref={ref}
+          onActiveChange={(value) => {
+            if (record)
+              events.push([
+                capturedChannel,
+                value.active,
+                current().active,
+                Object.isFrozen(value),
+              ]);
+            callback?.();
+          }}
+          appearance={({ active }) => {
+            painted++;
+            return { borderLeftWidth: active ? 3 : 1, borderLeftStyle: 'solid' };
+          }}
+        />
+      </Activity>
+    )
+  );
+  if (ref.current) saved = ref.current;
+}
+
+function snapshot() {
+  const button = container.querySelector('button')!;
+  return {
+    active: current().active,
+    disabled: current().disabled,
+    text: button.textContent,
+    width: button.style.borderLeftWidth,
+  };
+}
+function activate() {
+  let outcome!: ReturnType<ControlledToggleHandle['activate']>;
+  flushSync(() => {
+    outcome = current().activate();
+  });
+  return outcome;
+}
+
+async function trace() {
+  const result: Record<string, unknown> = {};
+  events.length = 0;
+  key++;
+  channel = 'local';
+  props = { defaultActive: true };
+  render();
+  result.initial = snapshot();
+  props = { defaultActive: false };
+  render();
+  result.defaultUpdate = snapshot();
+  result.localAction = [activate().status, snapshot()];
+  props = { disabled: true };
+  render();
+  const beforeDisabled = events.length;
+  result.disabled = [activate().status, snapshot(), events.length - beforeDisabled];
+  props = {};
+  render();
+
+  let queued: ReturnType<ControlledToggleHandle['activate']> | undefined;
+  const order: unknown[] = [];
+  callback = () => {
+    callback = () => order.push(['second-effect', current().active]);
+    order.push(['first-effect', current().active]);
+    queued = current().activate();
+    order.push(['reentry-return', queued.status, current().active]);
+  };
+  const outer = activate();
+  callback = undefined;
+  if (!queued || queued.status !== 'queued') throw new Error('Reentry was not queued.');
+  result.reentry = {
+    outer: outer.status,
+    completion: (await queued.completion).status,
+    order,
+    state: snapshot(),
+  };
+
+  callback = () => {
+    throw new Error('listener rejected');
+  };
+  const failed = activate();
+  callback = undefined;
+  result.effectFailure = {
+    status: failed.status,
+    state: snapshot(),
+    errors:
+      failed.status === 'effect-failed'
+        ? failed.errors.map((error) => (error as Error).message)
+        : [],
+  };
+  channel = 'replacement';
+  props = { defaultActive: false };
+  render();
+  const retained = current();
+  hidden = true;
+  render();
+  result.hiddenAction = [activate().status, current().active];
+  hidden = false;
+  render();
+  result.reveal = [retained === current(), snapshot()];
+
+  props = { active: true, disabled: true };
+  render();
+  result.presenceRejected = [snapshot(), [...rejected]];
+  props = {};
+  render();
+  result.recovered = [activate().status, snapshot()];
+  result.localEvents = [...events];
+  events.length = 0;
+
+  key++;
+  channel = 'controlled';
+  props = { active: false, defaultActive: true };
+  render();
+  result.oldOwner = retained.activate().status;
+  result.controlledInitial = snapshot();
+  result.controlledRequest = [activate().status, snapshot()];
+  props = { active: false };
+  render();
+  result.controlledRejected = [activate().status, snapshot()];
+  props = { active: true };
+  render();
+  result.controlledAccepted = snapshot();
+  props = { active: true, disabled: true };
+  render();
+  const beforeControlledDisabled = events.length;
+  result.controlledDisabled = [activate().status, events.length - beforeControlledDisabled];
+  result.controlledEvents = [...events];
+  events.length = 0;
+
+  props = { active: false };
+  render();
+  const terminal = current();
+  callback = () => {
+    queued = terminal.activate();
+    flushSync(() => root.render(null));
+  };
+  const removal = activate();
+  callback = undefined;
+  if (!queued || queued.status !== 'queued')
+    throw new Error('Removal did not reserve queued work.');
+  let projection: unknown;
+  try {
+    projection = terminal.active;
+  } catch (error) {
+    projection = (error as { code: string }).code;
+  }
+  result.removal = {
+    outer: removal.status,
+    queued: (await queued.completion).status,
+    action: terminal.activate().status,
+    projection,
+    children: container.childElementCount,
+  };
+  return result;
+}
+
+function runtime() {
+  record = false;
+  callback = undefined;
+  hidden = false;
+  props = {};
+  channel = 'benchmark';
+  const mounts = 40;
+  const actions = 400;
+  const samples: {
+    mountMs: number;
+    actionMs: number;
+    mountRenders: number;
+    actionRenders: number;
+  }[] = [];
+  for (let repetition = 0; repetition < 8; repetition++) {
+    let before = painted;
+    let start = performance.now();
+    for (let i = 0; i < mounts; i++) {
+      key++;
+      render();
+    }
+    const mountMs = (performance.now() - start) / mounts;
+    const mountRenders = (painted - before) / mounts;
+    before = painted;
+    start = performance.now();
+    for (let i = 0; i < actions; i++) activate();
+    const actionMs = (performance.now() - start) / actions;
+    const actionRenders = (painted - before) / actions;
+    if (repetition) samples.push({ mountMs, actionMs, mountRenders, actionRenders });
+  }
+  return { mountsPerSample: mounts, actionsPerSample: actions, warmupSamples: 1, samples };
+}
+
+function prepareNativeClick() {
+  events.length = 0;
+  key++;
+  channel = 'native';
+  props = {};
+  render();
+}
+
+function nativeClickResult() {
+  return { state: snapshot(), events: [...events], trustedClicks };
+}
+
+declare global {
+  interface Window {
+    toggleCost: {
+      trace: typeof trace;
+      runtime: typeof runtime;
+      prepareNativeClick: typeof prepareNativeClick;
+      nativeClickResult: typeof nativeClickResult;
+    };
+  }
+}
+window.toggleCost = { trace, runtime, prepareNativeClick, nativeClickResult };
