@@ -68,6 +68,18 @@ test('an input response can use a pure helper and receives only its own facts an
   }
 });
 
+test('input purity follows the overloaded implementation even through a typed alias', () => {
+  const source = (body) => `function allow(key: string): boolean;
+    function allow(key: string) { ${body} }
+    const selected: (key: string) => boolean = allow;`;
+  const predicate = '(_read, facts) => selected(facts.key)';
+  const allowed = fromSource(predicate, source("return key === 'Enter';"));
+  assert.equal(allowed.status, 'produced', JSON.stringify(allowed.diagnostics));
+  const rejected = fromSource(predicate, `declare const run: ActionContext; ${source('return run.now() > 0;')}`);
+  assert.equal(rejected.status, 'unavailable');
+  assert.ok(rejected.diagnostics.some((d) => d.code === 'PUI_INPUT_RESPONSE_EFFECT' && d.location.line === 3 && /side effects/.test(d.message)), JSON.stringify(rejected.diagnostics));
+});
+
 test('Structured HIR v6 lowers input connection payloads and validates cleanly', () => {
   assert.equal(ir.version, 6);
   assert.deepEqual(validateComponent(JSON.parse(JSON.stringify(ir))), []);
