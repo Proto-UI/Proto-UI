@@ -1229,6 +1229,30 @@ class ModuleProducer {
       );
     const lowerStatic = (v: Extract<StaticVal, { kind: 'expr' }>, expected?: IR.ValueType) =>
       this.withEnv(v.env, () => lowerExpr(v.node, expected));
+    // Knowing the selected value does not imply its lookup can be erased. In
+    // particular a function returning a constant key can still read the clock
+    // or fail before any of the selected helper's arguments are evaluated.
+    const requireStableRead = (raw: ts.Expression): void => {
+      const node = unwrap(raw);
+      if (
+        ts.isIdentifier(node) ||
+        ts.isFunctionExpression(node) ||
+        ts.isArrowFunction(node) ||
+        ts.isStringLiteralLike(node) ||
+        readNumber(node) !== undefined
+      )
+        return;
+      if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+        requireStableRead(node.expression);
+        if (ts.isElementAccessExpression(node)) requireStableRead(node.argumentExpression);
+        return;
+      }
+      fail(
+        'producer/runtime-reference',
+        node,
+        'This lookup would discard runtime evaluation. Bind the computation before the lookup.'
+      );
+    };
     const staticName = (
       node: ts.Expression | undefined,
       key: string,
@@ -1338,6 +1362,7 @@ class ModuleProducer {
           root = unwrap(root.expression);
         // Runtime locals already hold the evaluated object. A static projection would read its initializer again.
         if (ts.isIdentifier(root) && !locals.has(this.symOf(root)!)) {
+          requireStableRead(expr);
           const lit = this.litOf(this.valueAt(comp, expr, bound), expected);
           if (lit) return lit;
           const stv = this.evalStatic(expr, this.staticEnv);
@@ -1661,6 +1686,7 @@ class ModuleProducer {
     ): { fn: string; args: IR.Expr[] } | undefined => {
       const sigDecl = callee.decl;
       if (sigDecl.modifiers?.some((m) => m.kind === SK.AsyncKeyword)) return undefined;
+      requireStableRead(callExpr.expression);
       const fnLabel =
         sigDecl.name?.getText() ??
         (ts.isVariableDeclaration(sigDecl.parent) && ts.isIdentifier(sigDecl.parent.name)
@@ -1702,6 +1728,12 @@ class ModuleProducer {
       const own = callee.value ?? this.valueAt(comp, callExpr.expression, bound),
         outer = new Map([...(bound ?? []), ...(own ? this.boundOf(own, callExpr) : [])]);
       if (needsSpec) {
+        if (callExpr.arguments.length > parameters.length)
+          fail(
+            'producer/helper-arguments',
+            callExpr.arguments[parameters.length]!,
+            'Specializing this helper would discard an extra argument. Bind its value before the call.'
+          );
         const subBound = new Map(outer),
           valArgs: IR.Expr[] = [],
           valTypes: IR.ValueType[] = [];
