@@ -1,0 +1,17 @@
+import { definePrototype } from '@proto.ui/core/authoring';
+
+export default definePrototype({ name: 'rust-string-literals', setup(def) {
+  const paths = def.derive('paths', () => 'C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\');
+  const controls = def.derive('controls', () => '\0\u0001\b\f\n\r\t\v\u001f\u007f\u0085\u009f');
+  const unicode = def.derive('unicode', () => '汉字 café a\u0301 😀 \u{10ffff}');
+  const delimiters = def.derive('delimiters', () => '"quotes" \'apostrophe\' # {} /* text */ \\n');
+  const lines = def.derive('lines', () => 'a\r\nb\u2028c\u2029d');
+  const empty = def.derive('empty', () => '');
+  def.expose.state('paths', paths);
+  def.expose.state('controls', controls);
+  def.expose.state('unicode', unicode);
+  def.expose.state('delimiters', delimiters);
+  def.expose.state('lines', lines);
+  def.expose.state('empty', empty);
+  return view => view.el('span', {}, [view.get(paths)]);
+} });

@@ -10,7 +10,7 @@
  * `--out DIR` selects the directory `--update` / `--export` / the default
  * comparison work on; `--plain` makes `--update` write plain text.
  */
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import {
   baselineDir,
@@ -34,11 +34,15 @@ const plain = args.includes('--plain');
 
 if (exportDir) {
   const baseline = readBaseline(outDir);
+  const rendered = new Map();
   for (const [rel, text] of baseline) {
-    const file = path.join(exportDir, rel);
-    mkdirSync(path.dirname(file), { recursive: true });
-    writeFileSync(file, text);
+    const split = rel.lastIndexOf('/'),
+      id = rel.slice(0, split),
+      name = rel.slice(split + 1);
+    if (!rendered.has(id)) rendered.set(id, new Map());
+    rendered.get(id).set(name, text);
   }
+  writeBaseline(rendered, exportDir, { plain: true });
   console.log(`golden: exported ${baseline.size} baseline files as plain text to ${exportDir}`);
   process.exit(0);
 }
@@ -50,7 +54,7 @@ if (update) {
   mkdirSync(outDir, { recursive: true });
   const { written, removed, bytes } = writeBaseline(rendered, outDir, { plain });
   console.log(
-    `golden: ${rendered.size} programs, ${fileCount} files -> ${outDir} (${written} written, ${removed.length} removed, ${bytes} bytes)`
+    `golden: ${rendered.size} programs, ${fileCount} logical files -> ${outDir} (${written} stored files written, ${removed.length} removed, ${bytes} bytes)`
   );
   for (const rel of removed) console.log(`  removed ${rel}`);
   if (!plain && bytes > MAX_BASELINE_BYTES) {

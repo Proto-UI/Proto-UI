@@ -5,20 +5,27 @@ status: draft
 since: 0.4.0
 lifecycleRationale:
   zh-CN: >-
-    本用例将作者面映射到已接受的独立语义预期。完整输入文件已提供，但实际 authoring 导出、Adapter 执行、compiler 降低及消费轨迹尚未实现；语法解析不构成实现证据，所有执行路线保留 missing。
+    本用例将作者面映射到已接受的独立语义预期。完整作者面、共同源码 Adapter 执行和消费迁移仍缺少完整证据，因此保持 draft。hook 身份的有界实现单独记录已执行的正反用例，不将语法解析或该子集推广为完整路线通过。
 
 
   en: >-
-    These cases map the authoring surface to accepted independent semantic expectations. Complete input files exist, but actual authoring exports, Adapter execution, compiler lowering and consumer traces remain unimplemented. Parsing is not implementation evidence and every execution route remains missing.
+    These cases map the authoring surface to accepted independent semantic expectations. Complete authoring support, common-source Adapter execution and consumer migration still lack full evidence, so the entity remains draft. The bounded hook-identity implementation records its executed positive and negative cases separately; neither parsing nor that subset establishes a complete route.
 
 
 summary: Validate authoring phases, readonly props, controlled ownership, typed public projections and Context/owned-async composition without using current implementation as an oracle.
 cases:
+  - id: T-COMPILER-AUTHORING-0001-CASE-HOOK-IDENTITY
+    title: Keep declaration identity through aliases and diagnose public-name ambiguity
+    covers: [C-COMPILER-AUTHORING-0001-HOOK-IDENTITY]
+    expectation: >-
+      Calls through a direct binding, re-export, local alias and nested hook share one installation, including a void result, and return handles to the same component-owned state. Two mounted component instances keep independent state. Distinct declarations with different public names retain both contributions. Distinct declarations using one public name receive compiler-missing at the second call, including separate imported modules, two evaluations at one factory site, repeated defineAsHook calls with one specification object, and a second declaration reached while the first installs. A recursive call to the same unfinished declaration retains its recursion diagnostic. Legacy Core/runtime name-first-wins behavior remains unchanged.
+
+
   - id: T-COMPILER-AUTHORING-0001-CASE-BINDINGS
     title: Entry spelling does not replace binding and reached-body analysis
     covers: [C-COMPILER-AUTHORING-0001-ENTRY, C-COMPILER-AUTHORING-0001-DERIVE]
     expectation: >-
-      Rename the definePrototype import, move the pure badgeStyle helper to a normally imported source file and route setup through a legal helper. Resolved declarations, dependencies and outcomes remain equivalent, and every reached helper body belongs to the source closure. No author module or setup is imported or executed by compilation. A transitive state write reached from def.derive is diagnosed as a phase violation with its call chain; merely using a helper, as, or == between operands of one scalar type is not a violation.
+      Rename the definePrototype import, move the pure badgeStyle helper to a normally imported source file and route setup through a legal helper. Resolved declarations, dependencies and outcomes remain equivalent, and every reached helper body belongs to the source closure. Compilation runs reached module initializers and setup once with their actual values as the foundation's LANGUAGE criterion specifies; it does not rerun them for each behavior or runtime instance. A transitive state write reached from def.derive is diagnosed as a phase violation with its call chain; merely using a helper, as, or == between operands of one scalar type is not a violation.
 
 
   - id: T-COMPILER-AUTHORING-0001-CASE-BADGE
@@ -122,6 +129,15 @@ cases:
 
 
 implementations:
+  - id: compiler-hook-identity
+    kind: runtime-test
+    status: active
+    required: false
+    path: packages/compiler/test/producer-hook-identity.node-test.mjs
+    consumesCases: [T-COMPILER-AUTHORING-0001-CASE-HOOK-IDENTITY]
+    notes:
+      - Real source modules exercise aliases, factory allocations, public-name conflicts and recursive installation. Generated React instances execute the shared installed action and keep their state independent.
+      - This bounded compiler route does not establish the full common-source Adapter migration.
   - id: shared-authoring-analysis
     kind: module-test
     status: missing
@@ -187,4 +203,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: State CASE-BINDINGS in terms of the foundation's == operand rule instead of an undefined admitted spelling.
+  - version: 0.4.0
+    change: revised
+    summary: Add executable compiler hook-identity coverage for aliases, independent instances and explicit public-name collision diagnostics while retaining the full-route evidence gap.
 tags: [compiler, authoring, conformance, controlled, context, async]

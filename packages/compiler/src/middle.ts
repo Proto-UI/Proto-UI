@@ -48,6 +48,8 @@ export interface BehaviorFacts {
   readsInputs: boolean;
   /** Locals referenced by live expressions, independent of native move semantics. */
   usedLocals: ReadonlySet<string>;
+  /** Lexical helper labels reached by a live exit; used by host label emission. */
+  exitedScopes: ReadonlySet<string>;
   lastUse: ReadonlySet<Expr>;
   execution: ExecutionPlan;
   task?: TaskPlan; // owned tasks only
@@ -61,6 +63,8 @@ export interface TaskPlan {
   splits: ReadonlySet<Stmt>;
   /** For each await, the local ids its continuation reads, in first-use order: what a suspended segment carries. */
   carried: ReadonlyMap<Stmt, readonly string[]>;
+  /** Local ids needed after each suspending branch, including its enclosing continuation. */
+  joined: ReadonlyMap<Stmt, readonly string[]>;
   /** Storage touched before suspension from each possible entry, including writes on failed paths. */
   segmentFields: ReadonlyMap<Stmt, readonly string[]>;
   /** Exact field groups from successful commits, shared by every task printer. */
@@ -223,6 +227,7 @@ export function lowerControlledInputs(ir: ComponentIR): ComponentIR {
 /** Backward liveness pass marking last-use local references for Rust move semantics. */
 function computeLastUse(stmts: readonly Stmt[]): ReadonlySet<Expr> {
   const lastUses = new Set<Expr>();
+  const exits = new Map<string, Set<string>>();
   const mergeInto = (target: Set<string>, branches: Set<string>[]) => {
     target.clear();
     for (const set of branches) for (const id of set) target.add(id);
@@ -233,6 +238,10 @@ function computeLastUse(stmts: readonly Stmt[]): ReadonlySet<Expr> {
         lastUses.add(expr);
         live.add(expr.id);
       }
+      return;
+    }
+    if (expr.kind === 'prepared') {
+      live.add(expr.slot);
       return;
     }
     if (expr.kind === 'cond') {
@@ -253,11 +262,22 @@ function computeLastUse(stmts: readonly Stmt[]): ReadonlySet<Expr> {
       if (stmt.kind === 'let') {
         live.delete(stmt.binding.id);
         scanExpr(stmt.value, live);
-      } else if (stmt.kind === 'set' || stmt.kind === 'emit') scanExpr(stmt.value, live);
+      } else if (stmt.kind === 'effect-slot') live.delete(stmt.id);
+      else if (stmt.kind === 'prepare') {
+        live.delete(stmt.slot);
+        for (let j = stmt.values.length - 1; j >= 0; j--) scanExpr(stmt.values[j]!, live);
+      } else if (stmt.kind === 'scope') {
+        exits.set(stmt.label, new Set(live));
+        scanStmts(stmt.body, live);
+        exits.delete(stmt.label);
+      } else if (stmt.kind === 'exit') mergeInto(live, [exits.get(stmt.label) ?? new Set()]);
+      else if (stmt.kind === 'set' || stmt.kind === 'emit') scanExpr(stmt.value, live);
       else if (stmt.kind === 'return') {
         if (stmt.value) scanExpr(stmt.value, live);
-      } else if (stmt.kind === 'commit') scanStmts(stmt.effects, live);
-      else if (stmt.kind === 'call' || stmt.kind === 'await') {
+      } else if (stmt.kind === 'commit') {
+        scanStmts(stmt.effects, live);
+        for (const effect of stmt.effects) if (effect.guard) live.add(effect.guard);
+      } else if (stmt.kind === 'call' || stmt.kind === 'await') {
         if (stmt.kind === 'await' && stmt.binding) live.delete(stmt.binding.id);
         for (let j = stmt.args.length - 1; j >= 0; j--) scanExpr(stmt.args[j]!, live);
       } else if (stmt.kind === 'if') {
@@ -286,7 +306,8 @@ function computeLastUse(stmts: readonly Stmt[]): ReadonlySet<Expr> {
 /** Plan where a task body suspends: the branches that split at an await and the locals each continuation carries. */
 export function planTask(stmts: readonly Stmt[]): TaskPlan {
   const splits = new Set<Stmt>(),
-    carried = new Map<Stmt, readonly string[]>();
+    carried = new Map<Stmt, readonly string[]>(),
+    joined = new Map<Stmt, readonly string[]>();
   const publications: (readonly string[])[] = [];
   const publicationIndex = new Map<Stmt, number>();
   const publicationKeys = new Map<string, number>();
@@ -305,22 +326,32 @@ export function planTask(stmts: readonly Stmt[]): TaskPlan {
     s.kind === 'await' ||
     (s.kind === 'if'
       ? s.then.some(hasAwait) || s.else.some(hasAwait)
-      : s.kind === 'match' && s.cases.some((arm) => arm.body.some(hasAwait)));
+      : s.kind === 'scope'
+        ? s.body.some(hasAwait)
+        : s.kind === 'match' && s.cases.some((arm) => arm.body.some(hasAwait)));
   const free = (list: readonly Stmt[], bound: Set<string>): string[] => {
     const out = new Set<string>();
     walkStmts(list, (s) => {
       if (s.kind === 'let' || (s.kind === 'await' && s.binding)) bound.add(s.binding!.id);
+      else if (s.kind === 'effect-slot') bound.add(s.id);
       else if (s.kind === 'match')
         s.cases.forEach((arm) => arm.binding && bound.add(arm.binding.id));
     });
     const scan = (e: Expr) =>
       walkExpr(e, (n) => {
         if (n.kind === 'ref' && !bound.has(n.id)) out.add(n.id);
+        else if (n.kind === 'prepared' && !bound.has(n.slot)) out.add(n.slot);
       });
     walkStmts(list, (s) => {
       if ('value' in s && s.value) scan(s.value);
       else if (s.kind === 'if') scan(s.test);
       else if (s.kind === 'call' || s.kind === 'await') s.args.forEach(scan);
+      else if (s.kind === 'prepare') {
+        if (!bound.has(s.slot)) out.add(s.slot);
+        s.values.forEach(scan);
+      } else if (s.kind === 'commit')
+        for (const effect of s.effects)
+          if (effect.guard && !bound.has(effect.guard)) out.add(effect.guard);
     });
     return [...out];
   };
@@ -331,6 +362,7 @@ export function planTask(stmts: readonly Stmt[]): TaskPlan {
       if (s.kind === 'await') carried.set(s, free(after, new Set(s.binding ? [s.binding.id] : [])));
       else if (s.kind === 'if' || s.kind === 'match') {
         splits.add(s);
+        joined.set(s, free(after, new Set()));
         (s.kind === 'if' ? [s.then, s.else] : s.cases.map((arm) => arm.body)).forEach((arm) =>
           walk(arm, after)
         );
@@ -338,6 +370,7 @@ export function planTask(stmts: readonly Stmt[]): TaskPlan {
     });
   walk(stmts, []);
   const segmentFields = new Map<Stmt, readonly string[]>();
+  const exits = new Map<string, ReadonlySet<string>>();
   const storage = (list: readonly Stmt[], continuation: ReadonlySet<string>): Set<string> => {
     let fields = new Set(continuation);
     for (let index = list.length - 1; index >= 0; index--) {
@@ -348,6 +381,12 @@ export function planTask(stmts: readonly Stmt[]): TaskPlan {
         fields = new Set([statement.target, ...fields]);
       } else if (statement.kind === 'commit') {
         fields = new Set([...statement.fields, ...fields]);
+      } else if (statement.kind === 'scope') {
+        exits.set(statement.label, fields);
+        fields = storage(statement.body, fields);
+        exits.delete(statement.label);
+      } else if (statement.kind === 'exit') {
+        fields = new Set(exits.get(statement.label));
       } else if (statement.kind === 'if') {
         fields = new Set([...storage(statement.then, fields), ...storage(statement.else, fields)]);
       } else if (statement.kind === 'match') {
@@ -358,7 +397,7 @@ export function planTask(stmts: readonly Stmt[]): TaskPlan {
     return fields;
   };
   storage(stmts, new Set());
-  return { splits, carried, segmentFields, publications, publicationIndex };
+  return { splits, carried, joined, segmentFields, publications, publicationIndex };
 }
 
 /** Group co-written observed fields into atomic publication cells for Vue targets. */
@@ -446,6 +485,7 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
   type Raw = Record<(typeof keys)[number] | 'calls', Set<string>> & {
     mayFail: boolean;
     usedLocals: Set<string>;
+    exitedScopes: Set<string>;
     lastUse: ReadonlySet<Expr>;
   };
   const rawMap = new Map<string, Raw>();
@@ -463,6 +503,7 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
       capOps: new Set(),
       mayFail: false,
       usedLocals: new Set(),
+      exitedScopes: new Set(),
       lastUse: description.ownership === 'move' ? computeLastUse(fn.body) : new Set(),
     };
     const scanExpr = (expr: Expr) =>
@@ -475,6 +516,7 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
         )
           raw.reads.add(node.id);
         else if (node.kind === 'ref') raw.usedLocals.add(node.id);
+        else if (node.kind === 'prepared') raw.usedLocals.add(node.slot);
         else if (node.kind === 'derived') raw.calls.add(node.id);
         else if (node.kind === 'call') raw.calls.add(node.fn);
         else if (node.kind === 'capOp') {
@@ -506,7 +548,15 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
           return true;
         } else if (stmt.kind === 'commit') {
           stmt.fields.forEach((field) => raw.publishedFields.add(field));
+          for (const effect of stmt.effects) if (effect.guard) raw.usedLocals.add(effect.guard);
           walkLive(stmt.effects);
+        } else if (stmt.kind === 'prepare') {
+          stmt.values.forEach(scanExpr);
+        } else if (stmt.kind === 'scope') {
+          walkLive(stmt.body);
+        } else if (stmt.kind === 'exit') {
+          raw.exitedScopes.add(stmt.label);
+          return true;
         } else if (stmt.kind === 'await') {
           raw.awaits.add(stmt.extern);
           stmt.args.forEach(scanExpr);

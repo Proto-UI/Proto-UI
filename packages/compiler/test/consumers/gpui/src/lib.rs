@@ -1,6 +1,7 @@
 pub mod async_tab_panel;
 pub mod authoring_badge;
 pub mod captured_pair;
+pub mod conditional_task_flow;
 pub mod context_owner;
 pub mod controlled_toggle;
 pub mod delivery_badge;
@@ -18,7 +19,9 @@ pub mod observer_task;
 pub mod pair_reader;
 pub mod policy_reader;
 pub mod returned_values;
+pub mod scoped_effects;
 pub mod selection_control;
+pub mod structured_task_flow;
 pub mod sync_tree;
 pub mod tabs_loader;
 pub mod tabs_owner;

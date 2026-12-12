@@ -62,13 +62,24 @@ function program() {
       { name: 'current', fn: 'readValue' },
       { name: 'copied', fn: 'readCopied' },
     ],
-    actions: ['reset', 'duplicate', 'abort', 'observeReturn', 'early', 'snapshots', 'begin'].map(
-      (name) => ({
-        name,
-        fn: name,
-      })
-    ),
-    tasks: [{ fn: 'worker', policy: 'latest', source }],
+    actions: [
+      'reset',
+      'duplicate',
+      'abort',
+      'observeReturn',
+      'early',
+      'snapshots',
+      'begin',
+      'conditional',
+      'beginJoin',
+    ].map((name) => ({
+      name,
+      fn: name,
+    })),
+    tasks: [
+      { fn: 'worker', policy: 'latest', source },
+      { fn: 'workerJoin', policy: 'latest', source },
+    ],
     externs: [
       {
         binding: binding('load', 'text'),
@@ -127,6 +138,62 @@ function program() {
         emit(call('readValue')),
         set('value', text('final')),
       ]),
+      behavior(
+        'conditional',
+        'unit',
+        'action',
+        [
+          emit(state('value')),
+          invoke('earlyHelper', local('stop')),
+          emit(state('value')),
+          stmt('if', {
+            test: local('bad'),
+            then: [stmt('fail', { reason: 'late-failure' })],
+            else: [],
+          }),
+          set('value', text('final')),
+        ],
+        [binding('stop', 'bool'), binding('bad', 'bool')]
+      ),
+      behavior(
+        'beginJoin',
+        'unit',
+        'action',
+        [
+          stmt('call', {
+            fn: 'workerJoin',
+            effect: 'start',
+            args: [local('suspend'), local('bad')],
+          }),
+        ],
+        [binding('suspend', 'bool'), binding('bad', 'bool')]
+      ),
+      behavior(
+        'workerJoin',
+        'unit',
+        'task',
+        [
+          set('value', text('before')),
+          emit(state('value')),
+          stmt('if', {
+            test: local('suspend'),
+            then: [
+              stmt('await', { extern: 'load', args: [], binding: binding('joinedValue', 'text') }),
+              set('value', local('joinedValue')),
+            ],
+            else: [set('value', text('sync'))],
+          }),
+          emit(state('value')),
+          stmt('if', {
+            test: local('bad'),
+            then: [stmt('fail', { reason: 'late-failure' })],
+            else: [],
+          }),
+          set('copied', state('value')),
+          set('value', text('joined-final')),
+        ],
+        [binding('suspend', 'bool'), binding('bad', 'bool')]
+      ),
       behavior('snapshots', 'unit', 'action', [
         emit(call('readValue')),
         set('value', text('middle')),
@@ -221,7 +288,8 @@ test('the web targets execute shared helper, failure, publication and task trace
     await t.test(target, async (t) => {
       const pending = [],
         events = [],
-        errors = [];
+        errors = [],
+        taskOutcomes = [];
       let clockReads = 0,
         clockFails = false;
       const { ActionFailure } = require('@proto.ui/compiler/support/actions');
@@ -243,6 +311,20 @@ test('the web targets execute shared helper, failure, publication and task trace
             {
               ...(Framework ? { vue: Framework } : {}),
               './task-loader': { load: () => new Promise((resolve) => pending.push(resolve)) },
+              // Observe the native scheduler's completion without throwing a deliberately failed
+              // task into Node's global microtask queue. Scheduling/publication remain unchanged.
+              '@proto.ui/compiler/support/react': {
+                ...require('@proto.ui/compiler/support/react'),
+                observeNativeTask: (invocation) => {
+                  void invocation.completion.then((outcome) => taskOutcomes.push(outcome));
+                },
+              },
+              '@proto.ui/compiler/support/owned-tasks': {
+                ...require('@proto.ui/compiler/support/owned-tasks'),
+                observeNativeTask: (invocation) => {
+                  void invocation.completion.then((outcome) => taskOutcomes.push(outcome));
+                },
+              },
             },
             clock
           )
@@ -328,10 +410,10 @@ test('the web targets execute shared helper, failure, publication and task trace
         await dispose();
         host.remove();
       });
-      const run = async (name) => {
+      const run = async (name, ...args) => {
         let outcome;
         await update(() => {
-          outcome = handle[name]();
+          outcome = handle[name](...args);
         });
         return outcome;
       };
@@ -384,6 +466,61 @@ test('the web targets execute shared helper, failure, publication and task trace
       assert.deepEqual(events.splice(0), [
         { value: 'after-await', current: 'stage-two', copied: 'stage-two' },
       ]);
+      for (const stop of [true, false]) {
+        await run('reset');
+        assert.equal((await run('conditional', stop, false)).status, 'committed');
+        assert.deepEqual(events.splice(0), [
+          { value: 'initial', current: 'final', copied: 'untouched' },
+          { value: stop ? 'helper' : 'helper-tail', current: 'final', copied: 'untouched' },
+        ]);
+        await run('reset');
+        assert.equal((await run('conditional', stop, true)).status, 'failed');
+        assert.deepEqual(observation(), { current: 'initial', copied: 'untouched' });
+        assert.deepEqual(events, []);
+      }
+      for (const bad of [false, true]) {
+        await run('reset');
+        await run('beginJoin', false, bad);
+        assert.equal(pending.length, 0);
+        assert.deepEqual(
+          observation(),
+          bad
+            ? { current: 'initial', copied: 'untouched' }
+            : { current: 'joined-final', copied: 'sync' }
+        );
+        assert.deepEqual(
+          events.splice(0),
+          bad
+            ? []
+            : [
+                { value: 'before', current: 'joined-final', copied: 'sync' },
+                { value: 'sync', current: 'joined-final', copied: 'sync' },
+              ]
+        );
+        await run('reset');
+        await run('beginJoin', true, bad);
+        assert.equal(pending.length, 1);
+        assert.deepEqual(observation(), { current: 'before', copied: 'untouched' });
+        assert.deepEqual(events.splice(0), [
+          { value: 'before', current: 'before', copied: 'untouched' },
+        ]);
+        await update(() => pending.shift()('resumed'));
+        assert.deepEqual(
+          observation(),
+          bad
+            ? { current: 'before', copied: 'untouched' }
+            : { current: 'joined-final', copied: 'resumed' }
+        );
+        assert.deepEqual(
+          events.splice(0),
+          bad ? [] : [{ value: 'resumed', current: 'joined-final', copied: 'resumed' }]
+        );
+      }
+      if (target !== 'reference')
+        assert.deepEqual(
+          taskOutcomes.map((o) => o.status),
+          ['completed', 'completed', 'completed', 'failed', 'failed']
+        );
       assert.deepEqual(errors, []);
     });
   }

@@ -22,6 +22,7 @@ import {
   type ChildView,
   type ComponentBody,
   type ComponentIR,
+  type CommitEffect,
   type ContextRead,
   type DataRef,
   type EventConnection,
@@ -582,6 +583,11 @@ export function actionCompletion(
 export function emitExpr(ctx: TsEmitContext, expr: Expr): string {
   return printExpression(
     lowerExpression(expr, {
+      prepared(value) {
+        const slot = ctx.localNames.get(value.slot);
+        if (!slot) reject('ir-shape', ctx.body.source, 'Prepared operand has no local slot.');
+        return tsFactory.createElementAccessExpression(hostExpression(slot), value.index);
+      },
       reference(value) {
         switch (value.kind) {
           case 'ref':
@@ -1810,6 +1816,26 @@ export interface StmtOps extends BranchHooks {
   readonly task?: TaskCps;
 }
 
+/** Consume one statically prepared effect site before invoking its existing host delivery. */
+export function emitEffectCallback(
+  ctx: TsEmitContext,
+  effect: CommitEffect,
+  scope: NameAllocator,
+  code: () => string,
+  params = ''
+): string {
+  if (!effect.guard) return `(${params}) => { ${code()}; }`;
+  const slot = ctx.localNames.get(effect.guard);
+  if (!slot) reject('ir-shape', effect.source, 'Committed effect has no local slot.');
+  const prepared = scope.take('prepared');
+  ctx.localNames.set(effect.guard, prepared);
+  try {
+    return `(${params}) => { const ${prepared} = ${slot}; ${slot} = undefined; if (${prepared} !== undefined) { ${code()}; } }`;
+  } finally {
+    ctx.localNames.set(effect.guard, slot);
+  }
+}
+
 /**
  * Print a statement list: `let`, `return`, `fail` and branches here, the rest through `ops.leaf`.
  * With `ops.task` an await takes the rest of its list as its continuation, a branch the plan splits
@@ -1828,6 +1854,7 @@ export function emitStmtList(
   const bind = ops.bindLocal ?? ((b: Binding, v: string) => ctx!.localNames.set(b.id, v));
   const leaf = ops.leaf ?? ((st: LeafStmt, sc: NameAllocator) => emitStmt(ctx!, st, w, sc));
   const t = ops.task;
+  const labels = new Map<string, string>();
   const finish = (join?: string) =>
     w.line(
       join
@@ -1856,12 +1883,31 @@ export function emitStmtList(
     join?: string
   ): boolean => {
     for (let i = 0; i < list.length; i++) {
-      const s = list[i]!,
-        rest = list.slice(i + 1);
+      const s = list[i]!;
       if (s.kind === 'let') {
         const v = sc.take(s.binding.name);
         bind(s.binding, v);
         w.line(`const ${v} = ${ex(s.value)};`);
+      } else if (s.kind === 'effect-slot') {
+        const name = sc.take(s.name);
+        ctx!.localNames.set(s.id, name);
+        w.line(
+          `let ${name}: [${s.operands.map((type) => emitTsType(ctx!, type)).join(', ')}] | undefined;`
+        );
+      } else if (s.kind === 'prepare') {
+        w.line(`${ctx!.localNames.get(s.slot)!} = [${s.values.map(ex).join(', ')}];`);
+      } else if (s.kind === 'scope') {
+        const label = sc.take('helper');
+        labels.set(s.label, label);
+        w.block(`${label}: {`, () => {
+          walk(s.body, sc.scope(), false);
+        });
+        labels.delete(s.label);
+      } else if (s.kind === 'exit') {
+        const label = labels.get(s.label);
+        if (!label) reject('ir-shape', s.source, 'Helper exit has no local label.');
+        w.line(`break ${label};`);
+        return true;
       } else if (s.kind === 'commit') {
         if (!ops.commit)
           reject('host-lowering', s.source, 'This printer does not implement resolved commits.');
@@ -1874,6 +1920,7 @@ export function emitStmtList(
         ops.fail?.(s);
         return true;
       } else if (s.kind === 'await' && t) {
+        const rest = list.slice(i + 1);
         const cmd = t.command(s, sc),
           bn = s.binding ? sc.take(s.binding.name) : t.discard;
         if (s.binding) bind(s.binding, bn);
@@ -1881,6 +1928,7 @@ export function emitStmtList(
         enter(`return $task.await(${cmd}, (${ps}, ${bn}) => {`, rest, sc, join, '});');
         return true;
       } else if (s.kind === 'if' || s.kind === 'match') {
+        const rest = t?.plan.splits.has(s) ? list.slice(i + 1) : [];
         const split = Boolean(t?.plan.splits.has(s)),
           armJoin = split && rest.length ? sc.take('cont') : join;
         if (split && rest.length)

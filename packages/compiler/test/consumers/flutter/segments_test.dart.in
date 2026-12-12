@@ -1,13 +1,21 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart' show MaterialApp, Scaffold, TextField;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_probe/captured_pair.dart';
 import 'package:ledger_probe/controlled_switch.dart';
+import 'package:ledger_probe/controlled_number.dart';
+import 'package:ledger_probe/cleanup_owner.dart';
+import 'package:ledger_probe/state_editor.dart';
+import 'package:ledger_probe/scoped_effects.dart';
 import 'package:ledger_probe/delay.dart';
 import 'package:ledger_probe/focus.dart';
 import 'package:ledger_probe/latest.dart' as latest;
+import 'package:ledger_probe/ledger.dart';
 import 'package:ledger_probe/lifecycle.dart';
 import 'package:ledger_probe/local_counter.dart';
 import 'package:ledger_probe/list_boundary.dart';
@@ -26,6 +34,352 @@ Widget direction(Widget child) =>
 
 void main() {
   setUp(host.resetReads);
+
+  testWidgets('native ledger follows the shared action trace', (tester) async {
+    final trace = jsonDecode(File('test/ledger-trace.json').readAsStringSync())
+        as Map<String, dynamic>;
+    final props = trace['props'] as Map<String, dynamic>;
+    final key = GlobalKey<LedgerState>();
+    final events = <List<Object?>>[];
+    var reenter = false;
+    Widget hostWidget() => direction(Ledger(
+      key: key,
+      allowed: props['allowed'] as String,
+      next: props['next'] as String,
+      locked: props['locked'] as bool,
+      initial: props['initial'] as String,
+      onChanged: (value) {
+        final handle = key.currentState!.handle;
+        events.add(['changed', value, handle.value, handle.count]);
+        if (reenter) {
+          reenter = false;
+          final nested = handle.silent();
+          events.add(['nested', nested.queued ? 'queued' : 'immediate', handle.count]);
+        }
+      },
+    ));
+
+    await tester.pumpWidget(hostWidget());
+    final handle = key.currentState!.handle;
+    final steps = trace['steps'] as List;
+    final expected = trace['expected'] as List;
+    expect(steps.length, expected.length);
+    for (var index = 0; index < steps.length; index++) {
+      final [kind, ...args] = steps[index] as List;
+      List<String>? result;
+      switch (kind) {
+        case 'props':
+          props.addAll(args.single as Map<String, dynamic>);
+          await tester.pumpWidget(hostWidget());
+          expect(expected[index], isNull);
+          continue;
+        case 'reenter':
+          reenter = true;
+          expect(expected[index], isNull);
+          continue;
+        case 'click':
+          await tester.tap(find.byType(GestureDetector));
+          await tester.pump();
+        case 'call':
+          try {
+            final dispatch = switch (args.first) {
+              'apply' => handle.apply(),
+              'reset' => handle.reset(),
+              'silent' => handle.silent(),
+              'bump' => handle.bump(),
+              'guarded' => handle.guarded(),
+              'rename' => handle.rename(args[1] as String),
+              final other => throw ArgumentError(other),
+            };
+            expect(dispatch.outcome!.status, ProtoActionStatus.completed);
+            result = ['committed'];
+          } on ProtoActionFailure catch (error) {
+            result = ['failed', error.reason];
+          }
+          await tester.pump();
+        case 'snapshot':
+          break;
+        default:
+          throw ArgumentError(kind);
+      }
+      expect({
+        if (result != null) 'result': result,
+        'value': handle.value,
+        'count': handle.count,
+        'text': tester.widget<Text>(find.byType(Text)).data,
+        'tone': tester.widget<TokenStyle>(find.byType(TokenStyle)).tokens.join(' '),
+        'disabled': tester.widget<GestureDetector>(find.byType(GestureDetector)).onTap == null,
+        'events': events,
+      }, expected[index], reason: 'step $index ${steps[index]}');
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'helper exits and conditional effect slots preserve capture order and final publication',
+    (tester) async {
+      final key = GlobalKey<ScopedEffectsState>();
+      late ScopedEffectsHandle handle;
+      final trace = <Object>[];
+      var failFirst = false;
+      await tester.pumpWidget(
+        direction(
+          ScopedEffects(
+            key: key,
+            onNotice: (value) {
+              trace.add(['effect', value, handle.value]);
+              if (failFirst && value == -1) throw StateError('first delivery');
+            },
+            onObserved: (value) => trace.add(['observed', value, handle.value]),
+          ),
+        ),
+      );
+      handle = key.currentState!.handle;
+      expect(handle.run(2, true, false).outcome!.value, 3);
+      expect(trace, [
+        ['effect', -1, 3],
+        ['effect', 2, 3],
+        ['effect', 3, 3],
+        ['observed', 3, 3],
+      ]);
+      trace.clear();
+      failFirst = true;
+      expect(
+        () => handle.run(4, false, true),
+        throwsA(
+          isA<ProtoPostCommitFailure<double>>().having(
+            (failure) => failure.value,
+            'committed value',
+            15,
+          ),
+        ),
+      );
+      expect(trace, [
+        ['effect', -1, 15],
+        ['effect', 4, 15],
+        ['effect', 14, 15],
+        ['effect', 114, 15],
+        ['effect', 15, 15],
+        ['observed', 15, 15],
+      ]);
+      trace.clear();
+      failFirst = false;
+      expect(handle.run(5, true, true).outcome!.value, 6);
+      expect(trace, [
+        ['effect', -1, 6],
+        ['effect', 5, 6],
+        ['effect', 105, 6],
+        ['effect', 6, 6],
+        ['observed', 6, 6],
+      ]);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'terminal cleanup reports every failed listener after finishing the owner',
+    (tester) async {
+      final key = GlobalKey<CleanupOwnerState>();
+      final trace = <String>[];
+      late CleanupOwnerHandle handle;
+      await tester.pumpWidget(
+        direction(
+          CleanupOwner(
+            key: key,
+            onNotice: (event) {
+              trace.add(event);
+              expect(handle.value, 0);
+              expect(() => handle.increment(), throwsStateError);
+              throw StateError('listener $event');
+            },
+          ),
+        ),
+      );
+      final owner = key.currentState!;
+      handle = owner.handle;
+      final errors = <FlutterErrorDetails>[];
+      final previous = FlutterError.onError;
+      FlutterError.onError = errors.add;
+      try {
+        await tester.pumpWidget(const SizedBox.shrink());
+      } finally {
+        FlutterError.onError = previous;
+      }
+      expect(trace, ['first', 'second']);
+      expect(owner.mounted, isFalse);
+      expect(() => handle.increment(), throwsStateError);
+      expect(() => handle.value, throwsStateError);
+      expect(errors, hasLength(2));
+      for (var index = 0; index < errors.length; index++) {
+        final failure = errors[index].exception as ProtoPostCommitFailure<void>;
+        expect(failure.errors, hasLength(1));
+        expect(failure.errors.single, isA<StateError>());
+        expect(
+          failure.errors.single.toString(),
+          contains('listener ${trace[index]}'),
+        );
+        expect(errors[index].stack, isNotNull);
+      }
+      await tester.pump();
+      expect(trace, [
+        'first',
+        'second',
+      ], reason: 'terminal detach cannot run cleanup twice');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'a failed detach cleanup leaves the retained owner ready for another view epoch',
+    (tester) async {
+      final key = GlobalKey<CleanupOwnerState>();
+      final trace = <String>[];
+      await tester.pumpWidget(
+        direction(
+          CleanupOwner(
+            key: key,
+            onNotice: (event) {
+              trace.add(event);
+              if (event == 'first') throw StateError('first listener');
+            },
+          ),
+        ),
+      );
+      final owner = key.currentState!;
+      final handle = owner.handle;
+      final element =
+          tester.element(find.byType(ProtoViewEpoch)) as RenderObjectElement;
+      final slot = element.slot;
+      final errors = <FlutterErrorDetails>[];
+      final previous = FlutterError.onError;
+      FlutterError.onError = errors.add;
+      try {
+        element.detachRenderObject();
+        await tester.pump();
+        expect(trace, ['first', 'second']);
+        expect(owner.mounted, isTrue);
+        expect(handle.increment().outcome!.status, ProtoActionStatus.completed);
+        expect(handle.value, 1);
+        element.attachRenderObject(slot);
+        await tester.pump();
+        expect(identical(key.currentState, owner), isTrue);
+        await tester.pumpWidget(const SizedBox.shrink());
+      } finally {
+        FlutterError.onError = previous;
+      }
+      expect(trace, ['first', 'second', 'first', 'second']);
+      expect(errors, hasLength(2));
+      expect(
+        errors.every(
+          (error) => error.exception is ProtoPostCommitFailure<void>,
+        ),
+        isTrue,
+      );
+      expect(owner.mounted, isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'controlled input acceptance observes local changes and retains them on withdrawal',
+    (tester) async {
+      final key = GlobalKey<ControlledNumberState>();
+      final observed = <double>[];
+      final requests = <double>[];
+      Widget input(double? value) => direction(
+        ControlledNumber(
+          key: key,
+          value: value,
+          onObserved: observed.add,
+          onRequest: requests.add,
+        ),
+      );
+      await tester.pumpWidget(input(1));
+      final handle = key.currentState!.handle;
+      expect(handle.local, 1);
+      expect(
+        observed,
+        isEmpty,
+        reason: 'initialization establishes the observer baseline',
+      );
+      handle.change(9);
+      expect(requests, [9]);
+      expect(handle.local, 1, reason: 'a request is not an accepted input');
+      await tester.pumpWidget(input(2));
+      expect(handle.local, 2);
+      expect(observed, [2]);
+      await tester.pumpWidget(input(2));
+      expect(observed, [2]);
+      await tester.pumpWidget(input(null));
+      expect(handle.local, 2);
+      expect(observed, [2]);
+      handle.change(3);
+      expect(handle.local, 3);
+      expect(observed, [2, 3]);
+      await tester.pumpWidget(input(null));
+      expect(observed, [
+        2,
+        3,
+      ], reason: 'an action updates the same observer baseline');
+      await tester.pumpWidget(input(4));
+      expect(handle.local, 4);
+      expect(observed, [2, 3, 4]);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'controlled input sameness preserves signed zero and suppresses an identical publication',
+    (tester) async {
+      final key = GlobalKey<ControlledNumberState>();
+      final observed = <double>[];
+      Widget input(double value) => direction(
+        ControlledNumber(key: key, value: value, onObserved: observed.add),
+      );
+      await tester.pumpWidget(input(0.0));
+      final handle = key.currentState!.handle;
+      expect(handle.local.isNegative, isFalse);
+      await tester.pumpWidget(input(-0.0));
+      expect(handle.local.isNegative, isTrue);
+      expect(observed, hasLength(1));
+      expect(observed.single.isNegative, isTrue);
+      await tester.pumpWidget(input(-0.0));
+      expect(observed, hasLength(1));
+      await tester.pumpWidget(input(0.0));
+      expect(handle.local.isNegative, isFalse);
+      expect(observed, hasLength(2));
+      expect(observed.last.isNegative, isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'native text defaultValue reads initialized state once and preserves later edits',
+    (tester) async {
+      final key = GlobalKey<StateEditorState>();
+      Widget editor() => MaterialApp(
+        home: Scaffold(body: StateEditor(key: key)),
+      );
+      await tester.pumpWidget(editor());
+      expect(tester.takeException(), isNull);
+      final owner = key.currentState!;
+      final controller = tester
+          .widget<TextField>(find.byType(TextField))
+          .controller!;
+      expect(controller.text, 'ready');
+      await tester.enterText(find.byType(TextField), 'edited');
+      owner.handle.changeInitial('later');
+      await tester.pump();
+      expect(owner.handle.initial, 'later');
+      expect(controller.text, 'edited');
+      await tester.pumpWidget(editor());
+      expect(identical(key.currentState, owner), isTrue);
+      expect(controller.text, 'edited');
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(owner.mounted, isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'native list boundaries snapshot before queued dispatch and retain immutability',

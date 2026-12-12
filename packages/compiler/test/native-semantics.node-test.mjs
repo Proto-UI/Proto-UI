@@ -210,7 +210,11 @@ function runAction(unit, values) {
       else if (statement.kind === 'commit')
         for (const field of statement.fields) state[field] = working[field];
       else if (statement.kind === 'return') return 'committed';
-      else if (statement.kind === 'fail') return 'failed';
+      else if (statement.kind === 'exit') return { exit: statement.label };
+      else if (statement.kind === 'scope') {
+        const result = execute(statement.body);
+        if (result && result.exit !== statement.label) return result;
+      } else if (statement.kind === 'fail') return 'failed';
       else if (statement.kind === 'if') {
         const exit = execute(value(statement.test) ? statement.then : statement.else);
         if (exit) return exit;

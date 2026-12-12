@@ -1,0 +1,43 @@
+import { Activity, StrictMode, createRef } from 'react';
+import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
+import { StateNames, type StateNamesHandle } from './StateNames';
+import { TaskNames, type TaskNamesHandle } from './TaskNames';
+import { finish, history } from './named-task-loader';
+
+const stateRef = createRef<StateNamesHandle>();
+const taskRef = createRef<TaskNamesHandle>();
+const root = createRoot(document.getElementById('app')!);
+let hidden = false, mountedTask = true;
+function render() {
+  flushSync(() => root.render(<StrictMode>
+    <section id="state"><StateNames ref={stateRef} /></section>
+    {mountedTask && <Activity mode={hidden ? 'hidden' : 'visible'}>
+      <section id="task"><TaskNames ref={taskRef} /></section>
+    </Activity>}
+  </StrictMode>));
+}
+render();
+const state = stateRef.current!, task = taskRef.current!;
+
+const api = {
+  state() { return { values: [state.left, state.right], text: document.getElementById('state')!.textContent }; },
+  apply() { let result; flushSync(() => { result = state.apply(); }); return result; },
+  left(value: number) { flushSync(() => state['set-left'](value)); },
+  right(value: number) { flushSync(() => state['set-right'](value)); },
+  task() { return { current: task.current, other: task.other }; },
+  begin(name: string) { return task['begin-load'](name); },
+  beginOther(name: string) { return task['begin-other'](name); },
+  cancel() { return task['cancel-load'](); },
+  history,
+  async finish(name: string, value: number) {
+    finish(name, value);
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+  },
+  hide() { hidden = true; render(); },
+  show() { hidden = false; render(); },
+  retireTask() { mountedTask = false; render(); return task['begin-load']('after-retirement'); },
+  unmount() { flushSync(() => root.unmount()); return state.apply(); },
+};
+declare global { interface Window { targetSymbols: typeof api } }
+window.targetSymbols = api;
