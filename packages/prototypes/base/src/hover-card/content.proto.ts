@@ -1,4 +1,10 @@
-import { defineAsHook, definePrototype, tw, type DefHandle } from '@proto.ui/core';
+import {
+  defineAsHook,
+  definePrototype,
+  tw,
+  type AnatomyPartView,
+  type DefHandle,
+} from '@proto.ui/core';
 import { asOverlay } from '@proto.ui/hooks';
 import { asTransition } from '../tools';
 import { HOVER_CARD_CONTEXT, HOVER_CARD_FAMILY, createHoverCardInteraction } from './shared';
@@ -131,11 +137,17 @@ function setupHoverCardContent(
     leave: transition.controls.leave,
     present: transition.isPresent,
   });
+  const syncTriggerAnchor = (trigger: AnatomyPartView | null) => {
+    if (trigger) overlay.registerAnchorPart(trigger);
+    else overlay.registerAnchor(null);
+  };
+  def.anatomy.subscribeParts(HOVER_CARD_FAMILY, 'trigger', (_run, parts) => {
+    syncTriggerAnchor(parts[0] ?? null);
+  });
   def.lifecycle.onMounted((run) => {
     interaction.mount(run);
     // P-BASE-HOVER-CARD-CONTENT-ANCHOR, P-BASE-HOVER-CARD-CONTENT-PORTAL
-    const trigger = run.anatomy.partsOf(HOVER_CARD_FAMILY, 'trigger')[0] ?? null;
-    if (trigger) overlay.registerAnchorPart(trigger);
+    syncTriggerAnchor(run.anatomy.partsOf(HOVER_CARD_FAMILY, 'trigger')[0] ?? null);
     syncPosition(run);
     const ctx = run.context.read(HOVER_CARD_CONTEXT);
     updateOpen(ctx.open, 'reason: lifecycle.onMounted => hover-card content open sync');

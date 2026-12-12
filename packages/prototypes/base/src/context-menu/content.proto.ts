@@ -1,4 +1,11 @@
-import { defineAsHook, definePrototype, tw, type DefHandle, type RunHandle } from '@proto.ui/core';
+import {
+  defineAsHook,
+  definePrototype,
+  tw,
+  type AnatomyPartView,
+  type DefHandle,
+  type RunHandle,
+} from '@proto.ui/core';
 import { asAccessible, asBoundary, asFocusRoving, asFocusScope, asOverlay } from '@proto.ui/hooks';
 import { useTypeaheadNavigation } from '../behaviors';
 import { asTransition } from '../tools';
@@ -284,11 +291,17 @@ function setupContextMenuContent(
     leave: transition.controls.leave,
     present: transition.isPresent,
   });
+  const syncTriggerAnchor = (trigger: AnatomyPartView | null) => {
+    if (trigger) overlay.registerAnchorPart(trigger);
+    else overlay.registerAnchor(null);
+  };
+  def.anatomy.subscribeParts(CONTEXT_MENU_FAMILY, 'trigger', (_run, parts) => {
+    syncTriggerAnchor(parts[0] ?? null);
+  });
   def.lifecycle.onMounted((run) => {
     logicalRun = run;
     mountedRun = run;
-    const trigger = run.anatomy.partsOf(CONTEXT_MENU_FAMILY, 'trigger')[0] ?? null;
-    if (trigger) overlay.registerAnchorPart(trigger);
+    syncTriggerAnchor(run.anatomy.partsOf(CONTEXT_MENU_FAMILY, 'trigger')[0] ?? null);
     syncPosition(run);
     const ctx = run.context.read(CONTEXT_MENU_CONTEXT);
     const replayDeferredEntry = ctx.open && open.get();

@@ -1,4 +1,11 @@
-import { defineAsHook, definePrototype, tw, type DefHandle, type RunHandle } from '@proto.ui/core';
+import {
+  defineAsHook,
+  definePrototype,
+  tw,
+  type AnatomyPartView,
+  type DefHandle,
+  type RunHandle,
+} from '@proto.ui/core';
 import { asAccessible, asOverlay } from '@proto.ui/hooks';
 import { asTransition } from '../tools';
 import {
@@ -154,11 +161,17 @@ function setupTooltipContent(def: DefHandle<TooltipContentProps, TooltipContentE
     leave: transition.controls.leave,
     present: transition.isPresent,
   });
+  const syncTriggerAnchor = (trigger: AnatomyPartView | null) => {
+    if (trigger) overlay.registerAnchorPart(trigger);
+    else overlay.registerAnchor(null);
+  };
+  def.anatomy.subscribeParts(TOOLTIP_FAMILY, 'trigger', (_run, parts) => {
+    syncTriggerAnchor(parts[0] ?? null);
+  });
   def.lifecycle.onMounted((run) => {
     store.run = run;
     interaction.mount(run);
-    const trigger = run.anatomy.partsOf(TOOLTIP_FAMILY, 'trigger')[0] ?? null;
-    if (trigger) overlay.registerAnchorPart(trigger);
+    syncTriggerAnchor(run.anatomy.partsOf(TOOLTIP_FAMILY, 'trigger')[0] ?? null);
     syncPosition(run);
     syncContext(run, run.context.read(TOOLTIP_CONTEXT));
   });

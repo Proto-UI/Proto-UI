@@ -1,4 +1,11 @@
-import { defineAsHook, definePrototype, tw, type DefHandle, type RunHandle } from '@proto.ui/core';
+import {
+  defineAsHook,
+  definePrototype,
+  tw,
+  type AnatomyPartView,
+  type DefHandle,
+  type RunHandle,
+} from '@proto.ui/core';
 import { asAccessible, asBoundary, asFocusEntry, asFocusScope, asOverlay } from '@proto.ui/hooks';
 import { asTransition } from '../tools';
 import {
@@ -274,11 +281,17 @@ function setupPopoverContent(def: DefHandle<PopoverContentProps, PopoverContentE
     present: transition.isPresent,
   });
 
+  const syncTriggerAnchor = (trigger: AnatomyPartView | null) => {
+    if (trigger) overlay.registerAnchorPart(trigger);
+    else overlay.registerAnchor(null);
+  };
+  def.anatomy.subscribeParts(POPOVER_FAMILY, 'trigger', (_run, parts) => {
+    syncTriggerAnchor(parts[0] ?? null);
+  });
+
   def.lifecycle.onMounted((run) => {
     mountedRun = run;
-    const anchor = run.anatomy.partsOf(POPOVER_FAMILY, 'trigger')[0];
-    if (anchor) overlay.registerAnchorPart(anchor);
-    syncPosition(run);
+    syncTriggerAnchor(run.anatomy.partsOf(POPOVER_FAMILY, 'trigger')[0] ?? null);
     syncPosition(run);
     const ctx = run.context.read(POPOVER_CONTEXT);
     currentContext = ctx;
