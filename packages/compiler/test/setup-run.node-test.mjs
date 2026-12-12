@@ -57,6 +57,87 @@ function runnable(source) {
   return { run, invoke: run.exportsOf(program.getSourceFile(fileName)).invoke };
 }
 
+test('promise cleanup preserves a primary throw and restores the enclosing setup phase', () => {
+  const { run, invoke } = runnable(`
+    export function invoke(mode: string, reason: unknown) {
+      if (mode === 'read') return 'ready';
+      const job = Promise.resolve(1);
+      Object.defineProperty(job, 'constructor', { value: null });
+      if (mode === 'throw') throw reason;
+    }
+  `);
+  for (const reason of [undefined, null, 0, false, '', new Error('primary')]) {
+    assert.throws(() => run.call(invoke, 'throw', reason), (error) => Object.is(error, reason));
+    assert.equal(run.ended, false);
+  }
+  assert.throws(() => run.call(invoke, 'return'), { name: 'TypeError' });
+  assert.equal(run.ended, false);
+  assert.equal(run.call(invoke, 'read'), 'ready');
+});
+
+test('each compilation gets fresh module state while imports within one run share it', () => {
+  const dep = fileURLToPath(new URL('./fixtures/setup-counter.ts', import.meta.url));
+  const entrySource = `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    import { next } from './setup-counter';
+    import { next as again } from './setup-counter';
+    const first = next(), second = again();
+    export default definePrototype({ name: 'isolated', setup(def) {
+      def.expose.event<string>(first);
+      def.expose.event<string>(second);
+      return view => view.el('div');
+    } });`;
+  const withCounter = (entry) => createProtoProgram({
+    rootNames: [fileName, dep],
+    sourceOverrides: {
+      [fileName]: entry,
+      [dep]: `const labels = 'first,second'.split(','); export function next() { return labels.shift()!; }`,
+    },
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+  });
+  const program = withCounter(entrySource);
+  const compile = () => {
+    const result = produceComponentIR(program, { fileName, publicName: 'Panel' });
+    assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+    assert.deepEqual(result.component.signals.map((signal) => signal.name), ['first', 'second']);
+    return result.component;
+  };
+  const first = compile();
+  // A counter used inside setup mutates a captured array after the recorder has read it.
+  const changed = withCounter(`
+    import { definePrototype } from '@proto.ui/core/authoring';
+    import { next } from './setup-counter';
+    import { next as again } from './setup-counter';
+    export default definePrototype({ name: 'captured', setup(def) {
+      def.expose.event<string>(next());
+      def.expose.event<string>(again());
+      return view => view.el('div');
+    } });`);
+  const rejected = produceComponentIR(changed, { fileName, publicName: 'Changed' });
+  assert.equal(rejected.status, 'unavailable');
+  assert.equal(rejected.diagnostics[0].capabilityKey, 'producer/setup');
+  assert.match(rejected.diagnostics[0].message, /changes data after the compiler read it/);
+  for (const [body, message] of [
+    ['try { Math.random(); } catch {}', /cannot read the machine/],
+    ['try { Date.now(); } catch {}', /cannot read the machine/],
+    ['throw 0;', /Setup threw: 0/],
+    ['throw undefined;', /Setup threw: undefined/],
+    ['while (true) {}', /did not finish within the time limit/],
+  ]) {
+    const other = programFor(`
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'interleaved', setup() {
+        ${body}
+        return view => view.el('span');
+      } });`);
+    const result = produceComponentIR(other, { fileName, publicName: 'Other' });
+    assert.equal(result.status, 'unavailable', body);
+    assert.equal(result.diagnostics[0].capabilityKey, 'producer/setup');
+    assert.match(result.diagnostics[0].message, message);
+    assert.deepEqual(compile(), first);
+  }
+});
+
 test('setup resolves a member once before arguments and retains the selected function', () => {
   const { run, invoke } = runnable(`
     export function invoke(receiver: () => { method(value: number): number }, key: () => 'method', input: () => number) {
