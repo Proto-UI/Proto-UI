@@ -10,6 +10,7 @@ import {
   capabilityInputIssue,
   isSvgTag,
   materialError,
+  nativeControlIssue,
   PREFERENCE_KEYS,
 } from './capabilities.ts';
 import {
@@ -4003,29 +4004,8 @@ class ModuleProducer {
         rootExpr = comp.renderFn.body;
       }
       const rootView = lowerView(rootExpr, topRenderEnv) as IR.RootView;
-      const hasNativeCap = comp.capabilities.some(
-        (c) => CAPABILITY_REGISTRY[c.kind]?.category === 'native'
-      );
-      const isNativeRoot =
-        rootView.kind === 'element' &&
-        rootView.tag === 'native-control' &&
-        !rootView.children.length;
-      const hasNativeNode = (n: IR.ViewNode): boolean =>
-        n.kind === 'element' && (n.tag === 'native-control' || n.children.some(hasNativeNode));
-      if (hasNativeCap && !isNativeRoot)
-        rejectSource(
-          'PUI_NATIVE_ROOT',
-          'native-control',
-          rootExpr,
-          'Native control requires renderer.nativeControl() root.'
-        );
-      if (!hasNativeCap && hasNativeNode(rootView))
-        rejectSource(
-          'PUI_NATIVE_ROOT',
-          'native-control',
-          rootExpr,
-          'renderer.nativeControl() requires a native control capability.'
-        );
+      const controlIssue = nativeControlIssue(comp.capabilities, rootView);
+      if (controlIssue) rejectSource('PUI_NATIVE_ROOT', 'native-control', rootExpr, controlIssue);
       if (comp.capabilities.some((c) => c.kind === 'trigger')) {
         let directTriggers = 0;
         const walkView = (n: IR.ViewNode) => {

@@ -585,7 +585,8 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
   const hasFixed = body.props.some((p) => p.controlMode === 'fixed-instance');
   const hasUnmounted = (body.unmounted?.length ?? 0) > 0;
   const inactive = hasUnmounted ? 'self.retired || self.ending' : 'self.retired';
-  const hasFocus = body.capabilities.some((c) => c.kind === 'focus' || c.kind === 'focusScope');
+  const focus = an.realizations.get('focus');
+  const hasFocus = focus !== undefined;
   const observed = new Set<string>();
   const obsFns = [
     ...body.projections.map((p) => p.fn),
@@ -1428,7 +1429,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     );
   }
   if (hasFocus) {
-    sFields.push('focus_handle: g::FocusHandle');
+    sFields.push(`focus_handle: g::${focus.mechanism}`);
     initF.push('focus_handle: cx.focus_handle()');
   }
   if (bodyStyled[idx] && !scoped) {

@@ -513,7 +513,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
     const highlightChanged = syncFocus ? privName('highlightChanged') : '';
     const focusCommand =
       typeof focusCap?.meta?.command === 'string' ? focusCap.meta.command : undefined;
-    if (textCap) needMaterial = true;
+    if (analysis.realizations.has('text-control')) needMaterial = true;
     if (connections.some((conn) => conn.event.startsWith('key.'))) needServices = true;
 
     // Only fields read by the widget tree, provided contexts, or capabilities need setState.
@@ -1248,7 +1248,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
           });
           return `Image.network(${capInput(imageCap, 'src') ?? "''"}${rest ? `, ${rest}` : ''})`;
         }
-        return SHRINK;
+        reject('host-lowering', node.source, 'Flutter has no widget for this native control.', [body.id]);
       }
 
       const children = node.children.map((child) => renderView(child, false));
