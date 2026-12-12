@@ -452,7 +452,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
     const connections = (body.connections ?? []).filter((connection) => !connection.scope);
     const globalConnections = (body.connections ?? []).filter((connection) => connection.scope);
     const fixedProps = body.props.filter((prop) => prop.controlMode === 'fixed-instance');
-    const dynamicControlled = (body.controlled ?? []).filter((pair) => pair.local);
+    const { controlled: dynamicControlled, bindings: inputBindings } = analysis.inputPublication;
     const capOf = <K extends IR.CapabilityKind>(kind: K) => capabilityOf(body.capabilities, kind);
 
     // Allocate private State member names without colliding with Flutter State APIs.
@@ -481,10 +481,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
     const dispatcher =
       (hasActions && !analysis.localOnly) || reachedTasks.length ? privName('actions') : '';
     const taskGroups = new Map(reachedTasks.map((task) => [task.fn, privName('tasks')]));
-    const inputObservers = affectedObservers(analysis.observers, [
-      ...analysis.observers.inputDependencies,
-      ...dynamicControlled.map((pair) => pair.local!),
-    ]);
+    const inputObservers = affectedObservers(analysis.observers, inputBindings);
     const observerCache = new Map(
       [...new Set(inputObservers.flatMap((observer) => observer.watched))].map((id) => [
         id,
@@ -1621,9 +1618,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
         }
         for (const field of body.fields) {
           const m = memberOf.get(field.binding.id)!;
-          const isFinal =
-            !analysis.writtenFields.has(field.binding.id) &&
-            !dynamicControlled.some((pair) => pair.local === field.binding.id);
+          const isFinal = !analysis.writtenFields.has(field.binding.id);
           line(
             `late ${isFinal ? 'final ' : ''}${dartType(field.binding.type, field.binding.source)} ${m};`
           );
@@ -1641,7 +1636,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
         for (const pair of dynamicControlled) {
           const prop = body.props.find((entry) => entry.id === pair.prop)!;
           updateLines.push(
-            `if (widget.${prop.name} != null && !${sameHelperFor(prop.type)}(widget.${prop.name}, oldWidget.${prop.name})) ${memberOf.get(pair.local!)!} = widget.${prop.name}!;`
+            `if (widget.${prop.name} != null && !${sameHelperFor(prop.type)}(widget.${prop.name}, oldWidget.${prop.name})) ${memberOf.get(pair.local)!} = widget.${prop.name}!;`
           );
         }
         updateLines.push(...nativeUpdateLines);
