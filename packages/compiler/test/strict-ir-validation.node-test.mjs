@@ -122,6 +122,49 @@ test('conditions, signals and arithmetic obey their declared value domains', () 
   );
 });
 
+test('literal expressions and defaults reject the same malformed values without coercion', () => {
+  for (const value of [
+    { kind: 'text', value: '\ud800' },
+    { kind: 'bool', value: 0 },
+    { kind: 'number', bits: 1000000000000000 },
+    { kind: 'number', bits: '000' },
+    { kind: 'tokens', values: [''] },
+    { kind: 'tokens', values: ['bad token'] },
+    { kind: 'tokens', values: ['\udfff'] },
+    { kind: 'tokens', values: Object.setPrototypeOf(new Array(1), ['inherited']) },
+  ]) {
+    const ir = fixture();
+    ir.props.push({ ...binding('input', value.kind), default: value });
+    rejects(ir, 'ir-shape');
+    ir.props = [];
+    ir.behaviors.push(behavior('read', value.kind, 'pure', [returns({ kind: 'lit', value })]));
+    rejects(ir, 'ir-shape');
+  }
+  const list = fixture();
+  list.types.push({ kind: 'text-list', source });
+  list.behaviors.push(behavior('read', 'data:0', 'pure', [
+    returns({ kind: 'list', type: 'data:0', items: new Array(1) }),
+  ]));
+  rejects(list, 'ir-shape');
+});
+
+test('defaults respect presence, singleton and enum domains and payloads cannot replace a tag', () => {
+  const ir = fixture();
+  ir.types.push({ kind: 'presence', value: 'text', source }, { kind: 'text-literal', value: 'x', source });
+  for (const prop of [
+    { ...binding('mode', 'text'), options: ['x'], default: bool(false).value },
+    { ...binding('optional', 'data:0'), default: text('x').value },
+    { ...binding('fixed', 'data:1'), default: text('y').value },
+  ]) rejects({ ...ir, props: [prop] }, 'type-mismatch');
+  for (const options of [[], ['\udfff'], new Array(1)])
+    rejects({ ...ir, props: [{ ...binding('mode', 'text'), options }] }, 'ir-shape');
+  ir.types.push(
+    { kind: 'record', fields: [binding('kind', 'text')], source },
+    { kind: 'tagged', discriminant: 'kind', cases: [{ tag: 'ok', payload: 'data:2', source }], source }
+  );
+  rejects(ir, 'ir-shape');
+});
+
 test('return types and all successful return paths are verified', () => {
   const ir = fixture();
   ir.behaviors.push(behavior('compute', 'number', 'pure', [returns(text('wrong'))]));

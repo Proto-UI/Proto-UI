@@ -106,6 +106,21 @@ const client = `import { ReturnedValues } from 'generated:ReturnedValues';
     });
     const handle = instance.handle;
     try {
+      const names = ['e\\u0301', '\\u{1f642}'];
+      const item = { ['__proto__']: -0, names };
+      const ok = handle.roundTrip({ kind: 'present', value: { kind: 'ok', item } });
+      const snapshot = ok.value.value.item;
+      names[0] = 'changed';
+      const domain = {
+        status: ok.status,
+        own: Object.hasOwn(snapshot, '__proto__'),
+        normal: Object.getPrototypeOf(snapshot) === Object.prototype,
+        negative: Object.is(snapshot.__proto__, -0),
+        frozen: [ok.value, ok.value.value, snapshot, snapshot.names].every(Object.isFrozen),
+        names: snapshot.names,
+        omitted: handle.roundTrip({ kind: 'omitted' }),
+        error: handle.roundTrip({ kind: 'present', value: { kind: 'err', error: 'refused' } }),
+      };
       const initial = handle.increment(1);
       const detailed = handle.snapshot(true), brief = handle.snapshot(false), text = handle.echo('hello');
       const announced = handle.announce(2);
@@ -115,7 +130,7 @@ const client = `import { ReturnedValues } from 'generated:ReturnedValues';
       instance.dispose(); await new Promise(resolve => setTimeout(resolve, 0));
       const retired = handle.increment(1);
       return {
-        initial, detailed, brief, text, announced, completed, events, current,
+        domain, initial, detailed, brief, text, announced, completed, events, current,
         failed: { status: failed.status, reason: failed.reason, hasValue: Object.hasOwn(failed, 'value') },
         idle: { status: idle.status, hasValue: Object.hasOwn(idle, 'value') },
         retired: { status: retired.status, hasValue: Object.hasOwn(retired, 'value') },
@@ -126,6 +141,32 @@ const client = `import { ReturnedValues } from 'generated:ReturnedValues';
 
 test('public Web actions preserve typed immediate and queued values after commit', async (t) => {
   const ir = returnedValues();
+  const { source } = ir;
+  const add = (type) => `data:${ir.types.push({ ...type, source }) - 1}`;
+  const record = (fields) =>
+    add({
+      kind: 'record',
+      fields: Object.entries(fields).map(([name, type]) => ({ name, type, source })),
+    });
+  const names = add({ kind: 'text-list' });
+  const item = record({ ['__proto__']: 'number', names });
+  const result = add({
+    kind: 'tagged',
+    discriminant: 'kind',
+    cases: [
+      { tag: 'ok', payload: record({ item }), source },
+      { tag: 'err', payload: record({ error: 'text' }), source },
+    ],
+  });
+  const type = add({ kind: 'presence', value: result });
+  ir.actions.push({ name: 'roundTrip', fn: 'roundTrip' });
+  ir.behaviors.push({
+    binding: { id: 'roundTrip', name: 'roundTrip', type, source },
+    phase: 'action',
+    params: [{ id: 'data', name: 'data', type, source }],
+    dependencies: [],
+    body: [{ kind: 'return', value: { kind: 'ref', id: 'data' }, source }],
+  });
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(targets))
@@ -165,6 +206,19 @@ test('public Web actions preserve typed immediate and queued values after commit
       try {
         await page.addScriptTag({ content: bundle.outputFiles[0].text });
         assert.deepEqual(await page.evaluate(() => window.exerciseReturnedValues()), {
+          domain: {
+            status: 'committed',
+            own: true,
+            normal: true,
+            negative: true,
+            frozen: true,
+            names: ['e\u0301', '\u{1f642}'],
+            omitted: { status: 'committed', value: { kind: 'omitted' } },
+            error: {
+              status: 'committed',
+              value: { kind: 'present', value: { kind: 'err', error: 'refused' } },
+            },
+          },
           initial: { status: 'committed', value: 1 },
           detailed: { status: 'committed', value: { total: 1, label: 'detailed' } },
           brief: { status: 'committed', value: { total: 1, label: 'brief' } },

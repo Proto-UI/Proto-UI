@@ -108,7 +108,7 @@ const archive = [
     cases: [
       'React keeps hook state identities and legal task names through execution, cancellation and retirement',
       'actual GPUI-generated string functions preserve backslashes, controls and Unicode under rustc',
-      'GPUI diagnoses unpaired UTF-16 rather than replacing it or emitting invalid Rust',
+      'GPUI rejects unpaired UTF-16 at the invalid expression before Rust emission',
     ],
   },
   {
