@@ -207,7 +207,7 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
 
   function acquireView(job: Job): void {
     if (viewOwned) return;
-      const head = jobs.values().next().value;
+    const head = jobs.values().next().value;
     viewOwned = true;
     const retired: Job[] = [];
     for (const candidate of jobs) {
@@ -217,8 +217,8 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
     }
     for (const candidate of retired) candidate.end(ownerEnded);
     if (policy === 'serial' && head && !jobs.has(head)) {
-        const next = jobs.values().next().value;
-        if (next) next.begin();
+      const next = jobs.values().next().value;
+      if (next) next.begin();
     }
     if (!jobs.has(job)) throw ownerEnded;
   }
@@ -464,17 +464,6 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
       stop(ownerEnded);
     },
   };
-}
-
-interface Turn {
-  segment: TaskSegment;
-  release: () => void;
-  open: boolean;
-  issue?: () => void;
-}
-interface Request {
-  controller: AbortController;
-  detach?: () => void;
 }
 
 /** One declaration in one logical owner. All groups in a domain use the same host queue. */
