@@ -1,6 +1,6 @@
 import ts from 'typescript';
 
-import { unwrap } from './ast-utils.js';
+import { isConstList, unwrap } from './ast-utils.js';
 import { createHookSourceModuleContext, type HookSourceModule } from './hook-source-module.js';
 import { constantModuleHasUnmodeledEffects } from './constant-module-effects.js';
 
@@ -18,8 +18,7 @@ const outer = (node: ts.Node): ts.Node => {
   return node;
 };
 
-const constant = (node: ts.VariableDeclaration): boolean =>
-  ts.isVariableDeclarationList(node.parent) && (node.parent.flags & ts.NodeFlags.Const) !== 0;
+const constant = (node: ts.VariableDeclaration): boolean => isConstList(node.parent);
 
 const rowDeclaration = (node: ts.Node | undefined): ts.Node | null =>
   node && ts.isIdentifier(node) && ts.isParameter(node.parent) && node.parent.name === node

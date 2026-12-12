@@ -10,6 +10,7 @@ import {
   functionScope,
   hasFunctionBody,
   isConditionallyReached,
+  isConstList,
   isDeferredWrite,
   isLoopStatement,
   isVarList,
@@ -2753,8 +2754,7 @@ function isConstStyleBinding(
     ts.isVariableDeclaration(binding) &&
     binding.initializer === initializer &&
     ts.isIdentifier(binding.name) &&
-    ts.isVariableDeclarationList(binding.parent) &&
-    (binding.parent.flags & ts.NodeFlags.Const) !== 0
+    isConstList(binding.parent)
   );
 }
 
@@ -5007,9 +5007,7 @@ function collectExposures(root: ts.SourceFile): ExposureMap {
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
       // `var` binds to the enclosing function however deeply it is nested, so a
       // redeclaration inside a block is the same binding seen from outside it.
-      const isVar =
-        ts.isVariableDeclarationList(node.parent) &&
-        !(node.parent.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const));
+      const isVar = isVarList(node.parent);
       const enclosingFn = isVar
         ? ts.findAncestor(node, (candidate) => ts.isFunctionLike(candidate))
         : undefined;

@@ -1,5 +1,5 @@
 import ts from 'typescript';
-import { memberName, memberOwner, outerTransparent, unwrap } from './ast-utils.js';
+import { isConstList, memberName, memberOwner, outerTransparent, unwrap } from './ast-utils.js';
 import {
   createHookSourceModuleContext,
   type HookSourceModule as Module,
@@ -927,14 +927,8 @@ function createHookSourceSummaryContextInternal(
   const hasIdentifierWrite = (declaration: ts.VariableDeclaration, module: Module): boolean =>
     !ts.isIdentifier(declaration.name) || hasBindingWrite(declaration.name, module);
 
-  const stableVariable = (declaration: ts.VariableDeclaration, module: Module): boolean => {
-    const list = declaration.parent;
-    return (
-      ts.isVariableDeclarationList(list) &&
-      (list.flags & ts.NodeFlags.Const) !== 0 &&
-      !hasIdentifierWrite(declaration, module)
-    );
-  };
+  const stableVariable = (declaration: ts.VariableDeclaration, module: Module): boolean =>
+    isConstList(declaration.parent) && !hasIdentifierWrite(declaration, module);
 
   const isDefineAsHookCall = (call: ts.CallExpression, module: Module): boolean =>
     moduleContext.isDefineAsHookReference(unwrap(call.expression), module);
@@ -3340,7 +3334,7 @@ function createHookSourceSummaryContextInternal(
     const end = owner.body.statements.findIndex((statement) => {
       if (
         !ts.isVariableStatement(statement) ||
-        (statement.declarationList.flags & ts.NodeFlags.Const) === 0 ||
+        !isConstList(statement.declarationList) ||
         statement.declarationList.declarations.length !== 1
       )
         return false;
@@ -3567,7 +3561,7 @@ function createHookSourceSummaryContextInternal(
           return true;
         if (ts.isVariableStatement(statement)) {
           return (
-            statement.declarationList.flags === ts.NodeFlags.Const &&
+            isConstList(statement.declarationList) &&
             statement.declarationList.declarations.every(
               (declaration) =>
                 ts.isIdentifier(declaration.name) &&
@@ -5179,10 +5173,7 @@ function createHookSourceSummaryContextInternal(
 
       for (const statement of owner.body.statements) {
         if (statement === targetStatement) return failed ? null : proveHelper(target);
-        if (
-          ts.isVariableStatement(statement) &&
-          statement.declarationList.flags === ts.NodeFlags.Const
-        ) {
+        if (ts.isVariableStatement(statement) && isConstList(statement.declarationList)) {
           for (const declaration of statement.declarationList.declarations) {
             if (!ts.isIdentifier(declaration.name) || !declaration.initializer) return null;
             const key = binding(declaration.name, module);
@@ -6588,8 +6579,7 @@ function createHookSourceSummaryContextInternal(
           }
           const stablePattern = (() => {
             const list = node.parent;
-            if (!ts.isVariableDeclarationList(list) || (list.flags & ts.NodeFlags.Const) === 0)
-              return false;
+            if (!isConstList(list)) return false;
             return node.name.elements.every(
               (element) =>
                 !ts.isBindingElement(element) ||
