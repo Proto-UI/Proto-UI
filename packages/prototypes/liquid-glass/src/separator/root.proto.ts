@@ -35,9 +35,9 @@ export default definePrototype<LiquidGlassSeparatorRootProps, SeparatorRootExpos
       when: (w) =>
         w.all(
           w.prop('material').eq('auto'),
-          w.not(w.meta('preference.reducedTransparency').eq('reduce')),
-          w.not(w.meta('preference.contrast').eq('more')),
-          w.not(w.meta('preference.forcedColors').eq('active'))
+          w.meta('preference.reducedTransparency').eq('no-preference'),
+          w.meta('preference.contrast').eq('no-preference'),
+          w.meta('preference.forcedColors').eq('none')
         ),
       intent: (i) => i.feedback.style.use(tw('bg-foreground/20')),
     });

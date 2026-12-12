@@ -221,6 +221,13 @@ test('resolveMaterialPolicy enforces optical eligibility, backend matching, pref
   // CSS opaque color parser handles rgb/rgba/color(srgb)/oklch.
   assert.deepEqual(parseOpaqueCssColor('rgb(255, 0, 0)'), [1, 0, 0, 1]);
   assert.equal(parseOpaqueCssColor('rgba(255, 0, 0, 0.5)'), null);
+  assert.deepEqual(parseOpaqueCssColor('rgb(255 0 0 / 100%)'), [1, 0, 0, 1]);
+  for (const color of [
+    'rgba(255, 0, 0, 0.999)',
+    'color(srgb 0.5 0.25 1 / 99.99%)',
+    'oklch(0.7 0.1 200 / 0.9999)',
+    'rgb(255 0 0 / 1 / 0)',
+  ]) assert.equal(parseOpaqueCssColor(color), null, color);
   assert.deepEqual(parseOpaqueCssColor('color(srgb 0.5 0.25 1)'), [0.5, 0.25, 1, 1]);
   assert.ok(parseOpaqueCssColor('oklch(0.7 0.1 200)') !== null);
 });
@@ -280,6 +287,51 @@ test('DocumentPreferenceSource requires affirmative single match and leaks zero 
 
   ac.abort();
   for (const set of listeners.values()) assert.equal(set.size, 0);
+});
+
+test('a failed media alternative withdraws the whole key without losing other observations', async () => {
+  const listeners = new Map();
+  let fail = true;
+  let readable = true;
+  const source = createDefaultWebPreferenceSource(undefined, {
+    defaultView: {
+      matchMedia(query) {
+        return {
+          get matches() {
+            if (!readable && query === '(forced-colors: active)') throw new Error('offline');
+            return query.endsWith(': no-preference)') || query === '(forced-colors: none)';
+          },
+          addEventListener(_type, fn) {
+            listeners.set(query, fn);
+            if (fail && query === '(prefers-reduced-transparency: reduce)')
+              throw new Error('observation unavailable');
+          },
+          removeEventListener(_type, fn) {
+            if (listeners.get(query) === fn) listeners.delete(query);
+          },
+        };
+      },
+    },
+  });
+  const transparency = 'preference.reducedTransparency';
+  const colors = 'preference.forcedColors';
+  const changes = [];
+  const off = source.subscribe([transparency, colors], () => changes.push(source.get(colors)));
+  assert.equal(source.get(transparency), 'unknown');
+  assert.equal(source.get(colors), 'none');
+  assert.deepEqual([...listeners.keys()].sort(), ['(forced-colors: active)', '(forced-colors: none)']);
+  for (readable of [false, true]) {
+    listeners.get('(forced-colors: active)')();
+    await Promise.resolve();
+  }
+  assert.deepEqual(changes, ['unknown', 'none']);
+  off();
+  assert.equal(listeners.size, 0);
+  fail = false;
+  const release = source.subscribe([transparency], () => {});
+  assert.equal(source.get(transparency), 'no-preference');
+  release();
+  assert.equal(listeners.size, 0);
 });
 
 test('producer rejects invalid preference keys, material rules without slots, and invalid candidates', () => {

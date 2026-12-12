@@ -27,8 +27,8 @@ export default definePrototype<TooltipContentProps, TooltipContentExposes>({
     def.rule({
       when: (w) =>
         w.all(
-          w.not(w.meta('preference.reducedTransparency').eq('reduce')),
-          w.not(w.meta('preference.forcedColors').eq('active'))
+          w.meta('preference.reducedTransparency').eq('no-preference'),
+          w.meta('preference.forcedColors').eq('none')
         ),
       intent: (i) => i.feedback.style.use(tw('ring-1 ring-inset ring-foreground/10')),
     });
@@ -64,8 +64,8 @@ export default definePrototype<TooltipContentProps, TooltipContentExposes>({
     def.rule({
       when: (w) =>
         w.any(
-          w.meta('preference.reducedTransparency').eq('reduce'),
-          w.meta('preference.forcedColors').eq('active')
+          w.not(w.meta('preference.reducedTransparency').eq('no-preference')),
+          w.not(w.meta('preference.forcedColors').eq('none'))
         ),
       intent: (i) => i.feedback.style.use(tw('border-foreground shadow-none')),
     });

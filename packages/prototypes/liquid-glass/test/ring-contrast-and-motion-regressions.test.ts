@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
+import separatorRoot from '../src/separator';
+import { toolbarRoot } from '../src/toolbar';
 import { tooltipRoot, tooltipContent } from '../src/tooltip';
 import { inputOtpRoot, inputOtpSlot } from '../src/input-otp';
 import { fieldRoot, fieldTextarea } from '../src/field';
@@ -11,6 +13,8 @@ import { collapsibleRoot, collapsibleContent } from '../src/collapsible';
 import { meterRoot, meterIndicator } from '../src/meter';
 
 for (const proto of [
+  separatorRoot,
+  toolbarRoot,
   tooltipRoot,
   tooltipContent,
   inputOtpRoot,
@@ -42,16 +46,25 @@ const tokens = (el: HTMLElement) =>
   (el.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean);
 
 function stubMatchMedia(queries: Record<string, boolean>) {
-  vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
-    matches: Boolean(queries[query]),
-    media: query,
-    onchange: null,
-    addListener: () => {},
-    removeListener: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    dispatchEvent: () => false,
-  }));
+  const matchMedia = window.matchMedia.bind(window);
+  const lists = new Map<string, MediaQueryList>();
+  vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => {
+    let list = lists.get(query);
+    if (!list) {
+      list = matchMedia(query);
+      Object.defineProperty(list, 'matches', {
+        configurable: true,
+        get: () => queries[query] === true,
+      });
+      lists.set(query, list);
+    }
+    return list;
+  });
+  return async (changes: Record<string, boolean>) => {
+    Object.assign(queries, changes);
+    for (const query of Object.keys(changes)) lists.get(query)!.dispatchEvent(new Event('change'));
+    await flush();
+  };
 }
 
 function focusViaKeyboard(el: HTMLElement) {
@@ -66,6 +79,63 @@ afterEach(async () => {
 });
 
 describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motion rules', () => {
+  it('withdraws translucent details on missing or conflicting facts and restores them live', async () => {
+    const change = stubMatchMedia({});
+    const line = document.createElement(separatorRoot.name);
+    const toolbar = document.createElement(toolbarRoot.name);
+    const root = document.createElement(tooltipRoot.name);
+    setElementProps(root, { defaultOpen: true });
+    const hint = document.createElement(tooltipContent.name);
+    hint.textContent = 'Hint';
+    root.append(hint);
+    document.body.append(line, toolbar, root);
+    await flush();
+
+    const expectOpaque = () => {
+      expect(tokens(line)).toContain('bg-border');
+      expect(tokens(line)).not.toContain('bg-foreground/20');
+      expect(tokens(toolbar)).toContain('shadow-sm');
+      expect(tokens(hint)).toContain('shadow-none');
+      for (const surface of [toolbar, hint]) expect(tokens(surface)).not.toContain('ring-inset');
+    };
+    const expectTranslucent = () => {
+      expect(tokens(line)).toContain('bg-foreground/20');
+      for (const surface of [toolbar, hint]) expect(tokens(surface)).toContain('ring-inset');
+      expect(tokens(toolbar)).not.toContain('shadow-sm');
+      expect(tokens(hint)).not.toContain('shadow-none');
+    };
+    expectOpaque();
+    await change({
+      '(prefers-reduced-transparency: no-preference)': true,
+      '(forced-colors: none)': true,
+      '(prefers-contrast: no-preference)': true,
+    });
+    expectTranslucent();
+    await change({ '(forced-colors: active)': true });
+    expectOpaque();
+    await change({ '(forced-colors: active)': false });
+    expectTranslucent();
+    await change({ '(prefers-reduced-transparency: no-preference)': false });
+    expectOpaque();
+    await change({ '(prefers-reduced-transparency: no-preference)': true });
+    expectTranslucent();
+    await change({ '(prefers-contrast: no-preference)': false });
+    expect(tokens(line)).toContain('bg-border');
+    for (const value of ['less', 'custom', 'more']) {
+      const query = `(prefers-contrast: ${value})`;
+      await change({ [query]: true });
+      expect(tokens(line)).not.toContain('bg-foreground/20');
+      expect(tokens(line)).toContain(value === 'more' ? 'bg-muted-foreground' : 'bg-border');
+      await change({ [query]: false });
+    }
+    await change({ '(prefers-contrast: no-preference)': true });
+    expectTranslucent();
+    setElementProps(line, { material: 'opaque' });
+    await flush();
+    expect(tokens(line)).toContain('bg-border');
+    expect(tokens(line)).not.toContain('bg-foreground/20');
+  });
+
   it('suppresses tooltip-content inset rim cleanly under reducedTransparency without ring-0/ring-1 collision', async () => {
     stubMatchMedia({ '(prefers-reduced-transparency: reduce)': true });
     const root = document.createElement(tooltipRoot.name);

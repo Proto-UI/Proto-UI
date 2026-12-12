@@ -7,6 +7,57 @@ const reducedMotion = (value: 'reduce' | 'no-preference'): WebPreferenceSource =
 });
 
 describe('PreferenceObserver lifecycle', () => {
+  it('reads only a mounted lease and replaces retained permission on an unknown remount', () => {
+    const key = 'preference.reducedTransparency';
+    const observer = new PreferenceObserver([key]);
+    const source = reducedMotion('no-preference');
+    const root = document.createElement('div');
+    const published: string[] = [];
+    const publish = (values: readonly string[]) => published.push(values[0]!);
+    observer.update(source);
+    expect(observer.get(key)).toBe('unknown');
+    const first = new AbortController();
+    observer.attach(root, first.signal, publish, source);
+    expect(observer.get(key)).toBe('no-preference');
+    first.abort();
+    observer.update(source);
+    expect(observer.get(key)).toBe('unknown');
+
+    const second = new AbortController();
+    let notify!: () => void;
+    observer.attach(root, second.signal, publish, {
+      get: () => 'unknown',
+      subscribe(_keys, invalidate) {
+        notify = invalidate;
+        return () => {};
+      },
+    });
+    notify();
+    expect(published).toEqual(['no-preference', 'unknown']);
+    second.abort();
+  });
+
+  it('discards a preference read that replaces its own source before returning', () => {
+    const observer = new PreferenceObserver(['preference.reducedTransparency']);
+    const life = new AbortController();
+    const published: string[] = [];
+    const replacement = reducedMotion('reduce');
+    observer.attach(
+      document.createElement('div'),
+      life.signal,
+      (values) => published.push(values[0]!),
+      {
+        get() {
+          observer.update(replacement);
+          return 'no-preference';
+        },
+        subscribe: () => () => {},
+      }
+    );
+    expect(published).toEqual(['reduce']);
+    life.abort();
+  });
+
   it('republishes unchanged values after abort and reconnect', () => {
     const observer = new PreferenceObserver(['preference.reducedMotion']);
     const root = document.createElement('div');

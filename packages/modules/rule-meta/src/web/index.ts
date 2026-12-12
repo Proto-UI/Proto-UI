@@ -56,15 +56,35 @@ function queries(doc: Document, key: PreferenceKey): Query[] {
   if (typeof view?.matchMedia !== 'function') return [];
   const [feature, values] = PREFERENCE_QUERIES[key];
   try {
-    return values.map((value) => ({ value, media: view.matchMedia(`(${feature}: ${value})`) }));
+    const entries = values.map((value) => ({
+      value,
+      media: view.matchMedia(`(${feature}: ${value})`),
+    }));
+    return entries.every(
+      ({ media }) =>
+        typeof media.addEventListener === 'function' &&
+        typeof media.removeEventListener === 'function'
+    )
+      ? entries
+      : [];
   } catch {
     return [];
   }
 }
 
 function sample(key: PreferenceKey, entries: readonly Query[]): PreferenceValue {
-  const matches = entries.filter((e) => e.media.matches);
-  return matches.length === 1 ? normalizePreference(key, matches[0]!.value) : 'unknown';
+  let match: string | undefined;
+  try {
+    for (const { media, value } of entries) {
+      const matches = media.matches;
+      if (matches === false) continue;
+      if (matches !== true || match !== undefined) return 'unknown';
+      match = value;
+    }
+  } catch {
+    return 'unknown';
+  }
+  return normalizePreference(key, match);
 }
 
 class DocumentPreferenceSource {
@@ -120,16 +140,9 @@ class DocumentPreferenceSource {
     for (const key of needed) {
       if (this.#observed.has(key)) continue;
       const entries = queries(this.#doc, key);
-      const observable =
-        entries.length > 0 &&
-        entries.every(
-          ({ media }) =>
-            typeof media.addEventListener === 'function' &&
-            typeof media.removeEventListener === 'function'
-        );
       const state: Observed = {
-        entries: observable ? entries : [],
-        value: observable ? sample(key, entries) : 'unknown',
+        entries,
+        value: 'unknown',
         onChange: () => {},
       };
       const current = this.#generation;
@@ -163,7 +176,15 @@ class DocumentPreferenceSource {
         });
       };
       this.#observed.set(key, state);
-      for (const { media } of state.entries) media.addEventListener('change', state.onChange);
+      try {
+        for (const { media } of entries) media.addEventListener('change', state.onChange);
+      } catch {
+        // A partially observed alternative set cannot establish a live preference.
+        this.#observed.set(key, { ...state, entries: [] });
+        for (const { media } of entries) media.removeEventListener('change', state.onChange);
+        continue;
+      }
+      state.value = sample(key, entries);
     }
   }
 }
@@ -206,8 +227,9 @@ export function preferenceSnapshot(
 
 export class PreferenceObserver {
   readonly #keys: readonly PreferenceKey[];
-  #last: PreferenceValue[];
+  #last?: PreferenceValue[];
   #source?: WebPreferenceSource;
+  #bound?: WebPreferenceSource;
   #root?: HTMLElement;
   #signal?: AbortSignal;
   #publish?: (values: readonly PreferenceValue[]) => void;
@@ -216,14 +238,13 @@ export class PreferenceObserver {
 
   constructor(keys: readonly PreferenceKey[]) {
     this.#keys = [...keys];
-    this.#last = this.#keys.map(() => 'unknown');
   }
 
   get<Key extends PreferenceKey>(key: Key): PreferenceValue<Key> {
-    const index = this.#keys.indexOf(key);
-    if (index < 0) return 'unknown';
-    const active = this.#activeSource();
-    return active ? normalizePreference(key, active.get(key)) : (this.#last[index] ?? 'unknown');
+    if (!this.#bound || !this.#keys.includes(key)) return 'unknown';
+    const gen = this.#generation;
+    const value = this.#bound.get(key);
+    return gen === this.#generation ? normalizePreference(key, value) : 'unknown';
   }
 
   attach(
@@ -243,12 +264,12 @@ export class PreferenceObserver {
   }
 
   update(source?: WebPreferenceSource): void {
+    if (!this.#root || !this.#signal || this.#signal.aborted) return;
     if (Object.is(source, this.#source)) return;
     this.#source = source;
-    if (!this.#root || !this.#signal || this.#signal.aborted) return;
     const gen = ++this.#generation;
     const unsub = this.#unsub;
-    this.#unsub = undefined;
+    this.#unsub = this.#bound = undefined;
     unsub?.();
     if (gen !== this.#generation) return;
     this.#bind();
@@ -261,23 +282,20 @@ export class PreferenceObserver {
     const signal = this.#signal;
     const unsub = this.#unsub;
     this.#unsub = this.#root = this.#signal = this.#publish = this.#source = undefined;
-    this.#last = this.#keys.map(() => 'unknown');
+    this.#bound = this.#last = undefined;
     signal?.removeEventListener('abort', this.#onAbort);
     unsub?.();
     return gen;
   }
 
-  #activeSource(): WebPreferenceSource | undefined {
-    return this.#source ?? createDefaultWebPreferenceSource(undefined, this.#root?.ownerDocument);
-  }
-
   #bind(): void {
-    if (!this.#signal || this.#signal.aborted) return;
+    if (!this.#root || !this.#signal || this.#signal.aborted) return;
     const gen = ++this.#generation;
-    const unsub = this.#activeSource()?.subscribe(
+    const source = this.#source ?? createDefaultWebPreferenceSource(undefined, this.#root.ownerDocument);
+    const unsub = source?.subscribe(
       this.#keys,
       () => {
-        if (gen === this.#generation) this.#sync();
+        if (gen === this.#generation && this.#unsub) this.#sync();
       },
       this.#signal
     );
@@ -286,16 +304,21 @@ export class PreferenceObserver {
       return;
     }
     this.#unsub = unsub;
+    this.#bound = unsub ? source : undefined;
     this.#sync();
   }
 
   #sync(): void {
     if (!this.#publish || !this.#signal || this.#signal.aborted) return;
-    const active = this.#activeSource();
+    const gen = this.#generation;
+    const active = this.#bound;
     const next = this.#keys.map((key) =>
       active ? normalizePreference(key, active.get(key)) : ('unknown' as const)
     );
-    if (next.length === this.#last.length && next.every((v, i) => v === this.#last[i])) return;
+    if (gen !== this.#generation) return;
+    // Even an all-unknown first snapshot must replace a retained owner's prior values.
+    const last = this.#last;
+    if (last && next.every((v, i) => v === last[i])) return;
     this.#last = next;
     this.#publish(next);
   }
