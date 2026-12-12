@@ -60,6 +60,9 @@ test('a custom element composes keyed children, moves them with their state and 
     pressed: true,
     swapped: { texts: ['b-', '|', 'a+'], kept: true, on: true },
     replaced: { texts: ['c-', '|', 'a+'], fresh: true, kept: true, removed: true, released: 0 },
+    restored: { hidden: true, moved: true, retired: true, fresh: true, texts: ['c-', '|', 'a-'], on: false },
+    resources: ['attach first', 'abort first', 'cleanup', 'attach next', 'click next', 'abort next', 'cleanup'],
+    failures: ['attach failed', 'first', 'cleanup failed', 'second', 'released'],
   });
   assert.deepEqual(errors, []);
 });
