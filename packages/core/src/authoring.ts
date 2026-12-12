@@ -483,7 +483,13 @@ function installOwner(def: DefHandle<PropsBaseType>, decl: Declaration, bind: Br
         get: readView(undefined, () => rendering && alive).get,
         svg: renderer.svg,
         slot: renderer.slot,
-        el: (tag, options, children) => renderer.el(tag, options ?? {}, children),
+        el(tag, options, children) {
+          const style = options?.style;
+          // Legacy Template owns mutable tokens. Keep the author's read view immutable.
+          return style
+            ? renderer.el(tag, { style: { kind: style.kind, tokens: [...style.tokens] } }, children)
+            : renderer.el(tag, children ?? null);
+        },
         child(proto, { key, props }) {
           const child = bind(proto);
           const type = { kind: 'prototype' as const, name: child.name, ref: child,

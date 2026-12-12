@@ -234,7 +234,13 @@ async function exercise(t, page, route, pending, requests) {
     ['Other 東京', 'unknown-tone', ['shenko-status-chip']],
   ]) {
     if (tone !== 'offline') await page.evaluate((props) => window.trace.badge(props), { label, tone });
-    await page.waitForFunction((text) => document.querySelector('#badge span')?.innerText === text, label);
+    try {
+      await page.waitForFunction((text) => document.querySelector('#badge span')?.innerText === text, label);
+    } catch (cause) {
+      const dom = await page.locator('main').innerHTML();
+      const state = await page.evaluate(() => window.trace.badgeState()).catch((error) => error.message);
+      throw new Error(JSON.stringify({ route, label, state, dom }), { cause });
+    }
     const state = await badge.evaluate((span) => ({
       projection: window.trace.badgeState(),
       label: span.innerText,
@@ -390,7 +396,13 @@ test('unchanged authoring examples in the React Adapter and generated React DOM'
       t.after(() => page.close());
       page.setDefaultTimeout(5000);
       const errors = [];
-      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('pageerror', (error) => {
+        errors.push(error.message);
+        t.diagnostic(error.stack ?? error.message);
+      });
+      page.on('console', (message) => {
+        if (message.type() === 'error') t.diagnostic(message.text());
+      });
       t.after(() => assert.deepEqual(errors, []));
       await page.goto(`http://127.0.0.1:${server.address().port}/`);
       await page.addScriptTag({ content: script });

@@ -51,7 +51,7 @@ export interface ActionContext extends ReadContext {
 export interface Renderer extends ReadContext {
   svg: SvgFactories;
   slot(): TemplateNode;
-  el(tag: string, options?: { style?: StyleHandle }, children?: readonly (string | TemplateNode)[]): TemplateNode;
+  el(tag: string, options?: { style?: ReadValue<StyleHandle> }, children?: readonly (string | TemplateNode)[]): TemplateNode;
   child(proto: Prototype, options: { key: string | number; props: Readonly<Record<string, string | number | boolean | readonly string[]>> }): TemplateNode;
 }
 type Signal = ActionHandle<[], void>;
