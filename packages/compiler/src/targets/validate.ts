@@ -210,11 +210,14 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     return dt?.kind === 'presence' ? dt.value : t;
   };
   for (const body of componentBodies(ir)) {
-    const fail: (code: DiagnosticCode, src: SourceSpan | undefined, detail: string) => never = (
-      code,
-      src,
-      detail
-    ) => reject(code, src, detail, [body.id]);
+    function fail(
+      code: DiagnosticCode,
+      src: SourceSpan | undefined,
+      detail: string,
+      path?: string[]
+    ): never {
+      return reject(code, src, detail, path ? [body.id, ...path] : [body.id]);
+    }
     const domainBindings: Binding[] = [];
     const domainKinds = new Set<string>();
     for (const domain of body.domains ?? []) {
@@ -717,11 +720,33 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     if (!hasNativeCap && hasNativeNode) {
       fail('ir-shape', body.view.source, 'native-control view requires native capability.');
     }
+    validateBehaviors(ir, body, {
+      ...options,
+      domainBindings,
+      fail,
+      checkType: (type, source) => checkPrior(type, ir.types.length, source),
+      checkBinding,
+      uniqueBindings,
+    });
+    // A single dependency does not prove that a selector returns that prop unchanged.
+    // Follow only transparent projections in the checked, acyclic pure call graph.
+    const projectedProp = (id: string) => {
+      let fn = fns.get(id);
+      while (fn && !fn.params.length && fn.body.length === 1) {
+        const stmt = fn.body[0]!;
+        const value = stmt.kind === 'return' ? stmt.value : undefined;
+        if (value?.kind === 'prop') return props.get(value.id);
+        if (value?.kind === 'derived') fn = fns.get(value.id);
+        else if (value?.kind === 'call' && !value.args.length) fn = fns.get(value.fn);
+        else break;
+      }
+      return undefined;
+    };
     for (const cap of body.capabilities) {
       if (CAPABILITY_REGISTRY[cap.kind]?.category !== 'native') continue;
       for (const inp of cap.inputs) {
-        const fn = fns.get(inp.fn);
-        if (fn && fn.dependencies.length === 1) controlledProps.add(fn.dependencies[0]!);
+        const prop = projectedProp(inp.fn);
+        if (prop) controlledProps.add(prop.id);
       }
     }
     for (const prop of body.props) {
@@ -796,9 +821,8 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         const keys = node.cases.map((c) => c.key);
         if (!keys.length || new Set(keys).size !== keys.length)
           fail('ir-shape', node.source, 'Duplicate or empty geometry choice case.');
-        const selFn = pureRef(node.selector, node.source, 'text');
-        const selProp =
-          selFn?.dependencies.length === 1 ? props.get(selFn.dependencies[0]!) : undefined;
+        pureRef(node.selector, node.source, 'text');
+        const selProp = projectedProp(node.selector);
         if (
           !selProp?.options ||
           node.cases.length !== selProp.options.length ||
@@ -808,15 +832,6 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         }
       }
     }
-
-    validateBehaviors(ir, body, {
-      ...options,
-      domainBindings,
-      fail,
-      checkType: (type, source) => checkPrior(type, ir.types.length, source),
-      checkBinding,
-      uniqueBindings,
-    });
 
     walkReachable(body, (stmt, callPath) => {
       if (stmt.kind !== 'await') return;

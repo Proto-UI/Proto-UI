@@ -9,6 +9,8 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import ts from 'typescript';
 import { emitReact } from '@proto.ui/compiler/targets/react';
+import { createProtoProgram } from '@proto.ui/compiler/frontend';
+import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { authoredContextNoteSource } from './fixtures/authoring-source.mjs';
 
 const require = createRequire(import.meta.url);
@@ -67,6 +69,51 @@ async function openReact(t, source, name, client) {
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
   return { page, errors, generated };
 }
+
+test('a derived observer follows the selected input and ignores changes to inactive branches', async (t) => {
+  const entry = new URL('./fixtures/authoring-context/owner.proto.ts.txt', import.meta.url);
+  const fileName = fileURLToPath(entry);
+  const source = `
+    import { createContextKey, definePrototype, type ReadContext, type ReadHandle } from '@proto.ui/core/authoring';
+    export const LEVEL = createContextKey<string>('level');
+    function label(read: ReadContext, h: ReadHandle<string>): string { return read.get(h); }
+    export default definePrototype({ name: 'dependency-view', setup(def) {
+      const props = def.props.define({ fallback: { type: 'string' }, extra: { type: 'string' } });
+      const level = def.context.consume(LEVEL);
+      const remote = def.state.define<boolean>('remote', { initialize: () => false });
+      const active = def.derive('active', read => read.get(remote) ? label(read, level) : label(read, props.fallback));
+      const display = def.derive('display', read => read.get(active) + '!');
+      const seen = def.expose.event<string>('seen');
+      def.observe(display, def.action('report', run => { run.emit(seen, run.get(display)); }));
+      def.expose.action('choose', def.action('choose', (run, on: boolean) => { run.set(remote, on); }));
+      return view => view.el('span', {}, [view.get(display)]);
+    } });`;
+  const program = createProtoProgram({
+    rootNames: [fileName],
+    project: fileURLToPath(new URL('tsconfig.json', entry)),
+    sourceOverrides: { [fileName]: source },
+  });
+  const result = produceComponentIR(program, { fileName, publicName: 'DependencyView' });
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  // Conservative input metadata cannot be relied on for transitive observer subscriptions.
+  const component = {
+    ...result.component,
+    behaviors: result.component.behaviors.map((fn) => ({ ...fn, dependencies: [] })),
+  };
+  const { page, errors } = await openReact(
+    t,
+    { ...result, component },
+    'DependencyView',
+    'dependencies.tsx.in'
+  );
+  await page.waitForFunction(() => window.dependencyTrace !== undefined);
+  assert.deepEqual(await page.evaluate(() => window.dependencyTrace), {
+    rendered: ['local!', 'local!', 'next!', 'next!', 'one!', 'one!', 'two!', 'later!', 'later!'],
+    seen: ['next!', 'one!', 'two!', 'later!'],
+  });
+  assert.equal(await page.locator('span').innerText(), 'later!');
+  assert.deepEqual(errors, []);
+});
 
 test('React host state hands a consumer what its provider published, before React renders', async (t) => {
   const { page, errors, generated } = await openReact(
