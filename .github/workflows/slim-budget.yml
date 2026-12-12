@@ -12,11 +12,60 @@ on:
   # (`test:compiler-analysis`); this lane reports source size on the PR
   # without treating source layout as a generated-artifact budget.
   workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Exact source revision to capture
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 jobs:
+  snapshot:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      SOURCE: ${{ inputs.candidate_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidate_sha }}
+          persist-credentials: false
+      - name: Bind candidate and capture diff inputs
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE" =~ ^[a-f0-9]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          mkdir "$RUNNER_TEMP/snapshot"
+          printf '%s\n' "$SOURCE" > "$RUNNER_TEMP/snapshot/source"
+      - uses: ./.github/actions/setup-pnpm
+        with:
+          ignore-scripts: 'true'
+      - run: corepack pnpm@10.32.1 -s check:compiler-gates
+      - name: Regenerate through the repository snapshot writer
+        run: |
+          set -euo pipefail
+          node packages/compiler/test/golden/capture.mjs --update --out "$RUNNER_TEMP/snapshot/baseline"
+          node --input-type=module <<'NODE'
+          import { readBaseline } from './packages/compiler/test/golden/harness.mjs';
+          import { writeFileSync } from 'node:fs';
+          const dir = process.env.RUNNER_TEMP + '/snapshot';
+          const old = readBaseline(), current = readBaseline(dir + '/baseline');
+          const changes = [...new Set([...old.keys(), ...current.keys()])].filter(k => old.get(k) !== current.get(k));
+          writeFileSync(dir + '/changed.json', JSON.stringify(changes));
+          console.log(changes);
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capture-${{ inputs.candidate_sha }}
+          path: ${{ runner.temp }}/snapshot
+          if-no-files-found: error
+          retention-days: 5
+      - name: Execute the affected producer and differential cases
+        run: node --test packages/compiler/test/{producer-fail-closed,producer-evaluation-provenance,differential}.node-test.mjs
+
   slim-budget:
     runs-on: ubuntu-latest
     timeout-minutes: 5
