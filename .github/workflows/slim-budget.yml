@@ -24,15 +24,50 @@ on:
       verify:
         description: Additional checks for the selected compiler branch
         type: choice
-        options: [snapshot, reference, authoring, library, base, themes, material, hosts, shadcn, brutalist, duostrap]
+        options: [snapshot, reference, authoring, library, base, themes, material, hosts, shadcn, brutalist, duostrap, proposals]
         default: snapshot
 
 permissions:
   contents: read
 
 jobs:
+  proposals:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify == 'proposals' && inputs.compare_implementation == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidate_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Replay actual GitHub proposals with the selected guard revision
+        env:
+          SOURCE: ${{ inputs.candidate_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE" =~ ^[a-f0-9]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          echo "Guard source $SOURCE"
+          guard="$PWD/scripts/ci/check-pr-base-and-reverts.mjs"
+          for number in 2523 2542 2543 2574; do
+            event="$RUNNER_TEMP/proposal-$number.json"
+            gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '{pull_request: {head:{sha:.head.sha},base:{sha:.base.sha},stack:.stack,labels:[.labels[].name],merge_commit_sha:.merge_commit_sha,state:.state}}' > "$event"
+            proposal=$(jq -er '.pull_request | select(.state=="open") | .merge_commit_sha' "$event")
+            [[ "$proposal" =~ ^[a-f0-9]{40}$ ]]
+            git fetch --no-tags origin "refs/pull/$number/merge"
+            test "$(git rev-parse FETCH_HEAD)" = "$proposal"
+            tree="$RUNNER_TEMP/checkout-$number"
+            git worktree add --quiet --detach --no-checkout "$tree" "$proposal"
+            echo "PR $number at $proposal"
+            PR_GUARD_CWD="$tree" GITHUB_EVENT_PATH="$event" GITHUB_SHA="$proposal" node "$guard" --verify-merge
+          done
   verified-source:
-    if: github.event_name == 'workflow_dispatch' && inputs.verify != 'snapshot' && inputs.compare_implementation == ''
+    if: github.event_name == 'workflow_dispatch' && !contains(fromJSON('["snapshot","proposals"]'), inputs.verify) && inputs.compare_implementation == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
