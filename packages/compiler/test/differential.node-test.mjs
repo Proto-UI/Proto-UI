@@ -108,6 +108,15 @@ function f(c: ReadContext) { return c.get(); }`
     }`),
   },
   {
+    name: 'an erased this parameter does not displace the renderer binding',
+    source: proto(`(def) {
+      const n = def.state.define<number>('n', { initialize: () => 2 });
+      return function(this: void, view: Renderer) {
+        return view.el('span', {}, [view.get(n) > 1 ? 'two' : 'one']);
+      };
+    }`),
+  },
+  {
     name: 'a hook called through a helper parameter',
     source: proto(
       `(def) {
