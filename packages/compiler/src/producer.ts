@@ -152,10 +152,13 @@ const NATIVE_CAPS: Record<string, IR.CapabilityKind> = {
   imageView: 'image-view',
   filePicker: 'file-picker',
 };
-const isContextParam = (type: ts.Type) =>
-  /^(ReadContext|ActionContext|TaskContext|InputReadContext|Renderer)$/.test(
-    type.symbol?.name ?? ''
-  );
+const CONTEXT_TYPES = new Set([
+  'ReadContext',
+  'ActionContext',
+  'TaskContext',
+  'InputReadContext',
+  'Renderer',
+]);
 
 type StaticEnv = Map<ts.Symbol, StaticVal>;
 /** `at` is the object entry a value was written in; `partial` is the entry that hides keys the compiler cannot read. */
@@ -204,7 +207,7 @@ interface BehaviorSource {
   at: ts.Node;
 }
 interface BehaviorOptions {
-  ctxSym?: ts.Symbol;
+  ctxSyms?: ReadonlySet<ts.Symbol>;
   bound?: Map<ts.Symbol, HandleValue>;
   env?: StaticEnv;
   hookOrigin?: string;
@@ -288,10 +291,9 @@ interface CompBuilder {
   projections: IR.NamedBehavior[];
   actions: IR.NamedBehavior[];
   exposed: Set<string>;
-  /** The `def` setup runs with, and what each named hook's first install returned, as the runtime hands it to every later call. */
+  /** Each resolved hook caller installs once; distinct callers cannot share a public name. */
   def?: object;
-  hookResults?: Map<string, unknown>;
-  hooksInstalling?: Set<string>;
+  hooks?: Map<string, { caller: object; installed: boolean; result?: unknown }>;
   env: Map<ts.Symbol, HandleValue>;
   helperCache: Map<ts.Node, string>;
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
@@ -377,6 +379,18 @@ class ModuleProducer {
   }
   authName(expr: ts.Expression) {
     return getAuthoringName(this.checker, this.authExports, expr);
+  }
+  /** Type aliases preserve the resolved authoring declaration; a matching user spelling does not. */
+  authContext(type: ts.Type): boolean {
+    const symbol = unalias(this.checker, type.getSymbol());
+    const name = symbol && this.authExports.get(symbol);
+    return name !== undefined && CONTEXT_TYPES.has(name);
+  }
+  /** A registered authoring callback receives its first actual argument from the host phase. */
+  callbackContext(fn: ts.FunctionLikeDeclaration): ReadonlySet<ts.Symbol> {
+    const param = paramsOf(fn).at(0);
+    const symbol = param && ts.isIdentifier(param.name) ? this.symOf(param.name) : undefined;
+    return new Set(symbol ? [symbol] : []);
   }
   known(expr: ts.Expression, what: string): unknown {
     return this.data(this.evalStatic(expr, this.staticEnv) ?? { kind: 'expr', node: expr }, what);
@@ -1130,7 +1144,7 @@ class ModuleProducer {
         discAlias?: { srcId: string; srcType: IR.ValueType; disc: string };
       }
     >();
-    const ctxSyms = new Set<ts.Symbol>(opts.ctxSym ? [opts.ctxSym] : []),
+    const ctxSyms = new Set<ts.Symbol>(opts.ctxSyms),
       bound = new Map<ts.Symbol, HandleValue>(opts.bound);
 
     for (const param of source.parameters) {
@@ -1139,10 +1153,7 @@ class ModuleProducer {
       const sym = this.symOf(param.name);
       if (!sym) continue;
       const pt = this.typeOf(param);
-      if (opts.ctxSym === sym || isContextParam(pt)) {
-        ctxSyms.add(sym);
-        continue;
-      }
+      if (ctxSyms.has(sym)) continue;
       if (bound.has(sym)) continue;
       const vt = opts.argTypes?.[params.length] ?? this.lowerType(pt, param);
       const binding: IR.Binding = {
@@ -1169,6 +1180,42 @@ class ModuleProducer {
       comp.behaviors.push(h);
       h.dependencies.forEach((d) => deps.add(d));
     };
+    const evaluatedCall = (
+      hint: string,
+      name: string,
+      at: ts.Expression,
+      type: IR.ValueType,
+      evaluated: readonly { node: ts.Expression; expr: IR.Expr; type: IR.ValueType }[],
+      construct: (value: (index: number) => IR.Expr) => IR.Expr
+    ) => {
+      // Call operands preserve source evaluation even when the result projects some of them away.
+      const helperId = comp.nextId(hint);
+      const arguments_ = evaluated.map(
+        (value, index): IR.Binding => ({
+          id: `${helperId}:value:${index}`,
+          name: `value_${index}`,
+          type: value.type,
+          source: this.spanOf(value.node),
+        })
+      );
+      add({
+        binding: { id: helperId, name, type, source: this.spanOf(at) },
+        phase: 'pure',
+        params: arguments_,
+        dependencies: [],
+        body: [
+          {
+            kind: 'return',
+            value: construct((index) => ({ kind: 'ref', id: arguments_[index]!.id })),
+            source: this.spanOf(at),
+          },
+        ],
+      });
+      return typed(
+        { kind: 'call', fn: helperId, args: evaluated.map((value) => value.expr) },
+        type
+      );
+    };
     const cancel = (at: ts.Node) =>
       rejectSource(
         'PUI_ANATOMY_CANCEL',
@@ -1178,6 +1225,21 @@ class ModuleProducer {
       );
     const lowerStatic = (v: Extract<StaticVal, { kind: 'expr' }>, expected?: IR.ValueType) =>
       this.withEnv(v.env, () => lowerExpr(v.node, expected));
+    const staticName = (
+      node: ts.Expression | undefined,
+      key: string,
+      at: ts.Node,
+      message: string
+    ): string => {
+      const value = node && this.staticString(node);
+      if (value === undefined) fail(key, at, message);
+      const lowered = lowerExpr(node!, 'text').expr;
+      // These IR fields carry a fixed name, not an expression evaluated at the call/case site.
+      // A local reference has already evaluated its initializer; other computations cannot be erased.
+      if (lowered.kind !== 'lit' && lowered.kind !== 'ref')
+        fail(key, node!, `${message} Use a literal or an already evaluated constant.`);
+      return value;
+    };
     const lowerExpr = (
       raw: ts.Expression,
       expected?: IR.ValueType
@@ -1267,15 +1329,21 @@ class ModuleProducer {
         );
       }
       if (ts.isPropertyAccessExpression(expr) || ts.isElementAccessExpression(expr)) {
-        const lit = this.litOf(this.valueAt(comp, expr, bound), expected);
-        if (lit) return lit;
-        const stv = this.evalStatic(expr, this.staticEnv);
-        if (stv?.kind === 'value')
-          return (
-            this.litOf(stv.value, expected) ??
-            fail('producer/value', expr, 'The compiler cannot lower this captured value.')
-          );
-        if (stv?.kind === 'expr' && stv.node !== expr) return lowerStatic(stv, expected);
+        let root = unwrap(expr.expression);
+        while (ts.isPropertyAccessExpression(root) || ts.isElementAccessExpression(root))
+          root = unwrap(root.expression);
+        // Runtime locals already hold the evaluated object. A static projection would read its initializer again.
+        if (ts.isIdentifier(root) && !locals.has(this.symOf(root)!)) {
+          const lit = this.litOf(this.valueAt(comp, expr, bound), expected);
+          if (lit) return lit;
+          const stv = this.evalStatic(expr, this.staticEnv);
+          if (stv?.kind === 'value')
+            return (
+              this.litOf(stv.value, expected) ??
+              fail('producer/value', expr, 'The compiler cannot lower this captured value.')
+            );
+          if (stv?.kind === 'expr' && stv.node !== expr) return lowerStatic(stv, expected);
+        }
         if (ts.isElementAccessExpression(expr))
           fail('producer/element-access', expr, 'Only statically indexed arrays are supported.');
         const base = lowerExpr(expr.expression),
@@ -1293,67 +1361,103 @@ class ModuleProducer {
       }
       if (ts.isObjectLiteralExpression(expr)) {
         const vt = expected ?? this.lowerType(this.typeOf(expr), expr),
-          dt = lookupDataType(this.types, vt),
-          lit = expr;
-        // The last entry with the key wins; an entry the compiler cannot read could set any key.
-        let fields: Map<string, ts.Expression> | undefined;
+          dt = lookupDataType(this.types, vt);
+        const entries = expr.properties.flatMap((property) => {
+          // A literal empty spread evaluates no keys or values. Other spreads need their own lowering.
+          if (ts.isSpreadAssignment(property)) {
+            const value = unwrap(property.expression);
+            if (ts.isObjectLiteralExpression(value) && value.properties.length === 0) return [];
+          }
+          if (!ts.isPropertyAssignment(property) && !ts.isShorthandPropertyAssignment(property))
+            fail(
+              'producer/object',
+              property,
+              'The compiler cannot read this entry of a data literal.'
+            );
+          const name = this.keyOf(property.name);
+          if (name === undefined)
+            fail(
+              'producer/object',
+              property,
+              'The compiler cannot read this entry of a data literal.'
+            );
+          return [
+            {
+              name,
+              value: ts.isPropertyAssignment(property) ? property.initializer : property.name,
+              key: ts.isComputedPropertyName(property.name) ? property.name.expression : undefined,
+            },
+          ];
+        });
+        const last = new Map(entries.map((entry) => [entry.name, entry]));
         const field = (name: string) =>
-          (fields ??= new Map(
-            lit.properties.map((p) => {
-              const k =
-                ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)
-                  ? this.keyOf(p.name)
-                  : undefined;
-              if (k === undefined)
-                fail(
-                  'producer/object',
-                  p,
-                  'The compiler cannot read this entry of a data literal.'
-                );
-              return [
-                k,
-                ts.isPropertyAssignment(p)
-                  ? p.initializer
-                  : (p as ts.ShorthandPropertyAssignment).name,
-              ] as const;
-            })
-          )).get(name) ?? fail('producer/object', lit, `The data literal has no ${name}.`);
-        const fieldsOf = (r: { fields: readonly IR.DataField[] }) =>
-          r.fields.map((f) => ({ name: f.name, value: lowerExpr(field(f.name), f.type).expr }));
+          last.get(name) ?? fail('producer/object', expr, `The data literal has no ${name}.`);
+        let discriminant: string | undefined,
+          tag: string | undefined,
+          payloadType: IR.DataRef | undefined,
+          declared: readonly IR.DataField[];
         if (dt?.kind === 'presence') {
-          const omitted = this.staticString(field('kind')) === 'omitted';
+          discriminant = 'kind';
+          tag = this.staticString(field(discriminant).value);
+          if (tag !== 'omitted' && tag !== 'present')
+            fail('producer/object', expr, 'The data literal tag is not known at compile time.');
+          declared =
+            tag === 'present' ? [{ name: 'value', type: dt.value, source: this.spanOf(expr) }] : [];
+        } else if (dt?.kind === 'tagged') {
+          discriminant = dt.discriminant;
+          tag = this.staticString(field(discriminant).value);
+          const arm = dt.cases.find((item) => item.tag === tag);
+          if (!arm)
+            fail('producer/object', expr, 'The data literal tag is not known at compile time.');
+          payloadType = arm.payload;
+          const payload = lookupDataType(this.types, payloadType);
+          if (payload?.kind !== 'record')
+            fail('producer/object', expr, 'Unsupported tagged payload.');
+          declared = payload.fields;
+        } else if (dt?.kind === 'record') declared = dt.fields;
+        else fail('producer/object', expr, 'Unsupported object literal.');
+        const fieldTypes = new Map(declared.map((item) => [item.name, item.type]));
+        for (const item of declared) field(item.name);
+        const evaluated: { node: ts.Expression; expr: IR.Expr; type: IR.ValueType }[] = [];
+        const values = new Map<string, number>();
+        const evaluate = (node: ts.Expression, type?: IR.ValueType): number => {
+          const value = lowerExpr(node, type);
+          return evaluated.push({ node, ...value }) - 1;
+        };
+        // Type projection and last-key selection happen only after every original key/value is lowered.
+        for (const entry of entries) {
+          if (entry.key) evaluate(entry.key);
+          const retained = last.get(entry.name) === entry;
+          const index = evaluate(
+            entry.value,
+            retained
+              ? (fieldTypes.get(entry.name) ?? (entry.name === discriminant ? 'text' : undefined))
+              : undefined
+          );
+          if (retained && fieldTypes.has(entry.name)) values.set(entry.name, index);
+        }
+        const construct = (value: (index: number) => IR.Expr): IR.Expr => {
+          const fields = [...values].map(([name, index]) => ({ name, value: value(index) }));
+          if (dt.kind === 'record') return { kind: 'record', type: vt as IR.DataRef, fields };
+          return {
+            kind: 'tagged',
+            type: vt as IR.DataRef,
+            tag: tag!,
+            payload:
+              dt.kind === 'presence'
+                ? tag === 'omitted'
+                  ? this.litOf(false)!.expr
+                  : value(values.get('value')!)
+                : { kind: 'record', type: payloadType!, fields },
+          };
+        };
+        const selected = new Set(values.values());
+        if (!evaluated.some((value, index) => !selected.has(index) && value.expr.kind !== 'lit'))
           return typed(
-            {
-              kind: 'tagged',
-              type: vt as IR.DataRef,
-              tag: omitted ? 'omitted' : 'present',
-              payload: omitted ? this.litOf(false)!.expr : lowerExpr(field('value'), dt.value).expr,
-            },
+            construct((index) => evaluated[index]!.expr),
             vt
           );
-        }
-        if (dt?.kind === 'tagged') {
-          const tag =
-              this.staticString(field(dt.discriminant)) ??
-              fail('producer/object', expr, 'The data literal tag is not known at compile time.'),
-            arm = dt.cases.find((c) => c.tag === tag)!,
-            rec = lookupDataType(this.types, arm.payload) as Extract<
-              IR.DataType,
-              { kind: 'record' }
-            >;
-          return typed(
-            {
-              kind: 'tagged',
-              type: vt as IR.DataRef,
-              tag,
-              payload: { kind: 'record', type: arm.payload, fields: fieldsOf(rec) },
-            },
-            vt
-          );
-        }
-        if (dt?.kind === 'record')
-          return typed({ kind: 'record', type: vt as IR.DataRef, fields: fieldsOf(dt) }, vt);
-        fail('producer/object', expr, 'Unsupported object literal.');
+        return evaluatedCall('object_value', 'objectValue', expr, vt, evaluated, construct);
       }
       if (ts.isArrayLiteralExpression(expr)) {
         const type = this.internTextList(this.spanOf(expr));
@@ -1368,23 +1472,25 @@ class ModuleProducer {
       }
       if (ts.isCallExpression(expr)) {
         const builtIn = this.authName(expr.expression);
-        if (builtIn === 'tw')
-          return typed(
-            {
-              kind: 'lit',
-              value: {
-                kind: 'tokens',
-                values: twTokens(
-                  expr.arguments.map(
-                    (x) =>
-                      this.staticString(x) ??
-                      fail('producer/static', expr, 'Style tokens are not known at compile time.')
-                  )
-                ),
-              },
+        if (builtIn === 'tw') {
+          const evaluated = expr.arguments.map((node) => ({ node, ...lowerExpr(node, 'text') }));
+          const result: IR.Expr = {
+            kind: 'lit',
+            value: {
+              kind: 'tokens',
+              values: twTokens(
+                expr.arguments.map(
+                  (node) =>
+                    this.staticString(node) ??
+                    fail('producer/static', expr, 'Style tokens are not known at compile time.')
+                )
+              ),
             },
-            'tokens'
-          );
+          };
+          return evaluated.every((value) => value.expr.kind === 'lit')
+            ? typed(result, 'tokens')
+            : evaluatedCall('tokens_value', 'tokensValue', expr, 'tokens', evaluated, () => result);
+        }
         if (builtIn === 'equals') {
           const left = lowerExpr(expr.arguments[0]!),
             right = lowerExpr(expr.arguments[1]!, left.type);
@@ -1432,9 +1538,12 @@ class ModuleProducer {
               );
             }
             if (method === 'partsOf') {
-              const role =
-                this.staticString(expr.arguments[1]) ??
-                fail('producer/anatomy', expr, 'Anatomy role must be known at compile time.');
+              const role = staticName(
+                expr.arguments[1],
+                'producer/anatomy',
+                expr,
+                'Anatomy role must be known at compile time.'
+              );
               if (!fam.roles.some((item) => item.name === role))
                 rejectSource('PUI_ANATOMY_ROLE', 'anatomy', expr, `Unknown anatomy role ${role}.`);
               return cap(
@@ -1474,13 +1583,12 @@ class ModuleProducer {
             if (dt?.kind === 'parts') {
               const rSpec = roleOf(dt);
               if (method === 'where' || method === 'indexOfState') {
-                const stName =
-                  this.staticString(expr.arguments[0]) ??
-                  fail(
-                    'producer/anatomy',
-                    expr,
-                    'Anatomy state name must be known at compile time.'
-                  );
+                const stName = staticName(
+                  expr.arguments[0],
+                  'producer/anatomy',
+                  expr,
+                  'Anatomy state name must be known at compile time.'
+                );
                 const stType = rSpec?.states.find((s) => s.name === stName)?.type;
                 if (!stType)
                   rejectSource(
@@ -1513,9 +1621,12 @@ class ModuleProducer {
               }
             }
             if (dt?.kind === 'part' && method === 'get') {
-              const stName =
-                this.staticString(expr.arguments[0]) ??
-                fail('producer/anatomy', expr, 'Anatomy state name must be known at compile time.');
+              const stName = staticName(
+                expr.arguments[0],
+                'producer/anatomy',
+                expr,
+                'Anatomy state name must be known at compile time.'
+              );
               const stType =
                 roleOf(dt)?.states.find((s) => s.name === stName)?.type ??
                 rejectSource(
@@ -1553,7 +1664,8 @@ class ModuleProducer {
           : 'helper');
       const needsSpec = paramsOf(sigDecl).some(
         (p, i) =>
-          isContextParam(this.typeOf(p)) ||
+          this.authContext(this.typeOf(p)) ||
+          (callExpr.arguments[i] && isCtx(unwrap(callExpr.arguments[i]!))) ||
           isAuthHandle(this.typeOf(p), this.checker) ||
           (callExpr.arguments[i] &&
             this.lookupHandle(comp, callExpr.arguments[i]!, bound) !== undefined)
@@ -1565,15 +1677,24 @@ class ModuleProducer {
         const subBound = new Map(outer),
           valArgs: IR.Expr[] = [],
           valTypes: IR.ValueType[] = [];
-        let subCtx: ts.Symbol | undefined;
+        const subCtx = new Set<ts.Symbol>();
         paramsOf(sigDecl).forEach((p, i) => {
-          if (!ts.isIdentifier(p.name) || i >= callExpr.arguments.length) return;
+          if (!ts.isIdentifier(p.name)) return;
           const ps = this.symOf(p.name)!,
-            arg = callExpr.arguments[i]!;
-          if (isContextParam(this.typeOf(p))) {
-            subCtx = ps;
+            arg = callExpr.arguments[i];
+          const contextType = this.authContext(this.typeOf(p));
+          const contextValue = arg !== undefined && isCtx(unwrap(arg));
+          if (contextType || contextValue) {
+            if (!contextType || !contextValue)
+              fail(
+                'producer/context-argument',
+                arg ?? callExpr,
+                'A Context helper parameter requires an authoring Context declaration and an actual Context argument.'
+              );
+            subCtx.add(ps);
             return;
           }
+          if (!arg) return;
           const h = this.lookupHandle(comp, arg, bound);
           if (h && isAuthHandle(this.typeOf(p), this.checker)) {
             subBound.set(ps, h);
@@ -1585,7 +1706,7 @@ class ModuleProducer {
         });
         const specId = comp.nextId(`hlp_${fnLabel}`);
         const helper = this.lowerBehavior(comp, specId, fnLabel, helperPhase, sigDecl, rt, {
-          ctxSym: subCtx,
+          ctxSyms: subCtx,
           bound: subBound,
           argTypes: valTypes,
           env: callee.env,
@@ -1613,9 +1734,10 @@ class ModuleProducer {
       if (
         !ts.isCallExpression(inner) ||
         !ts.isPropertyAccessExpression(inner.expression) ||
-        inner.expression.name.text !== 'await'
+        inner.expression.name.text !== 'await' ||
+        !isCtx(unwrap(inner.expression.expression))
       )
-        fail('producer/await', aw, 'Expected task.await.');
+        fail('producer/await', aw, 'Expected task.await on an actual Context binding.');
       const ext = this.externOf(
           this.valueAt(comp, inner.arguments[0]!, bound),
           unwrap(inner.arguments[0]!)
@@ -1666,30 +1788,56 @@ class ModuleProducer {
             dt = lookupDataType(this.types, base.type);
           if (dt?.kind === 'part') {
             if (m === 'focusSelf') {
-              const o =
-                  callExpr.arguments[0] &&
-                  (this.known(callExpr.arguments[0], 'The focus request') as {
+              const argument = callExpr.arguments[0],
+                o =
+                  argument &&
+                  (this.known(argument, 'The focus request') as {
                     reason?: string;
                     preventScroll?: boolean;
                   }),
                 cfg = o ? JSON.stringify({ reason: o.reason, preventScroll: o.preventScroll }) : '';
+              // The request is serialized for the host, but constructing it still runs at this call.
+              // Captured data was evaluated by setup; ordinary locals lower to their existing reference.
+              const receiver =
+                argument &&
+                !this.nil(unwrap(argument)) &&
+                this.refOf(comp, argument, bound)?.kind !== 'value'
+                  ? evaluatedCall(
+                      'focus_value',
+                      'focusValue',
+                      callExpr,
+                      base.type,
+                      [
+                        { node: recv, ...base },
+                        {
+                          node: argument,
+                          ...lowerExpr(
+                            argument,
+                            ts.isObjectLiteralExpression(unwrap(argument))
+                              ? this.internRecord([], this.spanOf(argument))
+                              : undefined
+                          ),
+                        },
+                      ],
+                      (value) => value(0)
+                    ).expr
+                  : base.expr;
               return {
                 kind: 'call',
                 fn: 'anatomy.focusSelf',
                 effect: 'cap',
                 cap: 'anatomy',
                 op: 'focusSelf',
-                args: [base.expr, ...(cfg ? [text(cfg)] : [])],
+                args: [receiver, ...(cfg ? [text(cfg)] : [])],
                 source,
               };
             }
-            const actName =
-              this.staticString(callExpr.arguments[0]) ??
-              fail(
-                'producer/anatomy',
-                callExpr,
-                'Anatomy action name must be known at compile time.'
-              );
+            const actName = staticName(
+              callExpr.arguments[0],
+              'producer/anatomy',
+              callExpr,
+              'Anatomy action name must be known at compile time.'
+            );
             const aSpec = roleOf(dt)?.actions.find((a) => a.name === actName);
             if (!aSpec)
               rejectSource(
@@ -1759,6 +1907,10 @@ class ModuleProducer {
             if (!ts.isIdentifier(decl.name) || !decl.initializer)
               fail('producer/decl', decl, 'Expected const initializer.');
             const init = unwrap(decl.initializer);
+            if (isCtx(init)) {
+              ctxSyms.add(this.symOf(decl.name)!);
+              continue;
+            }
             if (ts.isAwaitExpression(init)) {
               const aw = lowerAwait(init, decl.name);
               out.push(aw.stmt);
@@ -1855,8 +2007,12 @@ class ModuleProducer {
             clauses.map((clause) => [
               clause,
               ts.isCaseClause(clause)
-                ? (this.staticString(clause.expression) ??
-                  fail('producer/switch', clause, 'Switch cases need static string values.'))
+                ? staticName(
+                    clause.expression,
+                    'producer/switch',
+                    clause,
+                    'Switch cases need static string values.'
+                  )
                 : undefined,
             ])
           );
@@ -2186,7 +2342,13 @@ class ModuleProducer {
     rt: IR.ValueType,
     o: { hookOrigin?: string; argTypes?: IR.ValueType[] } = {}
   ): void {
-    comp.behaviors.push(this.lowerBehavior(comp, id, name, phase, f.decl, rt, { ...o, ...f }));
+    comp.behaviors.push(
+      this.lowerBehavior(comp, id, name, phase, f.decl, rt, {
+        ...o,
+        ...f,
+        ctxSyms: this.callbackContext(f.decl),
+      })
+    );
   }
   /** Whether a function reads a name declared in a function around it, which two closures of one declaration may hold differently. */
   readsLocals(fn: ts.FunctionLikeDeclaration): boolean {
@@ -2390,9 +2552,10 @@ class ModuleProducer {
       definePrototype: this.authFn('definePrototype', (site, decl) =>
         this.make({ kind: 'proto', site, decl })
       ),
-      defineAsHook: this.authFn('defineAsHook', (hsite, decl) =>
-        this.authFn('a hook', (site) => this.installHook(decl, hsite, site))
-      ),
+      defineAsHook: this.authFn('defineAsHook', (hsite, decl) => {
+        const caller = this.authFn('a hook', (site) => this.installHook(caller, decl, hsite, site));
+        return caller;
+      }),
       createContextKey: this.authFn('createContextKey', (site, name) =>
         this.make({ kind: 'key', site, name })
       ),
@@ -2437,16 +2600,26 @@ class ModuleProducer {
     });
   }
 
-  /** A named hook installs once per component: every later call of that name gets the first install's result. */
-  installHook(decl: unknown, hsite: ts.CallExpression, site: ts.CallExpression): unknown {
+  installHook(
+    caller: object,
+    decl: unknown,
+    hsite: ts.CallExpression,
+    site: ts.CallExpression
+  ): unknown {
     const comp = this.cur ?? fail('producer/hook', site, 'A hook runs outside setup.'),
       hName = this.declName(pick(decl, 'name'), this.at(decl, 'name', hsite), 'Hook');
-    const results = (comp.hookResults ??= new Map()),
-      installing = (comp.hooksInstalling ??= new Set()),
+    const hooks = (comp.hooks ??= new Map()),
+      previous = hooks.get(hName),
       setup = pick(decl, 'setup'),
       prev = comp.currentHook;
-    if (results.has(hName)) return results.get(hName);
-    if (installing.has(hName))
+    if (previous && previous.caller !== caller)
+      fail(
+        'producer/hook-name-collision',
+        site,
+        `Distinct hook declarations use the public name ${JSON.stringify(hName)} in this component. The compiler does not support the legacy name-first-wins rule. Reuse the same hook value or give the declarations distinct names.`
+      );
+    if (previous?.installed) return previous.result;
+    if (previous)
       fail(
         'producer/hook',
         site,
@@ -2458,14 +2631,19 @@ class ModuleProducer {
         this.at(decl, 'setup', hsite),
         'Setup is not a function the compiler can read.'
       );
-    installing.add(hName);
+    const installation: { caller: object; installed: boolean; result?: unknown } = {
+      caller,
+      installed: false,
+    };
+    hooks.set(hName, installation);
     comp.currentHook = hName;
     try {
       const r = Reflect.apply(setup, undefined, [comp.def]);
-      results.set(hName, r);
+      installation.result = r;
+      installation.installed = true;
       return r;
     } finally {
-      installing.delete(hName);
+      if (!installation.installed) hooks.delete(hName);
       comp.currentHook = prev;
     }
   }
@@ -2717,7 +2895,7 @@ class ModuleProducer {
           derived ? 'pure' : task ? 'task' : 'action',
           fn.decl,
           rt,
-          { hookOrigin, argTypes, ...fn }
+          { hookOrigin, argTypes, ...fn, ctxSyms: this.callbackContext(fn.decl) }
         )
       );
       if (task)
@@ -3346,7 +3524,7 @@ class ModuleProducer {
               'pure',
               { body: e, parameters: renderSym ? paramsOf(comp.renderFn!) : [], at: e },
               t,
-              { ctxSym: renderSym }
+              { ctxSyms: new Set(renderSym ? [renderSym] : []) }
             )
           );
           return id;

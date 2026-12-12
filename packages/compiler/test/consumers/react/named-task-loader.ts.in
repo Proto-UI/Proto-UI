@@ -1,0 +1,26 @@
+interface Request {
+  readonly name: string;
+  readonly signal: AbortSignal;
+  readonly resolve: (value: number) => void;
+  finished: boolean;
+}
+
+const requests: Request[] = [];
+
+export function loadNamed(name: string, signal: AbortSignal): Promise<number> {
+  return new Promise(resolve => requests.push({ name, signal, resolve, finished: false }));
+}
+
+export function finish(name: string, value: number): void {
+  const request = requests.find(request => request.name === name && !request.finished);
+  if (!request) throw new Error(`Unknown pending request ${name}`);
+  request.finished = true;
+  // Deliberately return after cancellation too: generated ownership must ignore stale results.
+  request.resolve(value);
+}
+
+export function history() {
+  return requests.map(request => ({
+    name: request.name, aborted: request.signal.aborted, finished: request.finished,
+  }));
+}

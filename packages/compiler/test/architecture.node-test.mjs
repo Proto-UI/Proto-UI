@@ -19,7 +19,7 @@ const RULES = [
   {
     id: 'R1-type-name-picks-role',
     pattern: /isContextParam\(|symbol\?\.name/g,
-    baseline: { 'src/producer.ts': 4 },
+    baseline: { 'src/producer.ts': 0 },
   },
   {
     id: 'R1-second-value-reader',

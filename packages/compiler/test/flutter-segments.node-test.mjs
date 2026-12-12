@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -8,7 +8,7 @@ import { analyzeComponent } from '../src/middle.ts';
 import { inputFields, walkStmts } from '../src/ir.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import { capturedPair } from './fixtures/native-semantics.ts';
-import { authoredControlledSwitchSource } from './fixtures/authoring-source.mjs';
+import { authoredControlledSwitchSource, authoredSource } from './fixtures/authoring-source.mjs';
 import {
   flutterTaskProbe,
   flutterTransactionProbe,
@@ -28,6 +28,15 @@ const bindings = {
   'fixture.capture-step': { import: 'segment_externs.dart', name: 'loadNextItem' },
   'fixture.flutter-list': { import: 'segment_externs.dart', name: 'readList' },
 };
+function authoredBoundary(name) {
+  const result = authoredSource(
+    new URL('./fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt', import.meta.url),
+    name,
+    name
+  );
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  return result.component;
+}
 const programs = () =>
   new Map([
     ['transaction', flutterTransactionProbe()],
@@ -45,6 +54,10 @@ const programs = () =>
     ['view_tasks', flutterViewTaskProbe()],
     ['global_pointer', flutterGlobalPointerProbe()],
     ['controlled_switch', authoredControlledSwitchSource().component],
+    ['cleanup_owner', authoredBoundary('CleanupOwner')],
+    ['controlled_number', authoredBoundary('ControlledNumber')],
+    ['state_editor', authoredBoundary('StateEditor')],
+    ['scoped_effects', authoredBoundary('ScopedEffects')],
   ]);
 
 test('Flutter accepts shared action/task commits and uses the shared suspension storage plan', () => {
@@ -172,11 +185,38 @@ test('Flutter executes atomic actions, owned tasks, observers and native outcome
   const dart = path.join(path.dirname(flutter), 'dart');
   run(flutter, ['--suppress-analytics', 'pub', 'get']);
   run(dart, ['format', 'lib', 'test']);
-  run(dart, ['analyze', '--fatal-infos']);
+  const analysis = spawnSync(dart, ['analyze', '--format=machine', '--fatal-infos'], {
+    cwd: directory,
+    env: environment,
+    encoding: 'utf8',
+    maxBuffer: 8 * 1024 * 1024,
+  });
+  assert.ifError(analysis.error);
+  const diagnostics = (analysis.stdout + analysis.stderr).trim().split('\n').filter(Boolean);
+  const unexpected = [];
+  for (const diagnostic of diagnostics) {
+    // Flutter 3.50 retains the public Material library but asks consumers to move
+    // to a separate package. Keep this SDK-independent consumer on Flutter's
+    // existing API; only that import's migration hint is permitted.
+    const migration = diagnostic.match(
+      /^INFO\|HINT\|DEPRECATED_MEMBER_USE\|([^|]+)\|(\d+)\|1\|\d+\|'package:flutter\/material\.dart' is deprecated and shouldn't be used\. Use package:material_ui\/material_ui\.dart instead\./
+    );
+    const sourceLine = migration
+      ? (await readFile(migration[1], 'utf8')).split('\n')[Number(migration[2]) - 1]
+      : '';
+    if (sourceLine?.startsWith("import 'package:flutter/material.dart'")) {
+      t.diagnostic(diagnostic);
+    } else {
+      unexpected.push(diagnostic);
+    }
+  }
+  assert.ok(analysis.status === 0 || analysis.status === 1, analysis.stdout + analysis.stderr);
+  assert.deepEqual(unexpected, [], unexpected.join('\n'));
   t.diagnostic(
     run(flutter, [
       '--suppress-analytics',
       'test',
+      '--no-pub',
       '--reporter',
       'expanded',
       'test/segments_test.dart',

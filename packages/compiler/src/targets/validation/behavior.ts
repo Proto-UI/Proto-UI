@@ -16,6 +16,7 @@ import {
 } from '../../ir.ts';
 
 export interface BehaviorValidationContext {
+  expanded?: boolean;
   realized?: boolean;
   expressionTypes?: Map<Expr, ValueType>;
   /** Validated domain handles are readable until the domain-lowering pass supplies storage. */
@@ -31,6 +32,7 @@ interface Scope {
   paths: Map<string, { root: string; type: ValueType }>;
   tags: Map<string, ReadonlySet<string>>;
   discriminants: Map<string, string>;
+  preparedSlot?: string;
 }
 type EffectScope = 'body' | 'commit-effect';
 
@@ -49,6 +51,8 @@ class BehaviorValidator {
   private readonly families: ReadonlyMap<string, AnatomyFamilyIR>;
   private readonly claimedFamilies: ReadonlySet<string>;
   private readonly checkedTypes = new WeakMap<Expr, ValueType>();
+  private readonly effectSlots = new Map<string, readonly ValueType[]>();
+  private readonly activeScopes = new Map<string, Scope[]>();
 
   constructor(ir: ComponentIR, body: ComponentBody, context: BehaviorValidationContext) {
     this.ir = ir;
@@ -93,6 +97,7 @@ class BehaviorValidator {
       paths: new Map(scope.paths),
       tags: new Map(scope.tags),
       discriminants: new Map(scope.discriminants),
+      ...(scope.preparedSlot ? { preparedSlot: scope.preparedSlot } : {}),
     };
   }
 
@@ -269,6 +274,20 @@ class BehaviorValidator {
         scope.locals.get(e.id) ??
         this.context.fail('unknown-binding', src, `Unknown local ${e.id}.`)
       );
+    if (e.kind === 'prepared') {
+      if (!this.context.realized || scope.preparedSlot !== e.slot)
+        this.context.fail(
+          'ir-shape',
+          src,
+          'Prepared operands require the matching guarded commit effect.'
+        );
+      const operands =
+        this.effectSlots.get(e.slot) ??
+        this.context.fail('unknown-binding', src, `Unknown effect slot ${e.slot}.`);
+      if (!Number.isInteger(e.index) || e.index < 0 || e.index >= operands.length)
+        this.context.fail('ir-shape', src, `Invalid operand ${e.index} of effect slot ${e.slot}.`);
+      return operands[e.index]!;
+    }
     if (e.kind === 'prop')
       return (
         this.props.get(e.id)?.type ??
@@ -588,15 +607,23 @@ class BehaviorValidator {
 
   private bindLocal(binding: Binding, scope: Scope): void {
     this.context.checkBinding(binding);
-    if (scope.locals.has(binding.id))
+    if (scope.locals.has(binding.id) || this.effectSlots.has(binding.id))
       this.context.fail('ir-shape', binding.source, `Duplicate local ${binding.id}.`);
     scope.locals.set(binding.id, binding.type);
   }
 
-  private checkBlock(statements: readonly Stmt[], scope: Scope, behavior: Behavior): boolean {
+  private checkBlock(
+    statements: readonly Stmt[],
+    scope: Scope,
+    behavior: Behavior,
+    entry = false
+  ): boolean {
     let terminates = false;
-    for (const statement of statements)
-      terminates = this.checkStmt(statement, scope, behavior) || terminates;
+    let slotPrefix = entry;
+    for (const statement of statements) {
+      slotPrefix &&= statement.kind === 'effect-slot';
+      terminates = this.checkStmt(statement, scope, behavior, 'body', slotPrefix) || terminates;
+    }
     return terminates;
   }
 
@@ -604,9 +631,18 @@ class BehaviorValidator {
     stmt: Stmt,
     scope: Scope,
     behavior: Behavior,
-    effectScope: EffectScope = 'body'
+    effectScope: EffectScope = 'body',
+    slotDeclaration = false
   ): boolean {
     const phase = behavior.phase;
+    const guard = 'guard' in stmt ? stmt.guard : undefined;
+    if (guard !== undefined) {
+      if (!this.context.realized || effectScope !== 'commit-effect')
+        this.context.fail('ir-shape', stmt.source, 'Effect guards require a realized commit.');
+      if (typeof guard !== 'string' || !this.effectSlots.has(guard))
+        this.context.fail('unknown-binding', stmt.source, `Unknown effect slot ${String(guard)}.`);
+      scope = { ...scope, preparedSlot: guard };
+    }
     if (
       this.context.realized &&
       effectScope === 'body' &&
@@ -623,7 +659,68 @@ class BehaviorValidator {
           `${stmt.kind} is not allowed in ${phase} behavior ${behavior.binding.id}.`
         );
     };
-    if (stmt.kind === 'let') {
+    if (stmt.kind === 'effect-slot') {
+      if (!this.context.realized || !slotDeclaration)
+        this.context.fail(
+          'ir-shape',
+          stmt.source,
+          'Effect slots must be declared at the entry of a realized behavior.'
+        );
+      effectful();
+      if (typeof stmt.id !== 'string' || !stmt.id || typeof stmt.name !== 'string' || !stmt.name)
+        this.context.fail('ir-shape', stmt.source, 'Effect slots require nonempty id and name.');
+      if (this.effectSlots.has(stmt.id) || scope.locals.has(stmt.id))
+        this.context.fail('ir-shape', stmt.source, `Duplicate effect slot ${stmt.id}.`);
+      if (!Array.isArray(stmt.operands))
+        this.context.fail('ir-shape', stmt.source, 'Effect slot operands require a type list.');
+      stmt.operands.forEach((type) => this.context.checkType(type, stmt.source));
+      this.effectSlots.set(stmt.id, stmt.operands);
+    } else if (stmt.kind === 'prepare') {
+      if (!this.context.realized)
+        this.context.fail('ir-shape', stmt.source, 'Preparing an effect requires realized IR.');
+      effectful();
+      const operands =
+        this.effectSlots.get(stmt.slot) ??
+        this.context.fail('unknown-binding', stmt.source, `Unknown effect slot ${stmt.slot}.`);
+      this.checkArity(stmt.values.length, operands.length, stmt.source, `Effect slot ${stmt.slot}`);
+      stmt.values.forEach((value, index) =>
+        this.requireType(
+          value,
+          operands[index]!,
+          scope,
+          stmt.source,
+          phase,
+          `Prepared operand ${index}`
+        )
+      );
+    } else if (stmt.kind === 'scope') {
+      if (!this.context.expanded && !this.context.realized)
+        this.context.fail('ir-shape', stmt.source, 'Lexical helper scopes require expanded IR.');
+      effectful();
+      if (typeof stmt.label !== 'string' || !stmt.label || this.activeScopes.has(stmt.label))
+        this.context.fail('ir-shape', stmt.source, `Invalid or active helper scope ${stmt.label}.`);
+      const exits: Scope[] = [];
+      this.activeScopes.set(stmt.label, exits);
+      const inner = this.childScope(scope);
+      let terminates: boolean;
+      try {
+        terminates = this.checkBlock(stmt.body, inner, behavior);
+      } finally {
+        this.activeScopes.delete(stmt.label);
+      }
+      const live = [...exits, ...(terminates ? [] : [inner])];
+      if (live.length) this.mergeLiveScopes(scope, live);
+      return !live.length;
+    } else if (stmt.kind === 'exit') {
+      if (!this.context.expanded && !this.context.realized)
+        this.context.fail('ir-shape', stmt.source, 'Lexical helper exits require expanded IR.');
+      effectful();
+      const target =
+        this.activeScopes.get(stmt.label) ??
+        this.context.fail('unknown-binding', stmt.source, `No active helper scope ${stmt.label}.`);
+      target.push(this.childScope(scope));
+      return true;
+    } else if (stmt.kind === 'let') {
       this.requireType(
         stmt.value,
         stmt.binding.type,
@@ -639,6 +736,8 @@ class BehaviorValidator {
       } else if (stmt.value.kind === 'ref' && scope.discriminants.has(stmt.value.id))
         scope.discriminants.set(stmt.binding.id, scope.discriminants.get(stmt.value.id)!);
     } else if (stmt.kind === 'await') {
+      if (this.activeScopes.size)
+        this.context.fail('invalid-phase', stmt.source, 'An inline helper scope cannot suspend.');
       if (phase !== 'task')
         this.context.fail('invalid-phase', stmt.source, 'Await requires task phase.');
       const ext =
@@ -696,6 +795,7 @@ class BehaviorValidator {
           this.context.fail('ir-shape', stmt.source, `Duplicate committed state ${id}.`);
         fields.add(id);
       }
+      const guards = new Set<string>();
       for (const effect of stmt.effects) {
         if (
           effect.kind !== 'emit' &&
@@ -706,6 +806,15 @@ class BehaviorValidator {
             effect.source,
             'Commit effects must be signals, task operations or capability commands.'
           );
+        }
+        if (effect.guard !== undefined) {
+          if (guards.has(effect.guard))
+            this.context.fail(
+              'ir-shape',
+              effect.source,
+              `Duplicate committed effect slot ${effect.guard}.`
+            );
+          guards.add(effect.guard);
         }
         this.checkStmt(effect, scope, behavior, 'commit-effect');
       }
@@ -883,6 +992,8 @@ class BehaviorValidator {
 
   validate(): void {
     for (const behavior of this.body.behaviors) {
+      this.effectSlots.clear();
+      this.activeScopes.clear();
       if (!['pure', 'init', 'action', 'task'].includes(behavior.phase))
         this.context.fail(
           'invalid-phase',
@@ -896,7 +1007,7 @@ class BehaviorValidator {
         tags: new Map(),
         discriminants: new Map(),
       };
-      const terminates = this.checkBlock(behavior.body, scope, behavior);
+      const terminates = this.checkBlock(behavior.body, scope, behavior, true);
       if (behavior.binding.type !== 'unit' && !terminates)
         this.context.fail(
           'type-mismatch',

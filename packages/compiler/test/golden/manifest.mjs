@@ -8,20 +8,50 @@
  *             `cwd` is the directory spans are relative to when it is not the repo root
  *   virtual - a project a test writes to a temporary directory, replayed in memory
  *             from the files the compiler read (`<repo>/...` names point at checkout files)
- *   ir      - hand-built ComponentIR exported by test/fixtures/*-programs.ts
+ *   ir      - hand-built ComponentIR from shared fixture modules and retained explicit entries
  */
-export const IR_MODULES = ['backend-programs.ts', 'vue-backend-programs.ts', 'gpui-v6-programs.ts'];
+export const IR_MODULES = [
+  'backend-programs.ts',
+  'vue-backend-programs.ts',
+  'gpui-v6-programs.ts',
+  'structured-task-flow.ts',
+];
 
 export const MANIFEST = [
   {
-    id: 'override/anatomy/Selector-e4878b52',
+    id: 'override/analysis-traversal/SharedTypes-e44c0cde',
+    kind: 'source',
+    origin: 'analysis-traversal.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-equals/tsconfig.json',
+    source:
+      "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      type T0 = { readonly value: number };\ntype T1 = { readonly a: T0; readonly b: T0 };\ntype T2 = { readonly a: T1; readonly b: T1 };\ntype T3 = { readonly a: T2; readonly b: T2 };\ntype T4 = { readonly a: T3; readonly b: T3 };\ntype T5 = { readonly a: T4; readonly b: T4 };\ntype T6 = { readonly a: T5; readonly b: T5 };\ntype T7 = { readonly a: T6; readonly b: T6 };\ntype T8 = { readonly a: T7; readonly b: T7 };\n      export default definePrototype({ name: 'shared-types', setup(def) {\n        const accept = def.action<[T8], void>('accept', (run, value) => {});\n        def.expose.action('accept', accept);\n        return view => view.el('span', {}, []);\n      } });\n    ",
+    publicName: 'SharedTypes',
+    exportName: 'default',
+  },
+  {
+    id: 'override/anatomy/Selector-5853daa2',
     kind: 'source',
     origin: 'anatomy.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-anatomy/tsconfig.json',
     source:
-      "import {createAnatomyFamily,definePrototype} from '@proto.ui/core/authoring';\n  function make() { return createAnatomyFamily('same', { roles: {root:{},member:{}} }); }\n  const first = make(); const second = make(); const alias = first;\n  export default definePrototype({name:'foreign',setup(def){\n    def.anatomy.claim(alias,{role:'root'}); def.anatomy.claim(second,{role:'member'});\n    return view=>view.el('div');\n  }});",
+      "import {createAnatomyFamily,definePrototype} from '@proto.ui/core/authoring';\n  function fresh(role = 'member') { return createAnatomyFamily('same', { roles: {root:{},[role]:{}} }); }\n  function make(family = fresh()) { return family; }\n  const first = make(); const second = make(); const alias = first;\n  export default definePrototype({name:'foreign',setup(def){\n    def.anatomy.claim(alias,{role:'root'}); def.anatomy.claim(second,{role:'member'});\n    return view=>view.el('div');\n  }});",
     publicName: 'Selector',
+    exportName: 'default',
+  },
+  {
+    id: 'override/domain-lowering/DomainPanel-6890aa76',
+    kind: 'source',
+    origin: 'domain-lowering.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/domains.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n    import { asFocusable, definePrototype } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'domains', setup(def) {\n      const focus = asFocusable();\n      const again = asFocusable();\n      const contrast = def.meta.preference('preference.contrast');\n      const sameContrast = def.meta.preference('preference.contrast');\n      const motion = def.meta.preference('preference.reducedMotion');\n      const initialFocus = def.state.define<boolean>('initialFocus', {\n        initialize: read => read.get(focus.focused)\n      });\n      def.expose.state('focused', focus.focused);\n      def.expose.state('focusVisible', again.focusVisible);\n      def.expose.state('contrast', contrast);\n      def.expose.state('sameContrast', sameContrast);\n      def.expose.state('motion', motion);\n      def.expose.state('initialFocus', initialFocus);\n      return r => r.el('div', {}, [r.get(contrast)]);\n    } });",
+    publicName: 'DomainPanel',
     exportName: 'default',
   },
   {
@@ -91,6 +121,40 @@ export const MANIFEST = [
     exportName: 'Pair',
   },
   {
+    id: 'override/feedback/StaticSvg-3ded20ef',
+    kind: 'source',
+    origin: 'feedback.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-feedback/tsconfig.json',
+    source:
+      "import { definePrototype } from '@proto.ui/core/authoring';\n    const strokeLinecap = 'round' as 'round' | 'butt';\n    const first = [8] as const;\n    const sizes = [...first, 12, 16] as const;\n    export const StaticSvg = definePrototype({ name: 'static-svg', setup(def) {\n      return view => view.svg.root({ viewBox: '0 0 16 16', width: sizes[1], height: sizes[2], strokeLinecap }, [\n        view.svg.path({ d: 'M0 0L12 12' }),\n      ]);\n    } });",
+    publicName: 'StaticSvg',
+    exportName: 'StaticSvg',
+  },
+  {
+    id: 'override/gpui-target/ReturnedValues-838c2986',
+    kind: 'source',
+    origin:
+      'gpui-target.node-test.mjs, public-action-values-web.node-test.mjs, reference-lowering.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-input/tsconfig.json',
+    source:
+      "\n    import { definePrototype } from '@proto.ui/core/authoring';\n    type Snapshot = { readonly total: number; readonly label: string };\n    export default definePrototype({ name: 'returned-values', setup(def) {\n      const count = def.state.define<number>('count', { initialize: () => 0 });\n      const changed = def.expose.event<number>('changed');\n      const increment = def.action('increment', (run, delta: number): number => {\n        run.set(count, run.get(count) + delta);\n        return run.get(count);\n      });\n      const snapshot = def.action('snapshot', (run, detailed: boolean): Snapshot => {\n        if (detailed) return { total: run.get(count), label: 'detailed' };\n        return { total: run.get(count), label: 'brief' };\n      });\n      const announce = def.action('announce', (run, delta: number): number => {\n        run.emit(changed, run.get(count));\n        run.set(count, run.get(count) + delta);\n        return run.get(count);\n      });\n      const echo = def.action('echo', (run, value: string): string => value);\n      const idle = def.action('idle', run => {});\n      def.expose.action('increment', increment);\n      def.expose.action('snapshot', snapshot);\n      def.expose.action('announce', announce);\n      def.expose.action('echo', echo);\n      def.expose.action('idle', idle);\n      def.expose.state('current', count);\n      return view => view.el('span', {}, ['ready']);\n    } });\n  ",
+    publicName: 'ReturnedValues',
+    exportName: 'default',
+  },
+  {
+    id: 'override/input-response/InputTest-0c239231',
+    kind: 'source',
+    origin: 'input-response.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-input/tsconfig.json',
+    source:
+      "import { definePrototype, type ActionContext, type KeyFacts } from '@proto.ui/core/authoring';\n    import { text } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'input-test', setup(def) {\n      const enabled = def.state.define<boolean>('enabled', { initialize: () => true });\n      def.event.onGlobal('key.down', def.action('run', () => {}), { preventDefault: (_read, facts) => text.contains(text.fold(facts.key), \" \") });\n      return view => view.el('button', {}, ['Test']);\n    } });",
+    publicName: 'InputTest',
+    exportName: 'default',
+  },
+  {
     id: 'override/input-response/InputTest-1c48b995',
     kind: 'source',
     origin: 'input-response.node-test.mjs',
@@ -110,6 +174,42 @@ export const MANIFEST = [
     source:
       "import { definePrototype, type ActionContext, type KeyFacts } from '@proto.ui/core/authoring';\n    \n    export default definePrototype({ name: 'input-test', setup(def) {\n      const enabled = def.state.define<boolean>('enabled', { initialize: () => true });\n      def.event.onGlobal('key.down', def.action('run', () => {}), { preventDefault: () => true });\n      return view => view.el('button', {}, ['Test']);\n    } });",
     publicName: 'InputTest',
+    exportName: 'default',
+  },
+  {
+    id: 'override/input-response/InputTest-65f32451',
+    kind: 'source',
+    origin: 'input-response.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-input/tsconfig.json',
+    source:
+      "import { definePrototype, type ActionContext, type KeyFacts } from '@proto.ui/core/authoring';\n    import { text } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'input-test', setup(def) {\n      const enabled = def.state.define<boolean>('enabled', { initialize: () => true });\n      def.event.onGlobal('key.down', def.action('run', () => {}), { preventDefault: (_read, facts) => text.contains(facts.key, \" \") });\n      return view => view.el('button', {}, ['Test']);\n    } });",
+    publicName: 'InputTest',
+    exportName: 'default',
+  },
+  {
+    id: 'override/listener-errors-web/ListenerErrors-3e43d386',
+    kind: 'source',
+    origin: 'listener-errors-web.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/listener-errors.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "import { definePrototype } from '@proto.ui/core/authoring';\n  export default definePrototype({ name: 'listener-errors', setup(def) {\n    const count = def.state.define<number>('count', { initialize: () => 0 });\n    const first = def.expose.event<number>('first'), second = def.expose.event<number>('second');\n    const increment = def.action('increment', (run, amount: number) => {\n      run.set(count, run.get(count) + amount);\n      return run.get(count);\n    });\n    const announce = def.action('announce', (run, amount: number) => {\n      const before = run.get(count);\n      run.set(count, before + amount);\n      run.emit(first, before);\n      run.emit(second, run.get(count));\n      return run.get(count);\n    });\n    def.expose.state('current', count);\n    def.expose.action('increment', increment); def.expose.action('announce', announce);\n    return view => view.el('span', {}, []);\n  } });",
+    publicName: 'ListenerErrors',
+    exportName: 'default',
+  },
+  {
+    id: 'override/local-only-web/NativeLocal-d16d9049',
+    kind: 'source',
+    origin: 'local-only-web.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-input/tsconfig.json',
+    source:
+      "\n    import { definePrototype } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'native-local', setup(def) {\n      const count = def.state.define<number>('count', { initialize: () => 0 });\n      const copied = def.state.define<number>('copied', { initialize: () => 0 });\n      const value = def.state.define<number>('value', { initialize: () => 0 });\n      const active = def.state.define<boolean>('active', { initialize: () => false });\n      const disabled = def.derive('disabled', read => read.get(count) >= 4);\n      const advance = def.action('advance', (run): number => {\n        run.set(count, run.get(count) + 1);\n        run.set(copied, run.get(count));\n        run.set(active, true);\n        if (run.get(count) === 1) { run.set(value, -0); return run.get(copied); }\n        if (run.get(count) === 2) { run.set(value, NaN); return run.get(copied); }\n        if (run.get(count) === 3) { run.set(value, NaN); return run.get(copied); }\n        run.set(value, 0);\n        run.set(active, false);\n        return run.get(copied);\n      });\n      const label = def.derive('label', read => {\n        const c = read.get(count), n = read.get(value);\n        const step = c === 0 ? 'zero' : c === 1 ? 'one' : c === 2 ? 'two' : c === 3 ? 'three' : 'four';\n        const numeric = n !== n ? 'NaN' : 1 / n === -Infinity ? '-0' : '+0';\n        return step + ':' + numeric + ':' + (read.get(copied) === c ? 'copied' : 'stale')\n          + ':' + (read.get(active) ? 'active' : 'idle');\n      });\n      def.event.on('press.commit', advance);\n      return view => view.el('button', { disabled: view.get(disabled) }, [view.get(label)]);\n    } });\n  ",
+    publicName: 'NativeLocal',
     exportName: 'default',
   },
   {
@@ -157,6 +257,20 @@ export const MANIFEST = [
     exportName: 'Picker',
   },
   {
+    id: 'override/native-semantics/CaseLabel-1d28f3c9',
+    kind: 'source',
+    origin: 'native-semantics.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/native-lowercase.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n      import { definePrototype, text } from '@proto.ui/core/authoring';\n      export default definePrototype({ name: 'case-label', setup(def) {\n        const label: string = \"ÉİﬁＡ\".toLowerCase();\n        const value = def.derive('value', (): string => label);\n        const matches = def.derive('matches', (read): boolean => text.contains(read.get(value), 'é'));\n        def.expose.state('value', value);\n        def.expose.state('matches', matches);\n        return view => view.el('span', {}, [view.get(value)]);\n      } });\n    ",
+    publicName: 'CaseLabel',
+    exportName: 'default',
+  },
+  {
     id: 'override/ownership/Changed-297d530e',
     kind: 'source',
     origin: 'ownership.node-test.mjs',
@@ -168,9 +282,823 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
+    id: 'override/producer-evaluation-provenance/Probe-0479870c',
+    kind: 'source',
+    origin: 'producer-evaluation-provenance.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/evaluation-provenance/main.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "import { definePrototype, type ActionContext, type StateHandle } from '@proto.ui/core/authoring';\n    const CAPTURED = 'b'; function tag(value: number): string { return 'a'; }\n    export default definePrototype({ name: 'evaluation-probe', setup(def) {\n      const count = def.state.define<number>('count', { initialize: () => 0 });\n      const exercise = def.action('exercise', (run, input: { kind: 'a' } | { kind: 'b' }): number => {\n    const local = tag(run.now());\n    switch (input.kind) { case local: return run.now(); case CAPTURED: return run.now(); }\n  });\n      def.expose.action('exercise', exercise);\n      def.expose.state('count', count);\n      return view => view.el('span', {}, []);\n    } });",
+    publicName: 'Probe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-evaluation-provenance/Probe-05447789',
+    kind: 'source',
+    origin: 'producer-evaluation-provenance.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/evaluation-provenance/main.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "import { definePrototype, createAnatomyFamily, asFocusable } from '@proto.ui/core/authoring';\n      const family = createAnatomyFamily('focus-evaluation', { roles: { root: { focusSelf: true } } });\n      const KEY: string = 'reason';\n  const CAPTURED = { reason: 'keyboard' as const, preventScroll: false };\n  function reason(value: number): 'keyboard' { return 'keyboard'; }\n      export default definePrototype({ name: 'focus-evaluation', setup(def) {\n        def.anatomy.claim(family, { role: 'root' });\n        const focus = asFocusable();\n        def.expose.method('focusSelf', focus.focusSelf);\n        def.expose.action('exercise', def.action('exercise', (run): number => {\n      \n      run.anatomy.order.partsOf(family, 'root').at(0).focusSelf(({ lost: reason(run.now()) } as {}));\n      return run.now();\n    }));\n        return view => view.el('button', {}, []);\n      } });",
+    publicName: 'Probe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-evaluation-provenance/Probe-1689c1c3',
+    kind: 'source',
+    origin: 'producer-evaluation-provenance.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/evaluation-provenance/main.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "import { definePrototype, type ActionContext, type StateHandle } from '@proto.ui/core/authoring';\n    import { tw } from '@proto.ui/core/authoring';\nconst KEY: string = 'n';\n  function token(value: number): string { return 'text-red-500'; }\n  function pair(first: number, second: number): string { return 'text-red-500'; }\n    export default definePrototype({ name: 'evaluation-probe', setup(def) {\n      const count = def.state.define<number>('count', { initialize: () => 0 });\n      const exercise = def.action('exercise', (run): number => { const value = tw(token(run.now())); return run.now(); });\n      def.expose.action('exercise', exercise);\n      def.expose.state('count', count);\n      return view => view.el('span', {}, []);\n    } });",
+    publicName: 'Probe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-evaluation-provenance/Probe-223f6c63',
+    kind: 'source',
+    origin: 'producer-evaluation-provenance.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/evaluation-provenance/main.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "import { definePrototype, createAnatomyFamily, asFocusable } from '@proto.ui/core/authoring';\n      const family = createAnatomyFamily('focus-evaluation', { roles: { root: { focusSelf: true } } });\n      const KEY: string = 'reason';\n  const CAPTURED = { reason: 'keyboard' as const, preventScroll: false };\n  function reason(value: number): 'keyboard' { return 'keyboard'; }\n      export default definePrototype({ name: 'focus-evaluation', setup(def) {\n        def.anatomy.claim(family, { role: 'root' });\n        const focus = asFocusable();\n        def.expose.method('focusSelf', focus.focusSelf);\n        def.expose.action('exercise', def.action('exercise', (run): number => {\n      \n      run.anatomy.order.partsOf(family, 'root').at(0).focusSelf({ reason: reason(run.now()), preventScroll: false });\n      return run.now();\n    }));\n        return view => view.el('button', {}, []);\n      } });",
+    publicName: 'Probe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-evaluation-provenance/Probe-2d52d80d',
+    kind: 'source',
+    origin: 'producer-evaluation-provenance.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/evaluation-provenance/main.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "import { definePrototype, createAnatomyFamily, asFocusable } from '@proto.ui/core/authoring';\n      const family = createAnatomyFamily('focus-evaluation', { roles: { root: { focusSelf: true } } });\n      const KEY: string = 'reason';\n  const CAPTURED = { reason: 'keyboard' as const, preventScroll: false };\n  function reason(value: number): 'keyboard' { return 'keyboard'; }\n      export default definePrototype({ name: 'focus-evaluation', setup(def) {\n        def.anatomy.claim(family, { role: 'root' });\n        const focus = asFocusable();\n        def.expose.method('focusSelf', focus.focusSelf);\n        def.expose.action('exercise', def.action('exercise', (run): number => {\n      \n      run.anatomy.order.partsOf(family, 'root').at(0).focusSelf(CAPTURED);\n      return run.now();\n    }));\n        return view => view.el('button', {}, []);\n      } });",
+    publicName: 'Probe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-evaluation-provenance/Probe-3f701301',
+    kind: 'source',
+    origin: 'producer-evaluation-provenance.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/evaluation-provenance/main.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "import { definePrototype, type ActionContext, type StateHandle } from '@proto.ui/core/authoring';\n    import { tw } from '@proto.ui/core/authoring';\nconst KEY: string = 'n';\n  function token(value: number): string { return 'text-red-500'; }\n  function pair(first: number, second: number): string { return 'text-red-500'; }\n    export default definePrototype({ name: 'evaluation-probe', setup(def) {\n      const count = def.state.define<number>('count', { initialize: () => 0 });\n      const exercise = def.action('exercise', (run): number => { const value = tw(pair(run.now(), run.now())); return run.now(); });\n      def.expose.action('exercise', exercise);\n      def.expose.state('count', count);\n      return view => view.el('span', {}, []);\n    } });",
+    publicName: 'Probe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-evaluation-provenance/Probe-3fa3f56e',
+    kind: 'source',
+    origin: 'producer-evaluation-provenance.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/evaluation-provenance/main.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "import { definePrototype } from './api.ts';\n    import { readBoth, write } from './helpers.ts';\n    export default definePrototype({ name: 'aliased-context', setup(def) {\n      const count = def.state.define<number>('count', { initialize: () => 3 });\n      const exercise = def.action('exercise', (run, extra: number): number => {\n        const alias = run;\n        write(alias, count, readBoth(run, alias, count) + extra);\n        return readBoth(alias, run, count);\n      });\n      def.expose.action('exercise', exercise);\n      def.expose.state('count', count);\n      return view => view.el('span', {}, []);\n    } });",
+    sourceOverrides: {
+      '<repo>/packages/compiler/test/fixtures/evaluation-provenance/api.ts':
+        "export { definePrototype } from '@proto.ui/core/authoring';\n      export type { ReadContext as Reader, ActionContext as Writer, StateHandle as Cell } from '@proto.ui/core/authoring';",
+      '<repo>/packages/compiler/test/fixtures/evaluation-provenance/helpers.ts':
+        "import type { Reader, Writer, Cell } from './api.ts';\n      export function readBoth(first: Reader, second: Reader, handle: Cell<number>): number {\n        return first.get(handle) + second.get(handle);\n      }\n      export function write(run: Writer, handle: Cell<number>, value: number): void { run.set(handle, value); }",
+    },
+    publicName: 'Probe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-evaluation-provenance/Probe-586753f9',
+    kind: 'source',
+    origin: 'producer-evaluation-provenance.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/evaluation-provenance/main.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "import { definePrototype, type ActionContext, type StateHandle } from '@proto.ui/core/authoring';\n    import { tw } from '@proto.ui/core/authoring';\nconst KEY: string = 'n';\n  function token(value: number): string { return 'text-red-500'; }\n  function pair(first: number, second: number): string { return 'text-red-500'; }\n    export default definePrototype({ name: 'evaluation-probe', setup(def) {\n      const count = def.state.define<number>('count', { initialize: () => 0 });\n      const exercise = def.action('exercise', (run): number => { const value = ({ lost: tw(token(run.now())), kept: 3 }).kept; return run.now(); });\n      def.expose.action('exercise', exercise);\n      def.expose.state('count', count);\n      return view => view.el('span', {}, []);\n    } });",
+    publicName: 'Probe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-evaluation-provenance/Probe-5d855f18',
+    kind: 'source',
+    origin: 'producer-evaluation-provenance.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/evaluation-provenance/main.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "import { definePrototype, declareExtern, type TaskContext } from '@proto.ui/core/authoring';\n  const load = declareExtern<[], string>({ name: 'fixture.context-alias-load',\n    effect: 'after-state-commit', lifetime: 'task', async: true, targets: ['react'] });\n\n    export default definePrototype({ name: 'task-context-provenance', setup(def) {\n      const value = def.state.define<string>('value', { initialize: () => 'initial' });\n      const work = def.task<[], void>('work', { policy: 'latest' }, async task => { \n    const first = task;\n    const actual = first;\n    const before = actual.get(value);\n    const answer = await actual.await(load);\n    actual.set(value, before + '>' + answer);\n   });\n      def.expose.action('begin', def.action('begin', run => { const actual = run; actual.start(work); }));\n      def.expose.state('value', value);\n      return view => view.el('span', {}, [view.get(value)]);\n    } });",
+    publicName: 'Probe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-evaluation-provenance/Probe-6591c0f8',
+    kind: 'source',
+    origin: 'producer-evaluation-provenance.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/evaluation-provenance/main.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "import { definePrototype, createAnatomyFamily, asFocusable } from '@proto.ui/core/authoring';\n      const family = createAnatomyFamily('focus-evaluation', { roles: { root: { focusSelf: true } } });\n      const KEY: string = 'reason';\n  const CAPTURED = { reason: 'keyboard' as const, preventScroll: false };\n  function reason(value: number): 'keyboard' { return 'keyboard'; }\n      export default definePrototype({ name: 'focus-evaluation', setup(def) {\n        def.anatomy.claim(family, { role: 'root' });\n        const focus = asFocusable();\n        def.expose.method('focusSelf', focus.focusSelf);\n        def.expose.action('exercise', def.action('exercise', (run): number => {\n      const options = { reason: reason(run.now()), preventScroll: false };\n      run.anatomy.order.partsOf(family, 'root').at(0).focusSelf(options);\n      return run.now();\n    }));\n        return view => view.el('button', {}, []);\n      } });",
+    publicName: 'Probe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-evaluation-provenance/Probe-8002a1ac',
+    kind: 'source',
+    origin: 'producer-evaluation-provenance.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/evaluation-provenance/main.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "import { definePrototype, createAnatomyFamily, asFocusable } from '@proto.ui/core/authoring';\n      const family = createAnatomyFamily('focus-evaluation', { roles: { root: { focusSelf: true } } });\n      const KEY: string = 'reason';\n  const CAPTURED = { reason: 'keyboard' as const, preventScroll: false };\n  function reason(value: number): 'keyboard' { return 'keyboard'; }\n      export default definePrototype({ name: 'focus-evaluation', setup(def) {\n        def.anatomy.claim(family, { role: 'root' });\n        const focus = asFocusable();\n        def.expose.method('focusSelf', focus.focusSelf);\n        def.expose.action('exercise', def.action('exercise', (run): number => {\n      \n      run.anatomy.order.partsOf(family, 'root').at(0).focusSelf({ reason: 'keyboard', preventScroll: false });\n      return run.now();\n    }));\n        return view => view.el('button', {}, []);\n      } });",
+    publicName: 'Probe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-evaluation-provenance/Probe-818402cd',
+    kind: 'source',
+    origin: 'producer-evaluation-provenance.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/evaluation-provenance/main.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "import { definePrototype, type ActionContext, type StateHandle } from '@proto.ui/core/authoring';\n    import { tw } from '@proto.ui/core/authoring';\nconst KEY: string = 'n';\n  function token(value: number): string { return 'text-red-500'; }\n  function pair(first: number, second: number): string { return 'text-red-500'; }\n    export default definePrototype({ name: 'evaluation-probe', setup(def) {\n      const count = def.state.define<number>('count', { initialize: () => 0 });\n      const exercise = def.action('exercise', (run): number => { const value = { n: tw(token(run.now())), [KEY]: tw(token(run.now())) }; return run.now(); });\n      def.expose.action('exercise', exercise);\n      def.expose.state('count', count);\n      return view => view.el('span', {}, []);\n    } });",
+    publicName: 'Probe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-evaluation-provenance/Probe-86100ccd',
+    kind: 'source',
+    origin: 'producer-evaluation-provenance.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/evaluation-provenance/main.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "import { definePrototype, createAnatomyFamily, asFocusable } from '@proto.ui/core/authoring';\n      const family = createAnatomyFamily('focus-evaluation', { roles: { root: { focusSelf: true } } });\n      const KEY: string = 'reason';\n  const CAPTURED = { reason: 'keyboard' as const, preventScroll: false };\n  function reason(value: number): 'keyboard' { return 'keyboard'; }\n      export default definePrototype({ name: 'focus-evaluation', setup(def) {\n        def.anatomy.claim(family, { role: 'root' });\n        const focus = asFocusable();\n        def.expose.method('focusSelf', focus.focusSelf);\n        def.expose.action('exercise', def.action('exercise', (run): number => {\n      \n      run.anatomy.order.partsOf(family, 'root').at(0).focusSelf({ reason: reason(run.now()), [KEY]: 'keyboard' as const, preventScroll: false });\n      return run.now();\n    }));\n        return view => view.el('button', {}, []);\n      } });",
+    publicName: 'Probe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-evaluation-provenance/Probe-8742e757',
+    kind: 'source',
+    origin: 'producer-evaluation-provenance.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/evaluation-provenance/main.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "import { definePrototype, createAnatomyFamily } from '@proto.ui/core/authoring';\n    const family = createAnatomyFamily('evaluation-family', { roles: {\n      root: {}, member: { states: { label: 'string' }, actions: { activate: [] } }\n    } });\n    const STATE = 'label'; const ACTION = 'activate';\n    function name(value: number): 'member' { return 'member'; }\n    export default definePrototype({ name: 'anatomy-evaluation', setup(def) {\n      def.anatomy.claim(family, { role: 'root' });\n      def.expose.action('exercise', def.action('exercise', (run): number => {\n    const role = name(run.now());\n    const state = STATE;\n    const action = ACTION;\n    const parts = run.anatomy.order.partsOf(family, role);\n    const selected = parts.where(state, 'x');\n    const index = parts.indexOfState(state, 'x');\n    if (parts.length > 0) { const value = parts.at(0).get(state); parts.at(0).call(action); }\n    return run.now();\n  }));\n      return view => view.el('span', {}, []);\n    } });",
+    publicName: 'Probe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-evaluation-provenance/Probe-b6fc1c92',
+    kind: 'source',
+    origin: 'producer-evaluation-provenance.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/evaluation-provenance/main.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "import { definePrototype, type ActionContext, type StateHandle } from '@proto.ui/core/authoring';\n    import { tw } from '@proto.ui/core/authoring';\nconst KEY: string = 'n';\n  function token(value: number): string { return 'text-red-500'; }\n  function pair(first: number, second: number): string { return 'text-red-500'; }\n    export default definePrototype({ name: 'evaluation-probe', setup(def) {\n      const count = def.state.define<number>('count', { initialize: () => 0 });\n      const exercise = def.action('exercise', (run): number => { const value: {} = { lost: tw(token(run.now())) }; return run.now(); });\n      def.expose.action('exercise', exercise);\n      def.expose.state('count', count);\n      return view => view.el('span', {}, []);\n    } });",
+    publicName: 'Probe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-evaluation-provenance/Probe-c1b7c169',
+    kind: 'source',
+    origin: 'producer-evaluation-provenance.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/evaluation-provenance/main.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "import { definePrototype, type ActionContext, type StateHandle } from '@proto.ui/core/authoring';\n    const KEY: string = 'n';\n    export default definePrototype({ name: 'evaluation-probe', setup(def) {\n      const count = def.state.define<number>('count', { initialize: () => 0 });\n      const exercise = def.action('exercise', (run) => {\n    const first = { z: run.now(), a: run.now() };\n    const projected: {} = { lost: run.now() };\n    const last = { n: run.now(), [KEY]: run.now() };\n    return { z: first.z, a: first.a, n: last.n, after: run.now() };\n  });\n      def.expose.action('exercise', exercise);\n      def.expose.state('count', count);\n      return view => view.el('span', {}, []);\n    } });",
+    publicName: 'Probe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-evaluation-provenance/Probe-c722035b',
+    kind: 'source',
+    origin: 'producer-evaluation-provenance.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/evaluation-provenance/main.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "import { definePrototype, type ActionContext, type StateHandle } from '@proto.ui/core/authoring';\n    import { tw } from '@proto.ui/core/authoring'; const TOKEN = 'text-red-500';\n    export default definePrototype({ name: 'evaluation-probe', setup(def) {\n      const count = def.state.define<number>('count', { initialize: () => 0 });\n      const exercise = def.action('exercise', (run) => ({ literal: tw('p-2'), captured: tw(TOKEN) }));\n      def.expose.action('exercise', exercise);\n      def.expose.state('count', count);\n      return view => view.el('span', {}, []);\n    } });",
+    publicName: 'Probe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-evaluation-provenance/Probe-d47e1c20',
+    kind: 'source',
+    origin: 'producer-evaluation-provenance.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/evaluation-provenance/main.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "import { definePrototype, type ActionContext, type StateHandle } from '@proto.ui/core/authoring';\n    \n    interface ReadContext { offset: number }\n    function ordinary(value: ReadContext): number { return value.offset; }\n    export default definePrototype({ name: 'evaluation-probe', setup(def) {\n      const count = def.state.define<number>('count', { initialize: () => 0 });\n      const exercise = def.action('exercise', (run): number => ordinary({ offset: 99 }));\n      def.expose.action('exercise', exercise);\n      def.expose.state('count', count);\n      return view => view.el('span', {}, []);\n    } });",
+    publicName: 'Probe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-fail-closed/Panel-088eaf4c',
+    kind: 'source',
+    origin: 'producer-fail-closed.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/fail-closed.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n    import {\n      asAccessible, asControlLabel, asFocusable, asFocusScope,\n      definePrototype, type Definition, type Renderer,\n    } from '@proto.ui/core/authoring';\n    \n    export default definePrototype({ name: 'fail-closed', setup(def) {\n      \n    const flag = def.state.define<boolean>('flag', { initialize: () => false });\n    const name = def.derive<'Control'>('name', () => 'Control');\n    const action = def.action('activate', () => {});\n    asFocusable().configure({ disabled: false });\n    const accessible = asAccessible();\n    accessible.role('heading');\n    accessible.name(name);\n    accessible.state('disabled', flag);\n    accessible.action('activate', action);\n    asControlLabel().target(action);\n    return r => r.el('div');\n  \n    } });",
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-fail-closed/Panel-08be8989',
+    kind: 'source',
+    origin: 'producer-fail-closed.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/fail-closed.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n    import {\n      asAccessible, asControlLabel, asFocusable, asFocusScope,\n      definePrototype, type Definition, type Renderer,\n    } from '@proto.ui/core/authoring';\n    \n    export default definePrototype({ name: 'fail-closed', setup(def) {\n      const tags = ['span', 'button']; const tag = tags[1]; return r => r.el(tag);\n    } });",
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-fail-closed/Panel-2c57f583',
+    kind: 'source',
+    origin: 'producer-fail-closed.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/fail-closed.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n    import {\n      asAccessible, asControlLabel, asFocusable, asFocusScope,\n      definePrototype, type Definition, type Renderer,\n    } from '@proto.ui/core/authoring';\n    \n    export default definePrototype({ name: 'fail-closed', setup(def) {\n      def.view.positioning({ x: 1, y: 2 }); return r => r.el('div');\n    } });",
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-fail-closed/Panel-3306007b',
+    kind: 'source',
+    origin: 'producer-fail-closed.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/fail-closed.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n    import {\n      asAccessible, asControlLabel, asFocusable, asFocusScope,\n      definePrototype, type Definition, type Renderer,\n    } from '@proto.ui/core/authoring';\n    \n    export default definePrototype({ name: 'fail-closed', setup(def) {\n      asFocusScope({}); return r => r.el('div');\n    } });",
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-fail-closed/Panel-4351cbeb',
+    kind: 'source',
+    origin: 'producer-fail-closed.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/fail-closed.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n    import {\n      asAccessible, asControlLabel, asFocusable, asFocusScope,\n      definePrototype, type Definition, type Renderer,\n    } from '@proto.ui/core/authoring';\n    function make(tag: string, text: string) { return (r: Renderer) => r.el(tag, {}, [text]); }\n    export default definePrototype({ name: 'fail-closed', setup(def) {\n      \n    const first = make('button', 'a'), second = make('span', 'b');\n    return r => r.el('section', {}, [first(r), second(r)]);\n  \n    } });",
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-fail-closed/Panel-4e10bd07',
+    kind: 'source',
+    origin: 'producer-fail-closed.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/fail-closed.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n    import {\n      asAccessible, asControlLabel, asFocusable, asFocusScope,\n      definePrototype, type Definition, type Renderer,\n    } from '@proto.ui/core/authoring';\n    \n    export default definePrototype({ name: 'fail-closed', setup(def) {\n      asFocusScope({ entry: undefined, restore: undefined, trap: undefined, loop: undefined }); return r => r.el('div');\n    } });",
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-fail-closed/Panel-60e95c14',
+    kind: 'source',
+    origin: 'producer-fail-closed.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/fail-closed.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n    import {\n      asAccessible, asControlLabel, asFocusable, asFocusScope,\n      definePrototype, type Definition, type Renderer,\n    } from '@proto.ui/core/authoring';\n    \n    export default definePrototype({ name: 'fail-closed', setup(def) {\n      \n    const created = def.action('created', () => {}), disposed = def.action('disposed', () => {});\n    def.lifecycle.onCreated(created); def.lifecycle.onUnmounted(disposed);\n    return r => r.el('div');\n  \n    } });",
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-fail-closed/Panel-6e262ac4',
+    kind: 'source',
+    origin: 'producer-fail-closed.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/fail-closed.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n    import {\n      asAccessible, asControlLabel, asFocusable, asFocusScope,\n      definePrototype, type Definition, type Renderer,\n    } from '@proto.ui/core/authoring';\n    \n    export default definePrototype({ name: 'fail-closed', setup(def) {\n      \n    asControlLabel().label({ naming: false, activation: false });\n    asAccessible().name('');\n    return r => r.el('div');\n  \n    } });",
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-fail-closed/Panel-bccc8e50',
+    kind: 'source',
+    origin: 'producer-fail-closed.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/fail-closed.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n    import {\n      asAccessible, asControlLabel, asFocusable, asFocusScope,\n      definePrototype, type Definition, type Renderer,\n    } from '@proto.ui/core/authoring';\n    \n    export default definePrototype({ name: 'fail-closed', setup(def) {\n      \n    function value(captured: number) { return () => captured; }\n    const first = def.derive<number>('first', value(-0));\n    const second = def.derive<number>('second', value(NaN));\n    const third = def.derive<number>('third', value(Infinity));\n    def.expose.state('first', first); def.expose.state('second', second); def.expose.state('third', third);\n    return r => r.el('div');\n  \n    } });",
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-fail-closed/Panel-fbbecc7e',
+    kind: 'source',
+    origin: 'producer-fail-closed.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/fail-closed.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n    import {\n      asAccessible, asControlLabel, asFocusable, asFocusScope,\n      definePrototype, type Definition, type Renderer,\n    } from '@proto.ui/core/authoring';\n    \n    export default definePrototype({ name: 'fail-closed', setup(def) {\n      \n    const read = def.action('read', () => 7);\n    def.expose.action('read', read);\n    return r => r.el('div');\n  \n    } });",
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-hook-identity/HookProbe-3585d7bf',
+    kind: 'source',
+    origin: 'producer-hook-identity.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/hook-identity/main.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "import { defineAsHook, definePrototype, type Definition } from '@proto.ui/core/authoring';\n    function make(name: string) {\n       return defineAsHook({ name, setup(def) { def.expose.event(name); } });\n     }\n     const first = make('first'), second = make('second');\n    export default definePrototype({ name: 'hook-identity', setup(def) {\n      first(); second(); first(); second();\n      return view => view.el('span', {}, []);\n    } });",
+    publicName: 'HookProbe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/producer-hook-identity/HookProbe-9e9fe037',
+    kind: 'source',
+    origin: 'producer-hook-identity.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/hook-identity/main.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "import { defineAsHook, definePrototype, type Definition } from '@proto.ui/core/authoring';\n    import { use } from './shared'; import { alias, outer, empty } from './barrel';\n    export default definePrototype({ name: 'hook-identity', setup(def) {\n      const local = alias;\n     const direct = use(), repeated = local(), nested = outer();\n     def.expose.state('direct', direct.count); def.expose.state('aliased', repeated.count);\n     def.expose.state('nested', nested.count); def.expose.state('nestedAgain', outer().count);\n     empty(); empty();\n      return view => view.el('span', {}, []);\n    } });",
+    sourceOverrides: {
+      '<repo>/packages/compiler/test/fixtures/hook-identity/barrel.ts':
+        "import { defineAsHook } from '@proto.ui/core/authoring';\n        import { use } from './shared'; export { use as alias } from './shared';\n        export const outer = defineAsHook({ name: 'outer', setup() { return use(); } });\n        export const empty = defineAsHook({ name: 'empty', setup(def) { def.expose.event('empty'); } });",
+      '<repo>/packages/compiler/test/fixtures/hook-identity/shared.ts':
+        "import { defineAsHook } from '@proto.ui/core/authoring';\n        export const use = defineAsHook({ name: 'shared', setup(def) {\n          const count = def.state.define<number>('count', { initialize: () => 0 });\n          const increment = def.action('increment', run => {\n            run.set(count, run.get(count) + 1);\n            return run.get(count);\n          });\n          def.expose.state('current', count); def.expose.action('increment', increment);\n          return { count };\n        } });",
+    },
+    publicName: 'HookProbe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/react-value-readers/Readers-93fecc60',
+    kind: 'source',
+    origin: 'react-value-readers.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-equals/tsconfig.json',
+    source:
+      "\n    import { createContextKey, definePrototype, type Presence, type Result } from '@proto.ui/core/authoring';\n    type Item = { readonly details: { readonly label: string; readonly score: number } };\n    export const RECORD = createContextKey<Item>('record');\n    export const PRESENCE = createContextKey<Presence<Item>>('presence');\n    export const RESULT = createContextKey<Result<Item, string>>('result');\n    export default definePrototype({ name: 'value-readers', setup(def) {\n      const record = def.context.consume(RECORD);\n      const presence = def.context.consume(PRESENCE);\n      const result = def.context.consume(RESULT);\n      const caption = def.derive('caption', read => {\n        const r = read.get(record), p = read.get(presence), t = read.get(result);\n        return r.details.label + '|' + (p.kind === 'present' ? p.value.details.label : 'omitted')\n          + '|' + (t.kind === 'ok' ? t.value.details.label : t.error);\n      });\n      return view => view.el('span', {}, [view.get(caption)]);\n    } });\n  ",
+    publicName: 'Readers',
+    exportName: 'default',
+  },
+  {
+    id: 'override/react-value-readers/SharedReaders-0b7ea32c',
+    kind: 'source',
+    origin: 'react-value-readers.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-equals/tsconfig.json',
+    source:
+      "\n      import { createContextKey, definePrototype } from '@proto.ui/core/authoring';\n      type T0 = { readonly value: number };\ntype T1 = { readonly a: T0; readonly b: T0 };\ntype T2 = { readonly a: T1; readonly b: T1 };\ntype T3 = { readonly a: T2; readonly b: T2 };\ntype T4 = { readonly a: T3; readonly b: T3 };\ntype T5 = { readonly a: T4; readonly b: T4 };\ntype T6 = { readonly a: T5; readonly b: T5 };\n      export const SHARED = createContextKey<T6>('shared');\n      export default definePrototype({ name: 'shared-readers', setup(def) {\n        def.context.consume(SHARED);\n        return view => view.el('div', {}, []);\n      } });\n    ",
+    publicName: 'SharedReaders',
+    exportName: 'default',
+  },
+  {
+    id: 'override/react-value-readers/SharedReaders-489a47c6',
+    kind: 'source',
+    origin: 'react-value-readers.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-equals/tsconfig.json',
+    source:
+      "\n      import { createContextKey, definePrototype } from '@proto.ui/core/authoring';\n      type T0 = { readonly value: number };\ntype T1 = { readonly a: T0; readonly b: T0 };\ntype T2 = { readonly a: T1; readonly b: T1 };\n      export const SHARED = createContextKey<T2>('shared');\n      export default definePrototype({ name: 'shared-readers', setup(def) {\n        def.context.consume(SHARED);\n        return view => view.el('div', {}, []);\n      } });\n    ",
+    publicName: 'SharedReaders',
+    exportName: 'default',
+  },
+  {
+    id: 'override/react-value-readers/SharedReaders-ef8159b3',
+    kind: 'source',
+    origin: 'react-value-readers.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-equals/tsconfig.json',
+    source:
+      "\n      import { createContextKey, definePrototype } from '@proto.ui/core/authoring';\n      type T0 = { readonly value: number };\ntype T1 = { readonly a: T0; readonly b: T0 };\ntype T2 = { readonly a: T1; readonly b: T1 };\ntype T3 = { readonly a: T2; readonly b: T2 };\ntype T4 = { readonly a: T3; readonly b: T3 };\n      export const SHARED = createContextKey<T4>('shared');\n      export default definePrototype({ name: 'shared-readers', setup(def) {\n        def.context.consume(SHARED);\n        return view => view.el('div', {}, []);\n      } });\n    ",
+    publicName: 'SharedReaders',
+    exportName: 'default',
+  },
+  {
+    id: 'override/setup-equals/default-3a764f17',
+    kind: 'source',
+    origin: 'setup-equals.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-equals/tsconfig.json',
+    source:
+      "\n    import { definePrototype, equals, createContextKey, createAnatomyFamily, tw } from '@proto.ui/core/authoring';\n    \n    export default definePrototype({ name: 'setup-equals', setup(def) {\n      if (equals<unknown>(tw('p-2'), { values: ['p-2'] })) def.props.define({ shape0_true: { type: 'boolean' } });\n    else def.props.define({ shape0_false: { type: 'boolean' } });\nif (equals<unknown>({ values: ['p-2'] }, tw('p-2'))) def.props.define({ shape1_true: { type: 'boolean' } });\n    else def.props.define({ shape1_false: { type: 'boolean' } });\nif (equals<unknown>({ style: tw('p-2') }, { style: { values: ['p-2'] } })) def.props.define({ shape2_true: { type: 'boolean' } });\n    else def.props.define({ shape2_false: { type: 'boolean' } });\nif (equals<unknown>({ style: { values: ['p-2'] } }, { style: tw('p-2') })) def.props.define({ shape3_true: { type: 'boolean' } });\n    else def.props.define({ shape3_false: { type: 'boolean' } });\n      return view => view.el('div', {}, []);\n    } });\n  ",
+    publicName: null,
+    exportName: 'default',
+  },
+  {
+    id: 'override/setup-equals/default-50d1b327',
+    kind: 'source',
+    origin: 'setup-equals.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-equals/tsconfig.json',
+    source:
+      "\n    import { definePrototype, equals, createContextKey, createAnatomyFamily, tw } from '@proto.ui/core/authoring';\n    const first = tw('p-2'), second = tw('p-2'), third = tw('p-3');\n    export default definePrototype({ name: 'setup-equals', setup(def) {\n      if (equals(first, first)) def.props.define({ same_true: { type: 'boolean' } });\n    else def.props.define({ same_false: { type: 'boolean' } }); def.derive('same', () => equals(first, first));\nif (equals(first, second)) def.props.define({ equal_true: { type: 'boolean' } });\n    else def.props.define({ equal_false: { type: 'boolean' } }); def.derive('equal', () => equals(first, second));\nif (equals(first, third)) def.props.define({ different_true: { type: 'boolean' } });\n    else def.props.define({ different_false: { type: 'boolean' } }); def.derive('different', () => equals(first, third));\nif (equals({ style: first }, { style: second })) def.props.define({ nested_true: { type: 'boolean' } });\n    else def.props.define({ nested_false: { type: 'boolean' } }); def.derive('nested', () => equals({ style: first }, { style: second }));\nif (equals({ style: first }, { style: third })) def.props.define({ nested_different_true: { type: 'boolean' } });\n    else def.props.define({ nested_different_false: { type: 'boolean' } }); def.derive('nested_different', () => equals({ style: first }, { style: third }));\n      return view => view.el('div', {}, []);\n    } });\n  ",
+    publicName: null,
+    exportName: 'default',
+  },
+  {
+    id: 'override/setup-equals/default-5dd1bd65',
+    kind: 'source',
+    origin: 'setup-equals.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-equals/tsconfig.json',
+    source:
+      "\n    import { definePrototype, equals, createContextKey, createAnatomyFamily, tw } from '@proto.ui/core/authoring';\n    const nanRecord = { value: NaN }; const nanList = [NaN];\n    export default definePrototype({ name: 'setup-equals', setup(def) {\n      if (equals<unknown>(0, -0)) def.props.define({ zero_true: { type: 'boolean' } });\n    else def.props.define({ zero_false: { type: 'boolean' } });\nif (equals<unknown>(NaN, NaN)) def.props.define({ nan_true: { type: 'boolean' } });\n    else def.props.define({ nan_false: { type: 'boolean' } });\nif (equals<unknown>(3, 4)) def.props.define({ number_true: { type: 'boolean' } });\n    else def.props.define({ number_false: { type: 'boolean' } });\nif (equals<unknown>({ x: 1, y: [2, -0] }, { y: [2, 0], x: 1 })) def.props.define({ record_true: { type: 'boolean' } });\n    else def.props.define({ record_false: { type: 'boolean' } });\nif (equals<unknown>([1, 2], [1, 3])) def.props.define({ list_true: { type: 'boolean' } });\n    else def.props.define({ list_false: { type: 'boolean' } });\nif (equals<unknown>([1], [1, 2])) def.props.define({ length_true: { type: 'boolean' } });\n    else def.props.define({ length_false: { type: 'boolean' } });\nif (equals<unknown>({ x: 1 }, { y: 1 })) def.props.define({ keys_true: { type: 'boolean' } });\n    else def.props.define({ keys_false: { type: 'boolean' } });\nif (equals<unknown>({ __brand: 'ContextKey', debugName: 'a' }, { __brand: 'ContextKey', debugName: 'a' })) def.props.define({ brand_true: { type: 'boolean' } });\n    else def.props.define({ brand_false: { type: 'boolean' } });\nif (equals<unknown>({ kind: 'present', value: 1 }, { kind: 'present', value: 1 })) def.props.define({ presence_true: { type: 'boolean' } });\n    else def.props.define({ presence_false: { type: 'boolean' } });\nif (equals<unknown>({ kind: 'none' }, { kind: 'some', value: 1 })) def.props.define({ option_true: { type: 'boolean' } });\n    else def.props.define({ option_false: { type: 'boolean' } });\nif (equals<unknown>({ kind: 'ok', value: [1] }, { kind: 'ok', value: [1] })) def.props.define({ result_true: { type: 'boolean' } });\n    else def.props.define({ result_false: { type: 'boolean' } });\nif (equals<unknown>(nanRecord, nanRecord)) def.props.define({ nan_record_true: { type: 'boolean' } });\n    else def.props.define({ nan_record_false: { type: 'boolean' } });\nif (equals<unknown>(nanList, nanList)) def.props.define({ nan_list_true: { type: 'boolean' } });\n    else def.props.define({ nan_list_false: { type: 'boolean' } });\nif (equals<unknown>({ __proto__: null, x: 1 }, { x: 1 })) def.props.define({ null_proto_true: { type: 'boolean' } });\n    else def.props.define({ null_proto_false: { type: 'boolean' } });\n      return view => view.el('div', {}, []);\n    } });\n  ",
+    publicName: null,
+    exportName: 'default',
+  },
+  {
+    id: 'override/setup-equals/default-ed74de29',
+    kind: 'source',
+    origin: 'setup-equals.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-equals/tsconfig.json',
+    source:
+      "\n    import { definePrototype, equals, createContextKey, createAnatomyFamily, tw } from '@proto.ui/core/authoring';\n    \n    const k1 = createContextKey<number>('same'), k2 = createContextKey<number>('same');\n    const f1 = createAnatomyFamily('same', { roles: { root: {} } });\n    const f2 = createAnatomyFamily('same', { roles: { root: {} } });\n    class Box { readonly value = 1; }\n    const box = new Box();\n  \n    export default definePrototype({ name: 'setup-equals', setup(def) {\n      \n    const input = def.props.define({ a: { type: 'number' }, b: { type: 'number' } });\n    const s1 = def.state.define<number>('s1', { initialize: () => 0 });\n    const s2 = def.state.define<number>('s2', { initialize: () => 0 });\n    if (equals(k1, k1)) def.props.define({ key_same_true: { type: 'boolean' } });\n    else def.props.define({ key_same_false: { type: 'boolean' } });\nif (equals(k1, k2)) def.props.define({ key_distinct_true: { type: 'boolean' } });\n    else def.props.define({ key_distinct_false: { type: 'boolean' } });\nif (equals({ key: k1 }, { key: k1 })) def.props.define({ key_nested_same_true: { type: 'boolean' } });\n    else def.props.define({ key_nested_same_false: { type: 'boolean' } });\nif (equals({ key: k1 }, { key: k2 })) def.props.define({ key_nested_distinct_true: { type: 'boolean' } });\n    else def.props.define({ key_nested_distinct_false: { type: 'boolean' } });\nif (equals(f1, f2)) def.props.define({ family_distinct_true: { type: 'boolean' } });\n    else def.props.define({ family_distinct_false: { type: 'boolean' } });\nif (equals(input.a, input.a)) def.props.define({ prop_same_true: { type: 'boolean' } });\n    else def.props.define({ prop_same_false: { type: 'boolean' } });\nif (equals(input.a, input.b)) def.props.define({ prop_distinct_true: { type: 'boolean' } });\n    else def.props.define({ prop_distinct_false: { type: 'boolean' } });\nif (equals(input, { a: input.a, b: input.b })) def.props.define({ host_record_true: { type: 'boolean' } });\n    else def.props.define({ host_record_false: { type: 'boolean' } });\nif (equals(input, { a: input.b, b: input.a })) def.props.define({ host_record_changed_true: { type: 'boolean' } });\n    else def.props.define({ host_record_changed_false: { type: 'boolean' } });\nif (equals(s1, s1)) def.props.define({ state_same_true: { type: 'boolean' } });\n    else def.props.define({ state_same_false: { type: 'boolean' } });\nif (equals(s1, s2)) def.props.define({ state_distinct_true: { type: 'boolean' } });\n    else def.props.define({ state_distinct_false: { type: 'boolean' } });\nif (equals(box, box)) def.props.define({ opaque_same_true: { type: 'boolean' } });\n    else def.props.define({ opaque_same_false: { type: 'boolean' } });\nif (equals(box, new Box())) def.props.define({ opaque_distinct_true: { type: 'boolean' } });\n    else def.props.define({ opaque_distinct_false: { type: 'boolean' } });\n  \n      return view => view.el('div', {}, []);\n    } });\n  ",
+    publicName: null,
+    exportName: 'default',
+  },
+  {
+    id: 'override/setup-run/Panel-07fb4f51',
+    kind: 'source',
+    origin: 'setup-run.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/setup-call.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      export default definePrototype({ name: 'member-call', setup(def) {\n        const names = { value: 'accepted', get() { return this.value; } };\n        def.expose.event<string>((names.get!)());\n        return view => view.el('div', {}, []);\n      } });\n    ",
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'override/setup-run/Panel-1de2bf65',
+    kind: 'source',
+    origin: 'setup-run.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/setup-call.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      export default definePrototype({ name: 'member-call', setup(def) {\n        const names = { value: 'accepted', get() { return this.value; } };\n        def.expose.event<string>(names.get());\n        return view => view.el('div', {}, []);\n      } });\n    ",
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'override/setup-run/Panel-54bc883b',
+    kind: 'source',
+    origin: 'setup-run.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/setup-call.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      export default definePrototype({ name: 'member-call', setup(def) {\n        const names = { value: 'accepted', get() { return this.value; } };\n        def.expose.event<string>((names[\"get\"])());\n        return view => view.el('div', {}, []);\n      } });\n    ",
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'override/setup-run/Panel-5acf3fd6',
+    kind: 'source',
+    origin: 'setup-run.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/setup-call.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      class Base {\n        value = 'accepted';\n        name() { return this === undefined ? 'lost-receiver' : this.value; }\n      }\n      class Names extends Base {\n        #name() { return this.value; }\n        get() { return super[\"name\"](); }\n      }\n      export default definePrototype({ name: 'native-member-call', setup(def) {\n        def.expose.event<string>(new Names().get());\n        return view => view.el('div', {}, []);\n      } });\n    ",
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'override/setup-run/Panel-994656de',
+    kind: 'source',
+    origin: 'setup-run.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/setup-call.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      export default definePrototype({ name: 'member-call', setup(def) {\n        const names = { value: 'accepted', get() { return this.value; } };\n        def.expose.event<string>((names?.[\"get\"])());\n        return view => view.el('div', {}, []);\n      } });\n    ",
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'override/setup-run/Panel-b4994b14',
+    kind: 'source',
+    origin: 'setup-run.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/setup-call.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      export default definePrototype({ name: 'member-call', setup(def) {\n        const names = { value: 'accepted', get() { return this.value; } };\n        def.expose.event<string>((names?.get)());\n        return view => view.el('div', {}, []);\n      } });\n    ",
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'override/setup-run/Panel-bc7fc7cf',
+    kind: 'source',
+    origin: 'setup-run.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/setup-call.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      class Base {\n        value = 'accepted';\n        name() { return this === undefined ? 'lost-receiver' : this.value; }\n      }\n      class Names extends Base {\n        #name() { return this.value; }\n        get() { return super.name(); }\n      }\n      export default definePrototype({ name: 'native-member-call', setup(def) {\n        def.expose.event<string>(new Names().get());\n        return view => view.el('div', {}, []);\n      } });\n    ",
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'override/setup-run/Panel-c0bdd5bd',
+    kind: 'source',
+    origin: 'setup-run.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/setup-call.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      export default definePrototype({ name: 'member-call', setup(def) {\n        const names = { value: 'accepted', get() { return this.value; } };\n        def.expose.event<string>((names.get)());\n        return view => view.el('div', {}, []);\n      } });\n    ",
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'override/setup-run/Panel-de31d6b1',
+    kind: 'source',
+    origin: 'setup-run.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/setup-call.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      class Base {\n        value = 'accepted';\n        name() { return this === undefined ? 'lost-receiver' : this.value; }\n      }\n      class Names extends Base {\n        #name() { return this.value; }\n        get() { return this.#name(); }\n      }\n      export default definePrototype({ name: 'native-member-call', setup(def) {\n        def.expose.event<string>(new Names().get());\n        return view => view.el('div', {}, []);\n      } });\n    ",
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'override/setup-run/Panel-e1b8aeb1',
+    kind: 'source',
+    origin: 'setup-run.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/setup-call.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      export default definePrototype({ name: 'member-call', setup(def) {\n        const names = { value: 'accepted', get() { return this.value; } };\n        def.expose.event<string>((names.get as () => string)());\n        return view => view.el('div', {}, []);\n      } });\n    ",
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'override/source-switch/SwitchProbe-000bac0e',
+    kind: 'source',
+    origin: 'source-switch.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/switch-probe.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n  import { definePrototype } from '@proto.ui/core/authoring';\n  type Choice = { readonly kind: 'a' } | { readonly kind: 'b' }\n  | { readonly kind: 'c' } | { readonly kind: 'r' } | { readonly kind: 'z' };\n  const SELECTED = \"c\";\n  export default definePrototype({ name: 'switch-probe', setup(def) {\n    const log = def.state.define<string>('log', { initialize: () => '' });\n    const choose = def.action('choose', (run): string => {\n  run.set(log, '');\n  switch (SELECTED) {\n    case 'a': run.set(log, run.get(log) + 'a'); break; run.set(log, 'unreachable');\n    default: run.set(log, run.get(log) + 'd');\n    case 'b': run.set(log, run.get(log) + 'b');\n    case 'c': run.set(log, run.get(log) + 'c'); break;\n  }\n  run.set(log, run.get(log) + '!');\n  return run.get(log);\n});\n    def.expose.action('choose', choose);\n    def.expose.state('log', log);\n    return view => view.el('span', {}, [view.get(log)]);\n  } });",
+    publicName: 'SwitchProbe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/source-switch/SwitchProbe-5b4c99c9',
+    kind: 'source',
+    origin: 'source-switch.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/switch-probe.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n  import { definePrototype } from '@proto.ui/core/authoring';\n  type Choice = { readonly kind: 'a' } | { readonly kind: 'b' }\n  | { readonly kind: 'c' } | { readonly kind: 'r' } | { readonly kind: 'z' };\n  const SELECTED = \"\";\n  export default definePrototype({ name: 'switch-probe', setup(def) {\n    const log = def.state.define<string>('log', { initialize: () => '' });\n    const choose = def.action('choose', (run, input: Choice): string => {\n  run.set(log, '');\n  switch (input.kind) { case 'a': run.set(log, 'a'); break; }\n  return run.get(log) + '!';\n});\n    def.expose.action('choose', choose);\n    def.expose.state('log', log);\n    return view => view.el('span', {}, [view.get(log)]);\n  } });",
+    publicName: 'SwitchProbe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/source-switch/SwitchProbe-5fae2364',
+    kind: 'source',
+    origin: 'source-switch.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/switch-probe.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n  import { definePrototype } from '@proto.ui/core/authoring';\n  type Choice = { readonly kind: 'a' } | { readonly kind: 'b' }\n  | { readonly kind: 'c' } | { readonly kind: 'r' } | { readonly kind: 'z' };\n  const SELECTED = \"z\";\n  export default definePrototype({ name: 'switch-probe', setup(def) {\n    const log = def.state.define<string>('log', { initialize: () => '' });\n    const choose = def.action('choose', (run): string => {\n  run.set(log, '');\n  switch (SELECTED) {\n    case 'a': run.set(log, run.get(log) + 'a'); break; run.set(log, 'unreachable');\n    default: run.set(log, run.get(log) + 'd');\n    case 'b': run.set(log, run.get(log) + 'b');\n    case 'c': run.set(log, run.get(log) + 'c'); break;\n  }\n  run.set(log, run.get(log) + '!');\n  return run.get(log);\n});\n    def.expose.action('choose', choose);\n    def.expose.state('log', log);\n    return view => view.el('span', {}, [view.get(log)]);\n  } });",
+    publicName: 'SwitchProbe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/source-switch/SwitchProbe-6067eb8b',
+    kind: 'source',
+    origin: 'source-switch.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/switch-probe.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n  import { definePrototype } from '@proto.ui/core/authoring';\n  type Choice = { readonly kind: 'a' } | { readonly kind: 'b' }\n  | { readonly kind: 'c' } | { readonly kind: 'r' } | { readonly kind: 'z' };\n  const SELECTED = \"a\";\n  export default definePrototype({ name: 'switch-probe', setup(def) {\n    const log = def.state.define<string>('log', { initialize: () => '' });\n    const choose = def.action('choose', (run): string => {\n  run.set(log, '');\n  switch (SELECTED) {\n    case 'a': run.set(log, run.get(log) + 'a'); break; run.set(log, 'unreachable');\n    default: run.set(log, run.get(log) + 'd');\n    case 'b': run.set(log, run.get(log) + 'b');\n    case 'c': run.set(log, run.get(log) + 'c'); break;\n  }\n  run.set(log, run.get(log) + '!');\n  return run.get(log);\n});\n    def.expose.action('choose', choose);\n    def.expose.state('log', log);\n    return view => view.el('span', {}, [view.get(log)]);\n  } });",
+    publicName: 'SwitchProbe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/source-switch/SwitchProbe-c6f79c6e',
+    kind: 'source',
+    origin: 'source-switch.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/switch-probe.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n  import { definePrototype } from '@proto.ui/core/authoring';\n  type Choice = { readonly kind: 'a' } | { readonly kind: 'b' }\n  | { readonly kind: 'c' } | { readonly kind: 'r' } | { readonly kind: 'z' };\n  const SELECTED = \"b\";\n  export default definePrototype({ name: 'switch-probe', setup(def) {\n    const log = def.state.define<string>('log', { initialize: () => '' });\n    const choose = def.action('choose', (run): string => {\n  run.set(log, '');\n  switch (SELECTED) {\n    case 'a': run.set(log, run.get(log) + 'a'); break; run.set(log, 'unreachable');\n    default: run.set(log, run.get(log) + 'd');\n    case 'b': run.set(log, run.get(log) + 'b');\n    case 'c': run.set(log, run.get(log) + 'c'); break;\n  }\n  run.set(log, run.get(log) + '!');\n  return run.get(log);\n});\n    def.expose.action('choose', choose);\n    def.expose.state('log', log);\n    return view => view.el('span', {}, [view.get(log)]);\n  } });",
+    publicName: 'SwitchProbe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/source-switch/SwitchProbe-effc6575',
+    kind: 'source',
+    origin: 'source-switch.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/switch-probe.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "\n  import { definePrototype } from '@proto.ui/core/authoring';\n  type Choice = { readonly kind: 'a' } | { readonly kind: 'b' }\n  | { readonly kind: 'c' } | { readonly kind: 'r' } | { readonly kind: 'z' };\n  const SELECTED = \"\";\n  export default definePrototype({ name: 'switch-probe', setup(def) {\n    const log = def.state.define<string>('log', { initialize: () => '' });\n    const choose = def.action('choose', (run, input: Choice): string => {\n  run.set(log, '');\n  switch (input.kind) {\n    case 'a': run.set(log, run.get(log) + 'a');\n    case 'b': run.set(log, run.get(log) + 'b'); break;\n    default: run.set(log, run.get(log) + 'd');\n    case 'c': run.set(log, run.get(log) + 'c'); break;\n    case 'r': return 'early';\n  }\n  run.set(log, run.get(log) + '!');\n  return run.get(log);\n});\n    def.expose.action('choose', choose);\n    def.expose.state('log', log);\n    return view => view.el('span', {}, [view.get(log)]);\n  } });",
+    publicName: 'SwitchProbe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/text-fold-source/FoldProbe-858d4571',
+    kind: 'source',
+    origin: 'text-fold-source.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/fold-source.proto.ts',
+    project: 'tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    source:
+      "import { definePrototype, text } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'fold-source', setup(def) {\n      const initial = \"Aा|B⃝|Éİ|ﬃ Ａ|ΟΣ\";\n      const captured = text.fold(initial);\n      const props = def.props.define({ value: { type: 'string', default: initial } });\n      const folded = def.derive<string>('folded', read => text.fold(read.get(props.value)));\n      return view => view.el('span', {}, [captured, ' / ', view.get(folded)]);\n    } });",
+    publicName: 'FoldProbe',
+    exportName: 'default',
+  },
+  {
+    id: 'override/wave5-middle-producer-regressions/default-029006ca',
+    kind: 'source',
+    origin: 'wave5-middle-producer-regressions.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-input/tsconfig.json',
+    source:
+      "\n    import { definePrototype, type Presence, type Result } from '@proto.ui/core/authoring';\n    type MaybeResult = Presence<Result<number, string>>;\n    export default definePrototype({\n      name: 'wave5-presence-alias',\n      setup(def) {\n        def.expose.event<MaybeResult>('done');\n        return (view) => view.el('div');\n      },\n    });\n  ",
+    publicName: null,
+    exportName: 'default',
+  },
+  {
+    id: 'override/wave5-middle-producer-regressions/default-7ee39965',
+    kind: 'source',
+    origin: 'wave5-middle-producer-regressions.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-input/tsconfig.json',
+    source:
+      "\n    import { definePrototype, type Presence, type Result } from '@proto.ui/core/authoring';\n    export default definePrototype({\n      name: 'wave5-presence-direct',\n      setup(def) {\n        def.expose.event<Presence<Result<number, string>>>('done');\n        return (view) => view.el('div');\n      },\n    });\n  ",
+    publicName: null,
+    exportName: 'default',
+  },
+  {
+    id: 'override/wave5-middle-producer-regressions/default-9f654c05',
+    kind: 'source',
+    origin: 'wave5-middle-producer-regressions.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-input/tsconfig.json',
+    source:
+      "\n    import { createContextKey, definePrototype } from '@proto.ui/core/authoring';\n    const A = createContextKey<number>('a');\n    const B = createContextKey<number>('b');\n    function dbl(x: number): number { return x + x; }\n    function drop(_a: number, b: number): number { return b; }\n    function diff(a: number, b: number): number { return b - a; }\n    export default definePrototype({\n      name: 'wave5-inline-ctx',\n      setup(def) {\n        const a = def.context.consume(A);\n        const b = def.context.consume(B);\n        const out = def.state.define<number>('out', { initialize: () => 0 });\n        const runDbl = def.action('runDbl', (run) => { run.set(out, dbl(run.get(a))); });\n        const runDrop = def.action('runDrop', (run) => { run.set(out, drop(run.get(a), 1)); });\n        const runDiff = def.action('runDiff', (run) => { run.set(out, diff(run.get(a), run.get(b))); });\n        def.expose.action('runDbl', runDbl);\n        def.expose.action('runDrop', runDrop);\n        def.expose.action('runDiff', runDiff);\n        def.expose.state('out', out);\n        return (view) => view.el('div');\n      },\n    });\n  ",
+    publicName: null,
+    exportName: 'default',
+  },
+  {
+    id: 'override/wave5-middle-producer-regressions/default-e8589f55',
+    kind: 'source',
+    origin: 'wave5-middle-producer-regressions.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-input/tsconfig.json',
+    source:
+      "\n    import { createContextKey, definePrototype, type Presence, type Result } from '@proto.ui/core/authoring';\n    export const Flag = createContextKey<boolean>('flag');\n    export const Maybe = createContextKey<Presence<number>>('maybe');\n    export const Outcome = createContextKey<Result<number, string>>('outcome');\n    export default definePrototype({\n      name: 'wave5-prune-ctx',\n      setup(def) {\n        const flag = def.context.consume(Flag);\n        const maybe = def.context.consume(Maybe);\n        const outcome = def.context.consume(Outcome);\n        const out = def.state.define<number>('out', { initialize: () => 0 });\n        const probe = def.action('probe', (run) => {\n          if (run.get(flag)) {\n          }\n          const m = run.get(maybe);\n          if (m.kind === 'present') {\n          }\n          const o = run.get(outcome);\n          if (o.kind === 'ok') {\n          } else {\n          }\n          run.set(out, 1);\n        });\n        def.expose.action('probe', probe);\n        def.expose.state('out', out);\n        return (view) => view.el('div');\n      },\n    });\n  ",
+    publicName: null,
+    exportName: 'default',
+  },
+  {
+    id: 'override/wave5-middle-producer-regressions/default-f1b56837',
+    kind: 'source',
+    origin: 'wave5-middle-producer-regressions.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-input/tsconfig.json',
+    source:
+      "\n    import { asAccessible, definePrototype } from '@proto.ui/core/authoring';\n    export default definePrototype({\n      name: 'wave5-aria-disabled-btn',\n      setup(def) {\n        const props = def.props.define({ disabled: { type: 'boolean', default: false } });\n        const count = def.state.define<number>('count', { initialize: () => 0 });\n        const accessible = asAccessible();\n        accessible.role('button');\n        accessible.state('disabled', props.disabled);\n        const inc = def.action('inc', (run) => { run.set(count, run.get(count) + 1); });\n        def.event.on('press.commit', inc);\n        def.expose.state('count', count);\n        return (view) => view.el('button');\n      },\n    });\n  ",
+    publicName: null,
+    exportName: 'default',
+  },
+  {
     id: 'source/authoring-anatomy/selector.Selector',
     kind: 'source',
-    origin: 'anatomy-hosts.node-test.mjs, anatomy.node-test.mjs',
+    origin:
+      'anatomy-hosts.node-test.mjs, anatomy.node-test.mjs, wave4-ts-target-regressions.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-anatomy/tsconfig.json',
     publicName: 'Selector',
@@ -206,7 +1134,8 @@ export const MANIFEST = [
   {
     id: 'source/authoring-context-task/owner.LevelTaskOwner',
     kind: 'source',
-    origin: 'context-task.node-test.mjs',
+    origin:
+      'context-task.node-test.mjs, emit-data-dependencies.node-test.mjs, wave4-ts-target-regressions.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-context-task/tsconfig.json',
     publicName: 'LevelTaskOwner',
@@ -216,7 +1145,7 @@ export const MANIFEST = [
     id: 'source/authoring-context/owner.LevelOwner',
     kind: 'source',
     origin:
-      'context-source-react.node-test.mjs, context-vue.node-test.mjs, context-web-components.node-test.mjs, flutter-target.node-test.mjs, gpui-target.node-test.mjs, support-capability-closure.node-test.mjs',
+      'context-source-react.node-test.mjs, context-vue.node-test.mjs, context-web-components.node-test.mjs, gpui-target.node-test.mjs, support-capability-closure.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-context/owner.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-context/tsconfig.json',
     publicName: 'LevelOwner',
@@ -226,7 +1155,7 @@ export const MANIFEST = [
     id: 'source/authoring-controlled-switch/switch.ControlledSwitch',
     kind: 'source',
     origin:
-      'flutter-target.node-test.mjs, host-state-vue2.node-test.mjs, host-state-vue3.node-test.mjs',
+      'flutter-segments.node-test.mjs, flutter-target.node-test.mjs, host-state-vue2.node-test.mjs, host-state-vue3.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-controlled-switch/tsconfig.json',
     publicName: 'ControlledSwitch',
@@ -236,7 +1165,7 @@ export const MANIFEST = [
     id: 'source/authoring-created/created.SynchronousCreated',
     kind: 'source',
     origin:
-      'flutter-target.node-test.mjs, host-state-vue2.node-test.mjs, host-state-vue3.node-test.mjs, host-state-web-components.node-test.mjs',
+      'host-state-vue2.node-test.mjs, host-state-vue3.node-test.mjs, host-state-web-components.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-created/tsconfig.json',
     publicName: 'SynchronousCreated',
@@ -245,7 +1174,7 @@ export const MANIFEST = [
   {
     id: 'source/authoring-equals/parity.EqualsParity',
     kind: 'source',
-    origin: 'gpui-target.node-test.mjs',
+    origin: 'equals-hosts.node-test.mjs, gpui-target.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-equals/tsconfig.json',
     publicName: 'EqualsParity',
@@ -306,6 +1235,42 @@ export const MANIFEST = [
     exportName: 'Wrapper',
   },
   {
+    id: 'source/authoring-flutter-boundaries/boundaries.CleanupOwner',
+    kind: 'source',
+    origin: 'flutter-segments.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-flutter-boundaries/tsconfig.json',
+    publicName: 'CleanupOwner',
+    exportName: 'CleanupOwner',
+  },
+  {
+    id: 'source/authoring-flutter-boundaries/boundaries.ControlledNumber',
+    kind: 'source',
+    origin: 'flutter-segments.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-flutter-boundaries/tsconfig.json',
+    publicName: 'ControlledNumber',
+    exportName: 'ControlledNumber',
+  },
+  {
+    id: 'source/authoring-flutter-boundaries/boundaries.ScopedEffects',
+    kind: 'source',
+    origin: 'flutter-segments.node-test.mjs, gpui-target.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-flutter-boundaries/tsconfig.json',
+    publicName: 'ScopedEffects',
+    exportName: 'ScopedEffects',
+  },
+  {
+    id: 'source/authoring-flutter-boundaries/boundaries.StateEditor',
+    kind: 'source',
+    origin: 'flutter-segments.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-flutter-boundaries/tsconfig.json',
+    publicName: 'StateEditor',
+    exportName: 'StateEditor',
+  },
+  {
     id: 'source/authoring-flutter-composite/composite.CompositeProbe',
     kind: 'source',
     origin: 'flutter-target.node-test.mjs',
@@ -317,7 +1282,7 @@ export const MANIFEST = [
   {
     id: 'source/authoring-flutter-composite/nested-tagged.NestedTaggedProbe',
     kind: 'source',
-    origin: 'flutter-target.node-test.mjs',
+    origin: 'strict-ir-validation.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-flutter-composite/tsconfig.json',
     publicName: 'NestedTaggedProbe',
@@ -333,10 +1298,18 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
+    id: 'source/authoring-input/input.NativeInputs',
+    kind: 'source',
+    origin: 'gpui-target.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-input/tsconfig.json',
+    publicName: 'NativeInputs',
+    exportName: 'default',
+  },
+  {
     id: 'source/authoring-keyed-tasks/owner.KeyedTaskOwner',
     kind: 'source',
-    origin:
-      'flutter-target.node-test.mjs, gpui-target.node-test.mjs, keyed-task-lifetime-react.node-test.mjs',
+    origin: 'gpui-target.node-test.mjs, keyed-task-lifetime-react.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-keyed-tasks/tsconfig.json',
     publicName: 'KeyedTaskOwner',
@@ -390,7 +1363,7 @@ export const MANIFEST = [
   {
     id: 'source/authoring-native-controls/controls.Countdown',
     kind: 'source',
-    origin: 'flutter-target.node-test.mjs, native-controls.node-test.mjs',
+    origin: 'native-controls.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-native-controls/tsconfig.json',
     publicName: 'Countdown',
@@ -408,7 +1381,7 @@ export const MANIFEST = [
   {
     id: 'source/authoring-native-controls/controls.Picture',
     kind: 'source',
-    origin: 'flutter-target.node-test.mjs, native-controls.node-test.mjs',
+    origin: 'native-controls.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-native-controls/tsconfig.json',
     publicName: 'Picture',
@@ -471,11 +1444,29 @@ export const MANIFEST = [
   {
     id: 'source/authoring-overlay/overlay.Search',
     kind: 'source',
-    origin: 'flutter-target.node-test.mjs, overlay.node-test.mjs',
+    origin: 'overlay.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-overlay/tsconfig.json',
     publicName: 'Search',
     exportName: 'Search',
+  },
+  {
+    id: 'source/authoring-ownership/owner.LifecycleProbe',
+    kind: 'source',
+    origin: 'gpui-target.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-ownership/tsconfig.json',
+    publicName: 'LifecycleProbe',
+    exportName: 'default',
+  },
+  {
+    id: 'source/authoring-ownership/owner.ObserverProbe',
+    kind: 'source',
+    origin: 'gpui-target.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-ownership/tsconfig.json',
+    publicName: 'ObserverProbe',
+    exportName: 'default',
   },
   {
     id: 'source/authoring-ownership/owner.OwnershipButton',
@@ -512,15 +1503,6 @@ export const MANIFEST = [
     project: 'packages/compiler/test/fixtures/authoring-pointer/tsconfig.json',
     publicName: 'Pressable',
     exportName: 'default',
-  },
-  {
-    id: 'source/authoring-presentation/presentation.Anchored',
-    kind: 'source',
-    origin: 'flutter-target.node-test.mjs',
-    entry: 'packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt',
-    project: 'packages/compiler/test/fixtures/authoring-presentation/tsconfig.json',
-    publicName: 'Anchored',
-    exportName: 'Anchored',
   },
   {
     id: 'source/authoring-presentation/presentation.Axis',
@@ -561,7 +1543,7 @@ export const MANIFEST = [
   {
     id: 'source/authoring-presentation/presentation.Quiet',
     kind: 'source',
-    origin: 'flutter-target.node-test.mjs, presentation.node-test.mjs',
+    origin: 'presentation.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-presentation/tsconfig.json',
     publicName: 'Quiet',
@@ -598,10 +1580,37 @@ export const MANIFEST = [
   {
     id: 'source/authoring-sync-retirement/owner.SyncTree',
     kind: 'source',
-    origin: 'flutter-target.node-test.mjs, gpui-target.node-test.mjs',
+    origin: 'gpui-target.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-sync-retirement/owner.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-sync-retirement/tsconfig.json',
     publicName: 'SyncTree',
+    exportName: 'default',
+  },
+  {
+    id: 'source/authoring-target-symbols/owner.StateNames',
+    kind: 'source',
+    origin: 'target-representation.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-target-symbols/tsconfig.json',
+    publicName: 'StateNames',
+    exportName: 'StateNames',
+  },
+  {
+    id: 'source/authoring-target-symbols/owner.TaskNames',
+    kind: 'source',
+    origin: 'target-representation.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-target-symbols/tsconfig.json',
+    publicName: 'TaskNames',
+    exportName: 'TaskNames',
+  },
+  {
+    id: 'source/authoring-target-symbols/rust-strings.RustStrings',
+    kind: 'source',
+    origin: 'target-representation.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-target-symbols/tsconfig.json',
+    publicName: 'RustStrings',
     exportName: 'default',
   },
   {
@@ -629,14 +1638,16 @@ export const MANIFEST = [
     entry: 'packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt',
     cwd: 'packages/compiler',
     project: 'packages/compiler/test/fixtures/authoring-task-helper/tsconfig.json',
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
     publicName: 'TaskHelperTransaction',
     exportName: 'default',
   },
   {
     id: 'source/authoring-task-policies/owner.PolicyReader',
     kind: 'source',
-    origin:
-      'flutter-target.node-test.mjs, gpui-target.node-test.mjs, keyed-task-lifetime-react.node-test.mjs',
+    origin: 'gpui-target.node-test.mjs, keyed-task-lifetime-react.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-task-policies/tsconfig.json',
     publicName: 'PolicyReader',
@@ -702,7 +1713,7 @@ export const MANIFEST = [
     id: 'source/examples/context-owned-async-tabs.AsyncTabsOwner',
     kind: 'source',
     origin:
-      'flutter-target.node-test.mjs, gpui-target.node-test.mjs, tabs-source-hosts.node-test.mjs, tabs-source-react.node-test.mjs',
+      'gpui-target.node-test.mjs, tabs-source-hosts.node-test.mjs, tabs-source-react.node-test.mjs',
     entry: 'internal/compiler/examples/context-owned-async-tabs.proto.ts.txt',
     project: 'internal/compiler/examples/tsconfig.json',
     publicName: 'AsyncTabsOwner',
@@ -730,7 +1741,7 @@ export const MANIFEST = [
     id: 'source/examples/controlled-toggle.ControlledToggle',
     kind: 'source',
     origin:
-      'controlled-source-react.node-test.mjs, flutter-target.node-test.mjs, generated-verification.node-test.mjs, gpui-target.node-test.mjs, host-state-vue2.node-test.mjs, host-state-vue3.node-test.mjs, host-state-web-components.node-test.mjs, segment-reentry.node-test.mjs, segment-size.node-test.mjs, support-capability-closure.node-test.mjs',
+      'controlled-source-react.node-test.mjs, generated-verification.node-test.mjs, gpui-target.node-test.mjs, handwritten-cost.node-test.mjs, host-state-vue2.node-test.mjs, host-state-vue3.node-test.mjs, host-state-web-components.node-test.mjs, segment-reentry.node-test.mjs, segment-size.node-test.mjs, support-capability-closure.node-test.mjs',
     entry: 'internal/compiler/examples/controlled-toggle.proto.ts.txt',
     project: 'internal/compiler/examples/tsconfig.json',
     publicName: 'ControlledToggle',
@@ -828,6 +1839,118 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
+    id: 'virtual/differential/P-0231fa1f',
+    kind: 'virtual',
+    origin: 'differential.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/differential/0231fa1f',
+    rootNames: ['main.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'main.ts':
+        "import { definePrototype, defineAsHook, type Definition, type Renderer } from '@proto.ui/core/authoring';\nfunction tagged(tag: string) { const fmt = (x: string) => tag + x; return defineAsHook({ name: tag, setup(d: Definition) { return d.derive<string>(tag, () => fmt('!')); } }); }\nconst A = tagged('a'), B = tagged('b');\nexport default definePrototype({ name: 'p', setup(def) {\n      const a = A(), b = B();\n      return (view) => view.el('div', {}, [view.get(a), view.get(b)]);\n    } });\n",
+    },
+    publicName: 'P',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/differential/P-0e7dfd73',
+    kind: 'virtual',
+    origin: 'differential.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/differential/0e7dfd73',
+    rootNames: ['main.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'main.ts':
+        "import { definePrototype, defineAsHook, type Definition, type Renderer } from '@proto.ui/core/authoring';\n\nexport default definePrototype({ name: 'p', setup(def) {\n      const props = def.props.define({ label: { type: 'string', default: 'hi' }, size: { type: 'number', default: 1 } });\n      const n = def.state.define<number>('n', { initialize: (r) => r.get(props.size) + 1 });\n      const d = def.derive('d', (r) => r.get(props.label) + ':' + (r.get(n) > 2 ? 'big' : 'small'));\n      return (view) => view.el('div', { tabIndex: 0 }, [view.get(d), view.el('span', {}, [view.get(props.label)])]);\n    } });\n",
+    },
+    publicName: 'P',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/differential/P-2c2d9245',
+    kind: 'virtual',
+    origin: 'differential.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/differential/2c2d9245',
+    rootNames: ['main.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'main.ts':
+        "import { definePrototype, defineAsHook, type Definition, type Renderer } from '@proto.ui/core/authoring';\nconst TAG = 'section';\nexport default definePrototype({ name: 'p', setup(def) {\n      return (view) => view.el(TAG, {}, ['x']);\n    } });\n",
+    },
+    publicName: 'P',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/differential/P-69b5a9f6',
+    kind: 'virtual',
+    origin: 'differential.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/differential/69b5a9f6',
+    rootNames: ['main.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'main.ts':
+        "import { definePrototype, defineAsHook, type Definition, type Renderer } from '@proto.ui/core/authoring';\n\nexport default definePrototype({ name: 'p', setup(this: void, def) {\n      const n = def.state.define<number>('n', { initialize: () => 2 });\n      return (view) => view.el('i', {}, [view.get(n) > 1 ? 'big' : 'small']);\n    } });\n",
+    },
+    publicName: 'P',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/differential/P-7f7434ad',
+    kind: 'virtual',
+    origin: 'differential.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/differential/7f7434ad',
+    rootNames: ['main.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'main.ts':
+        "import { definePrototype, defineAsHook, type Definition, type Renderer } from '@proto.ui/core/authoring';\nfunction add(a: number, b: number = 10): number { return a + b; }\nexport default definePrototype({ name: 'p', setup(def) {\n      const props = def.props.define({ n: { type: 'number', default: 1 } });\n      const d = def.derive('d', (r) => (add(r.get(props.n)) === 11 ? 'y' : 'n'));\n      return (view) => view.el('span', {}, [view.get(d)]);\n    } });\n",
+    },
+    publicName: 'P',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/differential/P-854d987f',
+    kind: 'virtual',
+    origin: 'differential.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/differential/854d987f',
+    rootNames: ['main.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'main.ts':
+        "import { definePrototype, defineAsHook, type Definition, type Renderer } from '@proto.ui/core/authoring';\nfunction shout(s: string, times: number): string { return times > 1 ? s + '!' + s : s; }\nconst icon = (v: Renderer) => v.svg.root({ viewBox: '0 0 4 4', width: 4 }, [v.svg.path({ d: 'M0 0h4', strokeWidth: 2 })]);\nconst useTitle = defineAsHook({ name: 'title', setup: (d: Definition) => d.derive<string>('title', () => 'ok') });\nexport default definePrototype({ name: 'p', setup(def) {\n      const t = useTitle();\n      return (view) => view.el('section', {}, [shout(view.get(t), 2), icon(view)]);\n    } });\n",
+    },
+    publicName: 'P',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/differential/P-a5b5e794',
+    kind: 'virtual',
+    origin: 'differential.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/differential/a5b5e794',
+    rootNames: ['main.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'main.ts':
+        "import { definePrototype, defineAsHook, type Definition, type Renderer } from '@proto.ui/core/authoring';\nfunction run<R>(f: () => R): R { return f(); }\nconst useTitle = defineAsHook({ name: 'title', setup: (d: Definition) => d.derive<string>('title', () => 'ok') });\nexport default definePrototype({ name: 'p', setup(def) {\n      const t = run(useTitle);\n      return (view) => view.el('i', {}, [view.get(t)]);\n    } });\n",
+    },
+    publicName: 'P',
+    exportName: 'default',
+  },
+  {
     id: 'virtual/extern-bindings-cli/Label-435f1f7b',
     kind: 'virtual',
     origin: 'extern-bindings-cli.node-test.mjs',
@@ -842,18 +1965,32 @@ export const MANIFEST = [
     exportName: 'Label',
   },
   {
-    id: 'virtual/flutter-target/default-e4d4240d',
+    id: 'virtual/flutter-target/default-051c5c26',
     kind: 'virtual',
     origin: 'flutter-target.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/flutter-target/e4d4240d',
-    rootNames: ['loader.proto.ts'],
+    dir: 'packages/compiler/test/golden/virtual/flutter-target/051c5c26',
+    rootNames: ['entry.proto.ts'],
     files: {
-      'tsconfig.json': '{"files":["loader.proto.ts"]}',
-      'loader.proto.ts':
-        "import { declareExtern, definePrototype } from '@proto.ui/core/authoring';\nconst fetchTitle = declareExtern<[id: string], string>({\n  name: 'demo.fetch-title', effect: 'after-state-commit', lifetime: 'task', async: true, targets: ['flutter'],\n});\nexport const Loader = definePrototype({\n  name: 'loader',\n  setup(def) {\n    const title = def.state.define<string>('title', { initialize: () => 'idle' });\n    const load = def.task('load', { policy: 'latest' }, async (task, id: string) => {\n      const next = await task.await(fetchTitle, id);\n      task.set(title, next);\n    });\n    const start = def.action('start', (run, id: string) => run.start(load, id));\n    def.expose.state('title', title);\n    def.expose.action('start', start);\n    return (r) => r.el('span', {}, [r.get(title)]);\n  },\n});\n",
+      'tsconfig.json': '{"files":["entry.proto.ts"]}',
+      'entry.proto.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring';\nexport const Badge = definePrototype({ name: 'badge', setup(def) {\n  const count = def.state.define<number>('count', { initialize: () => 0 });\n  const changed = def.expose.event<number>('changed');\n  const act = def.action('act', run => { run.emit(changed, 1); run.set(count, 1); });\n  def.expose.action('act', act);\n  return r => r.el('span');\n}});",
     },
     publicName: null,
-    exportName: 'Loader',
+    exportName: 'Badge',
+  },
+  {
+    id: 'virtual/flutter-target/default-aae3ddbb',
+    kind: 'virtual',
+    origin: 'flutter-target.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/flutter-target/aae3ddbb',
+    rootNames: ['entry.proto.ts'],
+    files: {
+      'tsconfig.json': '{"files":["entry.proto.ts"]}',
+      'entry.proto.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring';\nexport const Badge = definePrototype({ name: 'badge', setup(def) {\n  const props = def.props.define({ caption: { type: 'string', default: 'ready' } });\n  return r => r.el('span', {}, [r.get(props.caption)]);\n}});",
+    },
+    publicName: null,
+    exportName: 'Badge',
   },
   {
     id: 'virtual/input-profile/HostLabel-d74583f2',
@@ -982,24 +2119,30 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
-    id: 'virtual/middle-end/Panel-2bc5f558',
+    id: 'virtual/local-only-react/LocalCounter-106ce5ad',
     kind: 'virtual',
-    origin: 'middle-end.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/middle-end/2bc5f558',
+    origin: 'local-only-react.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/local-only-react/106ce5ad',
     rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
     files: {
       'entry.ts':
-        "\n    import { definePrototype } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'paired', setup(def) {\n      const a = def.state.define<number>('a', { initialize: () => 0 });\n      const b = def.state.define<number>('b', { initialize: () => 0 });\n      const bump = def.action('bump', run => {\n        run.set(a, run.get(a) + 1);\n        run.set(b, run.get(b) + 1);\n      });\n      def.expose.action('bump', bump);\n      def.expose.state('a', a);\n      def.expose.state('b', b);\n      return view => view.el('span', {}, ['ok']);\n    } });",
+        "\n    import { definePrototype } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'local-counter', setup(def) {\n      const count = def.state.define<number>('count', { initialize: () => 0 });\n      const increment = def.action('increment', run => {\n        run.set(count, run.get(count) + 1);\n      });\n      def.event.on('press.commit', increment);\n      return view => view.el('button', {}, [\n        view.get(count) === 2 ? 'two' : view.get(count) === 1 ? 'one' : 'zero',\n      ]);\n    } });\n  ",
     },
-    publicName: 'Panel',
+    publicName: 'LocalCounter',
     exportName: 'default',
   },
   {
-    id: 'virtual/middle-end/Panel-4e44d839',
+    id: 'virtual/middle-end/Panel-16ec5bf1',
     kind: 'virtual',
     origin: 'middle-end.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/middle-end/4e44d839',
+    dir: 'packages/compiler/test/golden/virtual/middle-end/16ec5bf1',
     rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
     files: {
       'entry.ts':
         "\n    import { definePrototype } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'ctrl', setup(def) {\n      const props = def.props.define({\n        value: { type: 'string', optional: true, controlMode: 'dynamic' },\n        fallback: { type: 'string', default: 'init' },\n      });\n      const local = def.state.define<string>('local', { initialize: read => read.get(props.fallback) });\n      const change = def.expose.event<string>('change');\n      def.expose.controlled(props.value, change, local);\n      return view => view.el('span', {}, [view.get(local)]);\n    } });",
@@ -1008,37 +2151,30 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
-    id: 'virtual/middle-end/Panel-8a9c6056',
+    id: 'virtual/middle-end/Panel-24942924',
     kind: 'virtual',
     origin: 'middle-end.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/middle-end/8a9c6056',
+    dir: 'packages/compiler/test/golden/virtual/middle-end/24942924',
     rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
     files: {
       'entry.ts':
-        "\n    import { definePrototype, tw } from '@proto.ui/core/authoring';\n    type Level = { kind: 'idle' } | { kind: 'busy'; label: string };\n    function levelOf(label: string): Level { return label === '' ? { kind: 'idle' } : { kind: 'busy', label }; }\n    function describe(level: Level, fallback: string): string {\n      switch (level.kind) { case 'idle': return fallback; case 'busy': return level.label; }\n    }\n    export default definePrototype({ name: 'chip', setup(def) {\n      const props = def.props.define({ label: { type: 'string', default: '' }, fallback: { type: 'string', default: 'Idle' } });\n      const text = def.derive('text', read => describe(levelOf(read.get(props.label)), read.get(props.fallback)));\n      return view => view.el('span', { style: tw('chip') }, [view.get(text)]);\n    } });",
+        "\n    import { definePrototype } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'swap', setup(def) {\n      const n = def.state.define<number>('n', { initialize: () => 1 });\n      const m = def.state.define<number>('m', { initialize: () => 0 });\n      const store = def.action('store', (run, old: number) => { run.set(n, 0); run.set(m, old); });\n      const go = def.action('go', (run) => { store(run.get(n)); });\n      def.expose.action('go', go);\n      return view => view.el('span', {}, ['ok']);\n    } });",
     },
     publicName: 'Panel',
     exportName: 'default',
   },
   {
-    id: 'virtual/middle-end/Panel-8f895339',
+    id: 'virtual/middle-end/Panel-2b9d4104',
     kind: 'virtual',
     origin: 'middle-end.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/middle-end/8f895339',
+    dir: 'packages/compiler/test/golden/virtual/middle-end/2b9d4104',
     rootNames: ['entry.ts'],
-    files: {
-      'entry.ts':
-        "\n    import { definePrototype } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'counter', setup(def) {\n      const count = def.state.define<number>('count', { initialize: () => 0 });\n      const inc = def.action('inc', run => { run.set(count, run.get(count) + 1); });\n      def.expose.action('inc', inc);\n      def.expose.state('count', count);\n      return view => view.el('button', {}, [view.get(count) > 0 ? 'Positive' : 'Zero']);\n    } });",
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
     },
-    publicName: 'Panel',
-    exportName: 'default',
-  },
-  {
-    id: 'virtual/middle-end/Panel-d494e521',
-    kind: 'virtual',
-    origin: 'middle-end.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/middle-end/d494e521',
-    rootNames: ['entry.ts'],
     files: {
       'entry.ts':
         "\n    import { defineAsHook, definePrototype } from '@proto.ui/core/authoring';\n    const usePair = defineAsHook({\n      name: 'use-pair',\n      setup(def) {\n        const first = def.state.define<number>('first', { initialize: () => 0 });\n        const second = def.state.define<number>('second', { initialize: () => 0 });\n        const setBoth = def.action<[n: number], void>('setBoth', (run, n) => {\n          run.set(first, n);\n          run.set(second, n + 1);\n        });\n        def.expose.state('first', first);\n        def.expose.state('second', second);\n        return setBoth;\n      },\n    });\n    export default definePrototype({ name: 'hook-host', setup(def) {\n      const setBoth = usePair();\n      const props = def.props.define({ base: { type: 'number', default: 1 } });\n      const apply = def.action('apply', run => { setBoth(run.get(props.base) + 5); });\n      def.expose.action('apply', apply);\n      return view => view.el('span', {}, ['ok']);\n    } });",
@@ -1047,37 +2183,62 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
-    id: 'virtual/producer/Panel-095c2cd9',
+    id: 'virtual/middle-end/Panel-70bcd885',
     kind: 'virtual',
-    origin: 'producer.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/producer/095c2cd9',
+    origin: 'middle-end.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/middle-end/70bcd885',
     rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
     files: {
       'entry.ts':
-        "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      export default definePrototype({ name: 'ordinary-conditional', setup() {\n        const flag: boolean = true;\n        const value = flag ? 1 : 2;\n        return view => view.el('span', {}, [value === 1 ? 'first' : 'second']);\n      } });",
+        "\n    import { definePrototype, tw } from '@proto.ui/core/authoring';\n    type Level = { kind: 'idle' } | { kind: 'busy'; label: string };\n    function levelOf(label: string): Level { return label === '' ? { kind: 'idle' } : { kind: 'busy', label }; }\n    function describe(level: Level, fallback: string): string {\n      switch (level.kind) { case 'idle': return fallback; case 'busy': return level.label; }\n    }\n    export default definePrototype({ name: 'chip', setup(def) {\n      const props = def.props.define({ label: { type: 'string', default: '' }, fallback: { type: 'string', default: 'Idle' } });\n      const text = def.derive('text', read => describe(levelOf(read.get(props.label)), read.get(props.fallback)));\n      return view => view.el('span', { style: tw('chip') }, [view.get(text)]);\n    } });",
     },
     publicName: 'Panel',
     exportName: 'default',
   },
   {
-    id: 'virtual/producer/Panel-0e0cb9a6',
+    id: 'virtual/middle-end/Panel-753c5a83',
     kind: 'virtual',
-    origin: 'producer.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/producer/0e0cb9a6',
+    origin: 'middle-end.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/middle-end/753c5a83',
     rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
     files: {
       'entry.ts':
-        "\n    import { definePrototype } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'ordinary-constants', setup() {\n      const amount = (-1);\n      const enabled = true;\n      const disabled = false;\n      const negated = !false;\n      const plainAlias = enabled;\n      const copy: number = amount;\n      const alias: boolean = enabled;\n      return view => view.el('span', {}, [amount + copy === -2 ? 'matched' : 'wrong', enabled ? 'on' : 'off', disabled ? 'on' : 'off', alias ? 'on' : 'off', negated ? 'on' : 'off', plainAlias ? 'on' : 'off']);\n    } });",
+        "\n    import { definePrototype } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'counter', setup(def) {\n      const count = def.state.define<number>('count', { initialize: () => 0 });\n      const inc = def.action('inc', run => { run.set(count, run.get(count) + 1); });\n      def.expose.action('inc', inc);\n      def.expose.state('count', count);\n      return view => view.el('button', {}, [view.get(count) > 0 ? 'Positive' : 'Zero']);\n    } });",
     },
     publicName: 'Panel',
     exportName: 'default',
   },
   {
-    id: 'virtual/producer/Panel-1e92a270',
+    id: 'virtual/middle-end/Panel-db0bf060',
+    kind: 'virtual',
+    origin: 'middle-end.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/middle-end/db0bf060',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n    import { definePrototype } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'paired', setup(def) {\n      const a = def.state.define<number>('a', { initialize: () => 0 });\n      const b = def.state.define<number>('b', { initialize: () => 0 });\n      const bump = def.action('bump', run => {\n        run.set(a, run.get(a) + 1);\n        run.set(b, run.get(b) + 1);\n      });\n      def.expose.action('bump', bump);\n      def.expose.state('a', a);\n      def.expose.state('b', b);\n      return view => view.el('span', {}, ['ok']);\n    } });",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-02cb46d1',
     kind: 'virtual',
     origin: 'producer.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/producer/1e92a270',
+    dir: 'packages/compiler/test/golden/virtual/producer/02cb46d1',
     rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
     files: {
       'entry.ts':
         "\n    import { definePrototype, equals, type Presence, type Result } from '@proto.ui/core/authoring';\n    type Box = { readonly score: number; readonly label: string };\n    export default definePrototype({ name: 'equals-parity', setup(def) {\n      const props = def.props.define({\n        leftNum: { type: 'number', default: 0 },\n        rightNum: { type: 'number', default: 0 },\n        leftText: { type: 'string', default: 'a' },\n        rightText: { type: 'string', default: 'a' },\n        optA: { type: 'string', optional: true },\n        optB: { type: 'string', optional: true },\n        ok: { type: 'boolean', default: true },\n      });\n      const recEq = def.derive<string>('recEq', (read) => {\n        const a: Box = { score: read.get(props.leftNum), label: read.get(props.leftText) };\n        const b: Box = { score: read.get(props.rightNum), label: read.get(props.rightText) };\n        return equals(a, b) ? '1' : '0';\n      });\n      const presEq = def.derive<string>('presEq', (read) => {\n        const a: Presence<string> = read.get(props.optA);\n        const b: Presence<string> = read.get(props.optB);\n        return equals(a, b) ? '1' : '0';\n      });\n      const resEq = def.derive<string>('resEq', (read) => {\n        const a: Result<number, string> = read.get(props.ok)\n          ? { kind: 'ok', value: read.get(props.leftNum) }\n          : { kind: 'err', error: read.get(props.leftText) };\n        const b: Result<number, string> = { kind: 'ok', value: read.get(props.rightNum) };\n        return equals(a, b) ? '1' : '0';\n      });\n      return (view) => view.el('span', {}, [view.get(recEq), ',', view.get(presEq), ',', view.get(resEq)]);\n    } });",
@@ -1086,24 +2247,322 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
-    id: 'virtual/producer/Panel-2482e7f5',
+    id: 'virtual/producer/Panel-056df462',
     kind: 'virtual',
     origin: 'producer.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/producer/2482e7f5',
+    dir: 'packages/compiler/test/golden/virtual/producer/056df462',
     rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
     files: {
       'entry.ts':
-        "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      type Domain = boolean;\n      export default definePrototype({ name: 'complete-domain', setup(def) {\n        const value = def.state.define<Domain>('value', { initialize: () => (false) });\n        const change = def.action<[next: Domain], void>('change', (run, next) => run.set(value, next));\n        def.expose.state('value', value);\n        def.expose.action('change', change);\n        return view => view.el('span', {}, ['visible']);\n      } });",
+        "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      export default definePrototype({ name: 'ordinary-conditional', setup() {\n        const flag: boolean = true;\n        const value: number = flag ? 1 : 2;\n        return view => view.el('span', {}, [value === 1 ? 'first' : 'second']);\n      } });",
     },
     publicName: 'Panel',
     exportName: 'default',
   },
   {
-    id: 'virtual/producer/Panel-26f70d7a',
+    id: 'virtual/producer/Panel-05bc3255',
     kind: 'virtual',
     origin: 'producer.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/producer/26f70d7a',
+    dir: 'packages/compiler/test/golden/virtual/producer/05bc3255',
     rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n    import { definePrototype } from '@proto.ui/core/authoring';\n    const MODE = { value: 'primary' } as const;\n    export default definePrototype({ name: 'static-switch', setup(def) {\n      const label = def.derive('label', () => {\n        switch (MODE.value) {\n          case 'primary': return 'First';\n          case 'secondary': return 'Second';\n          default: return 'Other';\n        }\n      });\n      return view => view.el('div', {}, [view.get(label)]);\n    } });\n    ",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-0919b8cb',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/0919b8cb',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      type Domain = number;\n      export default definePrototype({ name: 'complete-domain', setup(def) {\n        const value = def.state.define<Domain>('value', { initialize: () => (1) });\n        const change = def.action<[next: Domain], void>('change', (run, next) => run.set(value, next));\n        def.expose.state('value', value);\n        def.expose.action('change', change);\n        return view => view.el('span', {}, ['visible']);\n      } });",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-096c8617',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/096c8617',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n    import { createAnatomyFamily, defineAsHook, definePrototype, tw, type AsHook, type Definition, type Renderer, type StateHandle } from '@proto.ui/core/authoring';\n    import * as events from './events';\n    const fam = createAnatomyFamily('f', { roles: { root: {}, member: {} } });\n    const H = { add(d: Definition) { d.expose.event<string>('method'); }, more: (d: Definition) => d.expose.event<string>('more') };\n    const { more } = H;\n    class Base { add(d: Definition) { d.expose.event<string>('base'); } static hook() { return defineAsHook({ name: 'static', setup(d) { d.expose.event<string>('static'); } }); } }\n    class Sub extends Base { override add(d: Definition) { super.add(d); d.expose.event<string>('sub'); } }\n    const sub = new Sub() as Base;\n    function keyed(key = 'hook', tone = 'quiet') { const add = (d: Definition) => d.expose.event<string>(key); return defineAsHook({ name: 'keyed', setup(d) { add(d); } }); }\n    const useKeyed = keyed(undefined, 'lo' + 'ud');\n    const opt: { x?: string } = {};\n    function chain(tag = 'first') { return { use: defineAsHook({ name: 'chain', setup(d) { d.expose.event<string>(tag); } }), chain }; }\n    const useChain = chain('a').chain(opt.x).use;\n    function maybe(d: Definition, extra?: AsHook<void>) { extra?.(); }\n    function walk(n: number, o: { s: string }): void { if (n > 0) walk(n - 1, o); }\n    function depth(n: number): number { if (n <= 0) { return 0; } const rest = depth(n - 1); return rest + 1; }\n    const depthOf = (n: number) => depth(n);\n    const view = (d: Definition) => (r: Renderer) => r.el('i', {}, [depthOf(3) > 2 ? 'deep' : 'shallow']);\n    const useView = defineAsHook({ name: 'view', setup: () => (r: Renderer) => r.el('span', {}, ['hook']) });\n    const mirror = (d: Definition, s: StateHandle<number>) => d.derive<number>('m', (read) => read.get(s) * 2);\n    const claim = (d: Definition, role: 'root' | 'member') => d.anatomy.claim(fam, { role });\n    const pref = (d: Definition, k: 'preference.contrast') => d.meta.preference(k);\n    const mk = (d: Definition) => { d.expose.state('s', d.state.define<number>('s', { initialize: () => 3 })); return () => (r: Renderer) => r.el('section', {}, ['mk']); };\n    export default definePrototype({ name: 'p', setup(def) {\n      const a = def.state.define<number>('a', { initialize: () => 1 });\n      Base.hook()(); return view(def);\n    } });",
+      'events.ts':
+        "import type { Definition } from '@proto.ui/core/authoring';\nexport function add(d: Definition) { d.expose.event<string>('ns'); }\n",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-0dd2bb6a',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/0dd2bb6a',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n    import { createAnatomyFamily, defineAsHook, definePrototype, tw, type AsHook, type Definition, type Renderer, type StateHandle } from '@proto.ui/core/authoring';\n    import * as events from './events';\n    const fam = createAnatomyFamily('f', { roles: { root: {}, member: {} } });\n    const H = { add(d: Definition) { d.expose.event<string>('method'); }, more: (d: Definition) => d.expose.event<string>('more') };\n    const { more } = H;\n    class Base { add(d: Definition) { d.expose.event<string>('base'); } static hook() { return defineAsHook({ name: 'static', setup(d) { d.expose.event<string>('static'); } }); } }\n    class Sub extends Base { override add(d: Definition) { super.add(d); d.expose.event<string>('sub'); } }\n    const sub = new Sub() as Base;\n    function keyed(key = 'hook', tone = 'quiet') { const add = (d: Definition) => d.expose.event<string>(key); return defineAsHook({ name: 'keyed', setup(d) { add(d); } }); }\n    const useKeyed = keyed(undefined, 'lo' + 'ud');\n    const opt: { x?: string } = {};\n    function chain(tag = 'first') { return { use: defineAsHook({ name: 'chain', setup(d) { d.expose.event<string>(tag); } }), chain }; }\n    const useChain = chain('a').chain(opt.x).use;\n    function maybe(d: Definition, extra?: AsHook<void>) { extra?.(); }\n    function walk(n: number, o: { s: string }): void { if (n > 0) walk(n - 1, o); }\n    function depth(n: number): number { if (n <= 0) { return 0; } const rest = depth(n - 1); return rest + 1; }\n    const depthOf = (n: number) => depth(n);\n    const view = (d: Definition) => (r: Renderer) => r.el('i', {}, [depthOf(3) > 2 ? 'deep' : 'shallow']);\n    const useView = defineAsHook({ name: 'view', setup: () => (r: Renderer) => r.el('span', {}, ['hook']) });\n    const mirror = (d: Definition, s: StateHandle<number>) => d.derive<number>('m', (read) => read.get(s) * 2);\n    const claim = (d: Definition, role: 'root' | 'member') => d.anatomy.claim(fam, { role });\n    const pref = (d: Definition, k: 'preference.contrast') => d.meta.preference(k);\n    const mk = (d: Definition) => { d.expose.state('s', d.state.define<number>('s', { initialize: () => 3 })); return () => (r: Renderer) => r.el('section', {}, ['mk']); };\n    export default definePrototype({ name: 'p', setup(def) {\n      const a = def.state.define<number>('a', { initialize: () => 1 });\n      const inc = def.action('inc', (run) => run.set(a, run.get(a) + 1)); function times(k: number): void { if (k <= 0) { return; } def.lifecycle.onCreated(inc); times(k - 1); } times(2); return view(def);\n    } });",
+      'events.ts':
+        "import type { Definition } from '@proto.ui/core/authoring';\nexport function add(d: Definition) { d.expose.event<string>('ns'); }\n",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-182458a8',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/182458a8',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      export default definePrototype({ name: 'ordinary-conditional', setup() {\n        const flag: boolean = true;\n        const value = flag ? 1 : 2;\n        return view => view.el('span', {}, [value === 1 ? 'first' : 'second']);\n      } });",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-1931b46f',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/1931b46f',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts': "export { View as default } from './widget.ts';",
+      'widget.ts':
+        "import * as proto from './api.ts'; import { decorate as draw } from './helper.ts'; import start from './start.ts';\n    export const View = proto.build({ name: 'unrelated-name', setup(owner) {\n      const inputs = owner.props.define({ value: { type: 'string', default: '' } }), count = owner.state.define<number>('count', { initialize: start });\n      return view => view.el('span', {}, [draw(view.get(inputs.value))]);\n    } });",
+      'api.ts': "export { definePrototype as build } from '@proto.ui/core/authoring';",
+      'helper.ts': "export function decorate(text: string) { return text + ' 🙂'; }",
+      'start.ts': 'export default function () { return 0; }',
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-1ac80087',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/1ac80087',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      type Domain = number;\n      export default definePrototype({ name: 'complete-domain', setup(def) {\n        const value = def.state.define<Domain>('value', { initialize: () => (-1) });\n        const change = def.action<[next: Domain], void>('change', (run, next) => run.set(value, next));\n        def.expose.state('value', value);\n        def.expose.action('change', change);\n        return view => view.el('span', {}, ['visible']);\n      } });",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-20117d5e',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/20117d5e',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n    import { createAnatomyFamily, defineAsHook, definePrototype, tw, type AsHook, type Definition, type Renderer, type StateHandle } from '@proto.ui/core/authoring';\n    import * as events from './events';\n    const fam = createAnatomyFamily('f', { roles: { root: {}, member: {} } });\n    const H = { add(d: Definition) { d.expose.event<string>('method'); }, more: (d: Definition) => d.expose.event<string>('more') };\n    const { more } = H;\n    class Base { add(d: Definition) { d.expose.event<string>('base'); } static hook() { return defineAsHook({ name: 'static', setup(d) { d.expose.event<string>('static'); } }); } }\n    class Sub extends Base { override add(d: Definition) { super.add(d); d.expose.event<string>('sub'); } }\n    const sub = new Sub() as Base;\n    function keyed(key = 'hook', tone = 'quiet') { const add = (d: Definition) => d.expose.event<string>(key); return defineAsHook({ name: 'keyed', setup(d) { add(d); } }); }\n    const useKeyed = keyed(undefined, 'lo' + 'ud');\n    const opt: { x?: string } = {};\n    function chain(tag = 'first') { return { use: defineAsHook({ name: 'chain', setup(d) { d.expose.event<string>(tag); } }), chain }; }\n    const useChain = chain('a').chain(opt.x).use;\n    function maybe(d: Definition, extra?: AsHook<void>) { extra?.(); }\n    function walk(n: number, o: { s: string }): void { if (n > 0) walk(n - 1, o); }\n    function depth(n: number): number { if (n <= 0) { return 0; } const rest = depth(n - 1); return rest + 1; }\n    const depthOf = (n: number) => depth(n);\n    const view = (d: Definition) => (r: Renderer) => r.el('i', {}, [depthOf(3) > 2 ? 'deep' : 'shallow']);\n    const useView = defineAsHook({ name: 'view', setup: () => (r: Renderer) => r.el('span', {}, ['hook']) });\n    const mirror = (d: Definition, s: StateHandle<number>) => d.derive<number>('m', (read) => read.get(s) * 2);\n    const claim = (d: Definition, role: 'root' | 'member') => d.anatomy.claim(fam, { role });\n    const pref = (d: Definition, k: 'preference.contrast') => d.meta.preference(k);\n    const mk = (d: Definition) => { d.expose.state('s', d.state.define<number>('s', { initialize: () => 3 })); return () => (r: Renderer) => r.el('section', {}, ['mk']); };\n    export default definePrototype({ name: 'p', setup(def) {\n      const a = def.state.define<number>('a', { initialize: () => 1 });\n      pref(def, 'preference.contrast'); return view(def);\n    } });",
+      'events.ts':
+        "import type { Definition } from '@proto.ui/core/authoring';\nexport function add(d: Definition) { d.expose.event<string>('ns'); }\n",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-240c9d68',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/240c9d68',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n    import { createAnatomyFamily, defineAsHook, definePrototype, tw, type AsHook, type Definition, type Renderer, type StateHandle } from '@proto.ui/core/authoring';\n    import * as events from './events';\n    const fam = createAnatomyFamily('f', { roles: { root: {}, member: {} } });\n    const H = { add(d: Definition) { d.expose.event<string>('method'); }, more: (d: Definition) => d.expose.event<string>('more') };\n    const { more } = H;\n    class Base { add(d: Definition) { d.expose.event<string>('base'); } static hook() { return defineAsHook({ name: 'static', setup(d) { d.expose.event<string>('static'); } }); } }\n    class Sub extends Base { override add(d: Definition) { super.add(d); d.expose.event<string>('sub'); } }\n    const sub = new Sub() as Base;\n    function keyed(key = 'hook', tone = 'quiet') { const add = (d: Definition) => d.expose.event<string>(key); return defineAsHook({ name: 'keyed', setup(d) { add(d); } }); }\n    const useKeyed = keyed(undefined, 'lo' + 'ud');\n    const opt: { x?: string } = {};\n    function chain(tag = 'first') { return { use: defineAsHook({ name: 'chain', setup(d) { d.expose.event<string>(tag); } }), chain }; }\n    const useChain = chain('a').chain(opt.x).use;\n    function maybe(d: Definition, extra?: AsHook<void>) { extra?.(); }\n    function walk(n: number, o: { s: string }): void { if (n > 0) walk(n - 1, o); }\n    function depth(n: number): number { if (n <= 0) { return 0; } const rest = depth(n - 1); return rest + 1; }\n    const depthOf = (n: number) => depth(n);\n    const view = (d: Definition) => (r: Renderer) => r.el('i', {}, [depthOf(3) > 2 ? 'deep' : 'shallow']);\n    const useView = defineAsHook({ name: 'view', setup: () => (r: Renderer) => r.el('span', {}, ['hook']) });\n    const mirror = (d: Definition, s: StateHandle<number>) => d.derive<number>('m', (read) => read.get(s) * 2);\n    const claim = (d: Definition, role: 'root' | 'member') => d.anatomy.claim(fam, { role });\n    const pref = (d: Definition, k: 'preference.contrast') => d.meta.preference(k);\n    const mk = (d: Definition) => { d.expose.state('s', d.state.define<number>('s', { initialize: () => 3 })); return () => (r: Renderer) => r.el('section', {}, ['mk']); };\n    export default definePrototype({ name: 'p', setup(def) {\n      const a = def.state.define<number>('a', { initialize: () => 1 });\n      sub.add(def); return view(def);\n    } });",
+      'events.ts':
+        "import type { Definition } from '@proto.ui/core/authoring';\nexport function add(d: Definition) { d.expose.event<string>('ns'); }\n",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-29619a39',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/29619a39',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n    import { createAnatomyFamily, defineAsHook, definePrototype, tw, type AsHook, type Definition, type Renderer, type StateHandle } from '@proto.ui/core/authoring';\n    import * as events from './events';\n    const fam = createAnatomyFamily('f', { roles: { root: {}, member: {} } });\n    const H = { add(d: Definition) { d.expose.event<string>('method'); }, more: (d: Definition) => d.expose.event<string>('more') };\n    const { more } = H;\n    class Base { add(d: Definition) { d.expose.event<string>('base'); } static hook() { return defineAsHook({ name: 'static', setup(d) { d.expose.event<string>('static'); } }); } }\n    class Sub extends Base { override add(d: Definition) { super.add(d); d.expose.event<string>('sub'); } }\n    const sub = new Sub() as Base;\n    function keyed(key = 'hook', tone = 'quiet') { const add = (d: Definition) => d.expose.event<string>(key); return defineAsHook({ name: 'keyed', setup(d) { add(d); } }); }\n    const useKeyed = keyed(undefined, 'lo' + 'ud');\n    const opt: { x?: string } = {};\n    function chain(tag = 'first') { return { use: defineAsHook({ name: 'chain', setup(d) { d.expose.event<string>(tag); } }), chain }; }\n    const useChain = chain('a').chain(opt.x).use;\n    function maybe(d: Definition, extra?: AsHook<void>) { extra?.(); }\n    function walk(n: number, o: { s: string }): void { if (n > 0) walk(n - 1, o); }\n    function depth(n: number): number { if (n <= 0) { return 0; } const rest = depth(n - 1); return rest + 1; }\n    const depthOf = (n: number) => depth(n);\n    const view = (d: Definition) => (r: Renderer) => r.el('i', {}, [depthOf(3) > 2 ? 'deep' : 'shallow']);\n    const useView = defineAsHook({ name: 'view', setup: () => (r: Renderer) => r.el('span', {}, ['hook']) });\n    const mirror = (d: Definition, s: StateHandle<number>) => d.derive<number>('m', (read) => read.get(s) * 2);\n    const claim = (d: Definition, role: 'root' | 'member') => d.anatomy.claim(fam, { role });\n    const pref = (d: Definition, k: 'preference.contrast') => d.meta.preference(k);\n    const mk = (d: Definition) => { d.expose.state('s', d.state.define<number>('s', { initialize: () => 3 })); return () => (r: Renderer) => r.el('section', {}, ['mk']); };\n    export default definePrototype({ name: 'p', setup(def) {\n      const a = def.state.define<number>('a', { initialize: () => 1 });\n      ((d: Definition) => () => d.expose.event<string>('late'))(def)(); return view(def);\n    } });",
+      'events.ts':
+        "import type { Definition } from '@proto.ui/core/authoring';\nexport function add(d: Definition) { d.expose.event<string>('ns'); }\n",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-3913915b',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/3913915b',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts': "export { View as default } from './widget.ts';",
+      'widget.ts':
+        "import * as proto from './api.ts'; import { decorate as draw } from './helper.ts'; import start from './start.ts';\n    export const View = proto.build({ name: 'unrelated-name', setup(owner) {\n      const inputs = owner.props.define({ value: { type: 'string', default: '' } }), count = owner.state.define<number>('count', { initialize: start });\n      return view => view.el('span', {}, [draw(view.get(inputs.value))]);\n    } });",
+      'api.ts': "export { definePrototype as build } from '@proto.ui/core/authoring';",
+      'helper.ts': "export function decorate(text: string) { return 'first ' + text; }",
+      'start.ts': 'export default function () { return 0; }',
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-48d71ace',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/48d71ace',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n    import { asFocusable, defineAsHook, definePrototype, type Definition } from '@proto.ui/core/authoring';\n    declare const dynamic: string;\n    const BUMPED = 'bumped';\n    function flag(name: string) {\n      return defineAsHook({ name, setup(d) { const v = d.state.define<boolean>(name, { initialize: () => false }); d.expose.state(name, v); return v; } });\n    }\n    const left = flag('left'), again = left;\n    const twice = defineAsHook({ name: 'twice', setup(d) { d.expose.event('t'); d.expose.event('t'); } });\n    const outer = defineAsHook({ name: 'outer', setup() { again(); } });\n    const base = { name: 'spread' };\n    const spread = defineAsHook({ ...base, setup(d) { d.expose.event('count'); } });\n    const early = defineAsHook({ name: 'early', setup(d) { d.expose.event('early'); return; d.expose.event('late'); } });\n    export default definePrototype({ name: 'exposed', setup(def) {\n      const count = def.state.define<number>('count', { initialize: () => 0 });\n      const bump = def.action('bump', (run) => run.set(count, run.get(count) + 1));\n      const focus = asFocusable();\n      def.expose.state('count', count); def.expose.action(BUMPED, bump); left(); again(); outer(); early(); def.expose.event(' '); def.expose.method('focusSelf', focus.focusSelf);\n      return (view) => view.el('span', {}, ['x']);\n    } });",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-4d74f146',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/4d74f146',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n    import { definePrototype } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'sync-helper', setup(def) {\n      let count = 0;\n      function step() { count = count + 1; }\n      step();\n      return view => view.el('span', {}, ['ok']);\n    } });",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-4e56dcb1',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/4e56dcb1',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n    import { createAnatomyFamily, defineAsHook, definePrototype, tw, type AsHook, type Definition, type Renderer, type StateHandle } from '@proto.ui/core/authoring';\n    import * as events from './events';\n    const fam = createAnatomyFamily('f', { roles: { root: {}, member: {} } });\n    const H = { add(d: Definition) { d.expose.event<string>('method'); }, more: (d: Definition) => d.expose.event<string>('more') };\n    const { more } = H;\n    class Base { add(d: Definition) { d.expose.event<string>('base'); } static hook() { return defineAsHook({ name: 'static', setup(d) { d.expose.event<string>('static'); } }); } }\n    class Sub extends Base { override add(d: Definition) { super.add(d); d.expose.event<string>('sub'); } }\n    const sub = new Sub() as Base;\n    function keyed(key = 'hook', tone = 'quiet') { const add = (d: Definition) => d.expose.event<string>(key); return defineAsHook({ name: 'keyed', setup(d) { add(d); } }); }\n    const useKeyed = keyed(undefined, 'lo' + 'ud');\n    const opt: { x?: string } = {};\n    function chain(tag = 'first') { return { use: defineAsHook({ name: 'chain', setup(d) { d.expose.event<string>(tag); } }), chain }; }\n    const useChain = chain('a').chain(opt.x).use;\n    function maybe(d: Definition, extra?: AsHook<void>) { extra?.(); }\n    function walk(n: number, o: { s: string }): void { if (n > 0) walk(n - 1, o); }\n    function depth(n: number): number { if (n <= 0) { return 0; } const rest = depth(n - 1); return rest + 1; }\n    const depthOf = (n: number) => depth(n);\n    const view = (d: Definition) => (r: Renderer) => r.el('i', {}, [depthOf(3) > 2 ? 'deep' : 'shallow']);\n    const useView = defineAsHook({ name: 'view', setup: () => (r: Renderer) => r.el('span', {}, ['hook']) });\n    const mirror = (d: Definition, s: StateHandle<number>) => d.derive<number>('m', (read) => read.get(s) * 2);\n    const claim = (d: Definition, role: 'root' | 'member') => d.anatomy.claim(fam, { role });\n    const pref = (d: Definition, k: 'preference.contrast') => d.meta.preference(k);\n    const mk = (d: Definition) => { d.expose.state('s', d.state.define<number>('s', { initialize: () => 3 })); return () => (r: Renderer) => r.el('section', {}, ['mk']); };\n    export default definePrototype({ name: 'p', setup(def) {\n      const a = def.state.define<number>('a', { initialize: () => 1 });\n      def.expose.state('ma', mirror(def, a)); events.add(def); H.add(def); more(def); useKeyed(); walk(2, { s: 'x' }); const o = { role: 'root' } as const; def.anatomy.claim(fam, { role: 'member', ...o }); return view(def);\n    } });",
+      'events.ts':
+        "import type { Definition } from '@proto.ui/core/authoring';\nexport function add(d: Definition) { d.expose.event<string>('ns'); }\n",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-500437d0',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/500437d0',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n    import { definePrototype } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'sync-alias-cast', setup(def) {\n      let n = 0;\n      function bump() { (n)++; }\n      const step = bump;\n      step();\n      (bump as () => void)();\n      return view => view.el('span', {}, ['ok']);\n    } });",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-53d3e268',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/53d3e268',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n    import { definePrototype } from '@proto.ui/core/authoring';\n    type Result = { kind: 'ok'; value: string } | { kind: 'err'; error: string };\n\n    function describe(first: Result, second: Result): string {\n      const tag = first.kind;\n      if (tag === 'err') {\n        const other = second.kind;\n        switch (other) {\n          case 'ok': return first.error + second.value;\n          case 'err': return first.error + second.error;\n        }\n      }\n      return first.value;\n    }\n\n    export default definePrototype({ name: 'result-pair', setup(def) {\n      const flags = def.props.define({\n        left: { type: 'boolean', default: false },\n        right: { type: 'boolean', default: false },\n      });\n      const first = def.state.define<Result>('first', { initialize: read => read.get(flags.left)\n        ? { kind: 'ok', value: 'left-ok' } : { kind: 'err', error: 'left-error/' } });\n      const second = def.state.define<Result>('second', { initialize: read => read.get(flags.right)\n        ? { kind: 'ok', value: 'right-ok' } : { kind: 'err', error: 'right-error' } });\n      const label = def.derive('label', read => describe(read.get(first), read.get(second)));\n      return view => view.el('span', {}, [view.get(label)]);\n    } });",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-5522a6af',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/5522a6af',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'shared-capture', setup(def) {\n      const branch = { values: [1, 2] };\n      const shared = { left: branch, right: branch };\n      const total = def.derive<number>('total', () =>\n        shared.left.values.length + shared.right.values.length);\n      const label = def.derive<string>('label', read =>\n        read.get(total) === 4 && shared.left.values.length === 2 ? 'shared' : 'wrong');\n      return view => view.el('div', {}, [view.get(label)]);\n    } });",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-5845bc31',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/5845bc31',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
     files: {
       'entry.ts':
         "\n    import { createAnatomyFamily, createContextKey, definePrototype } from '@proto.ui/core/authoring';\n    const family = createAnatomyFamily('ProviderParts', { roles: { root: {}, item: {} } });\n    const count = createContextKey<number>('provider parts count');\n    export default definePrototype({ name: 'parts-provider', setup(def) {\n      def.anatomy.claim(family, { role: 'root' });\n      def.context.consume(count);\n      const readCount = def.action('readCount', run =>\n        run.anatomy.order.partsOf(family, 'item').length\n      );\n      def.lifecycle.onCreated(readCount);\n      return view => view.el('div', {}, []);\n    } });\n    ",
@@ -1112,11 +2571,232 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
-    id: 'virtual/producer/Panel-28182a21',
+    id: 'virtual/producer/Panel-5d2ddeaa',
     kind: 'virtual',
     origin: 'producer.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/producer/28182a21',
+    dir: 'packages/compiler/test/golden/virtual/producer/5d2ddeaa',
     rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "import { definePrototype, tw, type ActionContext, type PropHandle, type StateHandle } from '@proto.ui/core/authoring';\n    function maybeWrite(run: ActionContext, locked: PropHandle<boolean>, shown: StateHandle<string>): void {\n      if (run.get(locked)) return;\n      run.set(shown, 'done');\n    }\n    export default definePrototype({ name: 'action-helper-guard', setup(def) {\n      const props = def.props.define({ locked: { type: 'boolean', default: false } });\n      const shown = def.state.define<string>('shown', { initialize: () => 'idle' });\n      const press = def.action('press', (run) => { maybeWrite(run, props.locked, shown); });\n      def.event.on('press.commit', press);\n      return (renderer) => renderer.el('button', { style: tw('go') }, [renderer.get(shown)]);\n    } });",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-5dde4356',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/5dde4356',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n    import { createAnatomyFamily, defineAsHook, definePrototype, tw, type AsHook, type Definition, type Renderer, type StateHandle } from '@proto.ui/core/authoring';\n    import * as events from './events';\n    const fam = createAnatomyFamily('f', { roles: { root: {}, member: {} } });\n    const H = { add(d: Definition) { d.expose.event<string>('method'); }, more: (d: Definition) => d.expose.event<string>('more') };\n    const { more } = H;\n    class Base { add(d: Definition) { d.expose.event<string>('base'); } static hook() { return defineAsHook({ name: 'static', setup(d) { d.expose.event<string>('static'); } }); } }\n    class Sub extends Base { override add(d: Definition) { super.add(d); d.expose.event<string>('sub'); } }\n    const sub = new Sub() as Base;\n    function keyed(key = 'hook', tone = 'quiet') { const add = (d: Definition) => d.expose.event<string>(key); return defineAsHook({ name: 'keyed', setup(d) { add(d); } }); }\n    const useKeyed = keyed(undefined, 'lo' + 'ud');\n    const opt: { x?: string } = {};\n    function chain(tag = 'first') { return { use: defineAsHook({ name: 'chain', setup(d) { d.expose.event<string>(tag); } }), chain }; }\n    const useChain = chain('a').chain(opt.x).use;\n    function maybe(d: Definition, extra?: AsHook<void>) { extra?.(); }\n    function walk(n: number, o: { s: string }): void { if (n > 0) walk(n - 1, o); }\n    function depth(n: number): number { if (n <= 0) { return 0; } const rest = depth(n - 1); return rest + 1; }\n    const depthOf = (n: number) => depth(n);\n    const view = (d: Definition) => (r: Renderer) => r.el('i', {}, [depthOf(3) > 2 ? 'deep' : 'shallow']);\n    const useView = defineAsHook({ name: 'view', setup: () => (r: Renderer) => r.el('span', {}, ['hook']) });\n    const mirror = (d: Definition, s: StateHandle<number>) => d.derive<number>('m', (read) => read.get(s) * 2);\n    const claim = (d: Definition, role: 'root' | 'member') => d.anatomy.claim(fam, { role });\n    const pref = (d: Definition, k: 'preference.contrast') => d.meta.preference(k);\n    const mk = (d: Definition) => { d.expose.state('s', d.state.define<number>('s', { initialize: () => 3 })); return () => (r: Renderer) => r.el('section', {}, ['mk']); };\n    export default definePrototype({ name: 'p', setup(def) {\n      const a = def.state.define<number>('a', { initialize: () => 1 });\n      useChain(); return view(def);\n    } });",
+      'events.ts':
+        "import type { Definition } from '@proto.ui/core/authoring';\nexport function add(d: Definition) { d.expose.event<string>('ns'); }\n",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-628c00b0',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/628c00b0',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring'; import { use as useN } from './ext-n'; import { use as useS } from './ext-s';\nexport default definePrototype({ name: 'two', setup(def) { useN(); useS(); return (view) => view.el('span', {}, ['x']); } });",
+      'ext-n.ts':
+        "import { declareExtern, defineAsHook } from '@proto.ui/core/authoring';\nconst load = declareExtern<[], number>({ name: 'shared.load', effect: 'after-state-commit', lifetime: 'task', async: true, targets: ['react'] });\nexport const use = defineAsHook({ name: 'hnumber', setup(d) { d.task('fnumber', { policy: 'latest' }, async (t) => { await t.await(load); }); } });",
+      'ext-s.ts':
+        "import { declareExtern, defineAsHook } from '@proto.ui/core/authoring';\nconst load = declareExtern<[], string>({ name: 'shared.load', effect: 'after-state-commit', lifetime: 'task', async: true, targets: ['react'] });\nexport const use = defineAsHook({ name: 'hstring', setup(d) { d.task('fstring', { policy: 'latest' }, async (t) => { await t.await(load); }); } });",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-66461edd',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/66461edd',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n    import { createAnatomyFamily, defineAsHook, definePrototype, tw, type AsHook, type Definition, type Renderer, type StateHandle } from '@proto.ui/core/authoring';\n    import * as events from './events';\n    const fam = createAnatomyFamily('f', { roles: { root: {}, member: {} } });\n    const H = { add(d: Definition) { d.expose.event<string>('method'); }, more: (d: Definition) => d.expose.event<string>('more') };\n    const { more } = H;\n    class Base { add(d: Definition) { d.expose.event<string>('base'); } static hook() { return defineAsHook({ name: 'static', setup(d) { d.expose.event<string>('static'); } }); } }\n    class Sub extends Base { override add(d: Definition) { super.add(d); d.expose.event<string>('sub'); } }\n    const sub = new Sub() as Base;\n    function keyed(key = 'hook', tone = 'quiet') { const add = (d: Definition) => d.expose.event<string>(key); return defineAsHook({ name: 'keyed', setup(d) { add(d); } }); }\n    const useKeyed = keyed(undefined, 'lo' + 'ud');\n    const opt: { x?: string } = {};\n    function chain(tag = 'first') { return { use: defineAsHook({ name: 'chain', setup(d) { d.expose.event<string>(tag); } }), chain }; }\n    const useChain = chain('a').chain(opt.x).use;\n    function maybe(d: Definition, extra?: AsHook<void>) { extra?.(); }\n    function walk(n: number, o: { s: string }): void { if (n > 0) walk(n - 1, o); }\n    function depth(n: number): number { if (n <= 0) { return 0; } const rest = depth(n - 1); return rest + 1; }\n    const depthOf = (n: number) => depth(n);\n    const view = (d: Definition) => (r: Renderer) => r.el('i', {}, [depthOf(3) > 2 ? 'deep' : 'shallow']);\n    const useView = defineAsHook({ name: 'view', setup: () => (r: Renderer) => r.el('span', {}, ['hook']) });\n    const mirror = (d: Definition, s: StateHandle<number>) => d.derive<number>('m', (read) => read.get(s) * 2);\n    const claim = (d: Definition, role: 'root' | 'member') => d.anatomy.claim(fam, { role });\n    const pref = (d: Definition, k: 'preference.contrast') => d.meta.preference(k);\n    const mk = (d: Definition) => { d.expose.state('s', d.state.define<number>('s', { initialize: () => 3 })); return () => (r: Renderer) => r.el('section', {}, ['mk']); };\n    export default definePrototype({ name: 'p', setup(def) {\n      const a = def.state.define<number>('a', { initialize: () => 1 });\n      mirror(def, a); const mb = mirror(def, def.state.define<number>('b', { initialize: () => 5 })); def.expose.state('mb', mb); return view(def);\n    } });",
+      'events.ts':
+        "import type { Definition } from '@proto.ui/core/authoring';\nexport function add(d: Definition) { d.expose.event<string>('ns'); }\n",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-6948e024',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/6948e024',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      type Domain = boolean;\n      export default definePrototype({ name: 'complete-domain', setup(def) {\n        const value = def.state.define<Domain>('value', { initialize: () => (true) });\n        const change = def.action<[next: Domain], void>('change', (run, next) => run.set(value, next));\n        def.expose.state('value', value);\n        def.expose.action('change', change);\n        return view => view.el('span', {}, ['visible']);\n      } });",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-6d31eb6c',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/6d31eb6c',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n    import { definePrototype } from '@proto.ui/core/authoring';\n    export const unrelated = {\n      setup() {\n        let hits = 0;\n        const inc = () => { hits += 1; };\n        return { inc };\n      },\n    };\n    export default definePrototype({ name: 'beside-plain-setup', setup(def) {\n      const label = def.state.define<string>('label', { initialize: () => 'clean' });\n      return view => view.el('span', {}, [view.get(label)]);\n    } });",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-7e060052',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/7e060052',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n    import { definePrototype, type Definition } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'sync-setup-decl', setup(def) {\n      function makeLabel(owner: Definition) { return owner.state.define<string>('label', { initialize: () => 'ready' }); }\n      const label = makeLabel(def);\n      return view => view.el('span', {}, [view.get(label)]);\n    } });",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-8d87462b',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/8d87462b',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      type Domain = true | false;\n      export default definePrototype({ name: 'complete-domain', setup(def) {\n        const value = def.state.define<Domain>('value', { initialize: () => (false) });\n        const change = def.action<[next: Domain], void>('change', (run, next) => run.set(value, next));\n        def.expose.state('value', value);\n        def.expose.action('change', change);\n        return view => view.el('span', {}, ['visible']);\n      } });",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-8f6f8a7f',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/8f6f8a7f',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n    import { definePrototype, type Definition } from '@proto.ui/core/authoring';\n    const announce = (d: Definition) => d.expose.event<string>('announced');\n    const counter = (d: Definition) => d.state.define<number>('count', { initialize: () => 0 });\n    const Inner = definePrototype({ name: 'inner', setup: () => (view) => view.el('i', {}, ['inner']) });\n    export default definePrototype({ name: 'outer', setup(def) {\n      announce(def);\n      const count = counter(def);\n      def.expose.state('count', count);\n      return (view) => view.el('span', {}, [view.child(Inner, { key: 'inner', props: {} })]);\n    } });",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-93f4d92a',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/93f4d92a',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n    import { createAnatomyFamily, defineAsHook, definePrototype, tw, type AsHook, type Definition, type Renderer, type StateHandle } from '@proto.ui/core/authoring';\n    import * as events from './events';\n    const fam = createAnatomyFamily('f', { roles: { root: {}, member: {} } });\n    const H = { add(d: Definition) { d.expose.event<string>('method'); }, more: (d: Definition) => d.expose.event<string>('more') };\n    const { more } = H;\n    class Base { add(d: Definition) { d.expose.event<string>('base'); } static hook() { return defineAsHook({ name: 'static', setup(d) { d.expose.event<string>('static'); } }); } }\n    class Sub extends Base { override add(d: Definition) { super.add(d); d.expose.event<string>('sub'); } }\n    const sub = new Sub() as Base;\n    function keyed(key = 'hook', tone = 'quiet') { const add = (d: Definition) => d.expose.event<string>(key); return defineAsHook({ name: 'keyed', setup(d) { add(d); } }); }\n    const useKeyed = keyed(undefined, 'lo' + 'ud');\n    const opt: { x?: string } = {};\n    function chain(tag = 'first') { return { use: defineAsHook({ name: 'chain', setup(d) { d.expose.event<string>(tag); } }), chain }; }\n    const useChain = chain('a').chain(opt.x).use;\n    function maybe(d: Definition, extra?: AsHook<void>) { extra?.(); }\n    function walk(n: number, o: { s: string }): void { if (n > 0) walk(n - 1, o); }\n    function depth(n: number): number { if (n <= 0) { return 0; } const rest = depth(n - 1); return rest + 1; }\n    const depthOf = (n: number) => depth(n);\n    const view = (d: Definition) => (r: Renderer) => r.el('i', {}, [depthOf(3) > 2 ? 'deep' : 'shallow']);\n    const useView = defineAsHook({ name: 'view', setup: () => (r: Renderer) => r.el('span', {}, ['hook']) });\n    const mirror = (d: Definition, s: StateHandle<number>) => d.derive<number>('m', (read) => read.get(s) * 2);\n    const claim = (d: Definition, role: 'root' | 'member') => d.anatomy.claim(fam, { role });\n    const pref = (d: Definition, k: 'preference.contrast') => d.meta.preference(k);\n    const mk = (d: Definition) => { d.expose.state('s', d.state.define<number>('s', { initialize: () => 3 })); return () => (r: Renderer) => r.el('section', {}, ['mk']); };\n    export default definePrototype({ name: 'p', setup(def) {\n      const a = def.state.define<number>('a', { initialize: () => 1 });\n      view(def); return useView();\n    } });",
+      'events.ts':
+        "import type { Definition } from '@proto.ui/core/authoring';\nexport function add(d: Definition) { d.expose.event<string>('ns'); }\n",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-95254a2d',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/95254a2d',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "import { definePrototype, type PropHandle, type ReadContext } from '@proto.ui/core/authoring';\n    const select = (prefix: string, handle: PropHandle<string>, read: ReadContext) => prefix + read.get(handle);\n    export default definePrototype({ name: 'two-reads', setup(owner) {\n      const fields = owner.props.define({ value: { type: 'string', default: '' }, second: { type: 'string', default: 'right' } });\n      const second = fields.second;\n      const firstLabel = owner.derive('first', read => select('1:', fields.value, read));\n      const secondLabel = owner.derive('second', read => select('2:', second, read));\n      return view => view.el('span', {}, [view.get(firstLabel), '|', view.get(secondLabel)]);\n    } });",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-aa0e9690',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/aa0e9690',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n    import { createAnatomyFamily, declareExtern, defineAsHook, definePrototype, tw, type Definition, type Renderer, type ScrollSample } from '@proto.ui/core/authoring';\n    declare const dynamic: string;\n    const label = { type: 'string', default: 'a' } as const, num = { type: 'number', default: 1 } as const;\n    const SERIAL = { policy: 'serial' } as const, init = { initialize: () => 0 };\n    // Each factory call declares its own extern; a setup runs in the scope it closes over.\n    function useLoader(hook: string, loader: string, targets: ('react' | 'gpui')[] = ['react']) {\n      const load = declareExtern<[], number>({ name: loader, effect: 'after-state-commit', lifetime: 'task', async: true, targets });\n      return defineAsHook({ name: hook, setup(d) { d.task('fetch', { policy: 'latest' }, async (t) => { await t.await(load); }); } });\n    }\n    const useA = useLoader('a', 'a.load'), useB = useLoader('b', 'b.load'), useC = useLoader('c', 'a.load', ['react', 'gpui']);\n    const made = (tag: string) => (d: Definition) => { d.expose.event<string>(tag); }, useMade = defineAsHook({ name: 'made', setup: made('made') });\n    const bad = createAnatomyFamily('bad', { roles: { root: { states: { open: undefined } } } } as never);\n    const SPAN = { tabIndex: 0 }, KID = { key: 'k', props: {} }, PATH = { d: 'M0 0' };\n    function mark(this: void, n: number) { if (n > 0) return 'y'; return 'n'; }\n    function box(this: void, v: Renderer, o: { tabIndex: number }) { return v.el('span', o, [mark(o.tabIndex)]); }\n    const row = (v: Renderer, ...kids: string[]) => v.el('section', {}, [kids.length === 2 ? 'two' : 'no']);\n    const Kid = definePrototype({ name: 'kid', setup: () => (view) => view.el('i', {}, ['k']) }), kid = (v: Renderer) => v.child(Kid, KID), kids = (v: Renderer) => kid(v);\n    const SCROLL = { mode: 'vertical' } as const, useBag = defineAsHook({ name: 'bag', setup(d) { const base = { a: d.state.define<number>('a', init) }; return { ...base, ...undefined, ...null, ...(void 0) }; } });\n    export default definePrototype({ name: 'opts', setup(def) {\n      def.props.define({ label, size: { ...num, default: 2 } }); def.state.define<number>('n', init); def.task('load', SERIAL, async () => {}); useA(); useB(); useC(); useMade();\n    const O = { ...SCROLL, ...null, ...(undefined as { mode?: 'vertical' } | undefined), preserveAnchor: true, onSample: def.action<[ScrollSample], void>('on', () => {}) }; def.expose.action('on', O.onSample); def.view.scroll(O);\n    const bag = useBag(); def.expose.state('bagged', bag.a);\n      return (view) => { const svg = view.svg; return view.el('span', SPAN, ['x', kids(view), svg.root({ viewBox: '0 0 1 1' }, [svg.path(PATH)]), box(view, { tabIndex: 1 })]); };\n    } });",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-adb83d42',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/adb83d42',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "import * as lib from '@proto.ui/core/authoring';\n    import { asAccessible, asControlLabel, asFocusable, definePrototype, equals, text, tw, type ReadContext } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'realm', setup(def) {\n      const seen = new Set<unknown>(), alien: string[] = [];\n      const walk = (v: unknown, at: string): void => {\n        if ((typeof v !== 'object' && typeof v !== 'function') || v === null || seen.has(v)) return;\n        seen.add(v);\n        const proto = Object.getPrototypeOf(v);\n        if (proto !== null && !(v instanceof Object)) alien.push(at);\n        walk(proto, at + '^');\n        for (const k of Reflect.ownKeys(v)) {\n          const d = Reflect.getOwnPropertyDescriptor(v, k)!;\n          [d.value, d.get, d.set].forEach((x) => walk(x, at + '.' + String(k)));\n        }\n      };\n      const props = def.props.define({ a: { type: 'string', default: 'x' } });\n      const n = def.state.define<number>('n', { initialize: () => 0 });\n      const roots: [string, unknown][] = [['def', def], ['def.state', def.state], ['props', props], ['n', n],\n        ['focus', asFocusable()], ['tw', tw('a b')], ['equals', equals], ['text', text], ['derived', def.derive('d', () => 1)], ['split', 'a b'.split(' ')],\n        ['lib', lib], ['accessible', asAccessible()], ['label', asControlLabel()]];\n      if (!Object.is(asAccessible(), asAccessible()) || !Object.is(asFocusable(), asFocusable())) alien.push('trait');\n      let thrown: unknown = 'none';\n      try { (() => { throw null; })(); } catch (e) { thrown = e; }\n      if (thrown !== null) alien.push('throw');\n      if (Object.isFrozen(tw('a'))) alien.push('tw-frozen');\n      if (text.fold('ÉCOLE') !== 'ecole' || !text.contains('ab', 'b')) alien.push('text');\n      const named = () => 1, sup = { __proto__: { v: () => 'b' }, v() { return super.v(); } }, own = { __proto__: null, __proto__() { return 1; } };\n      if ((named as unknown as { name: string }).name !== 'named' || sup.v() !== 'b' || !Object.hasOwn(own, '__proto__')) alien.push('function-semantics');\n      void Promise.reject(new Error('left unhandled, as setup may'));\n      if (!((() => 1) instanceof Function) || typeof Function.prototype.call !== 'function') alien.push('function');\n      roots.forEach(([name, v]) => walk(v, name));\n      const label = alien.join(' ') || 'own';\n      function readN(read: ReadContext) { return read.get(n); }\n      const same = def.derive<string>('same', (read) => (readN(read) === 0 ? label : 'n'));\n      return view => view.el('div', {}, [view.get(same)]);\n    } });",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-b4e1fdc9',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/b4e1fdc9',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
     files: {
       'entry.ts':
         "import './a.ts'; import { definePrototype } from '@proto.ui/core/authoring';\n    export default definePrototype({ name:'cyclic', setup(){ return r => r.el('span',{},['visible']); } });",
@@ -1127,134 +2807,98 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
-    id: 'virtual/producer/Panel-480dae95',
+    id: 'virtual/producer/Panel-c9bc88cb',
     kind: 'virtual',
     origin: 'producer.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/producer/480dae95',
+    dir: 'packages/compiler/test/golden/virtual/producer/c9bc88cb',
     rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
     files: {
       'entry.ts':
-        "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      type Domain = number;\n      export default definePrototype({ name: 'complete-domain', setup(def) {\n        const value = def.state.define<Domain>('value', { initialize: () => (-1) });\n        const change = def.action<[next: Domain], void>('change', (run, next) => run.set(value, next));\n        def.expose.state('value', value);\n        def.expose.action('change', change);\n        return view => view.el('span', {}, ['visible']);\n      } });",
+        "\n    import { definePrototype, type Presence } from '@proto.ui/core/authoring';\n    const VALUE = 'value';\n    export default definePrototype({ name: 'last-data-field', setup(def) {\n      const other = 2;\n      const record = def.derive<{ value: number; other: number }>('record', () =>\n        ({ value: 1, other, [VALUE]: 3 }));\n      const presence = def.derive<Presence<number>>('presence', () =>\n        ({ kind: 'present', value: 1, [VALUE]: 4 }));\n      const tagged = def.derive<{ kind: 'a'; value: number } | { kind: 'b'; other: string }>('tagged', () =>\n        ({ kind: 'a', value: 1, [VALUE]: 5 }));\n      const label = def.derive('label', read => {\n        const r = read.get(record), p = read.get(presence), t = read.get(tagged);\n        if (p.kind === 'present' && t.kind === 'a') {\n          return r.value === 3 && r.other === 2 && p.value === 4 && t.value === 5 ? 'last-write' : 'wrong';\n        }\n        return 'missing';\n      });\n      return view => view.el('div', {}, [view.get(label)]);\n    } });\n    ",
     },
     publicName: 'Panel',
     exportName: 'default',
   },
   {
-    id: 'virtual/producer/Panel-4c52f799',
+    id: 'virtual/producer/Panel-cdeabbf7',
     kind: 'virtual',
     origin: 'producer.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/producer/4c52f799',
+    dir: 'packages/compiler/test/golden/virtual/producer/cdeabbf7',
     rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
     files: {
       'entry.ts':
-        "\n    import { definePrototype } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'empty-observable', setup(def) {\n      const props = def.props.define({ flag: { type: 'boolean', default: false } });\n      const out = def.state.define<number>('out', { initialize: () => 0 });\n      const act = def.action('act', run => {\n        if (run.get(props.flag)) {}\n        run.set(out, 1);\n      });\n      def.expose.action('act', act);\n      return view => view.el('div', {}, []);\n    } });\n    ",
+        "\n    import { createAnatomyFamily, defineAsHook, definePrototype, tw, type AsHook, type Definition, type Renderer, type StateHandle } from '@proto.ui/core/authoring';\n    import * as events from './events';\n    const fam = createAnatomyFamily('f', { roles: { root: {}, member: {} } });\n    const H = { add(d: Definition) { d.expose.event<string>('method'); }, more: (d: Definition) => d.expose.event<string>('more') };\n    const { more } = H;\n    class Base { add(d: Definition) { d.expose.event<string>('base'); } static hook() { return defineAsHook({ name: 'static', setup(d) { d.expose.event<string>('static'); } }); } }\n    class Sub extends Base { override add(d: Definition) { super.add(d); d.expose.event<string>('sub'); } }\n    const sub = new Sub() as Base;\n    function keyed(key = 'hook', tone = 'quiet') { const add = (d: Definition) => d.expose.event<string>(key); return defineAsHook({ name: 'keyed', setup(d) { add(d); } }); }\n    const useKeyed = keyed(undefined, 'lo' + 'ud');\n    const opt: { x?: string } = {};\n    function chain(tag = 'first') { return { use: defineAsHook({ name: 'chain', setup(d) { d.expose.event<string>(tag); } }), chain }; }\n    const useChain = chain('a').chain(opt.x).use;\n    function maybe(d: Definition, extra?: AsHook<void>) { extra?.(); }\n    function walk(n: number, o: { s: string }): void { if (n > 0) walk(n - 1, o); }\n    function depth(n: number): number { if (n <= 0) { return 0; } const rest = depth(n - 1); return rest + 1; }\n    const depthOf = (n: number) => depth(n);\n    const view = (d: Definition) => (r: Renderer) => r.el('i', {}, [depthOf(3) > 2 ? 'deep' : 'shallow']);\n    const useView = defineAsHook({ name: 'view', setup: () => (r: Renderer) => r.el('span', {}, ['hook']) });\n    const mirror = (d: Definition, s: StateHandle<number>) => d.derive<number>('m', (read) => read.get(s) * 2);\n    const claim = (d: Definition, role: 'root' | 'member') => d.anatomy.claim(fam, { role });\n    const pref = (d: Definition, k: 'preference.contrast') => d.meta.preference(k);\n    const mk = (d: Definition) => { d.expose.state('s', d.state.define<number>('s', { initialize: () => 3 })); return () => (r: Renderer) => r.el('section', {}, ['mk']); };\n    export default definePrototype({ name: 'p', setup(def) {\n      const a = def.state.define<number>('a', { initialize: () => 1 });\n      claim(def, 'root'); return view(def);\n    } });",
+      'events.ts':
+        "import type { Definition } from '@proto.ui/core/authoring';\nexport function add(d: Definition) { d.expose.event<string>('ns'); }\n",
     },
     publicName: 'Panel',
     exportName: 'default',
   },
   {
-    id: 'virtual/producer/Panel-5621e6e0',
+    id: 'virtual/producer/Panel-d057daae',
     kind: 'virtual',
     origin: 'producer.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/producer/5621e6e0',
+    dir: 'packages/compiler/test/golden/virtual/producer/d057daae',
     rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
     files: {
       'entry.ts':
-        "\n    import { definePrototype, equals } from '@proto.ui/core/authoring';\n    type Tag = { readonly __brand: string; readonly debugName: string };\n    type Holder = { readonly tag: Tag; readonly count: number };\n    export default definePrototype({ name: 'brand-data-parity', setup(def) {\n      const props = def.props.define({\n        leftBrand: { type: 'string', default: 'ContextKey' },\n        rightBrand: { type: 'string', default: 'ContextKey' },\n        leftName: { type: 'string', default: 'same' },\n        rightName: { type: 'string', default: 'same' },\n      });\n      const tagEq = def.derive<string>('tagEq', (read) => {\n        const a: Tag = { __brand: read.get(props.leftBrand), debugName: read.get(props.leftName) };\n        const b: Tag = { __brand: read.get(props.rightBrand), debugName: read.get(props.rightName) };\n        return equals(a, b) ? '1' : '0';\n      });\n      const nestedEq = def.derive<string>('nestedEq', (read) => {\n        const a: Holder = { tag: { __brand: read.get(props.leftBrand), debugName: read.get(props.leftName) }, count: 1 };\n        const b: Holder = { tag: { __brand: read.get(props.rightBrand), debugName: read.get(props.rightName) }, count: 1 };\n        return equals(a, b) ? '1' : '0';\n      });\n      return (view) => view.el('span', {}, [view.get(tagEq), ',', view.get(nestedEq)]);\n    } });",
+        "\n    import { createAnatomyFamily, defineAsHook, definePrototype, tw, type AsHook, type Definition, type Renderer, type StateHandle } from '@proto.ui/core/authoring';\n    import * as events from './events';\n    const fam = createAnatomyFamily('f', { roles: { root: {}, member: {} } });\n    const H = { add(d: Definition) { d.expose.event<string>('method'); }, more: (d: Definition) => d.expose.event<string>('more') };\n    const { more } = H;\n    class Base { add(d: Definition) { d.expose.event<string>('base'); } static hook() { return defineAsHook({ name: 'static', setup(d) { d.expose.event<string>('static'); } }); } }\n    class Sub extends Base { override add(d: Definition) { super.add(d); d.expose.event<string>('sub'); } }\n    const sub = new Sub() as Base;\n    function keyed(key = 'hook', tone = 'quiet') { const add = (d: Definition) => d.expose.event<string>(key); return defineAsHook({ name: 'keyed', setup(d) { add(d); } }); }\n    const useKeyed = keyed(undefined, 'lo' + 'ud');\n    const opt: { x?: string } = {};\n    function chain(tag = 'first') { return { use: defineAsHook({ name: 'chain', setup(d) { d.expose.event<string>(tag); } }), chain }; }\n    const useChain = chain('a').chain(opt.x).use;\n    function maybe(d: Definition, extra?: AsHook<void>) { extra?.(); }\n    function walk(n: number, o: { s: string }): void { if (n > 0) walk(n - 1, o); }\n    function depth(n: number): number { if (n <= 0) { return 0; } const rest = depth(n - 1); return rest + 1; }\n    const depthOf = (n: number) => depth(n);\n    const view = (d: Definition) => (r: Renderer) => r.el('i', {}, [depthOf(3) > 2 ? 'deep' : 'shallow']);\n    const useView = defineAsHook({ name: 'view', setup: () => (r: Renderer) => r.el('span', {}, ['hook']) });\n    const mirror = (d: Definition, s: StateHandle<number>) => d.derive<number>('m', (read) => read.get(s) * 2);\n    const claim = (d: Definition, role: 'root' | 'member') => d.anatomy.claim(fam, { role });\n    const pref = (d: Definition, k: 'preference.contrast') => d.meta.preference(k);\n    const mk = (d: Definition) => { d.expose.state('s', d.state.define<number>('s', { initialize: () => 3 })); return () => (r: Renderer) => r.el('section', {}, ['mk']); };\n    export default definePrototype({ name: 'p', setup(def) {\n      const a = def.state.define<number>('a', { initialize: () => 1 });\n      return mk(def)();\n    } });",
+      'events.ts':
+        "import type { Definition } from '@proto.ui/core/authoring';\nexport function add(d: Definition) { d.expose.event<string>('ns'); }\n",
     },
     publicName: 'Panel',
     exportName: 'default',
   },
   {
-    id: 'virtual/producer/Panel-6b55bc7e',
+    id: 'virtual/producer/Panel-d3cc13db',
     kind: 'virtual',
     origin: 'producer.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/producer/6b55bc7e',
+    dir: 'packages/compiler/test/golden/virtual/producer/d3cc13db',
     rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
     files: {
       'entry.ts':
-        "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      export default definePrototype({ name: 'ordinary-conditional', setup() {\n        const flag: boolean = true;\n        const value: number = flag ? 1 : 2;\n        return view => view.el('span', {}, [value === 1 ? 'first' : 'second']);\n      } });",
+        "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      type Domain = boolean;\n      export default definePrototype({ name: 'complete-domain', setup(def) {\n        const value = def.state.define<Domain>('value', { initialize: () => (false) });\n        const change = def.action<[next: Domain], void>('change', (run, next) => run.set(value, next));\n        def.expose.state('value', value);\n        def.expose.action('change', change);\n        return view => view.el('span', {}, ['visible']);\n      } });",
     },
     publicName: 'Panel',
     exportName: 'default',
   },
   {
-    id: 'virtual/producer/Panel-702a2ef5',
+    id: 'virtual/producer/Panel-d49afc2f',
     kind: 'virtual',
     origin: 'producer.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/producer/702a2ef5',
+    dir: 'packages/compiler/test/golden/virtual/producer/d49afc2f',
     rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
     files: {
       'entry.ts':
-        "import { definePrototype, tw, type ActionContext, type PropHandle, type StateHandle } from '@proto.ui/core/authoring';\n    function maybeWrite(run: ActionContext, locked: PropHandle<boolean>, shown: StateHandle<string>): void {\n      if (run.get(locked)) return;\n      run.set(shown, 'done');\n    }\n    export default definePrototype({ name: 'action-helper-guard', setup(def) {\n      const props = def.props.define({ locked: { type: 'boolean', default: false } });\n      const shown = def.state.define<string>('shown', { initialize: () => 'idle' });\n      const press = def.action('press', (run) => { maybeWrite(run, props.locked, shown); });\n      def.event.on('press.commit', press);\n      return (renderer) => renderer.el('button', { style: tw('go') }, [renderer.get(shown)]);\n    } });",
+        "\n    import { definePrototype } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'empty-data', setup(def) {\n      const item = def.derive<{}>('item', () => ({ ...{} }));\n      def.expose.state('item', item);\n      return view => view.el('div', {}, []);\n    } });\n    ",
     },
     publicName: 'Panel',
     exportName: 'default',
   },
   {
-    id: 'virtual/producer/Panel-80f2337f',
+    id: 'virtual/producer/Panel-e12ffb5d',
     kind: 'virtual',
     origin: 'producer.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/producer/80f2337f',
+    dir: 'packages/compiler/test/golden/virtual/producer/e12ffb5d',
     rootNames: ['entry.ts'],
-    files: {
-      'entry.ts':
-        "\n    import { definePrototype } from '@proto.ui/core/authoring';\n    type Result = { kind: 'ok'; value: string } | { kind: 'err'; error: string };\n\n    function describe(first: Result, second: Result): string {\n      const tag = first.kind;\n      if (tag === 'err') {\n        const other = second.kind;\n        switch (other) {\n          case 'ok': return first.error + second.value;\n          case 'err': return first.error + second.error;\n        }\n      }\n      return first.value;\n    }\n\n    export default definePrototype({ name: 'result-pair', setup(def) {\n      const flags = def.props.define({\n        left: { type: 'boolean', default: false },\n        right: { type: 'boolean', default: false },\n      });\n      const first = def.state.define<Result>('first', { initialize: read => read.get(flags.left)\n        ? { kind: 'ok', value: 'left-ok' } : { kind: 'err', error: 'left-error/' } });\n      const second = def.state.define<Result>('second', { initialize: read => read.get(flags.right)\n        ? { kind: 'ok', value: 'right-ok' } : { kind: 'err', error: 'right-error' } });\n      const label = def.derive('label', read => describe(read.get(first), read.get(second)));\n      return view => view.el('span', {}, [view.get(label)]);\n    } });",
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
     },
-    publicName: 'Panel',
-    exportName: 'default',
-  },
-  {
-    id: 'virtual/producer/Panel-82207320',
-    kind: 'virtual',
-    origin: 'producer.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/producer/82207320',
-    rootNames: ['entry.ts'],
-    files: {
-      'entry.ts': "export { View as default } from './widget.ts';",
-      'widget.ts':
-        "import * as proto from './api.ts'; import { decorate as draw } from './helper.ts';\n    export const View = proto.build({ name: 'unrelated-name', setup(owner) {\n      const inputs = owner.props.define({ value: { type: 'string', default: '' } });\n      return view => view.el('span', {}, [draw(view.get(inputs.value))]);\n    } });",
-      'api.ts': "export { definePrototype as build } from '@proto.ui/core/authoring';",
-      'helper.ts': "export function decorate(text: string) { return text + ' 🙂'; }",
-    },
-    publicName: 'Panel',
-    exportName: 'default',
-  },
-  {
-    id: 'virtual/producer/Panel-8f6b571e',
-    kind: 'virtual',
-    origin: 'producer.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/producer/8f6b571e',
-    rootNames: ['entry.ts'],
-    files: {
-      'entry.ts': "export { View as default } from './widget.ts';",
-      'widget.ts':
-        "import * as proto from './api.ts'; import { decorate as draw } from './helper.ts';\n    export const View = proto.build({ name: 'unrelated-name', setup(owner) {\n      const inputs = owner.props.define({ value: { type: 'string', default: '' } });\n      return view => view.el('span', {}, [draw(view.get(inputs.value))]);\n    } });",
-      'api.ts': "export { definePrototype as build } from '@proto.ui/core/authoring';",
-      'helper.ts': "export function decorate(text: string) { return 'first ' + text; }",
-    },
-    publicName: 'Panel',
-    exportName: 'default',
-  },
-  {
-    id: 'virtual/producer/Panel-8f83a6f8',
-    kind: 'virtual',
-    origin: 'producer.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/producer/8f83a6f8',
-    rootNames: ['entry.ts'],
-    files: {
-      'entry.ts':
-        "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      type Domain = true | false;\n      export default definePrototype({ name: 'complete-domain', setup(def) {\n        const value = def.state.define<Domain>('value', { initialize: () => (false) });\n        const change = def.action<[next: Domain], void>('change', (run, next) => run.set(value, next));\n        def.expose.state('value', value);\n        def.expose.action('change', change);\n        return view => view.el('span', {}, ['visible']);\n      } });",
-    },
-    publicName: 'Panel',
-    exportName: 'default',
-  },
-  {
-    id: 'virtual/producer/Panel-9e6a09c9',
-    kind: 'virtual',
-    origin: 'producer.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/producer/9e6a09c9',
-    rootNames: ['entry.ts'],
     files: {
       'entry.ts':
         "\n  import { definePrototype, equals } from '@proto.ui/core/authoring';\n  type Pair = { left: string; right: string };\n  function describe(same: boolean): string {\n    if (same) return 'same';\n    return 'different';\n  }\n  export default definePrototype({ name: 'pair-equality', setup(def) {\n    const props = def.props.define({ a: { type: 'string', default: 'x' }, b: { type: 'string', default: 'x' } });\n    const first = def.state.define<Pair>('first', { initialize: read => ({ left: read.get(props.a), right: 'r' }) });\n    const second = def.state.define<Pair>('second', { initialize: read => ({ left: read.get(props.b), right: 'r' }) });\n    const label = def.derive('label', read => describe(equals(read.get(first), read.get(second))));\n    return view => view.el('span', {}, [view.get(label)]);\n  } });",
@@ -1263,37 +2907,78 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
-    id: 'virtual/producer/Panel-9eec52b1',
+    id: 'virtual/producer/Panel-ea45e1f8',
     kind: 'virtual',
     origin: 'producer.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/producer/9eec52b1',
+    dir: 'packages/compiler/test/golden/virtual/producer/ea45e1f8',
     rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
     files: {
       'entry.ts':
-        "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      type Domain = number;\n      export default definePrototype({ name: 'complete-domain', setup(def) {\n        const value = def.state.define<Domain>('value', { initialize: () => (1) });\n        const change = def.action<[next: Domain], void>('change', (run, next) => run.set(value, next));\n        def.expose.state('value', value);\n        def.expose.action('change', change);\n        return view => view.el('span', {}, ['visible']);\n      } });",
+        "\n    import { definePrototype } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'ordinary-constants', setup() {\n      const amount = (-1);\n      const enabled = true;\n      const disabled = false;\n      const negated = !false;\n      const plainAlias = enabled;\n      const copy: number = amount;\n      const alias: boolean = enabled;\n      return view => view.el('span', {}, [amount + copy === -2 ? 'matched' : 'wrong', enabled ? 'on' : 'off', disabled ? 'on' : 'off', alias ? 'on' : 'off', negated ? 'on' : 'off', plainAlias ? 'on' : 'off']);\n    } });",
     },
     publicName: 'Panel',
     exportName: 'default',
   },
   {
-    id: 'virtual/producer/Panel-bbf77814',
+    id: 'virtual/producer/Panel-edc110c2',
     kind: 'virtual',
     origin: 'producer.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/producer/bbf77814',
+    dir: 'packages/compiler/test/golden/virtual/producer/edc110c2',
     rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
     files: {
       'entry.ts':
-        "\n    import { definePrototype } from '@proto.ui/core/authoring';\n    export const unrelated = {\n      setup() {\n        let hits = 0;\n        const inc = () => { hits += 1; };\n        return { inc };\n      },\n    };\n    export default definePrototype({ name: 'beside-plain-setup', setup(def) {\n      const label = def.state.define<string>('label', { initialize: () => 'clean' });\n      return view => view.el('span', {}, [view.get(label)]);\n    } });",
+        "\n    import { definePrototype } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'empty-observable', setup(def) {\n      const props = def.props.define({ flag: { type: 'boolean', default: false } });\n      const out = def.state.define<number>('out', { initialize: () => 0 });\n      const act = def.action('act', run => {\n        if (run.get(props.flag)) {}\n        run.set(out, 1);\n      });\n      def.expose.action('act', act);\n      return view => view.el('div', {}, []);\n    } });\n    ",
     },
     publicName: 'Panel',
     exportName: 'default',
   },
   {
-    id: 'virtual/producer/Panel-c9c06331',
+    id: 'virtual/producer/Panel-f8779e59',
     kind: 'virtual',
     origin: 'producer.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/producer/c9c06331',
+    dir: 'packages/compiler/test/golden/virtual/producer/f8779e59',
     rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "import { definePrototype, type Renderer } from '@proto.ui/core/authoring';\n       const variants = { first: (v: Renderer) => v.svg.circle({ cx: 0, cy: 0, r: 2 }), second: (v: Renderer) => v.svg.path({ d: 'M0 0' }) };\n       export default definePrototype({ name: 'table', setup(def) {\n         const props = def.props.define({ kind: { type: 'enum', options: ['first', 'second'], default: 'first' } });\n         return view => { const render = variants[view.get(props.kind)]; return view.el('div', {}, [render(view)]); };\n       } });",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-fdc787f6',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/fdc787f6',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "\n    import { definePrototype, equals } from '@proto.ui/core/authoring';\n    type Tag = { readonly __brand: string; readonly debugName: string };\n    type Holder = { readonly tag: Tag; readonly count: number };\n    export default definePrototype({ name: 'brand-data-parity', setup(def) {\n      const props = def.props.define({\n        leftBrand: { type: 'string', default: 'ContextKey' },\n        rightBrand: { type: 'string', default: 'ContextKey' },\n        leftName: { type: 'string', default: 'same' },\n        rightName: { type: 'string', default: 'same' },\n      });\n      const tagEq = def.derive<string>('tagEq', (read) => {\n        const a: Tag = { __brand: read.get(props.leftBrand), debugName: read.get(props.leftName) };\n        const b: Tag = { __brand: read.get(props.rightBrand), debugName: read.get(props.rightName) };\n        return equals(a, b) ? '1' : '0';\n      });\n      const nestedEq = def.derive<string>('nestedEq', (read) => {\n        const a: Holder = { tag: { __brand: read.get(props.leftBrand), debugName: read.get(props.leftName) }, count: 1 };\n        const b: Holder = { tag: { __brand: read.get(props.rightBrand), debugName: read.get(props.rightName) }, count: 1 };\n        return equals(a, b) ? '1' : '0';\n      });\n      return (view) => view.el('span', {}, [view.get(tagEq), ',', view.get(nestedEq)]);\n    } });",
+    },
+    publicName: 'Panel',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/producer/Panel-fe78afb1',
+    kind: 'virtual',
+    origin: 'producer.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/producer/fe78afb1',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
     files: {
       'entry.ts':
         "\n  import { definePrototype, equals } from '@proto.ui/core/authoring';\n  import type { Option } from '@proto.ui/core/authoring';\n  function choose(text: string): Option<string> {\n    if (text === '') return { kind: 'none' };\n    return { kind: 'some', value: text };\n  }\n  function describe(selected: Option<string>, empty: Option<string>): string {\n    if (equals(selected, empty)) return 'unset';\n    if (selected.kind === 'some') return selected.value;\n    return 'none';\n  }\n  export default definePrototype({ name: 'option-panel', setup(def) {\n    const props = def.props.define({ pick: { type: 'string', default: '' } });\n    const selected = def.state.define<Option<string>>('selected', { initialize: read => choose(read.get(props.pick)) });\n    const empty = def.state.define<Option<string>>('empty', { initialize: () => ({ kind: 'none' }) });\n    const label = def.derive('label', read => describe(read.get(selected), read.get(empty)));\n    return view => view.el('span', {}, [view.get(label)]);\n  } });",
@@ -1302,42 +2987,115 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
-    id: 'virtual/producer/Panel-d396e5c8',
+    id: 'virtual/react-ast/Content-3d3b8296',
     kind: 'virtual',
-    origin: 'producer.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/producer/d396e5c8',
+    origin: 'react-ast.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/react-ast/3d3b8296',
     rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
     files: {
       'entry.ts':
-        "\n    import { definePrototype, type Definition } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'sync-setup-decl', setup(def) {\n      function makeLabel(owner: Definition) { return owner.state.define<string>('label', { initialize: () => 'ready' }); }\n      const label = makeLabel(def);\n      return view => view.el('span', {}, [view.get(label)]);\n    } });",
+        "import { createContextKey, definePrototype } from '@proto.ui/core/authoring';\n    export default definePrototype({ name: 'ast-content', setup() { return view => view.slot(); } });",
     },
-    publicName: 'Panel',
+    publicName: 'Content',
     exportName: 'default',
   },
   {
-    id: 'virtual/producer/Panel-d5796714',
+    id: 'virtual/react-ast/Counter-f2dec403',
     kind: 'virtual',
-    origin: 'producer.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/producer/d5796714',
+    origin: 'react-ast.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/react-ast/f2dec403',
     rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
     files: {
       'entry.ts':
-        "import { definePrototype, type PropHandle, type ReadContext } from '@proto.ui/core/authoring';\n    const select = (prefix: string, handle: PropHandle<string>, read: ReadContext) => prefix + read.get(handle);\n    export default definePrototype({ name: 'two-reads', setup(owner) {\n      const fields = owner.props.define({ value: { type: 'string', default: '' }, second: { type: 'string', default: 'right' } });\n      const second = fields.second;\n      const firstLabel = owner.derive('first', read => select('1:', fields.value, read));\n      const secondLabel = owner.derive('second', read => select('2:', second, read));\n      return view => view.el('span', {}, [view.get(firstLabel), '|', view.get(secondLabel)]);\n    } });",
+        "import { createContextKey, definePrototype } from '@proto.ui/core/authoring';\nimport type { ActionContext, StateHandle } from '@proto.ui/core/authoring';\nfunction add(value: number, increment: number) { return value + increment; }\nfunction advance(run: ActionContext, count: StateHandle<number>, seed: StateHandle<number>, reached: StateHandle<boolean>) {\n  if (run.get(count) === 4) {\n    run.set(count, add(run.get(count), run.get(seed)));\n    run.set(reached, true);\n    return;\n  }\n  run.set(count, add(run.get(count), run.get(seed)));\n}\nfunction label(value: number): string {\n  const saved = value;\n  if (saved >= 10) return 'ten';\n  if (saved === 7) return 'seven';\n  return 'four';\n}\nexport default definePrototype({ name: 'ast-counter', setup(def) {\n  const seed = def.state.define<number>('seed', { initialize: () => 2 });\n  const count = def.state.define<number>('_props', { initialize: read => add(read.get(seed), 2) });\n  const reached = def.state.define<boolean>('reached', { initialize: () => false });\n  const increment = def.action('increment', run => {\n    advance(run, count, seed, reached);\n    run.set(count, add(run.get(count), 1));\n  });\n  def.event.on('press.commit', increment);\n  return view => view.el('button', {}, [label(view.get(count)), view.get(reached) ? ':yes' : ':no']);\n} });",
     },
-    publicName: 'Panel',
+    publicName: 'Counter',
     exportName: 'default',
   },
   {
-    id: 'virtual/producer/Panel-fd3dd102',
+    id: 'virtual/react-ast/Input-58d351bd',
     kind: 'virtual',
-    origin: 'producer.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/producer/fd3dd102',
+    origin: 'react-ast.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/react-ast/58d351bd',
     rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
     files: {
       'entry.ts':
-        "\n      import { definePrototype } from '@proto.ui/core/authoring';\n      type Domain = boolean;\n      export default definePrototype({ name: 'complete-domain', setup(def) {\n        const value = def.state.define<Domain>('value', { initialize: () => (true) });\n        const change = def.action<[next: Domain], void>('change', (run, next) => run.set(value, next));\n        def.expose.state('value', value);\n        def.expose.action('change', change);\n        return view => view.el('span', {}, ['visible']);\n      } });",
+        "import { createContextKey, definePrototype } from '@proto.ui/core/authoring'; export default definePrototype({ name: 'ast-input-boundary', setup(def) {\n      const props = def.props.define({ label: { type: 'string', default: 'input' } });\n      return view => view.el('span', {}, [view.get(props.label)]);\n    } });",
     },
-    publicName: 'Panel',
+    publicName: 'Input',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/react-ast/Lifecycle-9709b1af',
+    kind: 'virtual',
+    origin: 'react-ast.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/react-ast/9709b1af',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "import { createContextKey, definePrototype } from '@proto.ui/core/authoring'; export default definePrototype({ name: 'ast-lifetime-boundary', setup(def) {\n      const closed = def.state.define<boolean>('closed', { initialize: () => false });\n      const close = def.action('close', run => { run.set(closed, true); });\n      def.lifecycle.onUnmounted(close);\n      return view => view.el('span', {}, [view.get(closed) ? 'closed' : 'open']);\n    } });",
+    },
+    publicName: 'Lifecycle',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/react-ast/Reachable-1611b563',
+    kind: 'virtual',
+    origin: 'react-ast.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/react-ast/1611b563',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "import { createContextKey, definePrototype } from '@proto.ui/core/authoring';\n      function unreachable(): string { return 'dead'; }\n      function label(value: boolean): string { if (value) { return 'live'; } else { return 'other'; } return unreachable(); }\n      export default definePrototype({ name: 'ast-unreachable', setup(def) {\n        const flag = def.state.define<boolean>('flag', { initialize: () => true });\n        return view => view.el('span', {}, [label(view.get(flag))]);\n      } });",
+    },
+    publicName: 'Reachable',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/react-ast/Reachable-d3a46a00',
+    kind: 'virtual',
+    origin: 'react-ast.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/react-ast/d3a46a00',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "import { createContextKey, definePrototype } from '@proto.ui/core/authoring';\n      function unreachable(): string { return 'dead'; }\n      function label(value: boolean): string { return 'live'; return unreachable(); }\n      export default definePrototype({ name: 'ast-unreachable', setup(def) {\n        const flag = def.state.define<boolean>('flag', { initialize: () => true });\n        return view => view.el('span', {}, [label(view.get(flag))]);\n      } });",
+    },
+    publicName: 'Reachable',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/react-ast/Reader-a5737087',
+    kind: 'virtual',
+    origin: 'react-ast.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/react-ast/a5737087',
+    rootNames: ['entry.ts'],
+    compilerOptions: {
+      'paths': { '@proto.ui/core/authoring': ['<repo>/packages/compiler/prelude/authoring.d.ts'] },
+    },
+    files: {
+      'entry.ts':
+        "import { createContextKey, definePrototype } from '@proto.ui/core/authoring'; export const LEVEL = createContextKey<number>('level');\n      export default definePrototype({ name: 'ast-context-boundary', setup(def) {\n        const level = def.context.consume(LEVEL);\n        return view => view.el('span', {}, [view.get(level) === 1 ? 'one' : 'many']);\n      } });",
+    },
+    publicName: 'Reader',
     exportName: 'default',
   },
   {
@@ -1426,6 +3184,21 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
+    id: 'virtual/source-cli/ActionArity-a157dcd1',
+    kind: 'virtual',
+    origin: 'source-cli.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/source-cli/a157dcd1',
+    rootNames: ['arity.proto.ts'],
+    files: {
+      'tsconfig.json':
+        '{"compilerOptions":{"paths":{"@proto.ui/core/authoring":["<repo>/packages/compiler/prelude/authoring.d.ts"]}}}',
+      'arity.proto.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring';\nconst widget = definePrototype({\n  name: 'widget',\n  setup(def) {\n    const last = def.state.define<string>('last', { initialize: () => '' });\n    const act0 = def.action<[], void>('act0', (run) => {\n      run.set(last, 'act0');\n    });\n    def.expose.action('act0', act0);\n    const act1 = def.action<[input0: { p0: string }], void>('act1', (run, input0) => {\n      run.set(last, 'act1:' + input0.p0);\n    });\n    def.expose.action('act1', act1);\n    const act2 = def.action<[input0: { p0: string }, input1: { p1: string }], void>('act2', (run, input0, input1) => {\n      run.set(last, 'act2:' + input0.p0 + ',' + input1.p1);\n    });\n    def.expose.action('act2', act2);\n    const act3 = def.action<[input0: { p0: string }, input1: { p1: string }, input2: { p2: string }], void>('act3', (run, input0, input1, input2) => {\n      run.set(last, 'act3:' + input0.p0 + ',' + input1.p1 + ',' + input2.p2);\n    });\n    def.expose.action('act3', act3);\n    def.expose.state('last', last);\n    return view => view.el('div');\n  },\n});\n\nexport default widget;",
+    },
+    publicName: 'ActionArity',
+    exportName: 'default',
+  },
+  {
     id: 'virtual/source-cli/ClickToggle-a7f3f628',
     kind: 'virtual',
     origin: 'source-cli.node-test.mjs',
@@ -1438,6 +3211,246 @@ export const MANIFEST = [
         "// 0.4 AUTHORING DESIGN INPUT (text fixture). The import is not implemented.\n// This complete controlled-value scenario does not replace full Base Toggle.\nimport { definePrototype, tw } from '@proto.ui/core/authoring';\n\nexport default definePrototype({\n  name: 'authoring-controlled-toggle',\n  setup(def) {\n    const props = def.props.define({\n      // Presence selects the declared mode once. Switching mode needs a new key.\n      active: { type: 'boolean', optional: true, controlMode: 'fixed-instance' },\n      defaultActive: { type: 'boolean', default: false },\n      disabled: { type: 'boolean', default: false },\n    });\n    const localActive = def.state.define<boolean>('localActive', {\n      initialize: (read) => read.get(props.defaultActive),\n    });\n    const active = def.derive('active', (read) => {\n      const input = read.get(props.active);\n      return input.kind === 'present' ? input.value : read.get(localActive);\n    });\n    const activeChange = def.expose.event<{ active: boolean }>('click');\n\n    const activate = def.action('activate', (run) => {\n      if (run.get(props.disabled)) return;\n      const next = !run.get(active);\n      if (run.get(props.active).kind === 'omitted') run.set(localActive, next);\n      // In controlled mode this is only a request, not an optimistic commit.\n      run.emit(activeChange, { active: next });\n    });\n\n    def.expose.state('active', active);\n    def.expose.state('disabled', props.disabled);\n    def.expose.action('activate', activate);\n    // Each target still needs its real press semantic-event implementation.\n    def.event.on('press.commit', activate);\n\n    return (renderer) =>\n      renderer.el('button', { style: tw('authoring-toggle') }, [\n        renderer.get(active) ? 'On' : 'Off',\n      ]);\n  },\n});\n",
     },
     publicName: 'ClickToggle',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/source-cli/Created-070ffddc',
+    kind: 'virtual',
+    origin: 'source-cli.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/source-cli/070ffddc',
+    rootNames: ['created.proto.ts'],
+    files: {
+      'tsconfig.json':
+        '{"compilerOptions":{"paths":{"@proto.ui/core/authoring":["<repo>/packages/compiler/prelude/authoring.d.ts"]}}}',
+      'created.proto.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring';\n\nexport default definePrototype({\n  name: 'action-alias-property',\n  setup(def) {\n    const phase = def.state.define<string>('phase', { initialize: () => 'idle' });\n    const act = def.action<[], void>('act', run => { run.set(phase, 'called'); });\n    def.expose.action(\"canonical\", act);\n    def.expose.action(\"alias1\", act);\n    def.expose.action(\"alias2\", act);\n    def.expose.state('phase', phase);\n    return renderer => renderer.el('div', {}, [renderer.get(phase)]);\n  },\n});\n",
+    },
+    publicName: 'Created',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/source-cli/Created-1a9c7c76',
+    kind: 'virtual',
+    origin: 'source-cli.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/source-cli/1a9c7c76',
+    rootNames: ['created.proto.ts'],
+    files: {
+      'tsconfig.json':
+        '{"compilerOptions":{"paths":{"@proto.ui/core/authoring":["<repo>/packages/compiler/prelude/authoring.d.ts"]}}}',
+      'created.proto.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring';\n\nexport default definePrototype({\n  name: 'action-alias-property',\n  setup(def) {\n    const phase = def.state.define<string>('phase', { initialize: () => 'idle' });\n    const act = def.action<[a0: string], void>('act', (run, a0) => { run.set(phase, a0); });\n    def.expose.action(\"canonical\", act);\n    def.expose.action(\"alias1\", act);\n    def.expose.action(\"alias2\", act);\n    def.expose.action(\"alias3\", act);\n    def.expose.state('phase', phase);\n    return renderer => renderer.el('div', {}, [renderer.get(phase)]);\n  },\n});\n",
+    },
+    publicName: 'Created',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/source-cli/Created-26c63f53',
+    kind: 'virtual',
+    origin: 'source-cli.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/source-cli/26c63f53',
+    rootNames: ['created.proto.ts'],
+    files: {
+      'tsconfig.json':
+        '{"compilerOptions":{"paths":{"@proto.ui/core/authoring":["<repo>/packages/compiler/prelude/authoring.d.ts"]}}}',
+      'created.proto.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring';\n\nexport default definePrototype({\n  name: 'action-alias-property',\n  setup(def) {\n    const phase = def.state.define<string>('phase', { initialize: () => 'idle' });\n    const act = def.action<[a0: string, a1: string, a2: string], void>('act', (run, a0, a1, a2) => { run.set(phase, a0 + '|' + a1 + '|' + a2); });\n    def.expose.action(\"canonical\", act);\n    def.expose.state('phase', phase);\n    return renderer => renderer.el('div', {}, [renderer.get(phase)]);\n  },\n});\n",
+    },
+    publicName: 'Created',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/source-cli/Created-2db9e465',
+    kind: 'virtual',
+    origin: 'source-cli.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/source-cli/2db9e465',
+    rootNames: ['created.proto.ts'],
+    files: {
+      'tsconfig.json':
+        '{"compilerOptions":{"paths":{"@proto.ui/core/authoring":["<repo>/packages/compiler/prelude/authoring.d.ts"]}}}',
+      'created.proto.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring';\n\nexport default definePrototype({\n  name: 'action-alias-property',\n  setup(def) {\n    const phase = def.state.define<string>('phase', { initialize: () => 'idle' });\n    const act = def.action<[a0: string, a1: string], void>('act', (run, a0, a1) => { run.set(phase, a0 + '|' + a1); });\n    def.expose.action(\"canonical\", act);\n    def.expose.action(\"alias1\", act);\n    def.expose.action(\"alias2\", act);\n    def.expose.state('phase', phase);\n    return renderer => renderer.el('div', {}, [renderer.get(phase)]);\n  },\n});\n",
+    },
+    publicName: 'Created',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/source-cli/Created-2f5c6cf5',
+    kind: 'virtual',
+    origin: 'source-cli.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/source-cli/2f5c6cf5',
+    rootNames: ['created.proto.ts'],
+    files: {
+      'tsconfig.json':
+        '{"compilerOptions":{"paths":{"@proto.ui/core/authoring":["<repo>/packages/compiler/prelude/authoring.d.ts"]}}}',
+      'created.proto.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring';\n\nexport default definePrototype({\n  name: 'action-alias-property',\n  setup(def) {\n    const phase = def.state.define<string>('phase', { initialize: () => 'idle' });\n    const act = def.action<[], void>('act', run => { run.set(phase, 'called'); });\n    def.expose.action(\"canonical\", act);\n    def.expose.action(\"alias1\", act);\n    def.expose.action(\"alias2\", act);\n    def.expose.action(\"alias3\", act);\n    def.expose.state('phase', phase);\n    return renderer => renderer.el('div', {}, [renderer.get(phase)]);\n  },\n});\n",
+    },
+    publicName: 'Created',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/source-cli/Created-35ee31ee',
+    kind: 'virtual',
+    origin: 'source-cli.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/source-cli/35ee31ee',
+    rootNames: ['created.proto.ts'],
+    files: {
+      'tsconfig.json':
+        '{"compilerOptions":{"paths":{"@proto.ui/core/authoring":["<repo>/packages/compiler/prelude/authoring.d.ts"]}}}',
+      'created.proto.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring';\n\nexport default definePrototype({\n  name: 'action-alias-property',\n  setup(def) {\n    const phase = def.state.define<string>('phase', { initialize: () => 'idle' });\n    const act = def.action<[], void>('act', run => { run.set(phase, 'called'); });\n    def.expose.action(\"canonical\", act);\n    def.expose.action(\"alias1\", act);\n    def.expose.state('phase', phase);\n    return renderer => renderer.el('div', {}, [renderer.get(phase)]);\n  },\n});\n",
+    },
+    publicName: 'Created',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/source-cli/Created-3b3c6bac',
+    kind: 'virtual',
+    origin: 'source-cli.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/source-cli/3b3c6bac',
+    rootNames: ['created.proto.ts'],
+    files: {
+      'tsconfig.json':
+        '{"compilerOptions":{"paths":{"@proto.ui/core/authoring":["<repo>/packages/compiler/prelude/authoring.d.ts"]}}}',
+      'created.proto.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring';\n\nexport default definePrototype({\n  name: 'action-alias-property',\n  setup(def) {\n    const phase = def.state.define<string>('phase', { initialize: () => 'idle' });\n    const act = def.action<[a0: string], void>('act', (run, a0) => { run.set(phase, a0); });\n    def.expose.action(\"canonical\", act);\n    def.expose.action(\"alias1\", act);\n    def.expose.action(\"alias2\", act);\n    def.expose.state('phase', phase);\n    return renderer => renderer.el('div', {}, [renderer.get(phase)]);\n  },\n});\n",
+    },
+    publicName: 'Created',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/source-cli/Created-60c94ea4',
+    kind: 'virtual',
+    origin: 'source-cli.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/source-cli/60c94ea4',
+    rootNames: ['created.proto.ts'],
+    files: {
+      'tsconfig.json':
+        '{"compilerOptions":{"paths":{"@proto.ui/core/authoring":["<repo>/packages/compiler/prelude/authoring.d.ts"]}}}',
+      'created.proto.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring';\n\nexport default definePrototype({\n  name: 'action-alias-property',\n  setup(def) {\n    const phase = def.state.define<string>('phase', { initialize: () => 'idle' });\n    const act = def.action<[a0: string, a1: string, a2: string], void>('act', (run, a0, a1, a2) => { run.set(phase, a0 + '|' + a1 + '|' + a2); });\n    def.expose.action(\"canonical\", act);\n    def.expose.action(\"alias1\", act);\n    def.expose.action(\"alias2\", act);\n    def.expose.state('phase', phase);\n    return renderer => renderer.el('div', {}, [renderer.get(phase)]);\n  },\n});\n",
+    },
+    publicName: 'Created',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/source-cli/Created-60fb417e',
+    kind: 'virtual',
+    origin: 'source-cli.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/source-cli/60fb417e',
+    rootNames: ['created.proto.ts'],
+    files: {
+      'tsconfig.json':
+        '{"compilerOptions":{"paths":{"@proto.ui/core/authoring":["<repo>/packages/compiler/prelude/authoring.d.ts"]}}}',
+      'created.proto.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring';\n\nexport default definePrototype({\n  name: 'action-alias-property',\n  setup(def) {\n    const phase = def.state.define<string>('phase', { initialize: () => 'idle' });\n    const act = def.action<[a0: string, a1: string], void>('act', (run, a0, a1) => { run.set(phase, a0 + '|' + a1); });\n    def.expose.action(\"canonical\", act);\n    def.expose.action(\"alias1\", act);\n    def.expose.action(\"alias2\", act);\n    def.expose.action(\"alias3\", act);\n    def.expose.state('phase', phase);\n    return renderer => renderer.el('div', {}, [renderer.get(phase)]);\n  },\n});\n",
+    },
+    publicName: 'Created',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/source-cli/Created-7fb51a2f',
+    kind: 'virtual',
+    origin: 'source-cli.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/source-cli/7fb51a2f',
+    rootNames: ['created.proto.ts'],
+    files: {
+      'tsconfig.json':
+        '{"compilerOptions":{"paths":{"@proto.ui/core/authoring":["<repo>/packages/compiler/prelude/authoring.d.ts"]}}}',
+      'created.proto.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring';\n\nexport default definePrototype({\n  name: 'action-alias-property',\n  setup(def) {\n    const phase = def.state.define<string>('phase', { initialize: () => 'idle' });\n    const act = def.action<[a0: string, a1: string, a2: string], void>('act', (run, a0, a1, a2) => { run.set(phase, a0 + '|' + a1 + '|' + a2); });\n    def.expose.action(\"canonical\", act);\n    def.expose.action(\"alias1\", act);\n    def.expose.action(\"alias2\", act);\n    def.expose.action(\"alias3\", act);\n    def.expose.state('phase', phase);\n    return renderer => renderer.el('div', {}, [renderer.get(phase)]);\n  },\n});\n",
+    },
+    publicName: 'Created',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/source-cli/Created-9aab539e',
+    kind: 'virtual',
+    origin: 'source-cli.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/source-cli/9aab539e',
+    rootNames: ['created.proto.ts'],
+    files: {
+      'tsconfig.json':
+        '{"compilerOptions":{"paths":{"@proto.ui/core/authoring":["<repo>/packages/compiler/prelude/authoring.d.ts"]}}}',
+      'created.proto.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring';\n\nexport default definePrototype({\n  name: 'action-alias-property',\n  setup(def) {\n    const phase = def.state.define<string>('phase', { initialize: () => 'idle' });\n    const act = def.action<[a0: string, a1: string], void>('act', (run, a0, a1) => { run.set(phase, a0 + '|' + a1); });\n    def.expose.action(\"canonical\", act);\n    def.expose.action(\"alias1\", act);\n    def.expose.state('phase', phase);\n    return renderer => renderer.el('div', {}, [renderer.get(phase)]);\n  },\n});\n",
+    },
+    publicName: 'Created',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/source-cli/Created-e5a456a0',
+    kind: 'virtual',
+    origin: 'source-cli.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/source-cli/e5a456a0',
+    rootNames: ['created.proto.ts'],
+    files: {
+      'tsconfig.json':
+        '{"compilerOptions":{"paths":{"@proto.ui/core/authoring":["<repo>/packages/compiler/prelude/authoring.d.ts"]}}}',
+      'created.proto.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring';\n\nexport default definePrototype({\n  name: 'action-alias-property',\n  setup(def) {\n    const phase = def.state.define<string>('phase', { initialize: () => 'idle' });\n    const act = def.action<[a0: string], void>('act', (run, a0) => { run.set(phase, a0); });\n    def.expose.action(\"canonical\", act);\n    def.expose.state('phase', phase);\n    return renderer => renderer.el('div', {}, [renderer.get(phase)]);\n  },\n});\n",
+    },
+    publicName: 'Created',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/source-cli/Created-ebe15553',
+    kind: 'virtual',
+    origin: 'source-cli.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/source-cli/ebe15553',
+    rootNames: ['created.proto.ts'],
+    files: {
+      'tsconfig.json':
+        '{"compilerOptions":{"paths":{"@proto.ui/core/authoring":["<repo>/packages/compiler/prelude/authoring.d.ts"]}}}',
+      'created.proto.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring';\n\nexport default definePrototype({\n  name: 'action-alias-property',\n  setup(def) {\n    const phase = def.state.define<string>('phase', { initialize: () => 'idle' });\n    const act = def.action<[], void>('act', run => { run.set(phase, 'called'); });\n    def.expose.action(\"canonical\", act);\n    def.expose.state('phase', phase);\n    return renderer => renderer.el('div', {}, [renderer.get(phase)]);\n  },\n});\n",
+    },
+    publicName: 'Created',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/source-cli/Created-f1ed8160',
+    kind: 'virtual',
+    origin: 'source-cli.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/source-cli/f1ed8160',
+    rootNames: ['created.proto.ts'],
+    files: {
+      'tsconfig.json':
+        '{"compilerOptions":{"paths":{"@proto.ui/core/authoring":["<repo>/packages/compiler/prelude/authoring.d.ts"]}}}',
+      'created.proto.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring';\n\nexport default definePrototype({\n  name: 'action-alias-property',\n  setup(def) {\n    const phase = def.state.define<string>('phase', { initialize: () => 'idle' });\n    const act = def.action<[a0: string, a1: string, a2: string], void>('act', (run, a0, a1, a2) => { run.set(phase, a0 + '|' + a1 + '|' + a2); });\n    def.expose.action(\"canonical\", act);\n    def.expose.action(\"alias1\", act);\n    def.expose.state('phase', phase);\n    return renderer => renderer.el('div', {}, [renderer.get(phase)]);\n  },\n});\n",
+    },
+    publicName: 'Created',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/source-cli/Created-f5b11e39',
+    kind: 'virtual',
+    origin: 'source-cli.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/source-cli/f5b11e39',
+    rootNames: ['created.proto.ts'],
+    files: {
+      'tsconfig.json':
+        '{"compilerOptions":{"paths":{"@proto.ui/core/authoring":["<repo>/packages/compiler/prelude/authoring.d.ts"]}}}',
+      'created.proto.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring';\n\nexport default definePrototype({\n  name: 'action-alias-property',\n  setup(def) {\n    const phase = def.state.define<string>('phase', { initialize: () => 'idle' });\n    const act = def.action<[a0: string, a1: string], void>('act', (run, a0, a1) => { run.set(phase, a0 + '|' + a1); });\n    def.expose.action(\"canonical\", act);\n    def.expose.state('phase', phase);\n    return renderer => renderer.el('div', {}, [renderer.get(phase)]);\n  },\n});\n",
+    },
+    publicName: 'Created',
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/source-cli/Created-f8ebd890',
+    kind: 'virtual',
+    origin: 'source-cli.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/source-cli/f8ebd890',
+    rootNames: ['created.proto.ts'],
+    files: {
+      'tsconfig.json':
+        '{"compilerOptions":{"paths":{"@proto.ui/core/authoring":["<repo>/packages/compiler/prelude/authoring.d.ts"]}}}',
+      'created.proto.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring';\n\nexport default definePrototype({\n  name: 'action-alias-property',\n  setup(def) {\n    const phase = def.state.define<string>('phase', { initialize: () => 'idle' });\n    const act = def.action<[a0: string], void>('act', (run, a0) => { run.set(phase, a0); });\n    def.expose.action(\"canonical\", act);\n    def.expose.action(\"alias1\", act);\n    def.expose.state('phase', phase);\n    return renderer => renderer.el('div', {}, [renderer.get(phase)]);\n  },\n});\n",
+    },
+    publicName: 'Created',
     exportName: 'default',
   },
   {
@@ -1690,6 +3703,23 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
+    id: 'virtual/source-cli/Observed-113e3f73',
+    kind: 'virtual',
+    origin: 'source-cli.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/source-cli/113e3f73',
+    rootNames: ['observed.proto.ts'],
+    files: {
+      'tsconfig.json':
+        '{"compilerOptions":{"paths":{"@proto.ui/core/authoring":["<repo>/packages/compiler/prelude/authoring.d.ts"]}}}',
+      'observed.proto.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring';\n    import { ACTIVE } from './ctx';\n    export default definePrototype({ name: 'observed-emit', setup(def) {\n      const active = def.state.define('active', { initialize: () => false });\n      const changed = def.expose.event<boolean>('changed');\n      const ready = def.expose.event<string>('ready');\n      const boot = def.action('boot', run => run.emit(ready, 'settled'));\n      const toggle = def.action('toggle', run => {\n        run.set(active, true);\n        run.emit(changed, true);\n      });\n      def.context.provide(ACTIVE, read => ({ active: read.get(active) }));\n      def.lifecycle.onCreated(boot);\n      def.expose.action('toggle', toggle);\n      return view => view.el('button', {}, ['Toggle']);\n    } });",
+      'ctx.ts':
+        "import { createContextKey } from '@proto.ui/core/authoring';\n    export const ACTIVE = createContextKey<{ readonly active: boolean }>('active');",
+    },
+    publicName: 'Observed',
+    exportName: 'default',
+  },
+  {
     id: 'virtual/source-cli/OrdinaryToggle-c2bc82b8',
     kind: 'virtual',
     origin: 'source-cli.node-test.mjs',
@@ -1786,6 +3816,45 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
+    id: 'virtual/wave9-probes-regressions/default-16689d96',
+    kind: 'virtual',
+    origin: 'wave9-probes-regressions.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/wave9-probes-regressions/16689d96',
+    rootNames: ['sample.proto.ts'],
+    files: {
+      'sample.proto.ts':
+        "import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';\n\nconst FAMILY = createAnatomyFamily('wave9-probe-family', {\n  roles: { root: {} },\n});\n\nexport default definePrototype({\n  name: 'anatomy-box',\n  setup(def) {\n    def.anatomy.claim(FAMILY, { role: 'root' });\n    return (view) => view.el('div', {}, ['ok']);\n  },\n});\n",
+    },
+    publicName: null,
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/wave9-probes-regressions/default-8bc3152b',
+    kind: 'virtual',
+    origin: 'wave9-probes-regressions.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/wave9-probes-regressions/8bc3152b',
+    rootNames: ['sample.proto.ts'],
+    files: {
+      'sample.proto.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring';\n\nexport default definePrototype({\n  name: 'tabindex-box',\n  setup() {\n    return (view) => view.el('div', { tabIndex: 0 }, ['ok']);\n  },\n});\n",
+    },
+    publicName: null,
+    exportName: 'default',
+  },
+  {
+    id: 'virtual/wave9-probes-regressions/default-dcb92a65',
+    kind: 'virtual',
+    origin: 'wave9-probes-regressions.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/wave9-probes-regressions/dcb92a65',
+    rootNames: ['sample.proto.ts'],
+    files: {
+      'sample.proto.ts':
+        "import { definePrototype } from '@proto.ui/core/authoring';\n\nexport default definePrototype({\n  name: 'simple',\n  setup(def) {\n    const props = def.props.define({ label: { type: 'string', default: 'hi' } });\n    return (view) => view.el('div', {}, [view.get(props.label)]);\n  },\n});\n",
+    },
+    publicName: null,
+    exportName: 'default',
+  },
+  {
     id: 'ir/backend-programs/controlledSelection',
     kind: 'ir',
     module: 'backend-programs.ts',
@@ -1834,16 +3903,16 @@ export const MANIFEST = [
     export: 'settledLedger',
   },
   {
-    id: 'ir/vue-backend-programs/controlledSelection',
+    id: 'ir/flutter-segment-programs/flutterGlobalPointerProbe',
     kind: 'ir',
-    module: 'vue-backend-programs.ts',
-    export: 'controlledSelection',
+    module: 'flutter-segment-programs.ts',
+    export: 'flutterGlobalPointerProbe',
   },
   {
-    id: 'ir/vue-backend-programs/orderedSignalLedger',
+    id: 'ir/flutter-segment-programs/flutterViewTaskProbe',
     kind: 'ir',
-    module: 'vue-backend-programs.ts',
-    export: 'orderedSignalLedger',
+    module: 'flutter-segment-programs.ts',
+    export: 'flutterViewTaskProbe',
   },
   {
     id: 'ir/gpui-v6-programs/controlledSelection',
@@ -1900,15 +3969,27 @@ export const MANIFEST = [
     export: 'settledLedger',
   },
   {
-    id: 'ir/flutter-segment-programs/flutterGlobalPointerProbe',
+    id: 'ir/structured-task-flow/conditionalTaskFlow',
     kind: 'ir',
-    module: 'flutter-segment-programs.ts',
-    export: 'flutterGlobalPointerProbe',
+    module: 'structured-task-flow.ts',
+    export: 'conditionalTaskFlow',
   },
   {
-    id: 'ir/flutter-segment-programs/flutterViewTaskProbe',
+    id: 'ir/structured-task-flow/structuredTaskFlow',
     kind: 'ir',
-    module: 'flutter-segment-programs.ts',
-    export: 'flutterViewTaskProbe',
+    module: 'structured-task-flow.ts',
+    export: 'structuredTaskFlow',
+  },
+  {
+    id: 'ir/vue-backend-programs/controlledSelection',
+    kind: 'ir',
+    module: 'vue-backend-programs.ts',
+    export: 'controlledSelection',
+  },
+  {
+    id: 'ir/vue-backend-programs/orderedSignalLedger',
+    kind: 'ir',
+    module: 'vue-backend-programs.ts',
+    export: 'orderedSignalLedger',
   },
 ];

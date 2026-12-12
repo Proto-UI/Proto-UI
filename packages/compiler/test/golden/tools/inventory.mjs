@@ -5,6 +5,7 @@
  *   node packages/compiler/test/golden/tools/inventory.mjs record   <file.jsonl>
  *   node packages/compiler/test/golden/tools/inventory.mjs check    <file.jsonl>
  *   node packages/compiler/test/golden/tools/inventory.mjs generate <file.jsonl>
+ *     [--preserve-ir-from <previous-manifest.mjs>]
  *
  * `record` runs the whole compiler test suite with `tools/hooks.mjs` loaded;
  * it is a maintenance tool, not part of the default test run. Use it after
@@ -16,16 +17,22 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import prettier from 'prettier';
-import { AUTHORING_DECLARATIONS } from '@proto.ui/compiler/frontend';
 import { loadProgram } from '../harness.mjs';
 import { IR_MODULES, MANIFEST } from '../manifest.mjs';
 
 const repoRoot = fileURLToPath(new URL('../../../../../', import.meta.url));
-const [command, file] = process.argv.slice(2);
-if (!['record', 'check', 'generate'].includes(command) || !file) {
-  console.error('usage: inventory.mjs record|check|generate <file.jsonl>');
+const [command, file, ...options] = process.argv.slice(2);
+if (
+  !['record', 'check', 'generate'].includes(command) ||
+  !file ||
+  (options.length &&
+    !(command === 'generate' && options.length === 2 && options[0] === '--preserve-ir-from'))
+) {
+  console.error(
+    'usage: inventory.mjs record|check|generate <file.jsonl> [--preserve-ir-from <previous-manifest.mjs>]'
+  );
   process.exit(2);
 }
 
@@ -62,25 +69,15 @@ const portable = (value) => {
   }
   return value;
 };
-/** The authoring path mapping is added by `createProtoProgram` itself. */
-const compilerOptionsOf = (options) => {
-  if (!options) return null;
-  const keys = Object.keys(options);
-  const only = keys.length === 1 && keys[0] === 'paths' ? options.paths : null;
-  if (
-    only &&
-    Object.keys(only).length === 1 &&
-    only['@proto.ui/core/authoring']?.[0] === AUTHORING_DECLARATIONS
-  ) {
-    return null;
-  }
-  return portable(options);
-};
+// An explicit paths map overrides the nearest project's mappings. Removing
+// even the standard authoring entry can select a different declaration.
+const compilerOptionsOf = (options) => (options ? portable(options) : null);
 /** `createProtoProgram` resolves the nearest project from the entry. */
-const nearestProject = (absolute) => {
+const nearestProject = (absolute, files) => {
   let dir = path.dirname(absolute);
   while (dir.length > 1) {
-    if (existsSync(path.join(dir, 'tsconfig.json'))) return path.join(dir, 'tsconfig.json');
+    const candidate = path.join(dir, 'tsconfig.json');
+    if (files[candidate]?.override || existsSync(candidate)) return candidate;
     const up = path.dirname(dir);
     if (up === dir) break;
     dir = up;
@@ -121,6 +118,7 @@ const signature = (entry) =>
           project: entry.project ?? null,
           compilerOptions: entry.compilerOptions ?? null,
           source: entry.source ?? null,
+          sourceOverrides: entry.sourceOverrides ?? null,
           publicName: entry.publicName ?? null,
           exportName: entry.exportName ?? 'default',
         }
@@ -150,14 +148,19 @@ const observe = (records) => {
   const observed = new Map();
   for (const record of produced) {
     const program = programs.get(record.program);
-    if (!program) continue;
+    if (!program) {
+      anomalies.push(`${record.test}: produced IR has no recorded program input`);
+      continue;
+    }
     const cwd = program.currentDirectory;
     const abs = path.resolve(cwd, program.rootNames[0]);
     const root = program.files[abs] ?? {};
     const publicName = record.entry.publicName ?? null;
     const exportName = record.entry.exportName ?? 'default';
     const compilerOptions = compilerOptionsOf(program.compilerOptions);
-    const projectAbs = program.project ? path.resolve(cwd, program.project) : nearestProject(abs);
+    const projectAbs = program.project
+      ? path.resolve(cwd, program.project)
+      : nearestProject(abs, program.files);
     if (record.entry.fileName && path.resolve(cwd, record.entry.fileName) !== abs) {
       anomalies.push(`entry fileName != rootNames[0]: ${record.test} ${record.entry.fileName}`);
     }
@@ -172,16 +175,25 @@ const observe = (records) => {
       if (projectAbs && !projectRel) anomalies.push(`project outside repo: ${projectAbs}`);
       const dirName = path.basename(path.dirname(entryRel));
       const base = path.basename(entryRel).replace(/\.proto\.ts\.txt$/, '');
+      const sourceOverrides = Object.fromEntries(
+        Object.entries(program.files)
+          .filter(([name, file]) => name !== abs && file.override)
+          .sort(([left], [right]) => left.localeCompare(right))
+          .map(([name, file]) => [portable(name), portable(file.text)])
+      );
+      const hasOverrides = Object.keys(sourceOverrides).length > 0;
       entry = {
-        id: root.override
-          ? `override/${short(test)}/${publicName ?? 'default'}-${sha8({ cwd: cwdRel, source: root.text })}`
-          : `source/${dirName}/${base}.${publicName ?? 'default'}${cwdRel ? `~${cwdRel}` : ''}`,
+        id:
+          root.override || hasOverrides
+            ? `override/${short(test)}/${publicName ?? 'default'}-${sha8({ cwd: cwdRel, source: root.text, ...(hasOverrides ? { sourceOverrides } : {}) })}`
+            : `source/${dirName}/${base}.${publicName ?? 'default'}${cwdRel ? `~${cwdRel}` : ''}`,
         kind: 'source',
         entry: entryRel,
         ...(cwdRel ? { cwd: cwdRel } : {}),
         ...(projectRel ? { project: projectRel } : {}),
         ...(compilerOptions ? { compilerOptions } : {}),
         ...(root.override ? { source: portable(root.text) } : {}),
+        ...(hasOverrides ? { sourceOverrides } : {}),
         publicName,
         exportName,
       };
@@ -201,6 +213,9 @@ const observe = (records) => {
       for (const [absolute, text] of Object.entries(record.read ?? {})) {
         const name = nameOf(absolute, cwd);
         if (!name.startsWith('<repo>/')) files[name] = portable(text);
+      }
+      for (const [absolute, file] of Object.entries(program.files)) {
+        if (file.override) files[nameOf(absolute, cwd)] = portable(file.text);
       }
       for (const name of program.rootNames) {
         const absolute = path.resolve(cwd, name);
@@ -263,23 +278,57 @@ for (const { entry } of observed.values()) {
 for (const [id, count] of byId) if (count > 1) anomalies.push(`duplicate id ${id} x${count}`);
 
 const irEntries = async () => {
-  const entries = [];
+  // Some fixture modules also export helpers requiring parameters. Their
+  // explicitly selected IR programs must survive regeneration even though
+  // the entire module is not listed in IR_MODULES.
+  const restored = options.length
+    ? (await import(pathToFileURL(path.resolve(options[1])).href)).MANIFEST
+    : [];
+  if (!Array.isArray(restored)) throw new Error('The previous manifest must export MANIFEST.');
+  const entries = new Map(),
+    ids = new Map();
+  const add = (entry) => {
+    const key = signature(entry),
+      previous = entries.get(key),
+      previousKey = ids.get(entry.id);
+    if (previous && previous.id !== entry.id)
+      throw new Error(`IR ${entry.module}#${entry.export} has conflicting manifest ids.`);
+    if (previousKey && previousKey !== key)
+      throw new Error(`IR manifest id ${entry.id} names distinct programs.`);
+    entries.set(key, entry);
+    ids.set(entry.id, key);
+  };
+  for (const entry of [...MANIFEST, ...restored]) if (entry.kind === 'ir') add(entry);
   for (const module of IR_MODULES) {
     const exported = await import(new URL(`../../fixtures/${module}`, import.meta.url));
     for (const name of Object.keys(exported).sort()) {
       if (typeof exported[name] !== 'function') continue;
-      entries.push({
+      const entry = {
         id: `ir/${module.replace(/\.ts$/, '')}/${name}`,
         kind: 'ir',
         module,
         export: name,
-      });
+      };
+      if (!entries.has(signature(entry))) add(entry);
     }
   }
-  return entries;
+  for (const entry of entries.values()) {
+    const exported = await import(new URL(`../../fixtures/${entry.module}`, import.meta.url));
+    if (typeof exported[entry.export] !== 'function')
+      throw new Error(
+        `${entry.id}: retained IR fixture ${entry.module}#${entry.export} is missing; retire its manifest entry explicitly.`
+      );
+  }
+  return [...entries.values()].sort((a, b) => a.id.localeCompare(b.id));
 };
+const allIrEntries = await irEntries();
 
 if (command === 'generate') {
+  if (anomalies.length) {
+    for (const anomaly of anomalies) console.error(`ANOMALY ${anomaly}`);
+    console.error('Manifest generation stopped before replacing the previous inventory.');
+    process.exit(1);
+  }
   const str = (value) => JSON.stringify(value);
   const lines = [
     '/**',
@@ -292,7 +341,7 @@ if (command === 'generate') {
     ' *             `cwd` is the directory spans are relative to when it is not the repo root',
     ' *   virtual - a project a test writes to a temporary directory, replayed in memory',
     ' *             from the files the compiler read (`<repo>/...` names point at checkout files)',
-    ' *   ir      - hand-built ComponentIR exported by test/fixtures/*-programs.ts',
+    ' *   ir      - hand-built ComponentIR from shared fixture modules and retained explicit entries',
     ' */',
     `export const IR_MODULES = [${IR_MODULES.map(str).join(', ')}];`,
     '',
@@ -319,7 +368,7 @@ if (command === 'generate') {
     }
     lines.push('  },');
   }
-  for (const entry of await irEntries()) {
+  for (const entry of allIrEntries) {
     lines.push('  {');
     lines.push(`    id: ${str(entry.id)},`);
     lines.push('    kind: "ir",');
@@ -338,7 +387,7 @@ if (command === 'generate') {
   });
   writeFileSync(manifestUrl, formatted);
   console.log(
-    `manifest.mjs: ${list.length} source/virtual programs + IR exports, ${anomalies.length} anomalies`
+    `manifest.mjs: ${list.length} source/virtual programs + ${allIrEntries.length} IR programs, ${anomalies.length} anomalies`
   );
   for (const anomaly of anomalies) console.log(`  ANOMALY ${anomaly}`);
   process.exit(anomalies.length > 0 ? 1 : 0);
@@ -352,16 +401,9 @@ const stale = [...manifest.entries()].filter(
 const irExports = new Set(
   MANIFEST.filter((entry) => entry.kind === 'ir').map((entry) => `${entry.module}#${entry.export}`)
 );
-const uncoveredExports = IR_MODULES.flatMap((module) =>
-  [
-    ...readFileSync(
-      path.join(repoRoot, 'packages/compiler/test/fixtures', module),
-      'utf8'
-    ).matchAll(/^export function (\w+)/gm),
-  ]
-    .map((match) => `${module}#${match[1]}`)
-    .filter((name) => !irExports.has(name))
-);
+const uncoveredExports = allIrEntries
+  .map((entry) => `${entry.module}#${entry.export}`)
+  .filter((name) => !irExports.has(name));
 
 // Replay: every manifest entry must reproduce, from the manifest alone, the
 // ComponentIR the suite got from the same program.
@@ -375,13 +417,16 @@ for (const [key, { tests, digests }] of observed) {
   );
   try {
     const result = await loadProgram(manifestEntry);
+    if (result.status !== 'produced' || !result.component) {
+      replayed.push(
+        `  ! ${manifestEntry.id}: recorded produced, replayed ${result.status}: ${result.diagnostics?.[0]?.message ?? 'no ComponentIR'}`
+      );
+      continue;
+    }
     // Same masking as tools/hooks.mjs: the program directory is not part of the IR.
-    const actual =
-      result.status === 'produced' && result.component
-        ? createHash('sha256')
-            .update(JSON.stringify(result.component).split(cwd).join('<cwd>'))
-            .digest('hex')
-        : null;
+    const actual = createHash('sha256')
+      .update(JSON.stringify(result.component).split(cwd).join('<cwd>'))
+      .digest('hex');
     if (!digests.has(actual)) {
       replayed.push(
         `  ! ${manifestEntry.id}: replayed IR differs from the suite's (${[...tests].sort().join(', ')})`

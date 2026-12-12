@@ -50,12 +50,17 @@ criteria:
 
   - id: C-COMPILER-AUTHORING-0001-PUBLIC
     text: >-
-      def.expose.state(publicName, readonlyHandle) exposes a typed readonly projection; def.expose.action(publicName, actionHandle) exposes its declared typed arguments and outcome. def.expose.event<Payload>(publicName) declares and returns a typed event handle used by run.emit. Public names are semantic names, not runtime string lookups of private state or universal JSON payloads. In the controlled example activeChange is a request after a successful segment; the actual active projection changes only when the external owner publishes an accepted input. Handled Result errors remain ordinary typed data, distinct from propagated failure, task cancellation and owner disposal.
+      def.expose.state(publicName, readonlyHandle) exposes a typed readonly projection; def.expose.action(publicName, actionHandle) exposes its declared typed arguments and outcome. def.expose.event<Payload>(publicName) declares and returns a typed event handle used by run.emit. Public names are semantic names, not runtime string lookups of private state or universal JSON payloads. In the controlled example activeChange is a request after a successful segment; the actual active projection changes only when the external owner publishes an accepted input. Host listener exceptions follow the foundation's PUBLIC-DELIVERY boundary: failures propagated by dispatch enter the action outcome, while host-handled exceptions stay on the host's error channel. Handled Result errors remain ordinary typed data, distinct from propagated failure, task cancellation and owner disposal.
 
 
   - id: C-COMPILER-AUTHORING-0001-VIEW
     text: >-
       The function returned by setup is a pure view declaration. Its renderer.get(handle) reads typed reactive values, renderer.el creates declared portable elements, and renderer.child(prototype, { key, props }) declares a typed child invocation with stable logical key identity. The compiler lowers these declarations and dynamic regions into ordinary host component structure, not a shipped template interpreter. Props passed to a child follow that child's schema. Pure tw token expressions may be selected through legal helpers and passed to style; their resolved semantics and applicable style contracts govern admissibility, not a blanket static-literal-only lint rule. View computation cannot start tasks or modify state. A view description is not a real host view-commit acknowledgement.
+
+
+  - id: C-COMPILER-AUTHORING-0001-HOOK-IDENTITY
+    text: >-
+      Each evaluation of defineAsHook creates a declaration identity. Import aliases, re-exports, ordinary aliases and nested hook calls that resolve to that same value share one installation and its return value in the calling component. The public name is the declaration's name property, independent of the caller's source binding name. The 0.4 compiler currently supports one distinct reached declaration per public hook name in a component; a second declaration with that name produces a source-bound compiler-missing diagnostic instead of silently reusing the first declaration. Factory evaluations remain distinct even when they share a source call site or specification object. This compiler support boundary does not change the existing Core/runtime name-first-wins compatibility behavior or classify that otherwise executable source as source-invalid. Reusing the same declaration, or assigning distinct public names to distinct declarations, stays supported.
 
 
   - id: C-COMPILER-AUTHORING-0001-FEEDBACK
@@ -183,6 +188,9 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: State that this contract normatively owns the authoring spellings and their boundary behavior, define the Option<T> representation and its coverage by equals, and bind == and != to the foundation's operand rule.
+  - version: 0.4.0
+    change: revised
+    summary: Distinguish resolved hook declaration identity from its public name, preserving alias idempotence and declaring the compiler-missing boundary for distinct declarations sharing a name without changing legacy Core/runtime compatibility.
   - version: 0.4.0
     change: revised
     summary: Define commit observers, view-epoch cleanup actions and the local state binding for dynamic controlled inputs.

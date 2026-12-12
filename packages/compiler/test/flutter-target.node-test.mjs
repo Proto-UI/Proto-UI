@@ -7,7 +7,11 @@ import test from 'node:test';
 import { runCompileCli } from '../src/compile-cli.mjs';
 import { COMPILER_STATUS } from '../src/index.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
-import { authoredControlledSwitchSource, authoredSource } from './fixtures/authoring-source.mjs';
+import {
+  authoredControlledSwitchSource,
+  authoredFlutterCompositeSource,
+  authoredSource,
+} from './fixtures/authoring-source.mjs';
 import { capturedPair } from './fixtures/native-semantics.ts';
 
 const span = { file: 'flutter-probe.proto.ts', start: 0, end: 1 };
@@ -121,9 +125,10 @@ test('Flutter status identifies a probe and accepted pure widgets retain native 
 });
 
 test('Flutter realizes transactional controls and owned tasks from shared commits', () => {
-  const control = authoredControlledSwitchSource();
-  assert.equal(control.status, 'produced', JSON.stringify(control.diagnostics));
-  assert.match(emitFlutter(control.component), /ProtoActionDispatch/);
+  for (const control of [authoredControlledSwitchSource(), authoredFlutterCompositeSource()]) {
+    assert.equal(control.status, 'produced', JSON.stringify(control.diagnostics));
+    assert.match(emitFlutter(control.component), /ProtoActionDispatch/);
+  }
   assert.match(emitFlutter(capturedPair(), { bindings }), /\.wait<String>/);
 });
 

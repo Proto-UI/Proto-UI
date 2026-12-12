@@ -5,6 +5,7 @@ import { CodeWriter, NameAllocator } from './code-writer.ts';
 
 type Branch = Extract<Stmt, { kind: 'if' | 'match' }>;
 type Await = Extract<Stmt, { kind: 'await' }>;
+type Scope = Extract<Stmt, { kind: 'scope' }>;
 
 export interface DartTaskFlow<Env> {
   readonly plan: TaskPlan;
@@ -26,6 +27,12 @@ export interface DartFlow<Env> {
   readonly expression: (value: Expr, env: Env) => string;
   readonly bind: (binding: Binding, env: Env, scope: NameAllocator) => string;
   readonly leaf: (statement: Stmt, env: Env, scope: NameAllocator) => void;
+  readonly scope: (
+    statement: Scope,
+    env: Env,
+    scope: NameAllocator,
+    body: (statements: readonly Stmt[], env: Env, scope: NameAllocator) => boolean
+  ) => boolean;
   readonly branch: (
     statement: Branch,
     env: Env,
@@ -52,7 +59,6 @@ export function emitDartFlow<Env>(
   };
   for (let index = 0; index < statements.length; index++) {
     const statement = statements[index]!;
-    const rest = statements.slice(index + 1);
     if (statement.kind === 'let') {
       // Evaluate the initializer in the old environment before introducing its binding.
       const value = operations.expression(statement.value, env);
@@ -69,7 +75,15 @@ export function emitDartFlow<Env>(
         );
       }
       return true;
+    } else if (statement.kind === 'scope') {
+      if (
+        operations.scope(statement, env, scope, (body, bodyEnv, bodyScope) =>
+          emitDartFlow(body, writer, bodyScope, bodyEnv, operations, false, join)
+        )
+      )
+        return true;
     } else if (statement.kind === 'await' && task) {
+      const rest = statements.slice(index + 1);
       task.await(statement, rest, env, scope, writer, (nextEnv, nextScope) => {
         emitDartFlow(rest, writer, nextScope, nextEnv, operations, true, join);
       });
@@ -77,6 +91,7 @@ export function emitDartFlow<Env>(
       return true;
     } else if (statement.kind === 'if' || statement.kind === 'match') {
       const split = Boolean(task?.plan.splits.has(statement));
+      const rest = split ? statements.slice(index + 1) : [];
       const armJoin = split && rest.length ? scope.take('continueTask') : join;
       if (split && rest.length) {
         const joinScope = scope.scope();
@@ -92,7 +107,7 @@ export function emitDartFlow<Env>(
       if (split || terminal) return true;
     } else {
       operations.leaf(statement, env, scope);
-      if (statement.kind === 'fail') return true;
+      if (statement.kind === 'fail' || statement.kind === 'exit') return true;
     }
   }
   if (tail) finish(env);

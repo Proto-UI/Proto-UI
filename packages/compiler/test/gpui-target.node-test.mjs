@@ -30,6 +30,7 @@ import { observerProbe, observedTask } from './fixtures/native-observers.mjs';
 import { lifecycleProbe, lifecycleTree } from './fixtures/native-lifecycle.mjs';
 import { nativeGlobalInputs, nativeInputs } from './fixtures/native-inputs.mjs';
 import { returnedValues } from './fixtures/public-action-values.mjs';
+import { conditionalTaskFlow, structuredTaskFlow } from './fixtures/structured-task-flow.ts';
 
 const sdkRepository = 'https://github.com/zed-industries/zed';
 const sdkRevision = '62e5991dd0f0c8a3af8d5e7e9c4652490d468db8';
@@ -269,6 +270,12 @@ test('external Rust consumer renders and interacts with generated views in headl
   assert.equal(syncTree.status, 'produced', JSON.stringify(syncTree.diagnostics));
   const equalsParity = authoredEqualsSource();
   assert.equal(equalsParity.status, 'produced', JSON.stringify(equalsParity.diagnostics));
+  const scopedEffects = authoredSource(
+    new URL('./fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt', import.meta.url),
+    'ScopedEffects',
+    'ScopedEffects'
+  );
+  assert.equal(scopedEffects.status, 'produced', JSON.stringify(scopedEffects.diagnostics));
   writeFileSync(
     join(crate, 'tests', 'equals_parity', 'cases.rs'),
     equalsCases([
@@ -341,6 +348,17 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['native_inputs', nativeInputs()],
     ['native_global_inputs', nativeGlobalInputs()],
     ['returned_values', returnedValues()],
+    ['scoped_effects', scopedEffects.component],
+    [
+      'conditional_task_flow',
+      conditionalTaskFlow(),
+      { 'fixture.capture-step': { path: 'crate::keyed_loader::load_next_item' } },
+    ],
+    [
+      'structured_task_flow',
+      structuredTaskFlow(),
+      { 'fixture.capture-step': { path: 'crate::keyed_loader::load_next_item' } },
+    ],
     [
       'observer_task',
       observedTask(),
@@ -433,6 +451,10 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test public_action_values::queued_typed_results_resolve_in_order_and_wake_their_futures \.\.\. ok\r?$/m,
     /^test public_action_values::queued_typed_results_become_disposed_when_their_owner_is_released \.\.\. ok\r?$/m,
     /^test public_action_values::another_owners_signal_queues_a_typed_public_result \.\.\. ok\r?$/m,
+    /^test structured_flow::helper_exit_preserves_caller_suffix_and_operand_snapshots \.\.\. ok\r?$/m,
+    /^test structured_flow::conditional_await_joins_consume_each_prepared_site_once \.\.\. ok\r?$/m,
+    /^test structured_flow::zero_operand_cancel_is_guarded_and_failed_work_does_not_cancel \.\.\. ok\r?$/m,
+    /^test structured_flow::nested_joins_preserve_pending_values_without_early_publication \.\.\. ok\r?$/m,
     /^test captured_pair::distinct_parameters_survive_two_awaits \.\.\. ok\r?$/m,
     /^test sync_retirement::host_drop::independent_leaf_release_drops_host_resources_while_another_owner_is_live \.\.\. ok\r?$/m,
     /^test sync_retirement::host_drop::host_appearance_on_an_unstyled_reader_releases_after_the_window_drops_it \.\.\. ok\r?$/m,

@@ -77,8 +77,7 @@ const A = tagged('a'), B = tagged('b');`
 const mine: ReadContext = { get: () => 5 };
 function f(c: ReadContext) { return c.get(); }`
     ),
-    debt: 'R1-type-name-picks-role',
-    expect: 'throws',
+    expect: 'declined',
   },
   {
     name: 'a default parameter fills a missing argument in a text helper',

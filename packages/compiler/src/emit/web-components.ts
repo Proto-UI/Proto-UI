@@ -42,6 +42,7 @@ import {
   emitDispatchShell,
   emitDomEventConnection,
   emitEquality,
+  emitEffectCallback,
   emitExpr,
   emitExternImports,
   emitPartAliases,
@@ -956,29 +957,31 @@ export function emitWebComponentsModule(
                       out.line(
                         `throw new ${useActions('ActionFailure')}(${quoteStr(statement.reason)}, ${spanLit(statement.source)});`
                       ),
-                    commit: (boundary) => {
+                    commit: (boundary, scope) => {
                       emitTaskCommitSelection(out, facts.task!, boundary, '$tv');
                       if (!boundary.effects.length) return;
-                      const effects = boundary.effects.map((effect) => {
-                        if (effect.kind === 'emit') {
-                          const signal = ctx.signalsById.get(effect.target)!;
-                          const detail =
-                            signal.type === 'unit' ? 'null' : emitExpr(ctx, effect.value);
-                          return `() => { this.dispatchEvent(new CustomEvent(${quoteStr(signal.name)}, { detail: ${detail}, bubbles: true, cancelable: true })); }`;
-                        }
-                        const args = effect.args.map((arg) => emitExpr(ctx, arg));
-                        if (effect.effect === 'start')
-                          return `() => { this.#_st_${idOf(effect.fn, 't')}(${args.join(', ')}); }`;
-                        if (effect.effect === 'cancel')
-                          return `() => { this.#_tasks.${idOf(effect.fn, 't')}.cancel((cb) => cb()); }`;
-                        if (effect.cap === 'anatomy')
-                          return `() => { (${anatomyThunk(effect.op ?? effect.fn, args)})(); }`;
-                        reject(
-                          'host-lowering',
-                          effect.source,
-                          `Web Components cannot deliver ${effect.cap}.${effect.op} from a task.`
-                        );
-                      });
+                      const effects = boundary.effects.map((effect) =>
+                        emitEffectCallback(ctx, effect, scope, () => {
+                          if (effect.kind === 'emit') {
+                            const signal = ctx.signalsById.get(effect.target)!;
+                            const detail =
+                              signal.type === 'unit' ? 'null' : emitExpr(ctx, effect.value);
+                            return `this.dispatchEvent(new CustomEvent(${quoteStr(signal.name)}, { detail: ${detail}, bubbles: true, cancelable: true }))`;
+                          }
+                          const args = effect.args.map((arg) => emitExpr(ctx, arg));
+                          if (effect.effect === 'start')
+                            return `this.#_st_${idOf(effect.fn, 't')}(${args.join(', ')})`;
+                          if (effect.effect === 'cancel')
+                            return `this.#_tasks.${idOf(effect.fn, 't')}.cancel((cb) => cb())`;
+                          if (effect.cap === 'anatomy')
+                            return `(${anatomyThunk(effect.op ?? effect.fn, args)})()`;
+                          reject(
+                            'host-lowering',
+                            effect.source,
+                            `Web Components cannot deliver ${effect.cap}.${effect.op} from a task.`
+                          );
+                        })
+                      );
                       out.line(
                         `$tv.$deliver = () => ${useActions('sendSignals')}(this.#_owner, ${effects.join(', ')});`
                       );
@@ -1437,8 +1440,8 @@ export function emitWebComponentsModule(
                         out.line(`this.#${idOf(field, 's')} = ${stageMap.get(field)!};`);
                     emitPublish(boundary.fields, '$previous', false);
                     notify();
-                    const effects = boundary.effects.map(
-                      (effect) => `() => { ${effectCode(effect)}; }`
+                    const effects = boundary.effects.map((effect) =>
+                      emitEffectCallback(ctx, effect, scope, () => effectCode(effect))
                     );
                     completion.commit(
                       effects.length
