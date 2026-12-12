@@ -1,0 +1,36 @@
+import { createRef } from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import { DependencyView, LEVEL, type DependencyViewHandle } from './DependencyView';
+
+declare global {
+  interface Window {
+    dependencyTrace?: { rendered: string[]; seen: string[] };
+  }
+}
+
+const host = document.getElementById('app')!;
+const root = createRoot(host);
+const ref = createRef<DependencyViewHandle>();
+const level = LEVEL.createProvider('initial');
+const rendered: string[] = [], seen: string[] = [];
+const record = (value: string) => { seen.push(value); };
+const render = (fallback: string, extra: string) => root.render(
+  <LEVEL.Provider value={level}>
+    <DependencyView ref={ref} fallback={fallback} extra={extra} onSeen={record} />
+  </LEVEL.Provider>
+);
+function step(run: () => void) {
+  flushSync(run);
+  rendered.push(host.textContent!);
+}
+step(() => render('local', 'a'));
+step(() => level.publish('one'));
+step(() => render('next', 'a'));
+step(() => render('next', 'b'));
+step(() => ref.current!.choose(true));
+step(() => render('later', 'c'));
+step(() => level.publish('two'));
+step(() => ref.current!.choose(false));
+step(() => level.publish('three'));
+window.dependencyTrace = { rendered, seen };
