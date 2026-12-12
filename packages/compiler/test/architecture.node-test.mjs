@@ -29,12 +29,12 @@ const RULES = [
   {
     id: 'R1-raw-parameter-position',
     pattern: /\.parameters\[/g,
-    baseline: { 'src/producer.ts': 3 },
+    baseline: { 'src/producer.ts': 0 },
   },
   {
     id: 'R1-cache-keyed-by-declaration',
     pattern: /helperCache: Map<ts\.Node/g,
-    baseline: { 'src/producer.ts': 1 },
+    baseline: { 'src/producer.ts': 0 },
   },
   // R2: a read the compiler cannot make is a diagnostic, never a different read.
   { id: 'R2-binding-dropped', pattern: /comp\.env\.delete\(/g, baseline: { 'src/producer.ts': 0 } },
