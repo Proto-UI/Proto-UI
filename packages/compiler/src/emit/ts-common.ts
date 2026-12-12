@@ -6,7 +6,6 @@ import {
   portableMaterialSlot,
 } from '../capabilities.ts';
 import {
-  bitsToNumber,
   capabilityOf,
   componentBodies,
   lookupDataType,
@@ -23,7 +22,9 @@ import {
   type ComponentIR,
   type CommitEffect,
   type ContextRead,
+  type DataField,
   type DataRef,
+  type DataType,
   type EventConnection,
   type Expr,
   type ExternIR,
@@ -32,6 +33,7 @@ import {
   type InitialField,
   type InputBinding,
   type LiteralValue,
+  type ScalarType,
   type SlotView,
   type SourceSpan,
   type Stmt,
@@ -51,9 +53,16 @@ import {
   factory as tsFactory,
   hostExpression,
   identifier,
+  literalNode,
   lowerExpression,
   member,
+  plainNode,
   printExpression,
+  printNode,
+  readonlyArray,
+  readonlyField,
+  scalarType,
+  textType,
 } from './typescript-ast.ts';
 import {
   CodeWriter,
@@ -185,14 +194,7 @@ export function eventPropName(
 }
 
 /** Plain checked data (a material slot or candidate) as a TS literal, keys in their recorded order. */
-export const plainLit = (value: unknown): string =>
-  value && typeof value === 'object'
-    ? `{ ${Object.entries(value)
-        .map(([k, v]) => `${propKey(k)}: ${plainLit(v)}`)
-        .join(', ')} }`
-    : typeof value === 'string'
-      ? quoteStr(value)
-      : String(value);
+export const plainLit = (value: unknown): string => printNode(plainNode(value));
 
 /** `Data{i}` and its equality helper names for every data type of the unit, allocated in type order. */
 export function allocDataUsage(ir: ComponentIR, names: NameAllocator): Map<DataRef, DataUsage> {
@@ -277,30 +279,29 @@ export function createTsEmitContext(
   return ctx;
 }
 
-const SCALAR_TS: Record<string, string> = {
-  bool: 'boolean',
-  number: 'number',
-  text: 'string',
-  unit: 'void',
-  tokens: 'readonly string[]',
+const SCALAR_TS: Record<ScalarType, string> = {
+  bool: printNode(scalarType('bool')),
+  number: printNode(scalarType('number')),
+  text: printNode(scalarType('text')),
+  unit: printNode(scalarType('unit')),
+  tokens: printNode(scalarType('tokens')),
 };
-export function emitTsType(ctx: TsEmitContext, type: ValueType): string {
-  if (SCALAR_TS[type]) return SCALAR_TS[type]!;
-  const usage = ctx.dataUsage.get(type as DataRef)!;
+function isScalar(type: ValueType): type is ScalarType {
+  return Object.hasOwn(SCALAR_TS, type);
+}
+function dataAlias(ctx: TsEmitContext, type: DataRef): string {
+  const usage = ctx.dataUsage.get(type)!;
   usage.used = true;
   return usage.alias;
 }
-
-export function emitLiteral(lit: LiteralValue): string {
-  if (lit.kind === 'bool') return String(lit.value);
-  if (lit.kind === 'text') return quoteStr(lit.value);
-  if (lit.kind === 'tokens') return `Object.freeze([${lit.values.map(quoteStr).join(', ')}])`;
-  const num = bitsToNumber(lit.bits);
-  if (Number.isNaN(num)) return 'Number.NaN';
-  if (num === Infinity) return 'Number.POSITIVE_INFINITY';
-  if (num === -Infinity) return 'Number.NEGATIVE_INFINITY';
-  return Object.is(num, -0) ? '-0' : String(num);
+export function emitTsType(ctx: TsEmitContext, type: ValueType): string {
+  return isScalar(type) ? SCALAR_TS[type] : dataAlias(ctx, type);
 }
+
+export const emitTextOptions = (options: readonly string[]): string =>
+  printNode(tsFactory.createUnionTypeNode(options.map(textType)));
+
+export const emitLiteral = (lit: LiteralValue): string => printExpression(literalNode(lit));
 
 export interface FamilyEmit {
   readonly family: AnatomyFamilyIR;
@@ -362,8 +363,15 @@ export function emitPartAliases(
   ir.types.forEach((dt, i) => {
     const u = dataUsage.get(`data:${i}`)!;
     if (!u.used || (dt.kind !== 'part' && dt.kind !== 'parts')) return;
-    const lease = `() => ${families.get(dt.family)!.table}[${quoteStr(dt.role)}]`;
-    out.line(`type ${u.alias} = ${dt.kind === 'part' ? lease : `readonly (${lease})[]`};`);
+    const lease = tsFactory.createFunctionTypeNode(
+      undefined,
+      [],
+      tsFactory.createIndexedAccessTypeNode(
+        tsFactory.createTypeReferenceNode(families.get(dt.family)!.table),
+        textType(dt.role)
+      )
+    );
+    writeAlias(out, u.alias, dt.kind === 'part' ? lease : readonlyArray(lease));
     u.used = false;
   });
 }
@@ -757,6 +765,47 @@ export function emitView(ctx: TsEmitContext, node: ViewNode): string {
   );
 }
 
+function writeAlias(writer: CodeWriter, name: string, type: ts.TypeNode): void {
+  writer.line(printNode(tsFactory.createTypeAliasDeclaration(undefined, name, undefined, type)));
+}
+
+function dataTypeNode(
+  ctx: TsEmitContext,
+  data: Exclude<DataType, { kind: 'part' | 'parts' }>
+): ts.TypeNode {
+  const typeOf = (type: ValueType) =>
+    isScalar(type) ? scalarType(type) : tsFactory.createTypeReferenceNode(dataAlias(ctx, type));
+  const field = (item: DataField) => readonlyField(item.name, typeOf(item.type));
+  switch (data.kind) {
+    case 'text-list':
+      return scalarType('tokens');
+    case 'text-literal':
+      return textType(data.value);
+    case 'record':
+      return tsFactory.createTypeLiteralNode(data.fields.map(field));
+    case 'presence':
+      return tsFactory.createUnionTypeNode([
+        tsFactory.createTypeLiteralNode([readonlyField('kind', textType('omitted'))]),
+        tsFactory.createTypeLiteralNode([
+          readonlyField('kind', textType('present')),
+          readonlyField('value', typeOf(data.value)),
+        ]),
+      ]);
+    case 'tagged':
+      return tsFactory.createUnionTypeNode(
+        data.cases.map((arm) => {
+          const payload = lookupDataType(ctx.ir.types, arm.payload);
+          if (payload?.kind !== 'record')
+            reject('ir-shape', arm.source, `Tagged arm ${arm.tag} requires record payload.`);
+          return tsFactory.createTypeLiteralNode([
+            readonlyField(data.discriminant, textType(arm.tag)),
+            ...payload.fields.map(field),
+          ]);
+        })
+      );
+  }
+}
+
 export function emitDataDecls(ctx: TsEmitContext, writer: CodeWriter): void {
   // Validation requires data references to point to earlier types; visit users before dependencies.
   for (let idx = ctx.ir.types.length - 1; idx >= 0; idx--) {
@@ -793,28 +842,7 @@ export function emitDataDecls(ctx: TsEmitContext, writer: CodeWriter): void {
   ctx.ir.types.forEach((dataType, idx) => {
     const usage = ctx.dataUsage.get(`data:${idx}`)!;
     if (!usage.used || dataType.kind === 'part' || dataType.kind === 'parts') return;
-    const fmtFields = (fields: readonly { name: string; type: ValueType }[]) =>
-      fields
-        .map((field) => `readonly ${propKey(field.name)}: ${emitTsType(ctx, field.type)}`)
-        .join('; ');
-    if (dataType.kind === 'text-list') writer.line(`type ${usage.alias} = readonly string[];`);
-    else if (dataType.kind === 'text-literal')
-      writer.line(`type ${usage.alias} = ${quoteStr(dataType.value)};`);
-    else if (dataType.kind === 'presence')
-      writer.line(
-        `type ${usage.alias} = { readonly kind: "omitted" } | { readonly kind: "present"; readonly value: ${emitTsType(ctx, dataType.value)} };`
-      );
-    else if (dataType.kind === 'record')
-      writer.line(`type ${usage.alias} = { ${fmtFields(dataType.fields)} };`);
-    else if (dataType.kind === 'tagged')
-      writer.line(
-        `type ${usage.alias} = ${dataType.cases
-          .map((arm) => {
-            const payload = lookupDataType(ctx.ir.types, arm.payload);
-            return `{ readonly ${propKey(dataType.discriminant)}: ${quoteStr(arm.tag)}${payload?.kind === 'record' && payload.fields.length ? `; ${fmtFields(payload.fields)}` : ''} }`;
-          })
-          .join(' | ')};`
-      );
+    writeAlias(writer, usage.alias, dataTypeNode(ctx, dataType));
     const emitCmp = (fnName: string, commitSame: boolean) =>
       writer.block(`function ${fnName}(a: ${usage.alias}, b: ${usage.alias}): boolean {`, () => {
         if (dataType.kind === 'record')
@@ -832,8 +860,9 @@ export function emitDataDecls(ctx: TsEmitContext, writer: CodeWriter): void {
           );
           writer.block(`switch (${memberAccessExpr('a', disc)}) {`, () => {
             for (const arm of dataType.cases) {
-              const payload = lookupDataType(ctx.ir.types, arm.payload),
-                castB = `(b as Extract<${usage.alias}, { ${propKey(disc)}: ${quoteStr(arm.tag)} }>)`;
+              const payload = lookupDataType(ctx.ir.types, arm.payload);
+              // The preceding discriminant check establishes that b has a's narrowed type.
+              const castB = '(b as typeof a)';
               writer.line(
                 `case ${quoteStr(arm.tag)}: return ${payload?.kind === 'record' && payload.fields.length ? payload.fields.map((field) => emitEquality(ctx, field.type, memberAccessExpr('a', field.name), memberAccessExpr(castB, field.name), commitSame)).join(' && ') : 'true'};`
               );
@@ -856,7 +885,7 @@ export function emitPropsInterface(
     for (const prop of ctx.body.props) {
       const pres = lookupDataType(ctx.ir.types, prop.type);
       writer.line(
-        `readonly ${propKey(prop.name)}${pres?.kind === 'presence' || prop.default !== undefined ? '?' : ''}: ${pres?.kind === 'presence' ? emitTsType(ctx, pres.value) : prop.options ? prop.options.map(quoteStr).join(' | ') : emitTsType(ctx, prop.type)};`
+        `readonly ${propKey(prop.name)}${pres?.kind === 'presence' || prop.default !== undefined ? '?' : ''}: ${pres?.kind === 'presence' ? emitTsType(ctx, pres.value) : prop.options ? emitTextOptions(prop.options) : emitTsType(ctx, prop.type)};`
       );
     }
     if (ctx.unit.description.events === 'listener-props')
