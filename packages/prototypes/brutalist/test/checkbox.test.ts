@@ -62,10 +62,11 @@ async function settle(): Promise<void> {
   for (let index = 0; index < 4; index += 1) await Promise.resolve();
 }
 
-async function mount(props: Record<string, unknown> = {}) {
+async function mount(props: Record<string, unknown> = {}, content?: Node) {
   const root = document.createElement(BrutalistCheckboxRoot.name) as ExposingElement;
   const indicator = document.createElement(BrutalistCheckboxIndicator.name) as ExposingElement;
   setElementProps(root, props as any);
+  if (content) indicator.appendChild(content);
   root.appendChild(indicator);
   document.body.appendChild(root);
   await settle();
@@ -188,6 +189,34 @@ describe('prototypes/brutalist: checkbox', () => {
     expect(styleContains(root, 'data-[indeterminate]:text-main-foreground')).toBe(true);
     expect(styleContains(root, 'border-border')).toBe(true);
     expect(glyphPaths(indicator)).toEqual([DASH_PATH]);
+  });
+
+  it('keeps the controlled glyph and caller slot until the owner accepts a change', async () => {
+    const content = document.createElement('span');
+    const { root, indicator } = await mount({ checked: false, indeterminate: true }, content);
+    const requests: unknown[] = [];
+    root.addEventListener('checkedChange', (event) => requests.push((event as CustomEvent).detail));
+
+    root.click();
+    await settle();
+    expect(requests).toEqual([{ checked: true, indeterminate: false }]);
+    expect(root.getAttribute('aria-checked')).toBe('mixed');
+    expect(glyphPaths(indicator)).toEqual([DASH_PATH]);
+    expect(indicator.contains(content)).toBe(true);
+
+    setElementProps(root, { checked: true, indeterminate: false });
+    await settle();
+    expect(root.getAttribute('aria-checked')).toBe('true');
+    expect(glyphPaths(indicator)).toEqual([CHECK_PATH]);
+    expect(indicator.contains(content)).toBe(true);
+
+    setElementProps(root, { checked: true, indeterminate: true });
+    setElementProps(root, { checked: false, indeterminate: false });
+    await settle();
+    expect(root.getAttribute('aria-checked')).toBe('false');
+    expect(indicator.querySelectorAll('svg')).toHaveLength(0);
+    expect(indicator.contains(content)).toBe(true);
+    expect(requests).toEqual([{ checked: true, indeterminate: false }]);
   });
 
   it('uses inherited press, focus-visible, and disabled facts for presentation only', async () => {
