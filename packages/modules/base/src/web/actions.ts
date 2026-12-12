@@ -81,8 +81,12 @@ export function actionValue<T>(outcome: ActionResult, value: T): ActionResult<T>
   return outcome;
 }
 
-function deliver<I>(lease: InputLease<I>, fns: readonly ((i: I) => void)[], errs?: unknown[]) {
+type Delivery<I> = ((i: I) => void) | undefined;
+
+function deliver<I>(lease: InputLease<I>, fns: readonly Delivery<I>[]) {
+  let errs: unknown[] | undefined;
   for (const fn of fns) {
+    if (fn === undefined) continue;
     if (!lease.active()) {
       (errs ??= []).push(new DisposedInstanceError());
       break;
@@ -98,7 +102,7 @@ function deliver<I>(lease: InputLease<I>, fns: readonly ((i: I) => void)[], errs
 
 export const sendSignals = <I>(
   lease: InputLease<I>,
-  ...fns: readonly ((i: I) => void)[]
+  ...fns: readonly Delivery<I>[]
 ): ActionResult => {
   const errors = deliver(lease, fns);
   return errors ? { status: 'effect-failed', errors } : committed;

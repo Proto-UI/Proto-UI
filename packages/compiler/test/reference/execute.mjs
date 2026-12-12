@@ -18,17 +18,20 @@ export const sync = (iterator) => {
   return result.value;
 };
 
+// Independently lowered owners in one UI domain share ordering, never fields or task groups.
+export const createReferenceDomain = () => ({ busy: false, queue: [] });
+
 export function createReferenceFactory(model) {
   return function instantiate({
+    domain = createReferenceDomain(),
     props = {},
     context = {},
     listeners = {},
     externs = {},
     clock = globalThis.performance,
   } = {}) {
-    let alive = true,
-      busy = false;
-    const queue = [],
+    let alive = true;
+    const { queue } = domain,
       taskRuns = new Map(),
       taskWaiting = new Map();
     const runtime = {
@@ -66,6 +69,10 @@ export function createReferenceFactory(model) {
       reserveObservers();
       const errors = [];
       for (const effect of committed.effects) {
+        if (!alive) {
+          errors.push({ code: 'disposed' });
+          break;
+        }
         try {
           effect();
         } catch (error) {
@@ -75,12 +82,12 @@ export function createReferenceFactory(model) {
       return errors;
     }
     function drain() {
-      if (busy) return;
-      busy = true;
+      if (domain.busy) return;
+      domain.busy = true;
       try {
         while (queue.length) queue.shift()();
       } finally {
-        busy = false;
+        domain.busy = false;
       }
     }
     function enqueue(work) {
@@ -102,23 +109,24 @@ export function createReferenceFactory(model) {
     }
     function submit(fn, args) {
       if (!alive) return { status: 'disposed' };
-      if (busy) {
-        let complete;
-        const completion = new Promise((resolve) => {
-          complete = resolve;
+      if (domain.busy) {
+        const { promise, resolve, reject } = Promise.withResolvers();
+        queue.push(() => {
+          try {
+            resolve(action(fn, args));
+          } catch (error) {
+            reject(error);
+          }
         });
-        queue.push(() => complete(action(fn, args)));
-        return { status: 'queued', completion };
+        return { status: 'queued', completion: promise };
       }
-      busy = true;
-      let result;
+      domain.busy = true;
       try {
-        result = action(fn, args);
+        return action(fn, args);
       } finally {
-        busy = false;
+        domain.busy = false;
+        drain();
       }
-      drain();
-      return result;
     }
     function cancel(id) {
       for (const run of taskRuns.get(id) ?? []) {

@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
   ActionFailure,
+  DisposedInstanceError,
   PublishedInputs,
   actionValue,
   committed,
@@ -86,6 +87,20 @@ describe('typed action outcomes', () => {
     });
     expect(failed).toEqual({ status: 'failed', reason: 'declined', source });
     expect('value' in failed).toBe(false);
+  });
+
+  it('checks ownership only for deliveries selected by this segment', () => {
+    const owner = inputs(1);
+    const seen: number[] = [];
+    const last = (input: number) => {
+      seen.push(input);
+      owner.release();
+    };
+    expect(sendSignals(owner, undefined, last, undefined)).toBe(committed);
+    owner.publish(2);
+    const result = sendSignals(owner, last, undefined, last);
+    expect(result).toEqual({ status: 'effect-failed', errors: [expect.any(DisposedInstanceError)] });
+    expect(seen).toEqual([1, 2]);
   });
 
   it('does not fabricate a value for retired queued calls or swallow implementation defects', async () => {
