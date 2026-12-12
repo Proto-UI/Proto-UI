@@ -154,6 +154,13 @@ jobs:
           retention-days: 5
       - name: Execute the affected producer and differential cases
         run: node --test packages/compiler/test/{producer-fail-closed,producer-evaluation-provenance,differential}.node-test.mjs
+      - name: Exercise the actual Web action and reference transaction paths
+        run: |
+          set -euo pipefail
+          export PUI_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          test -x "$PUI_CHROMIUM_EXECUTABLE"
+          corepack pnpm@10.32.1 exec vitest run packages/modules/base/src/web/actions.test.ts
+          node --test --test-concurrency=2 packages/compiler/test/{observer-publication-order,reference-lowering,semantic-segments-web,segment-reentry}.node-test.mjs
 
   slim-budget:
     if: inputs.compare_implementation == ''
