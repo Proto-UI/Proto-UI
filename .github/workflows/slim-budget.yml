@@ -156,6 +156,7 @@ jobs:
     env:
       SUBJECT: ${{ inputs.candidate_sha }}
       EARLIER: ${{ inputs.compare_implementation }}
+      VERIFY: ${{ inputs.verify }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -172,6 +173,7 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SUBJECT"
           test "$(git -C comparison rev-parse HEAD)" = "$EARLIER"
+          echo "PUI_CHROMIUM_EXECUTABLE=$(command -v google-chrome)" >> "$GITHUB_ENV"
           mkdir "$RUNNER_TEMP/outcomes"
           git rev-parse HEAD HEAD:packages/compiler/{src,test} > "$RUNNER_TEMP/outcomes/subject"
           git -C comparison rev-parse HEAD HEAD:packages/compiler/src > "$RUNNER_TEMP/outcomes/earlier"
@@ -184,7 +186,11 @@ jobs:
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/outcomes"
-          files=(packages/compiler/test/{producer-evaluation-provenance,producer-fail-closed,producer-hook-identity,setup-run,frontend,input-response,source-switch,semantic-segments-web,analysis-traversal}.node-test.mjs)
+          if [[ "$VERIFY" == hosts ]]; then
+            files=(packages/compiler/test/{react-target,host-state-vue3,host-state-vue2,local-only-web,host-state-web-components}.node-test.mjs)
+          else
+            files=(packages/compiler/test/{producer-evaluation-provenance,producer-fail-closed,producer-hook-identity,setup-run,frontend,input-response,source-switch,semantic-segments-web,analysis-traversal}.node-test.mjs)
+          fi
           sha256sum "${files[@]}" > "$out/inputs"
           observe() {
             sha256sum -c "$out/inputs"
@@ -210,10 +216,11 @@ jobs:
             for (const k of ['todo', 'skipped', 'cancelled']) assert.equal(end.data.counts[k], 0);
             const selected = new Map();
             for (const {type, data: d} of rows) {
-              if (d.nesting !== 0 || !['test:pass', 'test:fail'].includes(type)) continue;
+              if (!['test:pass', 'test:fail'].includes(type)) continue;
+              if (d.nesting !== 0 && process.env.VERIFY !== 'hosts') continue;
               assert.equal(d.details.type, 'test');
               assert.ok(d.line && !d.skip && !d.todo && d.file === d.entryFile);
-              const name = `${path.relative(process.cwd(), d.file)}:${d.line} ${d.name}`;
+              const name = `${path.relative(process.cwd(), d.file)}:${d.line}:${d.column} ${d.name}`;
               assert.ok(!selected.has(name));
               selected.set(name, type);
             }
