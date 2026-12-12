@@ -27,6 +27,33 @@ const produce = (body, declarations = '') => {
 
 for (const [name, body, diagnostic] of [
   [
+    'void cannot erase an observable initializer when options are omitted',
+    `const stop = () => { throw new Error('stop'); };
+     return r => r.el('div', void stop() as undefined);`,
+    'producer/void',
+  ],
+  [
+    'an unsupported renderer binding cannot silently discard its initializer',
+    `return r => { const [value] = ['read']; return r.el('div'); };`,
+    'producer/decl',
+  ],
+  [
+    'an extra svg argument cannot silently disappear',
+    `return r => (r.svg.path as any)({ d: 'M0 0' }, r.svg.g());`,
+    'arguments',
+  ],
+  [
+    'extra clock operands cannot disappear when the call is asserted',
+    `def.action('tick', run => (run.now as any)(run.now()) as number); return r => r.el('div');`,
+    'arguments',
+  ],
+  [
+    'an omitted write value is a diagnostic, not an undefined expression',
+    `const s = def.state.define<number>('n', { initialize: () => 1 });
+     def.action('change', run => { (run.set as any)(s); }); return r => r.el('div');`,
+    'arguments',
+  ],
+  [
     'a runtime tag never silently becomes div',
     `const state = def.state.define<boolean>('flag', { initialize: () => true });
      return r => r.el(r.get(state) ? 'button' : 'span');`,
@@ -293,6 +320,13 @@ test('a default that reads an earlier parameter cannot capture a same-named call
   assert.equal(result.status, 'unavailable');
   assert.equal(result.diagnostics[0].capabilityKey, 'producer/parameter-default');
   assert.equal(result.diagnostics[0].location.length, 'a + 9'.length);
+});
+
+test('a literal void operand can still denote absent options and children', () => {
+  const result = produce(`return r => r.el('span', void 0, undefined);`);
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  assert.equal(result.component.view.tag, 'span');
+  assert.deepEqual(result.component.view.children, []);
 });
 
 test('trait declarations retain valid roles, typed reads and nominal action handles', () => {
