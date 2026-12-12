@@ -7,7 +7,7 @@ import { produceComponentIR } from '../src/producer.ts';
 import { validateComponent } from '../src/targets/validate.ts';
 
 const fileName = fileURLToPath(new URL('./fixtures/fail-closed.proto.ts', import.meta.url));
-const produce = (body, declarations = '') => {
+const produce = (body, declarations = '', checkInput = false) => {
   const source = `
     import {
       asAccessible, asControlLabel, asFocusable, asFocusScope,
@@ -22,6 +22,12 @@ const produce = (body, declarations = '') => {
     sourceOverrides: { [fileName]: source },
     compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
   });
+  if (checkInput) {
+    const file = program.getSourceFile(fileName);
+    assert.ok(file);
+    assert.deepEqual(program.getSyntacticDiagnostics(file).map((d) => d.code), []);
+    assert.deepEqual(program.getSemanticDiagnostics(file).map((d) => d.code), []);
+  }
   return produceComponentIR(program, { fileName, publicName: 'Panel' });
 };
 
@@ -133,7 +139,9 @@ for (const [name, body, diagnostic] of [
   ],
 ]) {
   test(name, () => {
-    const result = produce(body);
+    // The facade can be bypassed. A TypeScript error cannot stand in for the
+    // producer's arity diagnostic on an asserted call.
+    const result = produce(body, '', diagnostic === 'arguments');
     assert.equal(result.status, 'unavailable', JSON.stringify(result));
     assert.equal(result.component, undefined);
     assert.ok(
