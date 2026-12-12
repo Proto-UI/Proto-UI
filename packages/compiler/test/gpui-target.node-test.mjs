@@ -28,7 +28,7 @@ import { equals as runtimeEquals } from '../../core/src/authoring.ts';
 import { capturedPair } from './fixtures/native-semantics.ts';
 import { observerProbe, observedTask } from './fixtures/native-observers.mjs';
 import { lifecycleProbe, lifecycleTree } from './fixtures/native-lifecycle.mjs';
-import { nativeInputs } from './fixtures/native-inputs.mjs';
+import { nativeGlobalInputs, nativeInputs } from './fixtures/native-inputs.mjs';
 import { returnedValues } from './fixtures/public-action-values.mjs';
 
 const sdkRepository = 'https://github.com/zed-industries/zed';
@@ -339,6 +339,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['lifecycle_probe', lifecycleProbe()],
     ['lifecycle_tree', lifecycleTree()],
     ['native_inputs', nativeInputs()],
+    ['native_global_inputs', nativeGlobalInputs()],
     ['returned_values', returnedValues()],
     [
       'observer_task',
@@ -427,6 +428,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test lifecycle_probe::view_epochs_cleanup_detach_and_remount_without_recreation_or_move_cleanup \.\.\. ok\r?$/m,
     /^test lifecycle_probe::keyed_retirement_runs_cleanup_after_parent_effects_before_withdrawing_context \.\.\. ok\r?$/m,
     /^test native_inputs::native_input_deadlines_use_entry_state_and_pointer_facts_are_honest \.\.\. ok\r?$/m,
+    /^test native_inputs::global_pointer_input_observes_its_window_outside_the_root_and_retires_with_the_view \.\.\. ok\r?$/m,
     /^test public_action_values::public_actions_preserve_scalar_text_record_and_early_return_values \.\.\. ok\r?$/m,
     /^test public_action_values::queued_typed_results_resolve_in_order_and_wake_their_futures \.\.\. ok\r?$/m,
     /^test public_action_values::queued_typed_results_become_disposed_when_their_owner_is_released \.\.\. ok\r?$/m,

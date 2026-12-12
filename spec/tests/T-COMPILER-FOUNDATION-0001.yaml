@@ -412,7 +412,45 @@ implementations:
       - Semantic validation surrounds domain lowering, action expansion, controlled-input lowering and segment realization. Long helpers and early returns follow the same segment rule, and each expression occurrence has independent ownership-analysis identity.
       - Shared behavior facts supply transitive reads, writes, successful publication fields, effects and execution requirements. Task plans supply suspension splits, carried locals, segment storage and each commit's exact publication group.
       - The capability registry owns portable declaration keys and the implemented option slice of each target; target admission diagnoses valid but unimplemented declarations before printing.
-      - This route covers bounded shared analysis in CASE-NATIVE. A complete target-description model, mature target AST printers, independent reference lowering and equivalent handwritten cost baselines remain outstanding.
+      - A checked pass plan now declares prerequisites and produced invariants, validates every rewrite, and prevents rewrites after identity-bound host analysis. Consumed target descriptions own language, source extension, publication, events, ownership and capability slices. Full host-realization descriptions and general target AST migration remain incomplete.
+  - id: checked-component-pass-plan
+    kind: module-test
+    status: active
+    path: packages/compiler/test/pass-manager.node-test.mjs
+    required: false
+    consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-NATIVE]
+    notes:
+      - Pass prerequisites and duplicate or overwritten facts fail before execution; malformed output fails at the responsible pass boundary. Host descriptions are consumed by real lowering decisions.
+  - id: typescript-factory-local-react
+    kind: runtime-test
+    status: active
+    path: packages/compiler/test/react-ast.node-test.mjs
+    required: false
+    consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-NATIVE]
+    notes:
+      - A scalar local React module consists entirely of synthetic TypeScript factory nodes and uses the official printer without CodeWriter or parsing a generated source unit. Real consumers type-check and execute field initialization, branches, native button input, slots and retained React Activity behavior.
+      - Shared Web expressions and import declarations use the same mature node tooling. General TypeScript host shells and Rust/Dart target ASTs remain incomplete; this route does not certify those outputs.
+  - id: independent-reference-segments
+    kind: runtime-test
+    status: active
+    path: packages/compiler/test/reference-lowering.node-test.mjs
+    required: false
+    consumesCases:
+      - T-COMPILER-FOUNDATION-0001-CASE-COMMIT
+      - T-COMPILER-FOUNDATION-0001-CASE-REENTRY
+      - T-COMPILER-FOUNDATION-0001-CASE-TASKS
+    notes:
+      - Semantic HIR is independently lowered to test closures, with an executor that receives no expression or statement IR. It imports no production segment passes or host support. Traces cover rollback, publication, effects, observers, queued results, cancellation and latest/serial/parallel tasks.
+      - Unsupported host capabilities, controlled input boundaries, composite topology and view lifetime explicitly decline. Four Web consumers also execute the segment and publication-order fixtures against independent expected traces.
+  - id: handwritten-react-cost
+    kind: runtime-test
+    status: active
+    path: packages/compiler/test/handwritten-cost.node-test.mjs
+    required: false
+    consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-NATIVE]
+    notes:
+      - Generated and independently handwritten React Toggle modules share public types and browser traces for controlled inputs, immutable requests, reentry, effect failure and Activity/owner retirement. Identical production bundler settings measure retained artifacts and support.
+      - Timings report repeated warm samples without a threshold or a speed ranking. One trusted React input profile does not establish complete native cost equivalence, full-library conformance or application acceptance.
   - id: web-content-geometry
     kind: runtime-test
     status: active
@@ -652,7 +690,7 @@ implementations:
       - T-COMPILER-FOUNDATION-0001-CASE-HOST-API
     notes:
       - The pinned GPUI SDK executes generated components for committed state/prop/Context observers, structural sameness, dynamic controlled withdrawal, publication-time observer reservation and task-segment observation.
-      - Native input tests cover root key down/up, pointer down/up/move/enter/leave, press commit, duplicate connections and entry-committed deadline responses. Global routing, key payloads and remaining gesture phases diagnose missing implementation.
+      - Native input tests cover root key down/up, pointer down/up/move/enter/leave, press commit, duplicate connections and entry-committed deadline responses. Window-global pointer down/move/up covers outside hitboxes, window isolation, entry snapshots and detach retirement. Global keys, complete key payloads and remaining gesture phases still diagnose.
       - View-epoch tests distinguish hide and identity-preserving moves from detach/remount and terminal logical retirement. Cleanup runs while Context remains readable and cannot admit new work to the retired owner.
       - Public action consumers share scalar/text/record fixtures with Web and exercise typed queued receipts, Future wakeup, business failure and disposal. The required complete GPUI route remains missing.
   - id: flutter-probe-commits-and-owned-tasks
@@ -678,7 +716,8 @@ implementations:
       - The optional Flutter SDK harness analyzes and executes generated widgets. It covers per-instance atomic commits, typed immediate and queued outcomes, effect-triggered reentry after observers, failure distinction and mutable native List snapshots before queue admission.
       - Instance-owned latest, parallel and serial tasks preserve two-await captures, reacquire current Context, observe ready completions as distinct segments and retire cancellable work, including cancellation during extern submission and a throwing cancellation hook.
       - Authored controlled inputs preserve request and accepted-state separation. Native focus facts, terminal State disposal callbacks, nested numeric sameness and presence reversal or invalid-duration settlement have widget tests.
-      - Flutter remains an experimental probe. Retained view-scoped task epochs, missing keyboard facts, text-edit feedback and positioning diagnose. This route does not complete the five required targets or their complete case inventories.
+      - View-owned task groups end on actual retained detach or presence removal, while instance-owned work continues. Same-frame GlobalKey moves and Offstage retain the epoch; remount admits new work without reviving old continuations. Native global pointers filter view IDs and unbind at detach.
+      - Flutter remains an experimental probe. Missing keyboard facts and responses, text-edit feedback, positioning and Unicode folding diagnose. This route does not complete the five required targets or their complete case inventories.
   - id: web-observer-publication-order
     kind: runtime-test
     status: active

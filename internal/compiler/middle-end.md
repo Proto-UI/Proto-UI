@@ -4,12 +4,13 @@ Action and task segment ordering is resolved in the middle end. A segment reache
 
 ## Scope & Limits
 
-The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) owns the accepted semantics. Its draft status tracks incomplete implementation and conformance. This page describes current source files and remaining target work. Host AST integration, a complete target-description model and an independent reference lowering remain open.
+The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) owns the accepted semantics. Its draft status tracks incomplete implementation and conformance. This page describes current source files and remaining target work. The checked pass pipeline and consumed target descriptions are implemented. An independent reference lowering covers the single-instance semantic slice described below. Complete host realization descriptions and broader reference coverage remain open.
 
 ## Pipeline and ownership
 
 | Stage | Implementation | Result |
 | --- | --- | --- |
+| Pass scheduling | `passes.ts` | Prerequisites, produced facts, checked rewrite boundaries and the actual pass trace |
 | Source analysis | `frontend.ts` | TypeScript Program, resolved bindings, source closure and located diagnostics |
 | Setup recording | `setup-run.ts`, `producer.ts` | Reached declarations and actual closure captures; behavior and renderer bodies remain statically lowered |
 | Semantic verification | `targets/validate.ts` | Known bindings, value types, phases, scopes and declaration references |
@@ -18,9 +19,15 @@ The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) 
 | Controlled inputs | `middle.ts: lowerControlledInputs` | Fixed mode defaults and dynamic local initialization |
 | Segment realization | `segments.ts: resolveSegments` | Operand captures, staged writes, explicit `commit` and failure exits |
 | Analysis and selection | `middle.ts: analyzeComponent` | Reachability, execution decisions, publication cells, observer plans, task plans and Rust last-use facts |
-| Source emission | `emit/*` | Host code built with `CodeWriter` and target-specific bindings |
+| Source emission | `emit/*` | Shared TypeScript expression/import nodes, complete scalar local React AST, and remaining host text shells |
 
-`analyzeComponent` verifies the IR before the first rewrite and after domain lowering, action expansion, controlled lowering, segment realization and pruning unreached task declarations. Semantic and realized IR have distinct validation modes. A malformed rewritten program cannot proceed to an emitter.
+`analyzeComponent` declares the pass plan. Before running a rewrite, `runComponentPasses` checks each pass's prerequisites and produced fact.
+
+- Duplicate pass identities, missing prerequisites and overwriting an existing fact are errors.
+- The runner verifies the initial IR and every rewritten result, rebuilding expression types at each boundary.
+- Semantic and realized IR have distinct validation modes. Invalid output stops before a downstream pass or emitter.
+
+Host analysis is terminal because task splits, publication selections and native last-use facts refer to exact statement and expression objects. A later rewrite is rejected rather than leaving stale identity-bound facts. The returned unit records its executed pass trace for diagnostics and tests.
 
 The validator supplies expression types to segment realization. Unknown references and operations produce diagnostics instead of an absent type that disables later checks. Sequential statements share their block scope; a branch receives a copy, and its declarations do not escape.
 
@@ -64,7 +71,17 @@ Vue 2 keeps these local scalars in its instance closure and requests a native re
 
 ### Host publication requirements
 
-`TARGET_PROFILES` records synchronous-notification behavior and listener-prop spelling. It is a small implementation profile, not the complete target model described by the `NATIVE` criterion.
+`TARGET_DESCRIPTIONS` selects host mechanisms as data. Capability bindings are projected from `CAPABILITY_REGISTRY`, keeping portable declarations and host admission aligned.
+
+| Description field           | Consumer                                            |
+| --------------------------- | --------------------------------------------------- |
+| Language and file extension | Output selection and file naming                    |
+| Publication timing          | Staging and publication cells                       |
+| Event interface             | Public listener spelling                            |
+| Ownership discipline        | Rust last-use analysis                              |
+| Capability bindings         | Host admission and synchronous-storage requirements |
+
+Ordinary local-use facts are collected by the existing expression walk on every target. Flutter uses those facts to omit unused locals; it does not depend on Rust move analysis. A complete account of native, translated and emulated mechanisms and their measured costs is still pending, so these descriptions do not by themselves complete `NATIVE`.
 
 `CAPABILITY_REGISTRY` declares the portable kinds, inputs, source option names and metadata keys. The IR's capability discriminator derives from these declarations. Each registered target binding states its supported input, policy, metadata and callback slice; the middle end checks the entire supplied declaration before invoking a printer.
 
@@ -100,7 +117,32 @@ Web action outcomes carry the declared return type through both immediate execut
 | GPUI | Shared commits and task plans; committed observers, dynamic controlled publication, view-epoch cleanup and a bounded native input subset |
 | Flutter | Experimental probe with shared commits, owned tasks, committed observers, focus and explicit remaining capability boundaries |
 
-All current emitters build text through `CodeWriter`. GPUI returns Rust source directly from TypeScript; it does not invoke a `syn`/`quote`/`prettyplease` generator or formatter. Target compilers and real consumer tests remain necessary to validate generated programs.
+Shared TypeScript expression and import lowering uses official factory nodes. Scalar local React components construct complete synthetic source files and use the TypeScript printer. General TypeScript shells retain `CodeWriter` and bridge host expression leaves. GPUI and Flutter still construct text; real Rust and Dart AST integration remains outstanding.
+
+## Independent reference lowering
+
+### Lowering and execution
+
+| File | Responsibility |
+| --- | --- |
+| `test/reference/lower.mjs` | Compile semantic HIR into closures, keeping authored helper calls intact |
+| `test/reference/execute.mjs` | Schedule compiled closures with an independent write set and observer queue |
+
+The reference imports no production passes, emitters or schedulers. Its executor receives no statement or expression IR. Ordinary generated applications import neither file.
+
+### Supported observations
+
+| Area | Tested behavior |
+| --- | --- |
+| Single-instance actions | Scalar and immutable values, initializers, pure derivations, branches, helper returns and typed outcomes |
+| Publication | Operand snapshots, failed-segment rollback, observer reservation and effect-triggered queued calls |
+| Owned tasks | Await boundaries, latest/parallel/serial policies, captured values, fresh Context reads, cancellation and owner retirement |
+
+The reference declines multi-instance composition, host capabilities and handles, controlled or optional host inputs, authored lifecycle hooks, input-deadline responses and view-owned tasks. It rejects realized `commit` input, preserving independence from production segment lowering.
+
+### Differential evidence
+
+The Web segment traces run through the reference and all four real Web hosts. The observer-order test first checks the reference against contract-derived expected observations, then compares each generated Web host with it. Native consumer tests keep their independent expected observations; reference coverage currently applies to Web traces.
 
 ## Verification and remaining work
 
@@ -110,6 +152,9 @@ Run the focused semantic checks before changing the passes:
 node --test packages/compiler/test/producer-fail-closed.node-test.mjs
 node --test packages/compiler/test/domain-lowering.node-test.mjs
 node --test packages/compiler/test/middle-end.node-test.mjs
+node --test packages/compiler/test/pass-manager.node-test.mjs
+node --test packages/compiler/test/reference-lowering.node-test.mjs
+node --test packages/compiler/test/semantic-segments-web.node-test.mjs
 node --test packages/compiler/test/segment-reentry.node-test.mjs
 node --test packages/compiler/test/task-publication-fields.node-test.mjs
 node --test packages/compiler/test/vue-staged-observers.node-test.mjs

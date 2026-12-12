@@ -3,13 +3,16 @@
  * controlled inputs and explicit segment commits precede shared host facts,
  * observer/publication plans, task continuations and native move analysis.
  */
-import { CAPABILITY_REGISTRY, capabilitySupported, capabilityTargetIssue } from './capabilities.ts';
+import { capabilityTargetIssue } from './capabilities.ts';
+import { runComponentPasses, type PassTrace } from './passes.ts';
+import { TARGET_DESCRIPTIONS, type TargetDescription } from './target-description.ts';
 import { lowerDomains } from './domains.ts';
 import { expandActionHelpers, ownExpressionOccurrences, resolveSegments } from './segments.ts';
 import {
   rootBehaviorIds,
   viewNodes,
   walkStmts,
+  type Behavior,
   type ChangeObserver,
   type ComponentBody,
   type ComponentIR,
@@ -17,31 +20,10 @@ import {
   type ProtoTarget,
   type Stmt,
 } from './ir.ts';
-import { reject, validateComponent, type ReachedExtern } from './targets/validate.ts';
+import { reject, type ReachedExtern } from './targets/validate.ts';
 
-export interface TargetProfile {
-  name: ProtoTarget;
-  syncNotification: boolean;
-  signalListenerProps: boolean;
-}
-
-export const TARGET_PROFILES: Readonly<Record<ProtoTarget, TargetProfile>> = Object.freeze(
-  Object.fromEntries(
-    (
-      [
-        ['react', false, true],
-        ['vue3', true, false],
-        ['vue2', true, false],
-        ['web-components', false, false],
-        ['gpui', false, false],
-        ['flutter', false, true],
-      ] as const
-    ).map(([name, syncNotification, signalListenerProps]) => [
-      name,
-      { name, syncNotification, signalListenerProps },
-    ])
-  ) as Record<ProtoTarget, TargetProfile>
-);
+export { TARGET_DESCRIPTIONS } from './target-description.ts';
+export type { TargetDescription } from './target-description.ts';
 
 /** Host-independent decisions consumed by printers; they do not infer transaction rules. */
 export interface ExecutionPlan {
@@ -64,6 +46,8 @@ export interface BehaviorFacts {
   hasEffects: boolean;
   mayFail: boolean;
   readsInputs: boolean;
+  /** Locals referenced by live expressions, independent of native move semantics. */
+  usedLocals: ReadonlySet<string>;
   lastUse: ReadonlySet<Expr>;
   execution: ExecutionPlan;
   task?: TaskPlan; // owned tasks only
@@ -106,9 +90,24 @@ export interface BodyAnalysis {
 export interface LoweredUnit {
   ir: ComponentIR;
   target: ProtoTarget;
-  profile: TargetProfile;
+  description: TargetDescription;
+  passes: readonly PassTrace[];
   reachedExterns: readonly ReachedExtern[];
   bodies: ReadonlyMap<string, BodyAnalysis>;
+}
+
+/** A nullary pure/init wrapper that can be replaced by its existing leaf expression. */
+export function trivialPureValue(fn: Behavior | undefined): Expr | undefined {
+  if (
+    !fn ||
+    (fn.phase !== 'pure' && fn.phase !== 'init') ||
+    fn.params.length !== 0 ||
+    fn.body.length !== 1
+  )
+    return undefined;
+  const statement = fn.body[0]!;
+  const value = statement.kind === 'return' ? statement.value : undefined;
+  return value && /^(lit|prop|state|capture|context)$/.test(value.kind) ? value : undefined;
 }
 
 function childExprs(expr: Expr): readonly Expr[] {
@@ -427,7 +426,7 @@ const ANATOMY_INPUT_OPS = new Set([
 ]);
 
 export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'): BodyAnalysis {
-  const profile = TARGET_PROFILES[target];
+  const description = TARGET_DESCRIPTIONS[target];
   const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
   const fieldIds = new Set(body.fields.map((field) => field.binding.id));
   const inputIds = new Set([
@@ -446,6 +445,7 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
   ] as const;
   type Raw = Record<(typeof keys)[number] | 'calls', Set<string>> & {
     mayFail: boolean;
+    usedLocals: Set<string>;
     lastUse: ReadonlySet<Expr>;
   };
   const rawMap = new Map<string, Raw>();
@@ -462,7 +462,8 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
       awaits: new Set(),
       capOps: new Set(),
       mayFail: false,
-      lastUse: computeLastUse(fn.body),
+      usedLocals: new Set(),
+      lastUse: description.ownership === 'move' ? computeLastUse(fn.body) : new Set(),
     };
     const scanExpr = (expr: Expr) =>
       walkExpr(expr, (node) => {
@@ -473,6 +474,7 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
           node.kind === 'context'
         )
           raw.reads.add(node.id);
+        else if (node.kind === 'ref') raw.usedLocals.add(node.id);
         else if (node.kind === 'derived') raw.calls.add(node.id);
         else if (node.kind === 'call') raw.calls.add(node.fn);
         else if (node.kind === 'capOp') {
@@ -528,8 +530,8 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
           if (tDone && eDone) return true;
         }
         if (stmt.kind === 'match') {
-          const done = stmt.cases.map((arm) => walkLive(arm.body));
-          if (done.length > 0 && done.every(Boolean)) return true;
+          // Partial matches fall through; typed normalization removes exhaustive dead tails.
+          stmt.cases.forEach((arm) => walkLive(arm.body));
         }
       }
       return false;
@@ -650,7 +652,7 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
         facts.execution.effects ||
         obsList.length > 0 ||
         [...facts.reads].some((id) => body.consumes.some((context) => context.binding.id === id)) ||
-        (profile.syncNotification &&
+        (description.publication === 'synchronous' &&
           writes > 1 &&
           [...facts.writes].some((field) => observedFields.has(field))));
     behaviors.set(id, {
@@ -661,7 +663,7 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
         reenter:
           facts.execution.reenter ||
           hasChildren ||
-          (profile.syncNotification &&
+          (description.publication === 'synchronous' &&
             [...facts.writes].some((field) => observedFields.has(field))),
       },
     });
@@ -671,9 +673,7 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
     obsList.length > 0 ||
     body.provides.length > 0 ||
     dynamicProps.size > 0 ||
-    body.capabilities.some(
-      (cap) => CAPABILITY_REGISTRY[cap.kind].targets[target]?.needsSyncRecord === true
-    ) ||
+    body.capabilities.some((cap) => description.capabilities[cap.kind]?.needsSyncRecord === true) ||
     [...behaviors.values()].some(
       (facts) =>
         [...facts.writes].filter((id) => observedFields.has(id)).length > 1 ||
@@ -720,35 +720,19 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
     observedFields,
     needsSyncRecord,
     localOnly,
-    publicationCells: profile.syncNotification
-      ? publicationCells(body, behaviors, observedFields)
-      : [],
+    publicationCells:
+      description.publication === 'synchronous'
+        ? publicationCells(body, behaviors, observedFields)
+        : [],
     observers,
   };
 }
 
 /** Every rewrite crosses a checked boundary before the next pass or any printer. */
 export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react'): LoweredUnit {
-  validateComponent(ir);
-  const domains = lowerDomains(ir);
-  validateComponent(domains);
-  const owned = ownExpressionOccurrences(domains);
-  const authoredTypes = new Map<Expr, import('./ir.ts').ValueType>();
-  const reachedExterns = validateComponent(owned, { expressionTypes: authoredTypes });
-  const expanded = expandActionHelpers(owned, authoredTypes);
-  validateComponent(expanded);
-  const controlled = lowerControlledInputs(expanded);
-  const expressionTypes = new Map<Expr, import('./ir.ts').ValueType>();
-  validateComponent(controlled, { expressionTypes });
-  const lowered = resolveSegments(controlled, expressionTypes);
-  validateComponent(lowered, { realized: true });
+  const description = TARGET_DESCRIPTIONS[target];
   const bodies = new Map<string, BodyAnalysis>();
-  const prune = <T extends ComponentBody>(body: T): T => {
-    const unavailable = body.capabilities.find((cap) => !capabilitySupported(cap.kind, target));
-    if (unavailable)
-      reject('host-lowering', unavailable.source, capabilityTargetIssue(unavailable, target, 0)!, [
-        body.id,
-      ]);
+  const select = <T extends ComponentBody>(body: T): T => {
     const behaviors = new Map(body.behaviors.map((behavior) => [behavior.binding.id, behavior]));
     for (const cap of body.capabilities) {
       const callbackArity = cap.callback ? behaviors.get(cap.callback)!.params.length : 0;
@@ -764,8 +748,50 @@ export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react')
     const tasks = body.tasks.filter((task) => analysis.reachedBehaviors.has(task.fn));
     return tasks.length === body.tasks.length ? body : { ...body, tasks };
   };
-  const root = prune(lowered);
-  const result = { ...root, components: lowered.components.map(prune) };
-  validateComponent(result, { realized: true });
-  return { ir: result, target, profile: TARGET_PROFILES[target], reachedExterns, bodies };
+  const result = runComponentPasses(ir, [
+    {
+      id: 'domains',
+      requires: ['semantic'],
+      produces: 'domains',
+      run: ({ ir }) => lowerDomains(ir),
+    },
+    {
+      id: 'expression-occurrences',
+      requires: ['domains'],
+      produces: 'occurrences',
+      run: ({ ir, expressionTypes }) => ownExpressionOccurrences(ir, expressionTypes),
+    },
+    {
+      id: 'action-expansion',
+      requires: ['occurrences'],
+      produces: 'expanded',
+      run: ({ ir, expressionTypes }) => expandActionHelpers(ir, expressionTypes),
+    },
+    {
+      id: 'controlled-inputs',
+      requires: ['expanded'],
+      produces: 'controlled',
+      run: ({ ir }) => lowerControlledInputs(ir),
+    },
+    {
+      id: 'segment-realization',
+      requires: ['controlled'],
+      produces: 'segments',
+      run: ({ ir, expressionTypes }) => resolveSegments(ir, expressionTypes),
+    },
+    {
+      id: 'host-selection',
+      requires: ['segments'],
+      produces: 'host-analysis',
+      run: ({ ir }) => ({ ...select(ir), components: ir.components.map(select) }),
+    },
+  ]);
+  return {
+    ir: result.ir,
+    target,
+    description,
+    passes: result.passes,
+    reachedExterns: result.reachedExterns,
+    bodies,
+  };
 }

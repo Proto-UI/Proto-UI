@@ -11,6 +11,7 @@ pub mod keyed_loader;
 pub mod keyed_task_owner;
 pub mod lifecycle_probe;
 pub mod lifecycle_tree;
+pub mod native_global_inputs;
 pub mod native_inputs;
 pub mod observer_probe;
 pub mod observer_task;

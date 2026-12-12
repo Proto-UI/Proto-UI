@@ -19,10 +19,10 @@ The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) 
 | Owned task suspension and publication | Shared `TaskPlan` with static field groups, target continuation emission | Reduce duplicated host scheduling construction and expand independent traces |
 | Capability declarations and availability | `CAPABILITY_REGISTRY`, checked by the middle end | Implement missing native bindings and update their supported option slices together |
 | Domain synthesis | Focus/preferences in `lowerDomains`; controlled inputs in `lowerControlledInputs` | Keep newly implemented portable domains in checked middle passes |
-| Source printing | Target modules use `CodeWriter` | Separate host binding selection from printing; complete the specified native AST/printer path |
+| Source printing | Factory-built Web expressions/imports and complete local React modules; general shells retain `CodeWriter` | Finish general TypeScript, Rust and Dart AST lowering |
 | Runtime support | Reached modules and native crates | Remove mechanisms proven unnecessary for a component, using equivalent host baselines |
 
-The [middle-end description](middle-end.md) names the implemented passes. There is no generic pass-manager framework, target-description system named `TARGETS`, or independent reference emitter to substitute for those source files.
+The [middle-end description](middle-end.md) names the checked pass plan, consumed target descriptions and independently lowered reference subset. The reference owns a test scheduler and stays outside production artifacts. Remaining native realization choices and complete reference coverage are still implementation work.
 
 ## Implementation order
 
@@ -48,7 +48,7 @@ Text validation at an external input boundary, task cancellation and logical chi
 
 The registry defines portable capability kinds, metadata and authored option names, together with each target's implemented input, callback and policy slice. Shared target analysis checks the supplied declaration. Printers own concrete widget and event bindings and consume the admitted declaration.
 
-GPUI implements committed observers, view-epoch cleanup and local pointer/key input slices; unsupported global routing and unavailable event facts diagnose. Flutter remains a probe with shared transaction/task commits and real SDK consumers. Both targets reject supplied capability options they cannot implement. A placeholder callback or ignored declaration cannot count as a host implementation.
+GPUI implements observers, view epochs and root input plus window-global pointers; global keys and unavailable event facts diagnose. Flutter remains a probe with shared commits, view-owned tasks, native epochs and scoped global pointers. Both targets reject supplied capability options they cannot implement. A placeholder callback or ignored declaration cannot count as a host implementation.
 
 ### 5. Refactor for readability
 

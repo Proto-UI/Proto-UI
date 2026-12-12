@@ -128,9 +128,27 @@ test('同一 Trigger 的第二个直接子 Trigger 产生可定位的源码诊�
   );
 });
 
-test('GPUI 明确拒绝未实现的 Trigger 和控制标签，并保留原生焦点与常量样式规则', () => {
-  const unit = authoredSource(source, 'Toggle', 'Toggle').component;
-  const check = (ir, at, capability) =>
+// Each boundary is authored independently: the composed Toggle also reaches text.fold
+// through its focus hook, which GPUI correctly rejects before rendering a label.
+for (const [name, capability] of [
+  ['NativeTrigger', 'trigger'],
+  ['NativeControlTarget', 'control-label'],
+  ['NativeControlLabel', 'control-label'],
+]) {
+  test(`GPUI 在 ${name} 的准确源码位置拒绝未实现的 ${capability}`, () => {
+    const nativeSource = new URL(
+      './fixtures/authoring-native-traits/traits.proto.ts.txt',
+      import.meta.url
+    );
+    const result = authoredSource(nativeSource, name, name);
+    assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+    const ir = result.component;
+    assert.deepEqual(
+      ir.capabilities.map((cap) => cap.kind),
+      [capability]
+    );
+    const at = ir.capabilities[0].source;
+    validateComponent(ir);
     assert.throws(
       () => emitGpui(ir),
       (error) => {
@@ -142,16 +160,12 @@ test('GPUI 明确拒绝未实现的 Trigger 和控制标签，并保留原生焦
         return true;
       }
     );
-  const toggleLabel = unit.capabilities.find((c) => c.kind === 'control-label');
-  const trigger = unit.capabilities.find((c) => c.kind === 'trigger');
-  check(unit, trigger.source, 'trigger');
-  const withoutTrigger = {
-    ...unit,
-    capabilities: unit.capabilities.filter((cap) => cap.kind !== 'trigger'),
-  };
-  check(withoutTrigger, toggleLabel.source, 'control-label');
+  });
+}
+
+test('GPUI 保留原生焦点句柄与常量样式规则的独立支持范围', () => {
+  const unit = authoredSource(source, 'Toggle', 'Toggle').component;
   const label = authoredSource(source, 'Label', 'Label').component;
-  check(label, label.capabilities.find((c) => c.kind === 'control-label').source, 'control-label');
   // A bare native focus handle and a constant rule have no unimplemented publisher,
   // callback or lifecycle contract. Keep that admitted slice independently covered.
   const supported = structuredClone(label);

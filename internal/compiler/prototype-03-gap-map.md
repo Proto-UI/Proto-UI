@@ -10,14 +10,14 @@ The inventory covers the six source packages in `packages/prototypes` and the fo
 
 | Package | `src` dirs | Export keys | `*.proto.ts` | Prototypes | `asHook` / `hook` | Representative entry and 0.4 gap |
 | --- | --: | --: | --: | --: | --: | --- |
-| Base | 61 | 60 | 184 | 274 | 275 / 4 | Button, Toggle and Tabs. Root pointer connections exist on four Web hosts. Global keys, traits and anatomy remain. |
+| Base | 61 | 61 | 184 | 274 | 275 / 4 | Button, Toggle and Tabs. Root pointer connections exist on four Web hosts. Global keys, traits and anatomy remain. |
 | Shadcn | 57 | 59 | 222 | 287 | 0 / 0 | StyleScope, InputShell and Dialog. Base hook composition, scoped styles and part rules remain. |
 | Brutalist | 58 | 60 | 212 | 277 | 0 / 0 | Button, Badge, Skeleton and Spinner. Borrowed states and finite token rules remain. |
 | Duostrap | 54 | 56 | 209 | 274 | 0 / 0 | Button needs state-selected paint and motion. Its Tabs Indicator borrows Base Context without adding paint. |
 | Liquid Glass | 54 | 56 | 205 | 270 | 0 / 0 | Button and Surface. Material intent, live preferences and opaque fallback remain. |
 | Lucide | 3 | 7 | 1 | 1,696 | 1,696 / 0 | Name-based Icon and 1,695 fixed icons. Four Web hosts compile the 0.4 fixed and finite-registry patterns. The 0.3 source closures still need migration. |
 | bootstrap-2-3-2 | 0 | 0 | 0 | 0 | 0 / 0 | All 116 catalog identities have `removedSince: 0.3.0` and Duostrap replacements. [Button history](../../spec/prototypes/P-BOOTSTRAP-2-3-2-BUTTON.yaml) |
-| **Total** | **287** | **298** | **1,033** | **3,078** | **1,971 / 4** | Six current packages |
+| **Total** | **287** | **299** | **1,033** | **3,078** | **1,971 / 4** | Six current packages |
 
 - **Directory and file counts** cover immediate directories under each `src` and recursive `*.proto.ts` files. The sibling `test-utils` contains test helpers. Base also declares parts in factories and in files with other names.
 - **Export keys** count `package.json` entries, including `.` and the one Lucide wildcard. The Prototype and hook counts expand those entries and deduplicate aliases by value identity within each package. Types, render helpers and theme data have their own roles.

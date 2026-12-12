@@ -7,6 +7,7 @@ import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
+import { lowerReference } from './reference/lower.mjs';
 
 const require = createRequire(import.meta.url);
 const source = { file: 'semantic-segments.proto.ts', start: 0, end: 1 };
@@ -155,6 +156,7 @@ function program() {
 }
 
 const emitters = {
+  reference: null,
   react: emitReact,
   vue2: emitVue2,
   vue3: emitVue3,
@@ -230,25 +232,39 @@ test('the web targets execute shared helper, failure, publication and task trace
           return 123;
         },
       };
-      const output = emitter(program(), {
+      const output = emitter?.(program(), {
         bindings: { 'fixture.segment-load': { module: './task-loader', export: 'load' } },
       });
       const Framework =
         target === 'vue2' ? require('vue2') : target === 'vue3' ? require('vue') : undefined;
-      const { SegmentProbe } = load(
-        output,
-        {
-          ...(Framework ? { vue: Framework } : {}),
-          './task-loader': { load: () => new Promise((resolve) => pending.push(resolve)) },
-        },
-        clock
-      );
+      const { SegmentProbe } = output
+        ? load(
+            output,
+            {
+              ...(Framework ? { vue: Framework } : {}),
+              './task-loader': { load: () => new Promise((resolve) => pending.push(resolve)) },
+            },
+            clock
+          )
+        : {};
       const host = window.document.createElement('main');
       window.document.body.append(host);
       let handle, dispose, update;
       const onChanged = (value) =>
         events.push({ value, current: handle.current, copied: handle.copied });
-      if (target === 'react') {
+      if (target === 'reference') {
+        const instance = lowerReference(program())({
+          listeners: { changed: onChanged },
+          clock,
+          externs: { load: () => new Promise((resolve) => pending.push(resolve)) },
+        });
+        handle = instance.handle;
+        update = async (fn) => {
+          await fn();
+          await flush();
+        };
+        dispose = () => instance.dispose();
+      } else if (target === 'react') {
         const React = require('react');
         const { createRoot } = require('react-dom/client');
         const root = createRoot(host, { onUncaughtError: (error) => errors.push(error) });

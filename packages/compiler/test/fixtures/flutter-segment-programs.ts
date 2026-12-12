@@ -264,6 +264,155 @@ export function flutterTaskProbe(policy: 'latest' | 'parallel' | 'serial'): Comp
   };
 }
 
+/** One retained State owns both view-scoped and instance-scoped asynchronous work. */
+export function flutterViewTaskProbe(): ComponentIR {
+  const program = flutterTaskProbe('serial');
+  program.id = program.name = 'FlutterViewTaskProbe';
+  program.tasks[0]!.lifetime = 'view';
+  program.tasks = [...program.tasks, { fn: 'instanceWork', policy: 'parallel', source }];
+  program.fields = [
+    ...program.fields,
+    { kind: 'state', binding: bind('instanceValue', 'text'), init: 'empty' },
+    { kind: 'state', binding: bind('createdCount', 'number'), init: 'zero' },
+    { kind: 'state', binding: bind('endedCount', 'number'), init: 'zero' },
+  ];
+  program.projections = [
+    ...program.projections,
+    ...['instanceValue', 'createdCount', 'endedCount'].map((id) => ({
+      name: id,
+      fn: `read_${id}`,
+    })),
+  ];
+  program.actions = [...program.actions, { name: 'beginInstance', fn: 'beginInstance' }];
+  program.created = ['created'];
+  program.unmounted = ['unmounted'];
+  program.props = [{ ...bind('present', 'bool'), default: { kind: 'bool', value: true } }];
+  program.capabilities = [
+    {
+      kind: 'presence',
+      mode: 'transition',
+      inputs: [
+        { name: 'present', fn: 'read_present', source },
+        { name: 'duration', fn: 'zeroDuration', source },
+      ],
+      source,
+    },
+  ];
+  program.behaviors = [
+    ...program.behaviors,
+    read('read_present', 'bool', { kind: 'prop', id: 'present' }, ['present']),
+    read('zeroDuration', 'number', number(0), []),
+    read('read_instanceValue', 'text', state('instanceValue'), ['instanceValue']),
+    ...['createdCount', 'endedCount'].map((id) => read(`read_${id}`, 'number', state(id), [id])),
+    behavior(
+      'created',
+      'unit',
+      'action',
+      [set('createdCount', add(state('createdCount'), number(1))), ret()],
+      ['createdCount']
+    ),
+    behavior(
+      'unmounted',
+      'unit',
+      'action',
+      [
+        set('endedCount', add(state('endedCount'), number(1))),
+        {
+          kind: 'call',
+          fn: 'work',
+          effect: 'start',
+          args: [text('cleanup'), { kind: 'lit', value: { kind: 'bool', value: false } }],
+          source,
+        },
+        ret(),
+      ],
+      ['endedCount']
+    ),
+    behavior(
+      'beginInstance',
+      'unit',
+      'action',
+      [{ kind: 'call', fn: 'instanceWork', effect: 'start', args: [ref('label')], source }, ret()],
+      [],
+      [bind('label', 'text')]
+    ),
+    behavior(
+      'instanceWork',
+      'unit',
+      'task',
+      [
+        {
+          kind: 'await',
+          extern: 'read',
+          args: [concat(text('instance:'), ref('label'))],
+          binding: bind('answer', 'text'),
+          source,
+        },
+        set('instanceValue', ref('answer')),
+        ret(),
+      ],
+      [],
+      [bind('label', 'text')]
+    ),
+  ];
+  return program;
+}
+
+export function flutterGlobalPointerProbe(): ComponentIR {
+  const events = ['pointer.down', 'pointer.move', 'pointer.up', 'pointer.cancel'] as const;
+  return {
+    ...base('FlutterGlobalPointerProbe'),
+    types: [
+      {
+        kind: 'record',
+        fields: ['pointerType', 'pointerButtons'].map((name) => ({ name, type: 'text', source })),
+        source,
+      },
+    ],
+    fields: [{ kind: 'state', binding: bind('count', 'number'), init: 'zero' }],
+    signals: [bind('seen', 'text')],
+    projections: [{ name: 'count', fn: 'read_count' }],
+    connections: events.map((event, index) => ({
+      event,
+      scope: 'global',
+      fn: `input${index}`,
+      payload: 'data:0',
+      source,
+    })),
+    behaviors: [
+      behavior('zero', 'number', 'init', [ret(number(0))]),
+      read('read_count', 'number', state('count'), ['count']),
+      ...events.map((event, index) =>
+        behavior(
+          `input${index}`,
+          'unit',
+          'action',
+          [
+            set('count', add(state('count'), number(1))),
+            emit(
+              'seen',
+              concat(
+                concat(
+                  concat(text(`${event}:`), {
+                    kind: 'field',
+                    value: ref('facts'),
+                    field: 'pointerType',
+                  }),
+                  text(':')
+                ),
+                { kind: 'field', value: ref('facts'), field: 'pointerButtons' }
+              )
+            ),
+            ret(),
+          ],
+          ['count'],
+          [bind('facts', 'data:0')]
+        )
+      ),
+    ],
+  };
+}
+
 export function flutterDelayProbe(): ComponentIR {
   return {
     ...base('FlutterDelayProbe'),
@@ -488,11 +637,13 @@ export function flutterLifecycleProbe(): ComponentIR {
     fields: [{ kind: 'state', binding: bind('value', 'number'), init: 'zero' }],
     signals: [bind('lifecycle', 'text')],
     projections: [{ name: 'value', fn: 'read_value' }],
+    actions: [{ name: 'change', fn: 'change' }],
     created: ['created'],
     unmounted: ['ended'],
     behaviors: [
       behavior('zero', 'number', 'init', [ret(number(0))]),
       read('read_value', 'number', state('value'), ['value']),
+      behavior('change', 'unit', 'action', [set('value', number(99)), ret()]),
       behavior('created', 'unit', 'action', [
         set('value', number(1)),
         emit('lifecycle', text('created')),
