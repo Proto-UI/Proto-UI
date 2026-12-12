@@ -1,6 +1,7 @@
 // @vitest-environment node
 // Independent consumer oracle: browser natural content, viewport facts, and the
 // accepted public cap definition. Never import Drawer normalization/math helpers.
+import { integrationExecutor } from '../helpers/integration-executor';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -72,7 +73,7 @@ beforeAll(async () => {
       'same live composed DOM measured with vertical constraints temporarily released, explicit scroll restoration and immediate/two-frame restoration checks, then clamped by independently computed viewport cap; Base A; Shadcn/Neo max(0,A-6*rootText)',
     phase: 'planned; individual terminal receipts prove execution',
   });
-  if (process.env.GITHUB_ACTIONS !== 'true' || !process.env.CANDIDATE_SHA)
+  if (!integrationExecutor || !process.env.CANDIDATE_SHA)
     throw new Error('Official Actions only. No local native browser launch.');
   expect(revision).toBe(process.env.CANDIDATE_SHA);
   expect(execFileSync('git', ['status', '--porcelain']).toString().trim()).toBe('');

@@ -118,7 +118,7 @@ it('owns the eight native journeys without skipping inventory or cancelling evid
   expect(workflow.permissions).toEqual({ contents: 'read' });
   const fixture = readFileSync(suite, 'utf8');
   expect(fixture).toContain('chromiumSandbox: true');
-  expect(fixture).toContain("process.env.GITHUB_ACTIONS !== 'true'");
+  expect(fixture).toContain('!integrationExecutor');
   expect(fixture).not.toContain('--no-sandbox');
   expect(fixture).not.toContain('force: true');
   expect(fixture).not.toContain('localStorage.setItem');

@@ -35,7 +35,7 @@ Repository policy requires the relevant CI evidence before merge. GitHub ruleset
 
 Automatic PR updates run only fast compile and lint gates (`pr-typecheck`, `ci-config-audit`, `lockstep-check`, `internal-docs-lint`, `public_package_plan`, and `test-plan`) plus native DCO. Full Astro/docs builds, full coverage-matrix AST scans, Rust/GPUI, browser execution, package builds, and release consumers run on the scheduled Nightly/periodic cycles (or explicit dispatch), with an independent Agent loop triaging and landing linear fixes onto `main`.
 
-Per the 2026-11-27 maintainer policy, internal same-repository PRs merge linearly once focused local checks, lightweight PR CI, and native DCO pass (without waiting on a second-Agent review or manual full-CI fan-out); external/fork PRs retain mandatory independent exact-head review. A skipped heavy PR check is still not release acceptance—release acceptance comes from scheduled cycles on `main`.
+Before squashing a PR into `main`, run the full development-side verification against the current merge candidate. See the [local merge procedure](../../scripts/ci/integration/README.md) for isolated workers, native lanes, receipts and commit attribution. External and fork PRs also require independent exact-head review. Scheduled cycles continue to verify the integrated default branch.
 
 ## Regression cadence and event inventory
 

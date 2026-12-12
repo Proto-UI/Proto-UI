@@ -1,5 +1,6 @@
 // @vitest-environment node
 // Only the exact-head Actions lane opts in; ordinary test collection opens no sockets.
+import { integrationExecutor } from '../helpers/integration-executor';
 import { execFileSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -312,11 +313,13 @@ describe.skipIf(!enabled).sequential('Bootstrap Button real entry motion evidenc
       sourceSha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
       await manifest('starting');
       if (
-        process.env.GITHUB_ACTIONS !== 'true' ||
+        !integrationExecutor ||
         !expectedSha?.match(/^[a-f0-9]{40}$/) ||
         sourceSha !== expectedSha
       )
-        throw new Error('Button motion requires GitHub Actions and the exact source checkout.');
+        throw new Error(
+          'Browser evidence requires an integration executor and its exact checkout.'
+        );
       if (!directory || process.env.PROTO_UI_BROWSER_BASE_URL)
         throw new Error(
           'Button motion requires a fresh local source server and evidence directory.'

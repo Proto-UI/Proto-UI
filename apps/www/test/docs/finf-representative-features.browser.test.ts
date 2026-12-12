@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { integrationExecutor } from '../helpers/integration-executor';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -2628,10 +2629,8 @@ beforeAll(async () => {
     phase: 'Planned at setup; each terminal case receipt is the result authority.',
   });
   try {
-    if (process.env.GITHUB_ACTIONS !== 'true' || !process.env.CANDIDATE_SHA)
-      throw new Error(
-        'This receipt suite runs only in its official GitHub Actions workflow. Local source/type tests do not launch a native browser.'
-      );
+    if (!integrationExecutor || !process.env.CANDIDATE_SHA)
+      throw new Error('Browser evidence requires an integration executor and its exact checkout.');
     expect(revision).toBe(process.env.CANDIDATE_SHA);
     expect(execFileSync('git', ['diff', '--name-only', 'HEAD']).toString().trim()).toBe('');
     // Readiness of a single component must not prevent unrelated cases from navigating.

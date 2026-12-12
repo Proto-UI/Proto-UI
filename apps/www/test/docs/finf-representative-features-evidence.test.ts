@@ -471,9 +471,9 @@ describe('Finf representative evidence harness, no native browser', () => {
     expect(passed.context.close).toHaveBeenCalledOnce();
   });
 
-  it('uses sandboxed official CI only and never imports the shared unsandboxed launcher or Select-only chooser', () => {
+  it('uses an explicit sandboxed integration executor and never imports the shared unsandboxed launcher or Select-only chooser', () => {
     const text = source.getFullText();
-    expect(text).toContain("process.env.GITHUB_ACTIONS !== 'true'");
+    expect(text).toContain('!integrationExecutor');
     expect(text).toContain('chromiumSandbox: true');
     expect(text).not.toContain('--no-sandbox');
     expect(text).not.toMatch(/\b(?:launchBrowser|choosePreviewRuntime|selectRuntime)\b/);

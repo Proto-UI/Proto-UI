@@ -1,5 +1,6 @@
 // @vitest-environment node
 // Independent component evidence; the separate public Header journey remains required and unchanged.
+import { integrationExecutor } from '../helpers/integration-executor';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -109,10 +110,8 @@ beforeAll(async () => {
     phase: 'Planned; terminal case receipts alone prove execution.',
   });
   try {
-    if (process.env.GITHUB_ACTIONS !== 'true' || !process.env.CANDIDATE_SHA)
-      throw new Error(
-        'Official GitHub Actions only; local source tests do not launch a native browser.'
-      );
+    if (!integrationExecutor || !process.env.CANDIDATE_SHA)
+      throw new Error('Browser evidence requires an integration executor and its exact checkout.');
     expect(revision).toBe(process.env.CANDIDATE_SHA);
     expect(candidate.cleanExactCommit).toBe(true);
     const requested = process.env.PROTO_UI_BROWSER_BASE_URL;
