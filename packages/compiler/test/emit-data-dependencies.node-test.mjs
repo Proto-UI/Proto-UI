@@ -49,7 +49,7 @@ function component(types) {
   };
 }
 
-function checkTypes(files) {
+function typeDiagnostics(files) {
   const absolute = (name) => fileURLToPath(new URL(name, import.meta.url));
   const sources = new Map(Object.entries(files).map(([name, text]) => [absolute(name), text]));
   const options = {
@@ -70,9 +70,11 @@ function checkTypes(files) {
     sources.has(name)
       ? ts.createSourceFile(name, sources.get(name), args[0], true)
       : getSourceFile(name, ...args);
-  const diagnostics = ts.getPreEmitDiagnostics(
-    ts.createProgram([...sources.keys()], options, host)
-  );
+  return ts.getPreEmitDiagnostics(ts.createProgram([...sources.keys()], options, host));
+}
+
+function checkTypes(files) {
+  const diagnostics = typeDiagnostics(files);
   assert.deepEqual(
     diagnostics.map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n')),
     []
@@ -145,19 +147,40 @@ test('escaped structural keys narrow to readonly payloads in checked consumers',
     export function read(a: ${type}): Props['choice'] {
       if (a[${JSON.stringify(key)}] === ${JSON.stringify(tag)}) {
         const exact: ${JSON.stringify(label)} = a.__proto__;
-        if (false) {
-          // @ts-expect-error Payload fields are readonly.
-          a['line\\nbreak'] = 1;
-        }
+        const amount: number = a['line\\nbreak'];
       }
       return a[${JSON.stringify(key)}];
     }
-    // @ts-expect-error Enum input excludes undeclared values.
-    const invalid: Props['choice'] = 'unknown';
-    // @ts-expect-error This arm requires both payload fields.
-    const incomplete: ${type} = { [${JSON.stringify(key)}]: ${JSON.stringify(tag)} };
   `;
   checkTypes({ 'escaped.generated.ts': generated });
+  const write = `a[${JSON.stringify('line\nbreak')}] = 1;`;
+  const invalid = `const invalid: ReturnType<typeof read> = 'unknown';`;
+  const incomplete = `const incomplete: Payload = { [${JSON.stringify(key)}]: ${JSON.stringify(tag)} };`;
+  const rejected = [
+    `import { read } from './escaped.generated';`,
+    `type Payload = Parameters<typeof read>[0];`,
+    `declare const a: Payload;`,
+    `if (a[${JSON.stringify(key)}] === ${JSON.stringify(tag)}) {`,
+    `  ${write}`,
+    `}`,
+    `const valid: ReturnType<typeof read> = 'empty';`,
+    invalid,
+    incomplete,
+  ].join('\n');
+  const errors = typeDiagnostics({ 'escaped.generated.ts': generated, 'rejected.ts': rejected });
+  const entry = fileURLToPath(new URL('rejected.ts', import.meta.url));
+  // The tag contains a literal U+2028, which TypeScript counts as a line break.
+  const messages = errors.map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n')).join('\n');
+  assert.equal(errors.length, 3, messages);
+  for (const [statement, code] of [[write, 2540], [invalid, 2322], [incomplete, 2322]]) {
+    const offset = rejected.indexOf(statement);
+    assert.ok(offset >= 0);
+    const matches = errors.filter(
+      ({ file, start }) =>
+        file?.fileName === entry && start >= offset && start < offset + statement.length
+    );
+    assert.deepEqual(matches.map((d) => d.code), [code], messages);
+  }
   const sandbox = { exports: {} };
   vm.runInNewContext(ts.transpileModule(generated, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
