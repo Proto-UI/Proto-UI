@@ -729,24 +729,45 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       uniqueBindings,
     });
     // A single dependency does not prove that a selector returns that prop unchanged.
-    // Follow only transparent projections in the checked, acyclic pure call graph.
-    const projectedProp = (id: string) => {
+    const projectedValue = (id: string): Expr | undefined => {
       let fn = fns.get(id);
       while (fn && !fn.params.length && fn.body.length === 1) {
         const stmt = fn.body[0]!;
         const value = stmt.kind === 'return' ? stmt.value : undefined;
-        if (value?.kind === 'prop') return props.get(value.id);
         if (value?.kind === 'derived') fn = fns.get(value.id);
         else if (value?.kind === 'call' && !value.args.length) fn = fns.get(value.fn);
-        else break;
+        else return value;
       }
       return undefined;
+    };
+    // Geometry selection needs the finite range, not the identity required by a
+    // controlled prop. Every result arm must be known, regardless of the guard.
+    const choiceKeys = (id: string) => {
+      const pending = [projectedValue(id)];
+      const seen = new Set<Expr>();
+      const keys = new Set<string>();
+      while (pending.length) {
+        const value = pending.pop();
+        if (!value) return undefined;
+        if (seen.has(value)) continue;
+        seen.add(value);
+        if (value.kind === 'cond') pending.push(value.then, value.else);
+        else if (value.kind === 'derived') pending.push(projectedValue(value.id));
+        else if (value.kind === 'call' && !value.args.length) pending.push(projectedValue(value.fn));
+        else if (value.kind === 'lit' && value.value.kind === 'text') keys.add(value.value.value);
+        else if (value.kind === 'prop') {
+          const options = props.get(value.id)?.options;
+          if (!options) return undefined;
+          for (const key of options) keys.add(key);
+        } else return undefined;
+      }
+      return keys;
     };
     for (const cap of body.capabilities) {
       if (CAPABILITY_REGISTRY[cap.kind]?.category !== 'native') continue;
       for (const inp of cap.inputs) {
-        const prop = projectedProp(inp.fn);
-        if (prop) controlledProps.add(prop.id);
+        const value = projectedValue(inp.fn);
+        if (value?.kind === 'prop') controlledProps.add(value.id);
       }
     }
     for (const prop of body.props) {
@@ -822,13 +843,9 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         if (!keys.length || new Set(keys).size !== keys.length)
           fail('ir-shape', node.source, 'Duplicate or empty geometry choice case.');
         pureRef(node.selector, node.source, 'text');
-        const selProp = projectedProp(node.selector);
-        if (
-          !selProp?.options ||
-          node.cases.length !== selProp.options.length ||
-          keys.some((k) => !selProp.options!.includes(k))
-        ) {
-          fail('ir-shape', node.source, 'Geometry choice cases do not match prop options.');
+        const options = choiceKeys(node.selector);
+        if (!options || keys.length !== options.size || keys.some((key) => !options.has(key))) {
+          fail('ir-shape', node.source, 'Geometry choice cases do not match selector values.');
         }
       }
     }
