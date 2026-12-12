@@ -1678,9 +1678,17 @@ class ModuleProducer {
           const sym = ts.isIdentifier(arg) && this.symOf(arg);
           if (!sym || !this.checker.isUndefinedSymbol(sym)) return supplied;
         }
-        if (readNumber(initial) !== undefined || readBool(initial) !== undefined || readString(initial) !== undefined)
+        if (
+          readNumber(initial) !== undefined ||
+          readBool(initial) !== undefined ||
+          readString(initial) !== undefined
+        )
           return initial;
-        fail('producer/parameter-default', initial, 'This default needs the callee parameter environment.');
+        fail(
+          'producer/parameter-default',
+          initial,
+          'This default needs the callee parameter environment.'
+        );
       };
       const needsSpec = parameters.some(
         (p, i) =>

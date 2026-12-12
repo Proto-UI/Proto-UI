@@ -255,7 +255,10 @@ for (const [name, body, capabilityKey] of [
 }
 
 test('a malformed helper call is diagnosed at its authored use before any target runs', () => {
-  const helper = 'function add(a: number, b: number): number { return a + b; }';
+  // The caller's type permits omission. The actual function body still
+  // requires two values, so TypeScript alone cannot validate this lowering.
+  const helper = `const add = ((a: number, b: number): number => a + b) as
+    (a: number, b?: number) => number;`;
   const compile = (args) =>
     produce(
       `const props = def.props.define({ n: { type: 'number', default: 1 } });
