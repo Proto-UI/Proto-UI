@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { numberBits } from '../src/ir.ts';
 import { produceComponentIR } from '../src/producer.ts';
+import { validateComponent } from '../src/targets/validate.ts';
 
 const fileName = fileURLToPath(new URL('./fixtures/fail-closed.proto.ts', import.meta.url));
 const produce = (body, declarations = '') => {
@@ -252,6 +253,32 @@ for (const [name, body, capabilityKey] of [
     assert.ok(result.diagnostics.every((item) => item.location?.line > 0));
   });
 }
+
+test('a malformed helper call is diagnosed at its authored use before any target runs', () => {
+  const helper = 'function add(a: number, b: number = 10): number { return a + b; }';
+  const compile = (args) =>
+    produce(
+      `const props = def.props.define({ n: { type: 'number', default: 1 } });
+       const total = def.derive('total', r => add(${args}));
+       return r => r.el('span', {}, [r.get(total) === 11 ? 'y' : 'n']);`,
+      helper
+    );
+  const declined = compile('r.get(props.n)');
+  assert.equal(declined.status, 'unavailable');
+  assert.equal(declined.component, undefined);
+  assert.equal(declined.sourceClosure.complete, true);
+  const [diagnostic] = declined.diagnostics;
+  assert.equal(diagnostic.category, 'compiler-missing');
+  assert.equal(diagnostic.ruleId, 'proto/checked-ir');
+  assert.equal(diagnostic.code, 'wrong-arity');
+  assert.equal(diagnostic.location.file, fileName);
+  assert.equal(diagnostic.location.length, 'add(r.get(props.n))'.length);
+  assert.match(diagnostic.message, /expects 2 arguments, received 1/);
+  assert.ok(diagnostic.callChain.length > 0);
+  const valid = compile('r.get(props.n), 10');
+  assert.equal(valid.status, 'produced', JSON.stringify(valid.diagnostics));
+  assert.deepEqual(validateComponent(valid.component), []);
+});
 
 test('trait declarations retain valid roles, typed reads and nominal action handles', () => {
   const result = produce(`

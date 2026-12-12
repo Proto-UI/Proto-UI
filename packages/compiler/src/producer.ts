@@ -18,6 +18,7 @@ import {
   getAuthoringExports,
   getAuthoringName,
   isAuthHandle,
+  locationOf,
   nodeLoc,
   staticPropertyName,
   unalias,
@@ -37,6 +38,7 @@ import {
 } from './ir.ts';
 import type * as IR from './ir.ts';
 import { SetupRun } from './setup-run.ts';
+import { ComponentIRDiagnostic, validateComponent } from './targets/validate.ts';
 
 export { AUTHORING_DECLARATIONS };
 export interface ComponentEntry {
@@ -354,14 +356,16 @@ class ModuleProducer {
     return sym ? this.entryExports.get(sym) : undefined;
   }
 
+  sourceName(file: string): string {
+    const rel = path.relative(this.rootDir, file);
+    return rel && !rel.startsWith('..') && !path.isAbsolute(rel)
+      ? rel.split(path.sep).join('/')
+      : path.basename(file);
+  }
+
   spanOf(node: ts.Node): IR.SourceSpan {
-    const file = node.getSourceFile().fileName,
-      rel = path.relative(this.rootDir, file);
     return {
-      file:
-        rel && !rel.startsWith('..') && !path.isAbsolute(rel)
-          ? rel.split(path.sep).join('/')
-          : path.basename(file),
+      file: this.sourceName(node.getSourceFile().fileName),
       start: node.getStart(),
       end: node.getEnd(),
     };
@@ -4044,21 +4048,52 @@ export function produceComponentIR(
     );
     const rootName =
       entry.publicName ?? (exportName === 'default' ? defaultComponentName(filePath) : exportName);
-    const root = prod.compilePrototype(pm, rootName);
-    return {
-      status: 'produced',
-      sourceClosure,
-      component: {
-        version: 6,
-        ...root,
-        ...(prod.families.length ? { families: prod.families } : {}),
-        types: prod.types,
-        keys: prod.keys,
-        externs: prod.externs,
-        components: prod.components,
-      },
-      diagnostics: [],
+    const component: IR.ComponentIR = {
+      version: 6,
+      ...prod.compilePrototype(pm, rootName),
+      ...(prod.families.length ? { families: prod.families } : {}),
+      types: prod.types,
+      keys: prod.keys,
+      externs: prod.externs,
+      components: prod.components,
     };
+    try {
+      validateComponent(component);
+    } catch (error) {
+      if (!(error instanceof ComponentIRDiagnostic)) throw error;
+      // Validation describes our lowering. A malformed IR does not establish
+      // that the original TypeScript violated the authoring contract.
+      const category = error.category === 'invalid-ir' ? 'compiler-missing' : error.category;
+      const span = error.source;
+      const files = span
+        ? program.getSourceFiles().filter((file) => prod.sourceName(file.fileName) === span.file)
+        : [];
+      // External modules can share the same shortened name. Never attribute
+      // their offsets to an arbitrary file with that basename.
+      const location =
+        span && files.length === 1
+          ? locationOf(files[0]!, span.start, span.end - span.start)
+          : nodeLoc(exportDecl ?? entryFile);
+      return {
+        status: 'unavailable',
+        sourceClosure,
+        diagnostics: [
+          {
+            code: error.code,
+            ruleId: 'proto/checked-ir',
+            criterion: [`${FND}IR`, `${FND}DIAGNOSTICS`],
+            category,
+            severity: category === 'source-invalid' ? 'error' : 'info',
+            message: error.message,
+            location,
+            callChain: [...error.bindings],
+            capabilityKey: `producer/checked-ir/${error.code}`,
+            trackingRef: TRACKING,
+          },
+        ],
+      };
+    }
+    return { status: 'produced', sourceClosure, component, diagnostics: [] };
   } catch (error) {
     if (error instanceof ProducerIssue) {
       return {
