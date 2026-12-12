@@ -24,7 +24,7 @@ on:
       verify:
         description: Additional checks for the selected compiler branch
         type: choice
-        options: [snapshot, reference, authoring, library, base, themes, material, hosts, shadcn, brutalist, duostrap, proposals]
+        options: [snapshot, reference, authoring, library, base, themes, material, hosts, shadcn, brutalist, duostrap, proposals, data, inventory]
         default: snapshot
 
 permissions:
@@ -100,6 +100,23 @@ jobs:
         id: gates
         if: ${{ !cancelled() && steps.types.outcome != 'skipped' }}
         run: corepack pnpm@10.32.1 -s check:compiler-gates
+      - name: Check generated TypeScript and strict consumers
+        if: ${{ !cancelled() && steps.gates.outcome == 'success' && inputs.verify == 'data' }}
+        run: node --test packages/compiler/test/emit-data-dependencies.node-test.mjs
+      - name: Check the official export inventory and original authoring consumers
+        if: ${{ !cancelled() && steps.gates.outcome == 'success' && inputs.verify == 'inventory' }}
+        run: |
+          set -euo pipefail
+          node --test --test-concurrency=2 packages/compiler/test/{official-library-inventory,common-authoring}.node-test.mjs
+          node packages/compiler/test/benchmarks/official-library-inventory.mjs --shard 1/512 --out "$RUNNER_TEMP/inventory.json"
+      - name: Retain the measured inventory partition
+        if: ${{ success() && inputs.verify == 'inventory' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: inventory-${{ inputs.candidate_sha }}
+          path: ${{ runner.temp }}/inventory.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Check target descriptions, local input and independent consumers
         if: ${{ !cancelled() && steps.gates.outcome == 'success' && inputs.verify == 'reference' }}
         run: |
