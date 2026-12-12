@@ -39,7 +39,17 @@ const padding = () =>
   );
 
 /** Expected observations below come from the segment contract, independently of any target. */
-function program() {
+function program(depth = 20) {
+  const routes = Array.from({ length: depth }, (_, i) => {
+    const next = i ? `route${i - 1}` : 'earlyHelper';
+    return behavior(`route${i}`, 'unit', 'action', [
+      stmt('if', {
+        test: local(`flag${i}`),
+        then: [invoke(next, bool(false))],
+        else: [invoke(next, bool(true))],
+      }),
+    ], [binding(`flag${i}`, 'bool')]);
+  });
   return {
     version: 6,
     id: 'segment-probe',
@@ -72,6 +82,7 @@ function program() {
       'begin',
       'conditional',
       'beginJoin',
+      'choose',
     ].map((name) => ({
       name,
       fn: name,
@@ -92,6 +103,11 @@ function program() {
       },
     ],
     behaviors: [
+      ...routes,
+      behavior('choose', 'unit', 'action', [
+        invoke(`route${depth - 1}`, local('flag')),
+        set('copied', state('value')),
+      ], [binding('flag', 'bool')]),
       behavior('initialValue', 'text', 'init', [returns(text('initial'))]),
       behavior('initialCopied', 'text', 'init', [returns(text('untouched'))]),
       behavior('readValue', 'text', 'pure', [returns(state('value'))], [], ['value']),
@@ -248,6 +264,17 @@ function load(sourceText, dependencies = {}, performance = globalThis.performanc
   );
   return module.exports;
 }
+
+test('converging action calls keep one emitted body per branch depth', (t) => {
+  for (const [target, emitter] of Object.entries(emitters)) {
+    if (!emitter) continue;
+    const sizes = [4, 12, 20].map((depth) => Buffer.byteLength(emitter(program(depth), {
+      bindings: { 'fixture.segment-load': { module: './task-loader', export: 'load' } },
+    })));
+    t.diagnostic(`${target} at 4, 12, 20 levels: ${sizes.join(', ')} bytes`);
+    assert.ok(sizes[2] - sizes[1] <= 1.25 * (sizes[1] - sizes[0]), `${target}: ${sizes}`);
+  }
+});
 
 test('the web targets execute shared helper, failure, publication and task traces', async (t) => {
   const window = new Window({ url: 'http://localhost/' });
@@ -420,6 +447,12 @@ test('the web targets execute shared helper, failure, publication and task trace
       const observation = () => ({ current: handle.current, copied: handle.copied });
       assert.deepEqual(observation(), { current: 'initial', copied: 'untouched' });
 
+      // Twenty inversions preserve the argument. The early return exits only the leaf.
+      for (const [flag, value] of [[true, 'helper'], [false, 'helper-tail']]) {
+        assert.equal((await run('choose', flag)).status, 'committed');
+        assert.deepEqual(observation(), { current: value, copied: value });
+      }
+      await run('reset');
       assert.equal((await run('duplicate')).status, 'committed');
       assert.deepEqual(events.splice(0), [
         { value: 'first', current: 'initial', copied: 'untouched' },
