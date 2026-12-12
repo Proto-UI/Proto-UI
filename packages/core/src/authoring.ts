@@ -345,9 +345,13 @@ function installOwner(def: DefHandle<PropsBaseType>, decl: Declaration, bind: Br
           const key = make<object>();
           fields[name] = key;
           inputs.set(name, { spec, key });
-          const type = spec.type === 'string-list' ? 'any' : spec.type;
-          def.props.define({ [name]: { type, ...('default' in spec ? { default: spec.default } : {}),
-            ...(spec.type === 'enum' ? { options: spec.options } : {}) } });
+          const defaults = 'default' in spec ? { default: spec.default } : {};
+          if (spec.type === 'enum') {
+            def.props.define({ [name]: { type: 'enum', options: spec.options, ...defaults } });
+          } else {
+            const type = spec.type === 'string-list' ? 'any' : spec.type;
+            def.props.define({ [name]: { type, ...defaults } });
+          }
         }
         return Object.freeze(fields) as Props<S>;
       },
