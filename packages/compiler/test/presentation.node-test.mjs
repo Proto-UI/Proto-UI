@@ -148,6 +148,111 @@ test('回调重入销毁拥有者会撤销本批余下的确认', (t) => {
     [1]
   );
 });
+test('回调重入的宿主提交排在当前批次之后，重复确认不重发，尺寸变化归属最新帧', (t) => {
+  const { node, observers } = root(t);
+  const g = new ViewGeometry('at-least');
+  const life = new AbortController();
+  const samples = [];
+  const frames = [];
+  g.attach(node, life.signal, (s) => {
+    samples.push([s.requested, s.revision, s.width]);
+    if (s.requested === 1) {
+      node.width = 120;
+      g.publish(3);
+      assert.equal(g.current(), undefined);
+      g.commit(3);
+      assert.equal(g.current().revision, 3);
+    }
+  });
+  g.listen(life.signal, (frame) => frames.push(frame.revision));
+  g.publish(1);
+  g.publish(2);
+  g.commit(NaN);
+  g.commit(1.5);
+  g.commit(3);
+  assert.equal(g.current(), undefined);
+  assert.deepEqual(samples, []);
+  g.commit(2);
+  assert.deepEqual(frames, [3]);
+  g.commit(2);
+  g.commit(3);
+  node.width = 144;
+  observers.at(-1).fire();
+  assert.deepEqual(samples, [
+    [1, 2, 80],
+    [2, 2, 80],
+    [3, 3, 120],
+    [3, 3, 144],
+  ]);
+  life.abort();
+});
+
+test('报告失败保留原始异常，重入提交和后续监听器仍取得真实帧', (t) => {
+  const { node } = root(t);
+  const g = new ViewGeometry();
+  const life = new AbortController();
+  const delivered = [];
+  g.attach(node, life.signal, (sample) => {
+    delivered.push(sample.requested);
+    if (sample.requested === 1) {
+      g.publish(2);
+      g.commit(2);
+      throw false;
+    }
+  });
+  g.listen(life.signal, (frame) => delivered.push(`frame-${frame.revision}`));
+  g.publish(1);
+  assert.throws(() => g.commit(1), (error) => error === false);
+  g.publish(3);
+  g.commit(3);
+  assert.deepEqual(delivered, [1, 2, 'frame-2', 3, 'frame-3']);
+  life.abort();
+});
+
+test('测量期间替换视图，旧读数和观察者不能覆盖同版本的新根', (t) => {
+  const { node, observers } = root(t);
+  const g = new ViewGeometry('exact');
+  const before = new AbortController();
+  const after = new AbortController();
+  const next = { ...node, width: 222 };
+  const samples = [];
+  g.attach(node, before.signal, () => assert.fail('retired view'));
+  const stale = observers.at(-1);
+  node.getBoundingClientRect = () => {
+    before.abort();
+    g.attach(next, after.signal, (s) => samples.push(s.width));
+    g.publish(0);
+    g.commit(0);
+    return { width: 40, height: 20 };
+  };
+  g.publish(0);
+  g.commit(0);
+  stale.fire();
+  assert.equal(g.current().root, next);
+  assert.equal(g.current().bounds.width, 222);
+  assert.deepEqual(samples, [222]);
+  after.abort();
+});
+
+test('宿主读取失败后，未确认的请求可以在真实提交时重试', (t) => {
+  const { node } = root(t);
+  const g = new ViewGeometry('exact');
+  const life = new AbortController();
+  const samples = [];
+  g.attach(node, life.signal, (s) => samples.push(s.requested));
+  g.publish(1);
+  const measure = node.getBoundingClientRect;
+  node.getBoundingClientRect = () => {
+    throw new Error('layout failed');
+  };
+  assert.throws(() => g.commit(1), /layout failed/);
+  assert.equal(g.current(), undefined);
+  node.getBoundingClientRect = measure;
+  g.commit(1);
+  assert.deepEqual(samples, [1]);
+  life.abort();
+});
+
 test('窗口只允许一个渲染者，拒绝过期请求、错误键和无界输入', () => {
   const w = new WindowCoordinator(),
     retired = [];
