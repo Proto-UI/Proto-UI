@@ -311,7 +311,76 @@ export function planTask(stmts: readonly Stmt[]): TaskPlan {
   const publications: (readonly string[])[] = [];
   const publicationIndex = new Map<Stmt, number>();
   const publicationKeys = new Map<string, number>();
+  // Each block contributes its own free reads in reverse first-use order. An arm asks for
+  // its enclosing continuation only if it suspends. Sibling arms share that snapshot.
+  const captures = new Map<Stmt, readonly string[]>();
+  const scan = (list: readonly Stmt[], outer: () => readonly string[]): Set<string> => {
+    const live = new Set<string>();
+    const use = (id: string) => {
+      live.delete(id);
+      live.add(id);
+    };
+    const snapshot = () => {
+      const result = [...live].reverse();
+      for (const id of outer()) if (!live.has(id)) result.push(id);
+      return result;
+    };
+    const reads: string[] = [];
+    const read = (expr: Expr) => walkExpr(expr, (n) => {
+      if (n.kind === 'ref') reads.push(n.id);
+      else if (n.kind === 'prepared') reads.push(n.slot);
+    });
+    for (let i = list.length - 1; i >= 0; i--) {
+      const s = list[i]!;
+      if (s.kind === 'if' || s.kind === 'match') {
+        let tail: readonly string[] | undefined;
+        const after = () => (tail ??= snapshot());
+        const arms = s.kind === 'if'
+          ? [scan(s.then, after), scan(s.else, after)]
+          : s.cases.map((arm) => {
+              const uses = scan(arm.body, after);
+              if (arm.binding) uses.delete(arm.binding.id);
+              return uses;
+            });
+        if (tail) captures.set(s, tail);
+        for (let j = arms.length - 1; j >= 0; j--) arms[j]!.forEach(use);
+        read(s.kind === 'if' ? s.test : s.value);
+      } else if (s.kind === 'scope') scan(s.body, snapshot).forEach(use);
+      else if (s.kind === 'effect-slot') live.delete(s.id);
+      else if (s.kind === 'await' || s.kind === 'call') {
+        if (s.kind === 'await') {
+          if (s.binding) live.delete(s.binding.id);
+          captures.set(s, snapshot());
+        }
+        s.args.forEach(read);
+      } else if (s.kind === 'prepare') {
+        reads.push(s.slot);
+        s.values.forEach(read);
+      } else if (s.kind === 'commit') {
+        for (const effect of s.effects) if (effect.guard) reads.push(effect.guard);
+        for (const effect of s.effects) {
+          if (effect.kind === 'emit') read(effect.value);
+          else effect.args.forEach(read);
+        }
+      } else {
+        if (s.kind === 'let') live.delete(s.binding.id);
+        if ('value' in s && s.value) read(s.value);
+      }
+      for (let j = reads.length - 1; j >= 0; j--) use(reads[j]!);
+      reads.length = 0;
+    }
+    return live;
+  };
+  scan(stmts, () => []);
   walkStmts(stmts, (statement) => {
+    const locals = captures.get(statement);
+    if (locals) {
+      if (statement.kind === 'await') carried.set(statement, locals);
+      else {
+        splits.add(statement);
+        joined.set(statement, locals);
+      }
+    }
     if (statement.kind !== 'commit') return;
     const key = JSON.stringify(statement.fields);
     let index = publicationKeys.get(key);
@@ -322,53 +391,6 @@ export function planTask(stmts: readonly Stmt[]): TaskPlan {
     }
     publicationIndex.set(statement, index);
   });
-  const hasAwait = (s: Stmt): boolean =>
-    s.kind === 'await' ||
-    (s.kind === 'if'
-      ? s.then.some(hasAwait) || s.else.some(hasAwait)
-      : s.kind === 'scope'
-        ? s.body.some(hasAwait)
-        : s.kind === 'match' && s.cases.some((arm) => arm.body.some(hasAwait)));
-  const free = (list: readonly Stmt[], bound: Set<string>): string[] => {
-    const out = new Set<string>();
-    walkStmts(list, (s) => {
-      if (s.kind === 'let' || (s.kind === 'await' && s.binding)) bound.add(s.binding!.id);
-      else if (s.kind === 'effect-slot') bound.add(s.id);
-      else if (s.kind === 'match')
-        s.cases.forEach((arm) => arm.binding && bound.add(arm.binding.id));
-    });
-    const scan = (e: Expr) =>
-      walkExpr(e, (n) => {
-        if (n.kind === 'ref' && !bound.has(n.id)) out.add(n.id);
-        else if (n.kind === 'prepared' && !bound.has(n.slot)) out.add(n.slot);
-      });
-    walkStmts(list, (s) => {
-      if ('value' in s && s.value) scan(s.value);
-      else if (s.kind === 'if') scan(s.test);
-      else if (s.kind === 'call' || s.kind === 'await') s.args.forEach(scan);
-      else if (s.kind === 'prepare') {
-        if (!bound.has(s.slot)) out.add(s.slot);
-        s.values.forEach(scan);
-      } else if (s.kind === 'commit')
-        for (const effect of s.effects)
-          if (effect.guard && !bound.has(effect.guard)) out.add(effect.guard);
-    });
-    return [...out];
-  };
-  const walk = (list: readonly Stmt[], tail: readonly Stmt[]): void =>
-    list.forEach((s, i) => {
-      if (!hasAwait(s)) return;
-      const after = [...list.slice(i + 1), ...tail];
-      if (s.kind === 'await') carried.set(s, free(after, new Set(s.binding ? [s.binding.id] : [])));
-      else if (s.kind === 'if' || s.kind === 'match') {
-        splits.add(s);
-        joined.set(s, free(after, new Set()));
-        (s.kind === 'if' ? [s.then, s.else] : s.cases.map((arm) => arm.body)).forEach((arm) =>
-          walk(arm, after)
-        );
-      }
-    });
-  walk(stmts, []);
   const segmentFields = new Map<Stmt, readonly string[]>();
   const exits = new Map<string, ReadonlySet<string>>();
   const storage = (list: readonly Stmt[], continuation: ReadonlySet<string>): Set<string> => {
