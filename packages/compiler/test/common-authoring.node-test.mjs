@@ -101,7 +101,7 @@ const bindings = {
     import { createReactAdapter } from '@proto.ui/adapter-react';
     import badge from 'example:AuthoringBadge';
     import toggle from 'example:ControlledToggle';
-    import owner from 'example:AsyncTabsOwner';
+    import tabsPrototype from 'example:AsyncTabsOwner';
     import { bindAuthoring } from '@proto.ui/core/authoring';
     import { loadTab } from './tabs-loader';
     const adapt = createReactAdapter(React);
@@ -112,7 +112,7 @@ const bindings = {
       onInputRejection: error => rejections.push(error.code),
     };
     const Badge = adapt(badge), Toggle = adapt(bindAuthoring(toggle, host));
-    const Owner = adapt(bindAuthoring(owner, host));
+    const Owner = adapt(bindAuthoring(tabsPrototype, host));
     const expose = ref => ref.current.getExposes();
     const read = (ref, key) => expose(ref)[key].get();
   `,
@@ -147,10 +147,11 @@ const consumer = `
     }
   }
   function render(mode = 'visible') {
+    const { key, ...inputs } = toggleProps;
     const view = <>
       <section id="badge"><Badge {...badgeProps} ref={badgeRef} /></section>
       <React.Activity mode={mode}>
-        <Toggle {...toggleProps} ref={toggleRef} onActiveChange={onActiveChange} />
+        <Toggle key={key} {...inputs} ref={toggleRef} onActiveChange={onActiveChange} />
       </React.Activity>
     </>;
     flushSync(() => root.render(wrap(view)));
@@ -406,6 +407,7 @@ test('unchanged authoring examples in the React Adapter and generated React DOM'
       t.after(() => assert.deepEqual(errors, []));
       await page.goto(`http://127.0.0.1:${server.address().port}/`);
       await page.addScriptTag({ content: script });
+      assert.deepEqual(errors, [], `${route} initialization: ${errors.join(', ')}`);
       traces[route] = await exercise(t, page, route, pending, requests);
     });
   }
