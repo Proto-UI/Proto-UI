@@ -23,7 +23,7 @@ export interface BehaviorValidationContext {
   expressionTypes?: Map<Expr, ValueType>;
   /** Validated domain handles are readable until the domain-lowering pass supplies storage. */
   domainBindings?: readonly Binding[];
-  fail(code: string, source: SourceSpan | undefined, detail: string): never;
+  fail(code: string, source: SourceSpan | undefined, detail: string, path?: string[]): never;
   checkType(type: ValueType, source: SourceSpan): void;
   checkBinding(binding: Binding): void;
   uniqueBindings(bindings: readonly Binding[]): void;
@@ -55,6 +55,8 @@ class BehaviorValidator {
   private readonly checkedTypes = new WeakMap<Expr, ValueType>();
   private readonly effectSlots = new Map<string, readonly ValueType[]>();
   private readonly activeScopes = new Map<string, Scope[]>();
+  private readonly pureCalls = new Map<string, Map<string, SourceSpan>>();
+  private caller: string | undefined;
 
   constructor(ir: ComponentIR, body: ComponentBody, context: BehaviorValidationContext) {
     this.ir = ir;
@@ -196,6 +198,53 @@ class BehaviorValidator {
     );
   }
 
+  private recordCall(id: string, source: SourceSpan): void {
+    if (this.caller === undefined) return;
+    let calls = this.pureCalls.get(this.caller);
+    if (!calls) this.pureCalls.set(this.caller, (calls = new Map()));
+    if (!calls.has(id)) calls.set(id, source);
+  }
+
+  // A shared callee can finish once. Only a call back into the current path closes a cycle.
+  private checkPureCycles(): void {
+    if (!this.pureCalls.size) return;
+    const finished = new Set<string>();
+    const active = new Map<string, number>();
+    const stack: { id: string; calls: Iterator<[string, SourceSpan]> }[] = [];
+    const enter = (id: string) => {
+      const calls = this.pureCalls.get(id);
+      if (!calls || finished.has(id)) return;
+      active.set(id, stack.length);
+      stack.push({ id, calls: calls.entries() });
+    };
+    for (const root of this.pureCalls.keys()) {
+      enter(root);
+      while (stack.length) {
+        const top = stack[stack.length - 1]!;
+        const next = top.calls.next();
+        if (next.done) {
+          stack.pop();
+          active.delete(top.id);
+          finished.add(top.id);
+          continue;
+        }
+        const [callee, source] = next.value;
+        const start = active.get(callee);
+        if (start !== undefined) {
+          const cycle = stack.slice(start).map((item) => item.id);
+          cycle.push(callee);
+          this.context.fail(
+            'pure-cycle',
+            source,
+            `Pure dependency cycle: ${cycle.join(' -> ')}.`,
+            cycle
+          );
+        }
+        enter(callee);
+      }
+    }
+  }
+
   private isAssignable(value: Expr, actual: ValueType, expected: ValueType): boolean {
     if (actual === expected || (expected === 'text' && this.isText(actual))) return true;
     const literal = this.dataType(expected);
@@ -306,6 +355,7 @@ class BehaviorValidator {
       if (fn.phase !== 'pure')
         this.context.fail('invalid-phase', src, `Derived read ${e.id} requires a pure behavior.`);
       this.checkArity(0, fn.params.length, src, e.id);
+      this.recordCall(e.id, src);
       return fn.binding.type;
     }
     if (e.kind === 'hasValue') {
@@ -581,6 +631,7 @@ class BehaviorValidator {
       if (callee.phase !== 'pure' && callee.phase !== 'init')
         this.context.fail('invalid-phase', src, `Expression call ${e.fn} must be pure.`);
       this.checkArity(e.args.length, callee.params.length, src, e.fn);
+      this.recordCall(e.fn, src);
       e.args.forEach((arg, index) =>
         this.requireType(
           arg,
@@ -615,10 +666,14 @@ class BehaviorValidator {
   ): boolean {
     let terminates = false;
     let slotPrefix = entry;
+    const caller = this.caller;
     for (const statement of statements) {
+      // Dead tails are still type checked, but cannot introduce a reactive cycle.
+      if (terminates) this.caller = undefined;
       slotPrefix &&= statement.kind === 'effect-slot';
       terminates = this.checkStmt(statement, scope, behavior, 'body', slotPrefix) || terminates;
     }
+    this.caller = caller;
     return terminates;
   }
 
@@ -964,6 +1019,7 @@ class BehaviorValidator {
             effectful();
           }
           this.checkArity(stmt.args.length, callee.params.length, stmt.source, stmt.fn);
+          this.recordCall(stmt.fn, stmt.source);
         }
         stmt.args.forEach((arg, index) =>
           this.requireType(
@@ -1002,6 +1058,8 @@ class BehaviorValidator {
         tags: new Map(),
         discriminants: new Map(),
       };
+      this.caller =
+        behavior.phase === 'pure' || behavior.phase === 'init' ? behavior.binding.id : undefined;
       const terminates = this.checkBlock(behavior.body, scope, behavior, true);
       if (behavior.binding.type !== 'unit' && !terminates)
         this.context.fail(
@@ -1010,6 +1068,7 @@ class BehaviorValidator {
           `Behavior ${behavior.binding.id} may complete without returning ${behavior.binding.type}.`
         );
     }
+    this.checkPureCycles();
   }
 }
 
