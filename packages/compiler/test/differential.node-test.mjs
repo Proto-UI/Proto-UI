@@ -87,8 +87,18 @@ function f(c: ReadContext) { return c.get(); }`
     }`,
       `function add(a: number, b: number = 10): number { return a + b; }`
     ),
-    // Omitted default arguments still need runtime parameter lowering.
-    expect: 'declined',
+  },
+  {
+    name: 'an undefined argument selects the default while false and zero remain values',
+    source: proto(
+      `(def) {
+      const d = def.derive('d', () => label(undefined, false, 0));
+      return (view) => view.el('span', {}, [view.get(d)]);
+    }`,
+      `function label(text: string = 'ok', off: boolean = true, count: number = 1): string {
+        return off || count !== 0 ? 'wrong' : text;
+      }`
+    ),
   },
   {
     name: 'a setup with a this parameter reads its definition',
