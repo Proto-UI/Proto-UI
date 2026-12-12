@@ -15,6 +15,7 @@ import {
   validatePublicBuild,
   validateWorkflowSteps,
 } from '../compiler-04-hosted.mjs';
+import { regressionArchive } from '../compiler-04-regressions.mjs';
 
 const reporter = fileURLToPath(new URL('../compiler-04-hosted.mjs', import.meta.url));
 function temporary(t) {
@@ -57,6 +58,35 @@ test('actual Node terminal events account for both original selected files', (t)
   assert.equal(result.counts.tests, 2);
   assert.equal(result.counts.passed, 2);
   assert.equal(result.files.length, 2);
+});
+
+test('regressions require a unique execution at the original source, independent of file totals', (t) => {
+  const observe = (line) => nodeObservation(t, `import test from 'node:test';
+    import assert from 'node:assert/strict';
+    ${line}\n`);
+  const group = {
+    id: 'zero-transition',
+    file: 'second.node-test.mjs',
+    cases: ['signed zero'],
+    expected: 'The sign of zero is observable on division.',
+  };
+  const run = (source) => {
+    const { events, root } = observe(source);
+    return regressionArchive(events, root, [group]);
+  };
+  const positive = `test('signed zero', () => assert.equal(1 / -0, -Infinity));`;
+  const [record] = run(positive);
+  assert.deepEqual(record.cases, [{ name: 'signed zero', line: 3, column: 5 }]);
+  assert.throws(() => run(positive.replace('-Infinity', 'Infinity')), /did not run successfully/);
+  assert.throws(() => run(positive.replace('test(', 'test.skip(')), /did not run successfully/);
+  assert.throws(() => run(positive.replace('test(', 'test.todo(')), /did not run successfully/);
+  assert.throws(() => run(positive + positive), /Ambiguous regression/);
+  assert.throws(() => run(`test('group', async (t) => { await t.${positive} });`), /Missing regression/);
+  const other = observe(positive);
+  assert.throws(
+    () => regressionArchive(other.events, other.root, [{ ...group, file: 'first.node-test.mjs' }]),
+    /Missing regression/
+  );
 });
 
 test('Node terminal events resolve the selected root alias and reject outside files', (t) => {
