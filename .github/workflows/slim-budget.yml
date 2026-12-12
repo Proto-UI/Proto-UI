@@ -24,7 +24,7 @@ on:
       verify:
         description: Additional checks for the selected compiler branch
         type: choice
-        options: [snapshot, reference, authoring, library, base, themes, material, hosts]
+        options: [snapshot, reference, authoring, library, base, themes, material, hosts, shadcn, brutalist, duostrap]
         default: snapshot
 
 permissions:
@@ -72,6 +72,9 @@ jobs:
           set -euo pipefail
           corepack pnpm@10.32.1 exec vitest run packages/core/test/authoring*.test.ts
           node --test --test-concurrency=2 packages/compiler/test/{common-authoring,producer-fail-closed,reference-lowering,listener-errors-web}.node-test.mjs
+      - name: Run consumers that import Core TypeScript directly
+        if: ${{ !cancelled() && steps.gates.outcome == 'success' && inputs.verify == 'authoring' }}
+        run: node --test --test-concurrency=2 packages/compiler/test/{equals-hosts,producer,setup-equals}.node-test.mjs
       - name: Verify Core and existing React consumers
         if: ${{ !cancelled() && steps.gates.outcome == 'success' && inputs.verify == 'authoring' }}
         run: |
@@ -85,6 +88,36 @@ jobs:
       - name: Check Base source with the compiler frontend
         if: ${{ !cancelled() && steps.gates.outcome == 'success' && inputs.verify == 'base' }}
         run: node --test packages/compiler/test/frontend.node-test.mjs
+      - name: Exercise Shadcn inheritance and source token collection
+        if: ${{ !cancelled() && steps.gates.outcome == 'success' && inputs.verify == 'shadcn' }}
+        run: corepack pnpm@10.32.1 exec vitest run packages/prototypes/shadcn/test/{collection-profiles,wave10-styled-lifecycle}.test.ts packages/prototypes/base/test/toggle-group-orientation.test.ts packages/cli/test/shadcn-toggle-group-size-tokens.test.ts
+      - name: Exercise Shadcn group interaction and geometry on all four Web hosts
+        if: ${{ !cancelled() && steps.gates.outcome == 'success' && inputs.verify == 'shadcn' }}
+        env:
+          PROTO_UI_RUNTIME_EVIDENCE_DIR: ${{ runner.temp }}/native
+        run: corepack pnpm@10.32.1 exec vitest run apps/www/test/component-consumer-repairs.browser.test.ts -t 'Shadcn .* ToggleGroup'
+      - name: Check the Brutalist glyph and slot in the public demo
+        if: ${{ !cancelled() && steps.gates.outcome == 'success' && inputs.verify == 'brutalist' }}
+        run: |
+          set -euo pipefail
+          corepack pnpm@10.32.1 exec vitest run packages/prototypes/brutalist/test/checkbox.test.ts
+          corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/demo-brutalist-checkbox.browser.test.ts
+      - name: Check Duostrap progress, live style and timing
+        if: ${{ !cancelled() && steps.gates.outcome == 'success' && inputs.verify == 'duostrap' }}
+        env:
+          PUI_FINF_FEATURE_EVIDENCE_DIR: ${{ runner.temp }}/native
+        run: corepack pnpm@10.32.1 exec vitest run packages/prototypes/duostrap/test/{overlays-collections,progress-width-motion.browser}.test.ts
+      - name: Keep measured browser output
+        if: ${{ !cancelled() && contains(fromJSON('["shadcn","brutalist","duostrap"]'), inputs.verify) }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ inputs.verify }}-${{ inputs.candidate_sha }}
+          path: |
+            ${{ runner.temp }}/native
+            .codex/brutalist-checkbox-browser-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
       - name: Exercise library variants
         if: ${{ !cancelled() && steps.gates.outcome == 'success' && inputs.verify == 'themes' }}
         run: |
@@ -94,7 +127,8 @@ jobs:
         if: ${{ !cancelled() && steps.gates.outcome == 'success' && inputs.verify == 'material' }}
         run: |
           set -euo pipefail
-          corepack pnpm@10.32.1 exec vitest run packages/prototypes/liquid-glass/test/ring-contrast-and-motion-regressions.test.ts packages/modules/rule-meta/test/preference-observer.test.ts
+          corepack pnpm@10.32.1 -s build:packages --package @proto.ui/module-rule-meta --package @proto.ui/module-feedback
+          corepack pnpm@10.32.1 exec vitest run packages/prototypes/liquid-glass/test/{ring-contrast-and-motion-regressions,draft-control-projections,content-consumers,draft-overlay-projections}.test.ts packages/modules/rule-meta/test/preference-observer.test.ts
           node --test --test-concurrency=2 packages/compiler/test/{material,wave4-support-regressions,material-hosts}.node-test.mjs
       - name: Run generated host interactions and target descriptions
         if: ${{ !cancelled() && steps.gates.outcome == 'success' && inputs.verify == 'hosts' }}
