@@ -191,7 +191,9 @@ jobs:
         run: node scripts/docs/check-internal-docs.mjs --check-baseline-monotonic "$PR_TARGET_REF"
 
       - name: Type check workspace TypeScript
-        run: corepack pnpm@10.32.1 -s check:types:workspace
+        run: |
+          corepack pnpm@10.32.1 --filter apps-www generate:proto-ui-style
+          corepack pnpm@10.32.1 -s check:types:workspace
 
       # The producer imports built workspace exports even in source tests.
       - name: Prepare compiler dependencies and run the compiler review gates
