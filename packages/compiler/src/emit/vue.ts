@@ -51,6 +51,7 @@ import {
   emitDispatchShell,
   emitDomEventConnection,
   emitEquality,
+  emitEffectCallback,
   emitExpr,
   emitExternImports,
   emitHandleInterface,
@@ -884,27 +885,29 @@ function emitComponent(
               const fnMap = emitStagedPures(fn.binding.id, wSet, tHooks, sc);
               withEnv(ctx, tHooks, fnMap, () =>
                 emitStmtList(ctx, w, fn.body, sc.scope(), {
-                  commit: (boundary) => {
+                  commit: (boundary, scope) => {
                     emitTaskCommitSelection(w, f.task!, boundary, '$tv');
                     if (!boundary.effects.length) return;
-                    const effects = boundary.effects.map((effect) => {
-                      if (effect.kind === 'emit')
-                        return `() => { ${emitSig(ctx.signalsById.get(effect.target)!, emitExpr(ctx, effect.value))}; }`;
-                      const args = effect.args.map((arg) => emitExpr(ctx, arg));
-                      if (effect.effect === 'start') {
-                        const key = taskKeys.get(effect.fn)!;
-                        return `() => { $tasks.${key}.start(($e) => $e(), ($v, $t) => $run_${key}($v, $t${args.length ? `, ${args.join(', ')}` : ''}), ${sup('owned-tasks', 'observeNativeTask')}); }`;
-                      }
-                      if (effect.effect === 'cancel')
-                        return `() => { $tasks.${taskKeys.get(effect.fn)!}.cancel(($e) => $e()); }`;
-                      if (effect.cap === 'anatomy')
-                        return `() => { (${anatomyThunk(effect.op ?? effect.fn, args)})(); }`;
-                      reject(
-                        'host-lowering',
-                        effect.source,
-                        `Vue cannot deliver ${effect.cap}.${effect.op} from a task.`
-                      );
-                    });
+                    const effects = boundary.effects.map((effect) =>
+                      emitEffectCallback(ctx, effect, scope, () => {
+                        if (effect.kind === 'emit')
+                          return `${emitSig(ctx.signalsById.get(effect.target)!, emitExpr(ctx, effect.value))}`;
+                        const args = effect.args.map((arg) => emitExpr(ctx, arg));
+                        if (effect.effect === 'start') {
+                          const key = taskKeys.get(effect.fn)!;
+                          return `$tasks.${key}.start(($e) => $e(), ($v, $t) => $run_${key}($v, $t${args.length ? `, ${args.join(', ')}` : ''}), ${sup('owned-tasks', 'observeNativeTask')})`;
+                        }
+                        if (effect.effect === 'cancel')
+                          return `$tasks.${taskKeys.get(effect.fn)!}.cancel(($e) => $e())`;
+                        if (effect.cap === 'anatomy')
+                          return `(${anatomyThunk(effect.op ?? effect.fn, args)})()`;
+                        reject(
+                          'host-lowering',
+                          effect.source,
+                          `Vue cannot deliver ${effect.cap}.${effect.op} from a task.`
+                        );
+                      })
+                    );
                     w.line(
                       `$tv.$deliver = () => ${sup('actions', 'sendSignals')}($owner, ${effects.join(', ')});`
                     );
@@ -1083,8 +1086,8 @@ function emitComponent(
                         boundary.fields.map((field) => ({ field, value: stage.get(field)! })),
                         scope
                       );
-                    const effects = boundary.effects.map(
-                      (effect) => `() => { ${effectCode(effect)}; }`
+                    const effects = boundary.effects.map((effect) =>
+                      emitEffectCallback(ctx, effect, scope, () => effectCode(effect))
                     );
                     if (localOnly && !isVue3 && boundary.fields.length)
                       w.line(

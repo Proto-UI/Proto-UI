@@ -35,6 +35,8 @@ A differential row marked `debt` records an unresolved outcome. A repair removes
 
 The checker describes possible values; it does not choose the value a program supplies. Setup recording supplies actual captured values. Static behavior and renderer lowering must preserve those bindings. Types describe value domains and do not select a helper body, parameter role or captured value.
 
+Context methods, including task awaits, require the actual authoring context binding or a tracked alias. The binding check also applies to objects with a compatible type or a method named `await`.
+
 | Rule | Forbids | Why |
 | --- | --- | --- |
 | `R1-checker-picks-body` | `getResolvedSignature` choosing a body | A signature can identify a union member, base declaration or bodiless overload instead of the actual callee |
@@ -82,6 +84,8 @@ Target emission validates its input and every middle-end rewrite. Pass prerequis
 - A switch must implement fallthrough and break, or decline the unsupported form. Filtering out break statements does not implement switch semantics.
 
 The shared helper and segment passes implement the first two rules. Switch lowering assembles each selected case with its fallthrough tail and stops at a top-level break or return. Tagged defaults cover the remaining variants; a missing default continues after the switch. Conditional and labeled breaks diagnose unsupported source. The [source switch regression](../../packages/compiler/test/source-switch.node-test.mjs) executes generated React against the same body as ordinary JavaScript.
+
+Operand evaluation remains observable even when its result is known. Token construction retains argument evaluation. Static switch cases and anatomy names accept literals or previously evaluated locals; inline computations that cannot preserve evaluation at those boundaries receive a diagnostic.
 
 ## R4: printers print the selected realization
 

@@ -20,7 +20,16 @@ const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
 const preamble = `import { createContextKey, definePrototype } from '@proto.ui/core/authoring';`;
 const counterSource = `${preamble}
+import type { ActionContext, StateHandle } from '@proto.ui/core/authoring';
 function add(value: number, increment: number) { return value + increment; }
+function advance(run: ActionContext, count: StateHandle<number>, seed: StateHandle<number>, reached: StateHandle<boolean>) {
+  if (run.get(count) === 4) {
+    run.set(count, add(run.get(count), run.get(seed)));
+    run.set(reached, true);
+    return;
+  }
+  run.set(count, add(run.get(count), run.get(seed)));
+}
 function label(value: number): string {
   const saved = value;
   if (saved >= 10) return 'ten';
@@ -32,8 +41,7 @@ export default definePrototype({ name: 'ast-counter', setup(def) {
   const count = def.state.define<number>('_props', { initialize: read => add(read.get(seed), 2) });
   const reached = def.state.define<boolean>('reached', { initialize: () => false });
   const increment = def.action('increment', run => {
-    run.set(count, add(run.get(count), run.get(seed)));
-    if (run.get(count) === 6) run.set(reached, true);
+    advance(run, count, seed, reached);
     run.set(count, add(run.get(count), 1));
   });
   def.event.on('press.commit', increment);
@@ -86,6 +94,16 @@ test('local React lowering produces a complete synthetic TypeScript tree without
   const file = lowerLocalReact(unit);
   assert.ok(file);
   syntheticTree(file);
+  const control = new Set();
+  const visit = (node) => {
+    if (ts.isLabeledStatement(node) || ts.isBreakStatement(node)) control.add(node.kind);
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  assert.deepEqual(
+    control,
+    new Set([ts.SyntaxKind.LabeledStatement, ts.SyntaxKind.BreakStatement])
+  );
   const source = printFile(file);
   assert.equal(emitReact(ir), source);
   assert.equal(

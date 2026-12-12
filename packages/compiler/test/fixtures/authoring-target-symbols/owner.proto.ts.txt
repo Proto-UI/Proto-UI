@@ -1,0 +1,51 @@
+import { declareExtern, defineAsHook, definePrototype } from '@proto.ui/core/authoring';
+
+const useLeft = defineAsHook({ name: 'left-hook', setup(def) {
+  return def.state.define<number>('value', { initialize: () => 1 });
+} });
+const useRight = defineAsHook({ name: 'right-hook', setup(def) {
+  return def.state.define<number>('value', { initialize: () => 10 });
+} });
+
+export const StateNames = definePrototype({ name: 'state-names', setup(def) {
+  const left = useLeft();
+  const right = useRight();
+  const apply = def.action('apply', run => { run.set(left, 2); run.set(right, 20); });
+  const setLeft = def.action<[value: number], void>('set-left', (run, value) => run.set(left, value));
+  const setRight = def.action<[value: number], void>('set-right', (run, value) => run.set(right, value));
+  def.expose.action('apply', apply);
+  def.expose.action('set-left', setLeft);
+  def.expose.action('set-right', setRight);
+  def.expose.state('left', left);
+  def.expose.state('right', right);
+  return view => view.el('span', {}, [
+    view.get(left) === 2 ? 'left2' : 'left1', ':', view.get(right) === 20 ? 'right20' : 'right10',
+  ]);
+} });
+
+const load = declareExtern<[request: string], number>({
+  name: 'fixture.named-load', effect: 'after-state-commit', lifetime: 'task', async: true,
+  targets: ['react'],
+});
+
+export const TaskNames = definePrototype({ name: 'task-names', setup(def) {
+  const value = def.state.define<number>('value', { initialize: () => 0 });
+  const other = def.state.define<number>('other', { initialize: () => 0 });
+  const work = def.task<[request: string], void>('load-value', { policy: 'latest' }, async (task, request) => {
+    const result = await task.await(load, request);
+    task.set(value, result);
+  });
+  const peer = def.task<[request: string], void>('load_value', { policy: 'parallel' }, async (task, request) => {
+    const result = await task.await(load, request);
+    task.set(other, result);
+  });
+  const begin = def.action<[request: string], void>('begin-load', (run, request) => run.start(work, request));
+  const beginPeer = def.action<[request: string], void>('begin-other', (run, request) => run.start(peer, request));
+  const cancel = def.action('cancel-load', run => run.cancel(work));
+  def.expose.action('begin-load', begin);
+  def.expose.action('begin-other', beginPeer);
+  def.expose.action('cancel-load', cancel);
+  def.expose.state('current', value);
+  def.expose.state('other', other);
+  return view => view.el('span', {}, [view.get(value) > 0 ? 'loaded' : 'waiting']);
+} });

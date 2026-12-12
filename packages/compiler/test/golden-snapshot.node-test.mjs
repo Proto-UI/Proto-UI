@@ -1,7 +1,7 @@
 /**
  * Golden snapshot guard: every program in `test/golden/manifest.mjs` must
- * still produce byte-identical ComponentIR and byte-identical code for all six
- * Tier-1 targets. Regenerate with `node packages/compiler/test/golden/capture.mjs --update`.
+ * still produce byte-identical ComponentIR and byte-identical outcomes for all six
+ * target paths. Regenerate with `node packages/compiler/test/golden/capture.mjs --update`.
  */
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';

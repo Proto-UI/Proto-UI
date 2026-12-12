@@ -90,12 +90,27 @@ export function isValidRustPath(path: string): boolean {
   );
 }
 
-function rStr(value: string): string {
-  return JSON.stringify(value)
-    .replace(/\\b/g, '\\u{8}')
-    .replace(/\\f/g, '\\u{c}')
-    .replace(/\\u([0-9a-f]{4})/g, '\\u{$1}')
-    .replace(/\x7f/g, '\\u{7f}');
+/** Construct a Rust literal from source scalars before introducing any escape sequences. */
+function rStr(value: string, source?: SourceSpan): string {
+  let literal = '"';
+  for (const character of value) {
+    const code = character.codePointAt(0)!;
+    if (code >= 0xd800 && code <= 0xdfff)
+      reject(
+        'host-lowering',
+        source,
+        'GPUI Rust strings cannot represent unpaired UTF-16 surrogates.'
+      );
+    if (character === '\\') literal += '\\\\';
+    else if (character === '"') literal += '\\"';
+    else if (character === '\n') literal += '\\n';
+    else if (character === '\r') literal += '\\r';
+    else if (character === '\t') literal += '\\t';
+    else if (code < 0x20 || (code >= 0x7f && code <= 0x9f) || code === 0x2028 || code === 0x2029)
+      literal += `\\u{${code.toString(16)}}`;
+    else literal += character;
+  }
+  return `${literal}"`;
 }
 
 function pascalCase(name: string): string {
@@ -131,16 +146,16 @@ function formalNames(params: readonly Binding[]): string[] {
 
 type ExprVal = [code: string, type: ValueType, owned: boolean];
 
-function litExpr(lit: LiteralValue): ExprVal {
+function litExpr(lit: LiteralValue, source?: SourceSpan): ExprVal {
   if (lit.kind === 'bool') return [String(lit.value), 'bool', true];
   if (lit.kind === 'number') return [`f64::from_bits(0x${lit.bits}_u64)`, 'number', true];
-  if (lit.kind === 'text') return [rStr(lit.value), 'text', false];
-  const items = lit.values.map((v) => `Str::new_static(${rStr(v)})`).join(', ');
+  if (lit.kind === 'text') return [rStr(lit.value, source), 'text', false];
+  const items = lit.values.map((v) => `Str::new_static(${rStr(v, source)})`).join(', ');
   return [`{ static T: &[Str] = &[${items}]; g::ArcCow::Borrowed(T) }`, 'tokens', true];
 }
 
-function schemaDefault(lit: LiteralValue): string {
-  const [code, type] = litExpr(lit);
+function schemaDefault(lit: LiteralValue, source?: SourceSpan): string {
+  const [code, type] = litExpr(lit, source);
   return type === 'text' ? `String::from(${code})` : code;
 }
 
@@ -502,18 +517,27 @@ function emitDataAndScope(link: UnitLink, w: CodeWriter): void {
 // ---------------------------------------------------------------------------
 
 type Place = [kind: 'p' | 'f' | 'c', index: number, id: string, type: ValueType];
-type Local = [name: string, type: ValueType, owned: boolean];
+type LocalType = ValueType | Extract<Stmt, { kind: 'effect-slot' }>;
+type Local = [name: string, type: LocalType, owned: boolean];
+interface TaskJoin {
+  name: string;
+  /** Parameter order belongs to the declaration, not a later segment's local map. */
+  locals: readonly string[];
+}
 interface EmitEnv {
   facts: BehaviorFacts;
   locals: Map<string, Local>;
   narrowed: Map<string, [tag: string, payloadVar?: string]>;
   read: (id: string) => ExprVal;
+  prepared?: ReadonlyMap<string, string>;
 }
 interface StmtCtx extends EmitEnv {
   mode: 'pure' | 'direct' | 'value' | 'task';
   staged: ReadonlySet<string>;
   taskFn?: number;
+  join?: TaskJoin;
   seq: { n: number };
+  labels?: ReadonlyMap<string, string>;
 }
 
 function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
@@ -605,6 +629,11 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     t === 'text' ? `(${ref}).as_str()` : cp(t) ? `*(${ref})` : ref;
   const own = ([c, t, o]: ExprVal) =>
     o || cp(t) ? c : t === 'text' ? `String::from(${c})` : `(${c}).clone()`;
+  const tuple = (items: readonly string[]) => `(${items.join(', ')}${items.length ? ',' : ''})`;
+  const localTy = (type: LocalType): string =>
+    typeof type === 'string' ? ty(type) : `Option<${tuple(type.operands.map(ty))}>`;
+  const ownLocal = ([name, type, owned]: Local): string =>
+    typeof type === 'string' ? own([name, type, owned]) : name;
   const bor = ([c, t, o]: ExprVal) =>
     cp(t) || !o ? c : t === 'text' ? `(${c}).as_str()` : `&(${c})`;
   const str = ([c, , o]: ExprVal) => (o ? `(${c}).as_str()` : c);
@@ -668,11 +697,24 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
   const emitExpr = (e: Expr, env: EmitEnv, wantOwned = false): ExprVal => {
     switch (e.kind) {
       case 'lit':
-        return litExpr(e.value);
+        return litExpr(e.value, body.source);
       case 'ref': {
         const [n, t, o] = env.locals.get(e.id)!;
+        if (typeof t !== 'string')
+          reject(
+            'host-lowering',
+            body.source,
+            'An effect slot cannot be read as an ordinary local.'
+          );
         if (cp(t) || (wantOwned && o && env.facts.lastUse.has(e))) return [n, t, true];
         return [o ? (t === 'text' ? `${n}.as_str()` : `&${n}`) : n, t, false];
+      }
+      case 'prepared': {
+        const slot = env.locals.get(e.slot);
+        const name = env.prepared?.get(e.slot);
+        if (!slot || typeof slot[1] === 'string' || !name)
+          reject('host-lowering', body.source, `Unknown guarded effect operand ${e.slot}.`);
+        return fieldVal(`(${name}).${e.index}`, slot[1].operands[e.index]!);
       }
       case 'prop':
       case 'state':
@@ -847,10 +889,16 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
   const taskSegs: string[] = [];
   let segSeq = 0;
 
-  const emitStmts = (ss: readonly Stmt[], sw: CodeWriter, ctx: StmtCtx): void => {
+  const emitStmts = (ss: readonly Stmt[], sw: CodeWriter, ctx: StmtCtx, tail = false): void => {
     const locals = new Map(ctx.locals);
     const narrowed = new Map(ctx.narrowed);
-    const env = (): EmitEnv => ({ facts: ctx.facts, locals, narrowed, read: ctx.read });
+    const env = (): EmitEnv => ({
+      facts: ctx.facts,
+      locals,
+      narrowed,
+      read: ctx.read,
+      prepared: ctx.prepared,
+    });
 
     for (let i = 0; i < ss.length; i++) {
       const s = ss[i]!;
@@ -858,6 +906,30 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
         const n = `local_${++ctx.seq.n}`;
         sw.line(`let ${n}: ${ty(s.binding.type)} = ${own(emitExpr(s.value, env(), true))};`);
         locals.set(s.binding.id, [n, s.binding.type, true]);
+      } else if (s.kind === 'effect-slot') {
+        const name = `effect_${++ctx.seq.n}`;
+        sw.line(`let mut ${name}: ${localTy(s)} = None;`);
+        locals.set(s.id, [name, s, true]);
+      } else if (s.kind === 'prepare') {
+        const slot = locals.get(s.slot);
+        if (!slot || typeof slot[1] === 'string')
+          reject('host-lowering', s.source, `Unknown effect slot ${s.slot}.`);
+        const values = s.values.map((value) => own(emitExpr(value, env(), true)));
+        sw.line(`${slot[0]} = Some(${tuple(values)});`);
+      } else if (s.kind === 'scope') {
+        const label = `scope_${++ctx.seq.n}`;
+        sw.block(`'${label}: {`, () =>
+          emitStmts(s.body, sw, {
+            ...ctx,
+            locals,
+            narrowed,
+            labels: new Map(ctx.labels).set(s.label, label),
+          })
+        );
+      } else if (s.kind === 'exit') {
+        const label = ctx.labels?.get(s.label);
+        if (!label) reject('host-lowering', s.source, `Unknown helper exit ${s.label}.`);
+        sw.line(`break '${label};`);
       } else if (s.kind === 'set') {
         const p = places.get(s.target)!;
         const v = own(emitExpr(s.value, env(), true));
@@ -916,34 +988,52 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
               `if changed { ${scoped ? 'self.__pui_refresh(false, cx); ' : ''}cx.notify(); }`
             );
           for (const effect of s.effects) {
-            if (effect.kind === 'emit') {
-              const signalIndex = body.signals.findIndex((signal) => signal.id === effect.target);
-              sw.line(
-                `cx.emit(${N}Signal::${sigIds[signalIndex]}(${own(emitExpr(effect.value, env(), true))}));`
+            const deliver = (effectEnv: EmitEnv) => {
+              if (effect.kind === 'emit') {
+                const signalIndex = body.signals.findIndex((signal) => signal.id === effect.target);
+                sw.line(
+                  `cx.emit(${N}Signal::${sigIds[signalIndex]}(${own(emitExpr(effect.value, effectEnv, true))}));`
+                );
+              } else if (effect.effect === 'start') {
+                const taskIndex = body.tasks.findIndex((task) => task.fn === effect.fn);
+                const args = effect.args.map((arg) => {
+                  const name = `start_arg_${++ctx.seq.n}`;
+                  sw.line(`let ${name} = ${own(emitExpr(arg, effectEnv, true))};`);
+                  return name;
+                });
+                const fnIndex = behIdx.get(effect.fn)!;
+                const forwarded = args.length ? `, ${args.join(', ')}` : '';
+                sw.line(
+                  `self.owned_task_${taskIndex}.defer(cx, move |owner, cx| owner.__pui_task_${fnIndex}_entry(cx${forwarded}));`
+                );
+              } else if (effect.effect === 'cancel') {
+                const taskIndex = body.tasks.findIndex((task) => task.fn === effect.fn);
+                sw.line(`self.owned_task_${taskIndex}.defer_cancel(cx);`);
+              } else {
+                reject(
+                  'host-lowering',
+                  effect.source,
+                  `GPUI does not support capability statement ${effect.cap}.${effect.op}.`,
+                  [body.id]
+                );
+              }
+            };
+            if (effect.guard) {
+              const slot = locals.get(effect.guard);
+              if (!slot || typeof slot[1] === 'string')
+                reject(
+                  'host-lowering',
+                  effect.source,
+                  `Unknown committed effect slot ${effect.guard}.`
+                );
+              const held = `prepared_${++ctx.seq.n}`;
+              sw.block(`if let Some(${held}) = ${slot[0]}.take() {`, () =>
+                deliver({
+                  ...env(),
+                  prepared: new Map(ctx.prepared).set(effect.guard!, held),
+                })
               );
-            } else if (effect.effect === 'start') {
-              const taskIndex = body.tasks.findIndex((task) => task.fn === effect.fn);
-              const args = effect.args.map((arg) => {
-                const name = `start_arg_${++ctx.seq.n}`;
-                sw.line(`let ${name} = ${own(emitExpr(arg, env(), true))};`);
-                return name;
-              });
-              const fnIndex = behIdx.get(effect.fn)!;
-              const forwarded = args.length ? `, ${args.join(', ')}` : '';
-              sw.line(
-                `self.owned_task_${taskIndex}.defer(cx, move |owner, cx| owner.__pui_task_${fnIndex}_entry(cx${forwarded}));`
-              );
-            } else if (effect.effect === 'cancel') {
-              const taskIndex = body.tasks.findIndex((task) => task.fn === effect.fn);
-              sw.line(`self.owned_task_${taskIndex}.defer_cancel(cx);`);
-            } else {
-              reject(
-                'host-lowering',
-                effect.source,
-                `GPUI does not support capability statement ${effect.cap}.${effect.op}.`,
-                [body.id]
-              );
-            }
+            } else deliver(env());
           }
           if (needsQueue) sw.line('self.publication.mark(cx, true, Self::__pui_resume);');
         };
@@ -972,17 +1062,33 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
           sw.line(`return p::ValueCompletion::Committed(${v ? own(v) : '()'});`);
         else sw.line('return Committed;');
       } else if (s.kind === 'if' || s.kind === 'match') {
-        const tail = ss.slice(i + 1);
         const split = ctx.mode === 'task' && Boolean(ctx.facts.task?.splits.has(s));
-        const sub = (branch: readonly Stmt[], al = locals, an = narrowed) =>
-          emitStmts(split ? [...branch, ...tail] : branch, sw, {
-            ...ctx,
-            locals: al,
-            narrowed: an,
+        const rest = split ? ss.slice(i + 1) : [];
+        let join = ctx.join;
+        if (rest.length) {
+          const name = `__pui_task_${ctx.taskFn!}_join_${++segSeq}`;
+          const captures = ctx.facts.task!.joined.get(s)!.flatMap((id) => {
+            const local = locals.get(id);
+            return local ? [[id, local[0], local[1]] as [string, string, LocalType]] : [];
           });
+          join = { name, locals: captures.map(([id]) => id) };
+          emitTaskSeg(ctx.taskFn!, name, rest, captures, undefined, ctx.join, true, narrowed);
+        }
+        const sub = (branch: readonly Stmt[], al = locals, an = narrowed) =>
+          emitStmts(
+            branch,
+            sw,
+            {
+              ...ctx,
+              locals: al,
+              narrowed: an,
+              join,
+            },
+            split
+          );
 
         if (s.kind === 'if') {
-          const hasElse = (split ? [...s.else, ...tail] : s.else).length > 0;
+          const hasElse = split || s.else.length > 0;
           sw.block(
             `if ${emitExpr(s.test, env())[0]} {`,
             () => sub(s.then, locals, narrow(s.test, true, env()).narrowed),
@@ -1034,7 +1140,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
                   sub(arm.body, al, an);
                 });
               }
-              if (s.cases.length < dt.cases.length) sw.line('_ => {}');
+              if (s.cases.length < dt.cases.length) sw.block('_ => {', () => sub([]));
             });
             if (rid && surviving.length === 1) narrowed.set(rid, [surviving[0]!]);
           }
@@ -1049,14 +1155,14 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
           return n;
         });
         const rest = ss.slice(i + 1);
-        const caps: [id: string, varName: string, type: ValueType][] = [];
+        const caps: [id: string, varName: string, type: LocalType][] = [];
         for (const id of ctx.facts.task!.carried.get(s)!) {
           const loc = locals.get(id);
           if (!loc) continue;
           // Continuation parameters use cap_N. A new carry must never shadow a
           // parameter that a later carry in this same segment still reads.
           const cv = `carry_${++ctx.seq.n}`;
-          sw.line(`let ${cv}: ${ty(loc[1])} = ${own(loc)};`);
+          sw.line(`let ${cv}: ${localTy(loc[1])} = ${ownLocal(loc)};`);
           caps.push([id, cv, loc[1]]);
         }
         const sid = ++segSeq;
@@ -1073,8 +1179,29 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
         sw.line(
           `return Ok(ot::TaskStep::awaiting(${start}, move |owner: &mut Self, cx, ${aw ? aw[1] : '_'}| owner.${sm}(cx${passPart})));`
         );
-        emitTaskSeg(ctx.taskFn!, sm, rest, caps, aw);
+        emitTaskSeg(ctx.taskFn!, sm, rest, caps, aw, ctx.join, false, narrowed);
         return;
+      }
+    }
+    if (tail && !endsAlways(ss)) {
+      if (!ctx.join) sw.line('return Ok(ot::TaskStep::complete(()));');
+      else {
+        const args = ctx.join.locals.map((id) => ownLocal(locals.get(id)!));
+        const wr = writes(body.behaviors[ctx.taskFn!]!.binding.id);
+        if (ctx.staged.size) {
+          // Detach only the pending values before mutably borrowing self for the join.
+          // This neither publishes them nor extends a field borrow across a task await.
+          for (const place of wr) {
+            const name = `join_write_${++ctx.seq.n}`;
+            sw.line(`let ${name} = pending_${place[1]}.finish();`);
+            args.push(name);
+          }
+        } else {
+          args.push(
+            ...wr.filter((place) => observed.has(place[2])).map((place) => `__prev_${place[1]}`)
+          );
+        }
+        sw.line(`return self.${ctx.join.name}(cx${args.length ? `, ${args.join(', ')}` : ''});`);
       }
     }
   };
@@ -1083,8 +1210,11 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     fnIdx: number,
     name: string,
     ss: readonly Stmt[],
-    caps: readonly [string, string, ValueType][],
-    aw?: [string, string, ValueType]
+    caps: readonly [string, string, LocalType][],
+    aw?: [string, string, ValueType],
+    join?: TaskJoin,
+    carryState = false,
+    known?: EmitEnv['narrowed']
   ) => {
     const fn = body.behaviors[fnIdx]!;
     const f = facts(fn.binding.id);
@@ -1092,37 +1222,57 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     const staged = new Set(f.execution.stageWrites ? wr.map((place) => place[2]) : []);
     const mw = new CodeWriter();
     const ps = [
-      ...caps.map((c, i) => `cap_${i}: ${ty(c[2])}`),
+      ...caps.map((c, i) => `${typeof c[2] === 'string' ? '' : 'mut '}cap_${i}: ${localTy(c[2])}`),
       ...(aw ? [`${aw[1]}: ${ty(aw[2])}`] : []),
+      ...(carryState
+        ? staged.size
+          ? wr.map((place) => `write_${place[1]}: Option<${ty(place[3])}>`)
+          : wr
+              .filter((place) => observed.has(place[2]))
+              .map((place) => `previous_${place[1]}: ${ty(place[3])}`)
+        : []),
     ];
     const retTy = `Result<ot::TaskStep<Self, ${ty(fn.binding.type)}, p::SegmentFailure>, p::SegmentFailure>`;
     mw.block(
       `fn ${name}(&mut self, cx: &mut Cx<Self>${ps.length ? `, ${ps.join(', ')}` : ''}) -> ${retTy} {`,
       () => {
         if (staged.size) {
-          wr.forEach((place) =>
-            mw.line(`let mut pending_${place[1]} = p::PendingWrite::new(&self.field_${place[1]});`)
-          );
+          wr.forEach((place) => {
+            mw.line(`let mut pending_${place[1]} = p::PendingWrite::new(&self.field_${place[1]});`);
+            if (carryState)
+              mw.line(
+                `if let Some(value) = write_${place[1]} { pending_${place[1]}.write(value); }`
+              );
+          });
         } else {
           wr.filter((place) => observed.has(place[2])).forEach((place) =>
-            mw.line(`let __prev_${place[1]} = self.field_${place[1]}.clone();`)
+            mw.line(
+              `let __prev_${place[1]} = ${carryState ? `previous_${place[1]}` : `self.field_${place[1]}.clone()`};`
+            )
           );
         }
         const locals = new Map<string, Local>(caps.map((c, i) => [c[0], [`cap_${i}`, c[2], true]]));
         if (aw) locals.set(aw[0], [aw[1], aw[2], true]);
-        emitStmts(ss, mw, {
-          mode: 'task',
-          facts: f,
-          locals,
-          narrowed: new Map(),
-          read: makeRead(staged),
-          staged,
-          taskFn: fnIdx,
-          seq: { n: 0 },
-        });
-        if (!endsAlways(ss) && !ss.some((s) => s.kind === 'await' || f.task!.splits.has(s))) {
-          mw.line('Ok(ot::TaskStep::complete(()))');
-        }
+        emitStmts(
+          ss,
+          mw,
+          {
+            mode: 'task',
+            facts: f,
+            locals,
+            // The tag remains true for a carried immutable value. Pattern holder
+            // names belong to the caller's Rust block and cannot cross this method.
+            narrowed: new Map<string, [string, string?]>(
+              [...(known ?? [])].map(([id, [tag]]) => [id, [tag]])
+            ),
+            read: makeRead(staged),
+            staged,
+            taskFn: fnIdx,
+            join,
+            seq: { n: 0 },
+          },
+          true
+        );
       }
     );
     taskSegs.push(mw.toString().trimEnd());
@@ -1199,7 +1349,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
   const pFields = body.props.map((p, i) => {
     const n = propIds[i]!;
     const t = ty(p.type);
-    if (p.default) pInits.push(`${n}: ${schemaDefault(p.default)}`);
+    if (p.default) pInits.push(`${n}: ${schemaDefault(p.default, p.source)}`);
     else if (lookupDataType(ir.types, p.type)?.kind === 'presence') pInits.push(`${n}: None`);
     else {
       reqP.push(`${pf[i]}: ${t}`);
@@ -1566,7 +1716,8 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
             .map((cp) => {
               const id = publicIdent(cp.name, cp.id, cp.source);
               const sup = s.props.find((sp) => sp.name === cp.name);
-              if (!sup) return `${id}: ${cp.default ? schemaDefault(cp.default) : 'None'}`;
+              if (!sup)
+                return `${id}: ${cp.default ? schemaDefault(cp.default, cp.source) : 'None'}`;
               const ex = pureOn(sup.fn, 'self');
               return `${id}: ${lookupDataType(ir.types, cp.type)?.kind === 'presence' ? `Some(${ex})` : ex}`;
             })

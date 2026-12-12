@@ -15,6 +15,7 @@ mod public_action_values;
 mod pair_source;
 mod resumed_failure;
 mod support;
+mod structured_flow;
 mod sync_retirement;
 mod tabs_source;
 mod task_policy_source;

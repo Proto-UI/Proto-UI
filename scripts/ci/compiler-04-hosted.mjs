@@ -34,6 +34,7 @@ const requiredConsumers = [
   'gpui-target',
   'gpui-segments',
   'flutter-target',
+  'flutter-segments',
   'host-values',
   'host-state-vue2',
   'host-state-vue3',
@@ -223,6 +224,21 @@ export function copyConsumerSources(source, destination) {
   assert.ok(lstatSync(source).isDirectory() && !lstatSync(source).isSymbolicLink());
   walk(source);
   return files.sort((a, b) => a.path.localeCompare(b.path));
+}
+
+export function validateFlutterSources(files) {
+  const paths = new Set(files.filter((file) => file.bytes > 0).map((file) => file.path));
+  for (const [consumer, required] of [
+    ['segments', ['lib/ledger.dart', 'lib/transaction.dart', 'test/ledger-trace.json']],
+    ['probe', ['lib/remainder_probe.dart', 'lib/record_summary.dart']],
+  ]) {
+    const entry = `/test/${consumer}_test.dart`;
+    const matches = [...paths].filter((name) => name.endsWith(entry));
+    assert.equal(matches.length, 1, `Expected one Flutter ${consumer} test`);
+    const root = matches[0].slice(0, -entry.length);
+    for (const file of ['pubspec.yaml', 'pubspec.lock', ...required])
+      assert.ok(paths.has(`${root}/${file}`), `Missing ${file} in Flutter ${consumer}`);
+  }
 }
 
 function prepare(root, evidence, expectedCandidate, expectedDriver) {
@@ -507,11 +523,7 @@ function finalize(root, evidence) {
   });
   for (const [kind, variable, required] of [
     ['react', 'PROTO_UI_REACT_CONSUMER_DIR', ['app.tsx', 'authored-source.json']],
-    [
-      'flutter',
-      'PROTO_UI_FLUTTER_CONSUMER_DIR',
-      ['pubspec.yaml', 'pubspec.lock', 'lib/ledger.dart'],
-    ],
+    ['flutter', 'PROTO_UI_FLUTTER_CONSUMER_DIR', []],
     [
       'gpui',
       'PROTO_UI_GPUI_CONSUMER_DIR',
@@ -530,6 +542,7 @@ function finalize(root, evidence) {
         process.env[variable],
         path.join(evidence, 'generated', kind)
       );
+      if (kind === 'flutter') validateFlutterSources(files);
       for (const suffix of required)
         assert.ok(
           files.some((file) => file.path.endsWith(`/${suffix}`)),

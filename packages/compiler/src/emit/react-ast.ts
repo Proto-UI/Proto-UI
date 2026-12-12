@@ -222,7 +222,8 @@ export function lowerLocalReact(
     list: readonly Stmt[],
     environment: Environment,
     locals: Map<string, string>,
-    scope: NameAllocator
+    scope: NameAllocator,
+    labels: ReadonlyMap<string, string> = new Map()
   ): ts.Statement[] => {
     const output: ts.Statement[] = [];
     const ex = (value: Expr) => expression(value, environment, locals);
@@ -238,13 +239,37 @@ export function lowerLocalReact(
         case 'return':
           output.push(f.createReturnStatement(stmt.value && ex(stmt.value)));
           break;
+        case 'scope': {
+          const label = scope.take(stmt.label);
+          output.push(
+            f.createLabeledStatement(
+              id(label),
+              block(
+                statements(
+                  stmt.body,
+                  environment,
+                  new Map(locals),
+                  scope.scope(),
+                  new Map(labels).set(stmt.label, label)
+                )
+              )
+            )
+          );
+          break;
+        }
+        case 'exit': {
+          const label = labels.get(stmt.label);
+          if (!label) reject('host-lowering', stmt.source, `Unknown helper exit ${stmt.label}.`);
+          output.push(f.createBreakStatement(id(label)));
+          break;
+        }
         case 'if':
           output.push(
             f.createIfStatement(
               ex(stmt.test),
-              block(statements(stmt.then, environment, new Map(locals), scope.scope())),
+              block(statements(stmt.then, environment, new Map(locals), scope.scope(), labels)),
               stmt.else.length
-                ? block(statements(stmt.else, environment, new Map(locals), scope.scope()))
+                ? block(statements(stmt.else, environment, new Map(locals), scope.scope(), labels))
                 : undefined
             )
           );

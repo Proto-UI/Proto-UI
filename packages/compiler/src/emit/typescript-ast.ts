@@ -89,6 +89,7 @@ const operators: Record<Exclude<BinOp, 'eq' | 'neq'>, ts.BinaryOperator> = {
 
 export interface ExpressionLowering {
   reference(expr: Extract<Expr, { id: string }>): ts.Expression;
+  prepared?(expr: Extract<Expr, { kind: 'prepared' }>): ts.Expression;
   invoke(fn: string, args: readonly ts.Expression[]): ts.Expression;
   equal(
     expr: Extract<Expr, { kind: 'bin' }>,
@@ -112,6 +113,9 @@ export function lowerExpression(expr: Expr, ops: ExpressionLowering): ts.Express
     case 'context':
     case 'derived':
       return ops.reference(expr);
+    case 'prepared':
+      if (!ops.prepared) throw new TypeError('Prepared operand has no guarded effect scope.');
+      return ops.prepared(expr);
     case 'unary':
       return f.createPrefixUnaryExpression(
         expr.op === 'not' ? ts.SyntaxKind.ExclamationToken : ts.SyntaxKind.MinusToken,

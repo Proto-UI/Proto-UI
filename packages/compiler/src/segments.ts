@@ -122,9 +122,8 @@ export function ownExpressionOccurrences(
 }
 
 /**
- * Ordinary action helpers share the caller's transaction. Expand every invoke, regardless of
- * helper size. A helper return resumes its caller, while a failure exits the entire segment.
- * Continuations are compile-time functions; no interpreter or runtime helper stack is emitted.
+ * Inline action calls without copying their callers' remaining statements into every branch.
+ * A lexical helper exit resumes the caller; failure still exits the complete transaction.
  */
 export function expandActionHelpers(
   ir: ComponentIR,
@@ -137,57 +136,82 @@ export function expandActionHelpers(
   const transform = (body: ComponentBody): ComponentBody => {
     const functions = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
     let count = 0;
-    type Continuation = () => Stmt[];
+    interface Block {
+      body: Stmt[];
+      fallsThrough: boolean;
+      exits: Set<string>;
+    }
     const rewrite = (
       list: readonly Stmt[],
       bindings: Map<string, Expr>,
       active: ReadonlySet<string>,
-      leave: (stmt: Extract<Stmt, { kind: 'return' }>) => Stmt[],
-      done: Continuation
-    ): Stmt[] => {
-      if (!list.length) return done();
-      const [stmt, ...rest] = list as [Stmt, ...Stmt[]];
-      if (++count > MAX_REALIZATION_STATEMENTS)
-        reject(
-          'segment-complexity',
-          stmt.source,
-          'Action expansion exceeds the compiler realization limit.',
-          [],
-          'compiler-missing'
-        );
+      helper?: { label: string; type: ValueType }
+    ): Block => {
+      const out: Stmt[] = [],
+        exits = new Set<string>();
+      let fallsThrough = true;
       const expression = (expr: Expr) => copyExpr(expr, bindings);
-      const next = () => rewrite(rest, new Map(bindings), active, leave, done);
-      if (stmt.kind === 'return')
-        return leave({ ...stmt, ...(stmt.value ? { value: expression(stmt.value) } : {}) });
-      if (stmt.kind === 'fail') return [{ ...stmt }];
-      if (stmt.kind === 'if')
-        return [
-          {
-            ...stmt,
-            test: expression(stmt.test),
-            then: rewrite(stmt.then, new Map(bindings), active, leave, next),
-            else: rewrite(stmt.else, new Map(bindings), active, leave, next),
-          },
-        ];
-      if (stmt.kind === 'match') {
-        const type = expressionTypes.get(stmt.value);
-        const schema = type ? lookupDataType(ir.types, type) : undefined;
-        const tags =
-          stmt.mode === 'presence'
-            ? ['present', 'omitted']
-            : schema?.kind === 'tagged'
-              ? schema.cases.map((arm) => arm.tag)
-              : [];
-        if (!tags.length)
-          reject('ir-shape', stmt.source, 'A match has no validated discriminant domain.');
-        const cases = [
-          ...stmt.cases,
-          ...tags
-            .filter((tag) => !stmt.cases.some((arm) => arm.tag === tag))
-            .map((tag) => ({ tag, body: [] as readonly Stmt[], binding: undefined })),
-        ];
-        return [
-          {
+      const include = (block: Block) => {
+        for (const label of block.exits) exits.add(label);
+        return block.fallsThrough;
+      };
+      for (const stmt of list) {
+        if (++count > MAX_REALIZATION_STATEMENTS)
+          reject(
+            'segment-complexity',
+            stmt.source,
+            'Action expansion exceeds the compiler realization limit.',
+            [],
+            'compiler-missing'
+          );
+        if (stmt.kind === 'return') {
+          const value = stmt.value ? expression(stmt.value) : undefined;
+          if (helper) {
+            if (value)
+              out.push({
+                kind: 'let',
+                binding: {
+                  id: `inline:${++sequence}:result`,
+                  name: 'ignoredResult',
+                  type: helper.type,
+                  source: stmt.source,
+                },
+                value,
+                source: stmt.source,
+              });
+            out.push({ kind: 'exit', label: helper.label, source: stmt.source });
+            exits.add(helper.label);
+          } else out.push({ ...stmt, ...(value ? { value } : {}) });
+          fallsThrough = false;
+        } else if (stmt.kind === 'fail') {
+          out.push({ ...stmt });
+          fallsThrough = false;
+        } else if (stmt.kind === 'if') {
+          const then = rewrite(stmt.then, new Map(bindings), active, helper);
+          const otherwise = rewrite(stmt.else, new Map(bindings), active, helper);
+          out.push({ ...stmt, test: expression(stmt.test), then: then.body, else: otherwise.body });
+          const t = include(then),
+            e = include(otherwise);
+          fallsThrough = t || e;
+        } else if (stmt.kind === 'match') {
+          const type = expressionTypes.get(stmt.value);
+          const schema = type ? lookupDataType(ir.types, type) : undefined;
+          const tags =
+            stmt.mode === 'presence'
+              ? ['present', 'omitted']
+              : schema?.kind === 'tagged'
+                ? schema.cases.map((arm) => arm.tag)
+                : [];
+          if (!tags.length)
+            reject('ir-shape', stmt.source, 'A match has no validated discriminant domain.');
+          const cases = [
+            ...stmt.cases,
+            ...tags
+              .filter((tag) => !stmt.cases.some((arm) => arm.tag === tag))
+              .map((tag) => ({ tag, body: [] as readonly Stmt[], binding: undefined })),
+          ];
+          fallsThrough = false;
+          out.push({
             ...stmt,
             value: expression(stmt.value),
             cases: cases.map((arm) => {
@@ -197,18 +221,17 @@ export function expandActionHelpers(
                 : undefined;
               if (binding && arm.binding)
                 nested.set(arm.binding.id, { kind: 'ref', id: binding.id });
-              return {
-                ...arm,
-                ...(binding ? { binding } : {}),
-                body: rewrite(arm.body, nested, active, leave, next),
-              };
+              const block = rewrite(arm.body, nested, active, helper);
+              if (include(block)) fallsThrough = true;
+              return { ...arm, ...(binding ? { binding } : {}), body: block.body };
             }),
-          },
-        ];
-      }
-      if (stmt.kind === 'call' && (!stmt.effect || stmt.effect === 'invoke')) {
-        const callee = functions.get(stmt.fn);
-        if (callee?.phase === 'action') {
+          });
+        } else if (
+          stmt.kind === 'call' &&
+          (!stmt.effect || stmt.effect === 'invoke') &&
+          functions.get(stmt.fn)?.phase === 'action'
+        ) {
+          const callee = functions.get(stmt.fn)!;
           if (active.has(stmt.fn))
             reject(
               'recursive-action',
@@ -218,7 +241,6 @@ export function expandActionHelpers(
               'compiler-missing'
             );
           const nested = new Map<string, Expr>();
-          const arguments_: Stmt[] = [];
           callee.params.forEach((parameter, index) => {
             const value = expression(stmt.args[index]!);
             if (
@@ -234,67 +256,64 @@ export function expandActionHelpers(
                 id: `inline:${++sequence}:${parameter.id}`,
                 source: stmt.source,
               };
-              arguments_.push({ kind: 'let', binding, value, source: stmt.source });
+              out.push({ kind: 'let', binding, value, source: stmt.source });
               nested.set(parameter.id, { kind: 'ref', id: binding.id });
             }
           });
-          return [
-            ...arguments_,
-            ...rewrite(
-              callee.body,
-              nested,
-              new Set([...active, stmt.fn]),
-              (returned) => {
-                if (!returned.value) return next();
-                const binding = {
-                  id: `inline:${++sequence}:result`,
-                  name: 'ignoredResult',
-                  type: callee.binding.type,
-                  source: returned.source,
-                };
-                return [
-                  { kind: 'let', binding, value: returned.value, source: returned.source },
-                  ...next(),
-                ];
-              },
-              next
-            ),
-          ];
-        }
+          const label = `inline:${++sequence}:exit`;
+          const block = rewrite(callee.body, nested, new Set([...active, stmt.fn]), {
+            label,
+            type: callee.binding.type,
+          });
+          const returns = block.exits.delete(label);
+          // A trailing exit has exactly the same meaning as falling out of this block.
+          if (
+            block.body.at(-1)?.kind === 'exit' &&
+            (block.body.at(-1) as Extract<Stmt, { kind: 'exit' }>).label === label
+          ) {
+            block.body.pop();
+            block.fallsThrough = true;
+          }
+          const hasExit = (list: readonly Stmt[]): boolean =>
+            list.some((s) =>
+              s.kind === 'exit'
+                ? s.label === label
+                : s.kind === 'if'
+                  ? hasExit(s.then) || hasExit(s.else)
+                  : s.kind === 'match'
+                    ? s.cases.some((arm) => hasExit(arm.body))
+                    : s.kind === 'scope' && hasExit(s.body)
+            );
+          if (returns && hasExit(block.body))
+            out.push({ kind: 'scope', label, body: block.body, source: stmt.source });
+          else for (const s of block.body) out.push(s);
+          fallsThrough = include(block) || returns;
+        } else if (stmt.kind === 'let') {
+          const value = expression(stmt.value);
+          const binding = { ...stmt.binding, id: `inline:${++sequence}:${stmt.binding.id}` };
+          bindings.set(stmt.binding.id, { kind: 'ref', id: binding.id });
+          out.push({ ...stmt, binding, value });
+        } else if (stmt.kind === 'await') {
+          const args = stmt.args.map(expression);
+          const binding = stmt.binding
+            ? { ...stmt.binding, id: `inline:${++sequence}:${stmt.binding.id}` }
+            : undefined;
+          if (binding && stmt.binding)
+            bindings.set(stmt.binding.id, { kind: 'ref', id: binding.id });
+          out.push({ ...stmt, args, ...(binding ? { binding } : {}) });
+        } else if (stmt.kind === 'set' || stmt.kind === 'emit')
+          out.push({ ...stmt, value: expression(stmt.value) });
+        else if (stmt.kind === 'call') out.push({ ...stmt, args: stmt.args.map(expression) });
+        else reject('ir-shape', stmt.source, 'Semantic action contains a realization statement.');
+        if (!fallsThrough) break;
       }
-      if (stmt.kind === 'let') {
-        const value = expression(stmt.value);
-        const binding = { ...stmt.binding, id: `inline:${++sequence}:${stmt.binding.id}` };
-        bindings.set(stmt.binding.id, { kind: 'ref', id: binding.id });
-        return [{ ...stmt, binding, value }, ...next()];
-      }
-      if (stmt.kind === 'await') {
-        const args = stmt.args.map(expression);
-        const binding = stmt.binding
-          ? { ...stmt.binding, id: `inline:${++sequence}:${stmt.binding.id}` }
-          : undefined;
-        if (binding && stmt.binding) bindings.set(stmt.binding.id, { kind: 'ref', id: binding.id });
-        return [{ ...stmt, args, ...(binding ? { binding } : {}) }, ...next()];
-      }
-      if (stmt.kind === 'set' || stmt.kind === 'emit')
-        return [{ ...stmt, value: expression(stmt.value) }, ...next()];
-      if (stmt.kind === 'call') return [{ ...stmt, args: stmt.args.map(expression) }, ...next()];
-      reject('ir-shape', stmt.source, 'Semantic action contains a realization statement.');
+      return { body: out, fallsThrough, exits };
     };
     return {
       ...body,
       behaviors: body.behaviors.map((fn) =>
         fn.phase === 'action' || fn.phase === 'task'
-          ? {
-              ...fn,
-              body: rewrite(
-                fn.body,
-                new Map(),
-                new Set([fn.binding.id]),
-                (stmt) => [stmt],
-                () => []
-              ),
-            }
+          ? { ...fn, body: rewrite(fn.body, new Map(), new Set([fn.binding.id])).body }
           : fn
       ),
     };
@@ -302,7 +321,7 @@ export function expandActionHelpers(
   return { ...ir, ...transform(ir), components: ir.components.map(transform) };
 }
 
-/** Resolve every action/task segment into prepared operands, staged writes and explicit commits. */
+/** Resolve structured actions once, joining deferred effect sites instead of copying suffixes. */
 export function resolveSegments(
   ir: ComponentIR,
   expressionTypes: ReadonlyMap<Expr, ValueType>
@@ -312,14 +331,41 @@ export function resolveSegments(
     const resolve = (fn: Behavior): Behavior => {
       if (fn.phase !== 'action' && fn.phase !== 'task') return fn;
       let count = 0;
-      const walk = (
-        list: readonly Stmt[],
-        effects: readonly CommitEffect[],
-        writes: ReadonlySet<string>
-      ): Stmt[] => {
+      const structured = fn.body.some(
+        (s) => s.kind === 'if' || s.kind === 'match' || s.kind === 'scope'
+      );
+      const slots: Stmt[] = [],
+        order = new Map<string, number>();
+      interface State {
+        effects: Map<string, CommitEffect>;
+        writes: Set<string>;
+      }
+      interface Block {
+        body: Stmt[];
+        state?: State;
+      }
+      const empty = (): State => ({ effects: new Map(), writes: new Set() });
+      const clone = (s: State): State => ({
+        effects: new Map(s.effects),
+        writes: new Set(s.writes),
+      });
+      const join = (states: readonly (State | undefined)[]): State | undefined => {
+        const live = states.filter((s): s is State => s !== undefined);
+        if (!live.length) return undefined;
+        const result = empty();
+        for (const s of live) {
+          for (const [id, effect] of s.effects) result.effects.set(id, effect);
+          for (const field of s.writes) result.writes.add(field);
+        }
+        result.effects = new Map(
+          [...result.effects].sort(([a], [b]) => order.get(a)! - order.get(b)!)
+        );
+        return result;
+      };
+      const exits = new Map<string, State[]>();
+      const walk = (list: readonly Stmt[], initial: State): Block => {
         const out: Stmt[] = [];
-        const pending = [...effects],
-          written = new Set(writes);
+        let state = clone(initial);
         const capture = (value: Expr, source: SourceSpan): Expr => {
           if (value.kind === 'lit') return copyExpr(value);
           const type = expressionTypes.get(value);
@@ -335,16 +381,47 @@ export function resolveSegments(
         };
         const commit = (source: SourceSpan): Stmt => ({
           kind: 'commit',
-          fields: [...written],
-          effects: pending.map((effect) =>
+          fields: [...state.writes],
+          effects: [...state.effects.values()].map((effect) =>
             effect.kind === 'emit'
               ? { ...effect, value: copyExpr(effect.value) }
               : { ...effect, args: effect.args.map((arg) => copyExpr(arg)) }
           ),
           source,
         });
-        for (let index = 0; index < list.length; index++) {
-          const stmt = list[index]!;
+        const prepare = (effect: CommitEffect) => {
+          const id = `segment:${++sequence}:effect`;
+          order.set(id, order.size);
+          const values: Expr[] = [],
+            operands: ValueType[] = [];
+          const operand = (value: Expr): Expr => {
+            if (!structured) return capture(value, effect.source);
+            if (value.kind === 'lit') return copyExpr(value);
+            const type = expressionTypes.get(value);
+            if (!type) reject('ir-shape', effect.source, 'Effect operand has no validated type.');
+            const index = values.length;
+            values.push(copyExpr(value));
+            operands.push(type);
+            return { kind: 'prepared', slot: id, index };
+          };
+          const lowered: CommitEffect =
+            effect.kind === 'emit'
+              ? { ...effect, value: operand(effect.value) }
+              : { ...effect, args: effect.args.map(operand) };
+          if (structured) {
+            slots.push({
+              kind: 'effect-slot',
+              id,
+              name: 'pendingEffect',
+              operands,
+              source: effect.source,
+            });
+            out.push({ kind: 'prepare', slot: id, values, source: effect.source });
+            state.effects.set(id, { ...lowered, guard: id });
+          }
+          if (!structured) state.effects.set(id, lowered);
+        };
+        for (const stmt of list) {
           if (++count > MAX_REALIZATION_STATEMENTS)
             reject(
               'segment-complexity',
@@ -353,65 +430,81 @@ export function resolveSegments(
               [fn.binding.id],
               'compiler-missing'
             );
-          const rest = list.slice(index + 1);
-          if (stmt.kind === 'if') {
-            out.push({
-              ...stmt,
-              test: copyExpr(stmt.test),
-              then: walk([...stmt.then, ...rest], pending, written),
-              else: walk([...stmt.else, ...rest], pending, written),
-            });
-            return out;
-          }
-          if (stmt.kind === 'match') {
-            out.push({
-              ...stmt,
-              value: copyExpr(stmt.value),
-              cases: stmt.cases.map((arm) => ({
-                ...arm,
-                body: walk([...arm.body, ...rest], pending, written),
-              })),
-            });
-            return out;
-          }
-          if (stmt.kind === 'emit') {
-            pending.push({ ...stmt, kind: 'emit', value: capture(stmt.value, stmt.source) });
-          } else if (stmt.kind === 'call' && stmt.effect && stmt.effect !== 'invoke') {
-            pending.push({
-              ...stmt,
-              effect: stmt.effect,
-              args: stmt.args.map((arg) => capture(arg, stmt.source)),
-            });
-          } else if (stmt.kind === 'return') {
+          if (stmt.kind === 'if' || stmt.kind === 'match') {
+            const blocks =
+              stmt.kind === 'if'
+                ? [walk(stmt.then, state), walk(stmt.else, state)]
+                : stmt.cases.map((arm) => walk(arm.body, state));
+            if (stmt.kind === 'if')
+              out.push({
+                ...stmt,
+                test: copyExpr(stmt.test),
+                then: blocks[0]!.body,
+                else: blocks[1]!.body,
+              });
+            else
+              out.push({
+                ...stmt,
+                value: copyExpr(stmt.value),
+                cases: stmt.cases.map((arm, index) => ({ ...arm, body: blocks[index]!.body })),
+              });
+            const next = join(blocks.map((block) => block.state));
+            if (!next) return { body: out };
+            state = next;
+          } else if (stmt.kind === 'scope') {
+            const leaves: State[] = [];
+            exits.set(stmt.label, leaves);
+            const block = walk(stmt.body, state);
+            exits.delete(stmt.label);
+            out.push({ ...stmt, body: block.body });
+            const next = join([block.state, ...leaves]);
+            if (!next) return { body: out };
+            state = next;
+          } else if (stmt.kind === 'exit') {
+            const leaves = exits.get(stmt.label);
+            if (!leaves) reject('ir-shape', stmt.source, 'A helper exit has no lexical scope.');
+            leaves.push(clone(state));
+            out.push({ ...stmt });
+            return { body: out };
+          } else if (stmt.kind === 'emit') prepare({ ...stmt, kind: 'emit' });
+          else if (stmt.kind === 'call' && stmt.effect && stmt.effect !== 'invoke')
+            prepare({ ...stmt, effect: stmt.effect });
+          else if (stmt.kind === 'return') {
             const value = stmt.value ? capture(stmt.value, stmt.source) : undefined;
             out.push(commit(stmt.source), { ...stmt, ...(value ? { value } : {}) });
-            return out;
+            return { body: out };
           } else if (stmt.kind === 'fail') {
             out.push({ ...stmt });
-            return out;
+            return { body: out };
           } else if (stmt.kind === 'await' && fn.phase === 'task') {
             const args = stmt.args.map((arg) => capture(arg, stmt.source));
-            out.push(commit(stmt.source), { ...stmt, args }, ...walk(rest, [], new Set()));
-            return out;
-          } else if (stmt.kind === 'await' || stmt.kind === 'commit') {
-            reject(
-              'ir-shape',
-              stmt.source,
-              'A synchronous action cannot contain await or an authored commit.'
-            );
-          } else {
-            if (stmt.kind === 'set') written.add(stmt.target);
-            if (stmt.kind === 'let' || stmt.kind === 'set')
-              out.push({ ...stmt, value: copyExpr(stmt.value) });
-            else if (stmt.kind === 'call')
-              out.push({ ...stmt, args: stmt.args.map((arg) => copyExpr(arg)) });
-            else reject('ir-shape', stmt.source, 'Unresolved statement in synchronous segment.');
-          }
+            out.push(commit(stmt.source), { ...stmt, args });
+            state = empty();
+          } else if (stmt.kind === 'let' || stmt.kind === 'set') {
+            if (stmt.kind === 'set') state.writes.add(stmt.target);
+            out.push({ ...stmt, value: copyExpr(stmt.value) });
+          } else if (stmt.kind === 'call')
+            out.push({ ...stmt, args: stmt.args.map((arg) => copyExpr(arg)) });
+          else reject('ir-shape', stmt.source, 'Unresolved statement in synchronous segment.');
         }
-        out.push(commit(fn.binding.source), { kind: 'return', source: fn.binding.source });
-        return out;
+        return { body: out, state };
       };
-      return { ...fn, body: walk(fn.body, [], new Set()) };
+      const block = walk(fn.body, empty());
+      if (block.state)
+        block.body.push(
+          {
+            kind: 'commit',
+            fields: [...block.state.writes],
+            effects: [...block.state.effects.values()].map((effect) =>
+              effect.kind === 'emit'
+                ? { ...effect, value: copyExpr(effect.value) }
+                : { ...effect, args: effect.args.map((arg) => copyExpr(arg)) }
+            ),
+            source: fn.binding.source,
+          },
+          { kind: 'return', source: fn.binding.source }
+        );
+      return { ...fn, body: [...slots, ...block.body] };
     };
     return { ...body, behaviors: body.behaviors.map(resolve) };
   };

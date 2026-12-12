@@ -243,6 +243,16 @@ criteria:
         Components own interaction states and transitions while hosts compose appearance through typed readonly state projections; pressed, hover, focus and selected do not require polling internal Json or creating another interaction owner. Style computation participates in reactive dependencies without mutating state or creating a second event-semantic implementation. The projections reach the host through that host's styling conventions rather than a compiler-specific callback.
 
 
+  - id: C-COMPILER-FOUNDATION-0001-PUBLIC-DELIVERY
+    text:
+      zh-CN: >-
+        公开事件在提交后通过所声明的宿主回调或事件派发操作送达。派发操作向调用者传播的同步异常是提交后效果失败；动作以明确的 effect-failed 结果报告，保留已提交状态和已求得的返回值，并继续其余可送达效果。宿主派发机制已捕获并报告的监听器异常保留在该宿主的错误通道，不伪造为一次成功返回的派发操作失败。编译器不得隐藏宿主错误报告。React 的直接回调可以向派发调用传播异常；Vue 的事件派发将监听器异常交给宿主错误处理；DOM 事件监听器异常经宿主 ErrorEvent 报告而不从 dispatchEvent 抛回。不同目标可因此得到不同动作状态与报告通道，但都保持已提交状态、后续效果顺序和排队重入规则。该边界针对宿主提供的监听器；Proto 动作本身的失败仍遵守 FAILURE。
+
+
+      en: >-
+        Public events are delivered after commit through the declared host callback or event-dispatch operation. A synchronous exception propagated by that operation is a post-commit effect failure: the action reports an explicit effect-failed outcome, retains committed state and its already-computed return value, and continues other deliverable effects. A listener exception already caught and reported by the host dispatch mechanism remains on that host's error channel; it does not fabricate a failure of a dispatch operation that returned successfully. The compiler must not hide that host report. React's direct callbacks can propagate exceptions to the dispatch call; Vue event dispatch sends listener exceptions to host error handling; DOM listener exceptions are reported through the host ErrorEvent rather than thrown from dispatchEvent. These targets can therefore have different action statuses and reporting channels while preserving committed state, later-effect order and queued reentry. This boundary concerns host-supplied listeners; failures in Proto actions themselves still obey FAILURE.
+
+
   - id: C-COMPILER-FOUNDATION-0001-EMISSION
     text:
       zh-CN: >-
@@ -355,4 +365,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Define publication-time reservation of change-observer order before effect-triggered reentry while retaining execution after all effects of the publishing segment.
+  - version: 0.4.0
+    change: revised
+    summary: Define the public-event dispatch failure boundary, distinguishing exceptions propagated to the command from listener exceptions reported by the host without relaxing state publication or queued-reentry guarantees.
 tags: [compiler, language, foundation, reactivity, transaction, async, context, native-source]

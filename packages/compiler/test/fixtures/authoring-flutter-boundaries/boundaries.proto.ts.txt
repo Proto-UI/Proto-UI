@@ -1,0 +1,102 @@
+import {
+  definePrototype,
+  type ActionContext,
+  type EventHandle,
+  type StateHandle,
+} from '@proto.ui/core/authoring';
+
+function scopedEdit(
+  run: ActionContext,
+  value: StateHandle<number>,
+  notice: EventHandle<number>,
+  amount: number,
+  early: boolean
+) {
+  run.set(value, amount);
+  run.emit(notice, run.get(value));
+  if (early) return;
+  run.set(value, run.get(value) + 10);
+  run.emit(notice, run.get(value));
+}
+
+export const ScopedEffects = definePrototype({
+  name: 'scoped-effects',
+  setup(def) {
+    const value = def.state.define<number>('value', { initialize: () => 0 });
+    const notice = def.expose.event<number>('notice');
+    const observed = def.expose.event<number>('observed');
+    def.observe(
+      value,
+      def.action('observed', (run) => run.emit(observed, run.get(value)))
+    );
+    def.expose.state('value', value);
+    def.expose.action(
+      'run',
+      def.action('run', (run, amount: number, early: boolean, extra: boolean): number => {
+        run.emit(notice, -1);
+        scopedEdit(run, value, notice, amount, early);
+        if (extra) run.emit(notice, run.get(value) + 100);
+        run.set(value, run.get(value) + 1);
+        run.emit(notice, run.get(value));
+        return run.get(value);
+      })
+    );
+    return (view) => view.el('span', {}, ['effects']);
+  },
+});
+
+export const CleanupOwner = definePrototype({
+  name: 'cleanup-owner',
+  setup(def) {
+    const value = def.state.define<number>('value', { initialize: () => 0 });
+    const notice = def.expose.event<string>('notice');
+    def.lifecycle.onUnmounted(def.action('cleanupFirst', (run) => run.emit(notice, 'first')));
+    def.lifecycle.onUnmounted(def.action('cleanupSecond', (run) => run.emit(notice, 'second')));
+    def.expose.state('value', value);
+    def.expose.action(
+      'increment',
+      def.action('increment', (run) => run.set(value, run.get(value) + 1))
+    );
+    return (view) => view.el('span', {}, ['cleanup']);
+  },
+});
+
+export const ControlledNumber = definePrototype({
+  name: 'controlled-number',
+  setup(def) {
+    const props = def.props.define({
+      value: { type: 'number', optional: true, controlMode: 'dynamic' },
+    });
+    const local = def.state.define<number>('local', { initialize: () => 0 });
+    const request = def.expose.event<number>('request');
+    const observed = def.expose.event<number>('observed');
+    def.expose.controlled(props.value, request, local);
+    def.observe(
+      local,
+      def.action('changed', (run) => run.emit(observed, run.get(local)))
+    );
+    def.expose.state('local', local);
+    def.expose.action(
+      'change',
+      def.action('change', (run, next: number) => {
+        if (run.get(props.value).kind === 'omitted') run.set(local, next);
+        run.emit(request, next);
+      })
+    );
+    return (view) => view.el('span', {}, [view.get(local) === 0 ? 'zero' : 'nonzero']);
+  },
+});
+
+export const StateEditor = definePrototype({
+  name: 'state-editor',
+  setup(def) {
+    const initial = def.state.define<string>('initial', { initialize: () => 'ready' });
+    def.native.textControl({ lineMode: 'single', defaultValue: initial });
+    def.expose.state('initial', initial);
+    def.expose.action(
+      'changeInitial',
+      def.action('changeInitial', (run, next: string) => run.set(initial, next))
+    );
+    return (view) => view.nativeControl();
+  },
+});

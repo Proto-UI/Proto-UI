@@ -100,6 +100,8 @@ export type BinOp =
 export type Expr =
   | { kind: 'lit'; value: LiteralValue }
   | { kind: 'ref' | 'prop' | 'state' | 'capture' | 'context' | 'derived'; id: string }
+  /** Realization only: an operand read within its guarded committed effect. */
+  | { kind: 'prepared'; slot: string; index: number }
   | { kind: 'bin'; op: BinOp; left: Expr; right: Expr; operandType?: ValueType }
   | { kind: 'unary'; op: 'not' | 'neg'; value: Expr }
   | { kind: 'field'; value: Expr; field: string }
@@ -119,8 +121,7 @@ export interface MatchArm {
 }
 
 /** Operands are captured before publication; these effects run in authored order after it. */
-export type CommitEffect = WithSource &
-  (
+export type CommitEffect = WithSource & { readonly guard?: string } & (
     | { kind: 'emit'; target: string; value: Expr }
     | {
         kind: 'call';
@@ -135,6 +136,12 @@ export type CommitEffect = WithSource &
 export type Stmt = WithSource &
   (
     | { kind: 'let'; binding: Binding; value: Expr }
+    /** Lexical exits end an inlined helper without copying its caller's continuation. */
+    | { kind: 'scope'; label: string; body: readonly Stmt[] }
+    | { kind: 'exit'; label: string }
+    /** Fixed, typed deferred-effect sites; never an interpreted or dynamically growing queue. */
+    | { kind: 'effect-slot'; id: string; name: string; operands: readonly ValueType[] }
+    | { kind: 'prepare'; slot: string; values: readonly Expr[] }
     | { kind: 'if'; test: Expr; then: readonly Stmt[]; else: readonly Stmt[] }
     | {
         kind: 'match';
@@ -435,6 +442,7 @@ export function walkStmts(stmts: readonly Stmt[], visit: (stmt: Stmt) => void): 
       walkStmts(stmt.then, visit);
       walkStmts(stmt.else, visit);
     } else if (stmt.kind === 'match') for (const arm of stmt.cases) walkStmts(arm.body, visit);
+    else if (stmt.kind === 'scope') walkStmts(stmt.body, visit);
     else if (stmt.kind === 'commit') for (const effect of stmt.effects) visit(effect);
   }
 }

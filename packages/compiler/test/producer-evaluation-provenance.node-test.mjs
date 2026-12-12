@@ -1,0 +1,592 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
+import { Window } from 'happy-dom';
+import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
+import { produceComponentIR } from '../src/producer.ts';
+import { emitReact } from '../src/targets/react.ts';
+
+const require = createRequire(import.meta.url);
+const root = new URL('./fixtures/evaluation-provenance/', import.meta.url);
+const entry = fileURLToPath(new URL('main.ts', root));
+function produce(source, files = {}) {
+  return produceComponentIR(
+    createProtoProgram({
+      rootNames: [entry],
+      sourceOverrides: Object.fromEntries([
+        [entry, source],
+        ...Object.entries(files).map(([name, text]) => [fileURLToPath(new URL(name, root)), text]),
+      ]),
+      compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+    }),
+    { fileName: entry, publicName: 'Probe' }
+  );
+}
+function author(body, prelude = '') {
+  return `import { definePrototype, type ActionContext, type StateHandle } from '@proto.ui/core/authoring';
+    ${prelude}
+    export default definePrototype({ name: 'evaluation-probe', setup(def) {
+      const count = def.state.define<number>('count', { initialize: () => 0 });
+      const exercise = def.action('exercise', ${body});
+      def.expose.action('exercise', exercise);
+      def.expose.state('count', count);
+      return view => view.el('span', {}, []);
+    } });`;
+}
+
+async function mount(t, result, clock = performance, { bindings, modules = {} } = {}) {
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const window = new Window({ url: 'http://localhost/' });
+  const names = [
+    'window',
+    'document',
+    'HTMLElement',
+    'Element',
+    'Node',
+    'navigator',
+    'MutationObserver',
+  ];
+  const before = new Map(
+    names.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)])
+  );
+  before.set(
+    'IS_REACT_ACT_ENVIRONMENT',
+    Object.getOwnPropertyDescriptor(globalThis, 'IS_REACT_ACT_ENVIRONMENT')
+  );
+  for (const name of names)
+    Object.defineProperty(globalThis, name, {
+      configurable: true,
+      value: name === 'window' ? window : window[name],
+    });
+  Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', {
+    configurable: true,
+    value: true,
+  });
+  const { act, createElement, createRef } = require('react');
+  const { createRoot } = require('react-dom/client');
+  const output = ts.transpileModule(emitReact(result.component, { bindings }), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const module = { exports: {} };
+  new Function('require', 'module', 'exports', 'performance', output)(
+    (name) => (Object.hasOwn(modules, name) ? modules[name] : require(name)),
+    module,
+    module.exports,
+    clock
+  );
+  const host = window.document.body.appendChild(window.document.createElement('main'));
+  const mounted = createRoot(host),
+    ref = createRef();
+  t.after(async () => {
+    await act(() => mounted.unmount());
+    await window.happyDOM.close();
+    for (const [name, descriptor] of before) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+      else delete globalThis[name];
+    }
+  });
+  await act(() => mounted.render(createElement(module.exports.Probe, { ref })));
+  return { ref, act };
+}
+
+const writeHelper = `const KEY: string = 'n';
+  function write(run: ActionContext, count: StateHandle<number>): number {
+    run.set(count, 1);
+    return 7;
+  }`;
+for (const [name, initializer] of [
+  ['overwritten property', `const value = { n: write(run, count), [KEY]: 3 };`],
+  ['empty record projection', `const value: {} = { lost: write(run, count) };`],
+  ['computed key argument', `const value = { [key(write(run, count))]: 3 };`],
+  ['inline property projection', `const value = ({ lost: write(run, count), kept: 3 }).kept;`],
+]) {
+  test(`an unsupported effectful initializer diagnoses before ${name} can erase it`, () => {
+    const body = `(run): number => { ${initializer} return run.get(count); }`;
+    const helpers = `${writeHelper}\nfunction key(value: number): string { return 'n'; }`;
+    const ordinary = ts.transpileModule(`${helpers}\nconst action = ${body};`, {
+      compilerOptions: { target: ts.ScriptTarget.ES2022 },
+    }).outputText;
+    const count = Symbol('count');
+    let value = 0;
+    const action = new Function('count', `${ordinary}\nreturn action;`)(count);
+    assert.equal(
+      action({
+        get: () => value,
+        set: (_handle, next) => {
+          value = next;
+        },
+      }),
+      1
+    );
+    const result = produce(author(body, helpers));
+    assert.equal(result.status, 'unavailable');
+    assert.ok(
+      result.diagnostics.some(
+        (diagnostic) =>
+          diagnostic.category === 'compiler-missing' &&
+          diagnostic.capabilityKey === 'producer/effectful-result' &&
+          diagnostic.location
+      )
+    );
+  });
+}
+
+test('record construction evaluates retained, overwritten and projected operands in source order', async (t) => {
+  let reads = 0;
+  const result = produce(
+    author(
+      `(run) => {
+    const first = { z: run.now(), a: run.now() };
+    const projected: {} = { lost: run.now() };
+    const last = { n: run.now(), [KEY]: run.now() };
+    return { z: first.z, a: first.a, n: last.n, after: run.now() };
+  }`,
+      `const KEY: string = 'n';`
+    )
+  );
+  const { ref } = await mount(t, result, { now: () => ++reads });
+  const outcome = ref.current.exercise();
+  assert.equal(outcome.status, 'committed');
+  assert.deepEqual(outcome.value, { z: 1, a: 2, n: 5, after: 6 });
+  assert.equal(reads, 6);
+});
+
+const tokenHelper = `const KEY: string = 'n';
+  function token(value: number): string { return 'text-red-500'; }
+  function pair(first: number, second: number): string { return 'text-red-500'; }`;
+for (const [name, initializer, count] of [
+  ['direct argument', `const value = tw(token(run.now()));`, 2],
+  ['multiple helper arguments', `const value = tw(pair(run.now(), run.now()));`, 3],
+  ['empty record projection', `const value: {} = { lost: tw(token(run.now())) };`, 2],
+  [
+    'overwritten property',
+    `const value = { n: tw(token(run.now())), [KEY]: tw(token(run.now())) };`,
+    3,
+  ],
+  [
+    'inline property projection',
+    `const value = ({ lost: tw(token(run.now())), kept: 3 }).kept;`,
+    2,
+  ],
+]) {
+  test(`static tw tokens retain runtime evaluation through ${name}`, async (t) => {
+    const body = `(run): number => { ${initializer} return run.now(); }`;
+    const ordinary = ts.transpileModule(`${tokenHelper}\nconst action = ${body};`, {
+      compilerOptions: { target: ts.ScriptTarget.ES2022 },
+    }).outputText;
+    const action = new Function('tw', `${ordinary}\nreturn action;`)((...values) =>
+      values.flatMap((value) => value.split(/\s+/))
+    );
+    let referenceReads = 0;
+    assert.equal(action({ now: () => ++referenceReads }), count);
+    assert.equal(referenceReads, count);
+    let reads = 0;
+    const { ref } = await mount(
+      t,
+      produce(author(body, `import { tw } from '@proto.ui/core/authoring';\n${tokenHelper}`)),
+      { now: () => ++reads }
+    );
+    assert.deepEqual(ref.current.exercise(), { status: 'committed', value: count });
+    assert.equal(reads, referenceReads);
+  });
+}
+
+test('literal and captured static tw arguments stay direct token literals', async (t) => {
+  const result = produce(
+    author(
+      `(run) => ({ literal: tw('p-2'), captured: tw(TOKEN) })`,
+      `import { tw } from '@proto.ui/core/authoring'; const TOKEN = 'text-red-500';`
+    )
+  );
+  const { ref } = await mount(t, result);
+  assert.deepEqual(ref.current.exercise(), {
+    status: 'committed',
+    value: { literal: ['p-2'], captured: ['text-red-500'] },
+  });
+  const action = result.component.behaviors.find(
+    (behavior) => behavior.binding.name === 'exercise'
+  );
+  assert.equal(action.body[0].value.kind, 'record');
+  for (const field of action.body[0].value.fields) {
+    assert.equal(field.value.kind, 'lit');
+    assert.equal(field.value.value.kind, 'tokens');
+  }
+  assert.equal(
+    result.component.behaviors.some((behavior) => behavior.binding.name === 'tokensValue'),
+    false
+  );
+});
+
+test('tw cannot hide an unsupported effectful argument inside a discarded property', () => {
+  const result = produce(
+    author(
+      `(run): number => { const value: {} = { lost: tw(token(write(run, count))) }; return run.get(count); }`,
+      `import { tw } from '@proto.ui/core/authoring';\n${writeHelper}
+      function token(value: number): string { return 'text-red-500'; }`
+    )
+  );
+  assert.equal(result.status, 'unavailable');
+  assert.ok(
+    result.diagnostics.some(
+      (diagnostic) => diagnostic.capabilityKey === 'producer/effectful-result'
+    )
+  );
+});
+
+for (const selection of ['input.kind', "'a'"]) {
+  test(`switch case computations are diagnosed before losing their evaluation for ${selection}`, () => {
+    const helper = `function tag(value: number): string { return 'a'; }`;
+    const body = `(run, input: { kind: 'a' } | { kind: 'b' }): number => {
+      switch (${selection}) { case tag(run.now()): return run.now(); default: return run.now(); }
+    }`;
+    const ordinary = ts.transpileModule(`${helper}\nconst action = ${body};`, {
+      compilerOptions: { target: ts.ScriptTarget.ES2022 },
+    }).outputText;
+    const action = new Function(`${ordinary}\nreturn action;`)();
+    let reads = 0;
+    assert.equal(action({ now: () => ++reads }, { kind: 'a' }), 2);
+    assert.equal(reads, 2);
+    const result = produce(author(body, helper));
+    assert.equal(result.status, 'unavailable');
+    assert.ok(
+      result.diagnostics.some(
+        (diagnostic) =>
+          diagnostic.category === 'compiler-missing' &&
+          diagnostic.capabilityKey === 'producer/switch' &&
+          diagnostic.location
+      )
+    );
+  });
+}
+
+test('switch cases accept captured and already evaluated local constants without repeating initializers', async (t) => {
+  const result = produce(
+    author(
+      `(run, input: { kind: 'a' } | { kind: 'b' }): number => {
+    const local = tag(run.now());
+    switch (input.kind) { case local: return run.now(); case CAPTURED: return run.now(); }
+  }`,
+      `const CAPTURED = 'b'; function tag(value: number): string { return 'a'; }`
+    )
+  );
+  let reads = 0;
+  const { ref } = await mount(t, result, { now: () => ++reads });
+  assert.deepEqual(ref.current.exercise({ kind: 'a' }), { status: 'committed', value: 2 });
+  assert.equal(reads, 2);
+});
+
+function anatomySource(body, prelude) {
+  return `import { definePrototype, createAnatomyFamily } from '@proto.ui/core/authoring';
+    const family = createAnatomyFamily('evaluation-family', { roles: {
+      root: {}, member: { states: { label: 'string' }, actions: { activate: [] } }
+    } });
+    ${prelude}
+    export default definePrototype({ name: 'anatomy-evaluation', setup(def) {
+      def.anatomy.claim(family, { role: 'root' });
+      def.expose.action('exercise', def.action('exercise', ${body}));
+      return view => view.el('span', {}, []);
+    } });`;
+}
+for (const [name, value, statement] of [
+  ['partsOf', 'member', `const selected = run.anatomy.order.partsOf(family, name(run.now()));`],
+  ['where', 'label', `const selected = parts.where(name(run.now()), 'x');`],
+  ['indexOfState', 'label', `const selected = parts.indexOfState(name(run.now()), 'x');`],
+  ['get', 'label', `const selected = parts.at(0).get(name(run.now()));`],
+  ['call', 'activate', `parts.at(0).call(name(run.now()));`],
+]) {
+  test(`anatomy ${name} diagnoses name computations instead of erasing their evaluation`, () => {
+    const helper = `function name(value: number): ${JSON.stringify(value)} { return ${JSON.stringify(value)}; }`;
+    const body = `(run): number => {
+      const parts = run.anatomy.order.partsOf(family, 'member');
+      ${statement} return run.now();
+    }`;
+    const ordinary = ts.transpileModule(`${helper}\nconst action = ${body};`, {
+      compilerOptions: { target: ts.ScriptTarget.ES2022 },
+    }).outputText;
+    const action = new Function('family', `${ordinary}\nreturn action;`)(Symbol('family'));
+    const part = { get: () => 'x', call: () => {} };
+    const parts = { where: () => parts, indexOfState: () => 0, at: () => part };
+    let reads = 0;
+    assert.equal(action({ now: () => ++reads, anatomy: { order: { partsOf: () => parts } } }), 2);
+    assert.equal(reads, 2);
+    const result = produce(anatomySource(body, helper));
+    assert.equal(result.status, 'unavailable');
+    assert.ok(
+      result.diagnostics.some(
+        (diagnostic) =>
+          diagnostic.category === 'compiler-missing' &&
+          diagnostic.capabilityKey === 'producer/anatomy' &&
+          diagnostic.location
+      )
+    );
+  });
+}
+
+test('anatomy accepts captured and already evaluated local names without repeating initializers', async (t) => {
+  const result = produce(
+    anatomySource(
+      `(run): number => {
+    const role = name(run.now());
+    const state = STATE;
+    const action = ACTION;
+    const parts = run.anatomy.order.partsOf(family, role);
+    const selected = parts.where(state, 'x');
+    const index = parts.indexOfState(state, 'x');
+    if (parts.length > 0) { const value = parts.at(0).get(state); parts.at(0).call(action); }
+    return run.now();
+  }`,
+      `const STATE = 'label'; const ACTION = 'activate';
+    function name(value: number): 'member' { return 'member'; }`
+    )
+  );
+  let reads = 0;
+  const { ref } = await mount(t, result, { now: () => ++reads });
+  assert.deepEqual(ref.current.exercise(), { status: 'committed', value: 2 });
+  assert.equal(reads, 2);
+});
+
+const focusPrelude = `const KEY: string = 'reason';
+  const CAPTURED = { reason: 'keyboard' as const, preventScroll: false };
+  function reason(value: number): 'keyboard' { return 'keyboard'; }`;
+for (const [name, before, options, count] of [
+  ['computed inline', '', `{ reason: reason(run.now()), preventScroll: false }`, 2],
+  [
+    'overwritten inline',
+    '',
+    `{ reason: reason(run.now()), [KEY]: 'keyboard' as const, preventScroll: false }`,
+    2,
+  ],
+  ['projected inline', '', `({ lost: reason(run.now()) } as {})`, 2],
+  ['literal', '', `{ reason: 'keyboard', preventScroll: false }`, 1],
+  ['captured', '', 'CAPTURED', 1],
+  [
+    'already evaluated local',
+    `const options = { reason: reason(run.now()), preventScroll: false };`,
+    'options',
+    2,
+  ],
+]) {
+  test(`focusSelf preserves ${name} configuration evaluation`, async (t) => {
+    const body = `(run): number => {
+      ${before}
+      run.anatomy.order.partsOf(family, 'root').at(0).focusSelf(${options});
+      return run.now();
+    }`;
+    const ordinary = ts.transpileModule(`${focusPrelude}\nconst action = ${body};`, {
+      compilerOptions: { target: ts.ScriptTarget.ES2022 },
+    }).outputText;
+    const action = new Function('family', `${ordinary}\nreturn action;`)(Symbol('family'));
+    let referenceReads = 0,
+      focuses = 0;
+    const part = { focusSelf: () => focuses++ };
+    assert.equal(
+      action({
+        now: () => ++referenceReads,
+        anatomy: { order: { partsOf: () => ({ at: () => part }) } },
+      }),
+      count
+    );
+    assert.equal(referenceReads, count);
+    assert.equal(focuses, 1);
+    const result =
+      produce(`import { definePrototype, createAnatomyFamily, asFocusable } from '@proto.ui/core/authoring';
+      const family = createAnatomyFamily('focus-evaluation', { roles: { root: { focusSelf: true } } });
+      ${focusPrelude}
+      export default definePrototype({ name: 'focus-evaluation', setup(def) {
+        def.anatomy.claim(family, { role: 'root' });
+        const focus = asFocusable();
+        def.expose.method('focusSelf', focus.focusSelf);
+        def.expose.action('exercise', def.action('exercise', ${body}));
+        return view => view.el('button', {}, []);
+      } });`);
+    let reads = 0;
+    const { ref, act } = await mount(t, result, { now: () => ++reads });
+    let outcome;
+    await act(() => {
+      outcome = ref.current.exercise();
+    });
+    assert.deepEqual(outcome, { status: 'committed', value: count });
+    assert.equal(reads, referenceReads);
+    assert.equal(document.activeElement.tagName, 'BUTTON');
+  });
+}
+
+for (const name of [
+  'ReadContext',
+  'ActionContext',
+  'TaskContext',
+  'InputReadContext',
+  'Renderer',
+]) {
+  test(`ordinary ${name} object does not acquire a Proto capability by its type name`, () => {
+    const source = `import { definePrototype, type StateHandle } from '@proto.ui/core/authoring';
+      interface ${name} { get(handle: StateHandle<number>): number }
+      const fake: ${name} = { get: _handle => 99 };
+      function readCustom(ctx: ${name}, handle: StateHandle<number>): number { return ctx.get(handle); }
+      export default definePrototype({ name: 'fake-context', setup(def) {
+        const count = def.state.define<number>('count', { initialize: () => 0 });
+        const exercise = def.action('exercise', run => { run.set(count, readCustom(fake, count)); });
+        def.expose.action('exercise', exercise);
+        def.expose.state('count', count);
+        return view => view.el('span', {}, []);
+      } });`;
+    const result = produce(source);
+    assert.equal(result.status, 'unavailable');
+    assert.ok(
+      result.diagnostics.some(
+        (diagnostic) => diagnostic.category === 'compiler-missing' && diagnostic.location
+      )
+    );
+  });
+}
+
+test('an assertion of the genuine Context type cannot turn a fake object into a capability', () => {
+  const source = author(
+    `(run): number => readCustom(fake, count)`,
+    `
+    import type { ReadContext } from '@proto.ui/core/authoring';
+    const fake = { get: () => 99 } as unknown as ReadContext;
+    function readCustom(ctx: ReadContext, handle: StateHandle<number>): number { return ctx.get(handle); }`
+  );
+  const result = produce(source);
+  assert.equal(result.status, 'unavailable');
+  assert.ok(
+    result.diagnostics.some(
+      (diagnostic) => diagnostic.capabilityKey === 'producer/context-argument'
+    )
+  );
+});
+
+test('an ordinary data type named ReadContext remains an ordinary function argument', async (t) => {
+  const source = author(
+    `(run): number => ordinary({ offset: 99 })`,
+    `
+    interface ReadContext { offset: number }
+    function ordinary(value: ReadContext): number { return value.offset; }`
+  );
+  const { ref } = await mount(t, produce(source));
+  assert.deepEqual(ref.current.exercise(), { status: 'committed', value: 99 });
+});
+
+test('genuine Context aliases and multiple forwarded Context parameters preserve function behavior', async (t) => {
+  const source = `import { definePrototype } from './api.ts';
+    import { readBoth, write } from './helpers.ts';
+    export default definePrototype({ name: 'aliased-context', setup(def) {
+      const count = def.state.define<number>('count', { initialize: () => 3 });
+      const exercise = def.action('exercise', (run, extra: number): number => {
+        const alias = run;
+        write(alias, count, readBoth(run, alias, count) + extra);
+        return readBoth(alias, run, count);
+      });
+      def.expose.action('exercise', exercise);
+      def.expose.state('count', count);
+      return view => view.el('span', {}, []);
+    } });`;
+  const { ref, act } = await mount(
+    t,
+    produce(source, {
+      'api.ts': `export { definePrototype } from '@proto.ui/core/authoring';
+      export type { ReadContext as Reader, ActionContext as Writer, StateHandle as Cell } from '@proto.ui/core/authoring';`,
+      'helpers.ts': `import type { Reader, Writer, Cell } from './api.ts';
+      export function readBoth(first: Reader, second: Reader, handle: Cell<number>): number {
+        return first.get(handle) + second.get(handle);
+      }
+      export function write(run: Writer, handle: Cell<number>, value: number): void { run.set(handle, value); }`,
+    })
+  );
+  let outcome;
+  await act(() => {
+    outcome = ref.current.exercise(4);
+  });
+  assert.deepEqual(outcome, { status: 'committed', value: 20 });
+  assert.equal(ref.current.count, 10);
+});
+
+const taskPrelude = `import { definePrototype, declareExtern, type TaskContext } from '@proto.ui/core/authoring';
+  const load = declareExtern<[], string>({ name: 'fixture.context-alias-load',
+    effect: 'after-state-commit', lifetime: 'task', async: true, targets: ['react'] });`;
+function taskSource(prelude, body) {
+  return `${taskPrelude}\n${prelude}
+    export default definePrototype({ name: 'task-context-provenance', setup(def) {
+      const value = def.state.define<string>('value', { initialize: () => 'initial' });
+      const work = def.task<[], void>('work', { policy: 'latest' }, async task => { ${body} });
+      def.expose.action('begin', def.action('begin', run => { const actual = run; actual.start(work); }));
+      def.expose.state('value', value);
+      return view => view.el('span', {}, [view.get(value)]);
+    } });`;
+}
+
+for (const [name, assertion, call] of [
+  ['ordinary object result', '', `const answer = await fake.await(load); task.set(value, answer);`],
+  ['ordinary object discarded result', '', `await fake.await(load); task.set(value, 'after');`],
+  [
+    'asserted genuine TaskContext',
+    ' as unknown as TaskContext',
+    `const answer = await fake.await(load); task.set(value, answer);`,
+  ],
+]) {
+  test(`${name} cannot acquire task.await by its member name`, async () => {
+    const fake = `const fake = { await: (_command: unknown): Promise<string> => Promise.resolve('fake-result') }${assertion};`;
+    // Ordinary JavaScript calls the receiver's method. It never executes the command.
+    let calls = 0;
+    const ordinary = ts.transpileModule(
+      `${fake}\nasync function exercise() { return await fake.await(load); }`,
+      {
+        compilerOptions: { target: ts.ScriptTarget.ES2022 },
+      }
+    ).outputText;
+    const exercise = new Function('load', `${ordinary}\nreturn exercise;`)(() => {
+      calls++;
+    });
+    assert.equal(await exercise(), 'fake-result');
+    assert.equal(calls, 0);
+    const result = produce(taskSource(fake, call));
+    assert.equal(result.status, 'unavailable');
+    assert.ok(
+      result.diagnostics.some(
+        (diagnostic) =>
+          diagnostic.category === 'compiler-missing' &&
+          diagnostic.capabilityKey === 'producer/await' &&
+          diagnostic.location
+      )
+    );
+  });
+}
+
+test('actual task Context aliases await the declared operation and retain read/write behavior', async (t) => {
+  const result = produce(
+    taskSource(
+      '',
+      `
+    const first = task;
+    const actual = first;
+    const before = actual.get(value);
+    const answer = await actual.await(load);
+    actual.set(value, before + '>' + answer);
+  `
+    )
+  );
+  let calls = 0,
+    resolve;
+  const { ref, act } = await mount(t, result, performance, {
+    bindings: { 'fixture.context-alias-load': { module: 'context-alias-loader', export: 'load' } },
+    modules: {
+      'context-alias-loader': {
+        load: () => {
+          calls++;
+          return new Promise((complete) => {
+            resolve = complete;
+          });
+        },
+      },
+    },
+  });
+  await act(() => assert.equal(ref.current.begin().status, 'committed'));
+  assert.equal(calls, 1);
+  assert.equal(ref.current.value, 'initial');
+  await act(async () => resolve('real-result'));
+  assert.equal(ref.current.value, 'initial>real-result');
+  assert.equal(calls, 1);
+});

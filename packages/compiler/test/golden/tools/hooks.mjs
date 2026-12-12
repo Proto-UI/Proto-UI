@@ -16,6 +16,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { registerHooks, syncBuiltinESMExports } from 'node:module';
+import path from 'node:path';
 
 const out = process.env.GOLDEN_INVENTORY;
 const test = process.argv[1] ? process.argv[1].split('/').pop() : '?';
@@ -48,7 +49,7 @@ globalThis.__goldenInventory = {
     const cwd = input.currentDirectory ?? process.cwd();
     const files = {};
     for (const name of input.rootNames ?? []) {
-      const abs = name.startsWith('/') ? name : `${cwd}/${name}`;
+      const abs = path.resolve(cwd, name);
       const override = input.sourceOverrides?.[abs] ?? input.sourceOverrides?.[name];
       if (typeof override === 'string') files[abs] = { text: override, override: true };
       else {
@@ -59,6 +60,10 @@ globalThis.__goldenInventory = {
         }
       }
     }
+    // Overrides may supply imported helpers or project files, not just roots.
+    // Keep the complete input map so replay uses the same source closure.
+    for (const [name, text] of Object.entries(input.sourceOverrides ?? {}))
+      files[path.resolve(cwd, name)] = { text, override: true };
     const record = {
       id,
       rootNames: input.rootNames,

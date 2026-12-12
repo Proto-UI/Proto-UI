@@ -127,7 +127,7 @@ test('data literals retain the last computed field and shorthand values', async 
   assert.equal(await p.render(p.produce(), 'last-data-field.ts', {}), '<div>last-write</div>');
 });
 
-test('empty record literals do not require reading unused entries', async (t) => {
+test('an empty literal spread has no operands to evaluate', async (t) => {
   const p = await project(t);
   await p.write(
     'entry.ts',
@@ -169,7 +169,7 @@ export default definePrototype({ name: 'invalid-data', setup(def) {
         diagnostic.location.column - 1,
         diagnostic.location.column - 1 + diagnostic.location.length
       ),
-      literal === '{}' ? '{}' : '...{}'
+      literal === '{}' ? '{}' : '...{ value: 3 }'
     );
   }
 });
@@ -1332,7 +1332,7 @@ test('void TaskContext and ActionContext helpers specialize cleanly and preserve
   assert.equal(maybeHelper?.params.length, 0);
 });
 
-test('exposed names follow the runtime expose contract, and a named hook installs once as at runtime', async (t) => {
+test('exposed names follow the runtime expose contract, and aliases of one hook install once', async (t) => {
   const p = await project(t);
   const source = (body) => `
     import { asFocusable, defineAsHook, definePrototype, type Definition } from '@proto.ui/core/authoring';
@@ -1341,7 +1341,7 @@ test('exposed names follow the runtime expose contract, and a named hook install
     function flag(name: string) {
       return defineAsHook({ name, setup(d) { const v = d.state.define<boolean>(name, { initialize: () => false }); d.expose.state(name, v); return v; } });
     }
-    const left = flag('left'), again = flag('left');
+    const left = flag('left'), again = left;
     const twice = defineAsHook({ name: 'twice', setup(d) { d.expose.event('t'); d.expose.event('t'); } });
     const outer = defineAsHook({ name: 'outer', setup() { again(); } });
     const base = { name: 'spread' };

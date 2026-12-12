@@ -235,6 +235,19 @@ cases:
       Action A publishes count=1 and its post-commit command synchronously dispatches a cancelable native input before A's effect stack has exited. The restricted input response reads committed count=1 and cancels the native default before dispatch returns. Its state action B remains queued, so count stays 1 throughout A's effect stack and becomes 2 only when B runs in the next cycle. Await, a Proto state write or an arbitrary host command inside the deadline response is a phase violation rather than silently delayed work.
 
 
+  - id: T-COMPILER-FOUNDATION-0001-CASE-LISTENER-ERRORS
+    title: Preserve committed effects while reporting listener failures at the host boundary
+    covers:
+      [
+        C-COMPILER-FOUNDATION-0001-PUBLIC-DELIVERY,
+        C-COMPILER-FOUNDATION-0001-FAILURE,
+        C-COMPILER-FOUNDATION-0001-REENTRY,
+        C-COMPILER-FOUNDATION-0001-NATIVE,
+      ]
+    expectation: >-
+      An action publishes count=3, emits first with the captured prior value 0, emits second with 3 and returns 3. The first host listener observes count=3, requests an increment of 10, then throws. The second listener still observes count=3 and the queued increment later commits 13. A direct React callback propagates its exception into the action's effect-failed result, preserving return value 3; Vue error handling and the DOM ErrorEvent report the same listener exception on their host channel while successful dispatch leaves the action committed. Each failure is reported once at its applicable boundary. A later nonthrowing announcement commits 15 normally. These host-specific statuses do not change state, effect or reentry ordering.
+
+
   - id: T-COMPILER-FOUNDATION-0001-CASE-VIEW-REVISION
     title: Distinguish actual view commits, coalesced revisions and retired owners
     covers:
@@ -333,6 +346,14 @@ cases:
 
 
 implementations:
+  - id: web-public-listener-errors
+    kind: runtime-test
+    status: active
+    required: false
+    path: packages/compiler/test/listener-errors-web.node-test.mjs
+    consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-LISTENER-ERRORS]
+    notes:
+      - Chromium executes one authored source through React, Vue 2, Vue 3 and Web Components, checking native error channels, preserved return values, later effects and queued reentry.
   - id: frontend-ir
     kind: runtime-test
     status: missing
@@ -803,4 +824,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Specify observer reservation before effect-triggered reentry; register real Web, GPUI and optional Flutter consumers for typed outcomes, observation, native input and lifetime slices; replace obsolete reference-lowering claims with actual shared passes and React compatibility profiles.
+  - version: 0.4.0
+    change: revised
+    summary: Add real Web consumers for public listener exceptions, verifying native error channels alongside preserved commit, return values, remaining delivery and queued reentry.
 tags: [compiler, language, foundation, conformance, transaction, async, context]

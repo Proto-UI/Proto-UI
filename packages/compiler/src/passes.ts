@@ -47,16 +47,18 @@ export function runComponentPasses(
     ids.add(pass.id);
     available.add(pass.produces);
   }
-  let realized = false;
+  let expanded = false,
+    realized = false;
   const check = (component: ComponentIR): CheckedComponent => {
     const expressionTypes = new Map<Expr, ValueType>();
-    const reachedExterns = validateComponent(component, { realized, expressionTypes });
+    const reachedExterns = validateComponent(component, { expanded, realized, expressionTypes });
     return { ir: component, expressionTypes, reachedExterns };
   };
   let current = check(ir);
   const trace: PassTrace[] = [];
   for (const pass of passes) {
     const result = pass.run(current);
+    expanded ||= pass.produces === 'expanded';
     realized ||= pass.produces === 'segments';
     current = check(result);
     trace.push(

@@ -25,7 +25,7 @@ The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) 
 
 - Duplicate pass identities, missing prerequisites and overwriting an existing fact are errors.
 - The runner verifies the initial IR and every rewritten result, rebuilding expression types at each boundary.
-- Semantic and realized IR have distinct validation modes. Invalid output stops before a downstream pass or emitter.
+- Semantic, expanded and realized IR have distinct validation modes. Invalid output stops before a downstream pass or emitter.
 
 Host analysis is terminal because task splits, publication selections and native last-use facts refer to exact statement and expression objects. A later rewrite is rejected rather than leaving stale identity-bound facts. The returned unit records its executed pass trace for diagnostics and tests.
 
@@ -37,11 +37,13 @@ Setup declares typed focus and preference handles. `lowerDomains` preserves thei
 
 An ordinary helper invocation stays within its caller's segment. Expansion handles short helpers, long helpers and early returns with the same rule. A helper return continues at its call site; a helper failure ends the enclosing action. Recursive action expansion and excessive realization size produce explicit compiler-missing diagnostics.
 
+Expansion keeps a branch's continuation in its enclosing block. An inlined helper with an early return uses a lexical `scope` and `exit`, so its return ends only that helper. A trailing helper return needs no scope. Flat statement lists are visited iteratively; neither pass appends the caller's suffix to every branch.
+
 The expansion pass copies every expression occurrence. Rust last-use analysis can therefore distinguish two uses of the same original argument. Source-object aliasing is never used to mean that a runtime value has only one consumer.
 
 Segment realization preserves operand evaluation order and separates it from publication:
 
-1. Evaluate an effect's operands at the original source position, retaining nonliteral results in typed locals.
+1. Evaluate an effect's operands at the original source position, retaining nonliteral results in typed locals or a fixed typed effect site.
 2. Keep state writes in the action's working values. Reads in that action observe those values.
 3. At each successful exit, publish the listed fields and then deliver the ordered effects in `commit.effects`.
 4. A failure exit has no commit, so it publishes no pending writes or effects.
@@ -53,11 +55,29 @@ For example, `emit(changed, get(count)); set(count, 2)` captures the earlier cou
 | `let` | Evaluate and bind the typed operand once at this position |
 | `set` | Update the segment's working state value |
 | `if` / `match` | Follow the already selected control-flow shape |
-| `commit { fields, effects }` | Publish the listed working fields, then invoke every effect in list order |
+| `scope` / `exit` | Use a lexical label and exit to resume the inlined helper caller |
+| `effect-slot` / `prepare` | Declare one optional typed tuple per static effect site, then capture its operands at the source position |
+| `commit { fields, effects }` | Publish the listed working fields, then invoke prepared effects in source order; a guarded effect consumes and clears its slot first |
 | `return` | Return the already evaluated result after its successful commit |
 | `fail` | Exit without publishing the current segment |
 
-Branch continuations may be copied during realization. A bounded compiler limit prevents unbounded expansion; it is an analysis limit, not a new language restriction. Further control-flow sharing is a compiler optimization opportunity.
+### Conditional effect preparation
+
+For structured action/task bodies, each deferred effect has a fixed optional typed tuple. The empty tuple also records whether a zero-operand or literal-only effect was reached. Literals remain literals in the committed operation, preserving static host operation selection. A `prepared` operand can only be read inside the matching guarded commit.
+
+These forms are rejected in authored semantic HIR; the existing validator checks their declaration, types, scope and consuming guard after realization.
+
+### Shared continuations
+
+At a control-flow join the middle end merges the pending effect sites and written fields from incoming live paths. No commit is introduced just to share a continuation. A later failure therefore still discards the whole current segment.
+
+A successful commit takes each prepared tuple and clears that slot before calling host delivery. A slot already consumed before an `await` cannot be delivered again at a later join. Tasks carry the required fixed slots through their existing native continuation mechanism.
+
+The shared task plan also records the live locals at each suspending branch join. GPUI emits one native join method for the common suffix, passes pending writes without publishing them, and starts a fresh segment only after a real await. Nested and sequential conditional awaits therefore keep linear generated method counts. No dynamically growing effect queue or runtime statement interpreter is introduced.
+
+### Bounded realization
+
+The realization limit still rejects genuinely excessive expanded programs. It no longer rejects a small sequence of independent conditions because of exponential suffix copying. The regression suite compiles 16 and 64 independent conditions and 8,000 flat writes on all six printers, then checks late failures, helper returns and conditional awaits against independent expected host observations.
 
 React, Vue 3, Vue 2, Web Components, GPUI and the Flutter probe consume the synchronous commit form. They no longer choose synchronous effect order from an inline-helper length threshold. Native state publication and host event invocation remain target-specific operations.
 
@@ -153,6 +173,8 @@ node --test packages/compiler/test/producer-fail-closed.node-test.mjs
 node --test packages/compiler/test/domain-lowering.node-test.mjs
 node --test packages/compiler/test/middle-end.node-test.mjs
 node --test packages/compiler/test/pass-manager.node-test.mjs
+node --test packages/compiler/test/effect-slot-validation.node-test.mjs
+node --test packages/compiler/test/structured-control-flow.node-test.mjs
 node --test packages/compiler/test/reference-lowering.node-test.mjs
 node --test packages/compiler/test/semantic-segments-web.node-test.mjs
 node --test packages/compiler/test/segment-reentry.node-test.mjs

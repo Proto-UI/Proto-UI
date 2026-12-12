@@ -10,6 +10,7 @@ import {
   type CapabilityKind,
   type CapabilityUse,
   type ChildView,
+  type CommitEffect,
   type ComponentBody,
   type ComponentIR,
   type DataRef,
@@ -64,6 +65,7 @@ import {
   emitDispatchShell,
   emitDomEventConnection,
   emitEquality,
+  emitEffectCallback,
   emitExpr as emitTsExpr,
   emitHandleInterface,
   emitPartAliases,
@@ -435,13 +437,14 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         },
       ])
     );
+    // Semantic IDs select tasks; authored labels only suggest their internal member names.
     const tasks = new Map(
       body.tasks.map((t) => {
         const b = fns.get(t.fn)!;
         return [
           t.fn,
           {
-            key: b.binding.name,
+            key: names.take(`$task_${b.binding.name}`),
             fnName: names.take(`task_${b.binding.name}`),
             viewT: names.take(`${pub}${cap1(b.binding.name)}View`),
           },
@@ -542,28 +545,46 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
     };
     const callPure = (id: string, h: ExprHooks, args: readonly Expr[] = []) =>
       emitExpr(args.length ? { kind: 'call', fn: id, args } : { kind: 'derived', id }, h);
-    /** {@link StmtOps} over `h`; an invoked helper is inlined as an arrow that leaves with `return;`. */
-    const stmtOps = (h: ExprHooks, o: ReactOps): StmtOps => ({
-      ...o,
-      evalExpr: (e) => emitExpr(e, h),
-      bindLocal: (b, v) => h.locals.set(b.id, v),
-      ret: (v) => o.ret?.(v && emitExpr(v, h)),
-      leaf: (s, sc) => {
-        if (s.kind === 'set') o.set?.(s.target, emitExpr(s.value, h), sc);
-        else if (s.kind === 'emit') o.emit?.(s.target, emitExpr(s.value, h), sc);
-        else if (s.kind === 'call') {
-          const args = s.args.map((a) => emitExpr(a, h));
-          const callee = (s.effect ?? 'invoke') === 'invoke' ? fns.get(s.fn) : undefined;
-          if (!callee) return o.call?.(s, args, sc);
-          reject(
-            'host-lowering',
-            s.source,
-            'An action helper reached the React printer without middle-end expansion.',
-            [s.fn]
-          );
-        }
-      },
-    });
+    /** {@link StmtOps} over `h`; shared structured flow retains these local bindings. */
+    const stmtOps = (h: ExprHooks, o: ReactOps): StmtOps => {
+      tsCtx.localNames = h.locals;
+      return {
+        ...o,
+        evalExpr: (e) => emitExpr(e, h),
+        bindLocal: (b, v) => h.locals.set(b.id, v),
+        ret: (v) => o.ret?.(v && emitExpr(v, h)),
+        leaf: (s, sc) => {
+          if (s.kind === 'set') o.set?.(s.target, emitExpr(s.value, h), sc);
+          else if (s.kind === 'emit') o.emit?.(s.target, emitExpr(s.value, h), sc);
+          else if (s.kind === 'call') {
+            const args = s.args.map((a) => emitExpr(a, h));
+            const callee = (s.effect ?? 'invoke') === 'invoke' ? fns.get(s.fn) : undefined;
+            if (!callee) return o.call?.(s, args, sc);
+            reject(
+              'host-lowering',
+              s.source,
+              'An action helper reached the React printer without middle-end expansion.',
+              [s.fn]
+            );
+          }
+        },
+      };
+    };
+    const effectClosure = (
+      effect: CommitEffect,
+      h: ExprHooks,
+      scope: NameAllocator,
+      code: (context: ExprHooks) => string
+    ): string => {
+      tsCtx.localNames = h.locals;
+      return emitEffectCallback(
+        tsCtx,
+        effect,
+        scope,
+        () => code(h),
+        `$i: ${hasIn ? inputsT : 'undefined'}`
+      );
+    };
 
     const readProp = (p: InputBinding): string => {
       const raw = mem('$props', p.name),
@@ -682,7 +703,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         `function ${pureNames.get(fn.binding.id)!}(${ps.join(', ')}): ${tsType(fn.binding.type)} {`,
         () => {
           emitStmtList(
-            undefined,
+            tsCtx,
             w,
             fn.body,
             sc,
@@ -737,7 +758,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
           return [
             `$start_${target.key}`,
             `(${params}) => void`,
-            `(${params}) => $tasks.${target.key}.start(($e) => $e(), ($v, $t) => ${target.fnName}($v, $t${args ? `, ${args}` : ''}), ${useSup('observeNativeTask')})`,
+            `(${params}) => ${mem('$tasks', target.key)}.start(($e) => $e(), ($v, $t) => ${target.fnName}($v, $t${args ? `, ${args}` : ''}), ${useSup('observeNativeTask')})`,
           ] as const;
         }),
         ...[...f.cancels].map(
@@ -745,7 +766,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
             [
               `$cancel_${tasks.get(id)!.key}`,
               '() => void',
-              `() => $tasks.${tasks.get(id)!.key}.cancel(($e) => $e())`,
+              `() => ${mem('$tasks', tasks.get(id)!.key)}.cancel(($e) => $e())`,
             ] as const
         ),
         ...(f.readsInputs && hasIn ? [['$in', inputsT, '$inputs'] as const] : []),
@@ -796,25 +817,26 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         part: (famId) => mem('$view', families.get(famId)!.slot),
       };
       const tOps = stmtOps(tH, {
-        commit: (boundary) => {
+        commit: (boundary, scope) => {
           emitTaskCommitSelection(w, plan, boundary, '$view');
           if (!boundary.effects.length) return;
-          const effects = boundary.effects.map((effect) => {
-            if (effect.kind === 'emit')
-              return `($i: ${hasIn ? inputsT : 'undefined'}) => { ${mem('$i', eventPropName(sigs.get(effect.target)!.name, 'onCamelCase'))}?.(${emitExpr(effect.value, tH)}); }`;
-            const args = effect.args.map((arg) => emitExpr(arg, tH));
-            if (effect.effect === 'start')
-              return `() => { $view.$start_${tasks.get(effect.fn)!.key}(${args.join(', ')}); }`;
-            if (effect.effect === 'cancel')
-              return `() => { $view.$cancel_${tasks.get(effect.fn)!.key}(); }`;
-            if (effect.cap === 'anatomy')
-              return `() => { ${anatomyCallCode(effect.op ?? effect.fn, args)}; }`;
-            reject(
-              'host-lowering',
-              effect.source,
-              `React cannot deliver ${effect.cap}.${effect.op} from a task.`
-            );
-          });
+          const effects = boundary.effects.map((effect) =>
+            effectClosure(effect, tH, scope, (snapshot) => {
+              if (effect.kind === 'emit')
+                return `${mem('$i', eventPropName(sigs.get(effect.target)!.name, 'onCamelCase'))}?.(${emitExpr(effect.value, snapshot)})`;
+              const args = effect.args.map((arg) => emitExpr(arg, snapshot));
+              if (effect.effect === 'start')
+                return `${mem('$view', `$start_${tasks.get(effect.fn)!.key}`)}(${args.join(', ')})`;
+              if (effect.effect === 'cancel')
+                return `${mem('$view', `$cancel_${tasks.get(effect.fn)!.key}`)}()`;
+              if (effect.cap === 'anatomy') return anatomyCallCode(effect.op ?? effect.fn, args);
+              reject(
+                'host-lowering',
+                effect.source,
+                `React cannot deliver ${effect.cap}.${effect.op} from a task.`
+              );
+            })
+          );
           w.line(
             `$view.$deliver = () => ${useSup('sendSignals')}($view.$owner, ${effects.join(', ')});`
           );
@@ -838,7 +860,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         },
       });
       w.block(`function ${tk.fnName}(${ps.join(', ')}): ${exitT} {`, () =>
-        emitStmtList(undefined, w, fn.body, sc, tOps)
+        emitStmtList(tsCtx, w, fn.body, sc, tOps)
       );
     }
 
@@ -934,15 +956,16 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         selfInit: string[] = [];
       const fieldPlan = body.fields.map((f) => {
         const id = f.binding.id,
-          fk = f.binding.name,
+          hint = f.binding.name,
           wr = info.writtenFields.has(id),
           vr = viewFields.has(id);
-        const loc = lSc.take(fk),
-          sl = wr && (vr || !needsSync) ? lSc.take(`set${cap1(fk)}`) : undefined;
-        const rl = !needsSync && wr ? lSc.take(`${fk}Ref`) : undefined;
-        lFld.set(id, needsSync ? mem('$self', fk) : rl ? `${rl}.current` : loc);
+        const loc = lSc.take(hint),
+          sl = wr && (vr || !needsSync) ? lSc.take(`set${cap1(hint)}`) : undefined;
+        const rl = !needsSync && wr ? lSc.take(`${hint}Ref`) : undefined;
+        // The allocated local also identifies record storage, including equal labels from hooks.
+        lFld.set(id, needsSync ? mem('$self', loc) : rl ? `${rl}.current` : loc);
         if (sl) sets.set(id, sl);
-        return { f, id, fk, loc, sl, rl };
+        return { f, id, loc, sl, rl };
       });
       const lH = makeHooks('pub', '$inputs', lFld);
 
@@ -980,7 +1003,8 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
           `${useSup('observeNativeAction')}(${actNames.get(fnId)!}(${args}))`;
         const emitAttach = (): void => {
           for (const t of body.tasks)
-            if (t.lifetime === 'view') w.line(`$tasks.${tasks.get(t.fn)!.key}.bindView($signal);`);
+            if (t.lifetime === 'view')
+              w.line(`${mem('$tasks', tasks.get(t.fn)!.key)}.bindView($signal);`);
           const presses = new Map<string, string[]>(),
             addP = (ph: string, cb: string) =>
               (presses.get(ph) ?? presses.set(ph, []).get(ph)!).push(cb);
@@ -1119,12 +1143,12 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         w.line(
           `const $owner = ${useSup(hasHandle || body.tasks.length ? 'useRetainedInputs' : 'usePublishedInputs')}(${inVal});`
         );
-      for (const { f, id, fk, loc, sl, rl } of fieldPlan) {
+      for (const { f, id, loc, sl, rl } of fieldPlan) {
         const init = callPure(f.init, makeHooks('render', inVal, rFld));
         w.line(
           `const [${sl ? `${loc}, ${sl}` : loc}] = ${useR('useState')}<${tsType(f.binding.type)}>(() => ${init});`
         );
-        if (needsSync) selfInit.push(loc === fk ? fk : `${pk(fk)}: ${loc}`);
+        if (needsSync) selfInit.push(loc);
         else if (rl) w.line(`const ${rl} = ${useR('useRef')}(${loc});`);
         rFld.set(id, loc);
       }
@@ -1219,7 +1243,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         );
         ctrl(
           '$retireTasks',
-          `() => { ${[...tasks.values()].map((t) => `$tasks.${t.key}.dispose();`).join(' ')} }`
+          `() => { ${[...tasks.values()].map((t) => `${mem('$tasks', t.key)}.dispose();`).join(' ')} }`
         );
         w.line(`${useSup('useTaskLifetime')}($retireTasks);`);
       }
@@ -1274,16 +1298,16 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
           const aH: ExprHooks = { ...makeHooks('pub', '$inputs', fMap), locals },
             pH: ExprHooks = { ...lH, locals };
           const completion = actionCompletion(w, carriesValue, useSup);
-          const effectCode = (effect: import('../ir.ts').CommitEffect): string => {
+          const effectCode = (effect: CommitEffect, snapshot: ExprHooks): string => {
             if (effect.kind === 'emit')
-              return `${mem('$i', eventPropName(sigs.get(effect.target)!.name, 'onCamelCase'))}?.(${emitExpr(effect.value, aH)})`;
-            const args = effect.args.map((arg) => emitExpr(arg, aH));
+              return `${mem('$i', eventPropName(sigs.get(effect.target)!.name, 'onCamelCase'))}?.(${emitExpr(effect.value, snapshot)})`;
+            const args = effect.args.map((arg) => emitExpr(arg, snapshot));
             if (effect.effect === 'start') {
               const task = tasks.get(effect.fn)!;
-              return `$tasks.${task.key}.start(($e) => $e(), ($view, $task) => ${task.fnName}(${['$view', '$task', ...args].join(', ')}), ${useSup('observeNativeTask')})`;
+              return `${mem('$tasks', task.key)}.start(($e) => $e(), ($view, $task) => ${task.fnName}(${['$view', '$task', ...args].join(', ')}), ${useSup('observeNativeTask')})`;
             }
             if (effect.effect === 'cancel')
-              return `$tasks.${tasks.get(effect.fn)!.key}.cancel(($e) => $e())`;
+              return `${mem('$tasks', tasks.get(effect.fn)!.key)}.cancel(($e) => $e())`;
             if (effect.cap === 'anatomy') return anatomyCallCode(effect.op ?? effect.fn, args);
             reject(
               'host-lowering',
@@ -1314,8 +1338,8 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
                 if (hasPres) w.line('$publishView();');
                 if (nativeCap) w.line('$updateNativeControl();');
               }
-              const effects = boundary.effects.map(
-                (effect) => `($i) => { ${effectCode(effect)}; }`
+              const effects = boundary.effects.map((effect) =>
+                effectClosure(effect, aH, scope, (snapshot) => effectCode(effect, snapshot))
               );
               completion.commit(
                 effects.length
@@ -1332,7 +1356,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
                   : `return { status: "failed", reason: ${q(reason)}, source: ${spanLit(source)} } as const;`
               ),
           });
-          emitStmtList(undefined, w, fn.body, sc, ops);
+          emitStmtList(tsCtx, w, fn.body, sc, ops);
         };
 
         const resultType = info.localOnly
