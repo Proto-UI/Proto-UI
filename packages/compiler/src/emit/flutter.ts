@@ -236,10 +236,13 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
     return false;
   };
 
-  const memberEq = (name: string, type: IR.ValueType): string =>
-    listKindOf(type)
-      ? `${useSupport('sameTokens')}(${name}, other.${name})`
-      : `${name} == other.${name}`;
+  const memberEq = (name: string, type: IR.ValueType): string => {
+    // The parameter of operator == can shadow a field of the receiver.
+    const left = name === 'other' ? `this.${name}` : name;
+    return listKindOf(type)
+      ? `${useSupport('sameTokens')}(${left}, other.${name})`
+      : `${left} == other.${name}`;
+  };
 
   const memberHash = (name: string, type: IR.ValueType): string => {
     const lk = listKindOf(type);

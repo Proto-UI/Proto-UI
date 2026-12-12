@@ -11,18 +11,18 @@ import { emitReact } from '../src/targets/react.ts';
 const require = createRequire(import.meta.url);
 const root = new URL('./fixtures/evaluation-provenance/', import.meta.url);
 const entry = fileURLToPath(new URL('main.ts', root));
-function produce(source, files = {}) {
-  return produceComponentIR(
-    createProtoProgram({
-      rootNames: [entry],
-      sourceOverrides: Object.fromEntries([
-        [entry, source],
-        ...Object.entries(files).map(([name, text]) => [fileURLToPath(new URL(name, root)), text]),
-      ]),
-      compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
-    }),
-    { fileName: entry, publicName: 'Probe' }
-  );
+function sourceProgram(source, files = {}) {
+  return createProtoProgram({
+    rootNames: [entry],
+    sourceOverrides: Object.fromEntries([
+      [entry, source],
+      ...Object.entries(files).map(([name, text]) => [fileURLToPath(new URL(name, root)), text]),
+    ]),
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+  });
+}
+function produce(source, files) {
+  return produceComponentIR(sourceProgram(source, files), { fileName: entry, publicName: 'Probe' });
 }
 function author(body, prelude = '') {
   return `import { definePrototype, type ActionContext, type StateHandle } from '@proto.ui/core/authoring';
@@ -151,6 +151,26 @@ test('record construction evaluates retained, overwritten and projected operands
   assert.equal(outcome.status, 'committed');
   assert.deepEqual(outcome.value, { z: 1, a: 2, n: 5, after: 6 });
   assert.equal(reads, 6);
+});
+
+for (const name of ['NaN', 'Infinity']) {
+  test(`a module's ambient ${name} cannot supply the prelude value`, () => {
+    const result = produce(author(`(run): number => ${name}`, `declare const ${name}: number;`));
+    assert.equal(result.status, 'unavailable');
+    assert.ok(result.diagnostics.some((d) => d.capabilityKey === 'producer/identifier'));
+  });
+}
+
+test('numeric prelude constants and same-named action parameters keep distinct values', async (t) => {
+  const result = produce(
+    author(`(run, Infinity: number) => ({ local: Infinity, nan: NaN, global: positive() })`,
+      `function positive(): number { return Infinity; }`)
+  );
+  const { ref } = await mount(t, result);
+  assert.deepEqual(ref.current.exercise(23), {
+    status: 'committed',
+    value: { local: 23, nan: NaN, global: Infinity },
+  });
 });
 
 test('re-exported factory closures preserve shorthand captures despite a shadowing parameter', async (t) => {
@@ -593,11 +613,15 @@ test('genuine Context aliases and multiple forwarded Context parameters preserve
   assert.equal(ref.current.count, 10);
 });
 
-const taskPrelude = `import { definePrototype, declareExtern, type TaskContext } from '@proto.ui/core/authoring';
-  const load = declareExtern<[], string>({ name: 'fixture.context-alias-load',
-    effect: 'after-state-commit', lifetime: 'task', async: true, targets: ['react'] });`;
-function taskSource(prelude, body) {
-  return `${taskPrelude}\n${prelude}
+function taskSource(prelude, body, overrides = {}) {
+  const fields = {
+    effect: "'after-state-commit'", lifetime: "'task'", async: 'true', targets: "['react']",
+    ...overrides,
+  };
+  const contract = Object.entries(fields).map(([key, value]) => `${key}: ${value}`).join(', ');
+  return `import { definePrototype, declareExtern, type TaskContext } from '@proto.ui/core/authoring';
+  const load = declareExtern<[], string>({ name: 'fixture.context-alias-load', ${contract} });
+  ${prelude}
     export default definePrototype({ name: 'task-context-provenance', setup(def) {
       const value = def.state.define<string>('value', { initialize: () => 'initial' });
       const work = def.task<[], void>('work', { policy: 'latest' }, async task => { ${body} });
@@ -607,25 +631,41 @@ function taskSource(prelude, body) {
     } });`;
 }
 
-test('an asserted await cannot drop an argument outside the extern tuple', () => {
-  const result = produce(taskSource('', `await (task.await as any)(load, task.now());`));
+// An unchecked caller can defeat the facade's tuple or declaration type. Prove
+// that it reached the producer, and that it never received a partial component.
+function rejectsCheckedSource(source, capability) {
+  const program = sourceProgram(source);
+  const file = program.getSourceFile(entry);
+  assert.ok(file);
+  assert.deepEqual(program.getSyntacticDiagnostics(file).map((d) => d.code), []);
+  assert.deepEqual(program.getSemanticDiagnostics(file).map((d) => d.code), []);
+  const result = produceComponentIR(program, { fileName: entry, publicName: 'Probe' });
   assert.equal(result.status, 'unavailable');
-  assert.equal(result.diagnostics[0].capabilityKey, 'arguments', JSON.stringify(result.diagnostics));
+  assert.equal(result.component, undefined);
+  assert.equal(result.diagnostics[0].capabilityKey, capability, JSON.stringify(result.diagnostics));
+  assert.equal(result.diagnostics[0].location.file, entry);
+}
+
+test('an asserted await cannot drop an argument outside the extern tuple', () => {
+  const call = 'task.await(load, task.now())';
+  const ordinary = taskSource('', `await ${call};`);
+  const program = sourceProgram(ordinary);
+  const errors = program.getSemanticDiagnostics(program.getSourceFile(entry));
+  assert.equal(errors.length, 1);
+  const start = ordinary.indexOf(call);
+  assert.ok(errors[0].start >= start && errors[0].start < start + call.length);
+  rejectsCheckedSource(taskSource('', `await (task.await as any)(load, task.now());`), 'arguments');
 });
 
 for (const [name, change] of [
-  ['unknown target among valid targets', `targets: ['react', 'unsupported' as any]`],
-  ['wrong phase', `effect: 'immediate' as any`],
-  ['wrong lifetime', `lifetime: 'global' as any`],
-  ['synchronous command', `async: false as any`],
+  ['unknown target among valid targets', { targets: "['react', 'unsupported' as any]" }],
+  ['wrong phase', { effect: "'immediate' as any" }],
+  ['wrong lifetime', { lifetime: "'global' as any" }],
+  ['synchronous command', { async: 'false as any' }],
 ]) {
   test(`an awaited extern never silently rewrites its contract: ${name}`, () => {
-    const key = change.split(':')[0];
-    const source = taskSource('', `const answer = await task.await(load); task.set(value, answer);`);
-    const result = produce(source.replace(new RegExp(`${key}: [^,}]+`), change));
-    assert.equal(result.status, 'unavailable', name);
-    assert.equal(result.diagnostics[0].capabilityKey, 'producer/extern', JSON.stringify(result.diagnostics));
-    assert.equal(result.diagnostics[0].location.file, entry);
+    const body = `const answer = await task.await(load); task.set(value, answer);`;
+    rejectsCheckedSource(taskSource('', body, change), 'producer/extern');
   });
 }
 
