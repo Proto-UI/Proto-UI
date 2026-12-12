@@ -7,7 +7,7 @@ import { produceComponentIR } from '../src/producer.ts';
 import { validateComponent } from '../src/targets/validate.ts';
 
 const fileName = fileURLToPath(new URL('./fixtures/fail-closed.proto.ts', import.meta.url));
-const produce = (body, declarations = '') => {
+const produce = (body, declarations = '', checkInput = false) => {
   const source = `
     import {
       asAccessible, asControlLabel, asFocusable, asFocusScope,
@@ -22,10 +22,43 @@ const produce = (body, declarations = '') => {
     sourceOverrides: { [fileName]: source },
     compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
   });
+  if (checkInput) {
+    const file = program.getSourceFile(fileName);
+    assert.ok(file);
+    assert.deepEqual(program.getSyntacticDiagnostics(file).map((d) => d.code), []);
+    assert.deepEqual(program.getSemanticDiagnostics(file).map((d) => d.code), []);
+  }
   return produceComponentIR(program, { fileName, publicName: 'Panel' });
 };
 
 for (const [name, body, diagnostic] of [
+  [
+    'void cannot erase an observable initializer when options are omitted',
+    `const stop = () => { throw new Error('stop'); };
+     return r => r.el('div', void stop() as undefined);`,
+    'producer/void',
+  ],
+  [
+    'an unsupported renderer binding cannot silently discard its initializer',
+    `return r => { const [value] = ['read']; return r.el('div'); };`,
+    'producer/decl',
+  ],
+  [
+    'an extra svg argument cannot silently disappear',
+    `return r => (r.svg.path as any)({ d: 'M0 0' }, r.svg.g());`,
+    'arguments',
+  ],
+  [
+    'extra clock operands cannot disappear when the call is asserted',
+    `def.action('tick', run => (run.now as any)(run.now()) as number); return r => r.el('div');`,
+    'arguments',
+  ],
+  [
+    'an omitted write value is a diagnostic, not an undefined expression',
+    `const s = def.state.define<number>('n', { initialize: () => 1 });
+     def.action('change', run => { (run.set as any)(s); }); return r => r.el('div');`,
+    'arguments',
+  ],
   [
     'a runtime tag never silently becomes div',
     `const state = def.state.define<boolean>('flag', { initialize: () => true });
@@ -106,7 +139,9 @@ for (const [name, body, diagnostic] of [
   ],
 ]) {
   test(name, () => {
-    const result = produce(body);
+    // The facade can be bypassed. A TypeScript error cannot stand in for the
+    // producer's arity diagnostic on an asserted call.
+    const result = produce(body, '', diagnostic === 'arguments');
     assert.equal(result.status, 'unavailable', JSON.stringify(result));
     assert.equal(result.component, undefined);
     assert.ok(
@@ -295,6 +330,13 @@ test('a default that reads an earlier parameter cannot capture a same-named call
   assert.equal(result.diagnostics[0].location.length, 'a + 9'.length);
 });
 
+test('a literal void operand can still denote absent options and children', () => {
+  const result = produce(`return r => r.el('span', void 0, undefined);`);
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  assert.equal(result.component.view.tag, 'span');
+  assert.deepEqual(result.component.view.children, []);
+});
+
 test('trait declarations retain valid roles, typed reads and nominal action handles', () => {
   const result = produce(`
     const flag = def.state.define<boolean>('flag', { initialize: () => false });
@@ -344,6 +386,20 @@ test('label false values and an explicit empty accessible name remain meaningful
     kind: 'lit',
     value: { kind: 'text', value: '' },
   });
+});
+
+test('transparent wrappers retain the clock, write and SVG operations at valid arity', () => {
+  const result = produce(`
+    const s = def.state.define<number>('n', { initialize: () => 1 });
+    const tick = def.action('tick', run => { (run.set!)(s, (run.now!)()); });
+    def.expose.action('tick', tick);
+    return r => (r.svg.root!)({ viewBox: '0 0 4 4' }, [(r.svg.path!)({ d: 'M0 0h4' })]);
+  `);
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const write = result.component.behaviors.find((fn) => fn.phase === 'action').body[0];
+  assert.equal(write.kind, 'set');
+  assert.equal(write.value.op, 'now');
+  assert.equal(result.component.view.children[0].tag, 'path');
 });
 
 test('focus scope keeps its optional configuration defaults', () => {
