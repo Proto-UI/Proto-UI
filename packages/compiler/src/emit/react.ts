@@ -26,6 +26,7 @@ import {
 import { lowerLocalReact } from './react-ast.ts';
 import { printFile } from './typescript-ast.ts';
 import { capabilityTag, PREFERENCE_KEYS } from '../capabilities.ts';
+import { DOM_CONTROLS } from '../target-description.ts';
 import {
   affectedObservers,
   analyzeComponent,
@@ -887,7 +888,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       if (nativeCap)
         ctrl(
           '$nativeControl',
-          `${useMod('native-controls', nativeCap.kind === 'text-control' ? 'createTextControl' : nativeCap.kind === 'image-view' ? 'createImageView' : 'createFilePicker')}()`
+          `${useMod('native-controls', DOM_CONTROLS[nativeCap.kind].factory)}()`
         );
       for (const c of claims)
         ctrl(

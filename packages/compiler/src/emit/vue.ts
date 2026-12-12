@@ -3,6 +3,7 @@
  * emitter directly from Structured HIR v6 + CodeWriter + ts-common.
  */
 import { capabilityTag, svgAttributeName } from '../capabilities.ts';
+import { DOM_CONTROLS } from '../target-description.ts';
 import {
   capabilityOf,
   hasSlot,
@@ -677,12 +678,7 @@ function emitComponent(
         );
     }
     if (nativeCap) {
-      const factory =
-        nativeCap.kind === 'text-control'
-          ? 'createTextControl'
-          : nativeCap.kind === 'image-view'
-            ? 'createImageView'
-            : 'createFilePicker';
+      const { factory } = DOM_CONTROLS[nativeCap.kind];
       w.line(`const $nativeControl = ${sup('native-controls', factory)}();`);
     }
     if (isVue3) {
