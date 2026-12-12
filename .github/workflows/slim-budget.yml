@@ -24,7 +24,7 @@ on:
       verify:
         description: Additional checks for the selected compiler branch
         type: choice
-        options: [snapshot, reference, authoring, library]
+        options: [snapshot, reference, authoring, library, base, themes, material, hosts]
         default: snapshot
 
 permissions:
@@ -49,6 +49,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$SOURCE"
           git rev-parse HEAD HEAD:packages/compiler HEAD:packages/core
           echo "PUI_CHROMIUM_EXECUTABLE=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          echo "CHROME_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
       - uses: ./.github/actions/setup-pnpm
         with:
           ignore-scripts: 'true'
@@ -71,6 +72,36 @@ jobs:
           set -euo pipefail
           corepack pnpm@10.32.1 exec vitest run packages/core/test/authoring*.test.ts
           node --test --test-concurrency=2 packages/compiler/test/{common-authoring,producer-fail-closed,reference-lowering,listener-errors-web}.node-test.mjs
+      - name: Verify Core and existing React consumers
+        if: ${{ !cancelled() && steps.gates.outcome == 'success' && inputs.verify == 'authoring' }}
+        run: |
+          set -euo pipefail
+          corepack pnpm@10.32.1 exec vitest run packages/modules/expose-event/test/impl-spec.test.ts packages/adapters/react/test/{template-keyed-targets,template-style.integration,template-svg,raw-props-commit.integration,ref-props-stability.integration,expose-event,expose,event-routing,event,view-operation-withdrawal}.test.ts
+      - name: Exercise Base public exports in Chrome
+        if: ${{ !cancelled() && steps.gates.outcome == 'success' && inputs.verify == 'base' }}
+        run: |
+          set -euo pipefail
+          corepack pnpm@10.32.1 exec vitest run packages/prototypes/base/test/{as-button,button-view-lifetime,toggle,command-cancel-lifetime,tabs,dialog,dialog-controlled-dismissal,dialog-focus-entry,command-ownership.browser}.test.ts packages/adapters/{react,vue}/test/tabs.test.ts
+      - name: Check Base source with the compiler frontend
+        if: ${{ !cancelled() && steps.gates.outcome == 'success' && inputs.verify == 'base' }}
+        run: node --test packages/compiler/test/frontend.node-test.mjs
+      - name: Exercise library variants
+        if: ${{ !cancelled() && steps.gates.outcome == 'success' && inputs.verify == 'themes' }}
+        run: |
+          set -euo pipefail
+          corepack pnpm@10.32.1 exec vitest run packages/prototypes/shadcn/test/collection-profiles.test.ts packages/prototypes/brutalist/test/checkbox.test.ts packages/prototypes/duostrap/test/{overlays-collections,progress-width-motion.browser}.test.ts
+      - name: Exercise preference updates and native material selection
+        if: ${{ !cancelled() && steps.gates.outcome == 'success' && inputs.verify == 'material' }}
+        run: |
+          set -euo pipefail
+          corepack pnpm@10.32.1 exec vitest run packages/prototypes/liquid-glass/test/ring-contrast-and-motion-regressions.test.ts packages/modules/rule-meta/test/preference-observer.test.ts
+          node --test --test-concurrency=2 packages/compiler/test/{material,wave4-support-regressions,material-hosts}.node-test.mjs
+      - name: Run generated host interactions and target descriptions
+        if: ${{ !cancelled() && steps.gates.outcome == 'success' && inputs.verify == 'hosts' }}
+        run: |
+          set -euo pipefail
+          node --test --test-concurrency=2 packages/compiler/test/{react-target,host-state-vue3,host-state-vue2,host-state-web-components,capability-target-slices}.node-test.mjs
+          corepack pnpm@10.32.1 -s coverage:matrices:check
       - name: Exercise real library consumers
         if: ${{ !cancelled() && steps.gates.outcome == 'success' && inputs.verify == 'library' }}
         run: |
