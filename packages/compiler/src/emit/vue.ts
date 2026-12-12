@@ -361,7 +361,15 @@ function emitComponent(
   const hasMount = needsInputView || body.created.length > 0;
   const hasAct = needsInputView || hasActivate;
   const hasDispose = needsOwner || simpleAlive || (localOnly && hasActivate);
-  const propsSrc = isVue3 ? '$props' : '$vm';
+  // Vue patches individual props in sequence. A synchronous consumer of an
+  // exposed projection must see one complete parent update across getters.
+  const propFrame =
+    isVue3 &&
+    body.props.length > 1 &&
+    body.projections.some((p) => analysis.behaviors.get(p.fn)?.readsInputs)
+      ? ctx.names.take('publishedProps')
+      : undefined;
+  const propsSrc = propFrame ? `${propFrame}.value!` : isVue3 ? '$props' : '$vm';
   const rootEl = isVue3
     ? '$inputRoot.value'
     : cap('overlay')
@@ -600,6 +608,14 @@ function emitComponent(
         : `$vm.$emit(${q(eventPropName(s.name, 'kebab-case'))}${s.type === 'unit' ? '' : `, ${v}`})`;
 
     if (hasInputs) {
+      if (propFrame) {
+        // Setup runs the first effect immediately. Subsequent pre-flush runs
+        // publish after prop patching and before this component renders.
+        w.line(`const ${propFrame} = ${vue('shallowRef')}<typeof $props>();`);
+        w.line(
+          `${vue('watchEffect')}(() => { ${propFrame}.value = { ...$props }; }, { flush: 'pre' });`
+        );
+      }
       const app = body.projections.length
         ? [
             `appearance: ${ctx.trustedHostTypes ? `${propsSrc}.appearance` : `${sup('values', 'readCallback')}(${propsSrc}.appearance, ${q(`${compName}.appearance`)})`}`,
