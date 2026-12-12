@@ -16,6 +16,7 @@ import {
   type ChangeObserver,
   type ComponentBody,
   type ComponentIR,
+  type ControlledPair,
   type Expr,
   type ProtoTarget,
   type Stmt,
@@ -78,11 +79,20 @@ export interface ObserverPlan {
   fieldDependencies: ReadonlySet<string>;
   inputDependencies: readonly string[];
 }
+type DynamicPair = ControlledPair & { local: string };
+export interface InputPublication {
+  /** Supplied inputs update these locals in declaration order. Withdrawal retains them. */
+  controlled: readonly DynamicPair[];
+  /** Inputs and local fields whose observers compare across this publication. */
+  bindings: readonly string[];
+}
 export interface BodyAnalysis {
   bodyId: string;
   behaviors: ReadonlyMap<string, BehaviorFacts>;
   reachedBehaviors: ReadonlySet<string>;
+  /** All mutable storage, including locals written only by accepted host inputs. */
   writtenFields: ReadonlySet<string>;
+  inputPublication: InputPublication;
   emittedSignals: ReadonlySet<string>;
   observedFields: ReadonlySet<string>;
   needsSyncRecord: boolean;
@@ -153,6 +163,24 @@ export function mapExpr(expr: Expr, f: (node: Expr) => Expr): Expr {
 
 export { expandActionHelpers } from './segments.ts';
 
+const dynamicPairs = (body: ComponentBody): readonly DynamicPair[] =>
+  body.controlled?.filter((pair): pair is DynamicPair => pair.local !== undefined) ?? [];
+
+function planInputPublication(
+  inputs: readonly string[],
+  controlled: readonly DynamicPair[]
+): InputPublication {
+  return {
+    controlled,
+    bindings: controlled.length ? [...inputs, ...controlled.map((pair) => pair.local)] : inputs,
+  };
+}
+
+/** A host property setter publishes only that input and its own accepted local writes. */
+export function propPublication(plan: InputPublication, prop: string): InputPublication {
+  return planInputPublication([prop], plan.controlled.filter((pair) => pair.prop === prop));
+}
+
 /** Normalize controlled prop modes and lower dynamic controlled local state initializers. */
 export function lowerControlledInputs(ir: ComponentIR): ComponentIR {
   const rewriteBody = (body: ComponentBody): ComponentBody => {
@@ -163,7 +191,7 @@ export function lowerControlledInputs(ir: ComponentIR): ComponentIR {
         ? { ...prop, controlMode: 'fixed-instance' as const }
         : prop
     );
-    const dynamic = body.controlled.filter((pair) => pair.local);
+    const dynamic = dynamicPairs(body);
     if (dynamic.length === 0) return { ...body, props };
     const fields = [...body.fields],
       behaviors = [...body.behaviors];
@@ -426,7 +454,8 @@ export function planTask(stmts: readonly Stmt[]): TaskPlan {
 export function publicationCells(
   body: ComponentBody,
   facts: ReadonlyMap<string, BehaviorFacts>,
-  observed: ReadonlySet<string>
+  observed: ReadonlySet<string>,
+  controlled = dynamicPairs(body)
 ): readonly (readonly string[])[] {
   const ordered = body.fields.map((field) => field.binding.id).filter((id) => observed.has(id));
   if (ordered.length < 2) return [];
@@ -441,8 +470,7 @@ export function publicationCells(
     .filter((fn) => fn.phase === 'action' || fn.phase === 'task')
     .map((fn) => facts.get(fn.binding.id)?.writes)
     .filter((set): set is ReadonlySet<string> => Boolean(set && set.size > 1));
-  const dynamicLocals = body.controlled?.flatMap((pair) => (pair.local ? [pair.local] : [])) ?? [];
-  if (dynamicLocals.length > 1) writeSets.push(new Set(dynamicLocals));
+  if (controlled.length > 1) writeSets.push(new Set(controlled.map((pair) => pair.local)));
   for (const writes of writeSets) {
     const touched = ordered.filter((id) => writes.has(id));
     for (const id of touched.slice(1)) parent.set(find(id), find(touched[0]!));
@@ -685,9 +713,14 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
     )
   );
   const obsDeps = new Set([...obsReads.values()].flatMap((set) => [...set]));
-  const dynamicProps = new Set(
-    body.controlled?.filter((pair) => pair.local).map((pair) => pair.prop)
-  );
+  const controlled = dynamicPairs(body);
+  // Input acceptance is its own publication, even when no action writes the local.
+  // Keep behavior write sets specific to their actual segments.
+  const dynamicProps = new Set<string>();
+  for (const pair of controlled) {
+    dynamicProps.add(pair.prop);
+    writtenFields.add(pair.local);
+  }
   const observers: ObserverPlan = {
     observers: obsList,
     reads: obsReads,
@@ -788,13 +821,14 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
     behaviors,
     reachedBehaviors,
     writtenFields,
+    inputPublication: planInputPublication(observers.inputDependencies, controlled),
     emittedSignals,
     observedFields,
     needsSyncRecord,
     localOnly,
     publicationCells:
       description.publication === 'synchronous'
-        ? publicationCells(body, behaviors, observedFields)
+        ? publicationCells(body, behaviors, observedFields, controlled)
         : [],
     observers,
   };
