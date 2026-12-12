@@ -1,4 +1,4 @@
-import { UnregisteredChildError } from '@proto.ui/compiler/support/elements';
+import { bindViewEpoch, UnregisteredChildError } from '@proto.ui/compiler/support/elements';
 import { Shelf, Tally } from './Shelf.ts';
 
 // A subclass registered in place of the child's own class is a different class.
@@ -19,6 +19,61 @@ const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 const tallies = (shelf: Shelf) => Array.from(shelf.querySelectorAll('proto-tally')) as Tally[];
 const texts = (shelf: Shelf) =>
   Array.from(shelf.firstElementChild!.children, (node) => node.textContent);
+
+function viewResources() {
+  const events: string[] = [];
+  const first = document.createElement('button');
+  const next = document.createElement('button');
+  const skipped = document.createElement('button');
+  first.id = 'first';
+  next.id = 'next';
+  skipped.id = 'skipped';
+  const bind: (node: Element | null) => void = bindViewEpoch((node, signal) => {
+    events.push(`attach ${node.id}`);
+    node.addEventListener('click', () => events.push(`click ${node.id}`), { signal });
+    signal.addEventListener('abort', () => {
+      events.push(`abort ${node.id}`);
+      if (node === first) {
+        bind(skipped);
+        bind(next);
+      }
+    });
+  }, () => events.push('cleanup'));
+  bind(first);
+  bind(next);
+  bind(next);
+  first.click();
+  next.click();
+  skipped.click();
+  bind(null);
+  bind(null);
+  next.click();
+  return events;
+}
+
+function failedBindings() {
+  const events: string[] = [];
+  const first = document.createElement('button');
+  const second = document.createElement('button');
+  let failAttach = true, failCleanup = true;
+  const bind = bindViewEpoch((node, signal) => {
+    node.addEventListener('click', () => events.push(node === first ? 'first' : 'second'), { signal });
+    if (failAttach) { failAttach = false; throw new Error('attach failed'); }
+  }, () => {
+    if (failCleanup) { failCleanup = false; throw new Error('cleanup failed'); }
+    events.push('released');
+  });
+  for (const node of [first, second]) {
+    try { bind(node); } catch (error) { events.push((error as Error).message); }
+    node.click();
+    bind(node);
+    node.click();
+  }
+  bind(null);
+  first.click();
+  second.click();
+  return events;
+}
 
 async function trace() {
   const shelf = new Shelf();
@@ -49,7 +104,26 @@ async function trace() {
     released: b!.childElementCount,
   };
   const missing = unregistered instanceof UnregisteredChildError ? unregistered.code : String(unregistered);
-  return { missing, initial, flipped, pressed, swapped, replaced };
+  shelf.hidden = true;
+  await settle();
+  const hidden = tallies(shelf)[1] === a && a!.on;
+  shelf.remove();
+  document.getElementById('app')!.append(shelf);
+  shelf.hidden = false;
+  await settle();
+  const moved = tallies(shelf)[1] === a && a!.on;
+  const oldButton = a!.firstElementChild as HTMLElement;
+  shelf.second = 'b';
+  await settle();
+  const retired = !a!.isConnected && !a!.childElementCount;
+  shelf.second = 'a';
+  await settle();
+  const freshA = tallies(shelf)[1]!;
+  oldButton.click();
+  await settle();
+  const restored = { hidden, moved, retired, fresh: freshA !== a, texts: texts(shelf), on: freshA.on };
+  return { missing, initial, flipped, pressed, swapped, replaced, restored,
+    resources: viewResources(), failures: failedBindings() };
 }
 
 declare global {
