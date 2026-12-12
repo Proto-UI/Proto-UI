@@ -2,8 +2,11 @@ import type { Field, Presence } from './authoring-types.ts';
 
 export class InputRejection extends TypeError {
   readonly code = 'invalid-host-value';
-  constructor(readonly field: string, reason: string) {
+  readonly field: string;
+
+  constructor(field: string, reason: string) {
     super(`[Authoring] ${field}: ${reason}`);
+    this.field = field;
   }
 }
 
