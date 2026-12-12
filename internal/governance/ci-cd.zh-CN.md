@@ -35,6 +35,8 @@ CI 在 pull request、手动触发，以及每天三次针对默认分支 head �
 
 PR 更新自动运行 `pr-typecheck`、`ci-config-audit`、`lockstep-check`、`internal-docs-lint`、`public_package_plan`、`test-plan` 和原生 DCO。第一项会核对事件指定的合并提交及 GitHub 堆叠中的前序合并，再以直接目标为准检查意外回退。
 
+若前序合并已经采用较新的父分支提交，该提交必须与检出的同仓目标分支一致，且包含事件中记录的基线。回退检查和文档检查使用同一个已核实的目标提交。
+
 每个 PR 都会运行工作区 TypeScript 类型检查、编译器审查门禁，以及前端排序和参考执行的单元测试。全量构建、Astro 文档检查、全仓覆盖矩阵扫描、Rust/GPUI、浏览器分片与包消费者检查在定时周期或显式调度中运行。
 
 按 2026-11-27 维护者策略，仓库内部 PR（维护者/写权限协作者及 Agent）在聚焦本地校验、轻量 PR CI 与 DCO 通过后即可线性快速合入，不再等待第二个 Agent 的 Review 或逐 PR 扇出全量回归；独立 Review 仅保留给外部 / fork PR 与发布/特权审计。PR 上跳过的重型检查仍不代表发布验收，发布验收由主干定时周期产出。

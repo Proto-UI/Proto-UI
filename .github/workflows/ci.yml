@@ -183,11 +183,12 @@ jobs:
           ignore-scripts: 'true'
 
       - name: Check the proposed merge for accidental reverts
+        id: proposal
         run: node scripts/ci/check-pr-base-and-reverts.mjs --verify-merge
 
       - name: Check internal docs debt baseline monotonicity
         env:
-          PR_TARGET_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
+          PR_TARGET_REF: ${{ steps.proposal.outputs.target_sha }}
         run: node scripts/docs/check-internal-docs.mjs --check-baseline-monotonic "$PR_TARGET_REF"
 
       - name: Type check workspace TypeScript

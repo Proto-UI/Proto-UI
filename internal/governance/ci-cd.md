@@ -35,6 +35,8 @@ Repository policy requires the relevant CI evidence before merge. GitHub ruleset
 
 Automatic PR updates run `pr-typecheck`, `ci-config-audit`, `lockstep-check`, `internal-docs-lint`, `public_package_plan`, `test-plan` and native DCO. The first job verifies the event's merge commit, including preceding proposals in a GitHub stack, then checks for reverts against the direct target.
 
+If the preceding proposal includes a newer parent tip, it must match the fetched target branch in this repository and descend from the event's base. Both the revert and documentation checks use that verified target.
+
 Each PR runs workspace TypeScript checks, compiler review gates and unit tests for frontend ordering and reference execution. Scheduled cycles and explicit dispatches cover full Astro/docs builds, coverage-matrix AST scans, Rust/GPUI, browser execution, all public packages and release consumers.
 
 Before squashing a PR into `main`, run the full development-side verification against the current merge candidate. See the [local merge procedure](../../scripts/ci/integration/README.md) for isolated workers, native lanes, receipts and commit attribution. External and fork PRs also require independent exact-head review. Scheduled cycles continue to verify the integrated default branch.
