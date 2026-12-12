@@ -1,3 +1,4 @@
+pub mod accessible_toggle;
 pub mod async_tab_panel;
 pub mod authoring_badge;
 pub mod captured_pair;
