@@ -8,7 +8,6 @@ import {
   type ComponentIR,
   type Expr,
   type ExternIR,
-  type InitialField,
   type InputBinding,
   type SourceSpan,
   type Stmt,
@@ -21,17 +20,32 @@ export interface BehaviorValidationContext {
   expanded?: boolean;
   realized?: boolean;
   expressionTypes?: Map<Expr, ValueType>;
+  readonly functions: ReadonlyMap<string, Behavior>;
+  readonly props: ReadonlyMap<string, InputBinding>;
+  readonly states: ReadonlyMap<string, Binding>;
   /** Validated domain handles are readable until the domain-lowering pass supplies storage. */
-  domainBindings?: readonly Binding[];
+  readonly domainStates: ReadonlyMap<string, Binding>;
+  readonly captures: ReadonlyMap<string, Binding>;
+  readonly consumes: ReadonlyMap<string, Binding>;
+  readonly signals: ReadonlyMap<string, Binding>;
+  readonly externs: ReadonlyMap<string, ExternIR>;
+  readonly families: ReadonlyMap<string, AnatomyFamilyIR>;
+  readonly claimedFamilies: ReadonlySet<string>;
   fail(code: string, source: SourceSpan | undefined, detail: string, path?: string[]): never;
   checkType(type: ValueType, source: SourceSpan): void;
   checkBinding(binding: Binding): void;
   uniqueBindings(bindings: readonly Binding[]): void;
 }
 
+interface CheckedPath {
+  readonly key: string;
+  readonly root: string;
+  readonly type: ValueType;
+}
+
 interface Scope {
   locals: Map<string, ValueType>;
-  paths: Map<string, { root: string; type: ValueType }>;
+  paths: Map<string, CheckedPath>;
   tags: Map<string, ReadonlySet<string>>;
   discriminants: Map<string, string>;
   preparedSlot?: string;
@@ -42,17 +56,7 @@ class BehaviorValidator {
   private readonly ir: ComponentIR;
   private readonly body: ComponentBody;
   private readonly context: BehaviorValidationContext;
-  private readonly functions: ReadonlyMap<string, Behavior>;
-  private readonly props: ReadonlyMap<string, InputBinding>;
-  private readonly states: ReadonlyMap<string, InitialField>;
-  private readonly domainStates: ReadonlyMap<string, Binding>;
-  private readonly captures: ReadonlyMap<string, InitialField>;
-  private readonly contexts: ReadonlyMap<string, Binding>;
-  private readonly signals: ReadonlyMap<string, Binding>;
-  private readonly externs: ReadonlyMap<string, ExternIR>;
-  private readonly families: ReadonlyMap<string, AnatomyFamilyIR>;
-  private readonly claimedFamilies: ReadonlySet<string>;
-  private readonly checkedTypes = new WeakMap<Expr, ValueType>();
+  private readonly references = new WeakMap<Expr, CheckedPath>();
   private readonly effectSlots = new Map<string, readonly ValueType[]>();
   private readonly activeScopes = new Map<string, Scope[]>();
   private readonly pureCalls = new Map<string, Map<string, SourceSpan>>();
@@ -62,30 +66,6 @@ class BehaviorValidator {
     this.ir = ir;
     this.body = body;
     this.context = context;
-    this.functions = new Map(body.behaviors.map((behavior) => [behavior.binding.id, behavior]));
-    this.props = new Map(body.props.map((prop) => [prop.id, prop]));
-    this.states = new Map(
-      body.fields
-        .filter((field) => field.kind === 'state')
-        .map((field) => [field.binding.id, field])
-    );
-    this.domainStates = new Map(
-      (context.domainBindings ?? []).map((binding) => [binding.id, binding])
-    );
-    this.captures = new Map(
-      body.fields
-        .filter((field) => field.kind === 'capture')
-        .map((field) => [field.binding.id, field])
-    );
-    this.contexts = new Map(body.consumes.map((context) => [context.binding.id, context.binding]));
-    this.signals = new Map(body.signals.map((signal) => [signal.id, signal]));
-    this.externs = new Map(ir.externs.map((external) => [external.binding.id, external]));
-    this.families = new Map((ir.families ?? []).map((family) => [family.id, family]));
-    this.claimedFamilies = new Set(
-      body.capabilities.flatMap((capability) =>
-        capability.kind === 'anatomy' && capability.meta?.family ? [capability.meta.family] : []
-      )
-    );
   }
 
   private dataType(type?: ValueType) {
@@ -105,16 +85,13 @@ class BehaviorValidator {
     };
   }
 
-  /** Only immutable locals and their record paths can retain a discriminator refinement. */
-  private referencePath(value: Expr): { key: string; root: string } | undefined {
-    const path = (expression: Expr): string[] | undefined => {
-      if (expression.kind === 'ref') return [expression.id];
-      if (expression.kind !== 'field') return undefined;
-      const parent = path(expression.value);
-      return parent ? [...parent, expression.field] : undefined;
-    };
-    const parts = path(value);
-    return parts ? { key: JSON.stringify(parts), root: parts[0]! } : undefined;
+  /** Extend the checked local path one field at a time. Quote each segment independently. */
+  private referencePath(value: Expr, type: ValueType): CheckedPath | undefined {
+    if (value.kind === 'ref') return { key: JSON.stringify(value.id), root: value.id, type };
+    if (value.kind !== 'field') return undefined;
+    const parent = this.references.get(value.value);
+    if (parent)
+      return { key: `${parent.key}.${JSON.stringify(value.field)}`, root: parent.root, type };
   }
 
   private declaredTags(id: string, scope: Scope): readonly string[] {
@@ -132,22 +109,21 @@ class BehaviorValidator {
   }
 
   private testScope(scope: Scope, test: Expr, truth: boolean): Scope {
-    const refined = this.childScope(scope);
-    const reference = (value: Expr): string | undefined => {
-      const path = this.referencePath(value);
-      const type = this.checkedTypes.get(value);
-      if (path && type) refined.paths.set(path.key, { root: path.root, type });
-      return path?.key;
-    };
     if (test.kind === 'unary' && test.op === 'not')
       return this.testScope(scope, test.value, !truth);
+    if (test.kind === 'bin' && ((test.op === 'and' && truth) || (test.op === 'or' && !truth)))
+      return this.testScope(this.testScope(scope, test.left, truth), test.right, truth);
+    const refined = this.childScope(scope);
+    const reference = (value: Expr): string | undefined => {
+      const path = this.references.get(value);
+      if (path) refined.paths.set(path.key, path);
+      return path?.key;
+    };
     if (test.kind === 'hasValue') {
       const key = reference(test.value);
       if (key) this.refineTag(refined, key, 'present', truth);
     }
     if (test.kind === 'bin') {
-      if ((test.op === 'and' && truth) || (test.op === 'or' && !truth))
-        return this.testScope(this.testScope(scope, test.left, truth), test.right, truth);
       if (test.op === 'eq' || test.op === 'neq') {
         const discriminated = (value: Expr): string | undefined =>
           value.kind === 'tag'
@@ -176,7 +152,7 @@ class BehaviorValidator {
         scope.paths.get(id),
         ...live.map((branch) => branch.paths.get(id)),
       ].filter(
-        (reference): reference is { root: string; type: ValueType } =>
+        (reference): reference is CheckedPath =>
           reference !== undefined && scope.locals.has(reference.root)
       );
       const reference = references[0];
@@ -194,7 +170,8 @@ class BehaviorValidator {
 
   private requireFn(id: string, src: SourceSpan) {
     return (
-      this.functions.get(id) ?? this.context.fail('unknown-binding', src, `Unknown behavior ${id}.`)
+      this.context.functions.get(id) ??
+      this.context.fail('unknown-binding', src, `Unknown behavior ${id}.`)
     );
   }
 
@@ -220,7 +197,7 @@ class BehaviorValidator {
       const calls = this.pureCalls.get(id);
       if (!calls || finished.has(id)) return;
       let helpers: Set<string> | undefined;
-      if (this.functions.get(id)!.params.length) {
+      if (this.context.functions.get(id)!.params.length) {
         if (!parent) return;
         // Share visits only within this derivation. Another derivation may call the
         // same recursive group on a path back to itself.
@@ -282,7 +259,16 @@ class BehaviorValidator {
     phase: Behavior['phase'],
     detail: string
   ): void {
-    const actual = this.exprType(value, scope, src, phase);
+    this.requireAssignable(value, this.exprType(value, scope, src, phase), expected, src, detail);
+  }
+
+  private requireAssignable(
+    value: Expr,
+    actual: ValueType,
+    expected: ValueType,
+    src: SourceSpan,
+    detail: string
+  ): void {
     if (!this.isAssignable(value, actual, expected))
       this.context.fail(
         'type-mismatch',
@@ -308,10 +294,12 @@ class BehaviorValidator {
 
   private exprType(e: Expr, scope: Scope, src: SourceSpan, phase: Behavior['phase']): ValueType {
     const type = this.inferExprType(e, scope, src, phase);
-    this.checkedTypes.set(e, type);
     this.context.expressionTypes?.set(e, type);
-    const reference = this.referencePath(e);
-    if (reference) scope.paths.set(reference.key, { root: reference.root, type });
+    const reference = this.referencePath(e, type);
+    if (reference) {
+      this.references.set(e, reference);
+      scope.paths.set(reference.key, reference);
+    }
     return type;
   }
 
@@ -345,23 +333,23 @@ class BehaviorValidator {
     }
     if (e.kind === 'prop')
       return (
-        this.props.get(e.id)?.type ??
+        this.context.props.get(e.id)?.type ??
         this.context.fail('unknown-binding', src, `Unknown prop ${e.id}.`)
       );
     if (e.kind === 'state')
       return (
-        this.states.get(e.id)?.binding.type ??
-        this.domainStates.get(e.id)?.type ??
+        this.context.states.get(e.id)?.type ??
+        this.context.domainStates.get(e.id)?.type ??
         this.context.fail('unknown-binding', src, `Unknown state ${e.id}.`)
       );
     if (e.kind === 'capture')
       return (
-        this.captures.get(e.id)?.binding.type ??
+        this.context.captures.get(e.id)?.type ??
         this.context.fail('unknown-binding', src, `Unknown capture ${e.id}.`)
       );
     if (e.kind === 'context')
       return (
-        this.contexts.get(e.id)?.type ??
+        this.context.consumes.get(e.id)?.type ??
         this.context.fail('unknown-binding', src, `Unknown context ${e.id}.`)
       );
     if (e.kind === 'derived') {
@@ -400,7 +388,7 @@ class BehaviorValidator {
     }
     if (e.kind === 'capOp') {
       const source = e.source ?? src;
-      const args = e.args.map((arg) => this.exprType(arg, scope, source, phase));
+      const args = Array.from(e.args, (arg) => this.exprType(arg, scope, source, phase));
       if (e.cap === 'clock' && e.op === 'now') {
         this.checkArity(args.length, 0, source, 'clock.now');
         if (phase === 'pure' || phase === 'init')
@@ -421,11 +409,11 @@ class BehaviorValidator {
         if (e.op === 'partsOf' || e.op === 'indexOfSelf') {
           this.checkArity(args.length, e.op === 'partsOf' ? 2 : 1, source, `anatomy.${e.op}`);
           const family = this.literalText(e.args[0], source);
-          if (!this.claimedFamilies.has(family))
+          if (!this.context.claimedFamilies.has(family))
             this.context.fail('ir-shape', source, `Unclaimed anatomy family ${family}.`);
           if (e.op === 'indexOfSelf') return 'number';
           const role = this.literalText(e.args[1], source);
-          if (!this.families.get(family)?.roles.some((item) => item.name === role))
+          if (!this.context.families.get(family)?.roles.some((item) => item.name === role))
             this.context.fail('ir-shape', source, `Unknown anatomy role ${role}.`);
           const index = this.ir.types.findIndex(
             (type) => type.kind === 'parts' && type.family === family && type.role === role
@@ -448,7 +436,7 @@ class BehaviorValidator {
           }
           if (e.op === 'at') {
             this.checkArity(args.length, 2, source, 'anatomy.at');
-            this.requireType(e.args[1]!, 'number', scope, source, phase, 'Anatomy index');
+            this.requireAssignable(e.args[1]!, args[1]!, 'number', source, 'Anatomy index');
             const index = this.ir.types.findIndex(
               (type) =>
                 type.kind === 'part' &&
@@ -465,17 +453,16 @@ class BehaviorValidator {
           }
           this.checkArity(args.length, 3, source, `anatomy.${e.op}`);
           const stateName = this.literalText(e.args[1], source);
-          const state = this.families
+          const state = this.context.families
             .get(receiver.family)
             ?.roles.find((role) => role.name === receiver.role)
             ?.states.find((field) => field.name === stateName);
           if (!state) this.context.fail('ir-shape', source, `Invalid anatomy state ${stateName}.`);
-          this.requireType(
+          this.requireAssignable(
             e.args[2]!,
+            args[2]!,
             state.type,
-            scope,
             source,
-            phase,
             `Anatomy state ${stateName}`
           );
           return e.op === 'where' ? args[0]! : 'number';
@@ -485,7 +472,7 @@ class BehaviorValidator {
           const stateName = this.literalText(e.args[1], source);
           const state =
             receiver?.kind === 'part'
-              ? this.families
+              ? this.context.families
                   .get(receiver.family)
                   ?.roles.find((role) => role.name === receiver.role)
                   ?.states.find((field) => field.name === stateName)
@@ -507,7 +494,7 @@ class BehaviorValidator {
           type.fields.find((field) => field.name === e.field)?.type ??
           this.context.fail('unknown-binding', src, `Unknown record field ${e.field}.`)
         );
-      const reference = this.referencePath(e.value);
+      const reference = this.references.get(e.value);
       const tags = reference ? scope.tags.get(reference.key) : undefined;
       if (
         type?.kind === 'presence' &&
@@ -596,8 +583,8 @@ class BehaviorValidator {
       if (e.op === 'eq' || e.op === 'neq') {
         if (e.operandType !== undefined) {
           this.context.checkType(e.operandType, src);
-          this.requireType(e.left, e.operandType, scope, src, phase, 'Equality left operand');
-          this.requireType(e.right, e.operandType, scope, src, phase, 'Equality right operand');
+          this.requireAssignable(e.left, left, e.operandType, src, 'Equality left operand');
+          this.requireAssignable(e.right, right, e.operandType, src, 'Equality right operand');
         } else if (
           (this.dataType(left) && !this.isText(left)) ||
           (this.dataType(right) && !this.isText(right))
@@ -795,7 +782,7 @@ class BehaviorValidator {
       );
       this.bindLocal(stmt.binding, scope);
       if (stmt.value.kind === 'tag') {
-        const reference = this.referencePath(stmt.value.value);
+        const reference = this.references.get(stmt.value.value);
         if (reference) scope.discriminants.set(stmt.binding.id, reference.key);
       } else if (stmt.value.kind === 'ref' && scope.discriminants.has(stmt.value.id))
         scope.discriminants.set(stmt.binding.id, scope.discriminants.get(stmt.value.id)!);
@@ -805,7 +792,7 @@ class BehaviorValidator {
       if (phase !== 'task')
         this.context.fail('invalid-phase', stmt.source, 'Await requires task phase.');
       const ext =
-        this.externs.get(stmt.extern) ??
+        this.context.externs.get(stmt.extern) ??
         this.context.fail('unknown-binding', stmt.source, `Unknown extern ${stmt.extern}.`);
       this.checkArity(stmt.args.length, ext.params.length, stmt.source, ext.name);
       stmt.args.forEach((arg, index) =>
@@ -825,14 +812,16 @@ class BehaviorValidator {
       }
     } else if (stmt.kind === 'set' || stmt.kind === 'emit') {
       effectful();
-      if (stmt.kind === 'set' && this.domainStates.has(stmt.target))
+      if (stmt.kind === 'set' && this.context.domainStates.has(stmt.target))
         this.context.fail(
           'illegal-effect',
           stmt.source,
           `Domain handle ${stmt.target} is read-only.`
         );
       const target =
-        stmt.kind === 'set' ? this.states.get(stmt.target)?.binding : this.signals.get(stmt.target);
+        stmt.kind === 'set'
+          ? this.context.states.get(stmt.target)
+          : this.context.signals.get(stmt.target);
       if (!target)
         this.context.fail(
           'unknown-binding',
@@ -853,7 +842,7 @@ class BehaviorValidator {
       effectful();
       const fields = new Set<string>();
       for (const id of stmt.fields) {
-        if (!this.states.has(id))
+        if (!this.context.states.has(id))
           this.context.fail('unknown-binding', stmt.source, `Unknown committed state ${id}.`);
         if (fields.has(id))
           this.context.fail('ir-shape', stmt.source, `Duplicate committed state ${id}.`);
@@ -934,12 +923,12 @@ class BehaviorValidator {
         );
       const seen = new Set<string>();
       const live: Scope[] = [];
+      const reference = this.references.get(stmt.value);
       for (const arm of stmt.cases) {
         if (!tags.includes(arm.tag) || seen.has(arm.tag))
           this.context.fail('ir-shape', stmt.source, `Invalid or duplicate match tag ${arm.tag}.`);
         seen.add(arm.tag);
         const armScope = this.childScope(scope);
-        const reference = this.referencePath(stmt.value);
         if (reference) armScope.tags.set(reference.key, new Set([arm.tag]));
         if (arm.binding) {
           const payload =
@@ -956,7 +945,6 @@ class BehaviorValidator {
       }
       if (seen.size !== tags.length) {
         const unmatched = this.childScope(scope);
-        const reference = this.referencePath(stmt.value);
         if (reference)
           unmatched.tags.set(reference.key, new Set(tags.filter((tag) => !seen.has(tag))));
         live.push(unmatched);
@@ -966,7 +954,7 @@ class BehaviorValidator {
     } else if (stmt.kind === 'call') {
       if (stmt.effect === 'cap') {
         effectful();
-        const args = stmt.args.map((arg) => this.exprType(arg, scope, stmt.source, phase));
+        const args = Array.from(stmt.args, (arg) => this.exprType(arg, scope, stmt.source, phase));
         if (stmt.cap !== 'anatomy' || (stmt.op !== 'call' && stmt.op !== 'focusSelf'))
           this.context.fail(
             'ir-shape',
@@ -976,7 +964,7 @@ class BehaviorValidator {
         const receiver = this.dataType(args[0]);
         const role =
           receiver?.kind === 'part'
-            ? this.families.get(receiver.family)?.roles.find((item) => item.name === receiver.role)
+            ? this.context.families.get(receiver.family)?.roles.find((item) => item.name === receiver.role)
             : undefined;
         if (!role)
           this.context.fail('type-mismatch', stmt.source, 'Anatomy call requires a part receiver.');
@@ -984,7 +972,7 @@ class BehaviorValidator {
           if (!role.focusSelf || args.length < 1 || args.length > 2)
             this.context.fail('ir-shape', stmt.source, 'Invalid anatomy focusSelf call.');
           if (args.length === 2)
-            this.requireType(stmt.args[1]!, 'text', scope, stmt.source, phase, 'Focus options');
+            this.requireAssignable(stmt.args[1]!, args[1]!, 'text', stmt.source, 'Focus options');
         } else {
           const name = this.literalText(stmt.args[1], stmt.source);
           const action =
@@ -992,12 +980,11 @@ class BehaviorValidator {
             this.context.fail('unknown-binding', stmt.source, `Unknown anatomy action ${name}.`);
           this.checkArity(args.length - 2, action.params.length, stmt.source, `anatomy.${name}`);
           action.params.forEach((type, index) =>
-            this.requireType(
+            this.requireAssignable(
               stmt.args[index + 2]!,
+              args[index + 2]!,
               type,
-              scope,
               stmt.source,
-              phase,
               `Anatomy action ${name} argument ${index}`
             )
           );
