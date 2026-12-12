@@ -205,7 +205,19 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
     typeof createLogicalInstance
   > | null>(null);
 
-  return function AdaptToReact<TProto extends Prototype<any, any>>(
+  // Use one component type per declaration in this adapter. React owns key
+  // identity, relocation and disposal under the same logical owner Context.
+  const childrenByPrototype = new WeakMap<Prototype, ProtoReactComponent<Prototype>>();
+  function authoredChild(proto: Prototype) {
+    let child = childrenByPrototype.get(proto);
+    if (!child) {
+      child = AdaptToReact(proto);
+      childrenByPrototype.set(proto, child);
+    }
+    return child;
+  }
+
+  function AdaptToReact<TProto extends Prototype<any, any>>(
     proto: TProto,
     opt: ReactAdapterOptions<ProtoAdapterProps<TProto>> = {}
   ): ProtoReactComponent<TProto> {
@@ -680,6 +692,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
             // Validate before publication. Cache only the blueprint and physical
             // stage: fresh VNodes must still project this render's caller children.
             renderTemplateToReact({ createElement: () => null }, children, {
+              authoredChild,
               decoration,
               paintRefs: null,
             });
@@ -1298,6 +1311,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
       });
 
       const rendered = renderTemplateToReact(runtime, renderCommit.children, {
+        authoredChild,
         slot: props.children,
         decoration: renderCommit.decoration,
         paintRefs: paintRefsRef.current,
@@ -1387,7 +1401,8 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
 
     Component.displayName = `Proto(${proto.name})`;
     return Component;
-  };
+  }
+  return AdaptToReact;
 }
 
 function normalizeRuntime(input: ReactRuntimeInput): ReactRuntime {

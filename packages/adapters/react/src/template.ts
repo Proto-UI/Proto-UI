@@ -5,6 +5,7 @@ import {
 } from '@proto.ui/adapter-base';
 import {
   mergeTwTokensV0,
+  type Prototype,
   type TemplateChildren,
   type TemplateChild,
   type TemplateNode,
@@ -22,6 +23,7 @@ export type ReactRuntime = {
 };
 
 export type RenderTemplateOptions = {
+  authoredChild?: (prototype: Prototype) => unknown;
   slot?: any;
   decoration?: WebOwnedDecorationStage;
   paintRefs?: Map<object, (el: HTMLElement | null) => void> | null;
@@ -137,6 +139,13 @@ function renderChild(
   }
 
   if (isPrototypeRef(t)) {
+    if (opt.authoredChild && 'invocation' in t && t.invocation && t.ref) {
+      const { key, props } = t.invocation as { key: string | number; props: object };
+      return runtime.createElement(opt.authoredChild(t.ref as Prototype), {
+        ...props,
+        key: `${typeof key}:${key}`,
+      });
+    }
     throw new Error(ERR_TEMPLATE_PROTOTYPE_REF_V0);
   }
 

@@ -10,6 +10,7 @@ import type { ExposeEventFacade } from './types';
 export class ExposeEventModuleImpl extends ModuleBase {
   private readonly expose: ExposePort;
   private readonly prototypeName: string;
+  private readonly propagate = new Set<string>();
 
   constructor(caps: CapsVaultView, deps: ModuleDeps, prototypeName: string) {
     super(caps, prototypeName);
@@ -17,13 +18,14 @@ export class ExposeEventModuleImpl extends ModuleBase {
     this.prototypeName = prototypeName;
   }
 
-  registerExposeEvent(key: string, _spec?: ExposeEventSpec): void {
+  registerExposeEvent(key: string, spec?: ExposeEventSpec): void {
     this.ensureSetup('def.expose.event');
     this.ensureDeclaration(
       key,
       'def.expose.event',
       `[ExposeEvent] key is not registered as an expose.event declaration: ${key}`
     );
+    if (spec?.options?.delivery === 'propagate') this.propagate.add(key);
   }
 
   emit(key: string, payload?: any, options?: Record<string, unknown>): void {
@@ -44,6 +46,12 @@ export class ExposeEventModuleImpl extends ModuleBase {
       ? this.caps.get(EXPOSE_EVENT_SINK_CAP)
       : undefined;
     if (!sink) return;
+    // Authoring transactions collect propagated dispatch failures and still
+    // deliver later effects. Legacy registrations keep the v0 host boundary.
+    if (this.propagate.has(key)) {
+      sink(key, payload, options);
+      return;
+    }
 
     try {
       sink(key, payload, options);
