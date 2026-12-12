@@ -169,7 +169,7 @@ jobs:
   pr-typecheck:
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -190,13 +190,17 @@ jobs:
           PR_TARGET_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
         run: node scripts/docs/check-internal-docs.mjs --check-baseline-monotonic "$PR_TARGET_REF"
 
+      - name: Type check workspace TypeScript
+        run: corepack pnpm@10.32.1 -s check:types:workspace
+
+      # The producer imports built workspace exports even in source tests.
+      - name: Prepare compiler dependencies and run the compiler review gates
+        run: corepack pnpm@10.32.1 -s check:compiler-gates
+
       - name: Run compiler frontend and reference execution unit tests
         run: |
           node --test packages/compiler/test/canonical-order-property.node-test.mjs \
             packages/compiler/test/reference-lowering.node-test.mjs
-
-      - name: Type check workspace TypeScript
-        run: corepack pnpm@10.32.1 -s check:types:workspace
 
       - name: Check generated coverage matrices and style-token presets
         run: |
