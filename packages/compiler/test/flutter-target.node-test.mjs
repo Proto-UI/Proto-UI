@@ -253,10 +253,9 @@ test('accepted Flutter probes pass native numeric behavior when the SDK is avail
   await mkdir(path.join(directory, 'lib'));
   await mkdir(path.join(directory, 'test'));
   await writeFile(path.join(directory, 'lib/remainder_probe.dart'), emitFlutter(remainderProbe()));
-  await writeFile(
-    path.join(directory, 'lib/record_summary.dart'),
-    emitFlutter(statelessRecordSummaryV6())
-  );
+  const summary = statelessRecordSummaryV6();
+  summary.types[0].fields.push({ name: 'other', type: 'number', source: span });
+  await writeFile(path.join(directory, 'lib/record_summary.dart'), emitFlutter(summary));
   await copyFile(
     new URL('./consumers/flutter/pubspec.yaml', import.meta.url),
     path.join(directory, 'pubspec.yaml')
@@ -269,13 +268,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_probe/remainder_probe.dart';
 import 'package:ledger_probe/record_summary.dart';
 void main() {
+  test('record equality reads the receiver field named other', () {
+    for (final (x, y) in <(double, double)>[
+      (7.0, 7.0), (7.0, 8.0), (0.0, -0.0), (double.nan, double.nan),
+    ]) {
+      final a = StatelessRecordSummaryData0(label: 'ready', other: x);
+      final b = StatelessRecordSummaryData0(label: 'ready', other: y);
+      expect(a == b, x == y);
+      if (x == y) expect(a.hashCode, b.hashCode);
+    }
+  });
   testWidgets('presence renders and updates accepted record values', (tester) async {
     final key = GlobalKey<StatelessRecordSummaryState>();
     await tester.pumpWidget(Directionality(textDirection: TextDirection.ltr,
       child: StatelessRecordSummary(key: key)));
     expect(find.text('none'), findsOneWidget);
     await tester.pumpWidget(Directionality(textDirection: TextDirection.ltr,
-      child: StatelessRecordSummary(key: key, entry: const StatelessRecordSummaryData0(label: 'ready'))));
+      child: StatelessRecordSummary(key: key, entry: const StatelessRecordSummaryData0(label: 'ready', other: 7.0))));
     expect(find.text('ready'), findsOneWidget);
   });
   testWidgets('remainder preserves IEEE values as native inputs change', (tester) async {
