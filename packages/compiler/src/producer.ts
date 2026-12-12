@@ -194,6 +194,15 @@ const paramsOf = (fn: ts.SignatureDeclarationBase) =>
   fn.parameters.filter((p) => p.name.getText() !== 'this');
 const local = (d?: ts.Node): d is ts.FunctionLikeDeclaration =>
   !!d && ts.isFunctionLike(d) && 'body' in d && !!d.body && !d.getSourceFile().isDeclarationFile;
+/** Parentheses and type assertions preserve the receiver. Optional calls also need a guard. */
+function calledMember(call: ts.CallExpression) {
+  const target = unwrap(call.expression);
+  return ts.isPropertyAccessExpression(target) &&
+    !ts.isOptionalChain(target) &&
+    !ts.isOptionalChain(call)
+    ? target
+    : undefined;
+}
 function checkArguments(call: ts.CallExpression, min: number, max = min): void {
   if (call.arguments.length < min || call.arguments.length > max)
     rejectSource(
@@ -1564,9 +1573,10 @@ class ModuleProducer {
             'bool'
           );
         }
-        if (ts.isPropertyAccessExpression(expr.expression)) {
-          const recv = unwrap(expr.expression.expression),
-            method = expr.expression.name.text;
+        const member = calledMember(expr);
+        if (member) {
+          const recv = unwrap(member.expression),
+            method = member.name.text;
           if (this.authName(recv) === 'text' && (method === 'fold' || method === 'contains'))
             return cap(
               'text',
@@ -1841,20 +1851,22 @@ class ModuleProducer {
 
     const lowerAwait = (aw: ts.AwaitExpression, target?: ts.Identifier) => {
       const inner = unwrap(aw.expression);
+      const member = ts.isCallExpression(inner) && calledMember(inner);
       if (
         !ts.isCallExpression(inner) ||
-        !ts.isPropertyAccessExpression(inner.expression) ||
-        inner.expression.name.text !== 'await' ||
-        !isCtx(unwrap(inner.expression.expression))
+        !member ||
+        member.name.text !== 'await' ||
+        !isCtx(unwrap(member.expression))
       )
         fail('producer/await', aw, 'Expected task.await on an actual Context binding.');
       if (!inner.arguments.length)
         rejectSource('PUI_OPERATION_ARGUMENTS', 'arguments', inner, 'task.await needs a command.');
       const ext = this.externOf(
-          this.valueAt(comp, inner.arguments[0]!, bound),
-          unwrap(inner.arguments[0]!)
-        ),
-        args = inner.arguments.slice(1).map((a, i) => lowerExpr(a, ext.params[i]?.type).expr);
+        this.valueAt(comp, inner.arguments[0]!, bound),
+        unwrap(inner.arguments[0]!)
+      );
+      checkArguments(inner, ext.params.length + 1);
+      const args = inner.arguments.slice(1).map((a, i) => lowerExpr(a, ext.params[i]!.type).expr);
       const bid = target ? comp.nextId(`aw_${target.text}`) : '',
         binding = target
           ? { id: bid, name: target.text, type: ext.binding.type, source: this.spanOf(target) }
@@ -1873,9 +1885,10 @@ class ModuleProducer {
     };
     const lowerCallStmt = (callExpr: ts.CallExpression, stmtNode: ts.Node): IR.Stmt | undefined => {
       const source = this.spanOf(stmtNode);
-      if (ts.isPropertyAccessExpression(callExpr.expression)) {
-        const recv = unwrap(callExpr.expression.expression),
-          m = callExpr.expression.name.text;
+      const member = calledMember(callExpr);
+      if (member) {
+        const recv = unwrap(member.expression),
+          m = member.name.text;
         if (isCtx(recv)) {
           if (m === 'set' || m === 'emit') checkArguments(callExpr, 2);
           if (m === 'cancel') checkArguments(callExpr, 1);
@@ -3824,12 +3837,10 @@ class ModuleProducer {
       };
       const lowerSvg = (raw: ts.Expression, rEnv: StaticEnv, nested = false): IR.Geometry => {
         const expr = unwrap(raw);
-        if (
-          ts.isCallExpression(expr) &&
-          ts.isPropertyAccessExpression(expr.expression) &&
-          isSvg(expr.expression.expression, rEnv)
-        ) {
-          return lowerSvgTag(expr.expression.name.text, expr, rEnv, nested);
+        if (ts.isCallExpression(expr)) {
+          const member = calledMember(expr);
+          if (member && isSvg(member.expression, rEnv))
+            return lowerSvgTag(member.name.text, expr, rEnv, nested);
         }
         const ex = inlineShape(expr, rEnv, nested);
         if (ex.svgNodes?.[0]) return ex.svgNodes[0];
@@ -3842,10 +3853,11 @@ class ModuleProducer {
           const v = s ? (rEnv.get(s) ?? this.evalStatic(expr, rEnv)) : undefined;
           if (v?.kind === 'expr') return lowerView(v.node, v.env ?? rEnv);
         }
-        if (ts.isCallExpression(expr) && ts.isPropertyAccessExpression(expr.expression)) {
-          const method = expr.expression.name.text;
-          if (isSvg(expr.expression.expression, rEnv)) return lowerSvgTag(method, expr, rEnv);
-          if (!isRenderer(expr.expression.expression, rEnv)) {
+        const member = ts.isCallExpression(expr) && calledMember(expr);
+        if (ts.isCallExpression(expr) && member) {
+          const method = member.name.text;
+          if (isSvg(member.expression, rEnv)) return lowerSvgTag(method, expr, rEnv);
+          if (!isRenderer(member.expression, rEnv)) {
             const helper = inlineShape(expr, rEnv).viewNode;
             return (
               helper ??
