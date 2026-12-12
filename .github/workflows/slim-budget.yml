@@ -21,11 +21,63 @@ on:
         description: Earlier compiler to run with the same regression inputs
         type: string
         required: false
+      verify:
+        description: Additional checks for the selected compiler branch
+        type: choice
+        options: [snapshot, reference, authoring, library]
+        default: snapshot
 
 permissions:
   contents: read
 
 jobs:
+  verified-source:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify != 'snapshot' && inputs.compare_implementation == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      SOURCE: ${{ inputs.candidate_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidate_sha }}
+          persist-credentials: false
+      - name: Bind the immutable checkout before installing tools
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE" =~ ^[a-f0-9]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          git rev-parse HEAD HEAD:packages/compiler HEAD:packages/core
+          echo "PUI_CHROMIUM_EXECUTABLE=$(command -v google-chrome)" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/setup-pnpm
+        with:
+          ignore-scripts: 'true'
+      - name: Workspace package type check
+        id: types
+        run: corepack pnpm@10.32.1 -s check:types:packages
+      - name: Build dependencies and run the repository compiler checks
+        id: gates
+        if: ${{ !cancelled() && steps.types.outcome != 'skipped' }}
+        run: corepack pnpm@10.32.1 -s check:compiler-gates
+      - name: Check target descriptions, local input and independent consumers
+        if: ${{ !cancelled() && steps.gates.outcome == 'success' && inputs.verify == 'reference' }}
+        run: |
+          set -euo pipefail
+          node --test --test-concurrency=2 packages/compiler/test/{capability-target-slices,native-controls,reference-lowering,semantic-segments-web,structured-interleaving,observer-publication-order}.node-test.mjs
+          corepack pnpm@10.32.1 -s coverage:matrices:check
+      - name: Exercise the runtime authoring surface and both consumers
+        if: ${{ !cancelled() && steps.gates.outcome == 'success' && inputs.verify == 'authoring' }}
+        run: |
+          set -euo pipefail
+          corepack pnpm@10.32.1 exec vitest run packages/core/test/authoring*.test.ts
+          node --test --test-concurrency=2 packages/compiler/test/{common-authoring,producer-fail-closed,reference-lowering,listener-errors-web}.node-test.mjs
+      - name: Exercise real library consumers
+        if: ${{ !cancelled() && steps.gates.outcome == 'success' && inputs.verify == 'library' }}
+        run: |
+          set -euo pipefail
+          corepack pnpm@10.32.1 exec vitest run packages/prototypes/base/test/{as-button,button-view-lifetime,toggle,command-cancel-lifetime,tabs,dialog,dialog-controlled-dismissal,dialog-focus-entry}.test.ts packages/prototypes/lucide/test/icon.test.ts packages/prototypes/shadcn/test/collection-profiles.test.ts packages/prototypes/brutalist/test/checkbox.test.ts
+          node --test --test-concurrency=2 packages/compiler/test/{frontend,feedback}.node-test.mjs
+
   contrast:
     if: github.event_name == 'workflow_dispatch' && inputs.compare_implementation != ''
     runs-on: ubuntu-24.04
@@ -112,7 +164,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   snapshot:
-    if: github.event_name == 'workflow_dispatch' && inputs.compare_implementation == ''
+    if: github.event_name == 'workflow_dispatch' && inputs.compare_implementation == '' && inputs.verify == 'snapshot'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
@@ -163,7 +215,7 @@ jobs:
           node --test --test-concurrency=2 packages/compiler/test/{observer-publication-order,reference-lowering,semantic-segments-web,segment-reentry}.node-test.mjs
 
   slim-budget:
-    if: inputs.compare_implementation == ''
+    if: inputs.compare_implementation == '' && (github.event_name != 'workflow_dispatch' || inputs.verify == 'snapshot')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -183,7 +235,7 @@ jobs:
   # The gates as a contributor runs them after a fresh install, when no workspace package
   # is built yet: the gate itself has to build what the compiler imports, once and in order.
   compiler-gates-clean-install:
-    if: inputs.compare_implementation == ''
+    if: inputs.compare_implementation == '' && (github.event_name != 'workflow_dispatch' || inputs.verify == 'snapshot')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
