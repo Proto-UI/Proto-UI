@@ -489,14 +489,10 @@ class ModuleProducer {
     }
     return Object.entries(o);
   }
-  /** The body a call runs, read through its callee, never the checker's type-picked signature: that picks one member of a table or a conditional. */
+  /** Only a function held by the callee can be lowered. The caller diagnoses an unresolved call. */
   calleeOf(call: ts.CallExpression): Extract<StaticVal, { kind: 'fn' }> | undefined {
     const value = this.evalStatic(call.expression, this.staticEnv);
-    return value?.kind === 'fn'
-      ? value
-      : local(this.checker.getResolvedSignature(call)?.declaration)
-        ? fail('producer/helper', call, 'The compiler cannot tell which helper this call runs.')
-        : undefined;
+    return value?.kind === 'fn' ? value : undefined;
   }
   absent(v: StaticVal | undefined): boolean {
     if (!v || v.kind === 'value') return !v || v.value === undefined;
