@@ -922,8 +922,10 @@ export function emitHandleInterface(
     () => {
       for (const { name: aName, fn } of body.actions) {
         const disp = dispatchType(fn);
-        const sig = paramsOf(fn)
-          .map((p, i) => `${propKey(asProperty ? p.name || `a${i}` : `a${i}`)}: ${tsType(p.type)}`)
+        const params = paramsOf(fn);
+        const names = asProperty && params.length ? new NameAllocator() : undefined;
+        const sig = params
+          .map((p, i) => `${names ? names.take(p.name || `a${i}`) : `a${i}`}: ${tsType(p.type)}`)
           .join(', ');
         w.line(
           asProperty
