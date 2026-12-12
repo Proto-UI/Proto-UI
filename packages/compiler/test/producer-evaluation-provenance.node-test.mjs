@@ -153,6 +153,53 @@ test('record construction evaluates retained, overwritten and projected operands
   assert.equal(reads, 6);
 });
 
+for (const name of ['NaN', 'Infinity']) {
+  test(`a module's ambient ${name} cannot supply the prelude value`, () => {
+    const result = produce(author(`(run): number => ${name}`, `declare const ${name}: number;`));
+    assert.equal(result.status, 'unavailable');
+    assert.ok(result.diagnostics.some((d) => d.capabilityKey === 'producer/identifier'));
+  });
+}
+
+test('numeric prelude constants and same-named action parameters keep distinct values', async (t) => {
+  const result = produce(
+    author(`(run, Infinity: number) => ({ local: Infinity, nan: NaN, global: positive() })`,
+      `function positive(): number { return Infinity; }`)
+  );
+  const { ref } = await mount(t, result);
+  assert.deepEqual(ref.current.exercise(23), {
+    status: 'committed',
+    value: { local: 23, nan: NaN, global: Infinity },
+  });
+});
+
+test('re-exported factory closures preserve shorthand captures despite a shadowing parameter', async (t) => {
+  const result = produce(
+    author(
+      `(run, value: number) => {
+        const one = first();
+        const two = second();
+        return { first: one.value, second: two.value, alias: alias().value, local: value };
+      }`,
+      `import { make, first as alias } from './barrel';
+       import { first } from './factory';
+       const second = make(22);`
+    ),
+    {
+      'factory.ts': `export function make(value: number) { return () => ({ value }); }
+        export const first = make(11);`,
+      'barrel.ts': `export { make, first } from './factory';`,
+    }
+  );
+  const { ref } = await mount(t, result);
+  for (const local of [33, 44]) {
+    assert.deepEqual(ref.current.exercise(local), {
+      status: 'committed',
+      value: { first: 11, second: 22, alias: 11, local },
+    });
+  }
+});
+
 const lookupHelpers = `
   function key(stamp: number): 'selected' { return 'selected'; }
   function identity(value: number): number { return value; }
