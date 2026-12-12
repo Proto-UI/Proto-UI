@@ -13,8 +13,9 @@ import {
 import { reject, validateComponent } from './targets/validate.ts';
 
 /** Every expression occurrence owns its identity; ownership analysis must never see a shared ref. */
-export function copyExpr(expr: Expr, bindings: ReadonlyMap<string, Expr> = new Map()): Expr {
-  if (expr.kind === 'ref' && bindings.has(expr.id)) return copyExpr(bindings.get(expr.id)!);
+function copyExpr(expr: Expr, bindings?: ReadonlyMap<string, Expr>): Expr {
+  const bound = expr.kind === 'ref' ? bindings?.get(expr.id) : undefined;
+  if (bound) return copyExpr(bound);
   switch (expr.kind) {
     case 'bin':
       return {
@@ -49,6 +50,12 @@ export function copyExpr(expr: Expr, bindings: ReadonlyMap<string, Expr> = new M
     default:
       return { ...expr };
   }
+}
+
+function copyEffect(effect: CommitEffect): CommitEffect {
+  return effect.kind === 'emit'
+    ? { ...effect, value: copyExpr(effect.value) }
+    : { ...effect, args: effect.args.map((arg) => copyExpr(arg)) };
 }
 
 const MAX_REALIZATION_STATEMENTS = 100_000;
@@ -102,14 +109,7 @@ export function ownExpressionOccurrences(
           tags.every((tag) => arms.some(({ arm }) => arm.tag === tag)) &&
           arms.every((arm) => arm.terminal);
       } else if (stmt.kind === 'commit')
-        body.push({
-          ...stmt,
-          effects: stmt.effects.map((effect) =>
-            effect.kind === 'emit'
-              ? { ...effect, value: copyExpr(effect.value) }
-              : { ...effect, args: effect.args.map((arg) => copyExpr(arg)) }
-          ),
-        });
+        body.push({ ...stmt, effects: stmt.effects.map(copyEffect) });
       if (terminal) break;
     }
     return { body, terminal };
@@ -355,10 +355,9 @@ export function resolveSegments(
       const structured = fn.body.some(
         (s) => s.kind === 'if' || s.kind === 'match' || s.kind === 'scope'
       );
-      const slots: Stmt[] = [],
-        order = new Map<string, number>();
+      const slots: Stmt[] = [];
       interface State {
-        effects: Map<string, CommitEffect>;
+        effects: Map<number, CommitEffect>;
         writes: Set<string>;
       }
       interface Block {
@@ -372,64 +371,63 @@ export function resolveSegments(
       });
       const join = (states: readonly (State | undefined)[]): State | undefined => {
         const live = states.filter((s): s is State => s !== undefined);
-        if (!live.length) return undefined;
+        if (live.length < 2) return live[0];
         const result = empty();
         for (const s of live) {
           for (const [id, effect] of s.effects) result.effects.set(id, effect);
           for (const field of s.writes) result.writes.add(field);
         }
-        result.effects = new Map(
-          [...result.effects].sort(([a], [b]) => order.get(a)! - order.get(b)!)
-        );
+        if (result.effects.size > 1)
+          result.effects = new Map([...result.effects].sort(([a], [b]) => a - b));
         return result;
       };
+      // Expansion owns each input occurrence. Only pending effects can reach multiple exits.
+      const commit = (state: State, source: SourceSpan): Stmt => ({
+        kind: 'commit',
+        fields: [...state.writes],
+        effects: structured
+          ? Array.from(state.effects.values(), copyEffect)
+          : [...state.effects.values()],
+        source,
+      });
       const exits = new Map<string, State[]>();
       const walk = (list: readonly Stmt[], initial: State): Block => {
         const out: Stmt[] = [];
         let state = clone(initial);
         const capture = (value: Expr, source: SourceSpan): Expr => {
-          if (value.kind === 'lit') return copyExpr(value);
+          if (value.kind === 'lit') return value;
           const type = expressionTypes.get(value);
           if (!type) reject('ir-shape', source, 'Segment operand has no validated type.');
           const id = `segment:${++sequence}`;
           out.push({
             kind: 'let',
             binding: { id, name: 'operand', type, source },
-            value: copyExpr(value),
+            value,
             source,
           });
           return { kind: 'ref', id };
         };
-        const commit = (source: SourceSpan): Stmt => ({
-          kind: 'commit',
-          fields: [...state.writes],
-          effects: [...state.effects.values()].map((effect) =>
-            effect.kind === 'emit'
-              ? { ...effect, value: copyExpr(effect.value) }
-              : { ...effect, args: effect.args.map((arg) => copyExpr(arg)) }
-          ),
-          source,
-        });
         const prepare = (effect: CommitEffect) => {
-          const id = `segment:${++sequence}:effect`;
-          order.set(id, order.size);
-          const values: Expr[] = [],
-            operands: ValueType[] = [];
+          const site = ++sequence;
+          const slot = structured
+            ? { id: `segment:${site}:effect`, values: [] as Expr[], operands: [] as ValueType[] }
+            : undefined;
           const operand = (value: Expr): Expr => {
-            if (!structured) return capture(value, effect.source);
-            if (value.kind === 'lit') return copyExpr(value);
+            if (!slot) return capture(value, effect.source);
+            if (value.kind === 'lit') return value;
             const type = expressionTypes.get(value);
             if (!type) reject('ir-shape', effect.source, 'Effect operand has no validated type.');
-            const index = values.length;
-            values.push(copyExpr(value));
-            operands.push(type);
-            return { kind: 'prepared', slot: id, index };
+            const index = slot.values.length;
+            slot.values.push(value);
+            slot.operands.push(type);
+            return { kind: 'prepared', slot: slot.id, index };
           };
           const lowered: CommitEffect =
             effect.kind === 'emit'
               ? { ...effect, value: operand(effect.value) }
               : { ...effect, args: effect.args.map(operand) };
-          if (structured) {
+          if (slot) {
+            const { id, operands, values } = slot;
             slots.push({
               kind: 'effect-slot',
               id,
@@ -438,9 +436,8 @@ export function resolveSegments(
               source: effect.source,
             });
             out.push({ kind: 'prepare', slot: id, values, source: effect.source });
-            state.effects.set(id, { ...lowered, guard: id });
           }
-          if (!structured) state.effects.set(id, lowered);
+          state.effects.set(site, slot ? { ...lowered, guard: slot.id } : lowered);
         };
         for (const stmt of list) {
           if (++count > MAX_REALIZATION_STATEMENTS)
@@ -459,14 +456,12 @@ export function resolveSegments(
             if (stmt.kind === 'if')
               out.push({
                 ...stmt,
-                test: copyExpr(stmt.test),
                 then: blocks[0]!.body,
                 else: blocks[1]!.body,
               });
             else
               out.push({
                 ...stmt,
-                value: copyExpr(stmt.value),
                 cases: stmt.cases.map((arm, index) => ({ ...arm, body: blocks[index]!.body })),
               });
             const next = join(blocks.map((block) => block.state));
@@ -484,48 +479,34 @@ export function resolveSegments(
           } else if (stmt.kind === 'exit') {
             const leaves = exits.get(stmt.label);
             if (!leaves) reject('ir-shape', stmt.source, 'A helper exit has no lexical scope.');
-            leaves.push(clone(state));
-            out.push({ ...stmt });
+            leaves.push(state);
+            out.push(stmt);
             return { body: out };
           } else if (stmt.kind === 'emit') prepare({ ...stmt, kind: 'emit' });
           else if (stmt.kind === 'call' && stmt.effect && stmt.effect !== 'invoke')
             prepare({ ...stmt, effect: stmt.effect });
           else if (stmt.kind === 'return') {
             const value = stmt.value ? capture(stmt.value, stmt.source) : undefined;
-            out.push(commit(stmt.source), { ...stmt, ...(value ? { value } : {}) });
+            out.push(commit(state, stmt.source), value ? { ...stmt, value } : stmt);
             return { body: out };
           } else if (stmt.kind === 'fail') {
-            out.push({ ...stmt });
+            out.push(stmt);
             return { body: out };
           } else if (stmt.kind === 'await' && fn.phase === 'task') {
             const args = stmt.args.map((arg) => capture(arg, stmt.source));
-            out.push(commit(stmt.source), { ...stmt, args });
+            out.push(commit(state, stmt.source), { ...stmt, args });
             state = empty();
-          } else if (stmt.kind === 'let' || stmt.kind === 'set') {
+          } else if (stmt.kind === 'let' || stmt.kind === 'set' || stmt.kind === 'call') {
             if (stmt.kind === 'set') state.writes.add(stmt.target);
-            out.push({ ...stmt, value: copyExpr(stmt.value) });
-          } else if (stmt.kind === 'call')
-            out.push({ ...stmt, args: stmt.args.map((arg) => copyExpr(arg)) });
-          else reject('ir-shape', stmt.source, 'Unresolved statement in synchronous segment.');
+            out.push(stmt);
+          } else reject('ir-shape', stmt.source, 'Unresolved statement in synchronous segment.');
         }
         return { body: out, state };
       };
       const block = walk(fn.body, empty());
       if (block.state)
-        block.body.push(
-          {
-            kind: 'commit',
-            fields: [...block.state.writes],
-            effects: [...block.state.effects.values()].map((effect) =>
-              effect.kind === 'emit'
-                ? { ...effect, value: copyExpr(effect.value) }
-                : { ...effect, args: effect.args.map((arg) => copyExpr(arg)) }
-            ),
-            source: fn.binding.source,
-          },
-          { kind: 'return', source: fn.binding.source }
-        );
-      return { ...fn, body: [...slots, ...block.body] };
+        block.body.push(commit(block.state, fn.binding.source), { kind: 'return', source: fn.binding.source });
+      return { ...fn, body: slots.length ? [...slots, ...block.body] : block.body };
     };
     return { ...body, behaviors: body.behaviors.map(resolve) };
   };

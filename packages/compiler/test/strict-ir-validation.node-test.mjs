@@ -379,6 +379,111 @@ test('checked types are available to lowering without re-inference', () => {
   assert.equal(expressionTypes.get(value.right), 'number');
 });
 
+test('nested typed equality checks each occurrence once in its own component', () => {
+  const read = { kind: 'state', id: 'count' };
+  const compare = (operandType, right) => {
+    let test = { kind: 'bin', op: 'eq', operandType, left: read, right };
+    for (let i = 0; i < 8; i++)
+      test = { kind: 'bin', op: 'neq', operandType: 'bool', left: test, right: bool(false) };
+    return stmt('if', { test, then: [], else: [] });
+  };
+  const ir = fixture([compare('number', number())]);
+  const child = fixture([compare('text', text('child'))]);
+  child.id = 'inner';
+  child.fields[0].binding.type = 'text';
+  child.behaviors[0] = behavior('initial', 'text', 'init', [returns(text('child'))]);
+  ir.components.push(child);
+  const occurrences = [];
+  class CheckedTypes extends Map {
+    set(expr, type) {
+      if (expr === read) occurrences.push(type);
+      return super.set(expr, type);
+    }
+  }
+  const expressionTypes = new CheckedTypes();
+  validateComponent(ir, { expressionTypes });
+  assert.deepEqual(occurrences, ['number', 'text']);
+  assert.equal(expressionTypes.get(child.behaviors[1].body[0].test), 'bool');
+  child.behaviors[1].body = [compare('text', number())];
+  rejects(ir, 'type-mismatch');
+  child.behaviors[1].body = [compare('number', number())];
+  rejects(ir, 'type-mismatch');
+  child.behaviors[1].body = [compare('number', local('missing'))];
+  rejects(ir, 'unknown-binding');
+  child.behaviors[1].body = [];
+  child.behaviors[1].dependencies = ['changed'];
+  rejects(ir, 'unknown-binding');
+});
+
+test('a dotted local cannot borrow the presence refinement of a nested field', () => {
+  const ir = fixture();
+  ir.types.push(
+    { kind: 'presence', value: 'number', source },
+    { kind: 'record', fields: [{ name: 'part', type: 'data:0', source }], source }
+  );
+  const nested = () => ({ kind: 'field', value: local('row'), field: 'part' });
+  const payload = { kind: 'field', value: nested(), field: 'value' };
+  const test = {
+    kind: 'bin', op: 'and', left: bool(true), right: { kind: 'hasValue', value: nested() },
+  };
+  ir.behaviors.push(behavior('choose', 'number', 'pure', [
+    returns({ kind: 'cond', test, then: payload, else: number() }),
+  ], [binding('row', 'data:1'), binding('row.part', 'data:0')]));
+  const expressionTypes = new Map();
+  validateComponent(ir, { expressionTypes });
+  assert.equal(expressionTypes.get(payload), 'number');
+  payload.value = local('row.part');
+  rejects(ir, 'type-mismatch', { expressionTypes });
+});
+
+test('one prepared read reaches early and fallthrough commits with independent operands', () => {
+  const read = { kind: 'state', id: 'count' };
+  const ir = fixture([
+    stmt('emit', { target: 'changed', value: read }),
+    stmt('set', { target: 'count', value: number() }),
+    stmt('if', { test: local('early'), then: [returns()], else: [] }),
+    stmt('emit', { target: 'after', value: read }),
+  ]);
+  ir.signals.push(binding('after', 'number'));
+  ir.behaviors[1].params.push(binding('early', 'bool'));
+  const before = structuredClone(ir);
+  const body = analyzeComponent(ir, 'gpui').ir.behaviors[1].body;
+  assert.deepEqual(ir, before);
+  const live = body.filter((s) => s.kind !== 'effect-slot');
+  assert.deepEqual(live.map((s) => s.kind), ['prepare', 'set', 'if', 'prepare', 'commit', 'return']);
+  const [first, , branch, second, late] = live;
+  const early = branch.then[0];
+  assert.equal(early.kind, 'commit');
+  assert.deepEqual([early.fields, late.fields], [['count'], ['count']]);
+  assert.deepEqual([first.values, second.values], [[read], [read]]);
+  assert.notEqual(first.values[0], second.values[0]);
+  assert.notEqual(first.slot, second.slot);
+  const delivery = (commit) => commit.effects.map((effect) => [effect.target, effect.guard, effect.value]);
+  const prior = ['changed', first.slot, { kind: 'prepared', slot: first.slot, index: 0 }];
+  assert.deepEqual(delivery(early), [prior]);
+  assert.deepEqual(delivery(late), [prior, ['after', second.slot, { kind: 'prepared', slot: second.slot, index: 0 }]]);
+  assert.notEqual(early.effects[0].value, late.effects[0].value);
+});
+
+test('extern discovery retains the first path and still validates later bodies', () => {
+  const start = stmt('call', { fn: 'work', effect: 'start', args: [] });
+  const ir = fixture([start]);
+  ir.externs.push({
+    binding: binding('load', 'unit'), name: 'load', params: [], effect: 'after-state-commit',
+    lifetime: 'task', async: true, targets: ['react'],
+  });
+  ir.tasks.push({ fn: 'work', policy: 'latest', source });
+  ir.behaviors.push(behavior('work', 'unit', 'task', [stmt('await', { extern: 'load', args: [] })]));
+  const child = structuredClone(ir);
+  child.id = 'inner';
+  ir.components.push(child);
+  const expected = [{ extern: ir.externs[0], source, callPath: ['strict', 'run', 'work', 'load'] }];
+  assert.deepEqual(validateComponent(ir), expected);
+  assert.deepEqual(analyzeComponent(ir).reachedExterns, expected);
+  child.behaviors[2].body[0].extern = 'missing';
+  rejects(ir, 'unknown-binding');
+});
+
 test('commit nodes are limited to realized IR and retain normal effect validation', () => {
   const commit = stmt('commit', {
     fields: ['count'],
