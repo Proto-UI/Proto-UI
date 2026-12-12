@@ -14,6 +14,8 @@ import {
   type Stmt,
   type ValueType,
 } from '../../ir.ts';
+import { isScalarText } from '../../support/value-domain.ts';
+import { literalType } from './literal.ts';
 
 export interface BehaviorValidationContext {
   expanded?: boolean;
@@ -257,18 +259,8 @@ class BehaviorValidator {
     phase: Behavior['phase']
   ): ValueType {
     if (!e || typeof e !== 'object') this.context.fail('ir-shape', src, 'Expected an expression.');
-    if (e.kind === 'lit') {
-      if (e.value.kind === 'bool' && typeof e.value.value === 'boolean') return 'bool';
-      if (e.value.kind === 'number' && /^[0-9a-f]{16}$/i.test(e.value.bits)) return 'number';
-      if (e.value.kind === 'text' && typeof e.value.value === 'string') return 'text';
-      if (
-        e.value.kind === 'tokens' &&
-        Array.isArray(e.value.values) &&
-        e.value.values.every((v) => typeof v === 'string')
-      )
-        return 'tokens';
-      return this.context.fail('ir-shape', src, 'Invalid literal value.');
-    }
+    if (e.kind === 'lit')
+      return literalType(e.value) ?? this.context.fail('ir-shape', src, 'Invalid literal value.');
     if (e.kind === 'ref')
       return (
         scope.locals.get(e.id) ??
@@ -516,7 +508,10 @@ class BehaviorValidator {
     if (e.kind === 'list') {
       if (!e.type || this.dataType(e.type)?.kind !== 'text-list')
         this.context.fail('type-mismatch', src, 'List requires a text-list result type.');
-      e.items.forEach((item) => this.requireType(item, 'text', scope, src, phase, 'List item'));
+      for (let i = 0; i < e.items.length; i++) {
+        if (!Object.hasOwn(e.items, i)) this.context.fail('ir-shape', src, `Missing list item ${i}.`);
+        this.requireType(e.items[i]!, 'text', scope, src, phase, 'List item');
+      }
       return e.type;
     }
     if (e.kind === 'bin') {
@@ -837,7 +832,7 @@ class BehaviorValidator {
       return true;
     } else if (stmt.kind === 'fail') {
       effectful();
-      if (typeof stmt.reason !== 'string')
+      if (!isScalarText(stmt.reason))
         this.context.fail('ir-shape', stmt.source, 'Failure reason requires text.');
       return true;
     } else if (stmt.kind === 'if') {

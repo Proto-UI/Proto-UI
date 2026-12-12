@@ -14,6 +14,7 @@ import {
   readBool,
   readNumber,
   readText,
+  readTextList,
   readTokens,
 } from '@proto.ui/compiler/support/react';
 import { emitReact } from '@proto.ui/compiler/targets/react';
@@ -200,6 +201,23 @@ test('host value guards reject implicit coercions, unpaired surrogates, and pres
       () => readTokens(invalid, 'tokens.invalid'),
       (error) => error instanceof HostValueError && error.code === 'invalid-host-value'
     );
+  }
+});
+
+test('host lists read each original own element once and reject inherited or disappearing entries', () => {
+  for (const read of [readTextList, readTokens]) {
+    const inherited = Object.setPrototypeOf(new Array(1), ['inherited']);
+    assert.throws(() => read(inherited, 'list'), { code: 'invalid-host-value', origin: 'list[0]' });
+    const shrinking = ['first', 'last'];
+    Object.defineProperty(shrinking, 0, { get() { shrinking.length = 1; return 'first'; } });
+    assert.throws(() => read(shrinking, 'list'), { code: 'invalid-host-value', origin: 'list[1]' });
+    const growing = ['first'];
+    let reads = 0;
+    Object.defineProperty(growing, 0, { get() { reads++; growing.push('new'); return 'e\u0301'; } });
+    const snapshot = read(growing, 'list');
+    assert.deepEqual(snapshot, ['e\u0301']);
+    assert.ok(Object.isFrozen(snapshot));
+    assert.equal(reads, 1);
   }
 });
 
