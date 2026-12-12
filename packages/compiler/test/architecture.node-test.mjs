@@ -1,6 +1,5 @@
 // The architecture ratchet: each rule counts a shape that internal/compiler/review-rules.md forbids.
-// A count is known debt. It must equal its baseline: a change that adds an occurrence fails, and one
-// that removes an occurrence lowers the baseline here in the same diff, so the debt only falls.
+// Forbidden shapes have zero remaining occurrences. R3 positively requires one validation boundary.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
@@ -14,7 +13,7 @@ const RULES = [
   {
     id: 'R1-checker-picks-body',
     pattern: /getResolvedSignature/g,
-    baseline: { 'src/producer.ts': 1, 'src/frontend.ts': 2 },
+    baseline: { 'src/producer.ts': 0, 'src/frontend.ts': 0 },
   },
   {
     id: 'R1-type-name-picks-role',
@@ -24,7 +23,7 @@ const RULES = [
   {
     id: 'R1-second-value-reader',
     pattern: /resolveConstExpr\(/g,
-    baseline: { 'src/producer.ts': 0, 'src/frontend.ts': 3 },
+    baseline: { 'src/producer.ts': 0, 'src/frontend.ts': 0 },
   },
   {
     id: 'R1-raw-parameter-position',
@@ -50,7 +49,7 @@ const RULES = [
     id: 'R4-printer-derives-facts',
     pattern: /walkStmts\(|stmtHas\(/g,
     scope: printers,
-    baseline: { 'src/emit/ts-common.ts': 1 },
+    baseline: { 'src/emit/ts-common.ts': 0 },
   },
 ];
 const DEFAULT_SCOPE = [

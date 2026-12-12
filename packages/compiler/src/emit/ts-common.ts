@@ -11,7 +11,6 @@ import {
   componentBodies,
   lookupDataType,
   viewNodes,
-  walkStmts,
   type AnatomyFamilyIR,
   type AnatomyRole,
   type Behavior,
@@ -982,14 +981,6 @@ export const SCALAR_READ: Readonly<Record<string, string>> = {
   unit: 'readUnit',
   text: 'readText',
   tokens: 'readTokens',
-};
-
-export const stmtHas = (stmts: readonly Stmt[], pred: (s: Stmt) => boolean): boolean => {
-  let hit = false;
-  walkStmts(stmts, (s) => {
-    if (!hit && pred(s)) hit = true;
-  });
-  return hit;
 };
 
 export interface AnatomyClaimEmit {

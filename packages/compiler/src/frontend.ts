@@ -263,9 +263,6 @@ export function staticPropertyName(name: ts.PropertyName): string | undefined {
   if (ts.isComputedPropertyName(name)) { const inner = unwrap(name.expression); if (ts.isStringLiteralLike(inner) || ts.isNumericLiteral(inner)) return inner.text; }
   return undefined;
 }
-export const findObjectProp = (obj: ts.ObjectLiteralExpression, name: string) =>
-  obj.properties.findLast((prop) => ((ts.isPropertyAssignment(prop) || ts.isMethodDeclaration(prop)) && staticPropertyName(prop.name) === name) || (ts.isShorthandPropertyAssignment(prop) && prop.name.text === name));
-
 export function getAuthoringExports(program: ts.Program): Map<ts.Symbol, string> {
   const map = new Map<ts.Symbol, string>(), checker = program.getTypeChecker();
   const authFile = program.getSourceFile(AUTHORING_DECLARATIONS), authMod = authFile && checker.getSymbolAtLocation(authFile);
@@ -273,36 +270,78 @@ export function getAuthoringExports(program: ts.Program): Map<ts.Symbol, string>
   return map;
 }
 
-function constInitOf(sym?: ts.Symbol): ts.Expression | undefined {
-  const decl = sym?.valueDeclaration;
-  if (decl && ts.isVariableDeclaration(decl) && decl.initializer && ts.isVariableDeclarationList(decl.parent) && (decl.parent.flags & ts.NodeFlags.Const)) return decl.initializer;
-  if (decl && ts.isExportAssignment(decl) && !decl.isExportEquals) return decl.expression;
-  return undefined;
+// The source gate runs before setup. Follow immutable bindings, including the value of a
+// shorthand property and the implementation behind an overload. Never execute a factory.
+function sourceBinding(checker: ts.TypeChecker, expression: ts.Expression, key?: string): ts.Node | undefined {
+  const active = new Set<ts.Node>();
+  function declaration(sym?: ts.Symbol): ts.Node | undefined {
+    if (!sym) return undefined;
+    const d = sym.declarations?.find((n) => ts.isFunctionDeclaration(n) && n.body) ?? sym.valueDeclaration;
+    if (!d || active.has(d)) return undefined;
+    active.add(d);
+    try {
+      if (ts.isExportAssignment(d)) return d.isExportEquals ? undefined : read(d.expression);
+      if (ts.isVariableDeclaration(d) && d.initializer) return d.parent.flags & ts.NodeFlags.Const ? read(d.initializer) : undefined;
+      if (ts.isBindingElement(d) && ts.isObjectBindingPattern(d.parent) && !d.initializer && !d.dotDotDotToken) {
+        const owner = d.parent.parent, name = d.propertyName ?? (ts.isIdentifier(d.name) ? d.name : undefined);
+        const field = name && staticPropertyName(name);
+        if (ts.isVariableDeclaration(owner) && owner.initializer && owner.parent.flags & ts.NodeFlags.Const && field !== undefined)
+          return member(owner.initializer, field) ?? undefined;
+      }
+      return d;
+    } finally { active.delete(d); }
+  }
+  // null proves a spread lacks the key. An unknown spread can override every previous entry.
+  function member(receiver: ts.Expression, name: string): ts.Node | null | undefined {
+    const base = read(receiver);
+    if (base && ts.isObjectLiteralExpression(base)) {
+      if (active.has(base)) return undefined;
+      active.add(base);
+      try {
+        for (let i = base.properties.length - 1; i >= 0; i--) {
+          const prop = base.properties[i]!;
+          if (ts.isSpreadAssignment(prop)) {
+            const value = member(prop.expression, name);
+            if (value !== null) return value;
+            continue;
+          }
+          const label = staticPropertyName(prop.name);
+          if (label === undefined) return undefined;
+          if (label !== name) continue;
+          if (ts.isMethodDeclaration(prop)) return prop;
+          if (ts.isPropertyAssignment(prop)) return read(prop.initializer);
+          return ts.isShorthandPropertyAssignment(prop) ? read(prop.name) : undefined;
+        }
+        return null;
+      } finally { active.delete(base); }
+    }
+    if (base && ts.isSourceFile(base)) {
+      const mod = checker.getSymbolAtLocation(base);
+      return mod && declaration(unalias(checker, checker.getExportsOfModule(mod).find((s) => s.name === name)));
+    }
+    // The authoring prelude declares operations without executable bodies. Only those
+    // declarations may classify an operation through a receiver's checked interface.
+    const decl = checker.getPropertyOfType(checker.getTypeAtLocation(receiver), name)?.valueDeclaration;
+    return decl?.getSourceFile().fileName === AUTHORING_DECLARATIONS ? decl : undefined;
+  }
+  function read(expr: ts.Expression): ts.Node | undefined {
+    const inner = unwrap(expr);
+    if (ts.isIdentifier(inner)) return declaration(targetSymbol(checker, inner));
+    if (ts.isPropertyAccessExpression(inner)) return member(inner.expression, inner.name.text) ?? undefined;
+    if (ts.isElementAccessExpression(inner)) {
+      const index = unwrap(inner.argumentExpression);
+      return ts.isStringLiteralLike(index) ? member(inner.expression, index.text) ?? undefined : undefined;
+    }
+    return inner;
+  }
+  return key === undefined ? read(expression) : member(expression, key) ?? undefined;
 }
 
-export function resolveConstExpr(checker: ts.TypeChecker, expr: ts.Expression, seen = new Set<ts.Symbol>()): ts.Expression {
-  const inner = unwrap(expr);
-  if (ts.isIdentifier(inner)) {
-    const sym = unalias(checker, checker.getSymbolAtLocation(inner)), init = sym && !seen.has(sym) ? constInitOf(sym) : undefined;
-    if (sym && init) { seen.add(sym); return resolveConstExpr(checker, init, seen); }
-  }
-  return inner;
-}
-
-export function getAuthoringName(checker: ts.TypeChecker, authExports: ReadonlyMap<ts.Symbol, string>, expr: ts.Expression, seen = new Set<ts.Symbol>()): string | undefined {
-  const inner = unwrap(expr);
-  let sym: ts.Symbol | undefined;
-  if (ts.isIdentifier(inner)) sym = unalias(checker, checker.getSymbolAtLocation(inner));
-  else if (ts.isPropertyAccessExpression(inner)) sym = unalias(checker, checker.getSymbolAtLocation(inner.name) ?? checker.getSymbolAtLocation(inner));
-  else if (ts.isElementAccessExpression(inner)) {
-    const keyExpr = unwrap(inner.argumentExpression), base = ts.isStringLiteralLike(keyExpr) ? unalias(checker, checker.getSymbolAtLocation(unwrap(inner.expression))) : undefined;
-    if (base?.declarations?.some(ts.isSourceFile)) sym = unalias(checker, checker.getExportsOfModule(base).find((entry) => entry.name === (keyExpr as ts.StringLiteralLike).text));
-  }
-  if (!sym || seen.has(sym)) return undefined;
-  if (authExports.has(sym)) return authExports.get(sym);
-  const init = constInitOf(sym);
-  if (init) { seen.add(sym); return getAuthoringName(checker, authExports, init, seen); }
-  return undefined;
+export function getAuthoringName(checker: ts.TypeChecker, authExports: ReadonlyMap<ts.Symbol, string>, expr: ts.Expression): string | undefined {
+  const d = sourceBinding(checker, expr);
+  if (!d || d.getSourceFile().fileName !== AUTHORING_DECLARATIONS || !(ts.isFunctionDeclaration(d) || ts.isVariableDeclaration(d)) || !d.name) return undefined;
+  const symbol = checker.getSymbolAtLocation(d.name);
+  return symbol && authExports.get(symbol);
 }
 
 // --- Write targets & persistent capture analysis ---
@@ -487,20 +526,10 @@ function persistentCaptureMessage(checker: ts.TypeChecker, capture: { write: ts.
 
 function collectSetupFunctions(program: ts.Program, authExports: ReadonlyMap<ts.Symbol, string>): ReadonlySet<ts.Node> {
   const checker = program.getTypeChecker(), setups = new Set<ts.Node>();
-  const deref = (expr: ts.Expression): ts.Node | undefined => {
-    const resolved = resolveConstExpr(checker, expr);
-    if (ts.isObjectLiteralExpression(resolved) || ts.isFunctionLike(resolved)) return resolved;
-    const sym = ts.isIdentifier(resolved) ? unalias(checker, checker.getSymbolAtLocation(resolved)) : undefined;
-    return sym?.declarations?.find((decl): decl is ts.FunctionDeclaration => ts.isFunctionDeclaration(decl) && Boolean(decl.body));
-  };
   const visit = (node: ts.Node) => {
     if (ts.isCallExpression(node) && node.arguments.length >= 1 && /^(definePrototype|defineAsHook)$/.test(getAuthoringName(checker, authExports, node.expression) ?? '')) {
-      const cfg = deref(node.arguments[0]!);
-      if (cfg && ts.isObjectLiteralExpression(cfg)) {
-        const prop = findObjectProp(cfg, 'setup');
-        const fn = prop && (ts.isMethodDeclaration(prop) ? prop : deref(ts.isPropertyAssignment(prop) ? prop.initializer : (prop.name as ts.Identifier)));
-        if (fn && ts.isFunctionLike(fn)) setups.add(fn);
-      }
+      const fn = sourceBinding(checker, node.arguments[0]!, 'setup');
+      if (fn && ts.isFunctionLike(fn)) setups.add(fn);
     }
     ts.forEachChild(node, visit);
   };
@@ -538,9 +567,9 @@ const COMPARE_OPS = new Set([SK.LessThanToken, SK.GreaterThanToken, SK.LessThanE
 const EQUALITY_OPS = new Set([SK.EqualsEqualsToken, SK.ExclamationEqualsToken, SK.EqualsEqualsEqualsToken, SK.ExclamationEqualsEqualsToken]);
 const DEFINITE_TS_ERRORS = new Set([2300, 2305, 2322, 2345, 2349, 2351, 2353, 2393, 2416, 2430, 2451, 2554, 2555]);
 
-function checkPureCallable(checker: ts.TypeChecker, decl: ts.SignatureDeclaration | ts.JSDocSignature | undefined, site: ts.Node, isResp: boolean, report: (node: ts.Node, msg: string) => void): void {
+function checkPureCallable(checker: ts.TypeChecker, decl: ts.Node | undefined, site: ts.Node, isResp: boolean, report: (node: ts.Node, msg: string) => void): void {
   const visited = new Set<ts.Node>();
-  const check = (fn: ts.SignatureDeclaration | ts.JSDocSignature | undefined, at: ts.Node) => {
+  const check = (fn: ts.Node | undefined, at: ts.Node) => {
     if (!fn || !ts.isFunctionLike(fn) || !('body' in fn) || !fn.body || fn.getSourceFile().isDeclarationFile) { if (isResp) report(at, 'Input response may only call checked pure code.'); return; }
     if (visited.has(fn)) return;
     visited.add(fn);
@@ -549,7 +578,7 @@ function checkPureCallable(checker: ts.TypeChecker, decl: ts.SignatureDeclaratio
       if (ts.isFunctionLike(node)) return;
       if (ts.isAwaitExpression(node)) report(node, isResp ? 'Input response cannot await.' : 'Pure derivation cannot await.');
       if (ts.isCallExpression(node)) {
-        const callee = checker.getResolvedSignature(node)?.declaration;
+        const callee = sourceBinding(checker, node.expression);
         if (callee?.getSourceFile().fileName === AUTHORING_DECLARATIONS) {
           const iface = ts.isMethodSignature(callee) && ts.isInterfaceDeclaration(callee.parent) ? callee.parent.name.text : '';
           const method = ts.isMethodSignature(callee) ? callee.name.getText() : '';
@@ -610,15 +639,15 @@ export function analyzeProtoProgram(program: ts.Program, input: ProtoAnalysisOpt
 
   const visit = (node: ts.Node) => {
     if (ts.isCallExpression(node)) {
-      const decl = checker.getResolvedSignature(node)?.declaration;
+      const decl = sourceBinding(checker, node.expression);
       if (decl?.getSourceFile().fileName === AUTHORING_DECLARATIONS && ts.isMethodSignature(decl) && ts.isInterfaceDeclaration(decl.parent)) {
         const iface = decl.parent.name.text, method = decl.name.getText();
         if (iface === 'EventDefinition' && node.arguments.length === 3) {
-          const prop = typeAt(node.arguments[2]!).getProperty('preventDefault');
-          if (prop) checkPureCallable(checker, checker.getTypeOfSymbolAtLocation(prop, node.arguments[2]!).getCallSignatures()[0]?.declaration, node.arguments[2]!, true, (site, msg) => reportInvalid('resp', msg, site));
+          const response = node.arguments[2]!;
+          if (typeAt(response).getProperty('preventDefault')) checkPureCallable(checker, sourceBinding(checker, response, 'preventDefault'), response, true, (site, msg) => reportInvalid('resp', msg, site));
         } else if (((iface === 'Definition' && method === 'derive') || (iface === 'ContextDefinition' && method === 'provide')) && node.arguments[1]) {
-          const fnDecl = typeAt(node.arguments[1]!).getCallSignatures()[0]?.declaration;
-          if (fnDecl) checkPureCallable(checker, fnDecl, node.arguments[1]!, false, (site, msg) => reportInvalid('pure', msg, site));
+          const callback = node.arguments[1];
+          checkPureCallable(checker, sourceBinding(checker, callback), callback, false, (site, msg) => reportInvalid('pure', msg, site));
         }
       }
     }
