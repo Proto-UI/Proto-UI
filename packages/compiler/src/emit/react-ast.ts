@@ -5,7 +5,6 @@ import {
   hasSlot,
   type Expr,
   type Stmt,
-  type ValueType,
   type ViewNode,
 } from '../ir.ts';
 import { trivialPureValue, type LoweredUnit } from '../middle.ts';
@@ -18,6 +17,7 @@ import {
   lowerExpression,
   member,
   property,
+  scalarType as typeOf,
   sourceFile,
 } from './typescript-ast.ts';
 
@@ -79,26 +79,6 @@ export function lowerLocalReact(
   const h = react('createElement');
   const hasChildren = hasSlot(ir.view);
   const props = names.take(hasChildren ? 'props' : '_props');
-  const typeOf = (value: ValueType): ts.TypeNode => {
-    if (value === 'tokens')
-      return f.createTypeOperatorNode(
-        ts.SyntaxKind.ReadonlyKeyword,
-        f.createArrayTypeNode(f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword))
-      );
-    const kind =
-      value === 'bool'
-        ? ts.SyntaxKind.BooleanKeyword
-        : value === 'number'
-          ? ts.SyntaxKind.NumberKeyword
-          : value === 'text'
-            ? ts.SyntaxKind.StringKeyword
-            : value === 'unit'
-              ? ts.SyntaxKind.VoidKeyword
-              : undefined;
-    if (kind === undefined)
-      throw new TypeError(`Local React AST has no data realization for ${value}.`);
-    return f.createKeywordTypeNode(kind);
-  };
   const functions = new Map(
     ir.behaviors
       .filter((fn) => info.reachedBehaviors.has(fn.binding.id))

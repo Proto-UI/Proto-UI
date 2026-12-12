@@ -54,6 +54,7 @@ import {
   emitStmts,
   emitTaskCommitSelection,
   emitTaskPublication,
+  emitTextOptions,
   emitTraitAttachments,
   emitTsType,
   inlinePredicateExpr,
@@ -442,7 +443,7 @@ export function emitWebComponentsModule(
     const readExpr = needsLease ? 'this.#_owner.read()' : 'this.#_read()';
     const withIn = (e: string, use = hasSnap) => (use ? `this.#_with(${readExpr}, () => ${e})` : e);
     const hostPropType = (p: InputBinding) => {
-      if (p.options) return p.options.map(quoteStr).join(' | ');
+      if (p.options) return emitTextOptions(p.options);
       const dt = lookupDataType(ir.types, p.type);
       return emitType(dt?.kind === 'presence' ? dt.value : p.type);
     };

@@ -9,7 +9,10 @@ import {
   createTsEmitContext,
   emitDataDecls,
   emitEquality,
+  emitPropsInterface,
   emitTsType,
+  plainLit,
+  propPresence,
 } from '@proto.ui/compiler/emit/ts-common';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { emitVue2 } from '@proto.ui/compiler/targets/vue2';
@@ -46,7 +49,7 @@ function component(types) {
   };
 }
 
-function checkTypes(files) {
+function typeDiagnostics(files) {
   const absolute = (name) => fileURLToPath(new URL(name, import.meta.url));
   const sources = new Map(Object.entries(files).map(([name, text]) => [absolute(name), text]));
   const options = {
@@ -67,14 +70,127 @@ function checkTypes(files) {
     sources.has(name)
       ? ts.createSourceFile(name, sources.get(name), args[0], true)
       : getSourceFile(name, ...args);
-  const diagnostics = ts.getPreEmitDiagnostics(
-    ts.createProgram([...sources.keys()], options, host)
-  );
+  return ts.getPreEmitDiagnostics(ts.createProgram([...sources.keys()], options, host));
+}
+
+function checkTypes(files) {
+  const diagnostics = typeDiagnostics(files);
   assert.deepEqual(
     diagnostics.map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n')),
     []
   );
 }
+
+test('omitted inputs and checked metadata preserve binary64 values and escaped text', () => {
+  const ir = component([]);
+  const omitted = (value) =>
+    propPresence(ir, { default: value, type: value.kind }, 'origin', assert.fail).omitted();
+  const numeric = (bits) => omitted({ kind: 'number', bits });
+  const text = '雪\u{1d11e}"\\\n\0\u2028\u2029';
+  const metadata = plainLit({ ['__proto__']: { [text]: -0 }, values: [Infinity, -Infinity] });
+  const generated = `
+    export const zero = ${numeric('8000000000000000')};
+    export const nan = ${numeric('7ff8000000000000')};
+    export const payload = ${numeric('fff8000000000042')};
+    export const positive = ${numeric('7ff0000000000000')};
+    export const negative = ${numeric('fff0000000000000')};
+    export const label = ${omitted({ kind: 'text', value: text })};
+    export const tokens = ${omitted({ kind: 'tokens', values: [text, 'end'] })};
+    export const metadata = ${metadata};
+  `;
+  checkTypes({ 'defaults.generated.ts': generated });
+  const sandbox = { exports: {} };
+  vm.runInNewContext(ts.transpileModule(generated, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+  }).outputText, sandbox);
+  const result = sandbox.exports;
+  assert.equal(result.zero, -0);
+  assert.ok(Number.isNaN(result.nan));
+  const bits = new DataView(new ArrayBuffer(8));
+  bits.setFloat64(0, result.payload);
+  assert.equal(bits.getBigUint64(0), 0xfff8000000000042n);
+  assert.equal(result.positive, Infinity);
+  assert.equal(result.negative, -Infinity);
+  assert.equal(result.label, text);
+  assert.ok(Object.isFrozen(result.tokens));
+  assert.deepEqual(Array.from(result.tokens), [text, 'end']);
+  assert.ok(Object.hasOwn(result.metadata, '__proto__'));
+  assert.equal(result.metadata.__proto__[text], -0);
+  assert.ok(Array.isArray(result.metadata.values));
+  assert.deepEqual(Array.from(result.metadata.values), [Infinity, -Infinity]);
+});
+
+test('escaped structural keys narrow to readonly payloads in checked consumers', () => {
+  const key = '狀態"\\\n', tag = '有\u{1d11e}\u2028', label = 'a\0b\u2029';
+  const ir = component([
+    { kind: 'text-literal', value: label, source },
+    record(field('__proto__', 'data:0'), field('line\nbreak', 'number')),
+    record(),
+    {
+      kind: 'tagged', discriminant: key, source,
+      cases: [
+        { tag, payload: 'data:1', source },
+        { tag: 'empty', payload: 'data:2', source },
+      ],
+    },
+  ]);
+  ir.props.push({ id: 'choice', name: 'choice', type: 'text', options: [tag, 'empty'], source });
+  const unit = analyzeComponent(ir);
+  const ctx = createTsEmitContext(unit, unit.ir, { target: 'react' });
+  const type = emitTsType(ctx, 'data:3');
+  const equal = emitEquality(ctx, 'data:3', 'a', 'b');
+  const out = new CodeWriter();
+  emitPropsInterface(ctx, out, 'Props');
+  emitDataDecls(ctx, out);
+  const generated = `${out}
+    export function compare(a: ${type}, b: ${type}) { return ${equal}; }
+    export function read(a: ${type}): Props['choice'] {
+      if (a[${JSON.stringify(key)}] === ${JSON.stringify(tag)}) {
+        const exact: ${JSON.stringify(label)} = a.__proto__;
+        const amount: number = a['line\\nbreak'];
+      }
+      return a[${JSON.stringify(key)}];
+    }
+  `;
+  checkTypes({ 'escaped.generated.ts': generated });
+  const write = `a[${JSON.stringify('line\nbreak')}] = 1;`;
+  const invalid = `const invalid: ReturnType<typeof read> = 'unknown';`;
+  const incomplete = `const incomplete: Payload = { [${JSON.stringify(key)}]: ${JSON.stringify(tag)} };`;
+  const rejected = [
+    `import { read } from './escaped.generated';`,
+    `type Payload = Parameters<typeof read>[0];`,
+    `declare const a: Payload;`,
+    `if (a[${JSON.stringify(key)}] === ${JSON.stringify(tag)}) {`,
+    `  ${write}`,
+    `}`,
+    `const valid: ReturnType<typeof read> = 'empty';`,
+    invalid,
+    incomplete,
+  ].join('\n');
+  const errors = typeDiagnostics({ 'escaped.generated.ts': generated, 'rejected.ts': rejected });
+  const entry = fileURLToPath(new URL('rejected.ts', import.meta.url));
+  // The tag contains a literal U+2028, which TypeScript counts as a line break.
+  const messages = errors.map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n')).join('\n');
+  assert.equal(errors.length, 3, messages);
+  for (const [statement, code] of [[write, 2540], [invalid, 2322], [incomplete, 2322]]) {
+    const offset = rejected.indexOf(statement);
+    assert.ok(offset >= 0);
+    const matches = errors.filter(
+      ({ file, start }) =>
+        file?.fileName === entry && start >= offset && start < offset + statement.length
+    );
+    assert.deepEqual(matches.map((d) => d.code), [code], messages);
+  }
+  const sandbox = { exports: {} };
+  vm.runInNewContext(ts.transpileModule(generated, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+  }).outputText, sandbox);
+  const value = { [key]: tag, ['__proto__']: label, ['line\nbreak']: 1 };
+  assert.equal(sandbox.exports.read(value), tag);
+  assert.equal(sandbox.exports.compare(value, { ...value }), true);
+  assert.equal(sandbox.exports.compare(value, { ...value, ['line\nbreak']: 2 }), false);
+  assert.equal(sandbox.exports.compare(value, { [key]: 'empty' }), false);
+});
 
 test('nested data helpers preserve language equality and commit sameness through every dependency', () => {
   const types = [
