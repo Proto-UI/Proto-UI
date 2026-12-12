@@ -74,7 +74,7 @@ The producer validates the complete component before returning `produced`. If th
 | --- | --- | --- |
 | `R3-produce-validates` | Validate production output before returning it | One shared validation call covers the root and nested components |
 
-The [producer tests](../../packages/compiler/test/producer-fail-closed.node-test.mjs) exercise an omitted default argument and its explicit counterpart. Target emission still validates direct IR input and every middle-end rewrite.
+The [producer tests](../../packages/compiler/test/producer-fail-closed.node-test.mjs) exercise a missing required argument and its explicit counterpart. Omitted or explicitly undefined arguments can use scalar literal defaults. Initializers that need the callee's parameter environment receive a diagnostic. Target emission still validates direct IR input and every middle-end rewrite.
 
 ### Preserve evaluation and control flow
 
