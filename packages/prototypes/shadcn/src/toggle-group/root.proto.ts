@@ -8,6 +8,13 @@ import {
 import type { ShadcnToggleGroupRootProps, ShadcnToggleGroupRootExposes } from './types';
 import { TOGGLE_GROUP_VISUAL_AXIS } from './visual';
 
+const JOINED_OUTLINE_RADII = [
+  ['maia', 'rounded-[var(--pui-radius-4xl)]'],
+  ['luma', 'rounded-[var(--pui-radius-3xl)]'],
+  ['sera', 'rounded-none'],
+  ['rhea', 'rounded-[var(--pui-radius-2xl)]'],
+] as const;
+
 /** MIT shadcn-ui/ui@3d98900e: bases/base/ui/toggle-group.tsx, style-*.css
  * .cn-toggle-group, and independent new-york-v4/ui/toggle-group.tsx.
  * Modern default spacing is 2 (0.5rem); New York's separate default is 0.
@@ -28,7 +35,7 @@ export default definePrototype<ShadcnToggleGroupRootProps, ShadcnToggleGroupRoot
     if (!state) throw new Error('[shadcn-toggle-group] Root state unavailable.');
     setupShadcnStyleScope(def);
     const style = setupShadcnStyleSelection(def, 'nova');
-    const spacingState = def.state.string('toggleGroupVisualSpacing', '2');
+    const spacingState = def.state.numberDiscrete('toggleGroupVisualSpacing', 2);
     const resolveSpacing = (run: RunHandle<ShadcnToggleGroupRootProps>): 0 | 1 | 2 => {
       const raw = run.props.get().spacing;
       if (raw === 0 || raw === 1 || raw === 2) return raw;
@@ -47,7 +54,7 @@ export default definePrototype<ShadcnToggleGroupRootProps, ShadcnToggleGroupRoot
       const variant = props.variant === 'outline' ? 'outline' : 'default';
       const size = props.size === 'sm' || props.size === 'lg' ? props.size : 'default';
       const spacing = resolveSpacing(run);
-      spacingState.set(String(spacing), 'toggle group spacing sync');
+      spacingState.set(spacing, 'toggle group spacing sync');
       const cur = run.context.read(TOGGLE_GROUP_VISUAL_AXIS);
       if (
         cur.orientation !== orientation ||
@@ -74,21 +81,21 @@ export default definePrototype<ShadcnToggleGroupRootProps, ShadcnToggleGroupRoot
       intent: (i) => i.feedback.style.use(tw('flex-col items-stretch')),
     });
     def.rule({
-      when: (w) => w.state(spacingState).eq('0'),
+      when: (w) => w.state(spacingState).eq(0),
       intent: (i) => i.feedback.style.use(tw('gap-0')),
     });
     def.rule({
-      when: (w) => w.state(spacingState).eq('1'),
+      when: (w) => w.state(spacingState).eq(1),
       intent: (i) => i.feedback.style.use(tw('gap-1')),
     });
     def.rule({
-      when: (w) => w.state(spacingState).eq('2'),
+      when: (w) => w.state(spacingState).eq(2),
       intent: (i) => i.feedback.style.use(tw('gap-2')),
     });
     def.rule({
       when: (w) =>
         w.all(
-          w.state(spacingState).eq('0'),
+          w.state(spacingState).eq(0),
           w.prop('variant').eq('outline'),
           w.any(w.state(style).eq('vega'), w.state(style).eq('new-york-v4'))
         ),
@@ -108,21 +115,24 @@ export default definePrototype<ShadcnToggleGroupRootProps, ShadcnToggleGroupRoot
       intent: (i) => i.feedback.style.use(tw('rounded-lg')),
     });
     def.rule({
-      when: (w) => w.state(style).eq('rhea'),
-      intent: (i) => i.feedback.style.use(tw('rounded-[var(--pui-radius-2xl)]')),
+      when: (w) => w.all(w.state(style).eq('nova'), w.prop('size').eq('sm')),
+      intent: (i) => i.feedback.style.use(tw('rounded-[min(var(--pui-radius-md),10px)]')),
     });
     def.rule({
-      when: (w) => w.state(style).eq('luma'),
-      intent: (i) => i.feedback.style.use(tw('rounded-[var(--pui-radius-3xl)]')),
+      when: (w) => w.all(w.state(style).eq('mira'), w.prop('size').eq('sm')),
+      intent: (i) => i.feedback.style.use(tw('rounded-[min(var(--pui-radius-md),8px)]')),
     });
     def.rule({
-      when: (w) => w.state(style).eq('maia'),
-      intent: (i) => i.feedback.style.use(tw('rounded-[var(--pui-radius-4xl)]')),
-    });
-    def.rule({
-      when: (w) => w.any(w.state(style).eq('lyra'), w.state(style).eq('sera')),
+      when: (w) => w.state(style).eq('lyra'),
       intent: (i) => i.feedback.style.use(tw('rounded-none')),
     });
+    for (const [profile, radius] of JOINED_OUTLINE_RADII) {
+      def.rule({
+        when: (w) =>
+          w.all(w.state(style).eq(profile), w.state(spacingState).eq(0), w.prop('variant').eq('outline')),
+        intent: (i) => i.feedback.style.use(tw(radius)),
+      });
+    }
     return behavior.render;
   },
 });
