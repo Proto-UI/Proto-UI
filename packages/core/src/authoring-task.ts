@@ -139,9 +139,10 @@ export type TaskOutcome<R> = Retirement
   | { readonly status: 'completed'; readonly value: R }
   | { readonly status: 'failed'; readonly error: unknown };
 export type TaskPolicy = 'latest' | 'parallel' | 'serial';
-export type IteratorTaskBody<A extends readonly unknown[], R> = (
-  execution: TaskExecution,
-) => (task: TaskContext, ...args: A) => Generator<TaskYield, R, unknown>;
+export type IteratorTaskBody<A extends readonly unknown[], R> =
+  (task: TaskContext, ...args: A) => Generator<TaskYield, R, unknown>;
+type IteratorTaskFactory<A extends readonly unknown[], R> =
+  (execution: TaskExecution) => IteratorTaskBody<A, R>;
 type PostCommit = (effect: () => void) => void;
 export interface TaskGroup<A extends readonly unknown[], R> {
   readonly handle: TaskHandle<A, R>;
@@ -176,7 +177,7 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
   host: TaskHost,
   name: string,
   { policy }: { policy: TaskPolicy },
-  body: IteratorTaskBody<A, R>,
+  body: IteratorTaskFactory<A, R>,
   lifetime: 'instance' | 'view',
 ): TaskGroup<A, R> {
   type Job = {
@@ -476,7 +477,7 @@ export function createTaskGroup<A extends readonly unknown[], R>(
 ): TaskGroup<A, R> {
   if (policy !== 'latest' && policy !== 'parallel' && policy !== 'serial')
     throw new TypeError(`[Core] Unsupported task policy for ${name}`);
-  const emitted = taskFactory(execute as object) as IteratorTaskBody<A, R> | undefined;
+  const emitted = taskFactory(execute as object) as IteratorTaskFactory<A, R> | undefined;
   if (emitted) return createIteratorTaskGroup(host, name, { policy }, emitted, lifetime);
   throw new TypeError(`[Core] ${name} requires Adapter task lowering before installation`);
 }

@@ -3,12 +3,14 @@ import {
   createTaskGroup,
   declareExtern,
   delay,
+  type TaskContext,
+  type TaskExtern,
   type TaskHost,
   type TaskSegment,
 } from '../src/authoring-task';
 import { createHandle } from '../src/handle';
-import { taskOperators } from '../src/internal';
-import type { StateHandle } from '../src/authoring-types';
+import { taskOperators, type TaskExecution, type TaskYield } from '../src/internal';
+import type { ReadHandle, ReadValue, StateHandle } from '../src/authoring-types';
 
 type Harness = {
   host: TaskHost;
@@ -47,8 +49,8 @@ function harness(): Harness {
     open(): TaskSegment {
       let next = state.value;
       return {
-        get() { return state.value; },
-        set(_handle, value) { next = value; },
+        get<T>(_handle: ReadHandle<T>): ReadValue<T> { return state.value as ReadValue<T>; },
+        set<V>(_handle: StateHandle<V>, value: V) { next = String(value); },
         commit() {
           state.value = next;
           events.push(`commit:${next}`);
@@ -57,13 +59,17 @@ function harness(): Harness {
       };
     },
     now() { return 100; },
-    bind(_command) {
-      return (signal: AbortSignal, key: string) => new Promise<string>((resolve, reject) => {
+    bind<A extends readonly unknown[], R>(
+      _command: TaskExtern<A, R>,
+      _declaration,
+    ) {
+      return (signal: AbortSignal, ...args: A) => new Promise<R>((resolve, reject) => {
+        const key = String(args[0]);
         const abort = () => reject(signal.reason);
         signal.addEventListener('abort', abort, { once: true });
         pending.set(key, (value) => {
           signal.removeEventListener('abort', abort);
-          resolve(value);
+          resolve(value as R);
         });
       });
     },
@@ -88,8 +94,8 @@ function flushMicrotasks(): Promise<void> {
 describe('owned task scheduler contract', () => {
   it('keeps public Promise observers outside the resumed writable segment', async () => {
     const { host, state: value, events, pending } = harness();
-    const group = createTaskGroup(host, 'observer-order', { policy: 'latest' }, taskOperators.body((execution) =>
-      function* (task) {
+    const group = createTaskGroup(host, 'observer-order', { policy: 'latest' }, taskOperators.body(
+      (execution: TaskExecution) => function* (task: TaskContext): Generator<TaskYield, string, unknown> {
         task.set(state, 'before');
         const result = task.await(load, 'alpha');
         result.then(() => {
@@ -116,8 +122,8 @@ describe('owned task scheduler contract', () => {
   it('treats invalid delay as an owned synchronous result', async () => {
     const { host, state: value, events } = harness();
     const view = new AbortController();
-    const group = createTaskGroup(host, 'invalid-delay', { policy: 'latest' }, taskOperators.body((execution) =>
-      function* (task) {
+    const group = createTaskGroup(host, 'invalid-delay', { policy: 'latest' }, taskOperators.body(
+      (execution: TaskExecution) => function* (task: TaskContext): Generator<TaskYield, unknown, unknown> {
         const result = task.await(delay, -1);
         const delayed = yield taskOperators.suspend(execution, result);
         task.set(state, (delayed as { kind: string; error?: string }).error ?? 'unexpected');
@@ -133,8 +139,8 @@ describe('owned task scheduler contract', () => {
 
   it('starts the next serial invocation only after the prior one completes', async () => {
     const { host, state: value, events, pending } = harness();
-    const group = createTaskGroup(host, 'serial', { policy: 'serial' }, taskOperators.body((execution) =>
-      function* (task, key: string) {
+    const group = createTaskGroup(host, 'serial', { policy: 'serial' }, taskOperators.body(
+      (execution: TaskExecution) => function* (task: TaskContext, key: string): Generator<TaskYield, string, unknown> {
         const result = task.await(load, key);
         const loaded = yield taskOperators.suspend(execution, result);
         task.set(state, loaded as string);
