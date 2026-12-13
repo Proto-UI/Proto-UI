@@ -101,6 +101,26 @@ export function unsupportedHostName(
   );
 }
 
+function sourceSpanOf(value: unknown): SourceSpan | undefined {
+  if (value === null || typeof value !== 'object') return undefined;
+  const file = Reflect.get(value, 'file');
+  const start = Reflect.get(value, 'start');
+  const end = Reflect.get(value, 'end');
+  return typeof file === 'string' &&
+    Number.isSafeInteger(start) &&
+    Number.isSafeInteger(end) &&
+    start >= 0 &&
+    end >= start
+    ? { file, start, end }
+    : undefined;
+}
+
+function displayKind(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (value === null) return 'null';
+  return `<${typeof value}>`;
+}
+
 export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}): ReachedExtern[] {
   if (ir.version !== 6) reject('ir-shape', ir.source, `Unsupported IR version ${ir.version}.`);
   const families = new Map((ir.families ?? []).map((f) => [f.id, f]));
@@ -229,6 +249,30 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     ): never {
       return reject(code, src, detail, path ? [body.id, ...path] : [body.id]);
     }
+    const validateViewTraversal = (value: unknown, fallback: SourceSpan | undefined): void => {
+      if (value === null || typeof value !== 'object')
+        fail('ir-shape', fallback, 'Invalid view node.');
+      const source = sourceSpanOf(Reflect.get(value, 'source')) ?? fallback;
+      const kind = Reflect.get(value, 'kind');
+      if (kind === 'element' || kind === 'svg') {
+        const children = Reflect.get(value, 'children');
+        if (!Array.isArray(children)) fail('ir-shape', source, `Invalid ${kind} children.`);
+        for (const child of children) validateViewTraversal(child, source);
+      } else if (kind === 'geometry-choice') {
+        const cases = Reflect.get(value, 'cases');
+        if (!Array.isArray(cases)) fail('ir-shape', source, 'Invalid geometry-choice cases.');
+        for (const arm of cases) {
+          if (arm === null || typeof arm !== 'object')
+            fail('ir-shape', source, 'Invalid geometry-choice case.');
+          const children = Reflect.get(arm, 'children');
+          const armSource = sourceSpanOf(Reflect.get(arm, 'source')) ?? source;
+          if (!Array.isArray(children))
+            fail('ir-shape', armSource, 'Invalid geometry-choice case children.');
+          for (const child of children) validateViewTraversal(child, armSource);
+        }
+      }
+    };
+    validateViewTraversal(body.view, sourceSpanOf(Reflect.get(body, 'source')));
     const domainBindings: Binding[] = [];
     const domainKinds = new Set<string>();
     for (const domain of body.domains ?? []) {
@@ -785,7 +829,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     let slots = 0;
     for (const node of nodes) {
       if (!['element', 'text', 'slot', 'child', 'svg', 'geometry-choice'].includes(node.kind))
-        fail('ir-shape', node.source, `Unknown view node ${node.kind}.`);
+        fail('ir-shape', node.source, `Unknown view node ${displayKind(node.kind)}.`);
       if (node.kind === 'element') {
         if (!HTML_TAGS.includes(node.tag))
           fail('ir-shape', node.source, `Invalid element tag ${node.tag}.`);
@@ -817,9 +861,17 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         if (!isSvgTag(node.tag)) fail('ir-shape', node.source, `Invalid SVG tag ${node.tag}.`);
         if (node.tag !== 'svg' && node.tag !== 'g' && node.children.length > 0)
           fail('ir-shape', node.source, `SVG ${node.tag} cannot have children.`);
-        for (const c of node.children)
-          if (c.kind !== 'svg' && c.kind !== 'geometry-choice')
-            fail('ir-shape', c.source, `Invalid SVG child ${c.kind}.`);
+        const children: readonly unknown[] = node.children;
+        for (const child of children) {
+          const kind =
+            child !== null && typeof child === 'object' ? Reflect.get(child, 'kind') : undefined;
+          if (kind === 'svg' || kind === 'geometry-choice') continue;
+          const childSource =
+            child !== null && typeof child === 'object'
+              ? sourceSpanOf(Reflect.get(child, 'source'))
+              : undefined;
+          fail('ir-shape', childSource ?? node.source, `Invalid SVG child ${displayKind(kind)}.`);
+        }
         if (node.tag !== 'svg')
           for (const req of SVG_REQUIRED[node.tag])
             if (!node.attributes.some((a) => a.name === req))

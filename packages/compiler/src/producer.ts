@@ -4064,7 +4064,8 @@ export function produceComponentIR(
       sourceClosure,
     };
 
-  const cwd = sourceClosure.configuration.currentDirectory ?? process.cwd();
+  const configuredCwd = sourceClosure.configuration.currentDirectory;
+  const cwd = typeof configuredCwd === 'string' ? configuredCwd : process.cwd();
   const filePath = path.resolve(cwd, entry.fileName),
     entryFile = program.getSourceFile(filePath);
   if (!entryFile) {
