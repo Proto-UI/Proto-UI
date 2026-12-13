@@ -8,50 +8,11 @@ import {
   useState,
 } from 'react';
 import type { ControlledToggleHandle, ControlledToggleProps } from './generated-toggle';
+import { committed, disposed, report, schedule, unavailable } from './handwritten-actions';
 
 // This independent host implementation deliberately keeps the public contract:
 // fixed ownership, committed reads, ordered reentry, immutable requests and
 // retained Activity lifetime. Type-only imports cost nothing in either bundle.
-type Result = Exclude<ReturnType<ControlledToggleHandle['activate']>, { status: 'queued' }>;
-const committed = Object.freeze({ status: 'committed' } as const);
-const disposed = Object.freeze({ status: 'disposed' } as const);
-let delivering = false;
-const pending: Array<() => void> = [];
-
-function schedule(run: () => Result): ReturnType<ControlledToggleHandle['activate']> {
-  if (delivering) {
-    return {
-      status: 'queued',
-      completion: new Promise<Result>((resolve, reject) => {
-        pending.push(() => {
-          try {
-            resolve(run());
-          } catch (error) {
-            reject(error);
-          }
-        });
-      }),
-    };
-  }
-  delivering = true;
-  try {
-    return run();
-  } finally {
-    try {
-      while (pending.length) pending.shift()!();
-    } finally {
-      delivering = false;
-    }
-  }
-}
-
-function unavailable(): never {
-  throw Object.assign(new Error('This component handle has been released.'), {
-    name: 'DisposedInstanceError',
-    code: 'disposed',
-  });
-}
-
 function invalid(name: string, expected: string): TypeError & { code: string; origin: string } {
   return Object.assign(new TypeError(`ControlledToggle.${name} requires ${expected}.`), {
     name: 'HostValueError',
@@ -152,17 +113,6 @@ export const ControlledToggle = forwardRef<ControlledToggleHandle, ControlledTog
     });
     useImperativeHandle(ref, () => handle, [handle]);
     const active = inputs.controlled ? inputs.active! : local;
-    function report(outcome: ReturnType<ControlledToggleHandle['activate']>): void {
-      if (outcome.status === 'effect-failed')
-        throw new AggregateError(outcome.errors, 'Post-commit delivery failed.');
-      if (outcome.status === 'disposed') unavailable();
-      if (outcome.status === 'queued')
-        void outcome.completion.then(report).catch((error) => {
-          queueMicrotask(() => {
-            throw error;
-          });
-        });
-    }
     return createElement(
       'button',
       {
