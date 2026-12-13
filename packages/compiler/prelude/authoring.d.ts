@@ -206,7 +206,7 @@ export interface Definition {
   observe(watched: WatchedHandle | readonly [WatchedHandle, ...WatchedHandle[]], action: ActionHandle<[], void>): void;
   derive<V>(name: string, compute: (read: ReadContext) => V): DerivedHandle<V>;
   action<Args extends readonly unknown[], Out>(name: string, execute: (run: ActionContext, ...args: Args) => Out): ActionHandle<Args, Out>;
-  task<Args extends readonly unknown[], Out>(name: string, options: { policy: 'latest' | 'parallel' | 'serial' }, execute: (task: TaskContext, ...args: Args) => Promise<Out>): TaskHandle<Args, Out>;
+  task<Args extends readonly unknown[], Out>(name: string, options: { policy: 'latest' | 'parallel' | 'serial'; lifetime?: 'view' | 'instance' }, execute: (task: TaskContext, ...args: Args) => Promise<Out>): TaskHandle<Args, Out>;
 }
 
 export interface Prototype extends Identity<'prototype'> {}

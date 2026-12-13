@@ -113,6 +113,37 @@ test('reference serial runs start with current inputs and cancellation withdraws
   probe.dispose();
 });
 
+test('reference serial delivery failure retains publication but cannot issue another await', async () => {
+  const events = [], pending = [];
+  const probe = lowerReference(flutterTaskProbe('serial'))({
+    context: { environment: 1 },
+    listeners: {
+      changed(label) {
+        events.push(label);
+        if (label === 'second:a') throw new Error('listener failed');
+      },
+    },
+    externs: {
+      read: (label) => new Promise((resolve) => pending.push({ label, resolve })),
+    },
+  });
+  const h = probe.handle;
+  h.begin('a', false);
+  h.begin('b', false);
+  pending[0].resolve('kept');
+  await tick();
+  assert.deepEqual([h.value, h.observed], ['kept', 1]);
+  assert.deepEqual(events, ['first:a', 'second:a', 'first:b']);
+  assert.deepEqual(pending.map(({ label }) => label), ['first:a', 'first:b']);
+  pending[1].resolve('fresh');
+  await tick();
+  assert.equal(pending[2].label, 'second:b');
+  pending[2].resolve('done');
+  await tick();
+  assert.deepEqual([h.value, h.phase, h.observed], ['b:done', 'complete', 3]);
+  probe.dispose();
+});
+
 test('reference parallel completions publish in completion order and resumed failure discards one segment', async () => {
   const probe = taskInstance('parallel'),
     h = probe.handle;
