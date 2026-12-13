@@ -2965,9 +2965,13 @@ class ModuleProducer {
       const derived = path === 'derive',
         task = path === 'task',
         name = this.declName(a[0], site.arguments[0] ?? site, path);
-      if (task) this.setupOptions(a[1], ['policy'], site.arguments[1] ?? site, 'task', false);
+      if (task)
+        this.setupOptions(a[1], ['policy', 'lifetime'], site.arguments[1] ?? site, 'task', false);
       const policy = task
         ? this.dataOf(pick(a[1], 'policy'), 'The task policy', this.at(a[1], 'policy', site))
+        : undefined;
+      const lifetime = task
+        ? this.dataOf(pick(a[1], 'lifetime'), 'The task lifetime', this.at(a[1], 'lifetime', site))
         : undefined;
       if (
         task &&
@@ -2977,6 +2981,12 @@ class ModuleProducer {
           'producer/task-policy',
           this.at(a[1], 'policy', site),
           'The task needs a declared latest, serial or parallel policy.'
+        );
+      if (task && lifetime !== undefined && lifetime !== 'view' && lifetime !== 'instance')
+        fail(
+          'producer/task-lifetime',
+          this.at(a[1], 'lifetime', site),
+          'The task lifetime is view or instance.'
         );
       const fn = need(
           a[task ? 2 : 1],
@@ -3014,6 +3024,7 @@ class ModuleProducer {
         comp.tasks.push({
           fn: id,
           policy: policy as IR.TaskIR['policy'],
+          ...(lifetime === 'view' ? { lifetime: 'view' as const } : {}),
           source: this.spanOf(site),
         });
       if (derived) return this.handle({ kind: 'derived', id, type: rt });

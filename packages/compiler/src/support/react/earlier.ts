@@ -1,5 +1,5 @@
 /** Compatibility hooks for React 18.3-19.1 (omitted by --minimum-react 19.2). */
-import { Fragment, createElement as h, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore as useStore, version, type ReactElement } from 'react';
+import { Fragment, createElement as h, useEffect, useLayoutEffect, useMemo, useSyncExternalStore as useStore, version, type ReactElement } from 'react';
 import { createPortal, version as domVersion } from 'react-dom';
 import { PublishedInputs, type InputLease } from '../actions.ts';
 import * as base from './index.ts';
@@ -45,10 +45,5 @@ export const useRetainedHandle: typeof ret.useRetainedHandle = oldDom ? (lease, 
 } : ret.useRetainedHandle;
 export const useRetainedView = oldDom ? (lease: InputLease<unknown>, view: ReactElement) => useMarker(lease, true, view)[1] : ret.useRetainedView;
 export const useTaskLifetime = oldDom ? (end: () => void) => {
-  const epoch = useRef(0);
   ret.useTaskLifetime(end);
-  useEffect(() => {
-    const cur = ++epoch.current;
-    return () => queueMicrotask(() => { if (epoch.current === cur) end(); });
-  }, [end]);
 } : ret.useTaskLifetime;
