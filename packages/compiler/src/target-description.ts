@@ -94,7 +94,12 @@ const gpui = {
   'image-view': missing('There is no owned image request binding.'),
   'file-picker': missing('There is no native file selection binding.'),
   focus: { ...native('FocusHandle'), inputs: [], metadata: [] },
-  accessible: { ...native('aria_label'), inputs: ['name', 'disabled'], metadata: ['nameFromContent'], callback: 'none' },
+  accessible: {
+    ...native('aria_label'),
+    inputs: ['name', 'pressed', 'disabled'],
+    metadata: ['nameFromContent'],
+    callback: 'none',
+  },
   trigger: missing('There is no shared activation surface binding.'),
   'control-label': missing('There is no label association binding.'),
   preferences: missing('There is no preference publisher.'),
