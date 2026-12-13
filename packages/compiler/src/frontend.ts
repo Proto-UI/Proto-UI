@@ -168,7 +168,7 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
     ...Object.fromEntries(FALSE_OPTS.map((key) => [key, false])),
   };
   if (options.baseUrl) options.baseUrl = abs(options.baseUrl);
-  options = JSON.parse(canonicalJson(options)) as ts.CompilerOptions;
+  options = JSON.parse(canonicalJson(options));
 
   const stdlibDir = path.dirname(ts.getDefaultLibFilePath(options));
   const isAmbient = (file: string): boolean => {
@@ -235,7 +235,7 @@ function getProtoSourceClosure(program: ts.Program): ProtoSourceClosure {
   const resolutionFiles = [...record.files.values()].filter((file) => !loaded.has(file.path)).map(stripText).sort((a, b) => compareCanonicalText(a.path, b.path));
   const resolutions = dedup(record.resolutions), uniqueMissing = dedup(missing);
   const resolutionProbes = dedup([...record.probes.values()].map((probe) => ({ ...probe })));
-  const compilerOptions = JSON.parse(canonicalJson(record.options)) as Record<string, unknown>;
+  const compilerOptions: Record<string, unknown> = JSON.parse(canonicalJson(record.options));
   const configuration = { currentDirectory: record.cwd, compilerOptions, languageVersion: LANGUAGE_VERSION, ruleSetVersion: RULE_SET_VERSION, compilerVersion: COMPILER_VERSION, typescriptVersion: ts.version, requiredTargets: [...PROTO_TARGETS], selectedTarget: null };
   const configurationHash = sha256(canonicalJson(configuration)), rootNames = [...record.roots].sort();
   const digest = sha256(canonicalJson({ configurationHash, projectFile: record.projectFile, rootNames, files: files.map(({ sourceKind: _, ...m }) => m), resolutionFiles: resolutionFiles.map(({ sourceKind: _, ...m }) => m), resolutions, resolutionProbes, missing: uniqueMissing }));
@@ -489,7 +489,7 @@ function findPersistentCapture(checker: ts.TypeChecker, list: ts.VariableDeclara
 function describeClosure(fn?: ts.Node): string {
   if (!fn) return 'module initialization';
   const parent = fn.parent, kinds: Record<string, string> = { action: 'action', task: 'task', derive: 'derivation', provide: 'Context provider' };
-  if (ts.isCallExpression(parent) && parent.arguments.includes(fn as ts.Expression) && ts.isPropertyAccessExpression(parent.expression) && kinds[parent.expression.name.text]) {
+  if (ts.isCallExpression(parent) && parent.arguments.some((argument) => argument === fn) && ts.isPropertyAccessExpression(parent.expression) && kinds[parent.expression.name.text]) {
     const label = kinds[parent.expression.name.text]!;
     return parent.arguments[0] && ts.isStringLiteralLike(parent.arguments[0]) ? `${label} "${parent.arguments[0].text}"` : label;
   }

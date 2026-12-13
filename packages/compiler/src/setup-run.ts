@@ -55,7 +55,7 @@ export class SetupRun {
   private readonly objs = new WeakMap<object, ts.ObjectLiteralExpression>();
   private readonly shots = new Map<object, { at?: ts.Node; was: unknown[] }>();
   private moved?: ts.Node | null;
-  private readonly mods = new Map<ts.SourceFile, { exports: Record<string, unknown>; done?: boolean }>();
+  private readonly mods = new Map<ts.SourceFile, { exports: Record<PropertyKey, unknown>; done?: boolean }>();
   private readonly ctx: vm.Context;
   private readonly globals: Set<string>;
   /** Realm-local errors distinguish author failures from compiler faults. */
@@ -145,7 +145,7 @@ export class SetupRun {
         while (pending.size) {
           const batch = this.list(...pending);
           pending.clear();
-          const own = vm.runInContext('__pui_t(__pui_a)', Object.assign(this.ctx, { __pui_t: this.seal, __pui_a: batch }), { timeout: LIMIT_MS }) as object[];
+          const own: object[] = vm.runInContext('__pui_t(__pui_a)', Object.assign(this.ctx, { __pui_t: this.seal, __pui_a: batch }), { timeout: LIMIT_MS });
           for (let i = 0; i < own.length; i++) pending.delete(own[i]!);
         }
       } catch (error) {
@@ -194,10 +194,10 @@ export class SetupRun {
     throw error;
   }
 
-  exportsOf(sf: ts.SourceFile): Record<string, unknown> {
+  exportsOf(sf: ts.SourceFile): Record<PropertyKey, unknown> {
     const done = this.mods.get(sf);
     if (done) return done.exports;
-    const mod: { exports: Record<string, unknown>; done?: boolean } = vm.runInContext('__pui_m()', this.ctx);
+    const mod: { exports: Record<PropertyKey, unknown>; done?: boolean } = vm.runInContext('__pui_m()', this.ctx);
     this.mods.set(sf, mod);
     const js = ts.transpileModule(ts.createPrinter().printFile(ts.transform(sf, [this.tagger]).transformed[0]!), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
     const require = this.fn((spec: string) => {
@@ -208,7 +208,7 @@ export class SetupRun {
       const out = this.exportsOf(dep), m = this.mods.get(dep)!;
       // An import cycle: until that module finishes, an export it has not set yet throws, as an ES binding would.
       return m.done ? out : new Proxy(out, { get: (o, k) => {
-        if (m.done || o[k as string] !== undefined || typeof k === 'symbol') return o[k as string];
+        if (m.done || o[k] !== undefined || typeof k === 'symbol') return o[k];
         return this.refuse(ms, `${k} is read before ${spec} finishes initializing, in an import cycle.`);
       } });
     });
@@ -223,7 +223,7 @@ export class SetupRun {
     const p = n.parent as ts.Node & { name?: ts.Node; propertyName?: ts.Node };
     const s = ts.isIdentifier(n) ? this.checker.getSymbolAtLocation(n) : undefined, d = s?.valueDeclaration, lib = d ? d.getSourceFile().hasNoDefaultLib : s?.escapedName === 'globalThis';
     // A name only `declare` gives a value, a global the sandbox lacks, or the global object itself, whose missing members read as absent.
-    return !!s && (lib ? !d || !this.globals.has(n.getText()) : !!d && !d.getSourceFile().isDeclarationFile && !!(ts.getCombinedModifierFlags(d as ts.Declaration) & ts.ModifierFlags.Ambient)) && p.name !== n && p.propertyName !== n && !ts.findAncestor(n, ts.isTypeNode);
+    return !!s && (lib ? !d || !this.globals.has(n.getText()) : !!d && !d.getSourceFile().isDeclarationFile && !!(ts.getCombinedModifierFlags(d) & ts.ModifierFlags.Ambient)) && p.name !== n && p.propertyName !== n && !ts.findAncestor(n, ts.isTypeNode);
   }
 
 

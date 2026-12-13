@@ -88,7 +88,7 @@ export function bindPress(el: HTMLElement, sig: AbortSignal, hs: Handlers, ok = 
   }
 }
 
-const composed = new WeakSet<Element>();
+const composed = new WeakSet<EventTarget>();
 export class UnregisteredChildError extends Error {
   readonly code = 'unregistered-child'; override name = 'UnregisteredChildError';
   constructor(name: string) { super(`${name} must be defined before rendering.`); }
@@ -98,7 +98,7 @@ export function createChild<T extends HTMLElement>(T: new () => T, name: string)
   const el = new T(); composed.add(el); return el;
 }
 export function ownsInput(el: Element, e: Event) {
-  for (const t of e.composedPath()) { if (t === el) return true; if (composed.has(t as Element)) return false; }
+  for (const t of e.composedPath()) { if (t === el) return true; if (composed.has(t)) return false; }
   return true;
 }
 

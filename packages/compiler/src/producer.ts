@@ -1099,9 +1099,10 @@ class ModuleProducer {
         ? (readString(inner.argumentExpression) ?? readNumber(inner.argumentExpression)?.toString())
         : undefined;
     const base =
-      key === undefined
+      key === undefined ||
+      !(ts.isPropertyAccessExpression(inner) || ts.isElementAccessExpression(inner))
         ? undefined
-        : this.refOf(comp, (inner as ts.PropertyAccessExpression).expression, bound);
+        : this.refOf(comp, inner.expression, bound);
     return base?.kind === 'value' &&
       base.value !== null &&
       (typeof base.value === 'object' || typeof base.value === 'function')
@@ -1538,7 +1539,7 @@ class ModuleProducer {
         return typed(
           {
             kind: 'list',
-            items: expr.elements.map((x) => lowerExpr(x as ts.Expression, 'text').expr),
+            items: expr.elements.map((x) => lowerExpr(x, 'text').expr),
             type,
           },
           type
@@ -3831,8 +3832,8 @@ class ModuleProducer {
           source: this.spanOf(expr),
           attributes: optReads(this.opts(expr.arguments[0], rEnv), 'svg_', rEnv),
           children: kids.flatMap((c) => {
-            const ex = inlineShape(c as ts.Expression, rEnv, true);
-            return ex.svgNodes ?? [lowerSvg(c as ts.Expression, rEnv, true)];
+            const ex = inlineShape(c, rEnv, true);
+            return ex.svgNodes ?? [lowerSvg(c, rEnv, true)];
           }),
         };
       };
@@ -3960,7 +3961,7 @@ class ModuleProducer {
                   ? ka.elements
                   : fail('producer/view', ka, 'The compiler cannot read these children.');
             const children: IR.ViewNode[] = kids.map((k) => {
-              const ke = unwrap(k as ts.Expression),
+              const ke = unwrap(k),
                 ex = ts.isCallExpression(ke) ? inlineShape(ke, rEnv) : {};
               return (
                 ex.svgNodes?.[0] ??
@@ -4070,7 +4071,7 @@ export function produceComponentIR(
       sourceClosure,
     };
 
-  const cwd = (sourceClosure.configuration.currentDirectory as string) ?? process.cwd();
+  const cwd = sourceClosure.configuration.currentDirectory ?? process.cwd();
   const filePath = path.resolve(cwd, entry.fileName),
     entryFile = program.getSourceFile(filePath);
   if (!entryFile) {
@@ -4106,9 +4107,10 @@ export function produceComponentIR(
         : exportDecl && ts.isVariableDeclaration(exportDecl)
           ? exportDecl.initializer
           : undefined;
+    const unwrappedTarget = targetExpr && unwrap(targetExpr);
     const callee =
-      targetExpr && ts.isCallExpression(unwrap(targetExpr))
-        ? prod.symOf((unwrap(targetExpr) as ts.CallExpression).expression)
+      unwrappedTarget && ts.isCallExpression(unwrappedTarget)
+        ? prod.symOf(unwrappedTarget.expression)
         : undefined;
     if (
       callee?.name === 'definePrototype' &&

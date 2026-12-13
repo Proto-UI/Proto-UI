@@ -29,7 +29,6 @@ import {
   type SourceSpan,
   type Stmt,
   type ValueType,
-  type ViewNode,
 } from '../ir.ts';
 
 export type DiagnosticCategory =
@@ -812,7 +811,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           fail('ir-shape', node.source, `SVG ${node.tag} cannot have children.`);
         for (const c of node.children)
           if (c.kind !== 'svg' && c.kind !== 'geometry-choice')
-            fail('ir-shape', (c as ViewNode).source, `Invalid SVG child ${(c as ViewNode).kind}.`);
+            fail('ir-shape', c.source, `Invalid SVG child ${c.kind}.`);
         if (node.tag !== 'svg')
           for (const req of SVG_REQUIRED[node.tag])
             if (!node.attributes.some((a) => a.name === req))

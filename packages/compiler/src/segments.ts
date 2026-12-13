@@ -129,9 +129,13 @@ export function expandActionHelpers(
   ir: ComponentIR,
   checkedTypes?: ReadonlyMap<Expr, ValueType>
 ): ComponentIR {
-  const expressionTypes = checkedTypes ?? new Map<Expr, ValueType>();
-  if (!checkedTypes)
-    validateComponent(ir, { expressionTypes: expressionTypes as Map<Expr, ValueType> });
+  let expressionTypes: ReadonlyMap<Expr, ValueType>;
+  if (checkedTypes) expressionTypes = checkedTypes;
+  else {
+    const checked = new Map<Expr, ValueType>();
+    validateComponent(ir, { expressionTypes: checked });
+    expressionTypes = checked;
+  }
   let sequence = 0;
   const transform = (body: ComponentBody): ComponentBody => {
     const functions = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
@@ -229,7 +233,7 @@ export function expandActionHelpers(
             ...stmt.cases,
             ...tags
               .filter((tag) => !stmt.cases.some((arm) => arm.tag === tag))
-              .map((tag) => ({ tag, body: [] as readonly Stmt[], binding: undefined })),
+              .map((tag) => ({ tag, body: [], binding: undefined })),
           ];
           fallsThrough = false;
           out.push({
