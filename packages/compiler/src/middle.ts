@@ -535,7 +535,7 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
   let needsCapabilityRecord = false;
   for (const cap of body.capabilities) {
     const callbackArity = cap.callback ? byId.get(cap.callback)!.params.length : 0;
-    const issue = capabilityTargetIssue(cap, target, callbackArity);
+    const issue = capabilityTargetIssue(cap, target, callbackArity, body.view);
     if (issue)
       reject('host-lowering', cap.source, issue, [body.id, ...(cap.callback ? [cap.callback] : [])]);
     const binding = description.capabilities[cap.kind]!;
