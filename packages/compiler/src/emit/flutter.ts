@@ -1195,6 +1195,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
                     },
                     '});'
                   );
+                  out.line('return;');
                 },
               },
             }
