@@ -129,9 +129,13 @@ export function expandActionHelpers(
   ir: ComponentIR,
   checkedTypes?: ReadonlyMap<Expr, ValueType>
 ): ComponentIR {
-  const expressionTypes = checkedTypes ?? new Map<Expr, ValueType>();
-  if (!checkedTypes)
-    validateComponent(ir, { expressionTypes: expressionTypes as Map<Expr, ValueType> });
+  let expressionTypes: ReadonlyMap<Expr, ValueType>;
+  if (checkedTypes) expressionTypes = checkedTypes;
+  else {
+    const checked = new Map<Expr, ValueType>();
+    validateComponent(ir, { expressionTypes: checked });
+    expressionTypes = checked;
+  }
   let sequence = 0;
   const transform = (body: ComponentBody): ComponentBody => {
     const functions = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
@@ -168,10 +172,14 @@ export function expandActionHelpers(
         // the common body. Only a bound boolean can be reused across several conditionals.
         let stmt = original;
         if (original.kind === 'if' && original.then.length === 1 && original.else.length === 1) {
-          const left = original.then[0]!, right = original.else[0]!;
+          const left = original.then[0]!,
+            right = original.else[0]!;
           if (
-            left.kind === 'call' && right.kind === 'call' && left.fn === right.fn &&
-            (left.effect ?? 'invoke') === 'invoke' && (right.effect ?? 'invoke') === 'invoke' &&
+            left.kind === 'call' &&
+            right.kind === 'call' &&
+            left.fn === right.fn &&
+            (left.effect ?? 'invoke') === 'invoke' &&
+            (right.effect ?? 'invoke') === 'invoke' &&
             functions.get(left.fn)?.phase === 'action' &&
             (left.args.length <= 1 || original.test.kind === 'ref')
           ) {
@@ -180,7 +188,10 @@ export function expandActionHelpers(
             stmt = {
               ...left,
               args: left.args.map((arg, i) => ({
-                kind: 'cond', test: original.test, then: arg, else: right.args[i]!,
+                kind: 'cond',
+                test: original.test,
+                then: arg,
+                else: right.args[i]!,
               })),
             };
           }
@@ -229,7 +240,7 @@ export function expandActionHelpers(
             ...stmt.cases,
             ...tags
               .filter((tag) => !stmt.cases.some((arm) => arm.tag === tag))
-              .map((tag) => ({ tag, body: [] as readonly Stmt[], binding: undefined })),
+              .map((tag) => ({ tag, body: [], binding: undefined })),
           ];
           fallsThrough = false;
           out.push({
@@ -505,7 +516,10 @@ export function resolveSegments(
       };
       const block = walk(fn.body, empty());
       if (block.state)
-        block.body.push(commit(block.state, fn.binding.source), { kind: 'return', source: fn.binding.source });
+        block.body.push(commit(block.state, fn.binding.source), {
+          kind: 'return',
+          source: fn.binding.source,
+        });
       return { ...fn, body: slots.length ? [...slots, ...block.body] : block.body };
     };
     return { ...body, behaviors: body.behaviors.map(resolve) };

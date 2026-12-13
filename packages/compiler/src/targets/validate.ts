@@ -29,7 +29,6 @@ import {
   type SourceSpan,
   type Stmt,
   type ValueType,
-  type ViewNode,
 } from '../ir.ts';
 
 export type DiagnosticCategory =
@@ -151,7 +150,11 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       }
     } else if (dt.kind === 'tagged') {
       if (!isScalarText(dt.discriminant) || !dt.cases.length)
-        reject('ir-shape', dt.source, 'A tagged type requires a discriminant and at least one case.');
+        reject(
+          'ir-shape',
+          dt.source,
+          'A tagged type requires a discriminant and at least one case.'
+        );
       const tags = new Set<string>();
       for (const arm of dt.cases) {
         if (!isScalarText(arm.tag)) reject('ir-shape', arm.source, 'Invalid tag text.');
@@ -162,7 +165,11 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         if (payload?.kind !== 'record')
           reject('ir-shape', arm.source, `Tagged arm ${arm.tag} requires record payload.`);
         if (payload.fields.some((field) => field.name === dt.discriminant))
-          reject('ir-shape', arm.source, `Payload would overwrite discriminant ${dt.discriminant}.`);
+          reject(
+            'ir-shape',
+            arm.source,
+            `Payload would overwrite discriminant ${dt.discriminant}.`
+          );
       }
     }
     if (
@@ -739,7 +746,8 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         seen.add(value);
         if (value.kind === 'cond') pending.push(value.then, value.else);
         else if (value.kind === 'derived') pending.push(projectedValue(value.id));
-        else if (value.kind === 'call' && !value.args.length) pending.push(projectedValue(value.fn));
+        else if (value.kind === 'call' && !value.args.length)
+          pending.push(projectedValue(value.fn));
         else if (value.kind === 'lit' && value.value.kind === 'text') keys.add(value.value.value);
         else if (value.kind === 'prop') {
           const options = props.get(value.id)?.options;
@@ -811,7 +819,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           fail('ir-shape', node.source, `SVG ${node.tag} cannot have children.`);
         for (const c of node.children)
           if (c.kind !== 'svg' && c.kind !== 'geometry-choice')
-            fail('ir-shape', (c as ViewNode).source, `Invalid SVG child ${(c as ViewNode).kind}.`);
+            fail('ir-shape', c.source, `Invalid SVG child ${c.kind}.`);
         if (node.tag !== 'svg')
           for (const req of SVG_REQUIRED[node.tag])
             if (!node.attributes.some((a) => a.name === req))

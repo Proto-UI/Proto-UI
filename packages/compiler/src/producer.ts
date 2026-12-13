@@ -1098,9 +1098,10 @@ class ModuleProducer {
         ? (readString(inner.argumentExpression) ?? readNumber(inner.argumentExpression)?.toString())
         : undefined;
     const base =
-      key === undefined
+      key === undefined ||
+      !(ts.isPropertyAccessExpression(inner) || ts.isElementAccessExpression(inner))
         ? undefined
-        : this.refOf(comp, (inner as ts.PropertyAccessExpression).expression, bound);
+        : this.refOf(comp, inner.expression, bound);
     return base?.kind === 'value' &&
       base.value !== null &&
       (typeof base.value === 'object' || typeof base.value === 'function')
@@ -1537,7 +1538,7 @@ class ModuleProducer {
         return typed(
           {
             kind: 'list',
-            items: expr.elements.map((x) => lowerExpr(x as ts.Expression, 'text').expr),
+            items: expr.elements.map((x) => lowerExpr(x, 'text').expr),
             type,
           },
           type
@@ -3785,16 +3786,21 @@ class ModuleProducer {
                   fail('producer/view', ea, `Table entry ${key} must be a shape function.`);
                 // Use the ordinary helper binder for captures, defaults, locals and all arguments.
                 const result = this.evalStatic(u, rEnv, 0, new Set(), entry);
-                const children = nestedSvg && result?.kind === 'arr'
-                  ? geometryItems(result, rEnv)
-                  : result?.kind === 'expr' && result.node !== u
-                    ? inlineShape(result.node, result.env ?? rEnv, nestedSvg).svgNodes
-                    : undefined;
+                const children =
+                  nestedSvg && result?.kind === 'arr'
+                    ? geometryItems(result, rEnv)
+                    : result?.kind === 'expr' && result.node !== u
+                      ? inlineShape(result.node, result.env ?? rEnv, nestedSvg).svgNodes
+                      : undefined;
                 return {
                   key,
                   children:
                     children ??
-                    fail('producer/view', entry.decl, `Table entry ${key} must return SVG geometry.`),
+                    fail(
+                      'producer/view',
+                      entry.decl,
+                      `Table entry ${key} must return SVG geometry.`
+                    ),
                 };
               }),
               source: this.spanOf(u),
@@ -3945,7 +3951,7 @@ class ModuleProducer {
                   ? ka.elements
                   : fail('producer/view', ka, 'The compiler cannot read these children.');
             const children: IR.ViewNode[] = kids.map((k) => {
-              const ke = unwrap(k as ts.Expression),
+              const ke = unwrap(k),
                 ex = ts.isCallExpression(ke) ? inlineShape(ke, rEnv) : {};
               return (
                 ex.svgNodes?.[0] ??
@@ -4058,7 +4064,7 @@ export function produceComponentIR(
       sourceClosure,
     };
 
-  const cwd = (sourceClosure.configuration.currentDirectory as string) ?? process.cwd();
+  const cwd = sourceClosure.configuration.currentDirectory ?? process.cwd();
   const filePath = path.resolve(cwd, entry.fileName),
     entryFile = program.getSourceFile(filePath);
   if (!entryFile) {
@@ -4094,9 +4100,10 @@ export function produceComponentIR(
         : exportDecl && ts.isVariableDeclaration(exportDecl)
           ? exportDecl.initializer
           : undefined;
+    const unwrappedTarget = targetExpr && unwrap(targetExpr);
     const callee =
-      targetExpr && ts.isCallExpression(unwrap(targetExpr))
-        ? prod.symOf((unwrap(targetExpr) as ts.CallExpression).expression)
+      unwrappedTarget && ts.isCallExpression(unwrappedTarget)
+        ? prod.symOf(unwrappedTarget.expression)
         : undefined;
     if (
       callee?.name === 'definePrototype' &&
