@@ -1664,6 +1664,15 @@ function emitComponent(
 
   const emitProps = () => {
     const PT = vue('PropType', true);
+    const runtimeType = (type: ValueType): string => {
+      const dt = lookupDataType(ctx.ir.types, type);
+      if (dt?.kind === 'presence') return runtimeType(dt.value);
+      if (type === 'bool') return 'Boolean';
+      if (type === 'number') return 'Number';
+      if (type === 'text' || dt?.kind === 'text-literal') return 'String';
+      if (type === 'tokens' || dt?.kind === 'text-list') return 'Array';
+      return 'null';
+    };
     w.block(
       'props: {',
       () => {
@@ -1678,7 +1687,7 @@ function emitComponent(
               : p.default === undefined
                 ? 'required: true'
                 : `default: ${p.default.kind === 'tokens' ? `() => ${emitLiteral(p.default)}` : emitLiteral(p.default)}`;
-          w.line(`${pk(vueProp(p.name))}: { type: null as unknown as ${PT}<${t}>, ${def} },`);
+          w.line(`${pk(vueProp(p.name))}: { type: ${runtimeType(p.type)} as unknown as ${PT}<${t}>, ${def} },`);
         }
         for (const [n, tn] of traitProps)
           w.line(`${pk(n)}: { type: Object as ${PT}<${tn}>, default: undefined },`);
