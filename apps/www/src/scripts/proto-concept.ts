@@ -14,6 +14,29 @@ function escapeHtml(input: string): string {
     .replaceAll("'", '&#39;');
 }
 
+export function sanitizeConceptHref(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (/[\u0000-\u001f\u007f]/.test(trimmed)) return null;
+  if (trimmed.startsWith('//') || trimmed.startsWith('/\\') || trimmed.startsWith('\\')) {
+    return null;
+  }
+  if (
+    trimmed.startsWith('#') ||
+    trimmed.startsWith('/') ||
+    trimmed.startsWith('./') ||
+    trimmed.startsWith('../')
+  ) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? trimmed : null;
+  } catch {
+    return null;
+  }
+}
+
 class ProtoConceptElement extends HTMLElement {
   #instanceId = `proto-concept-${Math.random().toString(36).slice(2, 10)}`;
   #trigger: HTMLButtonElement | null = null;
@@ -31,7 +54,7 @@ class ProtoConceptElement extends HTMLElement {
     const entry = slug ? getConcept(slug) : undefined;
     const termLabel = labelFromContent || entry?.term[locale] || slug || 'concept';
     const summary = overrideSummary || entry?.summary[locale] || '';
-    const href = overrideHref || entry?.href || '';
+    const href = sanitizeConceptHref(overrideHref || entry?.href || '');
 
     if (this.dataset.hydrated !== 'true') {
       this.dataset.hydrated = 'true';
