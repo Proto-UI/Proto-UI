@@ -197,4 +197,79 @@ describe('adapter-vue2: first-reveal transition guard', () => {
       host.remove();
     }
   });
+
+  it('marks a presence-bound first reveal so descendants inherit the barrier', async () => {
+    const style = document.createElement('style');
+    style.textContent =
+      '[data-pui-root], [data-pui-view-revealing="presence"] [data-pui-root] { transition: background-color 150ms linear; }' +
+      ':where([data-pui-view-revealing="presence"]) :where([data-pui-root]) { transition: none !important; }';
+    document.head.append(style);
+    const proto = definePrototype({
+      name: 'vue2-reveal-presence-bound',
+      setup(def) {
+        const overlay = asOverlay();
+        overlay.configure({ defaultOpen: false, portal: false, entry: 'manual', restore: 'none' });
+        const transition = asTransition();
+        transition.configure({ enterDuration: 0, leaveDuration: 0 });
+        overlay.bindPresence({
+          enter: () => transition.controls.enter(),
+          leave: () => transition.controls.leave(),
+          present: transition.isPresent,
+        });
+        def.expose('actions', { open: () => overlay.openOverlay() });
+        return (r) => r.el('button', 'Presence child');
+      },
+    });
+    const Component = createVue2Adapter(Vue2RuntimeAny)(proto);
+    const host = document.createElement('div');
+    document.body.append(host);
+    const vm = new Vue2Any({ render: (h: any) => h(Component) }).$mount();
+    host.append(vm.$el);
+    try {
+      await flushVue2();
+      const root = host.querySelector<HTMLElement>('[data-pui-root]')!;
+      await flushVue2();
+      (vm.$children?.[0] as any).getExposes().actions.open();
+      await flushVue2();
+      // A presence-bound view must publish as "presence", not an empty value:
+      // only that value carries the descendant transition suppression rule in
+      // view-visibility.ts, so an unbound-looking first frame would let an
+      // authored recipe sample between the unpublished and final style.
+      expect(root.getAttribute(PUI_VIEW_REVEALING_ATTR)).toBe('presence');
+      expect(getComputedStyle(root).transition).toBe('none');
+      for (let frame = 0; frame < 4; frame++) await flushVue2();
+      expect(root.hasAttribute(PUI_VIEW_REVEALING_ATTR)).toBe(false);
+      expect(getComputedStyle(root).transition).toBe('background-color 150ms linear');
+    } finally {
+      vm.$destroy();
+      host.remove();
+      style.remove();
+    }
+  });
+
+  it('marks an unbound first reveal with an empty value', async () => {
+    const proto = definePrototype({
+      name: 'vue2-reveal-unbound',
+      setup(def) {
+        const overlay = asOverlay();
+        overlay.configure({ defaultOpen: true, portal: false, entry: 'manual', restore: 'none' });
+        return (r) => r.slot();
+      },
+    });
+    const Component = createVue2Adapter(Vue2RuntimeAny)(proto);
+    const host = document.createElement('div');
+    document.body.append(host);
+    const vm = new Vue2Any({ render: (h: any) => h(Component) }).$mount();
+    host.append(vm.$el);
+    try {
+      await flushVue2();
+      const root = host.querySelector<HTMLElement>('[data-pui-root]')!;
+      // No Presence binding: the barrier still applies to the host element, but
+      // retains the empty value so authored keyframes stay available.
+      expect(root.getAttribute(PUI_VIEW_REVEALING_ATTR)).toBe('');
+    } finally {
+      vm.$destroy();
+      host.remove();
+    }
+  });
 });
