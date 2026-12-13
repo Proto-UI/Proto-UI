@@ -2050,6 +2050,20 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     }
 
     const lines = [`let mut node = ${base};`];
+    const pressed = acc?.inputs.find((input) => input.name === 'pressed');
+    if (pressed) {
+      // A state declaration must not create an interaction surface or a tab stop.
+      if (!isBtn)
+        reject(
+          'host-lowering',
+          pressed.source,
+          'GPUI: accessible pressed requires a root with a native button role.',
+          [body.id, pressed.fn]
+        );
+      lines.push(
+        `node = node.aria_toggled(if ${pureOn(pressed.fn, 'self')} { g::Toggled::True } else { g::Toggled::False });`
+      );
+    }
     const accName = cin(acc, 'name');
     if (accName) {
       lines.push(`node = node.aria_label(Str::from(${pureOn(accName, 'self')}));`);

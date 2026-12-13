@@ -307,8 +307,7 @@ test('createTextControl preserves live value when defaultValue updates on an und
   }
 });
 
-test('MaterialSurface releases provider after a throwing first commit and on throwing provider switch', (t) => {
-  mockResizeObserver(t);
+function materialFixture() {
   const slot = {
     version: 2,
     shape: { kind: 'rounded-rect', geometry: 'style' },
@@ -347,6 +346,141 @@ test('MaterialSurface releases provider after a throwing first commit and on thr
     sameScope: true,
     excludesOwnOutput: true,
   });
+  return { slot, candidate, prefs, providerFacts, sourceFacts };
+}
+
+test('MaterialSurface rejects retired callbacks and waits for the current committed geometry', (t) => {
+  mockResizeObserver(t);
+  const { slot, candidate, prefs, providerFacts, sourceFacts } = materialFixture();
+  const root = createMaterialHostNode();
+  const geometry = new ViewGeometry();
+  const surface = new MaterialSurface();
+  const life = new AbortController();
+  t.after(() => life.abort());
+  const events = [];
+  const prefCallbacks = [];
+  const hostCallbacks = [];
+  const preferences = {
+    ...prefs,
+    subscribe(_keys, notify) {
+      prefCallbacks.push(notify);
+      return () => notify();
+    },
+  };
+  const provider = {
+    facts: providerFacts,
+    sourceFacts,
+    subscribe(notify) {
+      hostCallbacks.push(notify);
+      return () => notify();
+    },
+    commit({ revision }) {
+      events.push(revision);
+    },
+    release() {
+      events.push('release');
+    },
+  };
+  geometry.attach(root, life.signal);
+  const attach = () =>
+    surface.attach(geometry, root, life.signal, slot, () => [candidate], undefined, preferences, provider);
+  attach();
+  geometry.publish(1);
+  geometry.commit(1);
+  assert.deepEqual(events, [1]);
+  surface.update(prefs, undefined);
+  surface.update(preferences, provider);
+  prefCallbacks[0]();
+  hostCallbacks[0]();
+  assert.deepEqual(events, [1, 'release', 1]);
+
+  geometry.publish(2);
+  prefCallbacks[1]();
+  hostCallbacks[1]();
+  assert.deepEqual(events, [1, 'release', 1, 'release']);
+  assert.equal(root.style.getPropertyValue('background-color'), '');
+  geometry.commit(2);
+  assert.equal(root.style.getPropertyValue('background-color'), 'transparent');
+  assert.deepEqual(events, [1, 'release', 1, 'release', 2]);
+
+  // A new binding can share both the same geometry host and the caller's live signal.
+  events.length = 0;
+  attach();
+  geometry.publish(3);
+  geometry.commit(3);
+  prefCallbacks[1]();
+  hostCallbacks[1]();
+  life.abort();
+  assert.deepEqual(events, ['release', 2, 3, 'release']);
+  assert.equal(root.style.getPropertyValue('background-color'), '');
+});
+
+test('MaterialSurface reconciles a preference veto inside commit before reporting or repainting', (t) => {
+  mockResizeObserver(t);
+  const { slot, candidate, prefs, providerFacts, sourceFacts } = materialFixture();
+  const root = createMaterialHostNode();
+  const geometry = new ViewGeometry();
+  const surface = new MaterialSurface();
+  const life = new AbortController();
+  t.after(() => life.abort());
+  const trace = [];
+  let notify;
+  let restrictive = false;
+  let first = true;
+  const preferences = {
+    get(key) {
+      if (key === 'preference.reducedTransparency' && restrictive) return 'reduce';
+      return prefs.get(key);
+    },
+    subscribe(_keys, invalidate) {
+      notify = invalidate;
+      return () => trace.push('off');
+    },
+  };
+  const provider = {
+    facts: providerFacts,
+    sourceFacts,
+    commit({ root }) {
+      trace.push('commit');
+      root.style.setProperty('backdrop-filter', 'blur(4px)');
+      if (first) {
+        first = false;
+        restrictive = true;
+        notify();
+      }
+    },
+    release() {
+      trace.push('release');
+    },
+  };
+  geometry.attach(root, life.signal);
+  surface.attach(
+    geometry,
+    root,
+    life.signal,
+    slot,
+    () => [candidate],
+    (sample) => trace.push(sample.decision),
+    preferences,
+    provider
+  );
+  geometry.publish(1);
+  geometry.commit(1);
+  assert.deepEqual(trace, ['commit', 'release', 'opaque-fallback']);
+  assert.equal(root.style.getPropertyValue('background-color'), '');
+  assert.equal(root.style.getPropertyValue('backdrop-filter'), '');
+  restrictive = false;
+  notify();
+  assert.deepEqual(trace.slice(3), ['commit', 'eligible']);
+  assert.equal(root.style.getPropertyValue('background-color'), 'transparent');
+  life.abort();
+  assert.deepEqual(trace.slice(5), ['release', 'off']);
+  assert.equal(root.style.getPropertyValue('backdrop-filter'), '');
+});
+
+test('MaterialSurface releases provider after a throwing first commit and on throwing provider switch', (t) => {
+  mockResizeObserver(t);
+  const { slot, candidate, prefs, providerFacts, sourceFacts } = materialFixture();
 
   // Case 1: first commit mutates root and throws -> provider.release(root) must still run.
   const events1 = [];
@@ -547,35 +681,7 @@ test('MaterialSurface releases provider after a throwing first commit and on thr
 
 test('MaterialSurface rolls back leaked provider paint styles on throwing/incomplete release and avoids poisoning host baseline on provider switch', (t) => {
   mockResizeObserver(t);
-  const slot = {
-    version: 2,
-    shape: { kind: 'rounded-rect', geometry: 'style' },
-    source: { kind: 'in-app-backdrop' },
-    fallback: { fill: 'style', foreground: 'style' },
-  };
-  const candidate = {
-    intent: 'liquid-glass',
-    variant: 'regular',
-    tint: 'style-fill',
-  };
-  const providerFacts = {
-    backend: 'self-optical',
-    profile: 'glass-v1',
-    ready: true,
-    sourceKind: 'in-app-backdrop',
-    staticSupported: true,
-    pressDeformationSupported: false,
-    variants: ['regular'],
-    styleTintVariants: ['regular'],
-    tones: [],
-    maxSurfacePixels: 1_000_000,
-  };
-  const sourceFacts = () => ({
-    kind: 'in-app-backdrop',
-    current: true,
-    sameScope: true,
-    excludesOwnOutput: true,
-  });
+  const { slot, candidate, providerFacts, sourceFacts } = materialFixture();
 
   // Case 1: fallback (reducedTransparency -> reduce) and teardown when provider.release() throws
   // before clearing backdrop-filter / background-image must restore host paint baseline.

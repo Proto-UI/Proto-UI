@@ -437,14 +437,30 @@ describe.each(['document', 'direct-shadow'] as const)(
           const started = await subject.update({ value: 20 });
           const outward = await subject.trace(140, started);
           const before = subject.sample();
-          const reversedAt = await subject.update({ value: 80 });
-          const after = subject.sample();
+          const samplePaint = () => {
+            const { backgroundColor, backgroundImage } = getComputedStyle(
+              subject.surface(subject.indicator)
+            );
+            return { ...subject.sample(), backgroundColor, backgroundImage };
+          };
+          await subject.update({ variant: 'success' });
+          const recolored = samplePaint();
+          // Root rejects this variant independently of the new width target.
+          const reversedAt = await subject.update({ value: 80, variant: 'inherit' });
+          const after = samplePaint();
           const returning = await subject.trace(700, reversedAt);
-          return { outward, before, after, returning, history: subject.history() };
+          return { outward, before, recolored, after, returning, history: subject.history() };
         });
         evidence.reversal = reversal;
         expect(reversal.before.width).toBeGreaterThan(80);
         expect(reversal.before.width).toBeLessThan(320);
+        expect(reversal.recolored.inlineWidth).not.toBe('');
+        expect(reversal.recolored.width).toBeCloseTo(reversal.before.width, 1);
+        for (const sample of [reversal.recolored, reversal.after]) {
+          expect(sample.backgroundColor).toBe('rgb(94, 185, 94)');
+          expect(sample.backgroundImage).toContain('rgb(98, 196, 98)');
+          expect(sample.backgroundImage).toContain('rgb(87, 169, 87)');
+        }
         expect(reversal.after.width).toBeCloseTo(reversal.before.width, 1);
         expect(
           reversal.returning.samples.some(

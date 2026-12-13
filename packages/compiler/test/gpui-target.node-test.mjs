@@ -227,6 +227,23 @@ test('Waves 1-3 capabilities lower to native GPUI Rust and unsupported capabilit
   );
 });
 
+test('GPUI refuses to turn a non-button into a button for a pressed state', () => {
+  const ir = readonlyBadge();
+  const pressed = { name: 'pressed', fn: 'availableValue', source: ir.view.source };
+  ir.capabilities = [{ kind: 'accessible', inputs: [pressed], source: ir.source }];
+  assert.throws(
+    () => emitGpui(ir),
+    (error) => {
+      assert.equal(error.code, 'host-lowering');
+      assert.equal(error.category, 'backend-missing');
+      assert.deepEqual(error.source, pressed.source);
+      assert.deepEqual(error.bindings, [ir.id, pressed.fn]);
+      assert.match(error.message, /pressed.*button role/);
+      return true;
+    }
+  );
+});
+
 // Node 24: node --test packages/compiler/test/gpui-target.node-test.mjs
 // Set PROTO_UI_GPUI_CONSUMER_DIR to retain the generated crate after success.
 test('external Rust consumer renders and interacts with generated views in headless GPUI TestAppContext', async (t) => {
@@ -256,6 +273,24 @@ test('external Rust consumer renders and interacts with generated views in headl
   const authoredInput = authoredBadgeSource();
   const toggle = authoredSource('controlled-toggle.proto.ts.txt', 'ControlledToggle');
   assert.equal(toggle.status, 'produced', JSON.stringify(toggle.diagnostics));
+  // Direct IR variant of the same program. Keep the original as the omission control.
+  const toggleInput = (name, projection) => ({
+    name,
+    fn: toggle.component.projections.find((item) => item.name === projection).fn,
+    source: toggle.component.source,
+  });
+  const accessibleToggle = {
+    ...toggle.component,
+    capabilities: [
+      ...(toggle.component.capabilities ?? []),
+      {
+        kind: 'accessible',
+        meta: { nameFromContent: true },
+        inputs: [toggleInput('pressed', 'active'), toggleInput('disabled', 'disabled')],
+        source: toggle.component.source,
+      },
+    ],
+  };
   const contextOwner = authoredContextSource();
   assert.equal(contextOwner.status, 'produced', JSON.stringify(contextOwner.diagnostics));
   const keyedOwner = authoredKeyedTaskSource();
@@ -375,6 +410,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['failure_reader', failureReader, keyedFileBinding],
     ['authoring_badge', authoredInput.component],
     ['controlled_toggle', toggle.component],
+    ['accessible_toggle', accessibleToggle],
     ['context_owner', contextOwner.component],
     ['keyed_task_owner', keyedOwner.component, keyedFileBinding],
     ['pair_reader', pairReader.component, keyedFileBinding],
@@ -439,6 +475,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test authoring_badge::retained_authoring_badge_paints_its_label_chip_and_nested_dot_as_inputs_change \.\.\. ok\r?$/m
   );
   for (const passedCase of [
+    /^test controlled_source::accesskit_pressed_follows_accepted_input_and_preserves_disabled_naming \.\.\. ok\r?$/m,
     /^test observer_probe::state_observers_follow_effects_and_ignore_failed_or_equal_publications \.\.\. ok\r?$/m,
     /^test observer_probe::input_and_context_observers_keep_committed_baselines_across_rebinding \.\.\. ok\r?$/m,
     /^test observer_probe::observer_segments_follow_implicit_reentry_after_all_commit_effects \.\.\. ok\r?$/m,

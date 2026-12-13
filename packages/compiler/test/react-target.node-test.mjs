@@ -33,7 +33,9 @@ test('ordinary React consumer observes committed selection, real click, props an
   const authoredInput = authoredBadgeSource();
   if (retained)
     await writeFile(path.join(directory, 'authored-source.json'), JSON.stringify(authoredInput));
-  for (const program of [readonlyBadge(), controlledSelection(), authoredInput.component]) {
+  const selection = controlledSelection();
+  selection.view.children.push({ kind: 'slot', source: selection.view.source });
+  for (const program of [readonlyBadge(), selection, authoredInput.component]) {
     await writeFile(path.join(directory, `${program.name}.tsx`), emitReact(program));
   }
   const app = path.join(directory, 'app.tsx');
@@ -144,6 +146,22 @@ test('ordinary React consumer observes committed selection, real click, props an
   ]);
   assert.deepEqual(reentered.nested, [['queued', 2]]);
   assert.deepEqual(reentered.primary, ['C', 3]);
+
+  // The slot listener replaces the button before React delivers its collected parent listener.
+  await page.evaluate(() => window.selectionTrace.armReplacement());
+  const slot = primary.getByText('Choose', { exact: true });
+  await slot.click();
+  assert.equal(await page.evaluate(() => window.selectionTrace.retiredStatus()), 'disposed');
+  assert.deepEqual(await snapshot(), { ...reentered, primary: ['C', 0] });
+  assert.deepEqual(pageErrors, []);
+  assert.match(await primary.innerText(), /^New: C/);
+  await slot.click();
+  assert.deepEqual(await snapshot(), {
+    ...reentered,
+    primary: ['C', 1],
+    requests: [...reentered.requests, ['B', 'C', 1]],
+  });
+
   await page.evaluate(() => window.selectionTrace.hideSecondary());
   assert.equal(await secondary.isVisible(), false);
   assert.equal(
