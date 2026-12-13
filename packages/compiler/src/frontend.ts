@@ -70,12 +70,15 @@ interface ProgramRecord {
   cwd: string; roots: string[]; projectFile: string | null; files: Map<string, FileSnapshot>;
   missing: ProtoMissingSource[]; resolutions: ProtoSourceClosure['resolutions'];
   probes: Map<string, ProtoResolutionProbe>; options: ts.CompilerOptions;
+  ignoredOptions: string[];
 }
 const programRecords = new WeakMap<ts.Program, ProgramRecord>();
 
 const ALLOWED_USER_OPTS = new Set('target module moduleResolution baseUrl paths pathsBasePath rootDir rootDirs moduleDetection resolveJsonModule resolvePackageJsonExports resolvePackageJsonImports customConditions allowSyntheticDefaultImports esModuleInterop'.split(' '));
 const TRUE_OPTS = 'noLib noEmit strict strictNullChecks noImplicitAny noImplicitThis strictFunctionTypes strictBindCallApply strictPropertyInitialization strictBuiltinIteratorReturn alwaysStrict useUnknownInCatchVariables allowNonTsExtensions allowImportingTsExtensions'.split(' ');
 const FALSE_OPTS = 'noResolve noCheck skipLibCheck skipDefaultLibCheck allowJs checkJs incremental composite importHelpers'.split(' ');
+/** Project options that decide what the analyser accepts; ignoring one would reinterpret the source. */
+const SEMANTIC_OPTIONS = new Set('exactOptionalPropertyTypes noUncheckedIndexedAccess useDefineForClassFields experimentalDecorators noImplicitOverride noFallthroughCasesInSwitch noPropertyAccessFromIndexSignature'.split(' '));
 
 function mapsAuthoringModule(pattern: string): boolean {
   if (pattern === AUTH_MODULE) return true;
@@ -157,7 +160,11 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
   }
 
   const userOpts: Record<string, unknown> = {};
-  for (const [key, val] of Object.entries({ ...projectOptions, ...input.compilerOptions })) if (ALLOWED_USER_OPTS.has(key)) userOpts[key] = val;
+  const declaredOptions = { ...projectOptions, ...input.compilerOptions };
+  for (const [key, val] of Object.entries(declaredOptions)) if (ALLOWED_USER_OPTS.has(key)) userOpts[key] = val;
+  const ignoredOptions = Object.keys(declaredOptions).filter(
+    (key) => !ALLOWED_USER_OPTS.has(key) && SEMANTIC_OPTIONS.has(key)
+  );
   if (input.compilerOptions?.paths && input.compilerOptions.pathsBasePath === undefined) userOpts.pathsBasePath = cwd;
   const pathsOpt = (userOpts.paths as ts.MapLike<string[]> | undefined) ?? {};
   if (!Object.keys(pathsOpt).some(mapsAuthoringModule)) userOpts.paths = { ...pathsOpt, [AUTH_MODULE]: [AUTHORING_DECLARATIONS] };
@@ -176,7 +183,7 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
     return (path.dirname(real) === stdlibDir && /^lib(?:\..*)?\.d\.ts$/.test(path.basename(real)))
       || (real.includes(`${path.sep}node_modules${path.sep}`) && real.includes(`${path.sep}@types${path.sep}`));
   };
-  const record: ProgramRecord = { cwd, roots, options, projectFile, files, missing, resolutions: [], probes };
+  const record: ProgramRecord = { cwd, roots, options, projectFile, files, missing, resolutions: [], probes, ignoredOptions };
   const host = ts.createCompilerHost(options, true);
   Object.assign(host, {
     getCurrentDirectory: parseHost.getCurrentDirectory, getDefaultLibFileName: () => PRELUDE_PATH,
@@ -241,6 +248,9 @@ function getProtoSourceClosure(program: ts.Program): ProtoSourceClosure {
   const digest = sha256(canonicalJson({ configurationHash, projectFile: record.projectFile, rootNames, files: files.map(({ sourceKind: _, ...m }) => m), resolutionFiles: resolutionFiles.map(({ sourceKind: _, ...m }) => m), resolutions, resolutionProbes, missing: uniqueMissing }));
   return { algorithm: 'sha256', digest, configurationHash, complete: uniqueMissing.length === 0, rootNames, projectFile: record.projectFile, files, resolutionFiles, resolutions, resolutionProbes, missing: uniqueMissing, compilerOptions, configuration };
 }
+
+export const getProtoIgnoredOptions = (program: ts.Program): readonly string[] =>
+  programRecords.get(program)?.ignoredOptions ?? [];
 
 // --- Shared AST & symbol helpers ---
 
@@ -636,6 +646,8 @@ export function analyzeProtoProgram(program: ts.Program, input: ProtoAnalysisOpt
   };
   const isStringType = (type: ts.Type) => isOnly(typeDomains(type, checker), 'string') || (type.symbol?.getName() === 'String' && type.symbol.declarations?.some((d) => d.getSourceFile().fileName === PRELUDE_PATH) === true);
   const setups = collectSetupFunctions(program, getAuthoringExports(program));
+  for (const option of getProtoIgnoredOptions(program))
+    reportMissing('frontend/compiler-option', `The project sets ${option}; this analysis does not apply it.`, undefined, 'proto/complete-analysis');
 
   const visit = (node: ts.Node) => {
     if (ts.isCallExpression(node)) {
