@@ -188,10 +188,8 @@ export class OwnedTaskGroup<V, R> {
 
   #run(inv: Inv<V, R>, seg: TaskSegment<V, R>): void {
     const obs = (r: ActionResult) => {
-      if (r.status === 'disposed') {
-        this.dispose();
-        this.#finish(inv, ownerEnded);
-      } else if (r.status !== 'committed') this.#finish(inv, r);
+      if (r.status === 'disposed') this.#finish(inv, ownerEnded);
+      else if (r.status !== 'committed') this.#finish(inv, r);
     };
     const defect = (error: unknown) => this.#finish(inv, { status: 'defect', error });
     try {

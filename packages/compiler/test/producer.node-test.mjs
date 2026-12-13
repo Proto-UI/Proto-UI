@@ -1912,3 +1912,23 @@ test('setup reaches only values of its own realm, and what depends on the machin
   );
   assert.match(JSON.stringify(p.produce().diagnostics), /Setup threw: boom/);
 });
+
+test('authored view-lifetime tasks are represented in ComponentIR', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'view-task', setup(def) {
+      const work = def.task('work', { policy: 'latest', lifetime: 'view' }, async () => {});
+      const start = def.action('start', run => { run.start(work); });
+      def.expose.action('start', start);
+      return view => view.el('div', {}, []);
+    } });`
+  );
+  const result = p.produce();
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  assert.deepEqual(
+    result.component.tasks.map(({ policy, lifetime }) => ({ policy, lifetime })),
+    [{ policy: 'latest', lifetime: 'view' }]
+  );
+});
