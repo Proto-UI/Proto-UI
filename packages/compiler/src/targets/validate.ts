@@ -249,27 +249,41 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     ): never {
       return reject(code, src, detail, path ? [body.id, ...path] : [body.id]);
     }
+    const activeViews = new Set<object>();
     const validateViewTraversal = (value: unknown, fallback: SourceSpan | undefined): void => {
       if (value === null || typeof value !== 'object')
         fail('ir-shape', fallback, 'Invalid view node.');
-      const source = sourceSpanOf(Reflect.get(value, 'source')) ?? fallback;
-      const kind = Reflect.get(value, 'kind');
-      if (kind === 'element' || kind === 'svg') {
-        const children = Reflect.get(value, 'children');
-        if (!Array.isArray(children)) fail('ir-shape', source, `Invalid ${kind} children.`);
-        for (const child of children) validateViewTraversal(child, source);
-      } else if (kind === 'geometry-choice') {
-        const cases = Reflect.get(value, 'cases');
-        if (!Array.isArray(cases)) fail('ir-shape', source, 'Invalid geometry-choice cases.');
-        for (const arm of cases) {
-          if (arm === null || typeof arm !== 'object')
-            fail('ir-shape', source, 'Invalid geometry-choice case.');
-          const children = Reflect.get(arm, 'children');
-          const armSource = sourceSpanOf(Reflect.get(arm, 'source')) ?? source;
-          if (!Array.isArray(children))
-            fail('ir-shape', armSource, 'Invalid geometry-choice case children.');
-          for (const child of children) validateViewTraversal(child, armSource);
+      const object = value;
+      const source = sourceSpanOf(Reflect.get(object, 'source')) ?? fallback;
+      if (activeViews.has(object)) fail('ir-shape', source, 'Cyclic view node.');
+      activeViews.add(object);
+      try {
+        const kind = Reflect.get(object, 'kind');
+        if (kind === 'element' || kind === 'svg') {
+          const children = Reflect.get(object, 'children');
+          if (!Array.isArray(children)) fail('ir-shape', source, `Invalid ${kind} children.`);
+          for (const child of children) validateViewTraversal(child, source);
+        } else if (kind === 'geometry-choice') {
+          const cases = Reflect.get(object, 'cases');
+          if (!Array.isArray(cases)) fail('ir-shape', source, 'Invalid geometry-choice cases.');
+          for (const arm of cases) {
+            if (arm === null || typeof arm !== 'object')
+              fail('ir-shape', source, 'Invalid geometry-choice case.');
+            const armSource = sourceSpanOf(Reflect.get(arm, 'source')) ?? source;
+            if (activeViews.has(arm)) fail('ir-shape', armSource, 'Cyclic view node.');
+            activeViews.add(arm);
+            try {
+              const children = Reflect.get(arm, 'children');
+              if (!Array.isArray(children))
+                fail('ir-shape', armSource, 'Invalid geometry-choice case children.');
+              for (const child of children) validateViewTraversal(child, armSource);
+            } finally {
+              activeViews.delete(arm);
+            }
+          }
         }
+      } finally {
+        activeViews.delete(object);
       }
     };
     validateViewTraversal(body.view, sourceSpanOf(Reflect.get(body, 'source')));

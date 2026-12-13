@@ -101,6 +101,20 @@ test('malformed SVG children are rejected with their own source span', () => {
       return true;
     }
   );
+
+  const cycle = { kind: 'svg', tag: 'svg', attributes: [], children: [], source };
+  cycle.children.push(cycle);
+  ir.view = cycle;
+  assert.throws(
+    () => validateComponent(ir),
+    (error) => {
+      assert.ok(error instanceof ComponentIRDiagnostic);
+      assert.equal(error.code, 'ir-shape');
+      assert.deepEqual(error.source, source);
+      assert.match(error.message, /Cyclic view node/);
+      return true;
+    }
+  );
 });
 
 test('malformed nested view traversal is rejected as invalid IR', () => {

@@ -4,8 +4,9 @@
 // disagrees with the value's real type hides a defect from `tsc` and from
 // review. This gate:
 //
-//   1. rejects `as any`, `as never` and `as unknown` anywhere under
-//      packages/compiler/src unless the exact AST context is listed with a reason in
+//   1. rejects direct `as any`, `as never` and `as unknown` assertions, plus
+//      transparent array, tuple, parenthesized, union, intersection and readonly
+//      wrappers, anywhere under packages/compiler/src unless the exact AST context is
 //      compiler-cast-allowlist.json, and
 //   2. fails when the total number of assertions rises above the recorded
 //      baseline in compiler-cast-baseline.json.
@@ -55,11 +56,24 @@ function bannedTypeName(type) {
   if (type.kind === ts.SyntaxKind.AnyKeyword) return 'any';
   if (type.kind === ts.SyntaxKind.NeverKeyword) return 'never';
   if (type.kind === ts.SyntaxKind.UnknownKeyword) return 'unknown';
-  if (ts.isArrayTypeNode(type)) return bannedTypeName(type.elementType);
-  if (ts.isParenthesizedTypeNode(type)) return bannedTypeName(type.type);
+  if (ts.isArrayTypeNode(type) || ts.isParenthesizedTypeNode(type))
+    return bannedTypeName(type.elementType ?? type.type);
+  if (ts.isTypeOperatorNode(type)) return bannedTypeName(type.type);
   if (ts.isUnionTypeNode(type) || ts.isIntersectionTypeNode(type)) {
     for (const member of type.types) {
       const banned = bannedTypeName(member);
+      if (banned) return banned;
+    }
+  }
+  if (ts.isTupleTypeNode(type)) {
+    for (const element of type.elements) {
+      const nested =
+        ts.isNamedTupleMember(element) ||
+        ts.isOptionalTypeNode(element) ||
+        ts.isRestTypeNode(element)
+          ? element.type
+          : element;
+      const banned = bannedTypeName(nested);
       if (banned) return banned;
     }
   }
@@ -94,8 +108,8 @@ function scanSource(source, fileName = 'compiler-cast-gate.ts') {
   const assertions = [];
   let asConst = 0;
   function visit(node) {
-    if (ts.isAsExpression(node)) {
-      if (ts.isConstTypeReference(node.type)) {
+    if (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) {
+      if (ts.isAsExpression(node) && ts.isConstTypeReference(node.type)) {
         asConst++;
       } else {
         const start = node.getStart(sourceFile);
@@ -120,7 +134,7 @@ function scanSource(source, fileName = 'compiler-cast-gate.ts') {
 function walk(directory) {
   const files = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
+    if (entry.name === 'node_modules') continue;
     const path = join(directory, entry.name);
     if (entry.isDirectory()) files.push(...walk(path));
     else if (/\.tsx?$/.test(entry.name) && !entry.name.endsWith('.d.ts')) files.push(path);
@@ -183,8 +197,12 @@ function selfTest() {
     ['const a = b as any[];', 1, 1],
     ['const a = b as never[];', 1, 1],
     ['const a = b as unknown[];', 1, 1],
+    ['const a = b as [string, any];', 1, 1],
+    ['const a = b as Promise<unknown>;', 1, 0],
+    ['const a = b as { value: never };', 1, 0],
     ['const a = b as string | any;', 1, 1],
     ['const a = b as string & unknown;', 1, 1],
+    ['const a = <any>b;', 1, 1],
     ['const a = b as Foo;', 1, 0],
     ['import { a as b } from "./x.ts";', 0, 0],
     ['import * as ns from "./x.ts";', 0, 0],
