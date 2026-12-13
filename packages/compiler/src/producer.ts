@@ -3827,12 +3827,10 @@ class ModuleProducer {
           tag,
           source: this.spanOf(expr),
           attributes: optReads(this.opts(expr.arguments[0], rEnv), 'svg_', rEnv),
-          // An SVG child argument is one shape expression or an array of them; flattening
-          // here keeps one shape per item, so nested recursion stays at this level.
-          children: (childArg ? [childArg] : []).flatMap((c) => {
-            const ex = inlineShape(c, rEnv, true);
-            return ex.svgNodes ?? [lowerSvg(c, rEnv, true)];
-          }),
+          children: childArg
+            ? (inlineShape(childArg, rEnv, true).svgNodes ??
+              fail('producer/svg', childArg, 'Expected view.svg.*.'))
+            : [],
         };
       };
       const lowerView = (raw: ts.Expression, rEnv: StaticEnv): IR.ViewNode => {
@@ -4061,7 +4059,8 @@ export function produceComponentIR(
       sourceClosure,
     };
 
-  const cwd = sourceClosure.configuration.currentDirectory ?? process.cwd();
+  const configuredCwd = sourceClosure.configuration.currentDirectory;
+  const cwd = typeof configuredCwd === 'string' ? configuredCwd : process.cwd();
   const filePath = path.resolve(cwd, entry.fileName),
     entryFile = program.getSourceFile(filePath);
   if (!entryFile) {
