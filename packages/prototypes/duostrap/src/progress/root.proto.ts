@@ -3,7 +3,6 @@ import { type ProgressRootExposes, asProgressRoot } from '@proto.ui/prototypes-b
 import {
   DUOSTRAP_PROGRESS_CONTEXT,
   DUOSTRAP_PROGRESS_VARIANTS,
-  normalizeDuostrapProgressVariant,
   type DuostrapProgressRootProps,
 } from './shared';
 export default definePrototype<DuostrapProgressRootProps, ProgressRootExposes>({
@@ -22,13 +21,13 @@ export default definePrototype<DuostrapProgressRootProps, ProgressRootExposes>({
     def.props.setDefaults({ variant: 'default' });
     def.context.provide(DUOSTRAP_PROGRESS_CONTEXT, { variant: 'default' });
     const syncVariant = (run: RunHandle<DuostrapProgressRootProps>) => {
-      const next = normalizeDuostrapProgressVariant(run.props.getRaw().variant) ?? 'default';
+      const next = run.props.get().variant ?? 'default';
       if (run.context.tryRead(DUOSTRAP_PROGRESS_CONTEXT)?.variant !== next) {
         run.context.update(DUOSTRAP_PROGRESS_CONTEXT, { variant: next });
       }
     };
     def.context.trySubscribe(DUOSTRAP_PROGRESS_CONTEXT);
-    def.props.watchRaw(['variant'], syncVariant);
+    def.props.watch(['variant'], syncVariant);
     def.lifecycle.onCreated(syncVariant);
     def.lifecycle.onMounted(syncVariant);
     def.lifecycle.onUpdated(syncVariant);
