@@ -180,6 +180,8 @@ export async function runCompileCli(args, io = process) {
           io.stderr.write(`  ${err.bindings.map((x) => JSON.stringify(x)).join(' -> ')}\n`);
         return 2;
       }
+      if (err.bindings.length)
+        io.stderr.write(`  ${err.bindings.map((x) => JSON.stringify(x)).join(' -> ')}\n`);
       return err.category === 'backend-missing' ? 2 : 1;
     }
     io.stderr.write(`${err instanceof Error ? err.message : err}\n`);
