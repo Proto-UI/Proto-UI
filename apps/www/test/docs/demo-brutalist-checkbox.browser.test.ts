@@ -122,6 +122,23 @@ function expectStableGeometry(
   }
 }
 
+async function expectGlyphGeometry(control: Locator, label: string): Promise<void> {
+  const root = await geometry(control, `${label}/root`);
+  const svg = control.locator('svg');
+  expect(await svg.count(), `${label}/glyph-count`).toBe(1);
+  expect(await svg.getAttribute('aria-hidden'), `${label}/glyph-hidden`).toBe('true');
+  expectStableGeometry(
+    {
+      x: root.x + (root.width - 16) / 2,
+      y: root.y + (root.height - 16) / 2,
+      width: 16,
+      height: 16,
+    },
+    await geometry(svg, `${label}/svg`),
+    `${label}/centered-glyph`
+  );
+}
+
 async function foregroundBackgroundContrast(locator: Locator): Promise<number> {
   return locator.evaluate((element) => {
     const paint = (value: string): [number, number, number] => {
@@ -281,6 +298,7 @@ describe.sequential('Brutalist Checkbox browser acceptance', () => {
             await foregroundBackgroundContrast(mixedCheckbox),
             `${label}/mixed-contrast`
           ).toBeGreaterThanOrEqual(MIN_NON_TEXT_CONTRAST);
+          await expectGlyphGeometry(mixedCheckbox, `${label}/mixed`);
           await mixedRow.screenshot({
             path: evidencePath(runtime, colorScheme, 'mixed'),
             animations: 'disabled',
@@ -360,12 +378,35 @@ describe.sequential('Brutalist Checkbox browser acceptance', () => {
             await checkbox.locator('svg path').getAttribute('d'),
             `${label}/checked-glyph`
           ).toBe('m20 6-11 11-5-5');
+          await expectGlyphGeometry(checkbox, `${label}/checked`);
           await row.screenshot({
             path: evidencePath(runtime, colorScheme, 'checked'),
             animations: 'disabled',
             caret: 'hide',
             scale: 'css',
           });
+
+          await checkbox.focus();
+          await page.keyboard.press('Enter');
+          expect(await checkbox.getAttribute('aria-checked'), `${label}/enter`).toBe('true');
+          expect(await checkbox.locator('svg path').getAttribute('d'), `${label}/enter-glyph`).toBe(
+            'm20 6-11 11-5-5'
+          );
+          await page.keyboard.press('Space');
+          await expect.poll(() => checkbox.getAttribute('aria-checked')).toBe('false');
+          await expect.poll(() => checkbox.locator('svg').count()).toBe(0);
+          expect(
+            await checkbox.evaluate((element) => document.activeElement === element),
+            `${label}/space-focus`
+          ).toBe(true);
+          expectStableGeometry(
+            beforeGeometry,
+            await geometry(checkbox, `${label}/space`),
+            `${label}/space`
+          );
+          // The next scheme starts by measuring the unfocused control.
+          await checkbox.blur();
+          await expect.poll(() => checkbox.getAttribute('data-focus-visible')).toBeNull();
 
           expect(
             await page.evaluate(
