@@ -112,8 +112,10 @@ const mount = {
   vue2: `import Vue from 'vue';
     function mount() {
       const host = document.body.appendChild(document.createElement('main'));
-      const vm = new Vue({ data: () => ({ visible: true }), render(h) { return h('div', [h('keep-alive', [this.visible ? h(NativeLocal) : null])]); } }).$mount();
+      const vm = new Vue({ data: () => ({ visible: true }), render(h) { return h('div', [h('keep-alive', [this.visible ? h(NativeLocal, { ref: 'local' }) : null])]); } }).$mount();
       host.append(vm.$el);
+      if (Object.keys(vm.$refs.local.$data).length !== 0)
+        throw new Error('A component with no public members exposed private data through its Vue 2 ref.');
       return { host, async show(next) { vm.visible = next; await Vue.nextTick(); }, dispose() { vm.$destroy(); host.remove(); } };
     }`,
   'web-components': `customElements.define('native-local-probe', NativeLocal);

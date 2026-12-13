@@ -132,6 +132,22 @@ test('Vue 3 prints resolved segments on refs and observes the shared ledger trac
   await t.test('Vue 3 binds controlled prop-signal pairs to typed v-model updates', () =>
     assertAuthoredModelSwitch(page)
   );
+  await t.test('Vue 3 sync watchers see complete owner inputs and no rejected request', async () => {
+    await page.evaluate(() => window.ledgerTrace.modelSwitch.publishControlled(true, false));
+    assert.deepEqual(await page.evaluate(() => window.ledgerTrace.modelSwitch.observePublication()), {
+      seen: [
+        [true, false],
+        [false, true],
+        [true, false],
+      ],
+      disabledView: ['Off', true],
+      enabledView: ['On', false],
+      request: 'committed',
+      updates: [[false, true]],
+      same: true,
+    });
+    assert.deepEqual(errors, []);
+  });
   await t.test('Vue 3 dispatches authored creation actions in order per mounted owner', () =>
     assertAuthoredCreated(page)
   );

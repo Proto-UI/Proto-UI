@@ -1,0 +1,61 @@
+import { useImperativeHandle, useInsertionEffect, useRef, useState } from 'react';
+import type { SelectionControlHandle, SelectionControlProps } from './generated-transaction';
+import { committed, disposed, report, schedule, text, unavailable } from './handwritten-actions';
+
+export function SelectionControl(props: SelectionControlProps) {
+  text(props.accepted, 'SelectionControl.accepted');
+  text(props.candidate, 'SelectionControl.candidate');
+  text(props.initial, 'SelectionControl.initial');
+  text(props.prefix, 'SelectionControl.prefix');
+  const [prefix] = useState(props.prefix);
+  const [state, setState] = useState(() => ({ local: props.initial, attempts: 0 }));
+  const current = useRef(state);
+  const inputs = useRef<SelectionControlProps | null>(null);
+  useInsertionEffect(() => { inputs.current = props; }, [props]);
+  useInsertionEffect(() => () => { inputs.current = null; }, []);
+  const [handle] = useState<SelectionControlHandle>(() => Object.freeze({
+    get selection() {
+      const p = inputs.current ?? unavailable();
+      return p.controlled ? p.accepted : current.current.local;
+    },
+    get attempts() {
+      if (!inputs.current) unavailable();
+      return current.current.attempts;
+    },
+    choose() {
+      if (!inputs.current) return disposed;
+      return schedule(() => {
+        const p = inputs.current;
+        if (!p) return disposed;
+        if (p.disabled) return committed;
+        const next = {
+          local: p.controlled ? current.current.local : p.candidate,
+          attempts: current.current.attempts + 1,
+        };
+        current.current = next;
+        setState(next);
+        try {
+          p.onRequested?.(p.candidate);
+        } catch (error) {
+          return { status: 'effect-failed', errors: [error] };
+        }
+        return committed;
+      });
+    },
+    discard() {
+      if (!inputs.current) return disposed;
+      // This segment always fails. Neither draft field nor its request escapes.
+      return schedule(() => inputs.current ? {
+        status: 'failed', reason: 'selection-refused',
+        source: { file: 'packages/compiler/test/fixtures/backend-programs.ts', start: 0, end: 0 },
+      } : disposed);
+    },
+  }));
+  useImperativeHandle(props.ref, () => handle, [handle]);
+  const selection = props.controlled ? props.accepted : state.local;
+  return <button type="button" disabled={props.disabled}
+    style={props.appearance?.(Object.freeze({ selection, attempts: state.attempts }))}
+    onClick={() => { if (inputs.current && !inputs.current.disabled) report(handle.choose()); }}>
+    {prefix + selection}
+  </button>;
+}
