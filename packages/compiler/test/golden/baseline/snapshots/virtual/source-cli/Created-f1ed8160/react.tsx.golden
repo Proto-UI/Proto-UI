@@ -1,0 +1,44 @@
+import { type ActionDispatch, committed, deferAction, disposed, readCallback, readText } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+export interface CreatedProjection {
+  readonly phase: string;
+}
+export interface CreatedProps {
+  readonly appearance?: (projection: CreatedProjection) => CSSProperties;
+  readonly ref?: Ref<CreatedHandle>;
+}
+export interface CreatedHandle extends CreatedProjection {
+  readonly canonical: (a0: string, a1: string, a2: string) => ActionDispatch;
+  readonly alias1: (a0: string, a1: string, a2: string) => ActionDispatch;
+}
+const Created = forwardRef<CreatedHandle, CreatedProps>(function Created($props, $ref) {
+  const $owner = useRetainedInputs(undefined);
+  const [phase, setPhase] = useState<string>(() => "idle");
+  const phaseRef = useRef(phase);
+  function act(a0: string, a1: string, a2: string): ActionDispatch {
+    if ($owner.active()) {
+      readText(a0, "Created.act.a0");
+      readText(a1, "Created.act.a1");
+      readText(a2, "Created.act.a2");
+    }
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      const next = (a0 + "|" + a1 + "|" + a2);
+      phaseRef.current = next;
+      setPhase(next);
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  const $view = createElement("div", { style: readCallback($props.appearance, "Created.appearance")?.(Object.freeze({ phase: phase })) }, phase);
+  const $handle = useRef<CreatedHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get phase() { $owner.read(); return phaseRef.current; },
+    canonical(a0: string, a1: string, a2: string) { return act(a0, a1, a2); },
+    alias1(a0: string, a1: string, a2: string) { return act(a0, a1, a2); },
+  })), [$owner], $view);
+});
+export { Created };

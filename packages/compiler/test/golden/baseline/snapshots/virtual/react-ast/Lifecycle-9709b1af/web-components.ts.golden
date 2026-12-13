@@ -1,0 +1,71 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchViewCleanup, disposed, observeCallback } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+
+export class Lifecycle extends HTMLElement {
+  #s!: boolean;
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<undefined>(() => undefined); }
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #_bind = bindViewEpoch((root, signal) => {
+  }, () => { observeCallback(this.#a()); });
+  #m(): boolean {
+    return false;
+  }
+  #m_2(): string {
+    return (this.#s ? "closed" : "open");
+  }
+  #a(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchViewCleanup(this.#_owner, ($inputs) => {
+      this.#_create();
+      const before = this.#s;
+      this.#s = true;
+      const $previous0 = before;
+      const $c0 = !($previous0 === this.#s);
+      if ($c0) this.#_inv();
+      return committed;
+    });
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("span");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#t!.data = this.#m_2();
+  }
+}

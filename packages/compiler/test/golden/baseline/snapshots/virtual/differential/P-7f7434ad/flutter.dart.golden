@@ -1,0 +1,27 @@
+import 'package:flutter/widgets.dart';
+
+class P extends StatefulWidget {
+  const P({super.key, this.n = 1.0});
+  final double n;
+  @override State<P> createState() => PState();
+}
+
+class PState extends State<P> {
+
+  double _add(double a, double b) {
+    return (a + b);
+  }
+
+  String _d() {
+    return ((_add(widget.n, 10.0) == 11.0) ? 'y' : 'n');
+  }
+
+  String _text() {
+    return _d();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(_text());
+  }
+}

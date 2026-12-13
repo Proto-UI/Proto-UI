@@ -1,0 +1,26 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface ProfileLabelInputs {
+  readonly label: string;
+}
+const ProfileLabel = Vue.extend({
+  name: "ProfileLabel",
+  props: {
+    label: { type: null as unknown as PropType<string>, default: "default" },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): ProfileLabelInputs => ({ label: ((($vm.label) as unknown) === undefined ? "default" : readText($vm.label, "ProfileLabel.label")) });
+    const $published = $read; let $inputs!: ProfileLabelInputs;
+    const fn_caption = (label: string): string => ("shared " + label);
+    const fn_text = (): string => fn_caption($inputs.label);
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", {  }, [fn_text()]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { ProfileLabel };

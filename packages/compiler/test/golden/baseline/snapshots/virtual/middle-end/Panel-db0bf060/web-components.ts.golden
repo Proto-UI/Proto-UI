@@ -1,0 +1,127 @@
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export interface PanelProjection {
+  readonly a: number;
+  readonly b: number;
+}
+interface PanelInputs {
+  readonly appearance?: ((projection: PanelProjection) => Partial<CSSStyleDeclaration>);
+}
+export class Panel extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["appearance"]); }
+  #_app: ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s!: number;
+  #s_2!: number;
+  #_in: PanelInputs | undefined;
+  #_with<T>(v: PanelInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<PanelInputs>(() => this.#_read()); }
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #m(): number {
+    return 0;
+  }
+  #m_2(): number {
+    return 0;
+  }
+  #m_3(): number {
+    return this.#s;
+  }
+  #m_4(): number {
+    return this.#s_2;
+  }
+  #m_5(): string {
+    return "ok";
+  }
+  get appearance(): ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get a(): number {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_3();
+  }
+  get b(): number {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_4();
+  }
+  bump(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = ($inputs: PanelInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        const before_2 = this.#s_2;
+        this.#s = (this.#s + 1);
+        this.#s_2 = (this.#s_2 + 1);
+        const $previous0 = before;
+        const $previous1 = before_2;
+        const $c0 = !Object.is($previous0, this.#s);
+        const $c1 = !Object.is($previous1, this.#s_2);
+        if ($c0 || $c1) this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #_read(): PanelInputs {
+    return {
+      appearance: readCallback(this.#_app, "Panel.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#s_2 = this.#m_2();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("span");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ a: this.#m_3(), b: this.#m_4() })));
+      this.#t!.data = this.#m_5();
+    });
+  }
+}

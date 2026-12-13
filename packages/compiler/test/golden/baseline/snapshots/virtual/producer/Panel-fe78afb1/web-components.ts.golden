@@ -1,0 +1,131 @@
+import { readText } from "@proto.ui/compiler/support/values";
+
+type Data0 = {};
+function equalData0(a: Data0, b: Data0): boolean {
+  return true;
+}
+type Data1 = {
+    readonly value: string;
+};
+function equalData1(a: Data1, b: Data1): boolean {
+  return (a.value === b.value);
+}
+type Data2 = {
+    readonly kind: "none";
+} | {
+    readonly kind: "some";
+    readonly value: string;
+};
+function equalData2(a: Data2, b: Data2): boolean {
+  if (a.kind !== b.kind) return false;
+  switch (a.kind) {
+    case "none": return true;
+    case "some": return (a.value === (b as typeof a).value);
+  }
+}
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+interface PanelInputs {
+  readonly pick: string;
+}
+export class Panel extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["pick"]); }
+  #p: string | undefined;
+  #s!: Data2;
+  #s_2!: Data2;
+  #_in: PanelInputs | undefined;
+  #_with<T>(v: PanelInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false; #_ret = false;
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #m(text_2: string): Data2 {
+    if ((text_2 === "")) {
+      return Object.freeze({ kind: "none" as const });
+    }
+    return Object.freeze({ kind: "some" as const, value: text_2 });
+  }
+  #m_2(): Data2 {
+    return this.#m(this.#_in!.pick);
+  }
+  #m_3(): Data2 {
+    return Object.freeze({ kind: "none" as const });
+  }
+  #m_4(selected: Data2, empty: Data2): string {
+    if (equalData2(selected, empty)) {
+      return "unset";
+    }
+    switch (selected.kind) {
+      case "none": {
+        break;
+      }
+      case "some": {
+        return selected.value;
+        break;
+      }
+    }
+    return "none";
+  }
+  #m_5(): string {
+    return this.#m_4(this.#s, this.#s_2);
+  }
+  #m_6(): string {
+    return this.#m_5();
+  }
+  get pick(): string | undefined { return this.#p; }
+  set pick(value: string | undefined) { this.#p = value; this.#_inv(); }
+  #_read(): PanelInputs {
+    return {
+      pick: this.#p === undefined ? "" : readText(this.#p, "Panel.pick"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#_with(this.#_read(), () => {
+      this.#s = this.#m_2();
+      this.#s_2 = this.#m_3();
+      this.#_created = true;
+    });
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (this.#_ret) {
+      this.#_ret = false;
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("span");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_ret = true;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#t!.data = this.#m_6();
+  }
+}

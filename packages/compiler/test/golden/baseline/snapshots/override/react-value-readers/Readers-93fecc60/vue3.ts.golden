@@ -1,0 +1,55 @@
+import { requireProvider } from "@proto.ui/compiler/support/context";
+import { type CSSProperties, type InjectionKey, defineComponent, h, inject } from "vue";
+
+type Data0 = {
+    readonly label: string;
+    readonly score: number;
+};
+type Data1 = {
+    readonly details: Data0;
+};
+type Data2 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: Data1;
+};
+type Data3 = {
+    readonly value: Data1;
+};
+type Data4 = {
+    readonly error: string;
+};
+type Data5 = {
+    readonly kind: "err";
+    readonly error: string;
+} | {
+    readonly kind: "ok";
+    readonly value: Data1;
+};
+
+const RECORD: InjectionKey<() => Data1> = Symbol("record");
+const PRESENCE: InjectionKey<() => Data2> = Symbol("presence");
+const RESULT: InjectionKey<() => Data5> = Symbol("result");
+export { RECORD, PRESENCE, RESULT };
+
+const Readers = defineComponent({
+  name: "Readers",
+  setup(_props) {
+    const ctx_record = requireProvider(inject(RECORD, undefined), "record", "Readers.record");
+    const ctx_presence = requireProvider(inject(PRESENCE, undefined), "presence", "Readers.presence");
+    const ctx_result = requireProvider(inject(RESULT, undefined), "result", "Readers.result");
+    const fn_caption = (): string => {
+      const r = ctx_record();
+      const p = ctx_presence();
+      const t = ctx_result();
+      return (r.details.label + "|" + (p.kind === "present" ? p.value.details.label : "omitted") + "|" + (t.kind === "ok" ? t.value.details.label : t.error));
+    };
+    const fn_text = (): string => fn_caption();
+    const $render = () => {
+      return h("span", null, [fn_text()]);
+    };
+    return $render;
+  },
+});
+export { Readers };

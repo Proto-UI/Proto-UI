@@ -1,0 +1,139 @@
+import { type ActionDispatch, ActionFailure, committed, deferAction, dispatchAction, disposed, missingInput, observeNativeAction, readBool, readCallback, readText, sendSignals } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+function sameTokens(a: readonly string[], b: readonly string[]): boolean { return a.length === b.length && a.every((v, i) => v === b[i]); }
+
+export interface LedgerProjection {
+  readonly value: string;
+  readonly count: number;
+}
+export interface LedgerProps {
+  readonly allowed: string;
+  readonly next: string;
+  readonly locked: boolean;
+  readonly initial: string;
+  readonly onChanged?: (value: string) => void;
+  readonly appearance?: (projection: LedgerProjection) => CSSProperties;
+  readonly ref?: Ref<LedgerHandle>;
+}
+export interface LedgerHandle extends LedgerProjection {
+  readonly apply: () => ActionDispatch;
+  readonly bump: () => ActionDispatch;
+  readonly reset: () => ActionDispatch;
+  readonly silent: () => ActionDispatch;
+  readonly guarded: () => ActionDispatch;
+  readonly rename: (label: string) => ActionDispatch;
+}
+function readLedgerInputs($props: LedgerProps) {
+  return { allowed: (Object.hasOwn($props, "allowed") ? readText($props.allowed, "Ledger.allowed") : missingInput("Ledger.allowed")), next: (Object.hasOwn($props, "next") ? readText($props.next, "Ledger.next") : missingInput("Ledger.next")), locked: (Object.hasOwn($props, "locked") ? readBool($props.locked, "Ledger.locked") : missingInput("Ledger.locked")), initial: (Object.hasOwn($props, "initial") ? readText($props.initial, "Ledger.initial") : missingInput("Ledger.initial")), onChanged: readCallback($props.onChanged, "Ledger.onChanged") };
+}
+type LedgerInputs = ReturnType<typeof readLedgerInputs>;
+const Ledger = forwardRef<LedgerHandle, LedgerProps>(function Ledger($props, $ref) {
+  const $inputs = readLedgerInputs($props);
+  const $owner = useRetainedInputs($inputs);
+  const [value, setValue] = useState<string>(() => $inputs.initial);
+  const [count, setCount] = useState<number>(() => 0);
+  const [shadow] = useState<string>(() => "");
+  const [tone, setTone] = useState<readonly string[]>(() => Object.freeze(["ledger", "ledger-idle"]));
+  const [$self] = useState(() => ({ value, count, shadow, tone }));
+  function apply(): ActionDispatch {
+    return dispatchAction($owner, ($inputs) => {
+      let w_value = $self.value;
+      let w_count = $self.count;
+      let pendingEffect: [string] | undefined;
+      w_value = $inputs.next;
+      w_count = (w_count + 1);
+      if (($inputs.next === $inputs.allowed)) {
+        pendingEffect = [w_value];
+      } else {
+        throw new ActionFailure("not-allowed", { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 });
+      }
+      $self.value = w_value;
+      setValue(w_value);
+      $self.count = w_count;
+      setCount(w_count);
+      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: LedgerInputs) => { const prepared = pendingEffect!; pendingEffect = undefined; $i.onChanged?.(prepared[0]); });
+    });
+  }
+  function bump(): ActionDispatch {
+    return dispatchAction($owner, ($inputs) => {
+      let w_shadow = $self.shadow;
+      let w_count = $self.count;
+      w_shadow = $inputs.next;
+      w_count = (w_count + 1);
+      const operand = w_shadow;
+      $self.shadow = w_shadow;
+      $self.count = w_count;
+      setCount(w_count);
+      return sendSignals($owner, ($i: LedgerInputs) => { $i.onChanged?.(operand); });
+    });
+  }
+  function reset(): ActionDispatch {
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      let w_value = $self.value;
+      w_value = "never";
+      return { status: "failed", reason: "never", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } } as const;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  function silent(): ActionDispatch {
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      const next = ($self.count + 1);
+      $self.count = next;
+      setCount(next);
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  function guarded(): ActionDispatch {
+    return dispatchAction($owner, ($inputs) => {
+      let w_value = $self.value;
+      let pendingEffect: [string] | undefined;
+      if ($inputs.locked) {
+        return;
+      } else {
+        w_value = $inputs.next;
+        pendingEffect = [$inputs.next];
+      }
+      $self.value = w_value;
+      setValue(w_value);
+      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: LedgerInputs) => { const prepared = pendingEffect!; pendingEffect = undefined; $i.onChanged?.(prepared[0]); });
+    });
+  }
+  function rename(label: string): ActionDispatch {
+    if ($owner.active()) {
+      readText(label, "Ledger.rename.label");
+    }
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      $self.value = label;
+      setValue(label);
+      const next = Object.freeze(["ledger", "ledger-renamed"]);
+      if (!sameTokens($self.tone, next)) {
+        $self.tone = next;
+        setTone(next);
+      }
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  const $view = createElement("button", { type: "button", className: tone.join(" "), disabled: $inputs.locked, onClick: () => { const $inputs = $owner.read(); if ($inputs.locked) return; observeNativeAction(guarded()); }, style: readCallback($props.appearance, "Ledger.appearance")?.(Object.freeze({ value: value, count: count })) }, value);
+  const $handle = useRef<LedgerHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get value() { $owner.read(); return $self.value; },
+    get count() { $owner.read(); return $self.count; },
+    apply() { return apply(); },
+    bump() { return bump(); },
+    reset() { return reset(); },
+    silent() { return silent(); },
+    guarded() { return guarded(); },
+    rename(label: string) { return rename(label); },
+  })), [$owner], $view);
+});
+export { Ledger };

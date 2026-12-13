@@ -1,0 +1,30 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { type CSSProperties, defineComponent, h, onBeforeUnmount } from "vue";
+
+interface PanelHandle {
+  read(): ActionDispatch<number>;
+}
+const Panel = defineComponent({
+  name: "Panel",
+  setup(_props, { expose: $expose }) {
+    const $owner = new (LiveInputs)(() => undefined);
+    const act_read = (): ActionDispatch<number> => {
+      if (!$owner.active()) return disposed;
+      const $run = (): ActionResult<number> => {
+        return actionValue(committed, 7);
+      };
+      if (deferAction) return deferAction($owner, $run);
+      return $run();
+    };
+    const $handle: PanelHandle = {
+      read() { return act_read(); },
+    };
+    const $render = () => {
+      return h("div", null, []);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Panel, type PanelHandle as PanelHandle };

@@ -1,0 +1,70 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { requireProvider } from "@proto.ui/compiler/support/context";
+import { readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type InjectionKey, defineComponent, h, inject, onBeforeUnmount, provide, shallowRef } from "vue";
+
+const LEVEL: InjectionKey<() => string> = Symbol("level");
+const LABEL: InjectionKey<() => string> = Symbol("label");
+export { LEVEL, LABEL };
+
+const LabelReader = defineComponent({
+  name: "LabelReader",
+  setup(_props) {
+    const ctx_label = requireProvider(inject(LABEL, undefined), "label", "LabelReader.label");
+    const fn_text = (): string => ctx_label();
+    const $render = () => {
+      return h("span", null, [fn_text()]);
+    };
+    return $render;
+  },
+});
+export { LabelReader };
+
+const LevelRelay = defineComponent({
+  name: "LevelRelay",
+  setup(_props) {
+    const ctx_level = requireProvider(inject(LEVEL, undefined), "level", "LevelRelay.level");
+    const fn_provide_label = (): string => ("[" + ctx_level() + "]");
+    const fn_child_key = (): string => "stable";
+    const $render = () => {
+      return h("div", null, [h(LabelReader, { key: fn_child_key() })]);
+    };
+    provide(LABEL, () => fn_provide_label());
+    return $render;
+  },
+});
+export { LevelRelay };
+
+interface RelayOwnerHandle {
+  select(a0: string): ActionDispatch;
+}
+const RelayOwner = defineComponent({
+  name: "RelayOwner",
+  setup(_props, { expose: $expose }) {
+    const $owner = new (LiveInputs)(() => undefined);
+    const init_value: string = "first";
+    const st_value = shallowRef<string>(init_value);
+    const fn_provide_level = (): string => st_value.value;
+    const fn_child_key_2 = (): string => "stable";
+    const act_select = (next: string): ActionDispatch => {
+      if ($owner.active()) {
+        readText(next, "RelayOwner.select.next");
+      }
+      return dispatchAction($owner, () => {
+        st_value.value = next;
+        return committed;
+      });
+    };
+    const $handle: RelayOwnerHandle = {
+      select(a0: string) { return act_select(a0); },
+    };
+    const $render = () => {
+      return h("div", null, [h(LevelRelay, { key: fn_child_key_2() })]);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    provide(LEVEL, () => fn_provide_level());
+    $expose($handle);
+    return $render;
+  },
+});
+export { RelayOwner, type RelayOwnerHandle as RelayOwnerHandle };

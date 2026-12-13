@@ -1,0 +1,43 @@
+import { type ActionDispatch, committed, deferAction, disposed, readCallback, readNumber } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+export interface LocalCounterProjection {
+  readonly count: number;
+}
+export interface LocalCounterProps {
+  readonly initial?: number;
+  readonly appearance?: (projection: LocalCounterProjection) => CSSProperties;
+  readonly ref?: Ref<LocalCounterHandle>;
+}
+export interface LocalCounterHandle extends LocalCounterProjection {
+  readonly increment: () => ActionDispatch;
+}
+function readLocalCounterInputs($props: LocalCounterProps) {
+  return { initial: (Object.hasOwn($props, "initial") ? readNumber($props.initial, "LocalCounter.initial") : 0) };
+}
+type LocalCounterInputs = ReturnType<typeof readLocalCounterInputs>;
+const LocalCounter = forwardRef<LocalCounterHandle, LocalCounterProps>(function LocalCounter($props, $ref) {
+  const $inputs = readLocalCounterInputs($props);
+  const $owner = useRetainedInputs($inputs);
+  const [count, setCount] = useState<number>(() => $inputs.initial);
+  const countRef = useRef(count);
+  function increment(): ActionDispatch {
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      const next = (countRef.current + 1);
+      countRef.current = next;
+      setCount(next);
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  const $view = createElement("span", { style: readCallback($props.appearance, "LocalCounter.appearance")?.(Object.freeze({ count: count })) });
+  const $handle = useRef<LocalCounterHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get count() { $owner.read(); return countRef.current; },
+    increment() { return increment(); },
+  })), [$owner], $view);
+});
+export { LocalCounter };

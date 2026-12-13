@@ -1,0 +1,625 @@
+{
+  "version": 6,
+  "id": "failure-reader",
+  "name": "FailureReader",
+  "source": {
+    "file": "packages/compiler/test/fixtures/backend-programs.ts",
+    "start": 0,
+    "end": 0
+  },
+  "externs": [
+    {
+      "binding": {
+        "id": "readDocument",
+        "name": "readDocument",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "name": "fixture.load-keyed-item",
+      "params": [
+        {
+          "id": "fileId",
+          "name": "fileId",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "effect": "after-state-commit",
+      "lifetime": "task",
+      "async": true,
+      "targets": [
+        "react",
+        "gpui"
+      ]
+    }
+  ],
+  "created": [],
+  "tasks": [
+    {
+      "fn": "readItem",
+      "policy": "serial",
+      "source": {
+        "file": "packages/compiler/test/fixtures/backend-programs.ts",
+        "start": 0,
+        "end": 0
+      }
+    }
+  ],
+  "keys": [
+    {
+      "binding": {
+        "id": "documentKey",
+        "name": "documentKey",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "debugName": "expected document",
+      "exportName": "EXPECTED_DOCUMENT"
+    }
+  ],
+  "consumes": [
+    {
+      "key": "documentKey",
+      "binding": {
+        "id": "expected",
+        "name": "expected",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      }
+    }
+  ],
+  "provides": [],
+  "components": [],
+  "types": [],
+  "capabilities": [],
+  "props": [],
+  "signals": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "stage",
+        "name": "stage",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "init": "idle"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "accepted",
+        "name": "accepted",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "init": "zero"
+    }
+  ],
+  "projections": [
+    {
+      "name": "stage",
+      "fn": "label"
+    },
+    {
+      "name": "accepted",
+      "fn": "count"
+    },
+    {
+      "name": "expected",
+      "fn": "currentDocument"
+    }
+  ],
+  "actions": [
+    {
+      "name": "begin",
+      "fn": "begin"
+    },
+    {
+      "name": "cancelAndFail",
+      "fn": "cancelAndFail"
+    },
+    {
+      "name": "startAndFail",
+      "fn": "startAndFail"
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "idle",
+        "name": "idle",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "init",
+      "dependencies": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "idle"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "params": []
+    },
+    {
+      "binding": {
+        "id": "zero",
+        "name": "zero",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "init",
+      "dependencies": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "params": []
+    },
+    {
+      "binding": {
+        "id": "label",
+        "name": "label",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "pure",
+      "dependencies": [
+        "stage"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "stage"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "params": []
+    },
+    {
+      "binding": {
+        "id": "count",
+        "name": "count",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "pure",
+      "dependencies": [
+        "accepted"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "accepted"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "params": []
+    },
+    {
+      "binding": {
+        "id": "currentDocument",
+        "name": "currentDocument",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "pure",
+      "dependencies": [
+        "expected"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "context",
+            "id": "expected"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "params": []
+    },
+    {
+      "binding": {
+        "id": "begin",
+        "name": "begin",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "action",
+      "dependencies": [],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "readItem",
+          "effect": "start",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "document"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "params": [
+        {
+          "id": "document",
+          "name": "document",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "cancelAndFail",
+        "name": "cancelAndFail",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "action",
+      "dependencies": [],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "readItem",
+          "effect": "cancel",
+          "args": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        },
+        {
+          "kind": "fail",
+          "reason": "cancel-refused",
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "params": []
+    },
+    {
+      "binding": {
+        "id": "startAndFail",
+        "name": "startAndFail",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "action",
+      "dependencies": [],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "readItem",
+          "effect": "start",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "requestedId"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        },
+        {
+          "kind": "fail",
+          "reason": "start-refused",
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "params": [
+        {
+          "id": "requestedId",
+          "name": "requestedId",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "readItem",
+        "name": "readItem",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "task",
+      "dependencies": [
+        "expected",
+        "stage",
+        "accepted"
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "stage",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "checking@"
+              }
+            },
+            "right": {
+              "kind": "context",
+              "id": "expected"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        },
+        {
+          "kind": "await",
+          "binding": {
+            "id": "body",
+            "name": "body",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/backend-programs.ts",
+              "start": 0,
+              "end": 0
+            }
+          },
+          "extern": "readDocument",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "id"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        },
+        {
+          "kind": "set",
+          "target": "stage",
+          "value": {
+            "kind": "ref",
+            "id": "body"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        },
+        {
+          "kind": "set",
+          "target": "accepted",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "call",
+              "fn": "count",
+              "args": []
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "call",
+              "fn": "label",
+              "args": []
+            },
+            "right": {
+              "kind": "context",
+              "id": "expected"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          },
+          "then": [
+            {
+              "kind": "return",
+              "source": {
+                "file": "packages/compiler/test/fixtures/backend-programs.ts",
+                "start": 0,
+                "end": 0
+              }
+            }
+          ],
+          "else": [
+            {
+              "kind": "fail",
+              "reason": "document-changed",
+              "source": {
+                "file": "packages/compiler/test/fixtures/backend-programs.ts",
+                "start": 0,
+                "end": 0
+              }
+            }
+          ]
+        }
+      ],
+      "params": [
+        {
+          "id": "id",
+          "name": "id",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ]
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "source": {
+      "file": "packages/compiler/test/fixtures/backend-programs.ts",
+      "start": 0,
+      "end": 0
+    },
+    "children": [
+      {
+        "kind": "text",
+        "value": "label",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      }
+    ]
+  }
+}

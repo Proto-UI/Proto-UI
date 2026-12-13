@@ -1,0 +1,268 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { missingProvider } from "@proto.ui/compiler/support/context";
+import { KeyedChildren, bindContentSlot, bindInputView, createChild, createElementContext, placeChildren, requestContext } from "@proto.ui/compiler/support/elements";
+import { OverlaySurface, bridgePortal } from "@proto.ui/compiler/support/overlay";
+import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
+import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+
+type Data2 = {
+    readonly align: string;
+    readonly anchored: boolean;
+    readonly availableHeight: number;
+    readonly availableWidth: number;
+    readonly generation: number;
+    readonly placement: string;
+    readonly revision: number;
+    readonly x: number;
+    readonly y: number;
+};
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+const Open = createElementContext<boolean>("open");
+export const Caption = createElementContext<string>("caption");
+
+interface Floating_partsParts {
+  readonly root: { readonly open: () => void; readonly close: (a0: string) => void };
+  readonly opener: {  };
+  readonly surface: {  };
+}
+const Floating_partsDomain = createElementContext<PartDomain<Floating_partsParts>>("floating parts");
+
+export class Label extends HTMLElement {
+  #c: () => string = missingProvider("caption", "Label.caption"); #u_c: (() => void) | undefined;
+  #_stale = false; #_ver = 0;
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #m(): string {
+    return this.#c();
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    this.#u_c?.();
+    this.#u_c = requestContext(this, Caption, (read) => {
+      this.#c = read; this.#_inv();
+    });
+    if (this.#u_c === undefined) this.#c = missingProvider("caption", "Label.caption");
+    if (!this.#_root) {
+      const _root = document.createElement("i");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) { this.#u_c?.(); return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#u_c?.(); this.#u_c = undefined; 
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#t!.data = this.#m();
+  }
+}
+
+interface PanelInputs {
+  readonly destination: string;
+  readonly exitMs: number;
+}
+export class Panel extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["destination", "exitMs"]); }
+  #p: string | undefined;
+  #p_2: number | undefined;
+  #_in: PanelInputs | undefined;
+  #_with<T>(v: PanelInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #c_2: () => boolean = missingProvider("open", "Panel.open"); #u_c_2: (() => void) | undefined;
+  #part_fam_0 = new (PartParticipant)<Floating_partsParts, "surface">("surface", false);
+  #u_part_fam_0: (() => void) | undefined;
+  #_stale = false; #_ver = 0;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<PanelInputs>(() => this.#_read()); }
+  #_ov = new OverlaySurface();
+  #_pres = new StructuralPresence();
+  #_geo = new ViewGeometry();
+  #_root: HTMLElement | undefined;
+  #k: KeyedChildren<Label> | undefined;
+  #t: Text | undefined;
+  #u: (() => void) | undefined;
+  #_park = document.createDocumentFragment(); #_shown = true;
+  #_bind = bindInputView((root, signal) => {
+    const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
+    bridgePortal(root, this, signal);
+    this.#_ov.attach($g, root, this, signal, () => this.#_with(this.#_owner.read(), () => ({ open: this.#m(), portal: this.#m_2(), container: this.#m_3(), shown: (this.#m() || this.#_pres.keepsContent(this.#m_4())), position: { sideOffset: this.#m_11(), alignOffset: this.#m_12(), collisionPadding: this.#m_13(), avoidCollisions: this.#m_14(), placement: "bottom", align: "start", strategy: "fixed" }, scope: { trap: this.#m_9(), loop: this.#m_10(), entry: "first", restore: "trigger" }, boundary: { closeOnEscape: this.#m_6(), closeOnOutsidePress: this.#m_7(), closeOnFocusOutside: this.#m_8() } })), { trigger: () => this.#part_fam_0.domain?.surfacesOf("opener") ?? [] }, (f) => { observeNativeAction(this.#a(f)); }, (f) => { observeNativeAction(this.#a_2(f)); });
+    this.#_pres.attach($g, signal, "transition", () => this.#_with(this.#_owner.read(), () => ({ present: this.#m_4(), duration: this.#m_5() })), () => this.#_inv(), undefined);
+    this.#part_fam_0.attach(root, signal, {  });
+  });
+  #m(): boolean {
+    return this.#c_2();
+  }
+  #m_2(): boolean {
+    return true;
+  }
+  #m_3(): string {
+    return this.#_in!.destination;
+  }
+  #m_4(): boolean {
+    return this.#c_2();
+  }
+  #m_5(): number {
+    return this.#_in!.exitMs;
+  }
+  #m_6(): boolean {
+    return true;
+  }
+  #m_7(): boolean {
+    return true;
+  }
+  #m_8(): boolean {
+    return true;
+  }
+  #m_9(): boolean {
+    return false;
+  }
+  #m_10(): boolean {
+    return true;
+  }
+  #m_11(): number {
+    return 5;
+  }
+  #m_12(): number {
+    return 2;
+  }
+  #m_13(): number {
+    return 8;
+  }
+  #m_14(): boolean {
+    return true;
+  }
+  #m_15(): string {
+    return "caption";
+  }
+  #m_16(): readonly string[] {
+    return Object.freeze(["layer"]);
+  }
+  get destination(): string | undefined { return this.#p; }
+  set destination(value: string | undefined) { this.#p = value; this.#_pubView(); this.#_inv(); }
+  get exitMs(): number | undefined { return this.#p_2; }
+  set exitMs(value: number | undefined) { this.#p_2 = value; this.#_pubView(); this.#_inv(); }
+  #a(reason: string): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const reasonV = readText(reason, "Panel.dismiss.reason");
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        const operand = this.#part_fam_0.partsOf("root")[0]!;
+        const operand_2 = reasonV;
+        return sendSignals(this.#_owner, () => { ((($p, $a0) => () => { $p().close($a0); })(operand, operand_2))(); });
+      });
+    });
+  }
+  #a_2(s: Data2): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const sV = ((o) => Object.freeze({ align: readText(ownMember(o, "align", "Panel.measure.s"), ("Panel.measure.s") + ".align"), anchored: readBool(ownMember(o, "anchored", "Panel.measure.s"), ("Panel.measure.s") + ".anchored"), availableHeight: readNumber(ownMember(o, "availableHeight", "Panel.measure.s"), ("Panel.measure.s") + ".availableHeight"), availableWidth: readNumber(ownMember(o, "availableWidth", "Panel.measure.s"), ("Panel.measure.s") + ".availableWidth"), generation: readNumber(ownMember(o, "generation", "Panel.measure.s"), ("Panel.measure.s") + ".generation"), placement: readText(ownMember(o, "placement", "Panel.measure.s"), ("Panel.measure.s") + ".placement"), revision: readNumber(ownMember(o, "revision", "Panel.measure.s"), ("Panel.measure.s") + ".revision"), x: readNumber(ownMember(o, "x", "Panel.measure.s"), ("Panel.measure.s") + ".x"), y: readNumber(ownMember(o, "y", "Panel.measure.s"), ("Panel.measure.s") + ".y") }))(readObject(s, "Panel.measure.s"));
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        const operand = sV;
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("positioned", { detail: operand, bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  #_read(): PanelInputs {
+    return {
+      destination: this.#p === undefined ? "" : readText(this.#p, "Panel.destination"),
+      exitMs: this.#p_2 === undefined ? 0 : readNumber(this.#p_2, "Panel.exitMs"),
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+    }
+    this.#u_c_2?.();
+    this.#u_c_2 = requestContext(this, Open, (read) => {
+      this.#c_2 = read; this.#_pubView(); this.#_inv();
+    });
+    if (this.#u_c_2 === undefined) this.#c_2 = missingProvider("open", "Panel.open");
+    this.#u_part_fam_0?.();
+    this.#u_part_fam_0 = requestContext(this, Floating_partsDomain, (read) => { this.#part_fam_0.bind(read()); });
+    if (!this.#_root) {
+      const _root = document.createElement("section");
+      this.#_root = _root;
+      this.#k = new KeyedChildren(() => createChild(Label, "Label"));
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      const t_2 = document.createTextNode(""); _root.append(t_2);
+      const t_3 = document.createTextNode(""); _root.append(t_3);
+      this.append(_root);
+      this.#u = bindContentSlot(this, _root, t_2, t_3);
+      this.#_inv();
+    } else if (!(this.#_stale)) {
+      this.#_inv();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) { this.#u_c_2?.(); this.#u_part_fam_0?.(); return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      this.#_owner.release();
+      this.#u_c_2?.(); this.#u_part_fam_0?.(); this.#u_c_2 = undefined; this.#u_part_fam_0 = undefined; this.#part_fam_0.bind(undefined);
+      const root = this.#_root;
+      this.#u?.();
+      this.#_root = undefined;
+      this.#k = undefined;
+      this.#t = undefined;
+      this.#u = undefined;
+      this.#_park.replaceChildren(); this.#_shown = true;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_pubView(): void {
+    if (!this.#_root) return;
+    this.#_with(this.#_owner.read(), () => {
+      this.#_geo.publishInputs(this.#m(), this.#m_2(), this.#m_3(), this.#m_4(), this.#m_5(), this.#m_6(), this.#m_7(), this.#m_8(), this.#m_9(), this.#m_10(), this.#m_11(), this.#m_12(), this.#m_13(), this.#m_14());
+    });
+  }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      const $rev = this.#_geo.revisionFor(this.#m(), this.#m_2(), this.#m_3(), this.#m_4(), this.#m_5(), this.#m_6(), this.#m_7(), this.#m_8(), this.#m_9(), this.#m_10(), this.#m_11(), this.#m_12(), this.#m_13(), this.#m_14());
+      this.#_root!.className = this.#m_16().join(" ");
+      { const $k = (this.#m() || this.#_pres.keepsContent(this.#m_4())); if ($k) { if (!this.#_shown) { this.#_root!.append(this.#_park); this.#_shown = true; } const c = this.#k!.claim(this.#m_15()); this.#k!.settle(); placeChildren(this.#_root!, this.#t!, [c]); } else if (this.#_shown) { this.#_park.append(...this.#_root!.childNodes); this.#_shown = false; } }
+      this.#_ov.project();
+      this.#_geo.commit($rev);
+    });
+  }
+}
+interface PanelEvents {
+  readonly positioned: globalThis.CustomEvent<Data2>;
+}
+type PanelKey = keyof PanelEvents | keyof globalThis.HTMLElementEventMap;
+export interface Panel {
+  addEventListener<K extends PanelKey>(type: K, listener: ((this: Panel, event: (K extends keyof PanelEvents ? PanelEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof PanelEvents ? PanelEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends PanelKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends PanelKey>(type: K, listener: ((this: Panel, event: (K extends keyof PanelEvents ? PanelEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof PanelEvents ? PanelEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends PanelKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}

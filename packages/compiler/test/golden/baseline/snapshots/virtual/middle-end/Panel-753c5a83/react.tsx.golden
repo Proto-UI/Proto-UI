@@ -1,0 +1,40 @@
+import { type ActionDispatch, committed, deferAction, disposed, readCallback } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+export interface PanelProjection {
+  readonly count: number;
+}
+export interface PanelProps {
+  readonly appearance?: (projection: PanelProjection) => CSSProperties;
+  readonly ref?: Ref<PanelHandle>;
+}
+export interface PanelHandle extends PanelProjection {
+  readonly inc: () => ActionDispatch;
+}
+function text(count: number): string {
+  return (count > 0 ? "Positive" : "Zero");
+}
+const Panel = forwardRef<PanelHandle, PanelProps>(function Panel($props, $ref) {
+  const $owner = useRetainedInputs(undefined);
+  const [count, setCount] = useState<number>(() => 0);
+  const countRef = useRef(count);
+  function inc(): ActionDispatch {
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      const next = (countRef.current + 1);
+      countRef.current = next;
+      setCount(next);
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  const $view = createElement("button", { type: "button", style: readCallback($props.appearance, "Panel.appearance")?.(Object.freeze({ count: count })) }, text(count));
+  const $handle = useRef<PanelHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get count() { $owner.read(); return countRef.current; },
+    inc() { return inc(); },
+  })), [$owner], $view);
+});
+export { Panel };

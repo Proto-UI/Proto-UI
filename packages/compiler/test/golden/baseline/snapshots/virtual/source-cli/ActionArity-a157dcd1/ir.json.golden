@@ -1,0 +1,495 @@
+{
+  "version": 6,
+  "id": "ActionArity",
+  "name": "ActionArity",
+  "prototypeName": "widget",
+  "source": {
+    "file": "arity.proto.ts",
+    "start": 75,
+    "end": 1084
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_last:1",
+        "name": "last",
+        "type": "text",
+        "source": {
+          "file": "arity.proto.ts",
+          "start": 143,
+          "end": 201
+        }
+      },
+      "init": "init_last:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_last:2",
+        "name": "init_last",
+        "type": "text",
+        "source": {
+          "file": "arity.proto.ts",
+          "start": 190,
+          "end": 198
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": ""
+            }
+          },
+          "source": {
+            "file": "arity.proto.ts",
+            "start": 196,
+            "end": 198
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_act0:3",
+        "name": "act0",
+        "type": "unit",
+        "source": {
+          "file": "arity.proto.ts",
+          "start": 249,
+          "end": 294
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_last:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "act0"
+            }
+          },
+          "source": {
+            "file": "arity.proto.ts",
+            "start": 266,
+            "end": 288
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_act1:4",
+        "name": "act1",
+        "type": "unit",
+        "source": {
+          "file": "arity.proto.ts",
+          "start": 402,
+          "end": 468
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_input0",
+          "name": "input0",
+          "type": "data:0",
+          "source": {
+            "file": "arity.proto.ts",
+            "start": 408,
+            "end": 414
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_last:1",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "act1:"
+              }
+            },
+            "right": {
+              "kind": "field",
+              "value": {
+                "kind": "ref",
+                "id": "p_0_input0"
+              },
+              "field": "p0"
+            }
+          },
+          "source": {
+            "file": "arity.proto.ts",
+            "start": 427,
+            "end": 462
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_act2:5",
+        "name": "act2",
+        "type": "unit",
+        "source": {
+          "file": "arity.proto.ts",
+          "start": 600,
+          "end": 692
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_input0",
+          "name": "input0",
+          "type": "data:0",
+          "source": {
+            "file": "arity.proto.ts",
+            "start": 606,
+            "end": 612
+          }
+        },
+        {
+          "id": "p_1_input1",
+          "name": "input1",
+          "type": "data:1",
+          "source": {
+            "file": "arity.proto.ts",
+            "start": 614,
+            "end": 620
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_last:1",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "bin",
+              "op": "concat",
+              "left": {
+                "kind": "bin",
+                "op": "concat",
+                "left": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "act2:"
+                  }
+                },
+                "right": {
+                  "kind": "field",
+                  "value": {
+                    "kind": "ref",
+                    "id": "p_0_input0"
+                  },
+                  "field": "p0"
+                }
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": ","
+                }
+              }
+            },
+            "right": {
+              "kind": "field",
+              "value": {
+                "kind": "ref",
+                "id": "p_1_input1"
+              },
+              "field": "p1"
+            }
+          },
+          "source": {
+            "file": "arity.proto.ts",
+            "start": 633,
+            "end": 686
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_act3:6",
+        "name": "act3",
+        "type": "unit",
+        "source": {
+          "file": "arity.proto.ts",
+          "start": 848,
+          "end": 966
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_input0",
+          "name": "input0",
+          "type": "data:0",
+          "source": {
+            "file": "arity.proto.ts",
+            "start": 854,
+            "end": 860
+          }
+        },
+        {
+          "id": "p_1_input1",
+          "name": "input1",
+          "type": "data:1",
+          "source": {
+            "file": "arity.proto.ts",
+            "start": 862,
+            "end": 868
+          }
+        },
+        {
+          "id": "p_2_input2",
+          "name": "input2",
+          "type": "data:2",
+          "source": {
+            "file": "arity.proto.ts",
+            "start": 870,
+            "end": 876
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_last:1",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "bin",
+              "op": "concat",
+              "left": {
+                "kind": "bin",
+                "op": "concat",
+                "left": {
+                  "kind": "bin",
+                  "op": "concat",
+                  "left": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": "act3:"
+                      }
+                    },
+                    "right": {
+                      "kind": "field",
+                      "value": {
+                        "kind": "ref",
+                        "id": "p_0_input0"
+                      },
+                      "field": "p0"
+                    }
+                  },
+                  "right": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": ","
+                    }
+                  }
+                },
+                "right": {
+                  "kind": "field",
+                  "value": {
+                    "kind": "ref",
+                    "id": "p_1_input1"
+                  },
+                  "field": "p1"
+                }
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": ","
+                }
+              }
+            },
+            "right": {
+              "kind": "field",
+              "value": {
+                "kind": "ref",
+                "id": "p_2_input2"
+              },
+              "field": "p2"
+            }
+          },
+          "source": {
+            "file": "arity.proto.ts",
+            "start": 889,
+            "end": 960
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_last:7",
+        "name": "proj_last",
+        "type": "text",
+        "source": {
+          "file": "arity.proto.ts",
+          "start": 1035,
+          "end": 1039
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_last:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_last:1"
+          },
+          "source": {
+            "file": "arity.proto.ts",
+            "start": 1035,
+            "end": 1039
+          }
+        }
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "last",
+      "fn": "proj_last:7"
+    }
+  ],
+  "actions": [
+    {
+      "name": "act0",
+      "fn": "act_act0:3"
+    },
+    {
+      "name": "act1",
+      "fn": "act_act1:4"
+    },
+    {
+      "name": "act2",
+      "fn": "act_act2:5"
+    },
+    {
+      "name": "act3",
+      "fn": "act_act3:6"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [],
+    "source": {
+      "file": "arity.proto.ts",
+      "start": 1061,
+      "end": 1075
+    }
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "p0",
+          "type": "text",
+          "source": {
+            "file": "arity.proto.ts",
+            "start": 363,
+            "end": 385
+          }
+        }
+      ],
+      "source": {
+        "file": "arity.proto.ts",
+        "start": 363,
+        "end": 385
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "p1",
+          "type": "text",
+          "source": {
+            "file": "arity.proto.ts",
+            "start": 561,
+            "end": 583
+          }
+        }
+      ],
+      "source": {
+        "file": "arity.proto.ts",
+        "start": 561,
+        "end": 583
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "p2",
+          "type": "text",
+          "source": {
+            "file": "arity.proto.ts",
+            "start": 809,
+            "end": 831
+          }
+        }
+      ],
+      "source": {
+        "file": "arity.proto.ts",
+        "start": 809,
+        "end": 831
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

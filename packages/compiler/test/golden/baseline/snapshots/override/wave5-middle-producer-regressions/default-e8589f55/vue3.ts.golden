@@ -1,0 +1,94 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { requireProvider } from "@proto.ui/compiler/support/context";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onBeforeUnmount, shallowRef } from "vue";
+
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: number;
+};
+type Data1 = {
+    readonly value: number;
+};
+type Data2 = {
+    readonly error: string;
+};
+type Data3 = {
+    readonly kind: "err";
+    readonly error: string;
+} | {
+    readonly kind: "ok";
+    readonly value: number;
+};
+
+const Flag: InjectionKey<() => boolean> = Symbol("flag");
+const Maybe: InjectionKey<() => Data0> = Symbol("maybe");
+const Outcome: InjectionKey<() => Data3> = Symbol("outcome");
+export { Flag, Maybe, Outcome };
+
+interface InputProjection {
+  readonly out: number;
+}
+interface InputHandle extends InputProjection {
+  probe(): ActionDispatch;
+}
+interface InputInputs {
+  readonly appearance?: (p: InputProjection) => CSSProperties;
+}
+const Input = defineComponent({
+  name: "Input",
+  props: {
+    appearance: { type: Function as PropType<(p: InputProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): InputInputs => ({ appearance: readCallback($props.appearance, "Input.appearance") });
+    const $published = $read; let $inputs!: InputInputs;
+    const $owner = new (LiveInputs)($published);
+    const ctx_flag = requireProvider(inject(Flag, undefined), "flag", "Input.flag");
+    const ctx_maybe = requireProvider(inject(Maybe, undefined), "maybe", "Input.maybe");
+    const ctx_outcome = requireProvider(inject(Outcome, undefined), "outcome", "Input.outcome");
+    const init_out: number = 0;
+    const st_out = shallowRef<number>(init_out);
+    const fn_proj_out = (): number => st_out.value;
+    const act_probe = (): ActionDispatch => {
+      return dispatchAction($owner, ($in: InputInputs) => {
+        $inputs = $in;
+        let s_out = st_out.value;
+        if (ctx_flag()) {
+        }
+        const m = ctx_maybe();
+        if (m.kind === "present") {
+        }
+        const o = ctx_outcome();
+        switch (o.kind) {
+          case "err": {
+            break;
+          }
+          case "ok": {
+            break;
+          }
+        }
+        s_out = 1;
+        st_out.value = s_out;
+        return committed;
+      });
+    };
+    const $handle: InputHandle = {
+      get out() {
+        $owner.read();
+        return fn_proj_out();
+      },
+      probe() { return act_probe(); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("div", { style: $inputs.appearance?.(Object.freeze({ out: fn_proj_out() })) }, []);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Input, type InputProjection as InputProjection, type InputHandle as InputHandle };

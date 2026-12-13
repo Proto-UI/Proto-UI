@@ -1,0 +1,50 @@
+import { DisposedInstanceError } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount } from "vue";
+
+interface PanelProjection {
+  readonly first: number;
+  readonly second: number;
+  readonly third: number;
+}
+interface PanelHandle extends PanelProjection {
+}
+interface PanelInputs {
+  readonly appearance?: (p: PanelProjection) => CSSProperties;
+}
+const Panel = defineComponent({
+  name: "Panel",
+  props: {
+    appearance: { type: Function as PropType<(p: PanelProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): PanelInputs => ({ appearance: readCallback($props.appearance, "Panel.appearance") });
+    const $published = $read; let $inputs!: PanelInputs;
+    let $alive = true;
+    const fn_first = (): number => (-0);
+    const fn_second = (): number => Number.NaN;
+    const fn_third = (): number => Number.POSITIVE_INFINITY;
+    const $handle: PanelHandle = {
+      get first() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        return fn_first();
+      },
+      get second() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        return fn_second();
+      },
+      get third() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        return fn_third();
+      },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("div", { style: $inputs.appearance?.(Object.freeze({ first: fn_first(), second: fn_second(), third: fn_third() })) }, []);
+    };
+    onBeforeUnmount(() => { $alive = false; });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Panel, type PanelProjection as PanelProjection, type PanelHandle as PanelHandle };

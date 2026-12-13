@@ -1,0 +1,88 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+
+interface StateNamesProjection {
+  readonly left: number;
+  readonly right: number;
+}
+interface StateNamesHandle extends StateNamesProjection {
+  apply(): ActionDispatch;
+  "set-left"(a0: number): ActionDispatch;
+  "set-right"(a0: number): ActionDispatch;
+}
+interface StateNamesInputs {
+  readonly appearance?: (p: StateNamesProjection) => CSSProperties;
+}
+interface StateNamesState {
+  readonly value: number;
+  readonly value_2: number;
+}
+const StateNames = defineComponent({
+  name: "StateNames",
+  props: {
+    appearance: { type: Function as PropType<(p: StateNamesProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): StateNamesInputs => ({ appearance: readCallback($props.appearance, "StateNames.appearance") });
+    const $published = $read; let $inputs!: StateNamesInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_value: number = 1;
+    const init_value_2: number = 10;
+    const stateCell = shallowRef<StateNamesState>(Object.freeze({ value: init_value, value_2: init_value_2 }));
+    const fn_proj_left = (): number => stateCell.value.value;
+    const fn_proj_right = (): number => stateCell.value.value_2;
+    const fn_text = (): string => (stateCell.value.value === 2 ? "left2" : "left1");
+    const fn_text_2 = (): string => ":";
+    const fn_text_3 = (): string => (stateCell.value.value_2 === 20 ? "right20" : "right10");
+    const act_apply = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        let s_value = stateCell.value.value;
+        let s_value_2 = stateCell.value.value_2;
+        s_value = 2;
+        s_value_2 = 20;
+        if (!Object.is(stateCell.value.value, s_value) || !Object.is(stateCell.value.value_2, s_value_2)) stateCell.value = Object.freeze({ value: s_value, value_2: s_value_2 });
+        return committed;
+      });
+    };
+    const act_set_left = (value: number): ActionDispatch => {
+      if ($owner.active()) {
+        readNumber(value, "StateNames.set-left.value");
+      }
+      return dispatchAction($owner, () => {
+        if (!Object.is(stateCell.value.value, value)) stateCell.value = Object.freeze({ ...stateCell.value, value: value });
+        return committed;
+      });
+    };
+    const act_set_right = (value: number): ActionDispatch => {
+      if ($owner.active()) {
+        readNumber(value, "StateNames.set-right.value");
+      }
+      return dispatchAction($owner, () => {
+        if (!Object.is(stateCell.value.value_2, value)) stateCell.value = Object.freeze({ ...stateCell.value, value_2: value });
+        return committed;
+      });
+    };
+    const $handle: StateNamesHandle = {
+      get left() {
+        $owner.read();
+        return fn_proj_left();
+      },
+      get right() {
+        $owner.read();
+        return fn_proj_right();
+      },
+      apply() { return act_apply(); },
+      "set-left"(a0: number) { return act_set_left(a0); },
+      "set-right"(a0: number) { return act_set_right(a0); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ left: fn_proj_left(), right: fn_proj_right() })) }, [fn_text(), fn_text_2(), fn_text_3()]);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { StateNames, type StateNamesProjection as StateNamesProjection, type StateNamesHandle as StateNamesHandle };

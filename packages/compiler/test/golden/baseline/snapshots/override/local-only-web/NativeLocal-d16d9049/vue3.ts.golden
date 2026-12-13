@@ -1,0 +1,58 @@
+import { type CSSProperties, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
+
+const NativeLocal = defineComponent({
+  name: "NativeLocal",
+  setup(_props) {
+    let $viewActive = true;
+    const init_count: number = 0;
+    const init_copied: number = 0;
+    const init_value: number = 0;
+    const init_active: boolean = false;
+    const st_count = shallowRef<number>(init_count);
+    const st_copied = shallowRef<number>(init_copied);
+    const st_value = shallowRef<number>(init_value);
+    const st_active = shallowRef<boolean>(init_active);
+    const fn_disabled = (): boolean => (st_count.value >= 4);
+    const fn_label = (): string => {
+      const c = st_count.value;
+      const n = st_value.value;
+      const step = (c === 0 ? "zero" : c === 1 ? "one" : c === 2 ? "two" : c === 3 ? "three" : "four");
+      const numeric = (!(n === n) ? "NaN" : 1 / n === -Number.POSITIVE_INFINITY ? "-0" : "+0");
+      return (step + ":" + numeric + ":" + (st_copied.value === c ? "copied" : "stale") + ":" + (st_active.value ? "active" : "idle"));
+    };
+    const fn_text = (): string => fn_label();
+    const fn_disabled_2 = (): boolean => fn_disabled();
+    const act_advance = (): void => {
+      st_count.value = (st_count.value + 1);
+      st_copied.value = st_count.value;
+      st_active.value = true;
+      if ((st_count.value === 1)) {
+        st_value.value = (-0);
+        const operand = st_copied.value;
+        return;
+      }
+      if ((st_count.value === 2)) {
+        st_value.value = Number.NaN;
+        const operand = st_copied.value;
+        return;
+      }
+      if ((st_count.value === 3)) {
+        st_value.value = Number.NaN;
+        const operand = st_copied.value;
+        return;
+      }
+      st_value.value = 0;
+      st_active.value = false;
+      const operand = st_copied.value;
+      return;
+    };
+    const $render = () => {
+      return h("button", { type: "button", disabled: fn_disabled_2(), onClick: () => { if (!$viewActive) return; if (fn_disabled_2()) return; act_advance(); } }, [fn_text()]);
+    };
+    onActivated(() => { $viewActive = true; });
+    onDeactivated(() => { $viewActive = false; });
+    onBeforeUnmount(() => { $viewActive = false; });
+    return $render;
+  },
+});
+export { NativeLocal };

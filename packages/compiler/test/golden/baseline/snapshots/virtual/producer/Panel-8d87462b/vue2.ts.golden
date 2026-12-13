@@ -1,0 +1,54 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readBool, readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface PanelProjection {
+  readonly value: boolean;
+}
+interface PanelHandle extends PanelProjection {
+  change(a0: boolean): ActionDispatch;
+}
+interface PanelInputs {
+  readonly appearance?: (p: PanelProjection) => Partial<CSSStyleDeclaration>;
+}
+const Panel = Vue.extend({
+  name: "Panel",
+  props: {
+    appearance: { type: Function as PropType<(p: PanelProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): PanelInputs => ({ appearance: readCallback($vm.appearance, "Panel.appearance") });
+    const $published = $read; let $inputs!: PanelInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_value: boolean = false;
+    const $st: { st_value: boolean } = { st_value: init_value };
+    const fn_proj_value = (): boolean => $st.st_value;
+    const fn_text = (): string => "visible";
+    const act_change = (next: boolean): ActionDispatch => {
+      if ($owner.active()) {
+        readBool(next, "Panel.change.next");
+      }
+      return dispatchAction($owner, () => {
+        $st.st_value = next;
+        return committed;
+      });
+    };
+    const $handle: PanelHandle = {
+      get value() {
+        $owner.read();
+        return fn_proj_value();
+      },
+      change(a0: boolean) { return act_change(a0); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ value: fn_proj_value() })) }, [fn_text()]);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); } }) };
+  },
+  computed: { handle(): PanelHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Panel, type PanelProjection as PanelProjection, type PanelHandle as PanelHandle };

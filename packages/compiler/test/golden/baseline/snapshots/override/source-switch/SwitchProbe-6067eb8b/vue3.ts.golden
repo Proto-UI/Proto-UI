@@ -1,0 +1,70 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+
+interface SwitchProbeProjection {
+  readonly log: string;
+}
+interface SwitchProbeHandle extends SwitchProbeProjection {
+  choose(): ActionDispatch<string>;
+}
+interface SwitchProbeInputs {
+  readonly appearance?: (p: SwitchProbeProjection) => CSSProperties;
+}
+const SwitchProbe = defineComponent({
+  name: "SwitchProbe",
+  props: {
+    appearance: { type: Function as PropType<(p: SwitchProbeProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): SwitchProbeInputs => ({ appearance: readCallback($props.appearance, "SwitchProbe.appearance") });
+    const $published = $read; let $inputs!: SwitchProbeInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_log: string = "";
+    const st_log = shallowRef<string>(init_log);
+    const fn_proj_log = (): string => st_log.value;
+    const fn_text = (): string => st_log.value;
+    const act_choose = (): ActionDispatch<string> => {
+      return dispatchAction($owner, (): ActionResult<string> => {
+        let s_log = st_log.value;
+        s_log = "";
+        const switchValue = "a";
+        if ((switchValue === "a")) {
+          s_log = (s_log + "a");
+        } else {
+          if ((switchValue === "b")) {
+            s_log = (s_log + "b");
+            s_log = (s_log + "c");
+          } else {
+            if ((switchValue === "c")) {
+              s_log = (s_log + "c");
+            } else {
+              s_log = (s_log + "d");
+              s_log = (s_log + "b");
+              s_log = (s_log + "c");
+            }
+          }
+        }
+        s_log = (s_log + "!");
+        const operand = s_log;
+        st_log.value = s_log;
+        return actionValue(committed, operand);
+      });
+    };
+    const $handle: SwitchProbeHandle = {
+      get log() {
+        $owner.read();
+        return fn_proj_log();
+      },
+      choose() { return act_choose(); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ log: fn_proj_log() })) }, [fn_text()]);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { SwitchProbe, type SwitchProbeProjection as SwitchProbeProjection, type SwitchProbeHandle as SwitchProbeHandle };

@@ -1,0 +1,121 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, deferAction, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
+import { readBool, readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+type Data0 = {
+    readonly label: string;
+    readonly total: number;
+};
+
+interface ReturnedValuesProjection {
+  readonly current: number;
+}
+interface ReturnedValuesHandle extends ReturnedValuesProjection {
+  increment(a0: number): ActionDispatch<number>;
+  snapshot(a0: boolean): ActionDispatch<Data0>;
+  announce(a0: number): ActionDispatch<number>;
+  echo(a0: string): ActionDispatch<string>;
+  idle(): ActionDispatch;
+}
+interface ReturnedValuesInputs {
+  readonly appearance?: (p: ReturnedValuesProjection) => Partial<CSSStyleDeclaration>;
+}
+const ReturnedValues = Vue.extend({
+  name: "ReturnedValues",
+  props: {
+    appearance: { type: Function as PropType<(p: ReturnedValuesProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): ReturnedValuesInputs => ({ appearance: readCallback($vm.appearance, "ReturnedValues.appearance") });
+    const $published = $read; let $inputs!: ReturnedValuesInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_count: number = 0;
+    const $st: { st_count: { readonly value: number } } = { st_count: Object.freeze({ value: init_count }) };
+    const fn_proj_current = (): number => $st.st_count.value;
+    const fn_text = (): string => "ready";
+    const act_increment = (delta: number): ActionDispatch<number> => {
+      if ($owner.active()) {
+        readNumber(delta, "ReturnedValues.increment.delta");
+      }
+      return dispatchAction($owner, (): ActionResult<number> => {
+        const nextNum = ($st.st_count.value + delta); if (!Object.is($st.st_count.value, nextNum)) $st.st_count = Object.freeze({ value: nextNum });
+        const operand = $st.st_count.value;
+        return actionValue(committed, operand);
+      });
+    };
+    const act_snapshot = (detailed: boolean): ActionDispatch<Data0> => {
+      if ($owner.active()) {
+        readBool(detailed, "ReturnedValues.snapshot.detailed");
+      }
+      if (!$owner.active()) return disposed;
+      const $run = (): ActionResult<Data0> => {
+        if (detailed) {
+          const operand = Object.freeze({ total: $st.st_count.value, label: "detailed" });
+          return actionValue(committed, operand);
+        }
+        const operand = Object.freeze({ total: $st.st_count.value, label: "brief" });
+        return actionValue(committed, operand);
+      };
+      if (deferAction) return deferAction($owner, $run);
+      $owner.read();
+      return $run();
+    };
+    const act_announce = (delta: number): ActionDispatch<number> => {
+      if ($owner.active()) {
+        readNumber(delta, "ReturnedValues.announce.delta");
+      }
+      return dispatchAction($owner, (): ActionResult<number> => {
+        let s_count = $st.st_count.value;
+        const operand = s_count;
+        s_count = (s_count + delta);
+        const operand_2 = s_count;
+        const nextNum = s_count; if (!Object.is($st.st_count.value, nextNum)) $st.st_count = Object.freeze({ value: nextNum });
+        const outcome = sendSignals($owner, () => { $vm.$emit("changed", operand); });
+        return actionValue(outcome, operand_2);
+      });
+    };
+    const act_echo = (value: string): ActionDispatch<string> => {
+      if ($owner.active()) {
+        readText(value, "ReturnedValues.echo.value");
+      }
+      if (!$owner.active()) return disposed;
+      const $run = (): ActionResult<string> => {
+        const operand = value;
+        return actionValue(committed, operand);
+      };
+      if (deferAction) return deferAction($owner, $run);
+      $owner.read();
+      return $run();
+    };
+    const act_idle = (): ActionDispatch => {
+      if (!$owner.active()) return disposed;
+      const $run = () => {
+        return committed;
+      };
+      if (deferAction) return deferAction($owner, $run);
+      $owner.read();
+      return $run() ?? committed;
+    };
+    const $handle: ReturnedValuesHandle = {
+      get current() {
+        $owner.read();
+        return fn_proj_current();
+      },
+      increment(a0: number) { return act_increment(a0); },
+      snapshot(a0: boolean) { return act_snapshot(a0); },
+      announce(a0: number) { return act_announce(a0); },
+      echo(a0: string) { return act_echo(a0); },
+      idle() { return act_idle(); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ current: fn_proj_current() })) }, [fn_text()]);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); } }) };
+  },
+  computed: { handle(): ReturnedValuesHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { ReturnedValues, type ReturnedValuesProjection as ReturnedValuesProjection, type ReturnedValuesHandle as ReturnedValuesHandle };

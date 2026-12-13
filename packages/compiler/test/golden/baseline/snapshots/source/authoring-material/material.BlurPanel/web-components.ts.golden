@@ -1,0 +1,150 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
+import type { WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { ownMember, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+
+type Data0 = readonly string[];
+type Data1 = {};
+type Data2 = {
+    readonly value: string;
+};
+type Data3 = {
+    readonly kind: "none";
+} | {
+    readonly kind: "some";
+    readonly value: string;
+};
+type Data4 = {
+    readonly decision: string;
+    readonly diagnostics: Data0;
+    readonly effectiveMotion: Data3;
+    readonly generation: number;
+    readonly requestedIntent: Data3;
+    readonly revision: number;
+    readonly selectedBackend: Data3;
+    readonly selectedProfile: Data3;
+};
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+interface BlurPanelInputs {
+  readonly mode: string;
+  readonly preferenceSource?: WebPreferenceSource;
+  readonly materialProvider?: MaterialHostProvider;
+}
+export class BlurPanel extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["mode", "preferenceSource", "materialProvider"]); }
+  #p: "auto" | "opaque" | undefined;
+  #_t_preferenceSource: WebPreferenceSource | undefined;
+  #_t_materialProvider: MaterialHostProvider | undefined;
+  #_in: BlurPanelInputs | undefined;
+  #_with<T>(v: BlurPanelInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<BlurPanelInputs>(() => this.#_read()); }
+  #_mat = new MaterialSurface();
+  #_geo = new ViewGeometry();
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #_bind = bindInputView((root, signal) => {
+    const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
+    this.#_mat.attach($g, root, signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => this.#_with(this.#_owner.read(), () => { const $c: MaterialCandidate[] = []; if (this.#m()) $c.push({ intent: "adaptive-blur", tone: "light" }); return $c; }), (f) => { observeNativeAction(this.#a(f)); }, this.#_t_preferenceSource, this.#_t_materialProvider);
+  });
+  #m(): boolean {
+    return (this.#_in!.mode === "auto");
+  }
+  #m_2(): string {
+    return "Blur";
+  }
+  #m_3(): readonly string[] {
+    return Object.freeze(["blur-panel"]);
+  }
+  get mode(): "auto" | "opaque" | undefined { return this.#p; }
+  set mode(value: "auto" | "opaque" | undefined) { this.#p = value; this.#_pubView(); this.#_inv(); }
+  get preferenceSource(): WebPreferenceSource | undefined { return this.#_t_preferenceSource; }
+  set preferenceSource(value: WebPreferenceSource | undefined) { this.#_t_preferenceSource = value; this.#_mat.update(this.#_t_preferenceSource, this.#_t_materialProvider); this.#_pubView(); this.#_inv(); }
+  get materialProvider(): MaterialHostProvider | undefined { return this.#_t_materialProvider; }
+  set materialProvider(value: MaterialHostProvider | undefined) { this.#_t_materialProvider = value; this.#_mat.update(this.#_t_preferenceSource, this.#_t_materialProvider); this.#_pubView(); this.#_inv(); }
+  #a(value: Data4): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const valueV = ((o) => Object.freeze({ decision: readText(ownMember(o, "decision", "BlurPanel.recordBlur.value"), ("BlurPanel.recordBlur.value") + ".decision"), diagnostics: readTextList(ownMember(o, "diagnostics", "BlurPanel.recordBlur.value"), ("BlurPanel.recordBlur.value") + ".diagnostics"), effectiveMotion: ((o) => { switch (readEnum(ownMember(o, "kind", ("BlurPanel.recordBlur.value") + ".effectiveMotion"), ["none", "some"], ("BlurPanel.recordBlur.value") + ".effectiveMotion")) { case "none": return Object.freeze({ kind: "none" as const,  }); case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", ("BlurPanel.recordBlur.value") + ".effectiveMotion"), (("BlurPanel.recordBlur.value") + ".effectiveMotion") + ".value") }); } })(readObject(ownMember(o, "effectiveMotion", "BlurPanel.recordBlur.value"), ("BlurPanel.recordBlur.value") + ".effectiveMotion")), generation: readNumber(ownMember(o, "generation", "BlurPanel.recordBlur.value"), ("BlurPanel.recordBlur.value") + ".generation"), requestedIntent: ((o) => { switch (readEnum(ownMember(o, "kind", ("BlurPanel.recordBlur.value") + ".requestedIntent"), ["none", "some"], ("BlurPanel.recordBlur.value") + ".requestedIntent")) { case "none": return Object.freeze({ kind: "none" as const,  }); case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", ("BlurPanel.recordBlur.value") + ".requestedIntent"), (("BlurPanel.recordBlur.value") + ".requestedIntent") + ".value") }); } })(readObject(ownMember(o, "requestedIntent", "BlurPanel.recordBlur.value"), ("BlurPanel.recordBlur.value") + ".requestedIntent")), revision: readNumber(ownMember(o, "revision", "BlurPanel.recordBlur.value"), ("BlurPanel.recordBlur.value") + ".revision"), selectedBackend: ((o) => { switch (readEnum(ownMember(o, "kind", ("BlurPanel.recordBlur.value") + ".selectedBackend"), ["none", "some"], ("BlurPanel.recordBlur.value") + ".selectedBackend")) { case "none": return Object.freeze({ kind: "none" as const,  }); case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", ("BlurPanel.recordBlur.value") + ".selectedBackend"), (("BlurPanel.recordBlur.value") + ".selectedBackend") + ".value") }); } })(readObject(ownMember(o, "selectedBackend", "BlurPanel.recordBlur.value"), ("BlurPanel.recordBlur.value") + ".selectedBackend")), selectedProfile: ((o) => { switch (readEnum(ownMember(o, "kind", ("BlurPanel.recordBlur.value") + ".selectedProfile"), ["none", "some"], ("BlurPanel.recordBlur.value") + ".selectedProfile")) { case "none": return Object.freeze({ kind: "none" as const,  }); case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", ("BlurPanel.recordBlur.value") + ".selectedProfile"), (("BlurPanel.recordBlur.value") + ".selectedProfile") + ".value") }); } })(readObject(ownMember(o, "selectedProfile", "BlurPanel.recordBlur.value"), ("BlurPanel.recordBlur.value") + ".selectedProfile")) }))(readObject(value, "BlurPanel.recordBlur.value"));
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        const operand = valueV;
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("sample", { detail: operand, bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  #_read(): BlurPanelInputs {
+    return {
+      mode: this.#p === undefined ? "auto" : readEnum(this.#p, ["auto", "opaque"], "BlurPanel.mode"),
+      preferenceSource: this.#_t_preferenceSource,
+      materialProvider: this.#_t_materialProvider,
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+    }
+    if (!this.#_root) {
+      const _root = document.createElement("div");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_inv();
+    } else if (!(this.#_stale)) {
+      this.#_inv();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_pubView(): void {
+    if (!this.#_root) return;
+    this.#_with(this.#_owner.read(), () => {
+      this.#_geo.publishInputs(this.#m(), this.#m_3().join(" "), this.#_t_preferenceSource, this.#_t_materialProvider);
+    });
+  }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      const $rev = this.#_geo.revisionFor(this.#m(), this.#m_3().join(" "), this.#_t_preferenceSource, this.#_t_materialProvider);
+      this.#_root!.className = this.#m_3().join(" ");
+      this.#t!.data = this.#m_2();
+      this.#_geo.commit($rev);
+    });
+  }
+}
+interface BlurPanelEvents {
+  readonly sample: globalThis.CustomEvent<Data4>;
+}
+type BlurPanelKey = keyof BlurPanelEvents | keyof globalThis.HTMLElementEventMap;
+export interface BlurPanel {
+  addEventListener<K extends BlurPanelKey>(type: K, listener: ((this: BlurPanel, event: (K extends keyof BlurPanelEvents ? BlurPanelEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof BlurPanelEvents ? BlurPanelEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends BlurPanelKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends BlurPanelKey>(type: K, listener: ((this: BlurPanel, event: (K extends keyof BlurPanelEvents ? BlurPanelEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof BlurPanelEvents ? BlurPanelEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends BlurPanelKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}

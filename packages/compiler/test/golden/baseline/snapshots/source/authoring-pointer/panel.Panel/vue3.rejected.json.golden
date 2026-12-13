@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt:913-947: The vue3 target cannot lower pointer.down on a root that composes a child component."
+}

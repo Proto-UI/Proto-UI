@@ -1,0 +1,27 @@
+import { type ActionDispatch, type ActionResult, actionValue, committed, deferAction, disposed } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type Ref, createElement, forwardRef, useRef } from "react";
+
+export interface PanelProps {
+  readonly ref?: Ref<PanelHandle>;
+}
+export interface PanelHandle {
+  readonly read: () => ActionDispatch<number>;
+}
+const Panel = forwardRef<PanelHandle, PanelProps>(function Panel($props, $ref) {
+  const $owner = useRetainedInputs(undefined);
+  function read(): ActionDispatch<number> {
+    if (!$owner.active()) return disposed;
+    const $run = (): ActionResult<number> => {
+      return actionValue(committed, 7);
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run();
+  }
+  const $view = createElement("div", null);
+  const $handle = useRef<PanelHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    read() { return read(); },
+  })), [$owner], $view);
+});
+export { Panel };

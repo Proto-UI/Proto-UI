@@ -1,0 +1,99 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: boolean;
+};
+type Data1 = {
+    readonly active: boolean;
+};
+
+interface OrdinaryToggleProjection {
+  readonly active: boolean;
+  readonly disabled: boolean;
+}
+interface OrdinaryToggleHandle extends OrdinaryToggleProjection {
+  activate(): ActionDispatch;
+}
+interface OrdinaryToggleInputs {
+  readonly active: Data0;
+  readonly defaultActive: boolean;
+  readonly disabled: boolean;
+  readonly appearance?: (p: OrdinaryToggleProjection) => Partial<CSSStyleDeclaration>;
+}
+function checkOrdinaryToggleFixed($b: OrdinaryToggleInputs, $a: OrdinaryToggleInputs): void {
+  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "OrdinaryToggle.active");
+}
+const OrdinaryToggle = Vue.extend({
+  name: "OrdinaryToggle",
+  props: {
+    active: { type: null as unknown as PropType<boolean>, default: undefined },
+    defaultActive: { type: null as unknown as PropType<boolean>, default: false },
+    disabled: { type: null as unknown as PropType<boolean>, default: false },
+    appearance: { type: Function as PropType<(p: OrdinaryToggleProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): OrdinaryToggleInputs => ({ active: ((($vm.active) as unknown) === undefined ? omittedInput : presentInput(readBool($vm.active, "OrdinaryToggle.active"))), defaultActive: ((($vm.defaultActive) as unknown) === undefined ? false : readBool($vm.defaultActive, "OrdinaryToggle.defaultActive")), disabled: ((($vm.disabled) as unknown) === undefined ? false : readBool($vm.disabled, "OrdinaryToggle.disabled")), appearance: readCallback($vm.appearance, "OrdinaryToggle.appearance") });
+    const $published = acceptedInputs($read, checkOrdinaryToggleFixed); let $inputs!: OrdinaryToggleInputs;
+    const $owner = new (LiveInputs)($published);
+    let $viewActive = true;
+    $inputs = $published();
+    const init_localActive: boolean = $inputs.defaultActive;
+    const $st: { st_localActive: boolean } = { st_localActive: init_localActive };
+    const fn_active = (): boolean => {
+      const input = $inputs.active;
+      return (input.kind === "present" ? input.value : $st.st_localActive);
+    };
+    const fn_proj_disabled = (): boolean => $inputs.disabled;
+    const fn_text = (): string => (fn_active() ? "On" : "Off");
+    const fn_style = (): readonly string[] => Object.freeze(["authoring-toggle"]);
+    const act_activate = (): ActionDispatch => {
+      return dispatchAction($owner, ($in: OrdinaryToggleInputs) => {
+        $inputs = $in;
+        let s_localActive = $st.st_localActive;
+        const active = (): boolean => {
+          const input = $inputs.active;
+          return (input.kind === "present" ? input.value : s_localActive);
+        };
+        let pendingEffect: [Data1] | undefined;
+        if ($inputs.disabled) {
+          return committed;
+        }
+        const next = (!active());
+        if (($inputs.active.kind === "omitted")) {
+          s_localActive = next;
+        }
+        pendingEffect = [Object.freeze({ active: next })];
+        $st.st_localActive = s_localActive;
+        return sendSignals($owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; $vm.$emit("active-change", prepared[0]); });
+      });
+    };
+    const $handle: OrdinaryToggleHandle = {
+      get active() {
+        $inputs = $owner.read();
+        return fn_active();
+      },
+      get disabled() {
+        $inputs = $owner.read();
+        return fn_proj_disabled();
+      },
+      activate() { return act_activate(); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("button", { class: fn_style(), style: $inputs.appearance?.(Object.freeze({ active: fn_active(), disabled: fn_proj_disabled() })), attrs: { type: "button" }, on: { click: () => { if (!$viewActive || !$owner.active()) return; observeNativeAction(act_activate()); } } }, [fn_text()]);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, act(on: boolean) { $viewActive = on; }, dispose() { $owner.release(); } }) };
+  },
+  computed: { handle(): OrdinaryToggleHandle { return this.proto.handle; } },
+  activated(): void { this.proto.act(true); },
+  deactivated(): void { this.proto.act(false); },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { OrdinaryToggle, type OrdinaryToggleProjection as OrdinaryToggleProjection, type OrdinaryToggleHandle as OrdinaryToggleHandle };

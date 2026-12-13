@@ -1,0 +1,177 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+pub type PairZoneValue = String;
+pub type LoadItemResult = String;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)] pub struct MissingContext { pub key: &'static str, pub file: &'static str, pub start: u64, pub end: u64 }
+#[derive(Clone, Copy)] pub struct __PuiContextKey0(());
+impl pc::NominalKey for __PuiContextKey0 { type Value = String; fn changed(a: &String, b: &String) -> bool { (*a != *b) } }
+impl __PuiContextKey0 {
+  pub(super) const KEY: Self = Self(());
+  pub const fn binding_id(self) -> &'static str { "ctxk:0" }
+  pub fn provider(self, v: String) -> pc::Provider<Self> { pc::Provider::new(v) }
+}
+impl ScopeKey for __PuiContextKey0 { fn bind(self, s: &mut ContextScope, v: Prov<Self>) { s.provider_0 = Some(v); } }
+#[derive(Clone)] pub struct ContextScope { provider_0: Option<Prov<__PuiContextKey0>> }
+impl Default for ContextScope { fn default() -> Self { Self { provider_0: None } } }
+pub trait ScopeKey: pc::NominalKey { fn bind(self, s: &mut ContextScope, v: Prov<Self>); }
+impl ContextScope { pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self { let mut s = self.clone(); k.bind(&mut s, e); s } }
+impl ContextScope {
+  fn same(&self, o: &Self) -> bool { self.provider_0 == o.provider_0 }
+  fn withdraw(&mut self, cx: &mut g::App) { self.provider_0.take(); }
+}
+const __pui_ext_0: fn(String, &mut g::AsyncApp) -> ot::TaskOperation<String> = proto_externs::fixture_load_keyed_item;
+#[derive(Clone, Debug)] pub struct PairReaderProps {  }
+impl PairReaderProps { pub fn new() -> Self { Self {  } } }
+impl Default for PairReaderProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct PairReaderProjection { stage: String }
+impl PairReaderProjection { pub fn stage(&self) -> &str { self.stage.as_str() } }
+pub struct PairReaderTasks<'a> { owner: &'a PairReader }
+impl PairReaderTasks<'_> { pub fn readPair(&self) -> Option<ot::TaskHandle<PairReader, (), p::SegmentFailure>> { self.owner.owned_task_0.latest() } }
+pub struct PairReader { props: PairReaderProps, appearance: Option<Box<dyn Fn(&PairReaderProjection, &mut Sty)>>, field_0: String, publication: p::PublicationQueue<PairReaderCommand>, owned_task_0: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>, scope: ContextScope, retired: bool, context_0: pc::BoundContext<__PuiContextKey0> }
+pub struct PairReaderActions<'a, 'app> { owner: &'a mut PairReader, cx: &'a mut Cx<'app, PairReader> }
+impl PairReaderActions<'_, '_> {
+  pub fn begin(&mut self, firstId: String, secondId: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(PairReaderCommand::Action2(firstId, secondId), __pui_c), |_, _| {}) }
+}
+enum PairReaderCommand { Sync(Option<ContextScope>, Option<PairReaderProps>), Provider0(Prov<__PuiContextKey0>), Action2(String, String) }
+impl PairReader {
+pub fn tasks(&self) -> PairReaderTasks<'_> { PairReaderTasks { owner: self } }
+fn __pui_observe_release(cx: &Cx<Self>) { cx.on_release(|o: &mut Self, a| o.__pui_release(a)).detach(); }
+fn __pui_release(&mut self, app: &mut g::App) {
+  if ::core::mem::replace(&mut self.retired, true) { return; }
+  self.publication.retire(app);
+  self.owned_task_0.retire(app);
+  self.context_0.retire();
+  self.scope.withdraw(app);
+  p::replace_opt(app, &mut self.appearance, None);
+}
+fn __pui_retire(&mut self, cx: &mut Cx<Self>) { self.__pui_release(cx); }
+pub fn mount(props: PairReaderProps, scope: &ContextScope, app: &mut g::App) -> Result<g::Entity<Self>, MissingContext> {
+  if scope.provider_0.is_none() { return Err(MissingContext { key: "ctxk:0", file: "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt", start: 439, end: 469 }); }
+  Ok(Self::__pui_mount(props, scope, app))
+}
+fn __pui_mount(props: PairReaderProps, scope: &ContextScope, app: &mut g::App) -> g::Entity<Self> {
+  use g::AppContext as _;
+  app.new(|cx| {
+    let context_0 = pc::BoundContext::bind(scope.provider_0.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_0.provider() == Some(&pv) { o.__pui_submit(PairReaderCommand::Provider0(pv), c); });
+    let field_0 = Self::__pui_fn_0();
+    Self::__pui_observe_release(cx);
+    let mut owner = Self { props, appearance: None, field_0, publication: p::PublicationQueue::new(), owned_task_0: ot::OwnedTaskGroup::new(cx, ot::TaskPolicy::Latest), scope: scope.clone(), retired: false, context_0 };
+    owner
+  })
+}
+pub fn set_appearance(&mut self, style: impl Fn(&PairReaderProjection, &mut Sty) + 'static, cx: &mut Cx<Self>) {
+  if self.retired { p::release_after_update(cx, style); return; }
+  p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+  cx.notify();
+}
+pub fn child_scope(&self) -> ContextScope { ContextScope { provider_0: self.scope.provider_0.clone() } }
+pub fn rebind(&mut self, scope: &ContextScope, cx: &mut Cx<Self>) -> Result<(), MissingContext> {
+  if scope.provider_0.is_none() { return Err(MissingContext { key: "ctxk:0", file: "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt", start: 439, end: 469 }); }
+  if !(self.retired) { self.__pui_submit(PairReaderCommand::Sync(Some(scope.clone()), None), cx); }
+  Ok(())
+}
+fn __pui_sync(&mut self, sc: Option<&ContextScope>, pr: Option<PairReaderProps>, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+  let moved = if let Some(scope) = sc { if self.scope.same(scope) { false } else { if self.context_0.provider() != scope.provider_0.as_ref() { self.context_0 = pc::BoundContext::bind(scope.provider_0.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_0.provider() == Some(&pv) { o.__pui_submit(PairReaderCommand::Provider0(pv), c); }); } self.scope.withdraw(cx); self.scope = scope.clone(); true } } else { false };
+  let changed = if let Some(props) = pr { let c = false; self.props = props; moved || c } else { sc.is_none() || moved };
+  if changed {
+    p::begin_delivery(cx);
+    self.__pui_refresh(moved, cx); cx.notify();
+    self.publication.mark(cx, true, Self::__pui_resume);
+  }
+}
+fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+}
+fn __pui_link(&mut self, props: PairReaderProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+  self.__pui_submit(PairReaderCommand::Sync(Some(scope.clone()), Some(props)), cx);
+}
+pub fn projection(&self) -> PairReaderProjection { PairReaderProjection { stage: Self::__pui_fn_3((&self.field_0).as_str()) } }
+pub fn set_props(&mut self, props: PairReaderProps, cx: &mut Cx<Self>) -> ActionOutcome {  self.__pui_submit(PairReaderCommand::Sync(None, Some(props)), cx) }
+pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> PairReaderActions<'a, 'app> { PairReaderActions { owner: self, cx } }
+fn __pui_submit(&mut self, cmd: PairReaderCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  if self.retired { return Disposed; }
+  if self.publication.publishing { self.publication.q.push_back(cmd); return Queued; }
+  self.__pui_run(cmd, cx)
+}
+fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+  self.publication.publishing = false;
+  while !self.publication.publishing {
+    let Some(cmd) = self.publication.q.pop_front() else { break; };
+    self.__pui_run(cmd, cx);
+  }
+}
+fn __pui_run(&mut self, cmd: PairReaderCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  match cmd {
+    PairReaderCommand::Sync(s, p) => { self.__pui_sync(s.as_ref(), p, cx); Committed }
+    PairReaderCommand::Provider0(pv) => { if self.context_0.provider() == Some(&pv) { self.__pui_sync(None, None, cx); } Committed }
+    PairReaderCommand::Action2(arg_0, arg_1) => {
+      let local_1: String = arg_0;
+      let local_2: String = arg_1;
+      p::begin_delivery(cx);
+      let start_arg_3 = local_1;
+      let start_arg_4 = local_2;
+      self.owned_task_0.defer(cx, move |owner, cx| owner.__pui_task_1_entry(cx, start_arg_3, start_arg_4));
+      self.publication.mark(cx, true, Self::__pui_resume);
+      return Committed;
+    }
+  }
+}
+fn __pui_fn_0() -> String {
+  return String::from("idle");
+}
+fn __pui_fn_3(f0: &str) -> String {
+  return String::from(f0);
+}
+fn __pui_fn_4(f0: &str) -> String {
+  return String::from(f0);
+}
+fn __pui_task_1_seg_2(&mut self, cx: &mut Cx<Self>, cap_0: String, aw_2: String) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+  let mut pending_0 = p::PendingWrite::new(&self.field_0);
+  pending_0.write(((cap_0) + aw_2.as_str()));
+  let mut changed = false;
+  if let Some(next) = pending_0.finish() {
+    changed |= (self.field_0 != next);
+    self.field_0 = next;
+  }
+  if changed {
+    p::begin_delivery(cx);
+    if changed { self.__pui_refresh(false, cx); cx.notify(); }
+    self.publication.mark(cx, true, Self::__pui_resume);
+  }
+  return Ok(ot::TaskStep::complete(()));
+}
+fn __pui_task_1_seg_1(&mut self, cx: &mut Cx<Self>, cap_0: String, aw_1: String) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+  let mut pending_0 = p::PendingWrite::new(&self.field_0);
+  let ext_arg_1_0 = String::from("B");
+  let carry_2: String = cap_0;
+  return Ok(ot::TaskStep::awaiting(move |cx| __pui_ext_0(ext_arg_1_0, cx), move |owner: &mut Self, cx, aw_2| owner.__pui_task_1_seg_2(cx, carry_2, aw_2)));
+}
+fn __pui_task_1_entry(&mut self, cx: &mut Cx<Self>, cap_0: String, cap_1: String) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+  let mut pending_0 = p::PendingWrite::new(&self.field_0);
+  let local_1: String = cap_0;
+  let ext_arg_2_0 = local_1;
+  let carry_3: String = cap_1;
+  return Ok(ot::TaskStep::awaiting(move |cx| __pui_ext_0(ext_arg_2_0, cx), move |owner: &mut Self, cx, aw_1| owner.__pui_task_1_seg_1(cx, carry_3, aw_1)));
+}
+}
+impl g::Render for PairReader {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    let text_1 = Str::from(Self::__pui_fn_4((&self.field_0).as_str()));
+    {
+      let mut node = g::div().flex().flex_row();
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node = node.child(g::Text::new(("PairReader/1", cx.entity_id()).into(), text_1));
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;
+#[allow(non_upper_case_globals)] pub const PAIR_ZONE: __pui_generated::__PuiContextKey0 = __pui_generated::__PuiContextKey0::KEY;

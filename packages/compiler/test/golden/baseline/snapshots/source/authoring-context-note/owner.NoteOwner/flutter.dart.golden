@@ -1,0 +1,162 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+final class NoteOwnerContext0 { const NoteOwnerContext0._(); }
+const SPAN = ProtoContextKey<NoteOwnerContext0, String>('span', sameValue);
+
+class NoteOwner extends StatefulWidget {
+  const NoteOwner({super.key});
+  @override State<NoteOwner> createState() => NoteOwnerState();
+}
+
+class NoteOwnerState extends State<NoteOwner> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late final NoteOwnerHandle handle = NoteOwnerHandle._(this);
+  late String _from;
+  late String _to;
+
+  @override
+  void initState() {
+    super.initState();
+    _from = _init_from();
+    _to = _init_to();
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  String _init_from() {
+    return 'a';
+  }
+
+  String _init_to() {
+    return 'a';
+  }
+
+  ProtoActionDispatch<void> _move(String next) {
+    return _actions.run<void>(() {
+      _from = next;
+      _to = next;
+      if (!_viewRetiring) setState(() {});
+      return;
+    });
+  }
+
+  String _provide_span() {
+    return ((_from + '..') + _to);
+  }
+
+  String _child_key() {
+    return 'reader';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p0 = _provide_span();
+    return SPAN.provideValue(sourceToken: this, value: p0, read: () => mounted ? _provide_span() : p0, child: NoteReader(key: ValueKey<String>(_child_key())));
+  }
+}
+
+class NoteOwnerHandle {
+  NoteOwnerHandle._(this._state);
+  final NoteOwnerState _state;
+  ProtoActionDispatch<void> move(String next) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._move(next); }
+}
+
+class NoteReader extends StatefulWidget {
+  const NoteReader({super.key});
+  @override State<NoteReader> createState() => NoteReaderState();
+}
+
+class NoteReaderState extends State<NoteReader> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late ProtoContextSource<String> _ctx_span;
+  late String _noted;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctx_span = SPAN.readOnce(context, 'NoteReader.span');
+    _noted = _init_noted();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ctx_span = SPAN.depend(context, 'NoteReader.span');
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  String _init_noted() {
+    return _ctx_span.read();
+  }
+
+  ProtoActionDispatch<void> _note() {
+    return _actions.run<void>(() {
+      var pending_noted = _noted;
+      pending_noted = _ctx_span.read();
+      _noted = pending_noted;
+      if (!_viewRetiring) setState(() {});
+      return;
+    });
+  }
+
+  String _text() {
+    return _noted;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(button: true, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () { _note(); }, child: Text(_text())));
+  }
+}

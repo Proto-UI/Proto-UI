@@ -1,0 +1,21 @@
+import { readNumber, readText } from "@proto.ui/compiler/support/react";
+import { createElement } from "react";
+
+export interface FixedProps {
+  readonly size?: number;
+  readonly strokeWidth?: number;
+  readonly stroke?: string;
+  readonly fill?: string;
+}
+function readFixedInputs($props: FixedProps) {
+  return { size: (Object.hasOwn($props, "size") ? readNumber($props.size, "Fixed.size") : 24), strokeWidth: (Object.hasOwn($props, "strokeWidth") ? readNumber($props.strokeWidth, "Fixed.strokeWidth") : 2), stroke: (Object.hasOwn($props, "stroke") ? readText($props.stroke, "Fixed.stroke") : "currentColor"), fill: (Object.hasOwn($props, "fill") ? readText($props.fill, "Fixed.fill") : "none") };
+}
+type FixedInputs = ReturnType<typeof readFixedInputs>;
+function svg_width(size: number): number {
+  return (size * 2);
+}
+function Fixed($props: FixedProps) {
+  const $inputs = readFixedInputs($props);
+  return createElement("svg", { viewBox: "0 0 24 24", width: svg_width($inputs.size), height: $inputs.size, strokeWidth: $inputs.strokeWidth, stroke: $inputs.stroke, fill: $inputs.fill, strokeLinecap: "round", strokeLinejoin: "round" }, createElement("g", { opacity: 0.5 }, createElement("rect", { x: 1, y: "2", width: 3, height: 4, rx: 1 }), createElement("line", { x1: 0, y1: 1, x2: 2, y2: 3 }), createElement("polyline", { points: "0,1 2,3" }), createElement("ellipse", { cx: 1, cy: 2, rx: 3, ry: 4 }), createElement("polygon", { points: "1,2 3,4 5,6" })));
+}
+export { Fixed };

@@ -1,0 +1,67 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction, dispatchViewCleanup, observeNativeAction, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface CleanupOwnerProjection {
+  readonly value: number;
+}
+interface CleanupOwnerHandle extends CleanupOwnerProjection {
+  increment(): ActionDispatch;
+}
+interface CleanupOwnerInputs {
+  readonly appearance?: (p: CleanupOwnerProjection) => Partial<CSSStyleDeclaration>;
+}
+const CleanupOwner = Vue.extend({
+  name: "CleanupOwner",
+  props: {
+    appearance: { type: Function as PropType<(p: CleanupOwnerProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): CleanupOwnerInputs => ({ appearance: readCallback($vm.appearance, "CleanupOwner.appearance") });
+    const $published = $read; let $inputs!: CleanupOwnerInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_value: number = 0;
+    const $st: { st_value: { readonly value: number } } = { st_value: Object.freeze({ value: init_value }) };
+    const fn_proj_value = (): number => $st.st_value.value;
+    const fn_text = (): string => "cleanup";
+    const act_cleanupFirst = ($dispatch = dispatchAction): ActionDispatch => {
+      return $dispatch($owner, () => {
+        return sendSignals($owner, () => { $vm.$emit("notice", "first"); });
+      });
+    };
+    const act_cleanupSecond = ($dispatch = dispatchAction): ActionDispatch => {
+      return $dispatch($owner, () => {
+        return sendSignals($owner, () => { $vm.$emit("notice", "second"); });
+      });
+    };
+    const act_increment = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        const nextNum = ($st.st_value.value + 1); if (!Object.is($st.st_value.value, nextNum)) $st.st_value = Object.freeze({ value: nextNum });
+        return committed;
+      });
+    };
+    const $bindInputs = bindViewEpoch(($root, $signal) => {
+    }, () => { observeNativeActions(act_cleanupFirst(dispatchViewCleanup), act_cleanupSecond(dispatchViewCleanup)); });
+    const $handle: CleanupOwnerHandle = {
+      get value() {
+        $owner.read();
+        return fn_proj_value();
+      },
+      increment() { return act_increment(); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ value: fn_proj_value() })) }, [fn_text()]);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, mount() { $bindInputs($vm.$el); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+  },
+  computed: { handle(): CleanupOwnerHandle { return this.proto.handle; } },
+  mounted(): void { this.proto.mount(); },
+  activated(): void { this.proto.act(true); },
+  deactivated(): void { this.proto.act(false); },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { CleanupOwner, type CleanupOwnerProjection as CleanupOwnerProjection, type CleanupOwnerHandle as CleanupOwnerHandle };

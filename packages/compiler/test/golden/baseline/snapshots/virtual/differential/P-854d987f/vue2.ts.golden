@@ -1,0 +1,21 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+
+const P = Vue.extend({
+  name: "P",
+  data() {
+    const $vm = this;
+    const fn_title = (): string => "ok";
+    const fn_shout = (s: string, times: number): string => (times > 1 ? s + "!" + s : s);
+    const fn_text = (): string => fn_shout(fn_title(), 2);
+    const fn_svg_viewBox = (): string => "0 0 4 4";
+    const fn_svg_width = (): number => 4;
+    const fn_svg_d = (): string => "M0 0h4";
+    const fn_svg_strokeWidth = (): number => 2;
+    const $render = (h: CreateElement): VNode => {
+      return h("section", {  }, [fn_text(), h("svg", { attrs: { viewBox: fn_svg_viewBox(), width: fn_svg_width() } }, [h("path", { attrs: { d: fn_svg_d(), "stroke-width": fn_svg_strokeWidth() } }, [])])]);
+    };
+    return { renderLocal: $render };
+  },
+  render(h: CreateElement): VNode { return this.renderLocal(h); },
+});
+export { P };

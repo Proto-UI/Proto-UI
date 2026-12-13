@@ -1,0 +1,59 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface CreatedProjection {
+  readonly phase: string;
+}
+interface CreatedHandle extends CreatedProjection {
+  canonical(a0: string, a1: string): ActionDispatch;
+  alias1(a0: string, a1: string): ActionDispatch;
+  alias2(a0: string, a1: string): ActionDispatch;
+}
+interface CreatedInputs {
+  readonly appearance?: (p: CreatedProjection) => Partial<CSSStyleDeclaration>;
+}
+const Created = Vue.extend({
+  name: "Created",
+  props: {
+    appearance: { type: Function as PropType<(p: CreatedProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): CreatedInputs => ({ appearance: readCallback($vm.appearance, "Created.appearance") });
+    const $published = $read; let $inputs!: CreatedInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_phase: string = "idle";
+    const $st: { st_phase: string } = { st_phase: init_phase };
+    const fn_proj_phase = (): string => $st.st_phase;
+    const fn_text = (): string => $st.st_phase;
+    const act_canonical = (a0: string, a1: string): ActionDispatch => {
+      if ($owner.active()) {
+        readText(a0, "Created.act.a0");
+        readText(a1, "Created.act.a1");
+      }
+      return dispatchAction($owner, () => {
+        $st.st_phase = (a0 + "|" + a1);
+        return committed;
+      });
+    };
+    const $handle: CreatedHandle = {
+      get phase() {
+        $owner.read();
+        return fn_proj_phase();
+      },
+      canonical(a0: string, a1: string) { return act_canonical(a0, a1); },
+      alias1(a0: string, a1: string) { return act_canonical(a0, a1); },
+      alias2(a0: string, a1: string) { return act_canonical(a0, a1); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("div", { style: $inputs.appearance?.(Object.freeze({ phase: fn_proj_phase() })) }, [fn_text()]);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); } }) };
+  },
+  computed: { handle(): CreatedHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Created, type CreatedProjection as CreatedProjection, type CreatedHandle as CreatedHandle };

@@ -9,8 +9,11 @@ import { fileURLToPath } from 'node:url';
 import { deflateRawSync } from 'node:zlib';
 import {
   ARCHIVE_FILE,
+  INDEX_FILE,
   MAX_BASELINE_BYTES,
+  SNAPSHOTS_DIR,
   baselineBytes,
+  canonicalBytes,
   compareBaseline,
   compareProgram,
   decodeBaseline,
@@ -53,29 +56,52 @@ function put(dir, name, bytes) {
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, bytes);
 }
+function tree(dir, prefix = '') {
+  const out = new Map();
+  for (const item of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+    a.name < b.name ? -1 : 1
+  )) {
+    const rel = prefix ? `${prefix}/${item.name}` : item.name;
+    if (item.isDirectory())
+      for (const [name, bytes] of tree(path.join(dir, item.name), rel)) out.set(name, bytes);
+    else out.set(rel, readFileSync(path.join(dir, item.name)).toString('base64'));
+  }
+  return out;
+}
 
-test('one deterministic archive preserves the complete logical map and per-file diffs', (t) => {
+test('per-snapshot files and a sorted index preserve the complete logical map and per-file diffs', (t) => {
   const dir = directory(t),
     rendered = sample();
+  const logical = flatten(rendered);
   const result = writeBaseline(rendered, dir);
-  assert.equal(result.written, 1);
-  assert.deepEqual(readdirSync(dir), [ARCHIVE_FILE]);
-  assert.deepEqual(readBaseline(dir), flatten(rendered));
+  assert.equal(result.written, logical.size + 1);
+  assert.deepEqual(readdirSync(dir).sort(), [INDEX_FILE, SNAPSHOTS_DIR].sort());
+  assert.deepEqual(readBaseline(dir), logical);
   assert.deepEqual(compareBaseline(rendered, dir), []);
-  const bytes = readFileSync(path.join(dir, ARCHIVE_FILE));
-  assert.equal(baselineBytes(dir), bytes.length);
-  assert.equal(result.bytes, bytes.length);
+  for (const [name, text] of logical)
+    assert.equal(readFileSync(path.join(dir, SNAPSHOTS_DIR, name), 'utf8'), text);
+  assert.equal(baselineBytes(dir), result.bytes);
+  assert.equal(canonicalBytes(dir), result.canonicalBytes);
   assert.equal(MAX_BASELINE_BYTES, 2 * 1024 * 1024);
   const reversed = new Map(
     [...rendered].reverse().map(([id, files]) => [id, new Map([...files].reverse())])
   );
+  const before = tree(dir);
   assert.equal(writeBaseline(reversed, dir).written, 0);
-  assert.deepEqual(readFileSync(path.join(dir, ARCHIVE_FILE)), bytes);
+  assert.deepEqual(tree(dir), before);
   rendered.get('source/second').set('react.tsx.golden', 'replacement\n');
   const problems = compareBaseline(rendered, dir);
   assert.equal(problems.length, 1);
   assert.match(problems[0], /source\/second\/react\.tsx\.golden/);
   assert.match(problems[0], /replacement/);
+  assert.equal(writeBaseline(rendered, dir).written, 2);
+  assert.deepEqual(
+    [...tree(dir)]
+      .filter(([rel, bytes]) => before.get(rel) !== bytes)
+      .map(([rel]) => rel)
+      .sort(),
+    [`${SNAPSHOTS_DIR}/source/second/react.tsx.golden`, INDEX_FILE].sort()
+  );
   rendered.get('ir/first').delete('empty.golden');
   assert.ok(
     compareBaseline(rendered, dir).some((problem) =>
@@ -96,7 +122,10 @@ test('legacy v1 and plain files remain readable and migrate in both directions',
   assert.deepEqual(new Set(archived.removed), new Set(logical.keys()));
   assert.deepEqual(readBaseline(dir), logical);
   const plain = writeBaseline(rendered, dir, { plain: true });
-  assert.deepEqual(plain.removed, [ARCHIVE_FILE]);
+  assert.deepEqual(
+    new Set(plain.removed),
+    new Set([INDEX_FILE, ...[...logical.keys()].map((name) => `${SNAPSHOTS_DIR}/${name}`)])
+  );
   assert.equal(plain.written, logical.size);
   for (const [name, text] of logical)
     assert.equal(readFileSync(path.join(dir, name), 'utf8'), text);
@@ -125,11 +154,45 @@ test('CLI export unfolds the archive to individual files, including in-place con
   }
 });
 
-test('mixed archive and individual storage is rejected before either can shadow a file', (t) => {
+test('mixed storage layouts and unlisted files are rejected before either can shadow a file', (t) => {
   const dir = directory(t);
   writeBaseline(sample(), dir);
   put(dir, 'source/second/ir.json.golden', encodeBaseline('different'));
-  assert.throws(() => readBaseline(dir), /mixed golden archive and individual-file storage/);
+  assert.throws(() => readBaseline(dir), /unlisted file in golden snapshot storage/);
+  rmSync(path.join(dir, 'source'), { recursive: true });
+  put(dir, ARCHIVE_FILE, encodeBaseline(JSON.stringify([])));
+  assert.throws(() => readBaseline(dir), /mixed golden archive and snapshot index/);
+});
+
+test('snapshot index entries are validated against the files without coercion', (t) => {
+  const dir = directory(t);
+  writeBaseline(sample(), dir);
+  const indexFile = path.join(dir, INDEX_FILE);
+  const original = JSON.parse(readFileSync(indexFile, 'utf8'));
+  const writeIndex = (value) => writeFileSync(indexFile, `${JSON.stringify(value, null, 2)}\n`);
+  const first = original.entries[0];
+  const firstWith = (patch) => [{ ...first, ...patch }, ...original.entries.slice(1)];
+  const cases = [
+    [{ ...original, format: 'proto-ui-golden-index v2' }, /unsupported index format/],
+    [{ ...original, directory: 'elsewhere' }, /must point at the/],
+    [{ ...original, entries: {} }, /entry array/],
+    [{ ...original, entries: [...original.entries, first] }, /duplicate/],
+    [{ ...original, entries: firstWith({ bytes: first.bytes + 1 }) }, /size or sha256/],
+    [{ ...original, entries: firstWith({ sha256: '0'.repeat(64) }) }, /size or sha256/],
+    [{ ...original, entries: firstWith({ name: '../escape.golden' }) }, /invalid logical file name/],
+    [{ ...original, entries: firstWith({ extra: true }) }, /entry fields/],
+  ];
+  for (const [value, pattern] of cases) {
+    writeIndex(value);
+    assert.throws(() => readBaseline(dir), pattern);
+  }
+  writeIndex(original);
+  assert.deepEqual(readBaseline(dir), flatten(sample()));
+
+  const missing = directory(t);
+  writeBaseline(sample(), missing);
+  rmSync(path.join(missing, SNAPSHOTS_DIR, 'ir/first/empty.golden'));
+  assert.throws(() => readBaseline(missing), /listed snapshot file is missing/);
 });
 
 test('a target cannot retain old code alongside its new rejection, including in the snapshot guard', (t) => {

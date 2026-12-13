@@ -1,0 +1,69 @@
+import { DisposedInstanceError } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount } from "vue";
+
+interface RustStringsProjection {
+  readonly paths: string;
+  readonly controls: string;
+  readonly unicode: string;
+  readonly delimiters: string;
+  readonly lines: string;
+  readonly empty: string;
+}
+interface RustStringsHandle extends RustStringsProjection {
+}
+interface RustStringsInputs {
+  readonly appearance?: (p: RustStringsProjection) => CSSProperties;
+}
+const RustStrings = defineComponent({
+  name: "RustStrings",
+  props: {
+    appearance: { type: Function as PropType<(p: RustStringsProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): RustStringsInputs => ({ appearance: readCallback($props.appearance, "RustStrings.appearance") });
+    const $published = $read; let $inputs!: RustStringsInputs;
+    let $alive = true;
+    const fn_paths = (): string => "C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\";
+    const fn_controls = (): string => "\0\u0001\b\f\n\r\t\v\u001F\u0085\u009F";
+    const fn_unicode = (): string => "\u6C49\u5B57 caf\u00E9 a\u0301 \uD83D\uDE00 \uDBFF\uDFFF";
+    const fn_delimiters = (): string => "\"quotes\" 'apostrophe' # {} /* text */ \\n";
+    const fn_lines = (): string => "a\r\nb\u2028c\u2029d";
+    const fn_empty = (): string => "";
+    const fn_text = (): string => fn_paths();
+    const $handle: RustStringsHandle = {
+      get paths() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        return fn_paths();
+      },
+      get controls() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        return fn_controls();
+      },
+      get unicode() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        return fn_unicode();
+      },
+      get delimiters() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        return fn_delimiters();
+      },
+      get lines() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        return fn_lines();
+      },
+      get empty() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        return fn_empty();
+      },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ paths: fn_paths(), controls: fn_controls(), unicode: fn_unicode(), delimiters: fn_delimiters(), lines: fn_lines(), empty: fn_empty() })) }, [fn_text()]);
+    };
+    onBeforeUnmount(() => { $alive = false; });
+    $expose($handle);
+    return $render;
+  },
+});
+export { RustStrings, type RustStringsProjection as RustStringsProjection, type RustStringsHandle as RustStringsHandle };

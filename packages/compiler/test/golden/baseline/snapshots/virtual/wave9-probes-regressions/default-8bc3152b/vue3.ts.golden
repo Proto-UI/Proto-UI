@@ -1,0 +1,14 @@
+import { type CSSProperties, defineComponent, h } from "vue";
+
+const Sample = defineComponent({
+  name: "Sample",
+  setup(_props) {
+    const fn_text = (): string => "ok";
+    const fn_tabIndex = (): number => 0;
+    const $render = () => {
+      return h("div", { tabindex: String(fn_tabIndex()) }, [fn_text()]);
+    };
+    return $render;
+  },
+});
+export { Sample };

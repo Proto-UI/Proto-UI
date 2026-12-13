@@ -1,0 +1,54 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+#[derive(Clone, Debug, PartialEq)] pub struct InputData0 { pub value: f64 }
+fn __pui_changed_0(l: &InputData0, r: &InputData0) -> bool { p::diff_f64(l.value, r.value) }
+#[derive(Clone, Debug, PartialEq)] pub struct InputData1 { pub error: String }
+fn __pui_changed_1(l: &InputData1, r: &InputData1) -> bool { (l.error != r.error) }
+#[derive(Clone, Debug, PartialEq)] pub enum InputData2 { Case0(InputData1), Case1(InputData0) }
+impl InputData2 {
+  pub fn kind(&self) -> &'static str { match self { Self::Case0(_) => "err", Self::Case1(_) => "ok" } }
+  pub fn err(a0: String) -> Self { Self::Case0(InputData1 { error: a0 }) }
+  pub fn as_err(&self) -> Option<&InputData1> { match self { Self::Case0(p) => Some(p), _ => None } }
+  pub fn ok(a0: f64) -> Self { Self::Case1(InputData0 { value: a0 }) }
+  pub fn as_ok(&self) -> Option<&InputData0> { match self { Self::Case1(p) => Some(p), _ => None } }
+}
+fn __pui_changed_2(l: &InputData2, r: &InputData2) -> bool { match (l, r) { (InputData2::Case0(a), InputData2::Case0(b)) => __pui_changed_1(a, b), (InputData2::Case1(a), InputData2::Case1(b)) => __pui_changed_0(a, b), _ => true } }
+pub type InputData3 = Option<InputData2>;
+fn __pui_changed_3(l: &InputData3, r: &InputData3) -> bool { match (l, r) { (Some(a), Some(b)) => __pui_changed_2(&(*a), &(*b)), (None, None) => false, _ => true } }
+#[derive(Clone, Debug)] pub struct InputProps {  }
+impl InputProps { pub fn new() -> Self { Self {  } } }
+impl Default for InputProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct InputProjection {  }
+impl InputProjection {  }
+#[derive(Clone, Debug)] pub enum InputSignal { done(InputData3) }
+impl g::EventEmitter<InputSignal> for Input {}
+pub struct Input { props: InputProps, appearance: Option<Box<dyn Fn(&InputProjection, &mut Sty)>> }
+impl Input {
+pub fn new(props: InputProps) -> Self {
+  Self { props, appearance: None }
+}
+pub fn with_appearance(mut self, s: impl Fn(&InputProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
+pub fn projection(&self) -> InputProjection { InputProjection {  } }
+pub fn set_props(&mut self, props: InputProps, cx: &mut Cx<Self>) {
+  let changed = false; self.props = props;
+  if changed {
+    cx.notify();
+  }
+}
+}
+impl g::Render for Input {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    {
+      let mut node = g::div();
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;

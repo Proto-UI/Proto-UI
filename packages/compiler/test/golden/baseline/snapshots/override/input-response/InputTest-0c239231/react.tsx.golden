@@ -1,0 +1,39 @@
+import { bindInputView, keyFacts } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/react";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { createElement, useState } from "react";
+
+function protoTextFold(v: string): string { return v.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase(); }
+function protoTextContains(v: string, q: string): boolean { return v.includes(q); }
+type Data0 = {
+    readonly altKey: boolean;
+    readonly code: string;
+    readonly ctrlKey: boolean;
+    readonly key: string;
+    readonly metaKey: boolean;
+    readonly repeat: boolean;
+    readonly shiftKey: boolean;
+};
+
+export interface InputTestProps {
+}
+function preventDefault(facts: Data0): boolean {
+  return protoTextContains(protoTextFold(facts.key), " ");
+}
+function InputTest($props: InputTestProps) {
+  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
+    $root.ownerDocument.defaultView?.addEventListener("keydown", ($sample: any) => { const $facts = keyFacts($sample); if ($signal.aborted) return; if (preventDefault($facts) && $sample.cancelable) $sample.preventDefault(); if ($signal.aborted) return; observeNativeAction(run()); }, { signal: $signal });
+  }));
+  const $owner = usePublishedInputs(undefined);
+  const [enabled] = useState<boolean>(() => true);
+  function run(): ActionDispatch {
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  return createElement("button", { type: "button", ref: $bindInputs }, "Test");
+}
+export { InputTest };

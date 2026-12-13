@@ -1,0 +1,49 @@
+import { readText } from "@proto.ui/compiler/support/react";
+import { createElement } from "react";
+
+type Data0 = {
+    readonly __brand: string;
+    readonly debugName: string;
+};
+function equalData0(a: Data0, b: Data0): boolean {
+  return (a.__brand === b.__brand) && (a.debugName === b.debugName);
+}
+type Data1 = {
+    readonly count: number;
+    readonly tag: Data0;
+};
+function equalData1(a: Data1, b: Data1): boolean {
+  return (a.count === b.count) && equalData0(a.tag, b.tag);
+}
+
+export interface PanelProps {
+  readonly leftBrand?: string;
+  readonly rightBrand?: string;
+  readonly leftName?: string;
+  readonly rightName?: string;
+}
+function readPanelInputs($props: PanelProps) {
+  return { leftBrand: (Object.hasOwn($props, "leftBrand") ? readText($props.leftBrand, "Panel.leftBrand") : "ContextKey"), rightBrand: (Object.hasOwn($props, "rightBrand") ? readText($props.rightBrand, "Panel.rightBrand") : "ContextKey"), leftName: (Object.hasOwn($props, "leftName") ? readText($props.leftName, "Panel.leftName") : "same"), rightName: (Object.hasOwn($props, "rightName") ? readText($props.rightName, "Panel.rightName") : "same") };
+}
+type PanelInputs = ReturnType<typeof readPanelInputs>;
+function tagEq(leftBrand: string, rightBrand: string, leftName: string, rightName: string): string {
+  const a = Object.freeze({ __brand: leftBrand, debugName: leftName });
+  const b = Object.freeze({ __brand: rightBrand, debugName: rightName });
+  return (equalData0(a, b) ? "1" : "0");
+}
+function nestedEq(leftBrand: string, rightBrand: string, leftName: string, rightName: string): string {
+  const a = Object.freeze({ tag: Object.freeze({ __brand: leftBrand, debugName: leftName }), count: 1 });
+  const b = Object.freeze({ tag: Object.freeze({ __brand: rightBrand, debugName: rightName }), count: 1 });
+  return (equalData1(a, b) ? "1" : "0");
+}
+function text(leftBrand: string, rightBrand: string, leftName: string, rightName: string): string {
+  return tagEq(leftBrand, rightBrand, leftName, rightName);
+}
+function text_3(leftBrand: string, rightBrand: string, leftName: string, rightName: string): string {
+  return nestedEq(leftBrand, rightBrand, leftName, rightName);
+}
+function Panel($props: PanelProps) {
+  const $inputs = readPanelInputs($props);
+  return createElement("span", null, text($inputs.leftBrand, $inputs.rightBrand, $inputs.leftName, $inputs.rightName), ",", text_3($inputs.leftBrand, $inputs.rightBrand, $inputs.leftName, $inputs.rightName));
+}
+export { Panel };

@@ -1,2 +1,5 @@
-# Golden files contain a metadata header followed by raw DEFLATE bytes.
-packages/compiler/test/golden/baseline/** binary linguist-generated=true
+# Golden snapshots are plain UTF-8 text. `-text` disables EOL normalization so
+# the captured bytes are stored verbatim, while `diff` keeps them reviewable.
+packages/compiler/test/golden/baseline/** -text diff
+# The removed v1 archive was a deflated binary; keep its deletion diff binary.
+packages/compiler/test/golden/baseline/snapshots.archive.golden binary linguist-generated

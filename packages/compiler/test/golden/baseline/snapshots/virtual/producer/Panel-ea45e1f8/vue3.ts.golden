@@ -1,0 +1,18 @@
+import { type CSSProperties, defineComponent, h } from "vue";
+
+const Panel = defineComponent({
+  name: "Panel",
+  setup(_props) {
+    const fn_text = (): string => (-1 + -1 === -2 ? "matched" : "wrong");
+    const fn_text_2 = (): string => (true ? "on" : "off");
+    const fn_text_3 = (): string => (false ? "on" : "off");
+    const fn_text_4 = (): string => (true ? "on" : "off");
+    const fn_text_5 = (): string => (true ? "on" : "off");
+    const fn_text_6 = (): string => (true ? "on" : "off");
+    const $render = () => {
+      return h("span", null, [fn_text(), fn_text_2(), fn_text_3(), fn_text_4(), fn_text_5(), fn_text_6()]);
+    };
+    return $render;
+  },
+});
+export { Panel };

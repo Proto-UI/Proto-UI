@@ -1,0 +1,36 @@
+import { type ActionDispatch, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type CSSProperties, defineComponent, h, onBeforeUnmount, onMounted, shallowRef } from "vue";
+
+const Panel = defineComponent({
+  name: "Panel",
+  setup(_props) {
+    const $owner = new (LiveInputs)(() => undefined);
+    const init_a: number = 1;
+    const st_a = shallowRef<number>(init_a);
+    const fn_depth = (n: number): number => {
+      if ((n <= 0)) {
+        return 0;
+      }
+      const rest = fn_depth(n - 1);
+      return (rest + 1);
+    };
+    const fn_depthOf = (n: number): number => fn_depth(n);
+    const fn_text = (): string => (fn_depthOf(3) > 2 ? "deep" : "shallow");
+    const act_inc = (): ActionDispatch => {
+      if (!$owner.active()) return disposed;
+      const $run = () => {
+        st_a.value = (st_a.value + 1);
+        return committed;
+      };
+      if (deferAction) return deferAction($owner, $run);
+      return $run() ?? committed;
+    };
+    const $render = () => {
+      return h("i", null, [fn_text()]);
+    };
+    onMounted(() => { observeNativeAction(act_inc()); observeNativeAction(act_inc()); });
+    onBeforeUnmount(() => { $owner.release(); });
+    return $render;
+  },
+});
+export { Panel };

@@ -1,0 +1,126 @@
+{
+  "version": 6,
+  "id": "Clock",
+  "name": "Clock",
+  "prototypeName": "clock",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+    "start": 79,
+    "end": 298
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_sample:1",
+        "name": "sample",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 132,
+          "end": 185
+        }
+      },
+      "init": "init_sample:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_sample:2",
+        "name": "init_sample",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 178,
+          "end": 183
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 182,
+            "end": 183
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_sample:3",
+        "name": "sample",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 234,
+          "end": 263
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_sample:1",
+          "value": {
+            "kind": "capOp",
+            "cap": "clock",
+            "op": "now",
+            "args": [],
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+              "start": 253,
+              "end": 262
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 239,
+            "end": 263
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [
+    {
+      "name": "sample",
+      "fn": "act_sample:3"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+      "start": 279,
+      "end": 294
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

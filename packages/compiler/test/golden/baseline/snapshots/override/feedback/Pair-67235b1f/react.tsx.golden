@@ -1,0 +1,26 @@
+import { readCallback } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+export interface PairProjection {
+  readonly left: boolean;
+  readonly right: boolean;
+}
+export interface PairProps {
+  readonly appearance?: (projection: PairProjection) => CSSProperties;
+  readonly ref?: Ref<PairHandle>;
+}
+export interface PairHandle extends PairProjection {
+}
+const Pair = forwardRef<PairHandle, PairProps>(function Pair($props, $ref) {
+  const $owner = useRetainedInputs(undefined);
+  const [left] = useState<boolean>(() => false);
+  const [right] = useState<boolean>(() => true);
+  const $view = createElement("div", { style: readCallback($props.appearance, "Pair.appearance")?.(Object.freeze({ left: left, right: right })) });
+  const $handle = useRef<PairHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get left() { $owner.read(); return left; },
+    get right() { $owner.read(); return right; },
+  })), [$owner], $view);
+});
+export { Pair };

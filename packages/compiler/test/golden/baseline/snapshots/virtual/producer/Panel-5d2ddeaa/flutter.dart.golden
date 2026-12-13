@@ -1,0 +1,76 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+class Panel extends StatefulWidget {
+  const Panel({super.key, this.locked = false});
+  final bool locked;
+  @override State<Panel> createState() => PanelState();
+}
+
+class PanelState extends State<Panel> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late String _shown;
+
+  @override
+  void initState() {
+    super.initState();
+    _shown = _init_shown();
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  String _init_shown() {
+    return 'idle';
+  }
+
+  ProtoActionDispatch<void> _press() {
+    return _actions.run<void>(() {
+      helperExit: {
+        if (widget.locked) {
+          break helperExit;
+        }
+        _shown = 'done';
+      }
+      if (!_viewRetiring) setState(() {});
+      return;
+    });
+  }
+
+  String _text() {
+    return _shown;
+  }
+
+  List<String> _style() {
+    return const <String>['go'];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(button: true, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () { _press(); }, child: TokenStyle(tokens: _style(), child: Text(_text()))));
+  }
+}

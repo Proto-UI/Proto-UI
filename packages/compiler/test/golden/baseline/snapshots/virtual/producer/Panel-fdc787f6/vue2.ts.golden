@@ -1,0 +1,58 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+type Data0 = {
+    readonly __brand: string;
+    readonly debugName: string;
+};
+function equalData0(a: Data0, b: Data0): boolean {
+  return (a.__brand === b.__brand) && (a.debugName === b.debugName);
+}
+type Data1 = {
+    readonly count: number;
+    readonly tag: Data0;
+};
+function equalData1(a: Data1, b: Data1): boolean {
+  return (a.count === b.count) && equalData0(a.tag, b.tag);
+}
+
+interface PanelInputs {
+  readonly leftBrand: string;
+  readonly rightBrand: string;
+  readonly leftName: string;
+  readonly rightName: string;
+}
+const Panel = Vue.extend({
+  name: "Panel",
+  props: {
+    leftBrand: { type: null as unknown as PropType<string>, default: "ContextKey" },
+    rightBrand: { type: null as unknown as PropType<string>, default: "ContextKey" },
+    leftName: { type: null as unknown as PropType<string>, default: "same" },
+    rightName: { type: null as unknown as PropType<string>, default: "same" },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): PanelInputs => ({ leftBrand: ((($vm.leftBrand) as unknown) === undefined ? "ContextKey" : readText($vm.leftBrand, "Panel.leftBrand")), rightBrand: ((($vm.rightBrand) as unknown) === undefined ? "ContextKey" : readText($vm.rightBrand, "Panel.rightBrand")), leftName: ((($vm.leftName) as unknown) === undefined ? "same" : readText($vm.leftName, "Panel.leftName")), rightName: ((($vm.rightName) as unknown) === undefined ? "same" : readText($vm.rightName, "Panel.rightName")) });
+    const $published = $read; let $inputs!: PanelInputs;
+    const fn_tagEq = (): string => {
+      const a = Object.freeze({ __brand: $inputs.leftBrand, debugName: $inputs.leftName });
+      const b = Object.freeze({ __brand: $inputs.rightBrand, debugName: $inputs.rightName });
+      return (equalData0(a, b) ? "1" : "0");
+    };
+    const fn_nestedEq = (): string => {
+      const a = Object.freeze({ tag: Object.freeze({ __brand: $inputs.leftBrand, debugName: $inputs.leftName }), count: 1 });
+      const b = Object.freeze({ tag: Object.freeze({ __brand: $inputs.rightBrand, debugName: $inputs.rightName }), count: 1 });
+      return (equalData1(a, b) ? "1" : "0");
+    };
+    const fn_text = (): string => fn_tagEq();
+    const fn_text_2 = (): string => ",";
+    const fn_text_3 = (): string => fn_nestedEq();
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", {  }, [fn_text(), fn_text_2(), fn_text_3()]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Panel };

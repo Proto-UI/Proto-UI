@@ -1,0 +1,72 @@
+import { DisposedInstanceError } from "@proto.ui/compiler/support/actions";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface LinkedProjection {
+  readonly label: string;
+  readonly tone: string;
+}
+interface LinkedHandle extends LinkedProjection {
+}
+interface LinkedInputs {
+  readonly label: string;
+  readonly tone: string;
+  readonly appearance?: (p: LinkedProjection) => Partial<CSSStyleDeclaration>;
+}
+const Linked = Vue.extend({
+  name: "Linked",
+  props: {
+    label: { type: null as unknown as PropType<string>, default: "" },
+    tone: { type: null as unknown as PropType<string>, default: "offline" },
+    appearance: { type: Function as PropType<(p: LinkedProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): LinkedInputs => ({ label: ((($vm.label) as unknown) === undefined ? "" : readText($vm.label, "Linked.label")), tone: ((($vm.tone) as unknown) === undefined ? "offline" : readText($vm.tone, "Linked.tone")), appearance: readCallback($vm.appearance, "Linked.appearance") });
+    const $published = $read; let $inputs!: LinkedInputs;
+    let $alive = true;
+    const fn_badgeStyle = (tone: string): readonly string[] => {
+      if ((tone === "online")) {
+        return Object.freeze(["shenko-status-chip", "shenko-status-online"]);
+      }
+      if ((tone === "connecting")) {
+        return Object.freeze(["shenko-status-chip", "shenko-status-connecting"]);
+      }
+      if ((tone === "reconnecting")) {
+        return Object.freeze(["shenko-status-chip", "shenko-status-reconnecting"]);
+      }
+      if ((tone === "local")) {
+        return Object.freeze(["shenko-status-chip", "shenko-status-local"]);
+      }
+      return Object.freeze(["shenko-status-chip"]);
+    };
+    const fn_labelTone = (tone: string): string => tone;
+    const fn_style = (): readonly string[] => fn_badgeStyle(fn_labelTone($inputs.tone));
+    const fn_proj_label = (): string => $inputs.label;
+    const fn_proj_tone = (): string => $inputs.tone;
+    const fn_style_2 = (): readonly string[] => Object.freeze(["shenko-status-dot"]);
+    const fn_text = (): string => $inputs.label;
+    const fn_style_3 = (): readonly string[] => fn_style();
+    const $handle: LinkedHandle = {
+      get label() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        $inputs = $published();
+        return fn_proj_label();
+      },
+      get tone() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        $inputs = $published();
+        return fn_proj_tone();
+      },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", { class: fn_style_3(), style: $inputs.appearance?.(Object.freeze({ label: fn_proj_label(), tone: fn_proj_tone() })) }, [h("i", { class: fn_style_2() }, []), fn_text()]);
+    };
+    return { proto: Object.freeze({ render: $render, handle: $handle, dispose() { $alive = false; } }) };
+  },
+  computed: { handle(): LinkedHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Linked, type LinkedProjection as LinkedProjection, type LinkedHandle as LinkedHandle };

@@ -1,0 +1,57 @@
+{
+  "version": 6,
+  "id": "HookProbe",
+  "name": "HookProbe",
+  "prototypeName": "hook-identity",
+  "source": {
+    "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
+    "start": 288,
+    "end": 440
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [
+    {
+      "id": "ev_first:1",
+      "name": "first",
+      "type": "unit",
+      "source": {
+        "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
+        "start": 173,
+        "end": 195
+      }
+    },
+    {
+      "id": "ev_second:2",
+      "name": "second",
+      "type": "unit",
+      "source": {
+        "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
+        "start": 173,
+        "end": 195
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
+      "start": 407,
+      "end": 430
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

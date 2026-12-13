@@ -1,0 +1,42 @@
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { createContext, createElement, useState } from "react";
+
+interface FParts {
+  readonly root: {  };
+  readonly member: {  };
+}
+const FDomain = createContext<PartDomain<FParts> | undefined>(undefined);
+
+export interface PanelProps {
+}
+function readPanelInputs($props: PanelProps, $part_fam_0: PartParticipant<FParts, "root">) {
+  return { part_fam_0: $part_fam_0 };
+}
+type PanelInputs = ReturnType<typeof readPanelInputs>;
+function depth(n: number): number {
+  if ((n <= 0)) {
+    return 0;
+  }
+  const rest = depth(n - 1);
+  return (rest + 1);
+}
+function depthOf(n: number): number {
+  return depth(n);
+}
+function text(): string {
+  return (depthOf(3) > 2 ? "deep" : "shallow");
+}
+function Panel($props: PanelProps) {
+  const [$part_fam_0] = useState(() => new (PartParticipant)<FParts, "root">("root", true));
+  const $inputs = readPanelInputs($props, $part_fam_0);
+  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
+    $part_fam_0.attach($root, $signal, {  });
+  }));
+  const $owner = usePublishedInputs($inputs);
+  const [a] = useState<number>(() => 1);
+  const [$self] = useState(() => ({ a }));
+  return createElement(FDomain.Provider, { value: $part_fam_0.domain }, createElement("i", { ref: $bindInputs }, text()));
+}
+export { Panel };

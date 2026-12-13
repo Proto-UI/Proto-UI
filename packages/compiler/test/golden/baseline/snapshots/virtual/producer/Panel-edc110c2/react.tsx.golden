@@ -1,0 +1,40 @@
+import { type ActionDispatch, committed, deferAction, disposed, readBool } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+export interface PanelProps {
+  readonly flag?: boolean;
+  readonly ref?: Ref<PanelHandle>;
+}
+export interface PanelHandle {
+  readonly act: () => ActionDispatch;
+}
+function readPanelInputs($props: PanelProps) {
+  return { flag: (Object.hasOwn($props, "flag") ? readBool($props.flag, "Panel.flag") : false) };
+}
+type PanelInputs = ReturnType<typeof readPanelInputs>;
+const Panel = forwardRef<PanelHandle, PanelProps>(function Panel($props, $ref) {
+  const $inputs = readPanelInputs($props);
+  const $owner = useRetainedInputs($inputs);
+  const [out, setOut] = useState<number>(() => 0);
+  const outRef = useRef(out);
+  function act(): ActionDispatch {
+    if (!$owner.active()) return disposed;
+    const $run = ($inputs: PanelInputs) => {
+      if ($inputs.flag) {
+      }
+      const next = 1;
+      outRef.current = next;
+      setOut(next);
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run($owner.read()) ?? committed;
+  }
+  const $view = createElement("div", null);
+  const $handle = useRef<PanelHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    act() { return act(); },
+  })), [$owner], $view);
+});
+export { Panel };

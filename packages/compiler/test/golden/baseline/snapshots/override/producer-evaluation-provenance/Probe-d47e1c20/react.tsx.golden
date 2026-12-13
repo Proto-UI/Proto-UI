@@ -1,0 +1,41 @@
+import { type ActionDispatch, type ActionResult, actionValue, committed, deferAction, disposed, readCallback } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+type Data0 = {
+    readonly offset: number;
+};
+
+export interface ProbeProjection {
+  readonly count: number;
+}
+export interface ProbeProps {
+  readonly appearance?: (projection: ProbeProjection) => CSSProperties;
+  readonly ref?: Ref<ProbeHandle>;
+}
+export interface ProbeHandle extends ProbeProjection {
+  readonly exercise: () => ActionDispatch<number>;
+}
+function ordinary(value: Data0): number {
+  return value.offset;
+}
+const Probe = forwardRef<ProbeHandle, ProbeProps>(function Probe($props, $ref) {
+  const $owner = useRetainedInputs(undefined);
+  const [count] = useState<number>(() => 0);
+  function exercise(): ActionDispatch<number> {
+    if (!$owner.active()) return disposed;
+    const $run = (): ActionResult<number> => {
+      const operand = ordinary(Object.freeze({ offset: 99 }));
+      return actionValue(committed, operand);
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run();
+  }
+  const $view = createElement("span", { style: readCallback($props.appearance, "Probe.appearance")?.(Object.freeze({ count: count })) });
+  const $handle = useRef<ProbeHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get count() { $owner.read(); return count; },
+    exercise() { return exercise(); },
+  })), [$owner], $view);
+});
+export { Probe };

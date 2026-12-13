@@ -1,0 +1,19 @@
+import { type CSSProperties, defineComponent, h } from "vue";
+
+const P = defineComponent({
+  name: "P",
+  setup(_props) {
+    const fn_title = (): string => "ok";
+    const fn_shout = (s: string, times: number): string => (times > 1 ? s + "!" + s : s);
+    const fn_text = (): string => fn_shout(fn_title(), 2);
+    const fn_svg_viewBox = (): string => "0 0 4 4";
+    const fn_svg_width = (): number => 4;
+    const fn_svg_d = (): string => "M0 0h4";
+    const fn_svg_strokeWidth = (): number => 2;
+    const $render = () => {
+      return h("section", null, [fn_text(), h("svg", { viewBox: fn_svg_viewBox(), width: fn_svg_width() }, [h("path", { d: fn_svg_d(), "stroke-width": fn_svg_strokeWidth() }, [])])]);
+    };
+    return $render;
+  },
+});
+export { P };

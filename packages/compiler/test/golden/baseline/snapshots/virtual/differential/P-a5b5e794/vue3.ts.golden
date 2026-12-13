@@ -1,0 +1,14 @@
+import { type CSSProperties, defineComponent, h } from "vue";
+
+const P = defineComponent({
+  name: "P",
+  setup(_props) {
+    const fn_title = (): string => "ok";
+    const fn_text = (): string => fn_title();
+    const $render = () => {
+      return h("i", null, [fn_text()]);
+    };
+    return $render;
+  },
+});
+export { P };

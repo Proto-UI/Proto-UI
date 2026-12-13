@@ -1,0 +1,24 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+
+const Panel = Vue.extend({
+  name: "Panel",
+  data() {
+    const $vm = this;
+    const st_a: number = 1;
+    const fn_depth = (n: number): number => {
+      if ((n <= 0)) {
+        return 0;
+      }
+      const rest = fn_depth(n - 1);
+      return (rest + 1);
+    };
+    const fn_depthOf = (n: number): number => fn_depth(n);
+    const fn_text = (): string => (fn_depthOf(3) > 2 ? "deep" : "shallow");
+    const $render = (h: CreateElement): VNode => {
+      return h("i", {  }, [fn_text()]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Panel };

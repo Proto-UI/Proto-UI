@@ -1,0 +1,15 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+
+const P = Vue.extend({
+  name: "P",
+  data() {
+    const $vm = this;
+    const fn_text = (): string => "x";
+    const $render = (h: CreateElement): VNode => {
+      return h("section", {  }, [fn_text()]);
+    };
+    return { renderLocal: $render };
+  },
+  render(h: CreateElement): VNode { return this.renderLocal(h); },
+});
+export { P };

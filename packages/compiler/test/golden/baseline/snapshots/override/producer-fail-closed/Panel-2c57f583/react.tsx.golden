@@ -1,0 +1,24 @@
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import { createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
+
+export interface PanelProps {
+}
+function Panel($props: PanelProps) {
+  const [$geometry] = useState(() => new (ViewGeometry)());
+  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
+    $geometry.attach($root, $signal, undefined);
+    $geometry.publishInputs(1, 2);
+  }));
+  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
+  const $owner = usePublishedInputs(undefined);
+  function $publishView(): void {
+    $geometry.publishInputs(1, 2);
+  }
+  const $revision = $geometry.revisionFor(1, 2);
+  useInsertionEffect(() => { $geometry.publishInputs(1, 2); });
+  useLayoutEffect(() => { $geometry.commit($revision); });
+  return createElement("div", { ref: $bindInputs });
+}
+export { Panel };

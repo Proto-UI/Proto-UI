@@ -1,0 +1,26 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+
+const LocalCounter = Vue.extend({
+  name: "LocalCounter",
+  data() {
+    const $vm = this;
+    let $viewActive = true;
+    let st_count: number = 0;
+    const fn_text = (): string => (st_count === 2 ? "two" : st_count === 1 ? "one" : "zero");
+    const act_increment = (): void => {
+      const before_count = st_count;
+      st_count = (st_count + 1);
+      if (!Object.is(before_count, st_count)) $vm.$forceUpdate();
+      return;
+    };
+    const $render = (h: CreateElement): VNode => {
+      return h("button", { attrs: { type: "button" }, on: { click: () => { if (!$viewActive) return; act_increment(); } } }, [fn_text()]);
+    };
+    return { renderLocal: $render, activateLocal(on: boolean) { $viewActive = on; }, disposeLocal() { $viewActive = false; } };
+  },
+  activated(): void { this.activateLocal(true); },
+  deactivated(): void { this.activateLocal(false); },
+  beforeDestroy(): void { this.disposeLocal(); },
+  render(h: CreateElement): VNode { return this.renderLocal(h); },
+});
+export { LocalCounter };

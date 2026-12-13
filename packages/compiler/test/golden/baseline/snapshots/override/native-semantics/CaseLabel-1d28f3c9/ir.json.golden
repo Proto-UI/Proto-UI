@@ -1,0 +1,169 @@
+{
+  "version": 6,
+  "id": "CaseLabel",
+  "name": "CaseLabel",
+  "prototypeName": "case-label",
+  "source": {
+    "file": "packages/compiler/test/fixtures/native-lowercase.proto.ts",
+    "start": 94,
+    "end": 525
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "drv_value:1",
+        "name": "value",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/native-lowercase.proto.ts",
+          "start": 239,
+          "end": 258
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "éi̇ﬁａ"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/native-lowercase.proto.ts",
+            "start": 253,
+            "end": 258
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_matches:2",
+        "name": "matches",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/native-lowercase.proto.ts",
+          "start": 307,
+          "end": 361
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "capOp",
+            "cap": "text",
+            "op": "contains",
+            "args": [
+              {
+                "kind": "derived",
+                "id": "drv_value:1"
+              },
+              {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "é"
+                }
+              }
+            ],
+            "source": {
+              "file": "packages/compiler/test/fixtures/native-lowercase.proto.ts",
+              "start": 326,
+              "end": 361
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/native-lowercase.proto.ts",
+            "start": 326,
+            "end": 361
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_value:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:3",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/native-lowercase.proto.ts",
+          "start": 496,
+          "end": 511
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_value:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/native-lowercase.proto.ts",
+            "start": 496,
+            "end": 511
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_value:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "value",
+      "fn": "drv_value:1"
+    },
+    {
+      "name": "matches",
+      "fn": "drv_matches:2"
+    }
+  ],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:3",
+        "source": {
+          "file": "packages/compiler/test/fixtures/native-lowercase.proto.ts",
+          "start": 496,
+          "end": 511
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/native-lowercase.proto.ts",
+      "start": 475,
+      "end": 513
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

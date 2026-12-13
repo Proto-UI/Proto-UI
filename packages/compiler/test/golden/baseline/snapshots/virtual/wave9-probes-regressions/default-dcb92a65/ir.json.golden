@@ -1,0 +1,93 @@
+{
+  "version": 6,
+  "id": "Sample",
+  "name": "Sample",
+  "prototypeName": "simple",
+  "source": {
+    "file": "sample.proto.ts",
+    "start": 76,
+    "end": 282
+  },
+  "props": [
+    {
+      "id": "prop:label",
+      "name": "label",
+      "type": "text",
+      "source": {
+        "file": "sample.proto.ts",
+        "start": 164,
+        "end": 204
+      },
+      "default": {
+        "kind": "text",
+        "value": "hi"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "text:1",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "sample.proto.ts",
+          "start": 250,
+          "end": 271
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:label"
+          },
+          "source": {
+            "file": "sample.proto.ts",
+            "start": 250,
+            "end": 271
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:label"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:1",
+        "source": {
+          "file": "sample.proto.ts",
+          "start": 250,
+          "end": 271
+        }
+      }
+    ],
+    "source": {
+      "file": "sample.proto.ts",
+      "start": 230,
+      "end": 273
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

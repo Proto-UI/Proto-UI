@@ -1,0 +1,46 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "prototypeName": "fail-closed",
+  "source": {
+    "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+    "start": 195,
+    "end": 376
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "focusScope",
+      "source": {
+        "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+        "start": 253,
+        "end": 341
+      },
+      "inputs": []
+    }
+  ],
+  "behaviors": [],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+      "start": 355,
+      "end": 366
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

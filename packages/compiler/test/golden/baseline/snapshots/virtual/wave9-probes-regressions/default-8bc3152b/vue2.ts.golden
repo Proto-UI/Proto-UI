@@ -1,0 +1,16 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+
+const Sample = Vue.extend({
+  name: "Sample",
+  data() {
+    const $vm = this;
+    const fn_text = (): string => "ok";
+    const fn_tabIndex = (): number => 0;
+    const $render = (h: CreateElement): VNode => {
+      return h("div", { attrs: { tabindex: String(fn_tabIndex()) } }, [fn_text()]);
+    };
+    return { renderLocal: $render };
+  },
+  render(h: CreateElement): VNode { return this.renderLocal(h); },
+});
+export { Sample };

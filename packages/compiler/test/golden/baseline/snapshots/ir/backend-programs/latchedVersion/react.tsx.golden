@@ -1,0 +1,46 @@
+import { type ActionDispatch, committed, deferAction, disposed, readCallback, readNumber } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+export interface LatchedVersionProjection {
+  readonly count: number;
+}
+export interface LatchedVersionProps {
+  readonly initial?: number;
+  readonly appearance?: (projection: LatchedVersionProjection) => CSSProperties;
+  readonly ref?: Ref<LatchedVersionHandle>;
+}
+export interface LatchedVersionHandle extends LatchedVersionProjection {
+  readonly verify: (expected: number) => ActionDispatch;
+}
+function readLatchedVersionInputs($props: LatchedVersionProps) {
+  return { initial: (Object.hasOwn($props, "initial") ? readNumber($props.initial, "LatchedVersion.initial") : 0) };
+}
+type LatchedVersionInputs = ReturnType<typeof readLatchedVersionInputs>;
+const LatchedVersion = forwardRef<LatchedVersionHandle, LatchedVersionProps>(function LatchedVersion($props, $ref) {
+  const $inputs = readLatchedVersionInputs($props);
+  const $owner = useRetainedInputs($inputs);
+  const [count] = useState<number>(() => $inputs.initial);
+  function verify(expected: number): ActionDispatch {
+    if ($owner.active()) {
+      readNumber(expected, "LatchedVersion.verify.expected");
+    }
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      if ((count === expected)) {
+        return;
+      } else {
+        return { status: "failed", reason: "stale", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } } as const;
+      }
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  const $view = createElement("span", { style: readCallback($props.appearance, "LatchedVersion.appearance")?.(Object.freeze({ count: count })) });
+  const $handle = useRef<LatchedVersionHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get count() { $owner.read(); return count; },
+    verify(expected: number) { return verify(expected); },
+  })), [$owner], $view);
+});
+export { LatchedVersion };

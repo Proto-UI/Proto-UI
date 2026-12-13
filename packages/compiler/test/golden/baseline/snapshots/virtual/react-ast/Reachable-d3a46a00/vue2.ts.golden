@@ -1,0 +1,17 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+
+const Reachable = Vue.extend({
+  name: "Reachable",
+  data() {
+    const $vm = this;
+    const st_flag: boolean = true;
+    const fn_label = (value: boolean): string => "live";
+    const fn_text = (): string => fn_label(st_flag);
+    const $render = (h: CreateElement): VNode => {
+      return h("span", {  }, [fn_text()]);
+    };
+    return { renderLocal: $render };
+  },
+  render(h: CreateElement): VNode { return this.renderLocal(h); },
+});
+export { Reachable };

@@ -1,0 +1,25 @@
+import { type CSSProperties, defineComponent, h } from "vue";
+
+const Panel = defineComponent({
+  name: "Panel",
+  setup(_props) {
+    const fn_label = (): string => {
+      const switchValue = "primary";
+      if ((switchValue === "primary")) {
+        return "First";
+      } else {
+        if ((switchValue === "secondary")) {
+          return "Second";
+        } else {
+          return "Other";
+        }
+      }
+    };
+    const fn_text = (): string => fn_label();
+    const $render = () => {
+      return h("div", null, [fn_text()]);
+    };
+    return $render;
+  },
+});
+export { Panel };

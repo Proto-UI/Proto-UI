@@ -1,0 +1,37 @@
+import { type ActionDispatch, committed, deferAction, disposed, readCallback } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+export interface CreatedProjection {
+  readonly phase: string;
+}
+export interface CreatedProps {
+  readonly appearance?: (projection: CreatedProjection) => CSSProperties;
+  readonly ref?: Ref<CreatedHandle>;
+}
+export interface CreatedHandle extends CreatedProjection {
+  readonly canonical: () => ActionDispatch;
+}
+const Created = forwardRef<CreatedHandle, CreatedProps>(function Created($props, $ref) {
+  const $owner = useRetainedInputs(undefined);
+  const [phase, setPhase] = useState<string>(() => "idle");
+  const phaseRef = useRef(phase);
+  function act(): ActionDispatch {
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      const next = "called";
+      phaseRef.current = next;
+      setPhase(next);
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  const $view = createElement("div", { style: readCallback($props.appearance, "Created.appearance")?.(Object.freeze({ phase: phase })) }, phase);
+  const $handle = useRef<CreatedHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get phase() { $owner.read(); return phaseRef.current; },
+    canonical() { return act(); },
+  })), [$owner], $view);
+});
+export { Created };

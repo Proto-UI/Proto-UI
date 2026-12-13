@@ -1,0 +1,27 @@
+import { readEnum } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h } from "vue";
+
+interface PanelInputs {
+  readonly kind: string;
+}
+const Panel = defineComponent({
+  name: "Panel",
+  props: {
+    kind: { type: null as unknown as PropType<"first" | "second">, default: "first" },
+  },
+  setup($props) {
+    const $read = (): PanelInputs => ({ kind: ((($props.kind) as unknown) === undefined ? "first" : readEnum($props.kind, ["first", "second"], "Panel.kind")) });
+    const $published = $read; let $inputs!: PanelInputs;
+    const fn_geo_sel = (): string => $inputs.kind;
+    const fn_svg_cx = (): number => 0;
+    const fn_svg_cy = (): number => 0;
+    const fn_svg_r = (): number => 2;
+    const fn_svg_d = (): string => "M0 0";
+    const $render = () => {
+      $inputs = $published();
+      return h("div", null, [...(() => { switch (fn_geo_sel()) { case "first": return [h("circle", { cx: fn_svg_cx(), cy: fn_svg_cy(), r: fn_svg_r() }, [])]; case "second": return [h("path", { d: fn_svg_d() }, [])]; } throw new RangeError("Unknown geometry key"); })()]);
+    };
+    return $render;
+  },
+});
+export { Panel };

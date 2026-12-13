@@ -1,0 +1,149 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+final class InputData2 {
+  const InputData2({required this.error});
+  final String error;
+  @override bool operator ==(Object other) => other is InputData2 && error == other.error;
+  @override int get hashCode => Object.hashAll([InputData2, error]);
+}
+
+final class InputData1 {
+  const InputData1({required this.value});
+  final double value;
+  @override bool operator ==(Object other) => other is InputData1 && value == other.value;
+  @override int get hashCode => Object.hashAll([InputData1, (value == 0.0 ? 0.0 : value)]);
+}
+
+sealed class InputData3 { const InputData3(); String get kind; }
+
+final class InputData3_err extends InputData3 {
+  const InputData3_err(this.payload);
+  final InputData2 payload;
+  @override String get kind => 'err';
+  @override bool operator ==(Object other) => other is InputData3_err && payload == other.payload;
+  @override int get hashCode => Object.hash(InputData3_err, payload);
+}
+
+final class InputData3_ok extends InputData3 {
+  const InputData3_ok(this.payload);
+  final InputData1 payload;
+  @override String get kind => 'ok';
+  @override bool operator ==(Object other) => other is InputData3_ok && payload == other.payload;
+  @override int get hashCode => Object.hash(InputData3_ok, payload);
+}
+
+bool sameInputData2(InputData2 left, InputData2 right) => sameValue(left.error, right.error);
+
+bool sameInputData1(InputData1 left, InputData1 right) => sameNumber(left.value, right.value);
+
+bool sameInputData3(InputData3 left, InputData3 right) => (left is InputData3_err && right is InputData3_err && sameInputData2(left.payload, right.payload)) || (left is InputData3_ok && right is InputData3_ok && sameInputData1(left.payload, right.payload));
+
+final class InputContext0 { const InputContext0._(); }
+const Flag = ProtoContextKey<InputContext0, bool>('flag', sameValue);
+
+final class InputContext1 { const InputContext1._(); }
+const Maybe = ProtoContextKey<InputContext1, double?>('maybe', sameOptNumber);
+
+final class InputContext2 { const InputContext2._(); }
+const Outcome = ProtoContextKey<InputContext2, InputData3>('outcome', sameInputData3);
+
+class Input extends StatefulWidget {
+  const Input({super.key});
+  @override State<Input> createState() => InputState();
+}
+
+class InputState extends State<Input> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late final InputHandle handle = InputHandle._(this);
+  late ProtoContextSource<bool> _ctx_flag;
+  late ProtoContextSource<double?> _ctx_maybe;
+  late ProtoContextSource<InputData3> _ctx_outcome;
+  late double _out;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctx_flag = Flag.readOnce(context, 'Input.flag');
+    _ctx_maybe = Maybe.readOnce(context, 'Input.maybe');
+    _ctx_outcome = Outcome.readOnce(context, 'Input.outcome');
+    _out = _init_out();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ctx_flag = Flag.depend(context, 'Input.flag');
+    _ctx_maybe = Maybe.depend(context, 'Input.maybe');
+    _ctx_outcome = Outcome.depend(context, 'Input.outcome');
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  double _init_out() {
+    return 0.0;
+  }
+
+  ProtoActionDispatch<void> _probe() {
+    return _actions.run<void>(() {
+      var pending_out = _out;
+      if (_ctx_flag.read()) {
+      }
+      final m = _ctx_maybe.read();
+      if (m != null) {
+      } else {
+      }
+      final o = _ctx_outcome.read();
+      switch (o) {
+        case InputData3_err():
+          break;
+        case InputData3_ok():
+          break;
+      }
+      pending_out = 1.0;
+      _out = pending_out;
+      return;
+    });
+  }
+
+  double _proj_out() {
+    return _out;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox.shrink();
+  }
+}
+
+class InputHandle {
+  InputHandle._(this._state);
+  final InputState _state;
+  double get out { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_out(); }
+  ProtoActionDispatch<void> probe() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._probe(); }
+}

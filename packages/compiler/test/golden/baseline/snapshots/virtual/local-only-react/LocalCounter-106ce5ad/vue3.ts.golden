@@ -1,0 +1,23 @@
+import { type CSSProperties, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
+
+const LocalCounter = defineComponent({
+  name: "LocalCounter",
+  setup(_props) {
+    let $viewActive = true;
+    const init_count: number = 0;
+    const st_count = shallowRef<number>(init_count);
+    const fn_text = (): string => (st_count.value === 2 ? "two" : st_count.value === 1 ? "one" : "zero");
+    const act_increment = (): void => {
+      st_count.value = (st_count.value + 1);
+      return;
+    };
+    const $render = () => {
+      return h("button", { type: "button", onClick: () => { if (!$viewActive) return; act_increment(); } }, [fn_text()]);
+    };
+    onActivated(() => { $viewActive = true; });
+    onDeactivated(() => { $viewActive = false; });
+    onBeforeUnmount(() => { $viewActive = false; });
+    return $render;
+  },
+});
+export { LocalCounter };

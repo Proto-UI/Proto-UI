@@ -1,0 +1,64 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+
+const NativeLocal = Vue.extend({
+  name: "NativeLocal",
+  data() {
+    const $vm = this;
+    let $viewActive = true;
+    let st_count: number = 0;
+    let st_copied: number = 0;
+    let st_value: number = 0;
+    let st_active: boolean = false;
+    const fn_disabled = (): boolean => (st_count >= 4);
+    const fn_label = (): string => {
+      const c = st_count;
+      const n = st_value;
+      const step = (c === 0 ? "zero" : c === 1 ? "one" : c === 2 ? "two" : c === 3 ? "three" : "four");
+      const numeric = (!(n === n) ? "NaN" : 1 / n === -Number.POSITIVE_INFINITY ? "-0" : "+0");
+      return (step + ":" + numeric + ":" + (st_copied === c ? "copied" : "stale") + ":" + (st_active ? "active" : "idle"));
+    };
+    const fn_text = (): string => fn_label();
+    const fn_disabled_2 = (): boolean => fn_disabled();
+    const act_advance = (): void => {
+      const before_count = st_count;
+      const before_copied = st_copied;
+      const before_value = st_value;
+      const before_active = st_active;
+      st_count = (st_count + 1);
+      st_copied = st_count;
+      st_active = true;
+      if ((st_count === 1)) {
+        st_value = (-0);
+        const operand = st_copied;
+        if (!Object.is(before_count, st_count) || !Object.is(before_copied, st_copied) || !Object.is(before_active, st_active) || !Object.is(before_value, st_value)) $vm.$forceUpdate();
+        return;
+      }
+      if ((st_count === 2)) {
+        st_value = Number.NaN;
+        const operand = st_copied;
+        if (!Object.is(before_count, st_count) || !Object.is(before_copied, st_copied) || !Object.is(before_active, st_active) || !Object.is(before_value, st_value)) $vm.$forceUpdate();
+        return;
+      }
+      if ((st_count === 3)) {
+        st_value = Number.NaN;
+        const operand = st_copied;
+        if (!Object.is(before_count, st_count) || !Object.is(before_copied, st_copied) || !Object.is(before_active, st_active) || !Object.is(before_value, st_value)) $vm.$forceUpdate();
+        return;
+      }
+      st_value = 0;
+      st_active = false;
+      const operand = st_copied;
+      if (!Object.is(before_count, st_count) || !Object.is(before_copied, st_copied) || !Object.is(before_active, st_active) || !Object.is(before_value, st_value)) $vm.$forceUpdate();
+      return;
+    };
+    const $render = (h: CreateElement): VNode => {
+      return h("button", { attrs: { type: "button", disabled: fn_disabled_2() }, on: { click: () => { if (!$viewActive) return; if (fn_disabled_2()) return; act_advance(); } } }, [fn_text()]);
+    };
+    return { renderLocal: $render, activateLocal(on: boolean) { $viewActive = on; }, disposeLocal() { $viewActive = false; } };
+  },
+  activated(): void { this.activateLocal(true); },
+  deactivated(): void { this.activateLocal(false); },
+  beforeDestroy(): void { this.disposeLocal(); },
+  render(h: CreateElement): VNode { return this.renderLocal(h); },
+});
+export { NativeLocal };

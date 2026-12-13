@@ -1,0 +1,32 @@
+import { readNumber, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface FixedInputs {
+  readonly size: number;
+  readonly strokeWidth: number;
+  readonly stroke: string;
+  readonly fill: string;
+}
+const Fixed = Vue.extend({
+  name: "Fixed",
+  props: {
+    size: { type: null as unknown as PropType<number>, default: 24 },
+    strokeWidth: { type: null as unknown as PropType<number>, default: 2 },
+    stroke: { type: null as unknown as PropType<string>, default: "currentColor" },
+    fill: { type: null as unknown as PropType<string>, default: "none" },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): FixedInputs => ({ size: ((($vm.size) as unknown) === undefined ? 24 : readNumber($vm.size, "Fixed.size")), strokeWidth: ((($vm.strokeWidth) as unknown) === undefined ? 2 : readNumber($vm.strokeWidth, "Fixed.strokeWidth")), stroke: ((($vm.stroke) as unknown) === undefined ? "currentColor" : readText($vm.stroke, "Fixed.stroke")), fill: ((($vm.fill) as unknown) === undefined ? "none" : readText($vm.fill, "Fixed.fill")) });
+    const $published = $read; let $inputs!: FixedInputs;
+    const fn_svg_viewBox = (): string => "0 0 24 24";
+    const fn_svg_d = (): string => "M1 2L9 10";
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("svg", { attrs: { viewBox: fn_svg_viewBox() } }, [h("path", { attrs: { d: fn_svg_d() } }, [])]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Fixed };

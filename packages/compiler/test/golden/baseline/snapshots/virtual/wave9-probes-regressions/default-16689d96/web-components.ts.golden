@@ -1,0 +1,57 @@
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { ElementProvider, bindInputView, createElementContext } from "@proto.ui/compiler/support/elements";
+
+interface Wave9_probe_familyParts {
+  readonly root: {  };
+}
+const Wave9_probe_familyDomain = createElementContext<PartDomain<Wave9_probe_familyParts>>("wave9-probe-family");
+
+export class Sample extends HTMLElement {
+  #part_fam_0 = new (PartParticipant)<Wave9_probe_familyParts, "root">("root", true);
+  readonly #_dom_part_fam_0 = new ElementProvider(this, Wave9_probe_familyDomain, () => this.#part_fam_0.domain!);
+  #_stale = false; #_ver = 0;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<undefined>(() => undefined); }
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #_bind = bindInputView((root, signal) => {
+    this.#part_fam_0.attach(root, signal, {  });
+  });
+  #m(): string {
+    return "ok";
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+    }
+    if (!this.#_root) {
+      const _root = document.createElement("div");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    this.#_bind(null);
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#t!.data = this.#m();
+  }
+}

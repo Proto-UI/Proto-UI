@@ -1,0 +1,53 @@
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, dispatchAction, dispatchViewCleanup, observeNativeActions, readCallback, sendSignals } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
+
+export interface CleanupOwnerProjection {
+  readonly value: number;
+}
+export interface CleanupOwnerProps {
+  readonly onNotice?: (value: string) => void;
+  readonly appearance?: (projection: CleanupOwnerProjection) => CSSProperties;
+  readonly ref?: Ref<CleanupOwnerHandle>;
+}
+export interface CleanupOwnerHandle extends CleanupOwnerProjection {
+  readonly increment: () => ActionDispatch;
+}
+function readCleanupOwnerInputs($props: CleanupOwnerProps) {
+  return { onNotice: readCallback($props.onNotice, "CleanupOwner.onNotice") };
+}
+type CleanupOwnerInputs = ReturnType<typeof readCleanupOwnerInputs>;
+const CleanupOwner = forwardRef<CleanupOwnerHandle, CleanupOwnerProps>(function CleanupOwner($props, $ref) {
+  const $inputs = readCleanupOwnerInputs($props);
+  const [$bindInputs] = useState(() => bindViewEpoch(undefined, () => observeNativeActions(cleanupFirst(dispatchViewCleanup), cleanupSecond(dispatchViewCleanup))));
+  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
+  const $owner = useRetainedInputs($inputs);
+  const [value, setValue] = useState<number>(() => 0);
+  const valueRef = useRef(value);
+  function increment(): ActionDispatch {
+    return dispatchAction($owner, () => {
+      const next = (valueRef.current + 1);
+      valueRef.current = next;
+      setValue(next);
+      return;
+    });
+  }
+  function cleanupFirst(dispatch = dispatchAction): ActionDispatch {
+    return dispatch($owner, ($inputs) => {
+      return sendSignals($owner, ($i: CleanupOwnerInputs) => { $i.onNotice?.("first"); });
+    });
+  }
+  function cleanupSecond(dispatch = dispatchAction): ActionDispatch {
+    return dispatch($owner, ($inputs) => {
+      return sendSignals($owner, ($i: CleanupOwnerInputs) => { $i.onNotice?.("second"); });
+    });
+  }
+  const $view = createElement("span", { ref: $bindInputs, style: readCallback($props.appearance, "CleanupOwner.appearance")?.(Object.freeze({ value: value })) }, "cleanup");
+  const $handle = useRef<CleanupOwnerHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get value() { $owner.read(); return valueRef.current; },
+    increment() { return increment(); },
+  })), [$owner], $view);
+});
+export { CleanupOwner };

@@ -1,0 +1,55 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+
+interface ProbeProjection {
+  readonly count: number;
+}
+interface ProbeHandle extends ProbeProjection {
+  exercise(a0: number): ActionDispatch<number>;
+}
+interface ProbeInputs {
+  readonly appearance?: (p: ProbeProjection) => CSSProperties;
+}
+const Probe = defineComponent({
+  name: "Probe",
+  props: {
+    appearance: { type: Function as PropType<(p: ProbeProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): ProbeInputs => ({ appearance: readCallback($props.appearance, "Probe.appearance") });
+    const $published = $read; let $inputs!: ProbeInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_count: number = 3;
+    const st_count = shallowRef<number>(init_count);
+    const fn_readBoth = (): number => (st_count.value + st_count.value);
+    const fn_readBoth_2 = (): number => (st_count.value + st_count.value);
+    const fn_proj_count = (): number => st_count.value;
+    const act_exercise = (extra: number): ActionDispatch<number> => {
+      if ($owner.active()) {
+        readNumber(extra, "Probe.exercise.extra");
+      }
+      return dispatchAction($owner, (): ActionResult<number> => {
+        const value = (fn_readBoth() + extra);
+        st_count.value = value;
+        const operand = fn_readBoth_2();
+        return actionValue(committed, operand);
+      });
+    };
+    const $handle: ProbeHandle = {
+      get count() {
+        $owner.read();
+        return fn_proj_count();
+      },
+      exercise(a0: number) { return act_exercise(a0); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ count: fn_proj_count() })) }, []);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Probe, type ProbeProjection as ProbeProjection, type ProbeHandle as ProbeHandle };

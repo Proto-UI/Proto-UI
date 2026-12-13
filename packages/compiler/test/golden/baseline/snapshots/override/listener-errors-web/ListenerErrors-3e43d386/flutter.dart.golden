@@ -1,0 +1,92 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+class ListenerErrors extends StatefulWidget {
+  const ListenerErrors({super.key, this.onFirst, this.onSecond});
+  final ValueChanged<double>? onFirst;
+  final ValueChanged<double>? onSecond;
+  @override State<ListenerErrors> createState() => ListenerErrorsState();
+}
+
+class ListenerErrorsState extends State<ListenerErrors> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late final ListenerErrorsHandle handle = ListenerErrorsHandle._(this);
+  late double _count;
+
+  @override
+  void initState() {
+    super.initState();
+    _count = _init_count();
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  double _init_count() {
+    return 0.0;
+  }
+
+  ProtoActionDispatch<double> _increment(double amount) {
+    return _actions.run<double>(() {
+      _count = (_count + amount);
+      final operand = _count;
+      return operand;
+    });
+  }
+
+  ProtoActionDispatch<double> _announce(double amount) {
+    return _actions.run<double>(() {
+      var pending_count = _count;
+      final before = pending_count;
+      pending_count = (before + amount);
+      final operand = before;
+      final operand_2 = pending_count;
+      final operand_3 = pending_count;
+      _count = pending_count;
+      _actions.effect(() { widget.onFirst?.call(operand); });
+      _actions.effect(() { widget.onSecond?.call(operand_2); });
+      return operand_3;
+    });
+  }
+
+  double _proj_current() {
+    return _count;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox.shrink();
+  }
+}
+
+class ListenerErrorsHandle {
+  ListenerErrorsHandle._(this._state);
+  final ListenerErrorsState _state;
+  double get current { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_current(); }
+  ProtoActionDispatch<double> increment(double amount) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._increment(amount); }
+  ProtoActionDispatch<double> announce(double amount) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._announce(amount); }
+}

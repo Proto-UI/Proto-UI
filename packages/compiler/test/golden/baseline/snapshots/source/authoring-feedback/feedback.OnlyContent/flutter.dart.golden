@@ -1,0 +1,15 @@
+import 'package:flutter/widgets.dart';
+
+class OnlyContent extends StatefulWidget {
+  const OnlyContent({super.key, this.child});
+  final Widget? child;
+  @override State<OnlyContent> createState() => OnlyContentState();
+}
+
+class OnlyContentState extends State<OnlyContent> {
+
+  @override
+  Widget build(BuildContext context) {
+    return widget.child ?? const SizedBox.shrink();
+  }
+}

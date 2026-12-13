@@ -1,0 +1,18 @@
+import { requireProvider } from "@proto.ui/compiler/support/context";
+import { type CSSProperties, type InjectionKey, defineComponent, h, inject } from "vue";
+
+const LEVEL: InjectionKey<() => number> = Symbol("level");
+export { LEVEL };
+
+const Reader = defineComponent({
+  name: "Reader",
+  setup(_props) {
+    const ctx_level = requireProvider(inject(LEVEL, undefined), "level", "Reader.level");
+    const fn_text = (): string => (ctx_level() === 1 ? "one" : "many");
+    const $render = () => {
+      return h("span", null, [fn_text()]);
+    };
+    return $render;
+  },
+});
+export { Reader };

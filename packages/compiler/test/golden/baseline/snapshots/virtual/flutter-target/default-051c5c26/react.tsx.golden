@@ -1,0 +1,36 @@
+import { type ActionDispatch, dispatchAction, readCallback, sendSignals } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+export interface BadgeProps {
+  readonly onChanged?: (value: number) => void;
+  readonly ref?: Ref<BadgeHandle>;
+}
+export interface BadgeHandle {
+  readonly act: () => ActionDispatch;
+}
+function readBadgeInputs($props: BadgeProps) {
+  return { onChanged: readCallback($props.onChanged, "Badge.onChanged") };
+}
+type BadgeInputs = ReturnType<typeof readBadgeInputs>;
+const Badge = forwardRef<BadgeHandle, BadgeProps>(function Badge($props, $ref) {
+  const $inputs = readBadgeInputs($props);
+  const $owner = useRetainedInputs($inputs);
+  const [count, setCount] = useState<number>(() => 0);
+  const countRef = useRef(count);
+  function act(): ActionDispatch {
+    return dispatchAction($owner, ($inputs) => {
+      let w_count = countRef.current;
+      w_count = 1;
+      countRef.current = w_count;
+      setCount(w_count);
+      return sendSignals($owner, ($i: BadgeInputs) => { $i.onChanged?.(1); });
+    });
+  }
+  const $view = createElement("span", null);
+  const $handle = useRef<BadgeHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    act() { return act(); },
+  })), [$owner], $view);
+});
+export { Badge };

@@ -1,0 +1,14 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+
+const Content = Vue.extend({
+  name: "Content",
+  data() {
+    const $vm = this;
+    const $render = (h: CreateElement): VNode => {
+      return (($s) => $s.length === 1 ? $s[0]! : h("span", { style: { display: "contents" } }, $s))(($vm.$slots.default ?? []));
+    };
+    return { renderLocal: $render };
+  },
+  render(h: CreateElement): VNode { return this.renderLocal(h); },
+});
+export { Content };

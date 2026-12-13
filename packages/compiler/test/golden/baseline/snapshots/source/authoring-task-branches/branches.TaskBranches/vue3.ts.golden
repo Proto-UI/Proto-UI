@@ -1,0 +1,179 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+
+interface TaskBranchesProjection {
+  readonly status: string;
+}
+interface TaskBranchesHandle extends TaskBranchesProjection {
+  go(a0: number): ActionDispatch;
+}
+interface TaskBranchesInputs {
+  readonly appearance?: (p: TaskBranchesProjection) => CSSProperties;
+}
+const TaskBranches = defineComponent({
+  name: "TaskBranches",
+  props: {
+    appearance: { type: Function as PropType<(p: TaskBranchesProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): TaskBranchesInputs => ({ appearance: readCallback($props.appearance, "TaskBranches.appearance") });
+    const $published = $read; let $inputs!: TaskBranchesInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_status: string = "idle";
+    const init_fired: number = 0;
+    const st_status = shallowRef<string>(init_status);
+    const st_fired = shallowRef<number>(init_fired);
+    const fn_proj_status = (): string => st_status.value;
+    const fn_text = (): string => st_status.value;
+    const $run_guarded = ($view: { status: string; fired: number; $publication?: number }, $task: TaskControl<{ status: string; fired: number; $publication?: number }, void>, duration: number): TaskExit<{ status: string; fired: number; $publication?: number }, void> => {
+      let $tv = $view;
+      $tv.status = "start";
+      const cont = ($nv: { status: string; fired: number; $publication?: number }, $nt: TaskControl<{ status: string; fired: number; $publication?: number }, void>): TaskExit<{ status: string; fired: number; $publication?: number }, void> => {
+        $tv = $nv; $task = $nt;
+        $tv.status = "after";
+        $tv.$publication = 1;
+        return $task.complete(undefined);
+      };
+      if ((duration > 0)) {
+        const operand = duration;
+        $tv.$publication = 0;
+        const arg = operand;
+        return $task.await(($sig) => ownedDelay(arg, $sig), ($nv, $nt, result) => {
+          $tv = $nv; $task = $nt;
+          switch (result.kind) {
+            case "err": {
+              break;
+            }
+            case "ok": {
+              $tv.fired = result.value;
+              break;
+            }
+          }
+          return cont($tv, $task);
+        });
+      } else {
+        return cont($tv, $task);
+      }
+    };
+    const $run_retried = ($view: { status: string; $publication?: number }, $task: TaskControl<{ status: string; $publication?: number }, void>, duration: number): TaskExit<{ status: string; $publication?: number }, void> => {
+      let $tv = $view;
+      const operand = duration;
+      $tv.$publication = 0;
+      const arg = operand;
+      return $task.await(($sig) => ownedDelay(arg, $sig), ($nv, $nt, first) => {
+        $tv = $nv; $task = $nt;
+        const cont = ($nv: { status: string; $publication?: number }, $nt: TaskControl<{ status: string; $publication?: number }, void>): TaskExit<{ status: string; $publication?: number }, void> => {
+          $tv = $nv; $task = $nt;
+          $tv.status = "done";
+          $tv.$publication = 1;
+          return $task.complete(undefined);
+        };
+        switch (first.kind) {
+          case "err": {
+            $tv.status = first.error;
+            const operand_2 = duration;
+            $tv.$publication = 1;
+            const arg_2 = operand_2;
+            return $task.await(($sig) => ownedDelay(arg_2, $sig), ($nv, $nt, _r) => {
+              $tv = $nv; $task = $nt;
+              return cont($tv, $task);
+            });
+          }
+          case "ok": {
+            return cont($tv, $task);
+          }
+        }
+        return cont($tv, $task);
+      });
+    };
+    const $run_nested = ($view: { status: string; $publication?: number }, $task: TaskControl<{ status: string; $publication?: number }, void>, duration: number): TaskExit<{ status: string; $publication?: number }, void> => {
+      let $tv = $view;
+      const cont = ($nv: { status: string; $publication?: number }, $nt: TaskControl<{ status: string; $publication?: number }, void>): TaskExit<{ status: string; $publication?: number }, void> => {
+        $tv = $nv; $task = $nt;
+        $tv.status = "nested";
+        $tv.$publication = 1;
+        return $task.complete(undefined);
+      };
+      if ((duration > 0)) {
+        if ((duration > 10)) {
+          const operand = duration;
+          $tv.$publication = 0;
+          const arg = operand;
+          return $task.await(($sig) => ownedDelay(arg, $sig), ($nv, $nt, _r) => {
+            $tv = $nv; $task = $nt;
+            return cont($tv, $task);
+          });
+        } else {
+          return cont($tv, $task);
+        }
+      } else {
+        return cont($tv, $task);
+      }
+    };
+    const $tasks = {
+      guarded: new OwnedTaskGroup<{ status: string; fired: number; $publication?: number }, void>("latest", ($enter) => dispatchAction($owner, () => $enter(($body) => {
+        const $view: { status: string; fired: number; $publication?: number } = { status: st_status.value, fired: st_fired.value }; $body($view);
+        switch ($view.$publication) {
+          case 0: {
+            st_status.value = $view.status;
+            break;
+          }
+          case 1: {
+            st_fired.value = $view.fired;
+            st_status.value = $view.status;
+            break;
+          }
+        }
+        return finishAction($owner);
+      }))),
+      retried: new OwnedTaskGroup<{ status: string; $publication?: number }, void>("latest", ($enter) => dispatchAction($owner, () => $enter(($body) => {
+        const $view: { status: string; $publication?: number } = { status: st_status.value }; $body($view);
+        switch ($view.$publication) {
+          case 1: {
+            st_status.value = $view.status;
+            break;
+          }
+        }
+        return finishAction($owner);
+      }))),
+      nested: new OwnedTaskGroup<{ status: string; $publication?: number }, void>("latest", ($enter) => dispatchAction($owner, () => $enter(($body) => {
+        const $view: { status: string; $publication?: number } = { status: st_status.value }; $body($view);
+        switch ($view.$publication) {
+          case 1: {
+            st_status.value = $view.status;
+            break;
+          }
+        }
+        return finishAction($owner);
+      }))),
+    };
+    const act_go = (d: number): ActionDispatch => {
+      if ($owner.active()) {
+        readNumber(d, "TaskBranches.go.d");
+      }
+      return dispatchAction($owner, () => {
+        const operand = d;
+        const operand_2 = d;
+        const operand_3 = d;
+        return sendSignals($owner, () => { $tasks.guarded.start(($e) => $e(), ($v, $t) => $run_guarded($v, $t, operand), observeNativeTask); }, () => { $tasks.retried.start(($e) => $e(), ($v, $t) => $run_retried($v, $t, operand_2), observeNativeTask); }, () => { $tasks.nested.start(($e) => $e(), ($v, $t) => $run_nested($v, $t, operand_3), observeNativeTask); });
+      });
+    };
+    const $handle: TaskBranchesHandle = {
+      get status() {
+        $owner.read();
+        return fn_proj_status();
+      },
+      go(a0: number) { return act_go(a0); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ status: fn_proj_status() })) }, [fn_text()]);
+    };
+    onBeforeUnmount(() => { $owner.release(); $tasks.guarded.dispose(); $tasks.retried.dispose(); $tasks.nested.dispose(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { TaskBranches, type TaskBranchesProjection as TaskBranchesProjection, type TaskBranchesHandle as TaskBranchesHandle };

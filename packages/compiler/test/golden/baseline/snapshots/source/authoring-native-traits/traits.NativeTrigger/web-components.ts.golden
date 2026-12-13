@@ -1,0 +1,69 @@
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { TriggerRoute } from "@proto.ui/compiler/support/traits";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+interface NativeTriggerInputs {
+  readonly puiTriggerParent?: TriggerRoute;
+}
+export class NativeTrigger extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["puiTriggerParent"]); }
+  #_t_puiTriggerParent: TriggerRoute | undefined;
+  #_in: NativeTriggerInputs | undefined;
+  #_with<T>(v: NativeTriggerInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0;
+  #_trig = new TriggerRoute();
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #_bind = bindInputView((root, signal) => {
+    this.#_trig.attach(root, signal, this.#_t_puiTriggerParent, true, {  });
+  });
+  #m(): string {
+    return "Trigger";
+  }
+  get puiTriggerParent(): TriggerRoute | undefined { return this.#_t_puiTriggerParent; }
+  set puiTriggerParent(value: TriggerRoute | undefined) { this.#_t_puiTriggerParent = value; }
+  #_read(): NativeTriggerInputs {
+    return {
+      puiTriggerParent: this.#_t_puiTriggerParent,
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_root) {
+      const _root = document.createElement("div");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    this.#_bind(null);
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#t!.data = this.#m();
+  }
+}

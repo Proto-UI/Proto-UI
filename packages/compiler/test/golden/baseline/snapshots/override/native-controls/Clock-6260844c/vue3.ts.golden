@@ -1,0 +1,32 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { type CSSProperties, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+
+interface ClockHandle {
+  sample(): ActionDispatch;
+}
+const Clock = defineComponent({
+  name: "Clock",
+  setup(_props, { expose: $expose }) {
+    const $owner = new (LiveInputs)(() => undefined);
+    const init_sample: number = 0;
+    const st_sample = shallowRef<number>(init_sample);
+    const act_sample = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        let s_sample = st_sample.value;
+        s_sample = performance.now();
+        st_sample.value = s_sample;
+        return committed;
+      });
+    };
+    const $handle: ClockHandle = {
+      sample() { return act_sample(); },
+    };
+    const $render = () => {
+      return h("span", null, []);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Clock, type ClockHandle as ClockHandle };

@@ -1,0 +1,688 @@
+{
+  "version": 6,
+  "id": "Shelf",
+  "name": "Shelf",
+  "prototypeName": "shelf",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+    "start": 555,
+    "end": 1360
+  },
+  "props": [
+    {
+      "id": "prop:first",
+      "name": "first",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+        "start": 648,
+        "end": 687
+      },
+      "default": {
+        "kind": "text",
+        "value": "a"
+      }
+    },
+    {
+      "id": "prop:second",
+      "name": "second",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+        "start": 695,
+        "end": 735
+      },
+      "default": {
+        "kind": "text",
+        "value": "b"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_pressed:1",
+        "name": "pressed",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+          "start": 845,
+          "end": 910
+        }
+      },
+      "init": "init_pressed:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_pressed:2",
+        "name": "init_pressed",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+          "start": 896,
+          "end": 907
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+            "start": 902,
+            "end": 907
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_press:3",
+        "name": "press",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+          "start": 950,
+          "end": 984
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_pressed:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+            "start": 959,
+            "end": 982
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_pressed:4",
+        "name": "proj_pressed",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+          "start": 1019,
+          "end": 1026
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_pressed:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_pressed:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+            "start": 1019,
+            "end": 1026
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "child_key:5",
+        "name": "child_key",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+          "start": 1144,
+          "end": 1165
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:first"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+            "start": 1144,
+            "end": 1165
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:first"
+      ]
+    },
+    {
+      "binding": {
+        "id": "cp_label:6",
+        "name": "cp_label",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+          "start": 1183,
+          "end": 1204
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:first"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+            "start": 1183,
+            "end": 1204
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:first"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:7",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+          "start": 1238,
+          "end": 1241
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "|"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+            "start": 1238,
+            "end": 1241
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "child_key:8",
+        "name": "child_key",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+          "start": 1276,
+          "end": 1298
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:second"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+            "start": 1276,
+            "end": 1298
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:second"
+      ]
+    },
+    {
+      "binding": {
+        "id": "cp_label:9",
+        "name": "cp_label",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+          "start": 1316,
+          "end": 1338
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:second"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+            "start": 1316,
+            "end": 1338
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:second"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "connections": [
+    {
+      "event": "press.commit",
+      "fn": "act_press:3",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+        "start": 1033,
+        "end": 1068
+      }
+    }
+  ],
+  "projections": [
+    {
+      "name": "pressed",
+      "fn": "proj_pressed:4"
+    }
+  ],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "button",
+    "children": [
+      {
+        "kind": "child",
+        "component": "Tally",
+        "key": "child_key:5",
+        "props": [
+          {
+            "name": "label",
+            "fn": "cp_label:6",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+              "start": 1176,
+              "end": 1204
+            }
+          }
+        ],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+          "start": 1119,
+          "end": 1209
+        }
+      },
+      {
+        "kind": "element",
+        "tag": "span",
+        "children": [
+          {
+            "kind": "text",
+            "value": "text:7",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+              "start": 1238,
+              "end": 1241
+            }
+          }
+        ],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+          "start": 1217,
+          "end": 1243
+        }
+      },
+      {
+        "kind": "child",
+        "component": "Tally",
+        "key": "child_key:8",
+        "props": [
+          {
+            "name": "label",
+            "fn": "cp_label:9",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+              "start": 1309,
+              "end": 1338
+            }
+          }
+        ],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+          "start": 1251,
+          "end": 1343
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+      "start": 1089,
+      "end": 1351
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": [
+    {
+      "id": "Tally",
+      "name": "Tally",
+      "prototypeName": "tally",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+        "start": 82,
+        "end": 537
+      },
+      "props": [
+        {
+          "id": "prop:label",
+          "name": "label",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+            "start": 169,
+            "end": 207
+          },
+          "default": {
+            "kind": "text",
+            "value": ""
+          }
+        }
+      ],
+      "consumes": [],
+      "provides": [],
+      "fields": [
+        {
+          "kind": "state",
+          "binding": {
+            "id": "st_on:1",
+            "name": "on",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+              "start": 227,
+              "end": 287
+            }
+          },
+          "init": "init_on:2"
+        }
+      ],
+      "signals": [],
+      "capabilities": [],
+      "behaviors": [
+        {
+          "binding": {
+            "id": "init_on:2",
+            "name": "init_on",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+              "start": 273,
+              "end": 284
+            }
+          },
+          "phase": "init",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "bool",
+                  "value": false
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+                "start": 279,
+                "end": 284
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "act_flip:3",
+            "name": "flip",
+            "type": "unit",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+              "start": 325,
+              "end": 362
+            }
+          },
+          "phase": "action",
+          "params": [],
+          "body": [
+            {
+              "kind": "set",
+              "target": "st_on:1",
+              "value": {
+                "kind": "unary",
+                "op": "not",
+                "value": {
+                  "kind": "state",
+                  "id": "st_on:1"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+                "start": 334,
+                "end": 360
+              }
+            }
+          ],
+          "dependencies": [
+            "st_on:1"
+          ]
+        },
+        {
+          "binding": {
+            "id": "proj_on:4",
+            "name": "proj_on",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+              "start": 392,
+              "end": 394
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "st_on:1"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_on:1"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+                "start": 392,
+                "end": 394
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "text:5",
+            "name": "text",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+              "start": 479,
+              "end": 500
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "prop",
+                "id": "prop:label"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+                "start": 479,
+                "end": 500
+              }
+            }
+          ],
+          "dependencies": [
+            "prop:label"
+          ]
+        },
+        {
+          "binding": {
+            "id": "text:6",
+            "name": "text",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+              "start": 502,
+              "end": 526
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "cond",
+                "test": {
+                  "kind": "state",
+                  "id": "st_on:1"
+                },
+                "then": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "+"
+                  }
+                },
+                "else": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "-"
+                  }
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+                "start": 502,
+                "end": 526
+              }
+            }
+          ],
+          "dependencies": [
+            "st_on:1"
+          ]
+        }
+      ],
+      "tasks": [],
+      "created": [],
+      "connections": [
+        {
+          "event": "press.commit",
+          "fn": "act_flip:3",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+            "start": 401,
+            "end": 435
+          }
+        }
+      ],
+      "projections": [
+        {
+          "name": "on",
+          "fn": "proj_on:4"
+        }
+      ],
+      "actions": [],
+      "view": {
+        "kind": "element",
+        "tag": "button",
+        "children": [
+          {
+            "kind": "text",
+            "value": "text:5",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+              "start": 479,
+              "end": 500
+            }
+          },
+          {
+            "kind": "text",
+            "value": "text:6",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+              "start": 502,
+              "end": 526
+            }
+          }
+        ],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+          "start": 456,
+          "end": 528
+        }
+      }
+    }
+  ]
+}

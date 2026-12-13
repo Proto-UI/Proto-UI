@@ -1,0 +1,76 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
+import { readBool } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type InjectionKey, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef } from "vue";
+
+type Data1 = () => Focus_evaluationParts["root"];
+type Data2 = {};
+
+interface Focus_evaluationParts {
+  readonly root: { readonly focusSelf: (options?: FocusRequestOptions) => void };
+}
+const Focus_evaluationDomain: InjectionKey<PartDomain<Focus_evaluationParts> | undefined> = Symbol("focus-evaluation");
+
+interface ProbeHandle {
+  exercise(): ActionDispatch<number>;
+  focusSelf(options?: FocusRequestOptions): void;
+}
+const Probe = defineComponent({
+  name: "Probe",
+  setup(_props, { expose: $expose }) {
+    const $owner = new (LiveInputs)(() => undefined);
+    const $focusTarget = createFocusTarget();
+    const $part_fam_0 = new (PartParticipant)<Focus_evaluationParts, "root">("root", true);
+    const init_focused: boolean = false;
+    const init_focusVisible: boolean = false;
+    const st_focused = shallowRef<boolean>(init_focused);
+    const st_focusVisible = shallowRef<boolean>(init_focusVisible);
+    const fn_reason = (value: number): string => "keyboard";
+    const fn_objectValue = (value_0: string): Data2 => Object.freeze({});
+    const fn_focusValue = (value_0: Data1, value_1: Data2): Data1 => value_0;
+    const act_exercise = (): ActionDispatch<number> => {
+      return dispatchAction($owner, (): ActionResult<number> => {
+        const operand = fn_focusValue($part_fam_0.partsOf("root")[0]!, fn_objectValue(fn_reason(performance.now())));
+        const operand_2 = performance.now();
+        const outcome = sendSignals($owner, () => { ((($p) => () => { $p().focusSelf({}); })(operand))(); });
+        return actionValue(outcome, operand_2);
+      });
+    };
+    const act_publishFocus = (value0: boolean, value1: boolean): ActionDispatch => {
+      if ($owner.active()) {
+        readBool(value0, "Probe.publishFocus.value0");
+        readBool(value1, "Probe.publishFocus.value1");
+      }
+      if (!$owner.active()) return disposed;
+      const $run = () => {
+        st_focused.value = value0;
+        st_focusVisible.value = value1;
+        return committed;
+      };
+      if (deferAction) return deferAction($owner, $run);
+      return $run() ?? committed;
+    };
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $focusTarget.attach($root, $signal, (f, v) => { observeNativeAction(act_publishFocus(f, v)); }, undefined);
+      $part_fam_0.attach($root, $signal, { focusSelf: (o) => $focusTarget.focusSelf(o) });
+    });
+    const $handle: ProbeHandle = {
+      exercise() { return act_exercise(); },
+      focusSelf(options) { $focusTarget.focusSelf(options); },
+    };
+    const $render = () => {
+      return h("button", { type: "button", ref: $inputRoot }, []);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    provide(Focus_evaluationDomain, $part_fam_0.domain);
+    $expose($handle);
+    return $render;
+  },
+});
+export { Probe, type ProbeHandle as ProbeHandle };

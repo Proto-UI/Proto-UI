@@ -1,0 +1,75 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { ElementProvider, bindInputView, createElementContext } from "@proto.ui/compiler/support/elements";
+
+type Data1 = () => Evaluation_familyParts["member"];
+
+interface Evaluation_familyParts {
+  readonly root: {  };
+  readonly member: { readonly label: () => string; readonly activate: () => void };
+}
+const Evaluation_familyDomain = createElementContext<PartDomain<Evaluation_familyParts>>("evaluation-family");
+
+export class Probe extends HTMLElement {
+  #part_fam_0 = new (PartParticipant)<Evaluation_familyParts, "root">("root", true);
+  readonly #_dom_part_fam_0 = new ElementProvider(this, Evaluation_familyDomain, () => this.#part_fam_0.domain!);
+  #_stale = false; #_ver = 0;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<undefined>(() => undefined); }
+  #_root: HTMLElement | undefined;
+  #_bind = bindInputView((root, signal) => {
+    this.#part_fam_0.attach(root, signal, {  });
+  });
+  #m(value: number): string {
+    return "member";
+  }
+  exercise(): ActionDispatch<number> {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs): ActionResult<number> => {
+      let pendingEffect: [Data1] | undefined;
+      const role = this.#m(performance.now());
+      const state = "label";
+      const action = "activate";
+      const parts = this.#part_fam_0.partsOf("member");
+      const selected = parts.filter($p => ($p().label() === "x"));
+      const index = parts.findIndex($p => ($p().label() === "x"));
+      if ((parts.length > 0)) {
+        const value = parts[0]!().label();
+        pendingEffect = [parts[0]!];
+      }
+      const operand = performance.now();
+      const outcome = sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; ((($p) => () => { $p().activate(); })(prepared[0]))(); });
+      return actionValue(outcome, operand);
+    });
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+    }
+    if (!this.#_root) {
+      const _root = document.createElement("span");
+      this.#_root = _root;
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    this.#_bind(null);
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+  }
+}

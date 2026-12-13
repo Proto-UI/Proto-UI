@@ -1,0 +1,48 @@
+export class Panel extends HTMLElement {
+  #_stale = false; #_ver = 0;
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #t_2: Text | undefined;
+  #m(): string {
+    return "a";
+  }
+  #m_2(): string {
+    return "b";
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_root) {
+      const _root = document.createElement("section");
+      this.#_root = _root;
+      const n = document.createElement("button");
+      n.type = "button";
+      this.#t = document.createTextNode(""); n.append(this.#t);
+      _root.append(n);
+      const n_2 = document.createElement("span");
+      this.#t_2 = document.createTextNode(""); n_2.append(this.#t_2);
+      _root.append(n_2);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#t_2 = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#t!.data = this.#m();
+    this.#t_2!.data = this.#m_2();
+  }
+}

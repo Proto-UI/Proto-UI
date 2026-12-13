@@ -1,0 +1,52 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+
+interface PanelProjection {
+  readonly value: number;
+}
+interface PanelHandle extends PanelProjection {
+  change(a0: number): ActionDispatch;
+}
+interface PanelInputs {
+  readonly appearance?: (p: PanelProjection) => CSSProperties;
+}
+const Panel = defineComponent({
+  name: "Panel",
+  props: {
+    appearance: { type: Function as PropType<(p: PanelProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): PanelInputs => ({ appearance: readCallback($props.appearance, "Panel.appearance") });
+    const $published = $read; let $inputs!: PanelInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_value: number = (-1);
+    const st_value = shallowRef<number>(init_value);
+    const fn_proj_value = (): number => st_value.value;
+    const fn_text = (): string => "visible";
+    const act_change = (next: number): ActionDispatch => {
+      if ($owner.active()) {
+        readNumber(next, "Panel.change.next");
+      }
+      return dispatchAction($owner, () => {
+        st_value.value = next;
+        return committed;
+      });
+    };
+    const $handle: PanelHandle = {
+      get value() {
+        $owner.read();
+        return fn_proj_value();
+      },
+      change(a0: number) { return act_change(a0); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ value: fn_proj_value() })) }, [fn_text()]);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Panel, type PanelProjection as PanelProjection, type PanelHandle as PanelHandle };

@@ -1,0 +1,58 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+
+interface CreatedProjection {
+  readonly phase: string;
+}
+interface CreatedHandle extends CreatedProjection {
+  canonical(a0: string): ActionDispatch;
+  alias1(a0: string): ActionDispatch;
+  alias2(a0: string): ActionDispatch;
+  alias3(a0: string): ActionDispatch;
+}
+interface CreatedInputs {
+  readonly appearance?: (p: CreatedProjection) => CSSProperties;
+}
+const Created = defineComponent({
+  name: "Created",
+  props: {
+    appearance: { type: Function as PropType<(p: CreatedProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): CreatedInputs => ({ appearance: readCallback($props.appearance, "Created.appearance") });
+    const $published = $read; let $inputs!: CreatedInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_phase: string = "idle";
+    const st_phase = shallowRef<string>(init_phase);
+    const fn_proj_phase = (): string => st_phase.value;
+    const fn_text = (): string => st_phase.value;
+    const act_canonical = (a0: string): ActionDispatch => {
+      if ($owner.active()) {
+        readText(a0, "Created.act.a0");
+      }
+      return dispatchAction($owner, () => {
+        st_phase.value = a0;
+        return committed;
+      });
+    };
+    const $handle: CreatedHandle = {
+      get phase() {
+        $owner.read();
+        return fn_proj_phase();
+      },
+      canonical(a0: string) { return act_canonical(a0); },
+      alias1(a0: string) { return act_canonical(a0); },
+      alias2(a0: string) { return act_canonical(a0); },
+      alias3(a0: string) { return act_canonical(a0); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("div", { style: $inputs.appearance?.(Object.freeze({ phase: fn_proj_phase() })) }, [fn_text()]);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Created, type CreatedProjection as CreatedProjection, type CreatedHandle as CreatedHandle };

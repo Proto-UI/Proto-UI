@@ -1,0 +1,51 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+
+interface LocalCounterProjection {
+  readonly count: number;
+}
+interface LocalCounterHandle extends LocalCounterProjection {
+  increment(): ActionDispatch;
+}
+interface LocalCounterInputs {
+  readonly initial: number;
+  readonly appearance?: (p: LocalCounterProjection) => CSSProperties;
+}
+const LocalCounter = defineComponent({
+  name: "LocalCounter",
+  props: {
+    initial: { type: null as unknown as PropType<number>, default: 0 },
+    appearance: { type: Function as PropType<(p: LocalCounterProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): LocalCounterInputs => ({ initial: ((($props.initial) as unknown) === undefined ? 0 : readNumber($props.initial, "LocalCounter.initial")), appearance: readCallback($props.appearance, "LocalCounter.appearance") });
+    const $published = $read; let $inputs!: LocalCounterInputs;
+    const $owner = new (LiveInputs)($published);
+    $inputs = $published();
+    const init_count: number = $inputs.initial;
+    const st_count = shallowRef<number>(init_count);
+    const fn_currentCount = (): number => st_count.value;
+    const act_increment = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        st_count.value = (st_count.value + 1);
+        return committed;
+      });
+    };
+    const $handle: LocalCounterHandle = {
+      get count() {
+        $owner.read();
+        return fn_currentCount();
+      },
+      increment() { return act_increment(); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ count: fn_currentCount() })) }, []);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { LocalCounter, type LocalCounterProjection as LocalCounterProjection, type LocalCounterHandle as LocalCounterHandle };

@@ -1,0 +1,15 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+
+const UnitEvent = Vue.extend({
+  name: "UnitEvent",
+  data() {
+    const $vm = this;
+    const fn_text = (): string => "unit";
+    const $render = (h: CreateElement): VNode => {
+      return h("span", {  }, [fn_text()]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { UnitEvent };

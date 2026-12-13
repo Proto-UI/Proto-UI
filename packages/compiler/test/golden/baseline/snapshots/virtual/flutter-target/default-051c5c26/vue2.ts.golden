@@ -1,0 +1,34 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import Vue, { type CreateElement, type VNode } from "vue";
+
+interface BadgeHandle {
+  act(): ActionDispatch;
+}
+const Badge = Vue.extend({
+  name: "Badge",
+  data() {
+    const $vm = this;
+    const $owner = new (LiveInputs)(() => undefined);
+    const init_count: number = 0;
+    const $st: { st_count: { readonly value: number } } = { st_count: Object.freeze({ value: init_count }) };
+    const act_act = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        let s_count = $st.st_count.value;
+        s_count = 1;
+        const nextNum = s_count; if (!Object.is($st.st_count.value, nextNum)) $st.st_count = Object.freeze({ value: nextNum });
+        return sendSignals($owner, () => { $vm.$emit("changed", 1); });
+      });
+    };
+    const $handle: BadgeHandle = {
+      act() { return act_act(); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      return h("span", {  }, []);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); } }) };
+  },
+  computed: { handle(): BadgeHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Badge, type BadgeHandle as BadgeHandle };

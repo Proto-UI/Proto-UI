@@ -1,0 +1,75 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface HookProbeProjection {
+  readonly current: number;
+  readonly direct: number;
+  readonly aliased: number;
+  readonly nested: number;
+  readonly nestedAgain: number;
+}
+interface HookProbeHandle extends HookProbeProjection {
+  increment(): ActionDispatch<number>;
+}
+interface HookProbeInputs {
+  readonly appearance?: (p: HookProbeProjection) => Partial<CSSStyleDeclaration>;
+}
+const HookProbe = Vue.extend({
+  name: "HookProbe",
+  props: {
+    appearance: { type: Function as PropType<(p: HookProbeProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): HookProbeInputs => ({ appearance: readCallback($vm.appearance, "HookProbe.appearance") });
+    const $published = $read; let $inputs!: HookProbeInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_count: number = 0;
+    const $st: { st_count: { readonly value: number } } = { st_count: Object.freeze({ value: init_count }) };
+    const fn_proj_current = (): number => $st.st_count.value;
+    const fn_proj_direct = (): number => $st.st_count.value;
+    const fn_proj_aliased = (): number => $st.st_count.value;
+    const fn_proj_nested = (): number => $st.st_count.value;
+    const fn_proj_nestedAgain = (): number => $st.st_count.value;
+    const act_increment = (): ActionDispatch<number> => {
+      return dispatchAction($owner, (): ActionResult<number> => {
+        const nextNum = ($st.st_count.value + 1); if (!Object.is($st.st_count.value, nextNum)) $st.st_count = Object.freeze({ value: nextNum });
+        const operand = $st.st_count.value;
+        return actionValue(committed, operand);
+      });
+    };
+    const $handle: HookProbeHandle = {
+      get current() {
+        $owner.read();
+        return fn_proj_current();
+      },
+      get direct() {
+        $owner.read();
+        return fn_proj_direct();
+      },
+      get aliased() {
+        $owner.read();
+        return fn_proj_aliased();
+      },
+      get nested() {
+        $owner.read();
+        return fn_proj_nested();
+      },
+      get nestedAgain() {
+        $owner.read();
+        return fn_proj_nestedAgain();
+      },
+      increment() { return act_increment(); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ current: fn_proj_current(), direct: fn_proj_direct(), aliased: fn_proj_aliased(), nested: fn_proj_nested(), nestedAgain: fn_proj_nestedAgain() })) }, []);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); } }) };
+  },
+  computed: { handle(): HookProbeHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { HookProbe, type HookProbeProjection as HookProbeProjection, type HookProbeHandle as HookProbeHandle };

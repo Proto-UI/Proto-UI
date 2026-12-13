@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt:913-947: The react target does not lower \"Panel\" yet: it connects pointer.down on a root that composes a child component, which would also hear the child's input."
+}

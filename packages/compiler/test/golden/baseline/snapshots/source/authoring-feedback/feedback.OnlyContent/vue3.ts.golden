@@ -1,0 +1,12 @@
+import { type CSSProperties, defineComponent, h } from "vue";
+
+const OnlyContent = defineComponent({
+  name: "OnlyContent",
+  setup(_props, { slots: $slots }) {
+    const $render = () => {
+      return ($slots.default?.() ?? []);
+    };
+    return $render;
+  },
+});
+export { OnlyContent };

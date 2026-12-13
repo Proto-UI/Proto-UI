@@ -1,0 +1,533 @@
+{
+  "version": 6,
+  "id": "ClickToggle",
+  "name": "ClickToggle",
+  "prototypeName": "authoring-controlled-toggle",
+  "source": {
+    "file": "click.proto.ts",
+    "start": 235,
+    "end": 1775
+  },
+  "props": [
+    {
+      "id": "prop:active",
+      "name": "active",
+      "type": "data:0",
+      "source": {
+        "file": "click.proto.ts",
+        "start": 432,
+        "end": 506
+      },
+      "controlMode": "fixed-instance"
+    },
+    {
+      "id": "prop:defaultActive",
+      "name": "defaultActive",
+      "type": "bool",
+      "source": {
+        "file": "click.proto.ts",
+        "start": 514,
+        "end": 564
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    },
+    {
+      "id": "prop:disabled",
+      "name": "disabled",
+      "type": "bool",
+      "source": {
+        "file": "click.proto.ts",
+        "start": 572,
+        "end": 617
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_localActive:1",
+        "name": "localActive",
+        "type": "bool",
+        "source": {
+          "file": "click.proto.ts",
+          "start": 651,
+          "end": 759
+        }
+      },
+      "init": "init_localActive:2"
+    }
+  ],
+  "signals": [
+    {
+      "id": "ev_click:5",
+      "name": "click",
+      "type": "data:1",
+      "source": {
+        "file": "click.proto.ts",
+        "start": 967,
+        "end": 1013
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_localActive:2",
+        "name": "init_localActive",
+        "type": "bool",
+        "source": {
+          "file": "click.proto.ts",
+          "start": 712,
+          "end": 751
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:defaultActive"
+          },
+          "source": {
+            "file": "click.proto.ts",
+            "start": 722,
+            "end": 751
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:defaultActive"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_active:3",
+        "name": "active",
+        "type": "bool",
+        "source": {
+          "file": "click.proto.ts",
+          "start": 801,
+          "end": 939
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_input:4",
+            "name": "input",
+            "type": "data:0",
+            "source": {
+              "file": "click.proto.ts",
+              "start": 825,
+              "end": 855
+            }
+          },
+          "value": {
+            "kind": "prop",
+            "id": "prop:active"
+          },
+          "source": {
+            "file": "click.proto.ts",
+            "start": 819,
+            "end": 856
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "eq",
+              "left": {
+                "kind": "tag",
+                "value": {
+                  "kind": "ref",
+                  "id": "v_input:4"
+                },
+                "discriminant": "kind"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "present"
+                }
+              },
+              "operandType": "text"
+            },
+            "then": {
+              "kind": "field",
+              "value": {
+                "kind": "ref",
+                "id": "v_input:4"
+              },
+              "field": "value"
+            },
+            "else": {
+              "kind": "state",
+              "id": "st_localActive:1"
+            }
+          },
+          "source": {
+            "file": "click.proto.ts",
+            "start": 863,
+            "end": 933
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:active",
+        "st_localActive:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_activate:6",
+        "name": "activate",
+        "type": "unit",
+        "source": {
+          "file": "click.proto.ts",
+          "start": 1060,
+          "end": 1362
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "prop",
+            "id": "prop:disabled"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "source": {
+                "file": "click.proto.ts",
+                "start": 1106,
+                "end": 1113
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "click.proto.ts",
+            "start": 1077,
+            "end": 1113
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_next:7",
+            "name": "next",
+            "type": "bool",
+            "source": {
+              "file": "click.proto.ts",
+              "start": 1126,
+              "end": 1149
+            }
+          },
+          "value": {
+            "kind": "unary",
+            "op": "not",
+            "value": {
+              "kind": "derived",
+              "id": "drv_active:3"
+            }
+          },
+          "source": {
+            "file": "click.proto.ts",
+            "start": 1120,
+            "end": 1150
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "tag",
+              "value": {
+                "kind": "prop",
+                "id": "prop:active"
+              },
+              "discriminant": "kind"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "omitted"
+              }
+            },
+            "operandType": "text"
+          },
+          "then": [
+            {
+              "kind": "set",
+              "target": "st_localActive:1",
+              "value": {
+                "kind": "ref",
+                "id": "v_next:7"
+              },
+              "source": {
+                "file": "click.proto.ts",
+                "start": 1203,
+                "end": 1230
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "click.proto.ts",
+            "start": 1157,
+            "end": 1230
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_click:5",
+          "value": {
+            "kind": "record",
+            "type": "data:1",
+            "fields": [
+              {
+                "name": "active",
+                "value": {
+                  "kind": "ref",
+                  "id": "v_next:7"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "click.proto.ts",
+            "start": 1315,
+            "end": 1356
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:disabled",
+        "drv_active:3",
+        "prop:active"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_disabled:8",
+        "name": "proj_disabled",
+        "type": "bool",
+        "source": {
+          "file": "click.proto.ts",
+          "start": 1439,
+          "end": 1453
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:disabled"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:disabled"
+          },
+          "source": {
+            "file": "click.proto.ts",
+            "start": 1439,
+            "end": 1453
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:9",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "click.proto.ts",
+          "start": 1721,
+          "end": 1756
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "derived",
+              "id": "drv_active:3"
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "On"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "Off"
+              }
+            }
+          },
+          "source": {
+            "file": "click.proto.ts",
+            "start": 1721,
+            "end": 1756
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_active:3"
+      ]
+    },
+    {
+      "binding": {
+        "id": "style:10",
+        "name": "style",
+        "type": "tokens",
+        "source": {
+          "file": "click.proto.ts",
+          "start": 1685,
+          "end": 1707
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "authoring-toggle"
+              ]
+            }
+          },
+          "source": {
+            "file": "click.proto.ts",
+            "start": 1685,
+            "end": 1707
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "connections": [
+    {
+      "event": "press.commit",
+      "fn": "act_activate:6",
+      "source": {
+        "file": "click.proto.ts",
+        "start": 1582,
+        "end": 1620
+      }
+    }
+  ],
+  "projections": [
+    {
+      "name": "active",
+      "fn": "drv_active:3"
+    },
+    {
+      "name": "disabled",
+      "fn": "proj_disabled:8"
+    }
+  ],
+  "actions": [
+    {
+      "name": "activate",
+      "fn": "act_activate:6"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "button",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:9",
+        "source": {
+          "file": "click.proto.ts",
+          "start": 1721,
+          "end": 1756
+        }
+      }
+    ],
+    "source": {
+      "file": "click.proto.ts",
+      "start": 1654,
+      "end": 1766
+    },
+    "style": "style:10"
+  },
+  "types": [
+    {
+      "kind": "presence",
+      "value": "bool",
+      "source": {
+        "file": "click.proto.ts",
+        "start": 432,
+        "end": 506
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "active",
+          "type": "bool",
+          "source": {
+            "file": "click.proto.ts",
+            "start": 967,
+            "end": 1013
+          }
+        }
+      ],
+      "source": {
+        "file": "click.proto.ts",
+        "start": 967,
+        "end": 1013
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

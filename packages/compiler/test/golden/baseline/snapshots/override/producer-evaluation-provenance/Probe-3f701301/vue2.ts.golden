@@ -1,0 +1,52 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface ProbeProjection {
+  readonly count: number;
+}
+interface ProbeHandle extends ProbeProjection {
+  exercise(): ActionDispatch<number>;
+}
+interface ProbeInputs {
+  readonly appearance?: (p: ProbeProjection) => Partial<CSSStyleDeclaration>;
+}
+const Probe = Vue.extend({
+  name: "Probe",
+  props: {
+    appearance: { type: Function as PropType<(p: ProbeProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): ProbeInputs => ({ appearance: readCallback($vm.appearance, "Probe.appearance") });
+    const $published = $read; let $inputs!: ProbeInputs;
+    const $owner = new (LiveInputs)($published);
+    const st_count: number = 0;
+    const fn_pair = (first: number, second: number): string => "text-red-500";
+    const fn_tokensValue = (value_0: string): readonly string[] => Object.freeze(["text-red-500"]);
+    const fn_proj_count = (): number => st_count;
+    const act_exercise = (): ActionDispatch<number> => {
+      return dispatchAction($owner, (): ActionResult<number> => {
+        const value = fn_tokensValue(fn_pair(performance.now(), performance.now()));
+        const operand = performance.now();
+        return actionValue(committed, operand);
+      });
+    };
+    const $handle: ProbeHandle = {
+      get count() {
+        $owner.read();
+        return fn_proj_count();
+      },
+      exercise() { return act_exercise(); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ count: fn_proj_count() })) }, []);
+    };
+    return { proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); } }) };
+  },
+  computed: { handle(): ProbeHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Probe, type ProbeProjection as ProbeProjection, type ProbeHandle as ProbeHandle };

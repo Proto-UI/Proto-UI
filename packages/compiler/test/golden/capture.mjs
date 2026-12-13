@@ -8,7 +8,8 @@
  *                                                               (plain or encoded baselines)
  *
  * `--out DIR` selects the directory `--update` / `--export` / the default
- * comparison work on; `--plain` makes `--update` write plain text.
+ * comparison work on; `--plain` makes `--update` write flat text files without
+ * the snapshot index (the export layout).
  */
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -52,14 +53,14 @@ const fileCount = [...rendered.values()].reduce((sum, files) => sum + files.size
 
 if (update) {
   mkdirSync(outDir, { recursive: true });
-  const { written, removed, bytes } = writeBaseline(rendered, outDir, { plain });
+  const { written, removed, bytes, canonicalBytes } = writeBaseline(rendered, outDir, { plain });
   console.log(
-    `golden: ${rendered.size} programs, ${fileCount} logical files -> ${outDir} (${written} stored files written, ${removed.length} removed, ${bytes} bytes)`
+    `golden: ${rendered.size} programs, ${fileCount} logical files -> ${outDir} (${written} stored files written, ${removed.length} removed, ${bytes} bytes on disk, ${canonicalBytes} canonical bytes)`
   );
   for (const rel of removed) console.log(`  removed ${rel}`);
-  if (!plain && bytes > MAX_BASELINE_BYTES) {
+  if (!plain && canonicalBytes > MAX_BASELINE_BYTES) {
     console.error(
-      `golden: baseline is ${bytes} bytes, over the ${MAX_BASELINE_BYTES} byte budget; report it and agree on a storage plan instead of growing it silently`
+      `golden: canonical baseline is ${canonicalBytes} bytes, over the ${MAX_BASELINE_BYTES} byte budget; report it and agree on a storage plan instead of growing it silently`
     );
     process.exit(1);
   }

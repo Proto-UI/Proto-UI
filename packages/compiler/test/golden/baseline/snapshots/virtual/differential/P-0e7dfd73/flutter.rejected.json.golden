@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "main.ts:503-595: Focus tabIndex is not supported on Flutter."
+}

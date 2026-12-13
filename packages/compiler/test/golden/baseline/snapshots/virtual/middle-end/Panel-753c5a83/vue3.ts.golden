@@ -1,0 +1,49 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+
+interface PanelProjection {
+  readonly count: number;
+}
+interface PanelHandle extends PanelProjection {
+  inc(): ActionDispatch;
+}
+interface PanelInputs {
+  readonly appearance?: (p: PanelProjection) => CSSProperties;
+}
+const Panel = defineComponent({
+  name: "Panel",
+  props: {
+    appearance: { type: Function as PropType<(p: PanelProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): PanelInputs => ({ appearance: readCallback($props.appearance, "Panel.appearance") });
+    const $published = $read; let $inputs!: PanelInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_count: number = 0;
+    const st_count = shallowRef<number>(init_count);
+    const fn_proj_count = (): number => st_count.value;
+    const fn_text = (): string => (st_count.value > 0 ? "Positive" : "Zero");
+    const act_inc = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        st_count.value = (st_count.value + 1);
+        return committed;
+      });
+    };
+    const $handle: PanelHandle = {
+      get count() {
+        $owner.read();
+        return fn_proj_count();
+      },
+      inc() { return act_inc(); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("button", { type: "button", style: $inputs.appearance?.(Object.freeze({ count: fn_proj_count() })) }, [fn_text()]);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Panel, type PanelProjection as PanelProjection, type PanelHandle as PanelHandle };

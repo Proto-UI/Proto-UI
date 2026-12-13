@@ -1,0 +1,51 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+#[derive(Clone, Debug)] pub struct DeliveryBadgeProps { pub connected: bool, pub caption: String }
+impl DeliveryBadgeProps { pub fn new(connected: bool, caption: String) -> Self { Self { connected: connected, caption: caption } } }
+#[derive(Clone, Debug)] pub struct DeliveryBadgeProjection { available: bool }
+impl DeliveryBadgeProjection { pub fn available(&self) -> bool { self.available } }
+pub struct DeliveryBadge { props: DeliveryBadgeProps, appearance: Option<Box<dyn Fn(&DeliveryBadgeProjection, &mut Sty)>> }
+impl DeliveryBadge {
+pub fn new(props: DeliveryBadgeProps) -> Self {
+  Self { props, appearance: None }
+}
+pub fn with_appearance(mut self, s: impl Fn(&DeliveryBadgeProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
+pub fn projection(&self) -> DeliveryBadgeProjection { DeliveryBadgeProjection { available: Self::__pui_fn_0(*(&self.props.connected)) } }
+pub fn set_props(&mut self, props: DeliveryBadgeProps, cx: &mut Cx<Self>) {
+  let changed = (self.props.connected != props.connected) || (self.props.caption != props.caption); self.props = props;
+  if changed {
+    cx.notify();
+  }
+}
+fn __pui_fn_0(p0: bool) -> bool {
+  return p0;
+}
+fn __pui_fn_1(arg_0: &str) -> String {
+  return [arg_0, " ✓"].concat();
+}
+fn __pui_fn_2(p1: &str, p0: bool) -> String {
+  if Self::__pui_fn_0(p0) {
+    return Self::__pui_fn_1(p1);
+  } else {
+    return String::from("Offline");
+  }
+}
+}
+impl g::Render for DeliveryBadge {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    let text_1 = Str::from(Self::__pui_fn_2((&self.props.caption).as_str(), *(&self.props.connected)));
+    {
+      let mut node = g::div().flex().flex_row();
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node = node.child(g::Text::new(("DeliveryBadge/1", cx.entity_id()).into(), text_1));
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;

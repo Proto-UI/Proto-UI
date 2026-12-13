@@ -1,0 +1,39 @@
+import { readEnum } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface DynamicInputs {
+  readonly name: string;
+}
+const Dynamic = Vue.extend({
+  name: "Dynamic",
+  props: {
+    name: { type: null as unknown as PropType<"curve" | "ring">, default: "curve" },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): DynamicInputs => ({ name: ((($vm.name) as unknown) === undefined ? "curve" : readEnum($vm.name, ["curve", "ring"], "Dynamic.name")) });
+    const $published = $read; let $inputs!: DynamicInputs;
+    const fn_svg_viewBox = (): string => "0 0 24 24";
+    const fn_svg_width = (): number => 18;
+    const fn_svg_height = (): number => 18;
+    const fn_svg_strokeWidth = (): number => 1;
+    const fn_svg_stroke = (): string => "black";
+    const fn_svg_fill = (): string => "none";
+    const fn_svg_strokeLinecap = (): string => "round";
+    const fn_svg_strokeLinejoin = (): string => "round";
+    const fn_geo_sel = (): string => ($inputs.name === "curve" ? "ring" : "curve");
+    const fn_svg_d = (): string => "M1 2L9 10";
+    const fn_svg_transform = (): string => "translate(1 1)";
+    const fn_svg_cx = (): number => 4;
+    const fn_svg_cy = (): number => 5;
+    const fn_svg_r = (): number => 3;
+    const fn_svg_d_2 = (): string => "M8 8L7 7";
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("svg", { attrs: { viewBox: fn_svg_viewBox(), width: fn_svg_width(), height: fn_svg_height(), "stroke-width": fn_svg_strokeWidth(), stroke: fn_svg_stroke(), fill: fn_svg_fill(), "stroke-linecap": fn_svg_strokeLinecap(), "stroke-linejoin": fn_svg_strokeLinejoin() } }, [...(() => { switch (fn_geo_sel()) { case "curve": return [h("path", { attrs: { d: fn_svg_d() } }, [])]; case "ring": return [h("g", { attrs: { transform: fn_svg_transform() } }, [h("circle", { attrs: { cx: fn_svg_cx(), cy: fn_svg_cy(), r: fn_svg_r() } }, []), h("path", { attrs: { d: fn_svg_d_2() } }, [])])]; } throw new RangeError("Unknown geometry key"); })()]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Dynamic };

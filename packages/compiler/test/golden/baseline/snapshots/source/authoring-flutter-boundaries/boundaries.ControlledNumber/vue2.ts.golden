@@ -1,0 +1,106 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
+import { omittedInput, presentInput, readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: number;
+};
+
+interface ControlledNumberProjection {
+  readonly local: number;
+}
+interface ControlledNumberHandle extends ControlledNumberProjection {
+  change(a0: number): ActionDispatch;
+}
+interface ControlledNumberInputs {
+  readonly value: Data0;
+  readonly appearance?: (p: ControlledNumberProjection) => Partial<CSSStyleDeclaration>;
+}
+const ControlledNumber = Vue.extend({
+  name: "ControlledNumber",
+  model: { prop: "value", event: "request" },
+  props: {
+    value: { type: null as unknown as PropType<number>, default: undefined },
+    appearance: { type: Function as PropType<(p: ControlledNumberProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): ControlledNumberInputs => ({ value: ((($vm.value) as unknown) === undefined ? omittedInput : presentInput(readNumber($vm.value, "ControlledNumber.value"))), appearance: readCallback($vm.appearance, "ControlledNumber.appearance") });
+    const $published = $read; let $inputs!: ControlledNumberInputs;
+    const $owner = new (LiveInputs)($published);
+    $inputs = $published();
+    const i_init_local = (): number => 0;
+    const init_local: number = (() => {
+      const matched = $inputs.value;
+      if (matched.kind === "present") {
+        const accepted = matched.value;
+        return accepted;
+      } else {
+        return i_init_local();
+      }
+    })();
+    const $st: { st_local: { readonly value: number } } = { st_local: Object.freeze({ value: init_local }) };
+    const fn_obs_0 = (): number => $st.st_local.value;
+    const fn_proj_local = (): number => $st.st_local.value;
+    const fn_text = (): string => ($st.st_local.value === 0 ? "zero" : "nonzero");
+    const act_changed = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        const operand = $st.st_local.value;
+        return sendSignals($owner, () => { $vm.$emit("observed", operand); });
+      });
+    };
+    const act_change = (next: number): ActionDispatch => {
+      if ($owner.active()) {
+        readNumber(next, "ControlledNumber.change.next");
+      }
+      return dispatchAction($owner, ($in: ControlledNumberInputs) => {
+        $inputs = $in;
+        let s_local = $st.st_local.value;
+        let pendingEffect: [number] | undefined;
+        if (($inputs.value.kind === "omitted")) {
+          s_local = next;
+        }
+        pendingEffect = [next];
+        const prevObs = fn_obs_0();
+        const nextNum = s_local; if (!Object.is($st.st_local.value, nextNum)) $st.st_local = Object.freeze({ value: nextNum });
+        const chgObs = !Object.is(prevObs, fn_obs_0());
+        if (chgObs) observeCallback(act_changed());
+        return sendSignals($owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; $vm.$emit("request", prepared[0]); });
+      });
+    };
+    const $init = () => {
+      let $prevIn = $owner.read();
+      $vm.$watch(() => [$vm.value], () => {
+        const $before = $prevIn, $after = $owner.read(); $prevIn = $after;
+        observeCallback(dispatchAction($owner, () => {
+          $inputs = $before;
+          const prevObs = fn_obs_0();
+          const nextNum = ($after.value.kind === "present" ? $after.value.value : $st.st_local.value); if (!Object.is($st.st_local.value, nextNum)) $st.st_local = Object.freeze({ value: nextNum });
+          $inputs = $after;
+          const chgObs = !Object.is(prevObs, fn_obs_0());
+          if (chgObs) observeCallback(act_changed());
+        }));
+      });
+    };
+    const $handle: ControlledNumberHandle = {
+      get local() {
+        $owner.read();
+        return fn_proj_local();
+      },
+      change(a0: number) { return act_change(a0); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ local: fn_proj_local() })) }, [fn_text()]);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, init: $init, dispose() { $owner.release(); } }) };
+  },
+  computed: { handle(): ControlledNumberHandle { return this.proto.handle; } },
+  created(): void { this.proto.init(); },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { ControlledNumber, type ControlledNumberProjection as ControlledNumberProjection, type ControlledNumberHandle as ControlledNumberHandle };

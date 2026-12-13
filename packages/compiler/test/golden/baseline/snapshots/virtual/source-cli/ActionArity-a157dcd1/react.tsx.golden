@@ -1,0 +1,108 @@
+import { type ActionDispatch, committed, deferAction, disposed, readCallback, readText } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { ownMember, readObject } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+type Data0 = {
+    readonly p0: string;
+};
+type Data1 = {
+    readonly p1: string;
+};
+type Data2 = {
+    readonly p2: string;
+};
+function readData2($v: unknown, $o: string): Data2 {
+  return ((o) => Object.freeze({ p2: readText(ownMember(o, "p2", $o), ($o) + ".p2") }))(readObject($v, $o));
+}
+function readData1($v: unknown, $o: string): Data1 {
+  return ((o) => Object.freeze({ p1: readText(ownMember(o, "p1", $o), ($o) + ".p1") }))(readObject($v, $o));
+}
+function readData0($v: unknown, $o: string): Data0 {
+  return ((o) => Object.freeze({ p0: readText(ownMember(o, "p0", $o), ($o) + ".p0") }))(readObject($v, $o));
+}
+
+export interface ActionArityProjection {
+  readonly last: string;
+}
+export interface ActionArityProps {
+  readonly appearance?: (projection: ActionArityProjection) => CSSProperties;
+  readonly ref?: Ref<ActionArityHandle>;
+}
+export interface ActionArityHandle extends ActionArityProjection {
+  readonly act0: () => ActionDispatch;
+  readonly act1: (input0: Data0) => ActionDispatch;
+  readonly act2: (input0: Data0, input1: Data1) => ActionDispatch;
+  readonly act3: (input0: Data0, input1: Data1, input2: Data2) => ActionDispatch;
+}
+const ActionArity = forwardRef<ActionArityHandle, ActionArityProps>(function ActionArity($props, $ref) {
+  const $owner = useRetainedInputs(undefined);
+  const [last, setLast] = useState<string>(() => "");
+  const lastRef = useRef(last);
+  function act0(): ActionDispatch {
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      const next = "act0";
+      lastRef.current = next;
+      setLast(next);
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  function act1(input0: Data0): ActionDispatch {
+    if ($owner.active()) {
+      input0 = readData0(input0, "ActionArity.act1.input0");
+    }
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      const next = ("act1:" + input0.p0);
+      lastRef.current = next;
+      setLast(next);
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  function act2(input0: Data0, input1: Data1): ActionDispatch {
+    if ($owner.active()) {
+      input0 = readData0(input0, "ActionArity.act2.input0");
+      input1 = readData1(input1, "ActionArity.act2.input1");
+    }
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      const next = ("act2:" + input0.p0 + "," + input1.p1);
+      lastRef.current = next;
+      setLast(next);
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  function act3(input0: Data0, input1: Data1, input2: Data2): ActionDispatch {
+    if ($owner.active()) {
+      input0 = readData0(input0, "ActionArity.act3.input0");
+      input1 = readData1(input1, "ActionArity.act3.input1");
+      input2 = readData2(input2, "ActionArity.act3.input2");
+    }
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      const next = ("act3:" + input0.p0 + "," + input1.p1 + "," + input2.p2);
+      lastRef.current = next;
+      setLast(next);
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  const $view = createElement("div", { style: readCallback($props.appearance, "ActionArity.appearance")?.(Object.freeze({ last: last })) });
+  const $handle = useRef<ActionArityHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get last() { $owner.read(); return lastRef.current; },
+    act0() { return act0(); },
+    act1(input0: Data0) { return act1(input0); },
+    act2(input0: Data0, input1: Data1) { return act2(input0, input1); },
+    act3(input0: Data0, input1: Data1, input2: Data2) { return act3(input0, input1, input2); },
+  })), [$owner], $view);
+});
+export { ActionArity };

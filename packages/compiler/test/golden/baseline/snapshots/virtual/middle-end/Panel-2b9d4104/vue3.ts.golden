@@ -1,0 +1,68 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+
+interface PanelProjection {
+  readonly first: number;
+  readonly second: number;
+}
+interface PanelHandle extends PanelProjection {
+  apply(): ActionDispatch;
+}
+interface PanelInputs {
+  readonly base: number;
+  readonly appearance?: (p: PanelProjection) => CSSProperties;
+}
+interface PanelState {
+  readonly first: number;
+  readonly second: number;
+}
+const Panel = defineComponent({
+  name: "Panel",
+  props: {
+    base: { type: null as unknown as PropType<number>, default: 1 },
+    appearance: { type: Function as PropType<(p: PanelProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): PanelInputs => ({ base: ((($props.base) as unknown) === undefined ? 1 : readNumber($props.base, "Panel.base")), appearance: readCallback($props.appearance, "Panel.appearance") });
+    const $published = $read; let $inputs!: PanelInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_first: number = 0;
+    const init_second: number = 0;
+    const stateCell = shallowRef<PanelState>(Object.freeze({ first: init_first, second: init_second }));
+    const fn_proj_first = (): number => stateCell.value.first;
+    const fn_proj_second = (): number => stateCell.value.second;
+    const fn_text = (): string => "ok";
+    const act_apply = (): ActionDispatch => {
+      return dispatchAction($owner, ($in: PanelInputs) => {
+        $inputs = $in;
+        let s_first = stateCell.value.first;
+        let s_second = stateCell.value.second;
+        const n = ($inputs.base + 5);
+        s_first = n;
+        s_second = (n + 1);
+        if (!Object.is(stateCell.value.first, s_first) || !Object.is(stateCell.value.second, s_second)) stateCell.value = Object.freeze({ first: s_first, second: s_second });
+        return committed;
+      });
+    };
+    const $handle: PanelHandle = {
+      get first() {
+        $owner.read();
+        return fn_proj_first();
+      },
+      get second() {
+        $owner.read();
+        return fn_proj_second();
+      },
+      apply() { return act_apply(); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ first: fn_proj_first(), second: fn_proj_second() })) }, [fn_text()]);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Panel, type PanelProjection as PanelProjection, type PanelHandle as PanelHandle };

@@ -1,0 +1,209 @@
+{
+  "version": 6,
+  "id": "Probe",
+  "name": "Probe",
+  "prototypeName": "evaluation-probe",
+  "source": {
+    "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+    "start": 198,
+    "end": 579
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_count:1",
+        "name": "count",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+          "start": 275,
+          "end": 333
+        }
+      },
+      "init": "init_count:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_count:2",
+        "name": "init_count",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+          "start": 323,
+          "end": 330
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 329,
+            "end": 330
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_exercise:3",
+        "name": "exercise",
+        "type": "data:0",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+          "start": 381,
+          "end": 435
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "record",
+            "type": "data:0",
+            "fields": [
+              {
+                "name": "literal",
+                "value": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "tokens",
+                    "values": [
+                      "p-2"
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "captured",
+                "value": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "tokens",
+                    "values": [
+                      "text-red-500"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 390,
+            "end": 435
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_count:4",
+        "name": "proj_count",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+          "start": 517,
+          "end": 522
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_count:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_count:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 517,
+            "end": 522
+          }
+        }
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "count",
+      "fn": "proj_count:4"
+    }
+  ],
+  "actions": [
+    {
+      "name": "exercise",
+      "fn": "act_exercise:3"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+      "start": 546,
+      "end": 569
+    }
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "captured",
+          "type": "tokens",
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 381,
+            "end": 435
+          }
+        },
+        {
+          "name": "literal",
+          "type": "tokens",
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 381,
+            "end": 435
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+        "start": 381,
+        "end": 435
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

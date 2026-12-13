@@ -1,0 +1,120 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { createFilePicker } from "@proto.ui/compiler/support/native-controls";
+import { ownMember, readBool, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
+
+type Data0 = readonly string[];
+type Data1 = {
+    readonly count: number;
+    readonly names: Data0;
+    readonly totalBytes: number;
+};
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+interface PickerInputs {
+  readonly accept: string;
+  readonly multiple: boolean;
+  readonly disabled: boolean;
+}
+export class Picker extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["accept", "multiple", "disabled"]); }
+  #p: string | undefined;
+  #p_2: boolean | undefined;
+  #p_3: boolean | undefined;
+  #_in: PickerInputs | undefined;
+  #_with<T>(v: PickerInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<PickerInputs>(() => this.#_read()); }
+  #_nat = createFilePicker(true);
+  #_root: HTMLElement | undefined;
+  #_bind = bindInputView((root, signal) => {
+    this.#_nat.attach(root, signal, (f) => { observeNativeAction(this.#a(f)); });
+  });
+  #m(): string {
+    return this.#_in!.accept;
+  }
+  #m_2(): boolean {
+    return this.#_in!.multiple;
+  }
+  #m_3(): boolean {
+    return this.#_in!.disabled;
+  }
+  get accept(): string | undefined { return this.#p; }
+  set accept(value: string | undefined) { this.#p = value; this.#_inv(); }
+  get multiple(): boolean | undefined { return this.#p_2; }
+  set multiple(value: boolean | undefined) { this.#p_2 = value; this.#_inv(); }
+  get disabled(): boolean | undefined { return this.#p_3; }
+  set disabled(value: boolean | undefined) { this.#p_3 = value; this.#_inv(); }
+  #a(facts: Data1): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const factsV = ((o) => Object.freeze({ count: readNumber(ownMember(o, "count", "Picker.observe.facts"), ("Picker.observe.facts") + ".count"), names: readTextList(ownMember(o, "names", "Picker.observe.facts"), ("Picker.observe.facts") + ".names"), totalBytes: readNumber(ownMember(o, "totalBytes", "Picker.observe.facts"), ("Picker.observe.facts") + ".totalBytes") }))(readObject(facts, "Picker.observe.facts"));
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        const operand = factsV;
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("selected", { detail: operand, bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  resetSelection(): void { this.#_nat.reset(); }
+  #_read(): PickerInputs {
+    return {
+      accept: this.#p === undefined ? "" : readText(this.#p, "Picker.accept"),
+      multiple: this.#p_2 === undefined ? false : readBool(this.#p_2, "Picker.multiple"),
+      disabled: this.#p_3 === undefined ? false : readBool(this.#p_3, "Picker.disabled"),
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+    }
+    if (!this.#_root) {
+      const _root = document.createElement("input");
+      this.#_root = _root;
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    this.#_bind(null);
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_nat.update({ accept: this.#m(), multiple: this.#m_2(), disabled: this.#m_3() });
+    });
+  }
+}
+interface PickerEvents {
+  readonly selected: globalThis.CustomEvent<Data1>;
+}
+type PickerKey = keyof PickerEvents | keyof globalThis.HTMLElementEventMap;
+export interface Picker {
+  addEventListener<K extends PickerKey>(type: K, listener: ((this: Picker, event: (K extends keyof PickerEvents ? PickerEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof PickerEvents ? PickerEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends PickerKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends PickerKey>(type: K, listener: ((this: Picker, event: (K extends keyof PickerEvents ? PickerEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof PickerEvents ? PickerEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends PickerKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}

@@ -1,0 +1,34 @@
+import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+function protoTextFold(v: string): string { return v.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase(); }
+function protoTextContains(v: string, q: string): boolean { return v.includes(q); }
+
+interface SearchInputs {
+  readonly item: string;
+  readonly query: string;
+}
+const Search = Vue.extend({
+  name: "Search",
+  props: {
+    item: { type: null as unknown as PropType<string>, default: "" },
+    query: { type: null as unknown as PropType<string>, default: "" },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): SearchInputs => ({ item: ((($vm.item) as unknown) === undefined ? "" : readText($vm.item, "Search.item")), query: ((($vm.query) as unknown) === undefined ? "" : readText($vm.query, "Search.query")) });
+    const $published = $read; let $inputs!: SearchInputs;
+    const fn_matches = (): boolean => protoTextContains(protoTextFold($inputs.item), protoTextFold($inputs.query));
+    const fn_when = (): boolean => fn_matches();
+    const fn_rule_style = (): readonly string[] => Object.freeze(["match"]);
+    const fn_text = (): string => (fn_matches() ? $inputs.item : "");
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", { class: mergeTwTokensV0([...(fn_when() ? fn_rule_style() : [])]).tokens }, [fn_text()]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Search };

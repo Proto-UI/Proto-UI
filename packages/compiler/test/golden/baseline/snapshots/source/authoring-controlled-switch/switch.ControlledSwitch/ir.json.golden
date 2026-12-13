@@ -1,0 +1,548 @@
+{
+  "version": 6,
+  "id": "ControlledSwitch",
+  "name": "ControlledSwitch",
+  "prototypeName": "controlled-switch",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+    "start": 80,
+    "end": 1467
+  },
+  "props": [
+    {
+      "id": "prop:active",
+      "name": "active",
+      "type": "data:0",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+        "start": 185,
+        "end": 259
+      },
+      "controlMode": "fixed-instance"
+    },
+    {
+      "id": "prop:defaultActive",
+      "name": "defaultActive",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+        "start": 267,
+        "end": 317
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    },
+    {
+      "id": "prop:disabled",
+      "name": "disabled",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+        "start": 325,
+        "end": 370
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_localActive:1",
+        "name": "localActive",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+          "start": 404,
+          "end": 512
+        }
+      },
+      "init": "init_localActive:2"
+    }
+  ],
+  "signals": [
+    {
+      "id": "ev_activeChange:5",
+      "name": "activeChange",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+        "start": 720,
+        "end": 761
+      }
+    }
+  ],
+  "controlled": [
+    {
+      "prop": "prop:active",
+      "signal": "ev_activeChange:5",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+        "start": 1028,
+        "end": 1077
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_localActive:2",
+        "name": "init_localActive",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+          "start": 465,
+          "end": 504
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:defaultActive"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+            "start": 475,
+            "end": 504
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:defaultActive"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_active:3",
+        "name": "active",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+          "start": 554,
+          "end": 692
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_input:4",
+            "name": "input",
+            "type": "data:0",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+              "start": 578,
+              "end": 608
+            }
+          },
+          "value": {
+            "kind": "prop",
+            "id": "prop:active"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+            "start": 572,
+            "end": 609
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "eq",
+              "left": {
+                "kind": "tag",
+                "value": {
+                  "kind": "ref",
+                  "id": "v_input:4"
+                },
+                "discriminant": "kind"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "present"
+                }
+              },
+              "operandType": "text"
+            },
+            "then": {
+              "kind": "field",
+              "value": {
+                "kind": "ref",
+                "id": "v_input:4"
+              },
+              "field": "value"
+            },
+            "else": {
+              "kind": "state",
+              "id": "st_localActive:1"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+            "start": 616,
+            "end": 686
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:active",
+        "st_localActive:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_activate:6",
+        "name": "activate",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+          "start": 808,
+          "end": 1020
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "prop",
+            "id": "prop:disabled"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+                "start": 854,
+                "end": 861
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+            "start": 825,
+            "end": 861
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_next:7",
+            "name": "next",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+              "start": 874,
+              "end": 897
+            }
+          },
+          "value": {
+            "kind": "unary",
+            "op": "not",
+            "value": {
+              "kind": "derived",
+              "id": "drv_active:3"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+            "start": 868,
+            "end": 898
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "tag",
+              "value": {
+                "kind": "prop",
+                "id": "prop:active"
+              },
+              "discriminant": "kind"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "omitted"
+              }
+            },
+            "operandType": "text"
+          },
+          "then": [
+            {
+              "kind": "set",
+              "target": "st_localActive:1",
+              "value": {
+                "kind": "ref",
+                "id": "v_next:7"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+                "start": 951,
+                "end": 978
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+            "start": 905,
+            "end": 978
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_activeChange:5",
+          "value": {
+            "kind": "ref",
+            "id": "v_next:7"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+            "start": 985,
+            "end": 1014
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:disabled",
+        "drv_active:3",
+        "prop:active"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_disabled:8",
+        "name": "proj_disabled",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+          "start": 1152,
+          "end": 1166
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:disabled"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:disabled"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+            "start": 1152,
+            "end": 1166
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:9",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+          "start": 1414,
+          "end": 1449
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "derived",
+              "id": "drv_active:3"
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "On"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "Off"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+            "start": 1414,
+            "end": 1449
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_active:3"
+      ]
+    },
+    {
+      "binding": {
+        "id": "style:10",
+        "name": "style",
+        "type": "tokens",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+          "start": 1338,
+          "end": 1361
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "controlled-switch"
+              ]
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+            "start": 1338,
+            "end": 1361
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "disabled:11",
+        "name": "disabled",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+          "start": 1373,
+          "end": 1401
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:disabled"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+            "start": 1373,
+            "end": 1401
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:disabled"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "connections": [
+    {
+      "event": "press.commit",
+      "fn": "act_activate:6",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+        "start": 1218,
+        "end": 1256
+      }
+    }
+  ],
+  "projections": [
+    {
+      "name": "active",
+      "fn": "drv_active:3"
+    },
+    {
+      "name": "disabled",
+      "fn": "proj_disabled:8"
+    }
+  ],
+  "actions": [
+    {
+      "name": "activate",
+      "fn": "act_activate:6"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "button",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:9",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+          "start": 1414,
+          "end": 1449
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+      "start": 1290,
+      "end": 1458
+    },
+    "style": "style:10",
+    "disabled": "disabled:11"
+  },
+  "types": [
+    {
+      "kind": "presence",
+      "value": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+        "start": 185,
+        "end": 259
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

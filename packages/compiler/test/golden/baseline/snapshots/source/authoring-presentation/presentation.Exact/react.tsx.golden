@@ -1,0 +1,88 @@
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, committed, deferAction, dispatchAction, disposed, observeNativeAction, readBool, readCallback, readNumber, readText, sendSignals } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { ownMember, readObject } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import { type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
+
+type Data0 = {
+    readonly generation: number;
+    readonly height: number;
+    readonly measurable: boolean;
+    readonly requested: number;
+    readonly revision: number;
+    readonly status: string;
+    readonly width: number;
+};
+function readData0($v: unknown, $o: string): Data0 {
+  return ((o) => Object.freeze({ generation: readNumber(ownMember(o, "generation", $o), ($o) + ".generation"), height: readNumber(ownMember(o, "height", $o), ($o) + ".height"), measurable: readBool(ownMember(o, "measurable", $o), ($o) + ".measurable"), requested: readNumber(ownMember(o, "requested", $o), ($o) + ".requested"), revision: readNumber(ownMember(o, "revision", $o), ($o) + ".revision"), status: readText(ownMember(o, "status", $o), ($o) + ".status"), width: readNumber(ownMember(o, "width", $o), ($o) + ".width") }))(readObject($v, $o));
+}
+
+export interface ExactProps {
+  readonly onSampled?: (value: Data0) => void;
+  readonly ref?: Ref<ExactHandle>;
+}
+export interface ExactHandle {
+  readonly advance: () => ActionDispatch;
+}
+function readExactInputs($props: ExactProps) {
+  return { onSampled: readCallback($props.onSampled, "Exact.onSampled") };
+}
+type ExactInputs = ReturnType<typeof readExactInputs>;
+function text(revision: number): string {
+  return (revision === 1 ? "one" : "other");
+}
+const Exact = forwardRef<ExactHandle, ExactProps>(function Exact($props, $ref) {
+  const [$geometry] = useState(() => new (ViewGeometry)("exact"));
+  const $inputs = readExactInputs($props);
+  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
+    $geometry.attach($root, $signal, ($f) => { observeNativeAction(measure($f)); });
+    const $inputs = $owner.read();
+    $geometry.publish(revisionRef.current);
+  }));
+  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
+  const $owner = useRetainedInputs($inputs);
+  const [revision, setRevision] = useState<number>(() => 0);
+  const revisionRef = useRef(revision);
+  const [measured, setMeasured] = useState<number>(() => 0);
+  const measuredRef = useRef(measured);
+  function $publishView(): void {
+    const $inputs = $owner.read();
+    $geometry.publish(revisionRef.current);
+  }
+  function advance(): ActionDispatch {
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      const next = (revisionRef.current + 1);
+      revisionRef.current = next;
+      setRevision(next);
+      $publishView();
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  function measure(sample: Data0): ActionDispatch {
+    if ($owner.active()) {
+      sample = readData0(sample, "Exact.measure.sample");
+    }
+    return dispatchAction($owner, ($inputs) => {
+      let w_measured = measuredRef.current;
+      w_measured = (w_measured + 1);
+      const operand = sample;
+      measuredRef.current = w_measured;
+      setMeasured(w_measured);
+      $publishView();
+      return sendSignals($owner, ($i: ExactInputs) => { $i.onSampled?.(operand); });
+    });
+  }
+  const $revision = revision;
+  useInsertionEffect(() => { $geometry.publish(revision); });
+  useLayoutEffect(() => { $geometry.commit($revision); });
+  const $view = createElement("section", { ref: $bindInputs }, text(revision));
+  const $handle = useRef<ExactHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    advance() { return advance(); },
+  })), [$owner], $view);
+});
+export { Exact };

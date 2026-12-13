@@ -1,0 +1,23 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h } from "vue";
+
+interface SampleInputs {
+  readonly label: string;
+}
+const Sample = defineComponent({
+  name: "Sample",
+  props: {
+    label: { type: null as unknown as PropType<string>, default: "hi" },
+  },
+  setup($props) {
+    const $read = (): SampleInputs => ({ label: ((($props.label) as unknown) === undefined ? "hi" : readText($props.label, "Sample.label")) });
+    const $published = $read; let $inputs!: SampleInputs;
+    const fn_text = (): string => $inputs.label;
+    const $render = () => {
+      $inputs = $published();
+      return h("div", null, [fn_text()]);
+    };
+    return $render;
+  },
+});
+export { Sample };

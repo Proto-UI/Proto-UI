@@ -38,11 +38,19 @@ Not covered: programs whose `produceComponentIR` call returns `unavailable` (neg
 
 ## Storage
 
-The default layout is one `snapshots.archive.golden` file. It contains the complete logical file map as a JSON array of `[relativeName, text]` pairs, sorted by name and raw-deflated together. Shared compression retains repeated output without dropping programs, targets, diagnostics or bytes. The v1 envelope records the SHA-256 and uncompressed UTF-8 byte length of the entire JSON payload. The stored archive must remain within the unchanged `MAX_BASELINE_BYTES` budget of 2 MiB.
+The default layout is one plain UTF-8 text file per logical baseline under `baseline/snapshots/`, named exactly by its logical file name, plus `baseline/snapshots.index.json`: a sorted list of `{ name, bytes, sha256 }` records. Changing one snapshot rewrites that snapshot's file and one index entry, so it is a normal text diff and branches that touch different snapshots do not share a mutable line. The index deliberately has no aggregate counters or whole-baseline digest, because such a field would conflict whenever any snapshot changed.
 
-`readBaseline` unfolds the archive into the same logical file map used by comparison and per-file diffs. It checks the header, compressed stream, trailing bytes, digest, length and UTF-8 encoding before accepting the JSON. Entries must have unique relative POSIX names and string values. Empty path segments, dot segments, backslashes, drive separators and control characters are rejected. Every logical file has a program directory and a `.golden` suffix.
+`readBaseline` loads the index into the same logical file map used by comparison and per-file diffs. It requires the stored files to be exactly the indexed set (no missing, unlisted or duplicate paths), validates each entry's length and sha256, and decodes every file as strict canonical UTF-8 before accepting it. Entries must have unique relative POSIX names and string values. Empty path segments, dot segments, backslashes, drive separators and control characters are rejected, and an index entry may not escape the snapshot directory. Every logical file has a program directory and a `.golden` suffix.
 
-Existing individually compressed v1 files and plain files remain readable. An archive mixed with individual files is rejected, so neither layout can silently shadow the other. `--update` replaces the previous layout and removes stale files; `--plain` and `--export` preserve the individual-file workflow. `baselineBytes` measures actual stored files, while comparisons operate on every expanded logical file.
+Every recorded baseline is UTF-8 text, so the layout stores no binary snapshot. A file that would not round-trip as strict UTF-8 is rejected rather than silently re-encoded.
+
+The legacy single `snapshots.archive.golden` (a v1 envelope carrying a raw-deflated JSON array of `[name, text]` pairs) and directories of individual plain or v1-encoded files remain readable. The layouts cannot be mixed. `--update` rewrites the default layout and removes stale files from the previous one; `--plain` and `--export` preserve the flat individual-file workflow. `baselineBytes` measures actual stored files, `canonicalBytes` measures the same payload re-encoded as the legacy archive, and `capture.mjs` enforces the unchanged `MAX_BASELINE_BYTES` budget of 2 MiB on that canonical size so content growth is still caught although the plain files are larger on disk. `verify-archive.mjs` checks the committed layout and can compare it against a legacy archive:
+
+```sh
+node packages/compiler/test/golden/verify-archive.mjs
+git show ee79aae6:packages/compiler/test/golden/baseline/snapshots.archive.golden > /tmp/golden-v1.archive
+node packages/compiler/test/golden/verify-archive.mjs --archive /tmp/golden-v1.archive
+```
 
 Determinism: line endings are pinned to LF and the checkout path is replaced by `<repo>`; virtual projects are replayed under the checkout with an empty `tsconfig.json` standing in for the temporary project's missing one. The same baselines pass from a checkout at another path.
 

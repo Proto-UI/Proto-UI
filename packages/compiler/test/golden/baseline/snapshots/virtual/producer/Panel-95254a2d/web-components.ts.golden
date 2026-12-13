@@ -1,0 +1,95 @@
+import { readText } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+interface PanelInputs {
+  readonly value: string;
+  readonly second: string;
+}
+export class Panel extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["value", "second"]); }
+  #p: string | undefined;
+  #p_2: string | undefined;
+  #_in: PanelInputs | undefined;
+  #_with<T>(v: PanelInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0;
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #t_2: Text | undefined;
+  #t_3: Text | undefined;
+  #m(prefix: string): string {
+    return (prefix + this.#_in!.value);
+  }
+  #m_2(): string {
+    return this.#m("1:");
+  }
+  #m_3(prefix: string): string {
+    return (prefix + this.#_in!.second);
+  }
+  #m_4(): string {
+    return this.#m_3("2:");
+  }
+  #m_5(): string {
+    return this.#m_2();
+  }
+  #m_6(): string {
+    return "|";
+  }
+  #m_7(): string {
+    return this.#m_4();
+  }
+  get value(): string | undefined { return this.#p; }
+  set value(value: string | undefined) { this.#p = value; this.#_inv(); }
+  get second(): string | undefined { return this.#p_2; }
+  set second(value: string | undefined) { this.#p_2 = value; this.#_inv(); }
+  #_read(): PanelInputs {
+    return {
+      value: this.#p === undefined ? "" : readText(this.#p, "Panel.value"),
+      second: this.#p_2 === undefined ? "right" : readText(this.#p_2, "Panel.second"),
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_root) {
+      const _root = document.createElement("span");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t_2 = document.createTextNode(""); _root.append(this.#t_2);
+      this.#t_3 = document.createTextNode(""); _root.append(this.#t_3);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#t_2 = undefined;
+      this.#t_3 = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_read(), () => {
+      this.#t!.data = this.#m_5();
+      this.#t_2!.data = this.#m_6();
+      this.#t_3!.data = this.#m_7();
+    });
+  }
+}

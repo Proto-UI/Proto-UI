@@ -1,0 +1,117 @@
+{
+  "version": 6,
+  "id": "Sample",
+  "name": "Sample",
+  "prototypeName": "anatomy-box",
+  "source": {
+    "file": "sample.proto.ts",
+    "start": 184,
+    "end": 345
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "anatomy",
+      "source": {
+        "file": "sample.proto.ts",
+        "start": 244,
+        "end": 287
+      },
+      "inputs": [],
+      "meta": {
+        "family": "fam:0",
+        "role": "root"
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "text:1",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "sample.proto.ts",
+          "start": 330,
+          "end": 334
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "ok"
+            }
+          },
+          "source": {
+            "file": "sample.proto.ts",
+            "start": 330,
+            "end": 334
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:1",
+        "source": {
+          "file": "sample.proto.ts",
+          "start": 330,
+          "end": 334
+        }
+      }
+    ],
+    "source": {
+      "file": "sample.proto.ts",
+      "start": 310,
+      "end": 336
+    }
+  },
+  "families": [
+    {
+      "id": "fam:0",
+      "debugName": "wave9-probe-family",
+      "roles": [
+        {
+          "name": "root",
+          "states": [],
+          "actions": [],
+          "focusSelf": false,
+          "source": {
+            "file": "sample.proto.ts",
+            "start": 152,
+            "end": 160
+          }
+        }
+      ],
+      "source": {
+        "file": "sample.proto.ts",
+        "start": 97,
+        "end": 166
+      }
+    }
+  ],
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

@@ -1,0 +1,22 @@
+import { missingProvider } from "@proto.ui/compiler/support/context";
+import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
+
+const LEVEL = Symbol("level");
+export { LEVEL };
+
+const Reader = (Vue as VueConstructor<Vue & { readonly ctx_level: () => number }>).extend({
+  name: "Reader",
+  inject: {
+    ctx_level: { from: LEVEL, default: () => missingProvider("level", "Reader.level") },
+  },
+  data() {
+    const $vm = this;
+    const fn_text = (): string => ($vm.ctx_level() === 1 ? "one" : "many");
+    const $render = (h: CreateElement): VNode => {
+      return h("span", {  }, [fn_text()]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Reader };

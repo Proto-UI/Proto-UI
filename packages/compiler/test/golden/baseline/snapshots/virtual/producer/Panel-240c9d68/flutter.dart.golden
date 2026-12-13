@@ -1,0 +1,43 @@
+import 'package:flutter/widgets.dart';
+
+class Panel extends StatefulWidget {
+  const Panel({super.key, this.onBase, this.onSub});
+  final ValueChanged<String>? onBase;
+  final ValueChanged<String>? onSub;
+  @override State<Panel> createState() => PanelState();
+}
+
+class PanelState extends State<Panel> {
+  late final double _a;
+
+  @override
+  void initState() {
+    super.initState();
+    _a = _init_a();
+  }
+
+  double _init_a() {
+    return 1.0;
+  }
+
+  double _depth(double n) {
+    if ((n <= 0.0)) {
+      return 0.0;
+    }
+    final rest = _depth((n - 1.0));
+    return (rest + 1.0);
+  }
+
+  double _depthOf(double n) {
+    return _depth(n);
+  }
+
+  String _text() {
+    return ((_depthOf(3.0) > 2.0) ? 'deep' : 'shallow');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(_text());
+  }
+}

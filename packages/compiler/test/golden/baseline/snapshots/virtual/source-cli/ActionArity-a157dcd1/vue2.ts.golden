@@ -1,0 +1,96 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { ownMember, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+type Data0 = {
+    readonly p0: string;
+};
+type Data1 = {
+    readonly p1: string;
+};
+type Data2 = {
+    readonly p2: string;
+};
+
+interface ActionArityProjection {
+  readonly last: string;
+}
+interface ActionArityHandle extends ActionArityProjection {
+  act0(): ActionDispatch;
+  act1(a0: Data0): ActionDispatch;
+  act2(a0: Data0, a1: Data1): ActionDispatch;
+  act3(a0: Data0, a1: Data1, a2: Data2): ActionDispatch;
+}
+interface ActionArityInputs {
+  readonly appearance?: (p: ActionArityProjection) => Partial<CSSStyleDeclaration>;
+}
+const ActionArity = Vue.extend({
+  name: "ActionArity",
+  props: {
+    appearance: { type: Function as PropType<(p: ActionArityProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): ActionArityInputs => ({ appearance: readCallback($vm.appearance, "ActionArity.appearance") });
+    const $published = $read; let $inputs!: ActionArityInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_last: string = "";
+    const $st: { st_last: string } = { st_last: init_last };
+    const fn_proj_last = (): string => $st.st_last;
+    const act_act0 = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        $st.st_last = "act0";
+        return committed;
+      });
+    };
+    const act_act1 = (input0: Data0): ActionDispatch => {
+      if ($owner.active()) {
+        input0 = ((o) => Object.freeze({ p0: readText(ownMember(o, "p0", "ActionArity.act1.input0"), ("ActionArity.act1.input0") + ".p0") }))(readObject(input0, "ActionArity.act1.input0"));
+      }
+      return dispatchAction($owner, () => {
+        $st.st_last = ("act1:" + input0.p0);
+        return committed;
+      });
+    };
+    const act_act2 = (input0: Data0, input1: Data1): ActionDispatch => {
+      if ($owner.active()) {
+        input0 = ((o) => Object.freeze({ p0: readText(ownMember(o, "p0", "ActionArity.act2.input0"), ("ActionArity.act2.input0") + ".p0") }))(readObject(input0, "ActionArity.act2.input0"));
+        input1 = ((o) => Object.freeze({ p1: readText(ownMember(o, "p1", "ActionArity.act2.input1"), ("ActionArity.act2.input1") + ".p1") }))(readObject(input1, "ActionArity.act2.input1"));
+      }
+      return dispatchAction($owner, () => {
+        $st.st_last = ("act2:" + input0.p0 + "," + input1.p1);
+        return committed;
+      });
+    };
+    const act_act3 = (input0: Data0, input1: Data1, input2: Data2): ActionDispatch => {
+      if ($owner.active()) {
+        input0 = ((o) => Object.freeze({ p0: readText(ownMember(o, "p0", "ActionArity.act3.input0"), ("ActionArity.act3.input0") + ".p0") }))(readObject(input0, "ActionArity.act3.input0"));
+        input1 = ((o) => Object.freeze({ p1: readText(ownMember(o, "p1", "ActionArity.act3.input1"), ("ActionArity.act3.input1") + ".p1") }))(readObject(input1, "ActionArity.act3.input1"));
+        input2 = ((o) => Object.freeze({ p2: readText(ownMember(o, "p2", "ActionArity.act3.input2"), ("ActionArity.act3.input2") + ".p2") }))(readObject(input2, "ActionArity.act3.input2"));
+      }
+      return dispatchAction($owner, () => {
+        $st.st_last = ("act3:" + input0.p0 + "," + input1.p1 + "," + input2.p2);
+        return committed;
+      });
+    };
+    const $handle: ActionArityHandle = {
+      get last() {
+        $owner.read();
+        return fn_proj_last();
+      },
+      act0() { return act_act0(); },
+      act1(a0: Data0) { return act_act1(a0); },
+      act2(a0: Data0, a1: Data1) { return act_act2(a0, a1); },
+      act3(a0: Data0, a1: Data1, a2: Data2) { return act_act3(a0, a1, a2); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("div", { style: $inputs.appearance?.(Object.freeze({ last: fn_proj_last() })) }, []);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); } }) };
+  },
+  computed: { handle(): ActionArityHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { ActionArity, type ActionArityProjection as ActionArityProjection, type ActionArityHandle as ActionArityHandle };

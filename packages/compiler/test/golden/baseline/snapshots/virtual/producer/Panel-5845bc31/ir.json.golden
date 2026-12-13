@@ -1,0 +1,190 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "prototypeName": "parts-provider",
+  "source": {
+    "file": "entry.ts",
+    "start": 283,
+    "end": 639
+  },
+  "props": [],
+  "consumes": [
+    {
+      "key": "ctxk:0",
+      "binding": {
+        "id": "ctx_provider parts count:1",
+        "name": "provider parts count",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 395,
+          "end": 421
+        }
+      }
+    }
+  ],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "anatomy",
+      "source": {
+        "file": "entry.ts",
+        "start": 344,
+        "end": 387
+      },
+      "inputs": [],
+      "meta": {
+        "family": "fam:0",
+        "role": "root"
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "act_readCount:2",
+        "name": "readCount",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 471,
+          "end": 534
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "capOp",
+            "cap": "anatomy",
+            "op": "length",
+            "args": [
+              {
+                "kind": "capOp",
+                "cap": "anatomy",
+                "op": "partsOf",
+                "args": [
+                  {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "fam:0"
+                    }
+                  },
+                  {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "item"
+                    }
+                  }
+                ],
+                "source": {
+                  "file": "entry.ts",
+                  "start": 486,
+                  "end": 527
+                }
+              }
+            ],
+            "source": {
+              "file": "entry.ts",
+              "start": 486,
+              "end": 534
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 486,
+            "end": 534
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [
+    "act_readCount:2"
+  ],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [],
+    "source": {
+      "file": "entry.ts",
+      "start": 607,
+      "end": 629
+    }
+  },
+  "families": [
+    {
+      "id": "fam:0",
+      "debugName": "ProviderParts",
+      "roles": [
+        {
+          "name": "root",
+          "states": [],
+          "actions": [],
+          "focusSelf": false,
+          "source": {
+            "file": "entry.ts",
+            "start": 171,
+            "end": 179
+          }
+        },
+        {
+          "name": "item",
+          "states": [],
+          "actions": [],
+          "focusSelf": false,
+          "source": {
+            "file": "entry.ts",
+            "start": 181,
+            "end": 189
+          }
+        }
+      ],
+      "source": {
+        "file": "entry.ts",
+        "start": 123,
+        "end": 194
+      }
+    }
+  ],
+  "types": [
+    {
+      "kind": "parts",
+      "family": "fam:0",
+      "role": "item",
+      "source": {
+        "file": "entry.ts",
+        "start": 486,
+        "end": 527
+      }
+    }
+  ],
+  "keys": [
+    {
+      "binding": {
+        "id": "ctxk:0",
+        "name": "count",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 214,
+          "end": 262
+        }
+      },
+      "debugName": "provider parts count"
+    }
+  ],
+  "externs": [],
+  "components": []
+}

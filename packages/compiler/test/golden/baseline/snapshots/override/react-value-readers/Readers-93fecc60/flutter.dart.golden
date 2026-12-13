@@ -1,0 +1,116 @@
+// Preserve explicit union casts; Dart can narrow some branches more than the IR.
+// ignore_for_file: unnecessary_cast
+
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+final class ReadersData0 {
+  const ReadersData0({required this.label, required this.score});
+  final String label;
+  final double score;
+  @override bool operator ==(Object other) => other is ReadersData0 && label == other.label && score == other.score;
+  @override int get hashCode => Object.hashAll([ReadersData0, label, (score == 0.0 ? 0.0 : score)]);
+}
+
+final class ReadersData1 {
+  const ReadersData1({required this.details});
+  final ReadersData0 details;
+  @override bool operator ==(Object other) => other is ReadersData1 && details == other.details;
+  @override int get hashCode => Object.hashAll([ReadersData1, details]);
+}
+
+bool sameReadersData0(ReadersData0 left, ReadersData0 right) => sameValue(left.label, right.label) && sameNumber(left.score, right.score);
+
+bool sameReadersData1(ReadersData1 left, ReadersData1 right) => sameReadersData0(left.details, right.details);
+
+bool sameReadersData2(ReadersData1? left, ReadersData1? right) => left == null || right == null ? left == right : sameReadersData1(left, right);
+
+final class ReadersData4 {
+  const ReadersData4({required this.error});
+  final String error;
+  @override bool operator ==(Object other) => other is ReadersData4 && error == other.error;
+  @override int get hashCode => Object.hashAll([ReadersData4, error]);
+}
+
+final class ReadersData3 {
+  const ReadersData3({required this.value});
+  final ReadersData1 value;
+  @override bool operator ==(Object other) => other is ReadersData3 && value == other.value;
+  @override int get hashCode => Object.hashAll([ReadersData3, value]);
+}
+
+sealed class ReadersData5 { const ReadersData5(); String get kind; }
+
+final class ReadersData5_err extends ReadersData5 {
+  const ReadersData5_err(this.payload);
+  final ReadersData4 payload;
+  @override String get kind => 'err';
+  @override bool operator ==(Object other) => other is ReadersData5_err && payload == other.payload;
+  @override int get hashCode => Object.hash(ReadersData5_err, payload);
+}
+
+final class ReadersData5_ok extends ReadersData5 {
+  const ReadersData5_ok(this.payload);
+  final ReadersData3 payload;
+  @override String get kind => 'ok';
+  @override bool operator ==(Object other) => other is ReadersData5_ok && payload == other.payload;
+  @override int get hashCode => Object.hash(ReadersData5_ok, payload);
+}
+
+bool sameReadersData4(ReadersData4 left, ReadersData4 right) => sameValue(left.error, right.error);
+
+bool sameReadersData3(ReadersData3 left, ReadersData3 right) => sameReadersData1(left.value, right.value);
+
+bool sameReadersData5(ReadersData5 left, ReadersData5 right) => (left is ReadersData5_err && right is ReadersData5_err && sameReadersData4(left.payload, right.payload)) || (left is ReadersData5_ok && right is ReadersData5_ok && sameReadersData3(left.payload, right.payload));
+
+final class ReadersContext0 { const ReadersContext0._(); }
+const RECORD = ProtoContextKey<ReadersContext0, ReadersData1>('record', sameReadersData1);
+
+final class ReadersContext1 { const ReadersContext1._(); }
+const PRESENCE = ProtoContextKey<ReadersContext1, ReadersData1?>('presence', sameReadersData2);
+
+final class ReadersContext2 { const ReadersContext2._(); }
+const RESULT = ProtoContextKey<ReadersContext2, ReadersData5>('result', sameReadersData5);
+
+class Readers extends StatefulWidget {
+  const Readers({super.key});
+  @override State<Readers> createState() => ReadersState();
+}
+
+class ReadersState extends State<Readers> {
+  late ProtoContextSource<ReadersData1> _ctx_record;
+  late ProtoContextSource<ReadersData1?> _ctx_presence;
+  late ProtoContextSource<ReadersData5> _ctx_result;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctx_record = RECORD.readOnce(context, 'Readers.record');
+    _ctx_presence = PRESENCE.readOnce(context, 'Readers.presence');
+    _ctx_result = RESULT.readOnce(context, 'Readers.result');
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ctx_record = RECORD.depend(context, 'Readers.record');
+    _ctx_presence = PRESENCE.depend(context, 'Readers.presence');
+    _ctx_result = RESULT.depend(context, 'Readers.result');
+  }
+
+  String _caption() {
+    final r = _ctx_record.read();
+    final p = _ctx_presence.read();
+    final t = _ctx_result.read();
+    return ((((r.details.label + '|') + ((p != null) ? p.details.label : 'omitted')) + '|') + ((t.kind == 'ok') ? (t as ReadersData5_ok).payload.value.details.label : (t as ReadersData5_err).payload.error));
+  }
+
+  String _text() {
+    return _caption();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(_text());
+  }
+}

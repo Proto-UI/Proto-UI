@@ -1,0 +1,121 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { createImageView } from "@proto.ui/compiler/support/native-controls";
+import { readBool, readEnum, readText } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+interface PictureInputs {
+  readonly uri: string;
+  readonly description: string;
+  readonly decorative: boolean;
+  readonly fit: string;
+}
+export class Picture extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["uri", "description", "decorative", "fit"]); }
+  #p: string | undefined;
+  #p_2: string | undefined;
+  #p_3: boolean | undefined;
+  #p_4: "contain" | "cover" | "fill" | undefined;
+  #_in: PictureInputs | undefined;
+  #_with<T>(v: PictureInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<PictureInputs>(() => this.#_read()); }
+  #_nat = createImageView();
+  #_root: HTMLElement | undefined;
+  #_bind = bindInputView((root, signal) => {
+    this.#_nat.attach(root, signal, (f) => { observeNativeAction(this.#a(f)); });
+  });
+  #m(): string {
+    return this.#_in!.uri;
+  }
+  #m_2(): string {
+    return this.#_in!.description;
+  }
+  #m_3(): boolean {
+    return this.#_in!.decorative;
+  }
+  #m_4(): string {
+    return this.#_in!.fit;
+  }
+  get uri(): string | undefined { return this.#p; }
+  set uri(value: string | undefined) { this.#p = value; this.#_inv(); }
+  get description(): string | undefined { return this.#p_2; }
+  set description(value: string | undefined) { this.#p_2 = value; this.#_inv(); }
+  get decorative(): boolean | undefined { return this.#p_3; }
+  set decorative(value: boolean | undefined) { this.#p_3 = value; this.#_inv(); }
+  get fit(): "contain" | "cover" | "fill" | undefined { return this.#p_4; }
+  set fit(value: "contain" | "cover" | "fill" | undefined) { this.#p_4 = value; this.#_inv(); }
+  #a(status: string): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const statusV = readText(status, "Picture.observe.status");
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        const operand = statusV;
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("status", { detail: operand, bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  #_read(): PictureInputs {
+    return {
+      uri: this.#p === undefined ? "" : readText(this.#p, "Picture.uri"),
+      description: this.#p_2 === undefined ? "" : readText(this.#p_2, "Picture.description"),
+      decorative: this.#p_3 === undefined ? false : readBool(this.#p_3, "Picture.decorative"),
+      fit: this.#p_4 === undefined ? "contain" : readEnum(this.#p_4, ["contain", "cover", "fill"], "Picture.fit"),
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+    }
+    if (!this.#_root) {
+      const _root = document.createElement("img");
+      this.#_root = _root;
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    this.#_bind(null);
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_nat.update({ src: this.#m(), alt: this.#m_2(), decorative: this.#m_3(), fit: this.#m_4() });
+    });
+  }
+}
+interface PictureEvents {
+  readonly status: globalThis.CustomEvent<string>;
+}
+type PictureKey = keyof PictureEvents | keyof globalThis.HTMLElementEventMap;
+export interface Picture {
+  addEventListener<K extends PictureKey>(type: K, listener: ((this: Picture, event: (K extends keyof PictureEvents ? PictureEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof PictureEvents ? PictureEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends PictureKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends PictureKey>(type: K, listener: ((this: Picture, event: (K extends keyof PictureEvents ? PictureEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof PictureEvents ? PictureEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends PictureKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}

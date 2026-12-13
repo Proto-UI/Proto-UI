@@ -1,0 +1,25 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface InputInputs {
+  readonly label: string;
+}
+const Input = Vue.extend({
+  name: "Input",
+  props: {
+    label: { type: null as unknown as PropType<string>, default: "input" },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): InputInputs => ({ label: ((($vm.label) as unknown) === undefined ? "input" : readText($vm.label, "Input.label")) });
+    const $published = $read; let $inputs!: InputInputs;
+    const fn_text = (): string => $inputs.label;
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", {  }, [fn_text()]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Input };

@@ -1,0 +1,165 @@
+import { type ActionDispatch, ActionFailure, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
+
+function sameTokens(a: readonly string[], b: readonly string[]): boolean { return a.length === b.length && a.every((v, i) => v === b[i]); }
+
+interface LedgerProjection {
+  readonly value: string;
+  readonly count: number;
+}
+interface LedgerHandle extends LedgerProjection {
+  apply(): ActionDispatch;
+  bump(): ActionDispatch;
+  reset(): ActionDispatch;
+  silent(): ActionDispatch;
+  guarded(): ActionDispatch;
+  rename(a0: string): ActionDispatch;
+}
+interface LedgerInputs {
+  readonly allowed: string;
+  readonly next: string;
+  readonly locked: boolean;
+  readonly initial: string;
+  readonly appearance?: (p: LedgerProjection) => CSSProperties;
+}
+interface LedgerState {
+  readonly value: string;
+  readonly count: number;
+}
+const Ledger = defineComponent({
+  name: "Ledger",
+  props: {
+    allowed: { type: null as unknown as PropType<string>, required: true },
+    next: { type: null as unknown as PropType<string>, required: true },
+    locked: { type: null as unknown as PropType<boolean>, required: true },
+    initial: { type: null as unknown as PropType<string>, required: true },
+    appearance: { type: Function as PropType<(p: LedgerProjection) => CSSProperties>, default: undefined },
+  },
+  emits: {
+    changed: (_v: string) => true,
+  },
+  setup($props, { emit: $emit, expose: $expose }) {
+    const emit_changed = (v: string) => $emit("changed", v);
+    const $read = (): LedgerInputs => ({ allowed: ((($props.allowed) as unknown) === undefined ? missingInput("Ledger.allowed") : readText($props.allowed, "Ledger.allowed")), next: ((($props.next) as unknown) === undefined ? missingInput("Ledger.next") : readText($props.next, "Ledger.next")), locked: ((($props.locked) as unknown) === undefined ? missingInput("Ledger.locked") : readBool($props.locked, "Ledger.locked")), initial: ((($props.initial) as unknown) === undefined ? missingInput("Ledger.initial") : readText($props.initial, "Ledger.initial")), appearance: readCallback($props.appearance, "Ledger.appearance") });
+    const $published = $read; let $inputs!: LedgerInputs;
+    const $owner = new (LiveInputs)($published);
+    let $viewActive = true;
+    $inputs = $published();
+    const init_value: string = $inputs.initial;
+    const init_count: number = 0;
+    const init_shadow: string = "";
+    const init_tone: readonly string[] = Object.freeze(["ledger", "ledger-idle"]);
+    const stateCell = shallowRef<LedgerState>(Object.freeze({ value: init_value, count: init_count }));
+    const st_shadow = shallowRef<string>(init_shadow);
+    const st_tone = shallowRef<readonly string[]>(init_tone);
+    const fn_currentTone = (): readonly string[] => st_tone.value;
+    const fn_currentValue = (): string => stateCell.value.value;
+    const fn_currentCount = (): number => stateCell.value.count;
+    const fn_isLocked = (): boolean => $inputs.locked;
+    const act_rename = (label: string): ActionDispatch => {
+      if ($owner.active()) {
+        readText(label, "Ledger.rename.label");
+      }
+      return dispatchAction($owner, () => {
+        let s_value = stateCell.value.value;
+        let s_tone = st_tone.value;
+        s_value = label;
+        s_tone = Object.freeze(["ledger", "ledger-renamed"]);
+        if (!(stateCell.value.value === s_value)) stateCell.value = Object.freeze({ ...stateCell.value, value: s_value });
+        const next = s_tone;
+        if (!sameTokens(st_tone.value, next)) {
+          st_tone.value = next;
+        }
+        return committed;
+      });
+    };
+    const act_apply = (): ActionDispatch => {
+      return dispatchAction($owner, ($in: LedgerInputs) => {
+        $inputs = $in;
+        let s_value = stateCell.value.value;
+        let s_count = stateCell.value.count;
+        const currentCount = (): number => s_count;
+        const currentValue = (): string => s_value;
+        let pendingEffect: [string] | undefined;
+        s_value = $inputs.next;
+        s_count = (currentCount() + 1);
+        if (($inputs.next === $inputs.allowed)) {
+          pendingEffect = [currentValue()];
+          if (!(stateCell.value.value === s_value) || !Object.is(stateCell.value.count, s_count)) stateCell.value = Object.freeze({ value: s_value, count: s_count });
+          return sendSignals($owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; emit_changed(prepared[0]); });
+        } else {
+          throw new (ActionFailure)("not-allowed", { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 });
+        }
+      });
+    };
+    const act_bump = (): ActionDispatch => {
+      return dispatchAction($owner, ($in: LedgerInputs) => {
+        $inputs = $in;
+        let s_count = stateCell.value.count;
+        let s_shadow = st_shadow.value;
+        const currentCount = (): number => s_count;
+        s_shadow = $inputs.next;
+        s_count = (currentCount() + 1);
+        const operand = s_shadow;
+        st_shadow.value = s_shadow;
+        if (!Object.is(stateCell.value.count, s_count)) stateCell.value = Object.freeze({ ...stateCell.value, count: s_count });
+        return sendSignals($owner, () => { emit_changed(operand); });
+      });
+    };
+    const act_reset = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        let s_value = stateCell.value.value;
+        s_value = "never";
+        throw new (ActionFailure)("never", { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 });
+      });
+    };
+    const act_silent = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        if (!Object.is(stateCell.value.count, (fn_currentCount() + 1))) stateCell.value = Object.freeze({ ...stateCell.value, count: (fn_currentCount() + 1) });
+        return committed;
+      });
+    };
+    const act_guarded = (): ActionDispatch => {
+      return dispatchAction($owner, ($in: LedgerInputs) => {
+        $inputs = $in;
+        let s_value = stateCell.value.value;
+        let pendingEffect: [string] | undefined;
+        if (fn_isLocked()) {
+          return committed;
+        } else {
+          s_value = $inputs.next;
+          pendingEffect = [$inputs.next];
+          if (!(stateCell.value.value === s_value)) stateCell.value = Object.freeze({ ...stateCell.value, value: s_value });
+          return sendSignals($owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; emit_changed(prepared[0]); });
+        }
+      });
+    };
+    const $handle: LedgerHandle = {
+      get value() {
+        $owner.read();
+        return fn_currentValue();
+      },
+      get count() {
+        $owner.read();
+        return fn_currentCount();
+      },
+      apply() { return act_apply(); },
+      bump() { return act_bump(); },
+      reset() { return act_reset(); },
+      silent() { return act_silent(); },
+      guarded() { return act_guarded(); },
+      rename(a0: string) { return act_rename(a0); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("button", { type: "button", disabled: fn_isLocked(), class: fn_currentTone(), style: $inputs.appearance?.(Object.freeze({ value: fn_currentValue(), count: fn_currentCount() })), onClick: () => { if (!$viewActive || !$owner.active()) return; $inputs = $owner.read(); if (fn_isLocked()) return; observeNativeAction(act_guarded()); } }, [fn_currentValue()]);
+    };
+    onActivated(() => { $viewActive = true; });
+    onDeactivated(() => { $viewActive = false; });
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Ledger, type LedgerProjection as LedgerProjection, type LedgerHandle as LedgerHandle };

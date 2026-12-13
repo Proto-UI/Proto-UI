@@ -1,0 +1,29 @@
+import { requireProvider } from "@proto.ui/compiler/support/context";
+import { type CSSProperties, type InjectionKey, defineComponent, h, inject } from "vue";
+
+type Data0 = {
+    readonly value: number;
+};
+type Data1 = {
+    readonly a: Data0;
+    readonly b: Data0;
+};
+type Data2 = {
+    readonly a: Data1;
+    readonly b: Data1;
+};
+
+const SHARED: InjectionKey<() => Data2> = Symbol("shared");
+export { SHARED };
+
+const SharedReaders = defineComponent({
+  name: "SharedReaders",
+  setup(_props) {
+    const ctx_shared = requireProvider(inject(SHARED, undefined), "shared", "SharedReaders.shared");
+    const $render = () => {
+      return h("div", null, []);
+    };
+    return $render;
+  },
+});
+export { SharedReaders };

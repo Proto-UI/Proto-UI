@@ -1,0 +1,36 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type CSSProperties, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+
+interface BadgeHandle {
+  act(): ActionDispatch;
+}
+const Badge = defineComponent({
+  name: "Badge",
+  emits: {
+    changed: (_v: number) => true,
+  },
+  setup(_props, { emit: $emit, expose: $expose }) {
+    const emit_changed = (v: number) => $emit("changed", v);
+    const $owner = new (LiveInputs)(() => undefined);
+    const init_count: number = 0;
+    const st_count = shallowRef<number>(init_count);
+    const act_act = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        let s_count = st_count.value;
+        s_count = 1;
+        st_count.value = s_count;
+        return sendSignals($owner, () => { emit_changed(1); });
+      });
+    };
+    const $handle: BadgeHandle = {
+      act() { return act_act(); },
+    };
+    const $render = () => {
+      return h("span", null, []);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Badge, type BadgeHandle as BadgeHandle };

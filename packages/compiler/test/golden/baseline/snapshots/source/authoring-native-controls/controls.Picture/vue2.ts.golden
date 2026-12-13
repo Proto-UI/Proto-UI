@@ -1,0 +1,60 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { createImageView } from "@proto.ui/compiler/support/native-controls";
+import { readBool, readEnum, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface PictureInputs {
+  readonly uri: string;
+  readonly description: string;
+  readonly decorative: boolean;
+  readonly fit: string;
+}
+const Picture = Vue.extend({
+  name: "Picture",
+  props: {
+    uri: { type: null as unknown as PropType<string>, default: "" },
+    description: { type: null as unknown as PropType<string>, default: "" },
+    decorative: { type: null as unknown as PropType<boolean>, default: false },
+    fit: { type: null as unknown as PropType<"contain" | "cover" | "fill">, default: "contain" },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): PictureInputs => ({ uri: ((($vm.uri) as unknown) === undefined ? "" : readText($vm.uri, "Picture.uri")), description: ((($vm.description) as unknown) === undefined ? "" : readText($vm.description, "Picture.description")), decorative: ((($vm.decorative) as unknown) === undefined ? false : readBool($vm.decorative, "Picture.decorative")), fit: ((($vm.fit) as unknown) === undefined ? "contain" : readEnum($vm.fit, ["contain", "cover", "fill"], "Picture.fit")) });
+    const $published = $read; let $inputs!: PictureInputs;
+    const $owner = new (LiveInputs)($published);
+    const $nativeControl = createImageView();
+    const fn_image_view_src = (): string => $inputs.uri;
+    const fn_image_view_alt = (): string => $inputs.description;
+    const fn_image_view_decorative = (): boolean => $inputs.decorative;
+    const fn_image_view_fit = (): string => $inputs.fit;
+    const $syncNative = (): void => {
+      $inputs = $owner.read();
+      $nativeControl.update({ src: fn_image_view_src(), alt: fn_image_view_alt(), decorative: fn_image_view_decorative(), fit: fn_image_view_fit() });
+    };
+    const act_observe = (status: string): ActionDispatch => {
+      if ($owner.active()) {
+        readText(status, "Picture.observe.status");
+      }
+      return dispatchAction($owner, () => {
+        const operand = status;
+        return sendSignals($owner, () => { $vm.$emit("status", operand); });
+      });
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $nativeControl.attach($root, $signal, ($f) => { observeNativeAction(act_observe($f)); }); $syncNative();
+    });
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("img", {  }, []);
+    };
+    return { proto: Object.freeze({ render: $render, mount() { $bindInputs($vm.$el); }, sync() { $syncNative(); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+  },
+  mounted(): void { this.proto.mount(); },
+  updated(): void { this.proto.sync(); },
+  activated(): void { this.proto.act(true); },
+  deactivated(): void { this.proto.act(false); },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Picture };

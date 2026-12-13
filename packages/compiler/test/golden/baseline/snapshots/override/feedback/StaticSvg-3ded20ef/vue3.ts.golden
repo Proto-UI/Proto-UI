@@ -1,0 +1,17 @@
+import { type CSSProperties, defineComponent, h } from "vue";
+
+const StaticSvg = defineComponent({
+  name: "StaticSvg",
+  setup(_props) {
+    const fn_svg_viewBox = (): string => "0 0 16 16";
+    const fn_svg_width = (): number => 12;
+    const fn_svg_height = (): number => 16;
+    const fn_svg_strokeLinecap = (): string => "round";
+    const fn_svg_d = (): string => "M0 0L12 12";
+    const $render = () => {
+      return h("svg", { viewBox: fn_svg_viewBox(), width: fn_svg_width(), height: fn_svg_height(), "stroke-linecap": fn_svg_strokeLinecap() }, [h("path", { d: fn_svg_d() }, [])]);
+    };
+    return $render;
+  },
+});
+export { StaticSvg };

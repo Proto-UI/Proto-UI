@@ -1,0 +1,54 @@
+import { missingInput, readBool, readNumber } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface ParityInputs {
+  readonly a: number;
+  readonly b: number;
+  readonly key_same_true: boolean;
+  readonly key_distinct_false: boolean;
+  readonly key_nested_same_true: boolean;
+  readonly key_nested_distinct_false: boolean;
+  readonly family_distinct_false: boolean;
+  readonly prop_same_true: boolean;
+  readonly prop_distinct_false: boolean;
+  readonly host_record_true: boolean;
+  readonly host_record_changed_false: boolean;
+  readonly state_same_true: boolean;
+  readonly state_distinct_false: boolean;
+  readonly opaque_same_true: boolean;
+  readonly opaque_distinct_false: boolean;
+}
+const Parity = Vue.extend({
+  name: "Parity",
+  props: {
+    a: { type: null as unknown as PropType<number>, required: true },
+    b: { type: null as unknown as PropType<number>, required: true },
+    key_same_true: { type: null as unknown as PropType<boolean>, required: true },
+    key_distinct_false: { type: null as unknown as PropType<boolean>, required: true },
+    key_nested_same_true: { type: null as unknown as PropType<boolean>, required: true },
+    key_nested_distinct_false: { type: null as unknown as PropType<boolean>, required: true },
+    family_distinct_false: { type: null as unknown as PropType<boolean>, required: true },
+    prop_same_true: { type: null as unknown as PropType<boolean>, required: true },
+    prop_distinct_false: { type: null as unknown as PropType<boolean>, required: true },
+    host_record_true: { type: null as unknown as PropType<boolean>, required: true },
+    host_record_changed_false: { type: null as unknown as PropType<boolean>, required: true },
+    state_same_true: { type: null as unknown as PropType<boolean>, required: true },
+    state_distinct_false: { type: null as unknown as PropType<boolean>, required: true },
+    opaque_same_true: { type: null as unknown as PropType<boolean>, required: true },
+    opaque_distinct_false: { type: null as unknown as PropType<boolean>, required: true },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): ParityInputs => ({ a: ((($vm.a) as unknown) === undefined ? missingInput("Parity.a") : readNumber($vm.a, "Parity.a")), b: ((($vm.b) as unknown) === undefined ? missingInput("Parity.b") : readNumber($vm.b, "Parity.b")), key_same_true: ((($vm.key_same_true) as unknown) === undefined ? missingInput("Parity.key_same_true") : readBool($vm.key_same_true, "Parity.key_same_true")), key_distinct_false: ((($vm.key_distinct_false) as unknown) === undefined ? missingInput("Parity.key_distinct_false") : readBool($vm.key_distinct_false, "Parity.key_distinct_false")), key_nested_same_true: ((($vm.key_nested_same_true) as unknown) === undefined ? missingInput("Parity.key_nested_same_true") : readBool($vm.key_nested_same_true, "Parity.key_nested_same_true")), key_nested_distinct_false: ((($vm.key_nested_distinct_false) as unknown) === undefined ? missingInput("Parity.key_nested_distinct_false") : readBool($vm.key_nested_distinct_false, "Parity.key_nested_distinct_false")), family_distinct_false: ((($vm.family_distinct_false) as unknown) === undefined ? missingInput("Parity.family_distinct_false") : readBool($vm.family_distinct_false, "Parity.family_distinct_false")), prop_same_true: ((($vm.prop_same_true) as unknown) === undefined ? missingInput("Parity.prop_same_true") : readBool($vm.prop_same_true, "Parity.prop_same_true")), prop_distinct_false: ((($vm.prop_distinct_false) as unknown) === undefined ? missingInput("Parity.prop_distinct_false") : readBool($vm.prop_distinct_false, "Parity.prop_distinct_false")), host_record_true: ((($vm.host_record_true) as unknown) === undefined ? missingInput("Parity.host_record_true") : readBool($vm.host_record_true, "Parity.host_record_true")), host_record_changed_false: ((($vm.host_record_changed_false) as unknown) === undefined ? missingInput("Parity.host_record_changed_false") : readBool($vm.host_record_changed_false, "Parity.host_record_changed_false")), state_same_true: ((($vm.state_same_true) as unknown) === undefined ? missingInput("Parity.state_same_true") : readBool($vm.state_same_true, "Parity.state_same_true")), state_distinct_false: ((($vm.state_distinct_false) as unknown) === undefined ? missingInput("Parity.state_distinct_false") : readBool($vm.state_distinct_false, "Parity.state_distinct_false")), opaque_same_true: ((($vm.opaque_same_true) as unknown) === undefined ? missingInput("Parity.opaque_same_true") : readBool($vm.opaque_same_true, "Parity.opaque_same_true")), opaque_distinct_false: ((($vm.opaque_distinct_false) as unknown) === undefined ? missingInput("Parity.opaque_distinct_false") : readBool($vm.opaque_distinct_false, "Parity.opaque_distinct_false")) });
+    const $published = $read; let $inputs!: ParityInputs;
+    const st_s1: number = 0;
+    const st_s2: number = 0;
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("div", {  }, []);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Parity };

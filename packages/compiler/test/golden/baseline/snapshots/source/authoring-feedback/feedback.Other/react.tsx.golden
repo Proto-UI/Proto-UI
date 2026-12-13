@@ -1,0 +1,18 @@
+import { readNumber, readText } from "@proto.ui/compiler/support/react";
+import { createElement } from "react";
+
+export interface OtherProps {
+  readonly size?: number;
+  readonly strokeWidth?: number;
+  readonly stroke?: string;
+  readonly fill?: string;
+}
+function readOtherInputs($props: OtherProps) {
+  return { size: (Object.hasOwn($props, "size") ? readNumber($props.size, "Other.size") : 24), strokeWidth: (Object.hasOwn($props, "strokeWidth") ? readNumber($props.strokeWidth, "Other.strokeWidth") : 2), stroke: (Object.hasOwn($props, "stroke") ? readText($props.stroke, "Other.stroke") : "currentColor"), fill: (Object.hasOwn($props, "fill") ? readText($props.fill, "Other.fill") : "none") };
+}
+type OtherInputs = ReturnType<typeof readOtherInputs>;
+function Other($props: OtherProps) {
+  const $inputs = readOtherInputs($props);
+  return createElement("svg", { viewBox: "0 0 24 24", width: $inputs.size, height: $inputs.size, strokeWidth: $inputs.strokeWidth, stroke: $inputs.stroke, fill: $inputs.fill, strokeLinecap: "round", strokeLinejoin: "round" }, createElement("g", { transform: "translate(1 1)" }, createElement("circle", { cx: 4, cy: 5, r: 3 }), createElement("path", { d: "M8 8L7 7" })));
+}
+export { Other };

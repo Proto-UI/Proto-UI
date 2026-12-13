@@ -1,0 +1,453 @@
+{
+  "version": 6,
+  "id": "Exact",
+  "name": "Exact",
+  "prototypeName": "frame",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+    "start": 225,
+    "end": 1006
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_revision:1",
+        "name": "revision",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+          "start": 302,
+          "end": 363
+        }
+      },
+      "init": "init_revision:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_measured:3",
+        "name": "measured",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+          "start": 388,
+          "end": 449
+        }
+      },
+      "init": "init_measured:4"
+    }
+  ],
+  "signals": [
+    {
+      "id": "ev_sampled:5",
+      "name": "sampled",
+      "type": "data:0",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+        "start": 472,
+        "end": 515
+      }
+    }
+  ],
+  "capabilities": [
+    {
+      "kind": "geometry",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+        "start": 523,
+        "end": 766
+      },
+      "inputs": [
+        {
+          "name": "revision",
+          "fn": "geometry_revision:7",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 565,
+            "end": 573
+          }
+        }
+      ],
+      "callback": "act_measure:6",
+      "mode": "exact"
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_revision:2",
+        "name": "init_revision",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+          "start": 353,
+          "end": 360
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 359,
+            "end": 360
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_measured:4",
+        "name": "init_measured",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+          "start": 439,
+          "end": 446
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 445,
+            "end": 446
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_measure:6",
+        "name": "measure",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+          "start": 639,
+          "end": 755
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_sample",
+          "name": "sample",
+          "type": "data:0",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 645,
+            "end": 651
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_measured:3",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "state",
+              "id": "st_measured:3"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 668,
+            "end": 709
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_sampled:5",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_sample"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 720,
+            "end": 745
+          }
+        }
+      ],
+      "dependencies": [
+        "st_measured:3"
+      ]
+    },
+    {
+      "binding": {
+        "id": "geometry_revision:7",
+        "name": "geometry_revision",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+          "start": 565,
+          "end": 573
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_revision:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_revision:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 565,
+            "end": 573
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_advance:8",
+        "name": "advance",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+          "start": 842,
+          "end": 891
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_revision:1",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "state",
+              "id": "st_revision:1"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 851,
+            "end": 891
+          }
+        }
+      ],
+      "dependencies": [
+        "st_revision:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:9",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+          "start": 949,
+          "end": 991
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "eq",
+              "left": {
+                "kind": "state",
+                "id": "st_revision:1"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "3ff0000000000000"
+                }
+              },
+              "operandType": "number"
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "one"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "other"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 949,
+            "end": 991
+          }
+        }
+      ],
+      "dependencies": [
+        "st_revision:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [
+    {
+      "name": "advance",
+      "fn": "act_advance:8"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "section",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:9",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+          "start": 949,
+          "end": 991
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+      "start": 925,
+      "end": 993
+    }
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "generation",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 472,
+            "end": 515
+          }
+        },
+        {
+          "name": "height",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 472,
+            "end": 515
+          }
+        },
+        {
+          "name": "measurable",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 472,
+            "end": 515
+          }
+        },
+        {
+          "name": "requested",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 472,
+            "end": 515
+          }
+        },
+        {
+          "name": "revision",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 472,
+            "end": 515
+          }
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 472,
+            "end": 515
+          }
+        },
+        {
+          "name": "width",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 472,
+            "end": 515
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+        "start": 472,
+        "end": 515
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

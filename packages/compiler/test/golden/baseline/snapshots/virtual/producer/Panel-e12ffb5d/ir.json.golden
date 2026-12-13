@@ -1,0 +1,385 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "prototypeName": "pair-equality",
+  "source": {
+    "file": "entry.ts",
+    "start": 237,
+    "end": 808
+  },
+  "props": [
+    {
+      "id": "prop:a",
+      "name": "a",
+      "type": "text",
+      "source": {
+        "file": "entry.ts",
+        "start": 328,
+        "end": 363
+      },
+      "default": {
+        "kind": "text",
+        "value": "x"
+      }
+    },
+    {
+      "id": "prop:b",
+      "name": "b",
+      "type": "text",
+      "source": {
+        "file": "entry.ts",
+        "start": 365,
+        "end": 400
+      },
+      "default": {
+        "kind": "text",
+        "value": "x"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_first:1",
+        "name": "first",
+        "type": "data:0",
+        "source": {
+          "file": "entry.ts",
+          "start": 423,
+          "end": 521
+        }
+      },
+      "init": "init_first:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_second:3",
+        "name": "second",
+        "type": "data:0",
+        "source": {
+          "file": "entry.ts",
+          "start": 542,
+          "end": 641
+        }
+      },
+      "init": "init_second:4"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_first:2",
+        "name": "init_first",
+        "type": "data:0",
+        "source": {
+          "file": "entry.ts",
+          "start": 469,
+          "end": 518
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "record",
+            "type": "data:0",
+            "fields": [
+              {
+                "name": "left",
+                "value": {
+                  "kind": "prop",
+                  "id": "prop:a"
+                }
+              },
+              {
+                "name": "right",
+                "value": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "r"
+                  }
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 477,
+            "end": 518
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:a"
+      ]
+    },
+    {
+      "binding": {
+        "id": "init_second:4",
+        "name": "init_second",
+        "type": "data:0",
+        "source": {
+          "file": "entry.ts",
+          "start": 589,
+          "end": 638
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "record",
+            "type": "data:0",
+            "fields": [
+              {
+                "name": "left",
+                "value": {
+                  "kind": "prop",
+                  "id": "prop:b"
+                }
+              },
+              {
+                "name": "right",
+                "value": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "r"
+                  }
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 597,
+            "end": 638
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:b"
+      ]
+    },
+    {
+      "binding": {
+        "id": "fn_describe:6",
+        "name": "describe",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 120,
+          "end": 219
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_same",
+          "name": "same",
+          "type": "bool",
+          "source": {
+            "file": "entry.ts",
+            "start": 138,
+            "end": 151
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "ref",
+            "id": "p_0_same"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "same"
+                }
+              },
+              "source": {
+                "file": "entry.ts",
+                "start": 177,
+                "end": 191
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "entry.ts",
+            "start": 167,
+            "end": 191
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "different"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 196,
+            "end": 215
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_label:5",
+        "name": "label",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 681,
+          "end": 740
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "call",
+            "fn": "fn_describe:6",
+            "args": [
+              {
+                "kind": "bin",
+                "op": "eq",
+                "left": {
+                  "kind": "state",
+                  "id": "st_first:1"
+                },
+                "right": {
+                  "kind": "state",
+                  "id": "st_second:3"
+                },
+                "operandType": "data:0"
+              }
+            ]
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 689,
+            "end": 740
+          }
+        }
+      ],
+      "dependencies": [
+        "st_first:1",
+        "st_second:3"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:7",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 783,
+          "end": 798
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_label:5"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 783,
+            "end": 798
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_label:5"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:7",
+        "source": {
+          "file": "entry.ts",
+          "start": 783,
+          "end": 798
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 762,
+      "end": 800
+    }
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "left",
+          "type": "text",
+          "source": {
+            "file": "entry.ts",
+            "start": 423,
+            "end": 521
+          }
+        },
+        {
+          "name": "right",
+          "type": "text",
+          "source": {
+            "file": "entry.ts",
+            "start": 423,
+            "end": 521
+          }
+        }
+      ],
+      "source": {
+        "file": "entry.ts",
+        "start": 423,
+        "end": 521
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

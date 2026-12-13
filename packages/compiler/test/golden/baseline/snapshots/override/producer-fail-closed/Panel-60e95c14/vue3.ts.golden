@@ -1,0 +1,32 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { type CSSProperties, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
+
+const Panel = defineComponent({
+  name: "Panel",
+  setup(_props) {
+    const $owner = new (LiveInputs)(() => undefined);
+    const act_created = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        return committed;
+      });
+    };
+    const act_disposed = ($dispatch = dispatchAction): ActionDispatch => {
+      return $dispatch($owner, () => {
+        return committed;
+      });
+    };
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $bindInputs = bindViewEpoch(($root, $signal) => {
+    }, () => { observeCallback(act_disposed(dispatchViewCleanup)); });
+    const $render = () => {
+      return h("div", { ref: $inputRoot }, []);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); observeNativeAction(act_created()); });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    return $render;
+  },
+});
+export { Panel };

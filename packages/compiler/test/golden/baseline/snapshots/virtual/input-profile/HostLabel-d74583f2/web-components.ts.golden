@@ -1,0 +1,86 @@
+import { readText } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+interface HostLabelInputs {
+  readonly label: string;
+}
+export class HostLabel extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["label"]); }
+  #p: string | undefined;
+  #s!: boolean;
+  #_in: HostLabelInputs | undefined;
+  #_with<T>(v: HostLabelInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false; #_ret = false;
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #t_2: Text | undefined;
+  #m(): boolean {
+    return false;
+  }
+  #m_2(): string {
+    return this.#_in!.label;
+  }
+  #m_3(): string {
+    return (this.#s ? "On" : "Off");
+  }
+  get label(): string | undefined { return this.#p; }
+  set label(value: string | undefined) { this.#p = value; this.#_inv(); }
+  #_read(): HostLabelInputs {
+    return {
+      label: this.#p === undefined ? "" : readText(this.#p, "HostLabel.label"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (this.#_ret) {
+      this.#_ret = false;
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("span");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t_2 = document.createTextNode(""); _root.append(this.#t_2);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_ret = true;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#t_2 = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_read(), () => {
+      this.#t!.data = this.#m_2();
+      this.#t_2!.data = this.#m_3();
+    });
+  }
+}

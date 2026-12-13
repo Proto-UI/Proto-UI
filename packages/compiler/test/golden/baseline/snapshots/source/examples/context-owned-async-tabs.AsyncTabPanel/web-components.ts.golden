@@ -1,0 +1,310 @@
+import { authoringLoadTab as loadTab } from "./externs";
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { missingProvider } from "@proto.ui/compiler/support/context";
+import { createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
+import { OwnedTaskGroup, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { ownMember, readCallback, readEnum, readObject, readText } from "@proto.ui/compiler/support/values";
+
+type Data0 = {
+    readonly value: string;
+};
+type Data1 = {};
+function sameData1(a: Data1, b: Data1): boolean {
+  return true;
+}
+type Data2 = {
+    readonly requested: string;
+};
+function sameData2(a: Data2, b: Data2): boolean {
+  return (a.requested === b.requested);
+}
+type Data3 = {
+    readonly selected: string;
+    readonly text: string;
+};
+function sameData3(a: Data3, b: Data3): boolean {
+  return (a.selected === b.selected) && (a.text === b.text);
+}
+type Data4 = "unavailable";
+type Data5 = {
+    readonly kind: Data4;
+    readonly message: string;
+};
+function sameData5(a: Data5, b: Data5): boolean {
+  return (a.kind === b.kind) && (a.message === b.message);
+}
+type Data6 = {
+    readonly failure: Data5;
+    readonly selected: string;
+};
+function sameData6(a: Data6, b: Data6): boolean {
+  return sameData5(a.failure, b.failure) && (a.selected === b.selected);
+}
+type Data7 = {
+    readonly current: string;
+    readonly requested: string;
+};
+function sameData7(a: Data7, b: Data7): boolean {
+  return (a.current === b.current) && (a.requested === b.requested);
+}
+type Data8 = {
+    readonly kind: "cancelled";
+} | {
+    readonly kind: "failed";
+    readonly failure: Data5;
+    readonly selected: string;
+} | {
+    readonly kind: "idle";
+} | {
+    readonly kind: "loading";
+    readonly requested: string;
+} | {
+    readonly kind: "ready";
+    readonly selected: string;
+    readonly text: string;
+} | {
+    readonly kind: "stale";
+    readonly current: string;
+    readonly requested: string;
+};
+function sameData8(a: Data8, b: Data8): boolean {
+  if (a.kind !== b.kind) return false;
+  switch (a.kind) {
+    case "cancelled": return true;
+    case "failed": return sameData5(a.failure, (b as typeof a).failure) && (a.selected === (b as typeof a).selected);
+    case "idle": return true;
+    case "loading": return (a.requested === (b as typeof a).requested);
+    case "ready": return (a.selected === (b as typeof a).selected) && (a.text === (b as typeof a).text);
+    case "stale": return (a.current === (b as typeof a).current) && (a.requested === (b as typeof a).requested);
+  }
+}
+type Data9 = {
+    readonly error: Data5;
+};
+type Data10 = {
+    readonly kind: "err";
+    readonly error: Data5;
+} | {
+    readonly kind: "ok";
+    readonly value: string;
+};
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export type LoadTabResult = Data10;
+export const TAB_SELECTION = createElementContext<Data0>("authoring-tab-selection");
+
+export interface AsyncTabPanelProjection {
+  readonly panel: Data8;
+  readonly label: string;
+}
+interface AsyncTabPanelInputs {
+  readonly appearance?: ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>);
+}
+interface AsyncTabPanelTaskView { s: Data8 }
+export class AsyncTabPanel extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["appearance"]); }
+  #_app: ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s!: Data8;
+  #_in: AsyncTabPanelInputs | undefined;
+  #_with<T>(v: AsyncTabPanelInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #c: () => Data0 = missingProvider("authoring-tab-selection", "AsyncTabPanel.authoring-tab-selection"); #u_c: (() => void) | undefined;
+  #_stale = false; #_ver = 0; #_created = false; #_act = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<AsyncTabPanelInputs>(() => this.#_read()); }
+  #_tasks = this.#_newTasks();
+  #_newTasks() {
+    const owner = this.#_owner;
+    return {
+      t_2: new OwnedTaskGroup<AsyncTabPanelTaskView, void>("latest", ($enter) => dispatchAction(owner, ($inputs) => $enter(($body) => {
+        return this.#_with($inputs, () => {
+          const $view: AsyncTabPanelTaskView = { s: this.#s };
+          $body($view);
+          const $before0 = this.#s;
+          this.#s = $view.s;
+          const $c0 = !sameData8($before0, this.#s);
+          if ($c0) this.#_inv();
+          return finishAction(owner);
+        });
+      }))),
+    };
+  }
+  #_st_t_2(): void {
+    this.#_tasks.t_2.start((cb) => cb(), ($view, $task) => {
+      let $tv = $view;
+      const requested = this.#c().value;
+      $tv.s = Object.freeze({ kind: "loading" as const, requested: requested });
+      const operand = requested;
+      return $task.await(($signal) => checkTaskResult(loadTab(operand, $signal), ($v) => ((o) => { switch (readEnum(ownMember(o, "kind", "AsyncTabPanel.loadTab"), ["err", "ok"], "AsyncTabPanel.loadTab")) { case "err": return Object.freeze({ kind: "err" as const, error: ((o) => Object.freeze({ kind: readEnum(ownMember(o, "kind", ("AsyncTabPanel.loadTab") + ".error"), ["unavailable"], (("AsyncTabPanel.loadTab") + ".error") + ".kind"), message: readText(ownMember(o, "message", ("AsyncTabPanel.loadTab") + ".error"), (("AsyncTabPanel.loadTab") + ".error") + ".message") }))(readObject(ownMember(o, "error", "AsyncTabPanel.loadTab"), ("AsyncTabPanel.loadTab") + ".error")) }); case "ok": return Object.freeze({ kind: "ok" as const, value: readText(ownMember(o, "value", "AsyncTabPanel.loadTab"), ("AsyncTabPanel.loadTab") + ".value") }); } })(readObject($v, "AsyncTabPanel.loadTab"))), ($nv, $nt, result) => {
+        $tv = $nv; $task = $nt;
+        const current = this.#c().value;
+        if ((!(current === requested))) {
+          $tv.s = Object.freeze({ kind: "stale" as const, requested: requested, current: current });
+          return $task.complete(undefined);
+        }
+        switch (result.kind) {
+          case "err": {
+            $tv.s = Object.freeze({ kind: "failed" as const, selected: current, failure: result.error });
+            return $task.complete(undefined);
+            break;
+          }
+          case "ok": {
+            break;
+          }
+        }
+        $tv.s = Object.freeze({ kind: "ready" as const, selected: current, text: result.value });
+        return $task.complete(undefined);
+      });
+    }, observeNativeTask);
+  }
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #m(): Data8 {
+    return Object.freeze({ kind: "idle" as const });
+  }
+  #m_2(state: Data8): string {
+    switch (state.kind) {
+      case "cancelled": {
+        return "Cancelled";
+        break;
+      }
+      case "failed": {
+        return state.failure.message;
+        break;
+      }
+      case "idle": {
+        return "Idle";
+        break;
+      }
+      case "loading": {
+        return "Loading";
+        break;
+      }
+      case "ready": {
+        return state.text;
+        break;
+      }
+      case "stale": {
+        return "Selection changed; reload requested content";
+        break;
+      }
+    }
+  }
+  #m_3(): string {
+    return this.#m_2(this.#s);
+  }
+  #m_4(): Data8 {
+    return this.#s;
+  }
+  #m_5(): string {
+    return this.#m_3();
+  }
+  #m_6(): readonly string[] {
+    return Object.freeze(["authoring-tab-panel"]);
+  }
+  get appearance(): ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get panel(): Data8 {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_4();
+  }
+  get label(): string {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_3();
+  }
+  reload(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        return sendSignals(this.#_owner, () => { this.#_st_t_2(); });
+      });
+    });
+  }
+  cancel(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        let pending = before;
+        pending = Object.freeze({ kind: "cancelled" as const });
+        const $previous0 = before;
+        this.#s = pending;
+        const $c0 = !sameData8($previous0, this.#s);
+        if ($c0) this.#_inv();
+        return sendSignals(this.#_owner, () => { this.#_tasks.t_2.cancel((cb) => cb()); });
+      });
+    });
+  }
+  #_read(): AsyncTabPanelInputs {
+    return {
+      appearance: readCallback(this.#_app, "AsyncTabPanel.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+      this.#_tasks = this.#_newTasks();
+      this.#_act = false;
+    }
+    this.#u_c?.();
+    this.#u_c = requestContext(this, TAB_SELECTION, (read) => {
+      this.#c = read; this.#_inv();
+    });
+    if (this.#u_c === undefined) this.#c = missingProvider("authoring-tab-selection", "AsyncTabPanel.authoring-tab-selection");
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("section");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale && this.#_act)) {
+      this.#_render();
+    }
+    if (!this.#_act && this.isConnected) {
+      this.#_act = true;
+      observeNativeAction(this.reload());
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) { this.#u_c?.(); return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      const $t = this.#_tasks;
+      this.#_owner.release();
+      this.#u_c?.(); this.#u_c = undefined; 
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+      $t.t_2.dispose();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.className = this.#m_6().join(" ");
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ panel: this.#m_4(), label: this.#m_3() })));
+      this.#t!.data = this.#m_5();
+    });
+  }
+}

@@ -1,0 +1,295 @@
+{
+  "version": 6,
+  "id": "RustStrings",
+  "name": "RustStrings",
+  "prototypeName": "rust-string-literals",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
+    "start": 76,
+    "end": 915
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "drv_paths:1",
+        "name": "paths",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
+          "start": 173,
+          "end": 224
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
+            "start": 179,
+            "end": 224
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_controls:2",
+        "name": "controls",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
+          "start": 269,
+          "end": 321
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "\u0000\u0001\b\f\n\r\t\u000b\u001f"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
+            "start": 275,
+            "end": 321
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_unicode:3",
+        "name": "unicode",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
+          "start": 364,
+          "end": 401
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "汉字 café á 😀 􏿿"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
+            "start": 370,
+            "end": 401
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_delimiters:4",
+        "name": "delimiters",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
+          "start": 450,
+          "end": 501
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "\"quotes\" 'apostrophe' # {} /* text */ \\n"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
+            "start": 456,
+            "end": 501
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_lines:5",
+        "name": "lines",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
+          "start": 540,
+          "end": 568
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "a\r\nb c d"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
+            "start": 546,
+            "end": 568
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_empty:6",
+        "name": "empty",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
+          "start": 607,
+          "end": 615
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": ""
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
+            "start": 613,
+            "end": 615
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:7",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
+          "start": 892,
+          "end": 907
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_paths:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
+            "start": 892,
+            "end": 907
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_paths:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "paths",
+      "fn": "drv_paths:1"
+    },
+    {
+      "name": "controls",
+      "fn": "drv_controls:2"
+    },
+    {
+      "name": "unicode",
+      "fn": "drv_unicode:3"
+    },
+    {
+      "name": "delimiters",
+      "fn": "drv_delimiters:4"
+    },
+    {
+      "name": "lines",
+      "fn": "drv_lines:5"
+    },
+    {
+      "name": "empty",
+      "fn": "drv_empty:6"
+    }
+  ],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:7",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
+          "start": 892,
+          "end": 907
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
+      "start": 871,
+      "end": 909
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

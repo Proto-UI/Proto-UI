@@ -1,0 +1,237 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "prototypeName": "counter",
+  "source": {
+    "file": "entry.ts",
+    "start": 84,
+    "end": 471
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_count:1",
+        "name": "count",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 152,
+          "end": 210
+        }
+      },
+      "init": "init_count:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_count:2",
+        "name": "init_count",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 200,
+          "end": 207
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 206,
+            "end": 207
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_inc:3",
+        "name": "inc",
+        "type": "unit",
+        "source": {
+          "file": "entry.ts",
+          "start": 248,
+          "end": 294
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_count:1",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "state",
+              "id": "st_count:1"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 257,
+            "end": 292
+          }
+        }
+      ],
+      "dependencies": [
+        "st_count:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_count:4",
+        "name": "proj_count",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 366,
+          "end": 371
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_count:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_count:1"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 366,
+            "end": 371
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:5",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 418,
+          "end": 459
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "gt",
+              "left": {
+                "kind": "state",
+                "id": "st_count:1"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "0000000000000000"
+                }
+              }
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "Positive"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "Zero"
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 418,
+            "end": 459
+          }
+        }
+      ],
+      "dependencies": [
+        "st_count:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "count",
+      "fn": "proj_count:4"
+    }
+  ],
+  "actions": [
+    {
+      "name": "inc",
+      "fn": "act_inc:3"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "button",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:5",
+        "source": {
+          "file": "entry.ts",
+          "start": 418,
+          "end": 459
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 395,
+      "end": 461
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

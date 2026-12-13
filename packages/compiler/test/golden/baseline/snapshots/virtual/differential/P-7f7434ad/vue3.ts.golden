@@ -1,0 +1,25 @@
+import { readNumber } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h } from "vue";
+
+interface PInputs {
+  readonly n: number;
+}
+const P = defineComponent({
+  name: "P",
+  props: {
+    n: { type: null as unknown as PropType<number>, default: 1 },
+  },
+  setup($props) {
+    const $read = (): PInputs => ({ n: ((($props.n) as unknown) === undefined ? 1 : readNumber($props.n, "P.n")) });
+    const $published = $read; let $inputs!: PInputs;
+    const fn_add = (a: number, b: number): number => (a + b);
+    const fn_d = (): string => (fn_add($inputs.n, 10) === 11 ? "y" : "n");
+    const fn_text = (): string => fn_d();
+    const $render = () => {
+      $inputs = $published();
+      return h("span", null, [fn_text()]);
+    };
+    return $render;
+  },
+});
+export { P };

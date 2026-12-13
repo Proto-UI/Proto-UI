@@ -1,0 +1,5 @@
+{
+  "code": "host-name",
+  "category": "backend-missing",
+  "message": "toggle.proto.ts:514-562: web-components cannot expose \"constructor\". HTMLElement member, lifecycle callback, or reserved property already uses this name."
+}

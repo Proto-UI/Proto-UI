@@ -1,0 +1,39 @@
+import { type ActionDispatch, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/react";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { createElement, useRef, useState } from "react";
+
+export interface PanelProps {
+}
+function depth(n: number): number {
+  if ((n <= 0)) {
+    return 0;
+  }
+  const rest = depth(n - 1);
+  return (rest + 1);
+}
+function depthOf(n: number): number {
+  return depth(n);
+}
+function text(): string {
+  return (depthOf(3) > 2 ? "deep" : "shallow");
+}
+function Panel($props: PanelProps) {
+  const $owner = usePublishedInputs(undefined);
+  const [a, setA] = useState<number>(() => 1);
+  const aRef = useRef(a);
+  function inc(): ActionDispatch {
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      const next = (aRef.current + 1);
+      aRef.current = next;
+      setA(next);
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  useCreatedActions($owner, () => { observeNativeAction(inc()); observeNativeAction(inc()); });
+  return createElement("i", null, text());
+}
+export { Panel };

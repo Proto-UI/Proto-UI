@@ -1,0 +1,53 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type CSSProperties, type InjectionKey, defineComponent, h, onBeforeUnmount, onMounted, provide, shallowRef } from "vue";
+
+type Data0 = {
+    readonly active: boolean;
+};
+
+const ACTIVE: InjectionKey<() => Data0> = Symbol("active");
+
+interface ObservedHandle {
+  toggle(): ActionDispatch;
+}
+const Observed = defineComponent({
+  name: "Observed",
+  emits: {
+    changed: (_v: boolean) => true,
+    ready: (_v: string) => true,
+  },
+  setup(_props, { emit: $emit, expose: $expose }) {
+    const emit_changed = (v: boolean) => $emit("changed", v);
+    const emit_ready = (v: string) => $emit("ready", v);
+    const $owner = new (LiveInputs)(() => undefined);
+    const init_active: boolean = false;
+    const st_active = shallowRef<boolean>(init_active);
+    const fn_provide_active = (): Data0 => Object.freeze({ active: st_active.value });
+    const fn_text = (): string => "Toggle";
+    const act_boot = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        return sendSignals($owner, () => { emit_ready("settled"); });
+      });
+    };
+    const act_toggle = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        let s_active = st_active.value;
+        s_active = true;
+        st_active.value = s_active;
+        return sendSignals($owner, () => { emit_changed(true); });
+      });
+    };
+    const $handle: ObservedHandle = {
+      toggle() { return act_toggle(); },
+    };
+    const $render = () => {
+      return h("button", { type: "button" }, [fn_text()]);
+    };
+    onMounted(() => { observeNativeAction(act_boot()); });
+    onBeforeUnmount(() => { $owner.release(); });
+    provide(ACTIVE, () => fn_provide_active());
+    $expose($handle);
+    return $render;
+  },
+});
+export { Observed, type ObservedHandle as ObservedHandle };

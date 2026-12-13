@@ -1,0 +1,46 @@
+import { DisposedInstanceError } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount } from "vue";
+
+interface PairProjection {
+  readonly left: boolean;
+  readonly right: boolean;
+}
+interface PairHandle extends PairProjection {
+}
+interface PairInputs {
+  readonly appearance?: (p: PairProjection) => CSSProperties;
+}
+const Pair = defineComponent({
+  name: "Pair",
+  props: {
+    appearance: { type: Function as PropType<(p: PairProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): PairInputs => ({ appearance: readCallback($props.appearance, "Pair.appearance") });
+    const $published = $read; let $inputs!: PairInputs;
+    let $alive = true;
+    const st_left: boolean = false;
+    const st_right: boolean = true;
+    const fn_left = (): boolean => st_left;
+    const fn_right = (): boolean => st_right;
+    const $handle: PairHandle = {
+      get left() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        return fn_left();
+      },
+      get right() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        return fn_right();
+      },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("div", { style: $inputs.appearance?.(Object.freeze({ left: fn_left(), right: fn_right() })) }, []);
+    };
+    onBeforeUnmount(() => { $alive = false; });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Pair, type PairProjection as PairProjection, type PairHandle as PairHandle };

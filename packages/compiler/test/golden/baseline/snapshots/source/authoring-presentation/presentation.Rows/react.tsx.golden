@@ -1,0 +1,87 @@
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, dispatchAction, missingInput, observeNativeAction, readBool, readCallback, readNumber, readTextList, sendSignals } from "@proto.ui/compiler/support/react";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { ownMember, readObject } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import { WindowCoordinator, bindScroll } from "@proto.ui/compiler/support/viewport";
+import { type ReactNode, createElement, useInsertionEffect, useLayoutEffect, useReducer, useState } from "react";
+
+type Data0 = readonly string[];
+type Data1 = {
+    readonly available: boolean;
+    readonly end: number;
+    readonly generation: number;
+    readonly keys: Data0;
+    readonly revision: number;
+    readonly start: number;
+};
+type Data2 = {
+    readonly atEnd: boolean;
+    readonly atStart: boolean;
+    readonly generation: number;
+    readonly position: number;
+    readonly revision: number;
+    readonly viewportRatio: number;
+};
+function readData2($v: unknown, $o: string): Data2 {
+  return ((o) => Object.freeze({ atEnd: readBool(ownMember(o, "atEnd", $o), ($o) + ".atEnd"), atStart: readBool(ownMember(o, "atStart", $o), ($o) + ".atStart"), generation: readNumber(ownMember(o, "generation", $o), ($o) + ".generation"), position: readNumber(ownMember(o, "position", $o), ($o) + ".position"), revision: readNumber(ownMember(o, "revision", $o), ($o) + ".revision"), viewportRatio: readNumber(ownMember(o, "viewportRatio", $o), ($o) + ".viewportRatio") }))(readObject($v, $o));
+}
+function readData1($v: unknown, $o: string): Data1 {
+  return ((o) => Object.freeze({ available: readBool(ownMember(o, "available", $o), ($o) + ".available"), end: readNumber(ownMember(o, "end", $o), ($o) + ".end"), generation: readNumber(ownMember(o, "generation", $o), ($o) + ".generation"), keys: readTextList(ownMember(o, "keys", $o), ($o) + ".keys"), revision: readNumber(ownMember(o, "revision", $o), ($o) + ".revision"), start: readNumber(ownMember(o, "start", $o), ($o) + ".start") }))(readObject($v, $o));
+}
+
+export interface RowsProps {
+  readonly items: Data0;
+  readonly extent?: number;
+  readonly position?: number;
+  readonly onWindowed?: (value: Data1) => void;
+  readonly onScrolled?: (value: Data2) => void;
+  readonly renderItem: (key: string) => ReactNode;
+}
+function readRowsInputs($props: RowsProps) {
+  return { items: (Object.hasOwn($props, "items") ? readTextList($props.items, "Rows.items") : missingInput("Rows.items")), extent: (Object.hasOwn($props, "extent") ? readNumber($props.extent, "Rows.extent") : 20), position: (Object.hasOwn($props, "position") ? readNumber($props.position, "Rows.position") : 0), onWindowed: readCallback($props.onWindowed, "Rows.onWindowed"), onScrolled: readCallback($props.onScrolled, "Rows.onScrolled") };
+}
+type RowsInputs = ReturnType<typeof readRowsInputs>;
+function Rows($props: RowsProps) {
+  const [$geometry] = useState(() => new (ViewGeometry)());
+  const [$window] = useState(() => new (WindowCoordinator)());
+  const [, $refresh] = useReducer((v: number) => v + 1, 0);
+  const $inputs = readRowsInputs($props);
+  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
+    $geometry.attach($root, $signal, undefined);
+    const $inputs = $owner.read();
+    $geometry.publishInputs(true, $inputs.position, $inputs.items, $inputs.extent, 1, 12);
+    bindScroll($geometry, $root, $signal, "vertical", () => { const $inputs = $owner.read(); return { preserveAnchor: true, position: $inputs.position }; }, ($f) => { observeNativeAction(scroll($f)); }, true);
+    $window.attach($geometry, $root, $signal, "vertical", () => { const $inputs = $owner.read(); return { keys: $inputs.items, itemExtent: $inputs.extent, overscan: 1, limit: 12, preserveAnchor: true }; }, $refresh, ($f) => { observeNativeAction(window($f)); });
+  }));
+  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
+  const $owner = usePublishedInputs($inputs);
+  function $publishView(): void {
+    const $inputs = $owner.read();
+    $geometry.publishInputs(true, $inputs.position, $inputs.items, $inputs.extent, 1, 12);
+  }
+  function scroll(s: Data2): ActionDispatch {
+    if ($owner.active()) {
+      s = readData2(s, "Rows.scroll.s");
+    }
+    return dispatchAction($owner, ($inputs) => {
+      const operand = s;
+      return sendSignals($owner, ($i: RowsInputs) => { $i.onScrolled?.(operand); });
+    });
+  }
+  function window(s: Data1): ActionDispatch {
+    if ($owner.active()) {
+      s = readData1(s, "Rows.window.s");
+    }
+    return dispatchAction($owner, ($inputs) => {
+      const operand = s;
+      return sendSignals($owner, ($i: RowsInputs) => { $i.onWindowed?.(operand); });
+    });
+  }
+  const $revision = $geometry.revisionFor(true, $inputs.position, $inputs.items, $inputs.extent, 1, 12);
+  const $windowRequest = $window.request;
+  useInsertionEffect(() => { $geometry.publishInputs(true, $inputs.position, $inputs.items, $inputs.extent, 1, 12); });
+  useLayoutEffect(() => { $geometry.commit($revision); $window.commitDOM($windowRequest, Boolean($props.renderItem)); });
+  return createElement("section", { ref: $bindInputs }, createElement("div", { style: $window.trackStyle }, $windowRequest ? $windowRequest.keys.map(($k, $i) => createElement("div", { key: $k, "data-window-key": $k, style: $window.rowStyle($windowRequest.start + $i) }, $props.renderItem?.($k))) : []));
+}
+export { Rows };

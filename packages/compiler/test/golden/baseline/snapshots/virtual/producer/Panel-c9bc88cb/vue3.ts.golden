@@ -1,0 +1,49 @@
+import { type CSSProperties, defineComponent, h } from "vue";
+
+type Data0 = {
+    readonly other: number;
+    readonly value: number;
+};
+type Data1 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: number;
+};
+type Data2 = {
+    readonly value: number;
+};
+type Data3 = {
+    readonly other: string;
+};
+type Data4 = {
+    readonly kind: "a";
+    readonly value: number;
+} | {
+    readonly kind: "b";
+    readonly other: string;
+};
+
+const Panel = defineComponent({
+  name: "Panel",
+  setup(_props) {
+    const fn_record = (): Data0 => Object.freeze({ other: 2, value: 3 });
+    const fn_presence = (): Data1 => Object.freeze({ kind: "present" as const, value: 4 });
+    const fn_tagged = (): Data4 => Object.freeze({ kind: "a" as const, value: 5 });
+    const fn_label = (): string => {
+      const r = fn_record();
+      const p = fn_presence();
+      const t = fn_tagged();
+      if ((p.kind === "present" && t.kind === "a")) {
+        return (r.value === 3 && r.other === 2 && p.value === 4 && t.value === 5 ? "last-write" : "wrong");
+      }
+      return "missing";
+    };
+    const fn_text = (): string => fn_label();
+    const $render = () => {
+      return h("div", null, [fn_text()]);
+    };
+    return $render;
+  },
+});
+export { Panel };

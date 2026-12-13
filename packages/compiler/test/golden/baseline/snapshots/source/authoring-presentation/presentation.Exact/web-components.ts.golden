@@ -1,0 +1,130 @@
+import { type ActionDispatch, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+
+type Data0 = {
+    readonly generation: number;
+    readonly height: number;
+    readonly measurable: boolean;
+    readonly requested: number;
+    readonly revision: number;
+    readonly status: string;
+    readonly width: number;
+};
+
+export class Exact extends HTMLElement {
+  #s!: number;
+  #s_2!: number;
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<undefined>(() => undefined); }
+  #_geo = new ViewGeometry("exact");
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #_bind = bindInputView((root, signal) => {
+    const $g = this.#_geo; $g.attach(root, signal, (f) => { observeNativeAction(this.#a(f)); }); this.#_pubView();
+  });
+  #m(): number {
+    return 0;
+  }
+  #m_2(): number {
+    return 0;
+  }
+  #m_3(): number {
+    return this.#s;
+  }
+  #m_4(): string {
+    return (this.#s === 1 ? "one" : "other");
+  }
+  advance(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = () => {
+      this.#_create();
+      const before = this.#s;
+      this.#s = (this.#s + 1);
+      const $previous0 = before;
+      const $c0 = !Object.is($previous0, this.#s);
+      if ($c0) this.#_inv();
+      if ($c0) this.#_pubView();
+      return committed;
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run() ?? committed;
+  }
+  #a(sample: Data0): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const sampleV = ((o) => Object.freeze({ generation: readNumber(ownMember(o, "generation", "Exact.measure.sample"), ("Exact.measure.sample") + ".generation"), height: readNumber(ownMember(o, "height", "Exact.measure.sample"), ("Exact.measure.sample") + ".height"), measurable: readBool(ownMember(o, "measurable", "Exact.measure.sample"), ("Exact.measure.sample") + ".measurable"), requested: readNumber(ownMember(o, "requested", "Exact.measure.sample"), ("Exact.measure.sample") + ".requested"), revision: readNumber(ownMember(o, "revision", "Exact.measure.sample"), ("Exact.measure.sample") + ".revision"), status: readText(ownMember(o, "status", "Exact.measure.sample"), ("Exact.measure.sample") + ".status"), width: readNumber(ownMember(o, "width", "Exact.measure.sample"), ("Exact.measure.sample") + ".width") }))(readObject(sample, "Exact.measure.sample"));
+    return dispatchAction(this.#_owner, ($inputs) => {
+      this.#_create();
+      const before = this.#s_2;
+      let pending = before;
+      pending = (pending + 1);
+      const operand = sampleV;
+      const $previous0 = before;
+      this.#s_2 = pending;
+      const $c0 = !Object.is($previous0, this.#s_2);
+      if ($c0) this.#_pubView();
+      return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("sampled", { detail: operand, bubbles: true, cancelable: true })); });
+    });
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#s_2 = this.#m_2();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("section");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_inv();
+    } else if (!(this.#_stale)) {
+      this.#_inv();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_pubView(): void {
+    if (!this.#_root) return;
+    this.#_geo.publish(this.#m_3());
+  }
+  #_render(): void {
+    const $rev = this.#m_3();
+    this.#t!.data = this.#m_4();
+    this.#_geo.commit($rev);
+  }
+}
+interface ExactEvents {
+  readonly sampled: globalThis.CustomEvent<Data0>;
+}
+type ExactKey = keyof ExactEvents | keyof globalThis.HTMLElementEventMap;
+export interface Exact {
+  addEventListener<K extends ExactKey>(type: K, listener: ((this: Exact, event: (K extends keyof ExactEvents ? ExactEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof ExactEvents ? ExactEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends ExactKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends ExactKey>(type: K, listener: ((this: Exact, event: (K extends keyof ExactEvents ? ExactEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof ExactEvents ? ExactEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends ExactKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}

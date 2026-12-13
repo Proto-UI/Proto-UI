@@ -1,0 +1,87 @@
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { type ActionDispatch, committed, deferAction, disposed, observeNativeAction, readBool, readCallback, readText } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { createFocusTarget } from "@proto.ui/compiler/support/traits";
+import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
+
+export interface DomainPanelProjection {
+  readonly focused: boolean;
+  readonly focusVisible: boolean;
+  readonly contrast: string;
+  readonly sameContrast: string;
+  readonly motion: string;
+  readonly initialFocus: boolean;
+}
+export interface DomainPanelProps {
+  readonly preferenceSource?: WebPreferenceSource;
+  readonly appearance?: (projection: DomainPanelProjection) => CSSProperties;
+  readonly ref?: Ref<DomainPanelHandle>;
+}
+export interface DomainPanelHandle extends DomainPanelProjection {
+}
+function readDomainPanelInputs($props: DomainPanelProps) {
+  return { preferenceSource: $props.preferenceSource };
+}
+type DomainPanelInputs = ReturnType<typeof readDomainPanelInputs>;
+const DomainPanel = forwardRef<DomainPanelHandle, DomainPanelProps>(function DomainPanel($props, $ref) {
+  const [$preferences] = useState(() => new (PreferenceObserver)(["preference.contrast", "preference.reducedMotion"]));
+  const [$focusTarget] = useState(() => createFocusTarget());
+  useLayoutEffect(() => $preferences.update($props.preferenceSource), [$props.preferenceSource]);
+  const $inputs = readDomainPanelInputs($props);
+  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
+    $focusTarget.attach($root, $signal, (f, v) => { observeNativeAction(publishFocus(f, v)); }, undefined);
+    $preferences.attach($root, $signal, ($v) => { observeNativeAction(publishPreferences($v[0], $v[1])); }, $owner.read().preferenceSource);
+  }));
+  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
+  const $owner = useRetainedInputs($inputs);
+  const [focused, setFocused] = useState<boolean>(() => false);
+  const [focusVisible, setFocusVisible] = useState<boolean>(() => false);
+  const [preference_contrast, setPreference_contrast] = useState<string>(() => "unknown");
+  const [preference_reducedMotion, setPreference_reducedMotion] = useState<string>(() => "unknown");
+  const [initialFocus] = useState<boolean>(() => focused);
+  const [$self] = useState(() => ({ focused, focusVisible, preference_contrast, preference_reducedMotion, initialFocus }));
+  function publishFocus(value0: boolean, value1: boolean): ActionDispatch {
+    if ($owner.active()) {
+      readBool(value0, "DomainPanel.publishFocus.value0");
+      readBool(value1, "DomainPanel.publishFocus.value1");
+    }
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      $self.focused = value0;
+      setFocused(value0);
+      $self.focusVisible = value1;
+      setFocusVisible(value1);
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  function publishPreferences(value0: string, value1: string): ActionDispatch {
+    if ($owner.active()) {
+      readText(value0, "DomainPanel.publishPreferences.value0");
+      readText(value1, "DomainPanel.publishPreferences.value1");
+    }
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      $self.preference_contrast = value0;
+      setPreference_contrast(value0);
+      $self.preference_reducedMotion = value1;
+      setPreference_reducedMotion(value1);
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  const $view = createElement("div", { tabIndex: 0, ref: $bindInputs, style: readCallback($props.appearance, "DomainPanel.appearance")?.(Object.freeze({ focused: focused, focusVisible: focusVisible, contrast: preference_contrast, sameContrast: preference_contrast, motion: preference_reducedMotion, initialFocus: initialFocus })) }, preference_contrast);
+  const $handle = useRef<DomainPanelHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get focused() { $owner.read(); return $self.focused; },
+    get focusVisible() { $owner.read(); return $self.focusVisible; },
+    get contrast() { $owner.read(); return $self.preference_contrast; },
+    get sameContrast() { $owner.read(); return $self.preference_contrast; },
+    get motion() { $owner.read(); return $self.preference_reducedMotion; },
+    get initialFocus() { $owner.read(); return $self.initialFocus; },
+  })), [$owner], $view);
+});
+export { DomainPanel };

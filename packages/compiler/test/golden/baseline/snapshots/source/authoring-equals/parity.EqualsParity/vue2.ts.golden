@@ -1,0 +1,153 @@
+import { DisposedInstanceError } from "@proto.ui/compiler/support/actions";
+import { omittedInput, presentInput, readBool, readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: string;
+};
+function equalData0(a: Data0, b: Data0): boolean {
+  return a.kind === "omitted" ? b.kind === "omitted" : b.kind === "present" && (a.value === b.value);
+}
+type Data1 = {
+    readonly label: string;
+    readonly score: number;
+};
+function equalData1(a: Data1, b: Data1): boolean {
+  return (a.label === b.label) && (a.score === b.score);
+}
+type Data2 = {
+    readonly value: number;
+};
+function equalData2(a: Data2, b: Data2): boolean {
+  return (a.value === b.value);
+}
+type Data3 = {
+    readonly error: string;
+};
+function equalData3(a: Data3, b: Data3): boolean {
+  return (a.error === b.error);
+}
+type Data4 = {
+    readonly kind: "err";
+    readonly error: string;
+} | {
+    readonly kind: "ok";
+    readonly value: number;
+};
+function equalData4(a: Data4, b: Data4): boolean {
+  if (a.kind !== b.kind) return false;
+  switch (a.kind) {
+    case "err": return (a.error === (b as typeof a).error);
+    case "ok": return (a.value === (b as typeof a).value);
+  }
+}
+type Data5 = {
+    readonly __brand: string;
+    readonly debugName: string;
+};
+function equalData5(a: Data5, b: Data5): boolean {
+  return (a.__brand === b.__brand) && (a.debugName === b.debugName);
+}
+type Data6 = {
+    readonly count: number;
+    readonly tag: Data5;
+};
+function equalData6(a: Data6, b: Data6): boolean {
+  return (a.count === b.count) && equalData5(a.tag, b.tag);
+}
+
+interface EqualsParityProjection {
+  readonly records: string;
+  readonly presence: string;
+  readonly outcome: string;
+  readonly branded: string;
+}
+interface EqualsParityHandle extends EqualsParityProjection {
+}
+interface EqualsParityInputs {
+  readonly leftNum: number;
+  readonly rightNum: number;
+  readonly leftText: string;
+  readonly rightText: string;
+  readonly optA: Data0;
+  readonly optB: Data0;
+  readonly ok: boolean;
+  readonly appearance?: (p: EqualsParityProjection) => Partial<CSSStyleDeclaration>;
+}
+const EqualsParity = Vue.extend({
+  name: "EqualsParity",
+  props: {
+    leftNum: { type: null as unknown as PropType<number>, default: 0 },
+    rightNum: { type: null as unknown as PropType<number>, default: 0 },
+    leftText: { type: null as unknown as PropType<string>, default: "a" },
+    rightText: { type: null as unknown as PropType<string>, default: "a" },
+    optA: { type: null as unknown as PropType<string>, default: undefined },
+    optB: { type: null as unknown as PropType<string>, default: undefined },
+    ok: { type: null as unknown as PropType<boolean>, default: true },
+    appearance: { type: Function as PropType<(p: EqualsParityProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): EqualsParityInputs => ({ leftNum: ((($vm.leftNum) as unknown) === undefined ? 0 : readNumber($vm.leftNum, "EqualsParity.leftNum")), rightNum: ((($vm.rightNum) as unknown) === undefined ? 0 : readNumber($vm.rightNum, "EqualsParity.rightNum")), leftText: ((($vm.leftText) as unknown) === undefined ? "a" : readText($vm.leftText, "EqualsParity.leftText")), rightText: ((($vm.rightText) as unknown) === undefined ? "a" : readText($vm.rightText, "EqualsParity.rightText")), optA: ((($vm.optA) as unknown) === undefined ? omittedInput : presentInput(readText($vm.optA, "EqualsParity.optA"))), optB: ((($vm.optB) as unknown) === undefined ? omittedInput : presentInput(readText($vm.optB, "EqualsParity.optB"))), ok: ((($vm.ok) as unknown) === undefined ? true : readBool($vm.ok, "EqualsParity.ok")), appearance: readCallback($vm.appearance, "EqualsParity.appearance") });
+    const $published = $read; let $inputs!: EqualsParityInputs;
+    let $alive = true;
+    const fn_records = (): string => {
+      const a = Object.freeze({ score: $inputs.leftNum, label: $inputs.leftText });
+      const b = Object.freeze({ score: $inputs.rightNum, label: $inputs.rightText });
+      return (equalData1(a, b) ? "1" : "0");
+    };
+    const fn_presence = (): string => {
+      const a = $inputs.optA;
+      const b = $inputs.optB;
+      return (equalData0(a, b) ? "1" : "0");
+    };
+    const fn_outcome = (): string => {
+      const a = ($inputs.ok ? Object.freeze({ kind: "ok" as const, value: $inputs.leftNum }) : Object.freeze({ kind: "err" as const, error: $inputs.leftText }));
+      const b = Object.freeze({ kind: "ok" as const, value: $inputs.rightNum });
+      return (equalData4(a, b) ? "1" : "0");
+    };
+    const fn_branded = (): string => {
+      const a = Object.freeze({ tag: Object.freeze({ __brand: $inputs.leftText, debugName: "same" }), count: 1 });
+      const b = Object.freeze({ tag: Object.freeze({ __brand: $inputs.rightText, debugName: "same" }), count: 1 });
+      return (equalData6(a, b) ? "1" : "0");
+    };
+    const fn_text = (): string => fn_records();
+    const fn_text_2 = (): string => fn_presence();
+    const fn_text_3 = (): string => fn_outcome();
+    const fn_text_4 = (): string => fn_branded();
+    const $handle: EqualsParityHandle = {
+      get records() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        $inputs = $published();
+        return fn_records();
+      },
+      get presence() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        $inputs = $published();
+        return fn_presence();
+      },
+      get outcome() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        $inputs = $published();
+        return fn_outcome();
+      },
+      get branded() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        $inputs = $published();
+        return fn_branded();
+      },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ records: fn_records(), presence: fn_presence(), outcome: fn_outcome(), branded: fn_branded() })) }, [fn_text(), fn_text_2(), fn_text_3(), fn_text_4()]);
+    };
+    return { proto: Object.freeze({ render: $render, handle: $handle, dispose() { $alive = false; } }) };
+  },
+  computed: { handle(): EqualsParityHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { EqualsParity, type EqualsParityProjection as EqualsParityProjection, type EqualsParityHandle as EqualsParityHandle };

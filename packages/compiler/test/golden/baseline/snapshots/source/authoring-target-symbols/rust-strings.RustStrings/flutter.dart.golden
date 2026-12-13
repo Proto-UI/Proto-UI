@@ -1,0 +1,54 @@
+import 'package:flutter/widgets.dart';
+
+class RustStrings extends StatefulWidget {
+  const RustStrings({super.key});
+  @override State<RustStrings> createState() => RustStringsState();
+}
+
+class RustStringsState extends State<RustStrings> {
+  late final RustStringsHandle handle = RustStringsHandle._(this);
+
+  String _paths() {
+    return 'C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\';
+  }
+
+  String _controls() {
+    return '\u0000\u0001\b\f\n\r\t\u000b\u001f';
+  }
+
+  String _unicode() {
+    return '汉字 café á 😀 􏿿';
+  }
+
+  String _delimiters() {
+    return '"quotes" \'apostrophe\' # {} /* text */ \\n';
+  }
+
+  String _lines() {
+    return 'a\r\nb c d';
+  }
+
+  String _empty() {
+    return '';
+  }
+
+  String _text() {
+    return _paths();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(_text());
+  }
+}
+
+class RustStringsHandle {
+  RustStringsHandle._(this._state);
+  final RustStringsState _state;
+  String get paths { if (!_state.mounted) throw StateError('Disposed.'); return _state._paths(); }
+  String get controls { if (!_state.mounted) throw StateError('Disposed.'); return _state._controls(); }
+  String get unicode { if (!_state.mounted) throw StateError('Disposed.'); return _state._unicode(); }
+  String get delimiters { if (!_state.mounted) throw StateError('Disposed.'); return _state._delimiters(); }
+  String get lines { if (!_state.mounted) throw StateError('Disposed.'); return _state._lines(); }
+  String get empty { if (!_state.mounted) throw StateError('Disposed.'); return _state._empty(); }
+}

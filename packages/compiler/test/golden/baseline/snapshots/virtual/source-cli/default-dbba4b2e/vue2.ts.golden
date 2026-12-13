@@ -1,0 +1,71 @@
+import { DisposedInstanceError } from "@proto.ui/compiler/support/actions";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface ReadonlyBadgeProjection {
+  readonly label: string;
+  readonly tone: string;
+}
+interface ReadonlyBadgeHandle extends ReadonlyBadgeProjection {
+}
+interface ReadonlyBadgeInputs {
+  readonly label: string;
+  readonly tone: string;
+  readonly appearance?: (p: ReadonlyBadgeProjection) => Partial<CSSStyleDeclaration>;
+}
+const ReadonlyBadge = Vue.extend({
+  name: "ReadonlyBadge",
+  props: {
+    label: { type: null as unknown as PropType<string>, default: "" },
+    tone: { type: null as unknown as PropType<string>, default: "offline" },
+    appearance: { type: Function as PropType<(p: ReadonlyBadgeProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): ReadonlyBadgeInputs => ({ label: ((($vm.label) as unknown) === undefined ? "" : readText($vm.label, "ReadonlyBadge.label")), tone: ((($vm.tone) as unknown) === undefined ? "offline" : readText($vm.tone, "ReadonlyBadge.tone")), appearance: readCallback($vm.appearance, "ReadonlyBadge.appearance") });
+    const $published = $read; let $inputs!: ReadonlyBadgeInputs;
+    let $alive = true;
+    const fn_badgeStyle = (tone: string): readonly string[] => {
+      if ((tone === "online")) {
+        return Object.freeze(["shenko-status-chip", "shenko-status-online"]);
+      }
+      if ((tone === "connecting")) {
+        return Object.freeze(["shenko-status-chip", "shenko-status-connecting"]);
+      }
+      if ((tone === "reconnecting")) {
+        return Object.freeze(["shenko-status-chip", "shenko-status-reconnecting"]);
+      }
+      if ((tone === "local")) {
+        return Object.freeze(["shenko-status-chip", "shenko-status-local"]);
+      }
+      return Object.freeze(["shenko-status-chip"]);
+    };
+    const fn_style = (): readonly string[] => fn_badgeStyle($inputs.tone);
+    const fn_proj_label = (): string => $inputs.label;
+    const fn_proj_tone = (): string => $inputs.tone;
+    const fn_style_2 = (): readonly string[] => Object.freeze(["shenko-status-dot"]);
+    const fn_text = (): string => $inputs.label;
+    const fn_style_3 = (): readonly string[] => fn_style();
+    const $handle: ReadonlyBadgeHandle = {
+      get label() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        $inputs = $published();
+        return fn_proj_label();
+      },
+      get tone() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        $inputs = $published();
+        return fn_proj_tone();
+      },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", { class: fn_style_3(), style: $inputs.appearance?.(Object.freeze({ label: fn_proj_label(), tone: fn_proj_tone() })) }, [h("i", { class: fn_style_2() }, []), fn_text()]);
+    };
+    return { proto: Object.freeze({ render: $render, handle: $handle, dispose() { $alive = false; } }) };
+  },
+  computed: { handle(): ReadonlyBadgeHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { ReadonlyBadge, type ReadonlyBadgeProjection as ReadonlyBadgeProjection, type ReadonlyBadgeHandle as ReadonlyBadgeHandle };

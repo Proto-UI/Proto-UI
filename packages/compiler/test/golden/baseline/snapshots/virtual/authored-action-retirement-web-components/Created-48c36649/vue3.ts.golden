@@ -1,0 +1,88 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { ownMember, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, onMounted, shallowRef } from "vue";
+
+type Data0 = {
+    readonly after: string;
+    readonly before: string;
+};
+type Data1 = {
+    readonly label: string;
+};
+
+interface CreatedProjection {
+  readonly phase: string;
+}
+interface CreatedHandle extends CreatedProjection {
+  rename(a0: Data1): ActionDispatch;
+}
+interface CreatedInputs {
+  readonly seed: string;
+  readonly appearance?: (p: CreatedProjection) => CSSProperties;
+}
+const Created = defineComponent({
+  name: "Created",
+  props: {
+    seed: { type: null as unknown as PropType<string>, default: "unconfigured" },
+    appearance: { type: Function as PropType<(p: CreatedProjection) => CSSProperties>, default: undefined },
+  },
+  emits: {
+    ready: (_v: Data0) => true,
+  },
+  setup($props, { emit: $emit, expose: $expose }) {
+    const emit_ready = (v: Data0) => $emit("ready", v);
+    const $read = (): CreatedInputs => ({ seed: ((($props.seed) as unknown) === undefined ? "unconfigured" : readText($props.seed, "Created.seed")), appearance: readCallback($props.appearance, "Created.appearance") });
+    const $published = $read; let $inputs!: CreatedInputs;
+    const $owner = new (LiveInputs)($published);
+    $inputs = $published();
+    const init_phase: string = $inputs.seed;
+    const st_phase = shallowRef<string>(init_phase);
+    const fn_proj_phase = (): string => st_phase.value;
+    const fn_text = (): string => st_phase.value;
+    const act_boot = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        let s_phase = st_phase.value;
+        const before = s_phase;
+        s_phase = "ready";
+        const operand = Object.freeze({ before: before, after: s_phase });
+        st_phase.value = s_phase;
+        return sendSignals($owner, () => { emit_ready(operand); });
+      });
+    };
+    const act_settle = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        let s_phase = st_phase.value;
+        const before = s_phase;
+        s_phase = "settled";
+        const operand = Object.freeze({ before: before, after: s_phase });
+        st_phase.value = s_phase;
+        return sendSignals($owner, () => { emit_ready(operand); });
+      });
+    };
+    const act_rename = (input: Data1): ActionDispatch => {
+      if ($owner.active()) {
+        input = ((o) => Object.freeze({ label: readText(ownMember(o, "label", "Created.rename.input"), ("Created.rename.input") + ".label") }))(readObject(input, "Created.rename.input"));
+      }
+      return dispatchAction($owner, () => {
+        st_phase.value = input.label;
+        return committed;
+      });
+    };
+    const $handle: CreatedHandle = {
+      get phase() {
+        $owner.read();
+        return fn_proj_phase();
+      },
+      rename(a0: Data1) { return act_rename(a0); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("div", { style: $inputs.appearance?.(Object.freeze({ phase: fn_proj_phase() })) }, [fn_text()]);
+    };
+    onMounted(() => { observeNativeAction(act_boot()); observeNativeAction(act_settle()); });
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Created, type CreatedProjection as CreatedProjection, type CreatedHandle as CreatedHandle };

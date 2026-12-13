@@ -1,0 +1,39 @@
+import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
+
+export interface DeliveryBadgeProjection {
+  readonly available: boolean;
+}
+export interface DeliveryBadgeProps {
+  readonly connected: boolean;
+  readonly caption: string;
+  readonly appearance?: (projection: DeliveryBadgeProjection) => CSSProperties;
+  readonly ref?: Ref<DeliveryBadgeHandle>;
+}
+export interface DeliveryBadgeHandle extends DeliveryBadgeProjection {
+}
+function readDeliveryBadgeInputs($props: DeliveryBadgeProps) {
+  return { connected: (Object.hasOwn($props, "connected") ? readBool($props.connected, "DeliveryBadge.connected") : missingInput("DeliveryBadge.connected")), caption: (Object.hasOwn($props, "caption") ? readText($props.caption, "DeliveryBadge.caption") : missingInput("DeliveryBadge.caption")) };
+}
+type DeliveryBadgeInputs = ReturnType<typeof readDeliveryBadgeInputs>;
+function suffix(labelArg: string): string {
+  return (labelArg + " \u2713");
+}
+function badgeLabel(connected: boolean, caption: string): string {
+  if (connected) {
+    return suffix(caption);
+  } else {
+    return "Offline";
+  }
+}
+const DeliveryBadge = forwardRef<DeliveryBadgeHandle, DeliveryBadgeProps>(function DeliveryBadge($props, $ref) {
+  const $inputs = readDeliveryBadgeInputs($props);
+  const $owner = useRetainedInputs($inputs);
+  const $view = createElement("span", { style: readCallback($props.appearance, "DeliveryBadge.appearance")?.(Object.freeze({ available: $inputs.connected })) }, badgeLabel($inputs.connected, $inputs.caption));
+  const $handle = useRef<DeliveryBadgeHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get available() { const $inputs = $owner.read(); return $inputs.connected; },
+  })), [$owner], $view);
+});
+export { DeliveryBadge };

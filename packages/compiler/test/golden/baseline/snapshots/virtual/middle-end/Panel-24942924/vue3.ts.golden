@@ -1,0 +1,38 @@
+import { type ActionDispatch, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { type CSSProperties, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+
+interface PanelHandle {
+  go(): ActionDispatch;
+}
+const Panel = defineComponent({
+  name: "Panel",
+  setup(_props, { expose: $expose }) {
+    const $owner = new (LiveInputs)(() => undefined);
+    const init_n: number = 1;
+    const init_m: number = 0;
+    const st_n = shallowRef<number>(init_n);
+    const st_m = shallowRef<number>(init_m);
+    const fn_text = (): string => "ok";
+    const act_go = (): ActionDispatch => {
+      if (!$owner.active()) return disposed;
+      const $run = () => {
+        const old = st_n.value;
+        st_n.value = 0;
+        st_m.value = old;
+        return committed;
+      };
+      if (deferAction) return deferAction($owner, $run);
+      return $run() ?? committed;
+    };
+    const $handle: PanelHandle = {
+      go() { return act_go(); },
+    };
+    const $render = () => {
+      return h("span", null, [fn_text()]);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Panel, type PanelHandle as PanelHandle };

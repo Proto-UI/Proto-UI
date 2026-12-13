@@ -1,0 +1,15 @@
+import { readEnum } from "@proto.ui/compiler/support/react";
+import { createElement } from "react";
+
+export interface PanelProps {
+  readonly kind?: "first" | "second";
+}
+function readPanelInputs($props: PanelProps) {
+  return { kind: (Object.hasOwn($props, "kind") ? readEnum($props.kind, ["first", "second"], "Panel.kind") : "first") };
+}
+type PanelInputs = ReturnType<typeof readPanelInputs>;
+function Panel($props: PanelProps) {
+  const $inputs = readPanelInputs($props);
+  return createElement("div", null, ...(() => { switch ($inputs.kind) { case "first": return [createElement("circle", { cx: 0, cy: 0, r: 2 })]; case "second": return [createElement("path", { d: "M0 0" })]; } throw new RangeError("Unknown geometry key"); })());
+}
+export { Panel };

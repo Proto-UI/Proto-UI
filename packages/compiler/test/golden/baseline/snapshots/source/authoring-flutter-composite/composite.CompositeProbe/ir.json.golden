@@ -1,0 +1,1921 @@
+{
+  "version": 6,
+  "id": "CompositeProbe",
+  "name": "CompositeProbe",
+  "prototypeName": "flutter-composite-probe",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+    "start": 515,
+    "end": 4714
+  },
+  "props": [
+    {
+      "id": "prop:gate",
+      "name": "gate",
+      "type": "data:0",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+        "start": 626,
+        "end": 697
+      },
+      "controlMode": "fixed-instance"
+    },
+    {
+      "id": "prop:leftNum",
+      "name": "leftNum",
+      "type": "number",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+        "start": 705,
+        "end": 744
+      },
+      "default": {
+        "kind": "number",
+        "bits": "0000000000000000"
+      }
+    },
+    {
+      "id": "prop:rightNum",
+      "name": "rightNum",
+      "type": "number",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+        "start": 752,
+        "end": 792
+      },
+      "default": {
+        "kind": "number",
+        "bits": "0000000000000000"
+      }
+    },
+    {
+      "id": "prop:leftText",
+      "name": "leftText",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+        "start": 800,
+        "end": 842
+      },
+      "default": {
+        "kind": "text",
+        "value": "a"
+      }
+    },
+    {
+      "id": "prop:rightText",
+      "name": "rightText",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+        "start": 850,
+        "end": 893
+      },
+      "default": {
+        "kind": "text",
+        "value": "a"
+      }
+    },
+    {
+      "id": "prop:optA",
+      "name": "optA",
+      "type": "data:0",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+        "start": 901,
+        "end": 941
+      }
+    },
+    {
+      "id": "prop:optB",
+      "name": "optB",
+      "type": "data:0",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+        "start": 949,
+        "end": 989
+      }
+    },
+    {
+      "id": "prop:ok",
+      "name": "ok",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+        "start": 997,
+        "end": 1035
+      },
+      "default": {
+        "kind": "bool",
+        "value": true
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_current:1",
+        "name": "current",
+        "type": "data:5",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+          "start": 1066,
+          "end": 1160
+        }
+      },
+      "init": "init_current:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_lastOutcome:3",
+        "name": "lastOutcome",
+        "type": "data:8",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+          "start": 1186,
+          "end": 1302
+        }
+      },
+      "init": "init_lastOutcome:4"
+    }
+  ],
+  "signals": [
+    {
+      "id": "ev_changed:5",
+      "name": "changed",
+      "type": "data:12",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+        "start": 1324,
+        "end": 1360
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_current:2",
+        "name": "init_current",
+        "type": "data:5",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+          "start": 1128,
+          "end": 1152
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "tagged",
+            "type": "data:5",
+            "tag": "none",
+            "payload": {
+              "kind": "record",
+              "type": "data:1",
+              "fields": []
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1134,
+            "end": 1152
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_lastOutcome:4",
+        "name": "init_lastOutcome",
+        "type": "data:8",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+          "start": 1262,
+          "end": 1294
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "tagged",
+            "type": "data:8",
+            "tag": "ok",
+            "payload": {
+              "kind": "record",
+              "type": "data:6",
+              "fields": [
+                {
+                  "name": "value",
+                  "value": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "number",
+                      "bits": "0000000000000000"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1268,
+            "end": 1294
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_summary:6",
+        "name": "summary",
+        "type": "data:12",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+          "start": 1414,
+          "end": 2036
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_held:7",
+            "name": "held",
+            "type": "data:5",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+              "start": 1438,
+              "end": 1462
+            }
+          },
+          "value": {
+            "kind": "state",
+            "id": "st_current:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1432,
+            "end": 1463
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_outcome:8",
+            "name": "outcome",
+            "type": "data:8",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+              "start": 1476,
+              "end": 1507
+            }
+          },
+          "value": {
+            "kind": "state",
+            "id": "st_lastOutcome:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1470,
+            "end": 1508
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_phase:9",
+            "name": "phase",
+            "type": "data:11",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+              "start": 1521,
+              "end": 1732
+            }
+          },
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "eq",
+              "left": {
+                "kind": "tag",
+                "value": {
+                  "kind": "ref",
+                  "id": "v_outcome:8"
+                },
+                "discriminant": "kind"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "err"
+                }
+              },
+              "operandType": "text"
+            },
+            "then": {
+              "kind": "tagged",
+              "type": "data:11",
+              "tag": "failed",
+              "payload": {
+                "kind": "record",
+                "type": "data:10",
+                "fields": [
+                  {
+                    "name": "reason",
+                    "value": {
+                      "kind": "field",
+                      "value": {
+                        "kind": "ref",
+                        "id": "v_outcome:8"
+                      },
+                      "field": "error"
+                    }
+                  }
+                ]
+              }
+            },
+            "else": {
+              "kind": "cond",
+              "test": {
+                "kind": "bin",
+                "op": "eq",
+                "left": {
+                  "kind": "tag",
+                  "value": {
+                    "kind": "ref",
+                    "id": "v_held:7"
+                  },
+                  "discriminant": "kind"
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "some"
+                  }
+                },
+                "operandType": "text"
+              },
+              "then": {
+                "kind": "tagged",
+                "type": "data:11",
+                "tag": "ready",
+                "payload": {
+                  "kind": "record",
+                  "type": "data:9",
+                  "fields": [
+                    {
+                      "name": "count",
+                      "value": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "number",
+                          "bits": "3ff0000000000000"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "else": {
+                "kind": "tagged",
+                "type": "data:11",
+                "tag": "idle",
+                "payload": {
+                  "kind": "record",
+                  "type": "data:1",
+                  "fields": []
+                }
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1515,
+            "end": 1733
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_chip:10",
+            "name": "chip",
+            "type": "data:3",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+              "start": 1746,
+              "end": 1999
+            }
+          },
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "eq",
+              "left": {
+                "kind": "tag",
+                "value": {
+                  "kind": "ref",
+                  "id": "v_held:7"
+                },
+                "discriminant": "kind"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "some"
+                }
+              },
+              "operandType": "text"
+            },
+            "then": {
+              "kind": "field",
+              "value": {
+                "kind": "ref",
+                "id": "v_held:7"
+              },
+              "field": "value"
+            },
+            "else": {
+              "kind": "record",
+              "type": "data:3",
+              "fields": [
+                {
+                  "name": "tokens",
+                  "value": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "tokens",
+                      "values": [
+                        "chip",
+                        "idle"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "name": "label",
+                  "value": {
+                    "kind": "prop",
+                    "id": "prop:leftText"
+                  }
+                },
+                {
+                  "name": "score",
+                  "value": {
+                    "kind": "prop",
+                    "id": "prop:leftNum"
+                  }
+                },
+                {
+                  "name": "version",
+                  "value": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "v1"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1740,
+            "end": 2000
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "record",
+            "type": "data:12",
+            "fields": [
+              {
+                "name": "phase",
+                "value": {
+                  "kind": "ref",
+                  "id": "v_phase:9"
+                }
+              },
+              {
+                "name": "chip",
+                "value": {
+                  "kind": "ref",
+                  "id": "v_chip:10"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 2007,
+            "end": 2030
+          }
+        }
+      ],
+      "dependencies": [
+        "st_current:1",
+        "st_lastOutcome:3",
+        "prop:leftText",
+        "prop:leftNum"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_sameChip:11",
+        "name": "sameChip",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+          "start": 2093,
+          "end": 2483
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_a:12",
+            "name": "a",
+            "type": "data:3",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+              "start": 2117,
+              "end": 2275
+            }
+          },
+          "value": {
+            "kind": "record",
+            "type": "data:3",
+            "fields": [
+              {
+                "name": "version",
+                "value": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "v1"
+                  }
+                }
+              },
+              {
+                "name": "score",
+                "value": {
+                  "kind": "prop",
+                  "id": "prop:leftNum"
+                }
+              },
+              {
+                "name": "label",
+                "value": {
+                  "kind": "prop",
+                  "id": "prop:leftText"
+                }
+              },
+              {
+                "name": "tokens",
+                "value": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "tokens",
+                    "values": [
+                      "chip",
+                      "active"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 2111,
+            "end": 2276
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_b:13",
+            "name": "b",
+            "type": "data:3",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+              "start": 2289,
+              "end": 2449
+            }
+          },
+          "value": {
+            "kind": "record",
+            "type": "data:3",
+            "fields": [
+              {
+                "name": "version",
+                "value": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "v1"
+                  }
+                }
+              },
+              {
+                "name": "score",
+                "value": {
+                  "kind": "prop",
+                  "id": "prop:rightNum"
+                }
+              },
+              {
+                "name": "label",
+                "value": {
+                  "kind": "prop",
+                  "id": "prop:rightText"
+                }
+              },
+              {
+                "name": "tokens",
+                "value": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "tokens",
+                    "values": [
+                      "chip",
+                      "active"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 2283,
+            "end": 2450
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "v_a:12"
+            },
+            "right": {
+              "kind": "ref",
+              "id": "v_b:13"
+            },
+            "operandType": "data:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 2457,
+            "end": 2477
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:leftNum",
+        "prop:leftText",
+        "prop:rightNum",
+        "prop:rightText"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_sameSelf:14",
+        "name": "sameSelf",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+          "start": 2540,
+          "end": 2628
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_held:15",
+            "name": "held",
+            "type": "data:12",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+              "start": 2564,
+              "end": 2588
+            }
+          },
+          "value": {
+            "kind": "derived",
+            "id": "drv_summary:6"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 2558,
+            "end": 2589
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "v_held:15"
+            },
+            "right": {
+              "kind": "ref",
+              "id": "v_held:15"
+            },
+            "operandType": "data:12"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 2596,
+            "end": 2622
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_summary:6"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_samePresence:16",
+        "name": "samePresence",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+          "start": 2693,
+          "end": 2849
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_a:17",
+            "name": "a",
+            "type": "data:0",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+              "start": 2717,
+              "end": 2759
+            }
+          },
+          "value": {
+            "kind": "prop",
+            "id": "prop:optA"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 2711,
+            "end": 2760
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_b:18",
+            "name": "b",
+            "type": "data:0",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+              "start": 2773,
+              "end": 2815
+            }
+          },
+          "value": {
+            "kind": "prop",
+            "id": "prop:optB"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 2767,
+            "end": 2816
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "v_a:17"
+            },
+            "right": {
+              "kind": "ref",
+              "id": "v_b:18"
+            },
+            "operandType": "data:0"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 2823,
+            "end": 2843
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:optA",
+        "prop:optB"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_sameOutcome:19",
+        "name": "sameOutcome",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+          "start": 2912,
+          "end": 3221
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_a:20",
+            "name": "a",
+            "type": "data:8",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+              "start": 2936,
+              "end": 3098
+            }
+          },
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "prop",
+              "id": "prop:ok"
+            },
+            "then": {
+              "kind": "tagged",
+              "type": "data:8",
+              "tag": "ok",
+              "payload": {
+                "kind": "record",
+                "type": "data:6",
+                "fields": [
+                  {
+                    "name": "value",
+                    "value": {
+                      "kind": "prop",
+                      "id": "prop:leftNum"
+                    }
+                  }
+                ]
+              }
+            },
+            "else": {
+              "kind": "tagged",
+              "type": "data:8",
+              "tag": "err",
+              "payload": {
+                "kind": "record",
+                "type": "data:7",
+                "fields": [
+                  {
+                    "name": "error",
+                    "value": {
+                      "kind": "prop",
+                      "id": "prop:leftText"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 2930,
+            "end": 3099
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_b:21",
+            "name": "b",
+            "type": "data:8",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+              "start": 3112,
+              "end": 3187
+            }
+          },
+          "value": {
+            "kind": "tagged",
+            "type": "data:8",
+            "tag": "ok",
+            "payload": {
+              "kind": "record",
+              "type": "data:6",
+              "fields": [
+                {
+                  "name": "value",
+                  "value": {
+                    "kind": "prop",
+                    "id": "prop:rightNum"
+                  }
+                }
+              ]
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 3106,
+            "end": 3188
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "v_a:20"
+            },
+            "right": {
+              "kind": "ref",
+              "id": "v_b:21"
+            },
+            "operandType": "data:8"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 3195,
+            "end": 3215
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:ok",
+        "prop:leftNum",
+        "prop:leftText",
+        "prop:rightNum"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_banner:22",
+        "name": "banner",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+          "start": 3273,
+          "end": 3724
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_currentSummary:23",
+            "name": "currentSummary",
+            "type": "data:12",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+              "start": 3297,
+              "end": 3331
+            }
+          },
+          "value": {
+            "kind": "derived",
+            "id": "drv_summary:6"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 3291,
+            "end": 3332
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_prefix:24",
+            "name": "prefix",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+              "start": 3345,
+              "end": 3389
+            }
+          },
+          "value": {
+            "kind": "field",
+            "value": {
+              "kind": "field",
+              "value": {
+                "kind": "ref",
+                "id": "v_currentSummary:23"
+              },
+              "field": "chip"
+            },
+            "field": "version"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 3339,
+            "end": 3390
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_phase:25",
+            "name": "phase",
+            "type": "data:11",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+              "start": 3403,
+              "end": 3431
+            }
+          },
+          "value": {
+            "kind": "field",
+            "value": {
+              "kind": "ref",
+              "id": "v_currentSummary:23"
+            },
+            "field": "phase"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 3397,
+            "end": 3432
+          }
+        },
+        {
+          "kind": "match",
+          "mode": "tagged",
+          "discriminant": "status",
+          "value": {
+            "kind": "ref",
+            "id": "v_phase:25"
+          },
+          "cases": [
+            {
+              "tag": "failed",
+              "body": [
+                {
+                  "kind": "return",
+                  "value": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "bin",
+                      "op": "concat",
+                      "left": {
+                        "kind": "ref",
+                        "id": "v_prefix:24"
+                      },
+                      "right": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": ":failed:"
+                        }
+                      }
+                    },
+                    "right": {
+                      "kind": "field",
+                      "value": {
+                        "kind": "ref",
+                        "id": "v_phase:25"
+                      },
+                      "field": "reason"
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+                    "start": 3668,
+                    "end": 3710
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "idle",
+              "body": [
+                {
+                  "kind": "return",
+                  "value": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "bin",
+                      "op": "concat",
+                      "left": {
+                        "kind": "ref",
+                        "id": "v_prefix:24"
+                      },
+                      "right": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": ":idle:"
+                        }
+                      }
+                    },
+                    "right": {
+                      "kind": "field",
+                      "value": {
+                        "kind": "field",
+                        "value": {
+                          "kind": "ref",
+                          "id": "v_currentSummary:23"
+                        },
+                        "field": "chip"
+                      },
+                      "field": "label"
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+                    "start": 3494,
+                    "end": 3547
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "ready",
+              "body": [
+                {
+                  "kind": "return",
+                  "value": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "bin",
+                      "op": "concat",
+                      "left": {
+                        "kind": "ref",
+                        "id": "v_prefix:24"
+                      },
+                      "right": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": ":ready:"
+                        }
+                      }
+                    },
+                    "right": {
+                      "kind": "field",
+                      "value": {
+                        "kind": "field",
+                        "value": {
+                          "kind": "ref",
+                          "id": "v_currentSummary:23"
+                        },
+                        "field": "chip"
+                      },
+                      "field": "label"
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+                    "start": 3580,
+                    "end": 3634
+                  }
+                }
+              ]
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 3439,
+            "end": 3718
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_summary:6"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_apply:26",
+        "name": "apply",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+          "start": 3766,
+          "end": 4329
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_next",
+          "name": "next",
+          "type": "data:13",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 3772,
+            "end": 3798
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_gate:27",
+            "name": "gate",
+            "type": "data:0",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+              "start": 3817,
+              "end": 3843
+            }
+          },
+          "value": {
+            "kind": "prop",
+            "id": "prop:gate"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 3811,
+            "end": 3844
+          }
+        },
+        {
+          "kind": "match",
+          "mode": "presence",
+          "discriminant": "kind",
+          "value": {
+            "kind": "ref",
+            "id": "v_gate:27"
+          },
+          "cases": [
+            {
+              "tag": "present",
+              "body": [
+                {
+                  "kind": "if",
+                  "test": {
+                    "kind": "bin",
+                    "op": "eq",
+                    "left": {
+                      "kind": "field",
+                      "value": {
+                        "kind": "ref",
+                        "id": "v_gate:27"
+                      },
+                      "field": "value"
+                    },
+                    "right": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": "locked"
+                      }
+                    },
+                    "operandType": "text"
+                  },
+                  "then": [
+                    {
+                      "kind": "return",
+                      "source": {
+                        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+                        "start": 3911,
+                        "end": 3918
+                      }
+                    }
+                  ],
+                  "else": [],
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+                    "start": 3882,
+                    "end": 3918
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "omitted",
+              "body": []
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 3851,
+            "end": 3920
+          }
+        },
+        {
+          "kind": "match",
+          "mode": "tagged",
+          "discriminant": "kind",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_next"
+          },
+          "cases": [
+            {
+              "tag": "err",
+              "body": [
+                {
+                  "kind": "set",
+                  "target": "st_current:1",
+                  "value": {
+                    "kind": "tagged",
+                    "type": "data:5",
+                    "tag": "none",
+                    "payload": {
+                      "kind": "record",
+                      "type": "data:1",
+                      "fields": []
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+                    "start": 4152,
+                    "end": 4187
+                  }
+                },
+                {
+                  "kind": "set",
+                  "target": "st_lastOutcome:3",
+                  "value": {
+                    "kind": "tagged",
+                    "type": "data:8",
+                    "tag": "err",
+                    "payload": {
+                      "kind": "record",
+                      "type": "data:7",
+                      "fields": [
+                        {
+                          "name": "error",
+                          "value": {
+                            "kind": "field",
+                            "value": {
+                              "kind": "ref",
+                              "id": "p_0_next"
+                            },
+                            "field": "error"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+                    "start": 4198,
+                    "end": 4255
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "ok",
+              "body": [
+                {
+                  "kind": "set",
+                  "target": "st_current:1",
+                  "value": {
+                    "kind": "tagged",
+                    "type": "data:5",
+                    "tag": "some",
+                    "payload": {
+                      "kind": "record",
+                      "type": "data:4",
+                      "fields": [
+                        {
+                          "name": "value",
+                          "value": {
+                            "kind": "field",
+                            "value": {
+                              "kind": "ref",
+                              "id": "p_0_next"
+                            },
+                            "field": "value"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+                    "start": 3977,
+                    "end": 4031
+                  }
+                },
+                {
+                  "kind": "set",
+                  "target": "st_lastOutcome:3",
+                  "value": {
+                    "kind": "tagged",
+                    "type": "data:8",
+                    "tag": "ok",
+                    "payload": {
+                      "kind": "record",
+                      "type": "data:6",
+                      "fields": [
+                        {
+                          "name": "value",
+                          "value": {
+                            "kind": "field",
+                            "value": {
+                              "kind": "field",
+                              "value": {
+                                "kind": "ref",
+                                "id": "p_0_next"
+                              },
+                              "field": "value"
+                            },
+                            "field": "score"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+                    "start": 4042,
+                    "end": 4104
+                  }
+                }
+              ]
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 3927,
+            "end": 4280
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_changed:5",
+          "value": {
+            "kind": "derived",
+            "id": "drv_summary:6"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 4287,
+            "end": 4323
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:gate",
+        "drv_summary:6"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:28",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+          "start": 4687,
+          "end": 4703
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_banner:22"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 4687,
+            "end": 4703
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_banner:22"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "summary",
+      "fn": "drv_summary:6"
+    },
+    {
+      "name": "banner",
+      "fn": "drv_banner:22"
+    },
+    {
+      "name": "sameChip",
+      "fn": "drv_sameChip:11"
+    },
+    {
+      "name": "sameSelf",
+      "fn": "drv_sameSelf:14"
+    },
+    {
+      "name": "samePresence",
+      "fn": "drv_samePresence:16"
+    },
+    {
+      "name": "sameOutcome",
+      "fn": "drv_sameOutcome:19"
+    }
+  ],
+  "actions": [
+    {
+      "name": "apply",
+      "fn": "act_apply:26"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:28",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+          "start": 4687,
+          "end": 4703
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+      "start": 4666,
+      "end": 4705
+    }
+  },
+  "types": [
+    {
+      "kind": "presence",
+      "value": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+        "start": 626,
+        "end": 697
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+        "start": 1066,
+        "end": 1160
+      }
+    },
+    {
+      "kind": "text-literal",
+      "value": "v1",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+        "start": 1066,
+        "end": 1160
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "label",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1066,
+            "end": 1160
+          }
+        },
+        {
+          "name": "score",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1066,
+            "end": 1160
+          }
+        },
+        {
+          "name": "tokens",
+          "type": "tokens",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1066,
+            "end": 1160
+          }
+        },
+        {
+          "name": "version",
+          "type": "data:2",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1066,
+            "end": 1160
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+        "start": 1066,
+        "end": 1160
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "value",
+          "type": "data:3",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1066,
+            "end": 1160
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+        "start": 1066,
+        "end": 1160
+      }
+    },
+    {
+      "kind": "tagged",
+      "discriminant": "kind",
+      "cases": [
+        {
+          "tag": "none",
+          "payload": "data:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1066,
+            "end": 1160
+          }
+        },
+        {
+          "tag": "some",
+          "payload": "data:4",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1066,
+            "end": 1160
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+        "start": 1066,
+        "end": 1160
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "value",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1186,
+            "end": 1302
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+        "start": 1186,
+        "end": 1302
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "error",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1186,
+            "end": 1302
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+        "start": 1186,
+        "end": 1302
+      }
+    },
+    {
+      "kind": "tagged",
+      "discriminant": "kind",
+      "cases": [
+        {
+          "tag": "err",
+          "payload": "data:7",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1186,
+            "end": 1302
+          }
+        },
+        {
+          "tag": "ok",
+          "payload": "data:6",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1186,
+            "end": 1302
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+        "start": 1186,
+        "end": 1302
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "count",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1324,
+            "end": 1360
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+        "start": 1324,
+        "end": 1360
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "reason",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1324,
+            "end": 1360
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+        "start": 1324,
+        "end": 1360
+      }
+    },
+    {
+      "kind": "tagged",
+      "discriminant": "status",
+      "cases": [
+        {
+          "tag": "failed",
+          "payload": "data:10",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1324,
+            "end": 1360
+          }
+        },
+        {
+          "tag": "idle",
+          "payload": "data:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1324,
+            "end": 1360
+          }
+        },
+        {
+          "tag": "ready",
+          "payload": "data:9",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1324,
+            "end": 1360
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+        "start": 1324,
+        "end": 1360
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "chip",
+          "type": "data:3",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1324,
+            "end": 1360
+          }
+        },
+        {
+          "name": "phase",
+          "type": "data:11",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 1324,
+            "end": 1360
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+        "start": 1324,
+        "end": 1360
+      }
+    },
+    {
+      "kind": "tagged",
+      "discriminant": "kind",
+      "cases": [
+        {
+          "tag": "err",
+          "payload": "data:7",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 3772,
+            "end": 3798
+          }
+        },
+        {
+          "tag": "ok",
+          "payload": "data:4",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+            "start": 3772,
+            "end": 3798
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+        "start": 3772,
+        "end": 3798
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

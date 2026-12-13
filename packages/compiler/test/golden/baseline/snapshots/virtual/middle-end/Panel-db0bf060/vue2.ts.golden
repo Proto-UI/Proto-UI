@@ -1,0 +1,66 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface PanelProjection {
+  readonly a: number;
+  readonly b: number;
+}
+interface PanelHandle extends PanelProjection {
+  bump(): ActionDispatch;
+}
+interface PanelInputs {
+  readonly appearance?: (p: PanelProjection) => Partial<CSSStyleDeclaration>;
+}
+interface PanelState {
+  readonly a: number;
+  readonly b: number;
+}
+const Panel = Vue.extend({
+  name: "Panel",
+  props: {
+    appearance: { type: Function as PropType<(p: PanelProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): PanelInputs => ({ appearance: readCallback($vm.appearance, "Panel.appearance") });
+    const $published = $read; let $inputs!: PanelInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_a: number = 0;
+    const init_b: number = 0;
+    const $st: { stateCell: PanelState } = { stateCell: Object.freeze({ a: init_a, b: init_b }) };
+    const fn_proj_a = (): number => $st.stateCell.a;
+    const fn_proj_b = (): number => $st.stateCell.b;
+    const fn_text = (): string => "ok";
+    const act_bump = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        let s_a = $st.stateCell.a;
+        let s_b = $st.stateCell.b;
+        s_a = (s_a + 1);
+        s_b = (s_b + 1);
+        if (!Object.is($st.stateCell.a, s_a) || !Object.is($st.stateCell.b, s_b)) $st.stateCell = Object.freeze({ a: s_a, b: s_b });
+        return committed;
+      });
+    };
+    const $handle: PanelHandle = {
+      get a() {
+        $owner.read();
+        return fn_proj_a();
+      },
+      get b() {
+        $owner.read();
+        return fn_proj_b();
+      },
+      bump() { return act_bump(); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ a: fn_proj_a(), b: fn_proj_b() })) }, [fn_text()]);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); } }) };
+  },
+  computed: { handle(): PanelHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Panel, type PanelProjection as PanelProjection, type PanelHandle as PanelHandle };

@@ -1,0 +1,63 @@
+import { bindAxis } from "@proto.ui/compiler/support/axis-gesture";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, dispatchAction, observeNativeAction, readBool, readCallback, readNumber, readText, sendSignals } from "@proto.ui/compiler/support/react";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { ownMember, readObject } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import { createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
+
+type Data0 = {
+    readonly deltaX: number;
+    readonly deltaY: number;
+    readonly generation: number;
+    readonly phase: string;
+    readonly ratioX: number;
+    readonly ratioY: number;
+    readonly reason: string;
+    readonly revision: number;
+    readonly totalX: number;
+    readonly totalY: number;
+};
+function readData0($v: unknown, $o: string): Data0 {
+  return ((o) => Object.freeze({ deltaX: readNumber(ownMember(o, "deltaX", $o), ($o) + ".deltaX"), deltaY: readNumber(ownMember(o, "deltaY", $o), ($o) + ".deltaY"), generation: readNumber(ownMember(o, "generation", $o), ($o) + ".generation"), phase: readText(ownMember(o, "phase", $o), ($o) + ".phase"), ratioX: readNumber(ownMember(o, "ratioX", $o), ($o) + ".ratioX"), ratioY: readNumber(ownMember(o, "ratioY", $o), ($o) + ".ratioY"), reason: readText(ownMember(o, "reason", $o), ($o) + ".reason"), revision: readNumber(ownMember(o, "revision", $o), ($o) + ".revision"), totalX: readNumber(ownMember(o, "totalX", $o), ($o) + ".totalX"), totalY: readNumber(ownMember(o, "totalY", $o), ($o) + ".totalY") }))(readObject($v, $o));
+}
+
+export interface AxisProps {
+  readonly reverse?: boolean;
+  readonly disabled?: boolean;
+  readonly onDragged?: (value: Data0) => void;
+}
+function readAxisInputs($props: AxisProps) {
+  return { reverse: (Object.hasOwn($props, "reverse") ? readBool($props.reverse, "Axis.reverse") : false), disabled: (Object.hasOwn($props, "disabled") ? readBool($props.disabled, "Axis.disabled") : false), onDragged: readCallback($props.onDragged, "Axis.onDragged") };
+}
+type AxisInputs = ReturnType<typeof readAxisInputs>;
+function Axis($props: AxisProps) {
+  const [$geometry] = useState(() => new (ViewGeometry)());
+  const $inputs = readAxisInputs($props);
+  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
+    $geometry.attach($root, $signal, undefined);
+    const $inputs = $owner.read();
+    $geometry.publishInputs($inputs.reverse, $inputs.disabled);
+    bindAxis($geometry, $root, $signal, "both", () => { const $inputs = $owner.read(); return { reverse: $inputs.reverse, disabled: $inputs.disabled }; }, ($f) => { observeNativeAction(drag($f)); });
+  }));
+  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
+  const $owner = usePublishedInputs($inputs);
+  function $publishView(): void {
+    const $inputs = $owner.read();
+    $geometry.publishInputs($inputs.reverse, $inputs.disabled);
+  }
+  function drag(s: Data0): ActionDispatch {
+    if ($owner.active()) {
+      s = readData0(s, "Axis.drag.s");
+    }
+    return dispatchAction($owner, ($inputs) => {
+      const operand = s;
+      return sendSignals($owner, ($i: AxisInputs) => { $i.onDragged?.(operand); });
+    });
+  }
+  const $revision = $geometry.revisionFor($inputs.reverse, $inputs.disabled);
+  useInsertionEffect(() => { $geometry.publishInputs($inputs.reverse, $inputs.disabled); });
+  useLayoutEffect(() => { $geometry.commit($revision); });
+  return createElement("section", { ref: $bindInputs });
+}
+export { Axis };

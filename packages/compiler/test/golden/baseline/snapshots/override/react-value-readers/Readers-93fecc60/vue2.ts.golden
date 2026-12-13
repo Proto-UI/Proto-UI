@@ -1,0 +1,59 @@
+import { missingProvider } from "@proto.ui/compiler/support/context";
+import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
+
+type Data0 = {
+    readonly label: string;
+    readonly score: number;
+};
+type Data1 = {
+    readonly details: Data0;
+};
+type Data2 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: Data1;
+};
+type Data3 = {
+    readonly value: Data1;
+};
+type Data4 = {
+    readonly error: string;
+};
+type Data5 = {
+    readonly kind: "err";
+    readonly error: string;
+} | {
+    readonly kind: "ok";
+    readonly value: Data1;
+};
+
+const RECORD = Symbol("record");
+const PRESENCE = Symbol("presence");
+const RESULT = Symbol("result");
+export { RECORD, PRESENCE, RESULT };
+
+const Readers = (Vue as VueConstructor<Vue & { readonly ctx_record: () => Data1; readonly ctx_presence: () => Data2; readonly ctx_result: () => Data5 }>).extend({
+  name: "Readers",
+  inject: {
+    ctx_record: { from: RECORD, default: () => missingProvider("record", "Readers.record") },
+    ctx_presence: { from: PRESENCE, default: () => missingProvider("presence", "Readers.presence") },
+    ctx_result: { from: RESULT, default: () => missingProvider("result", "Readers.result") },
+  },
+  data() {
+    const $vm = this;
+    const fn_caption = (): string => {
+      const r = $vm.ctx_record();
+      const p = $vm.ctx_presence();
+      const t = $vm.ctx_result();
+      return (r.details.label + "|" + (p.kind === "present" ? p.value.details.label : "omitted") + "|" + (t.kind === "ok" ? t.value.details.label : t.error));
+    };
+    const fn_text = (): string => fn_caption();
+    const $render = (h: CreateElement): VNode => {
+      return h("span", {  }, [fn_text()]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Readers };

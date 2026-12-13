@@ -1,0 +1,88 @@
+import { omittedInput, presentInput, readBool, readNumber, readText } from "@proto.ui/compiler/support/react";
+import { createElement } from "react";
+
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: string;
+};
+function equalData0(a: Data0, b: Data0): boolean {
+  return a.kind === "omitted" ? b.kind === "omitted" : b.kind === "present" && (a.value === b.value);
+}
+type Data1 = {
+    readonly label: string;
+    readonly score: number;
+};
+function equalData1(a: Data1, b: Data1): boolean {
+  return (a.label === b.label) && (a.score === b.score);
+}
+type Data2 = {
+    readonly value: number;
+};
+function equalData2(a: Data2, b: Data2): boolean {
+  return (a.value === b.value);
+}
+type Data3 = {
+    readonly error: string;
+};
+function equalData3(a: Data3, b: Data3): boolean {
+  return (a.error === b.error);
+}
+type Data4 = {
+    readonly kind: "err";
+    readonly error: string;
+} | {
+    readonly kind: "ok";
+    readonly value: number;
+};
+function equalData4(a: Data4, b: Data4): boolean {
+  if (a.kind !== b.kind) return false;
+  switch (a.kind) {
+    case "err": return (a.error === (b as typeof a).error);
+    case "ok": return (a.value === (b as typeof a).value);
+  }
+}
+
+export interface PanelProps {
+  readonly leftNum?: number;
+  readonly rightNum?: number;
+  readonly leftText?: string;
+  readonly rightText?: string;
+  readonly optA?: string;
+  readonly optB?: string;
+  readonly ok?: boolean;
+}
+function readPanelInputs($props: PanelProps) {
+  return { leftNum: (Object.hasOwn($props, "leftNum") ? readNumber($props.leftNum, "Panel.leftNum") : 0), rightNum: (Object.hasOwn($props, "rightNum") ? readNumber($props.rightNum, "Panel.rightNum") : 0), leftText: (Object.hasOwn($props, "leftText") ? readText($props.leftText, "Panel.leftText") : "a"), rightText: (Object.hasOwn($props, "rightText") ? readText($props.rightText, "Panel.rightText") : "a"), optA: (Object.hasOwn($props, "optA") ? presentInput(readText($props.optA, "Panel.optA")) : omittedInput), optB: (Object.hasOwn($props, "optB") ? presentInput(readText($props.optB, "Panel.optB")) : omittedInput), ok: (Object.hasOwn($props, "ok") ? readBool($props.ok, "Panel.ok") : true) };
+}
+type PanelInputs = ReturnType<typeof readPanelInputs>;
+function recEq(leftNum: number, rightNum: number, leftText: string, rightText: string): string {
+  const a = Object.freeze({ score: leftNum, label: leftText });
+  const b = Object.freeze({ score: rightNum, label: rightText });
+  return (equalData1(a, b) ? "1" : "0");
+}
+function presEq(optA: Data0, optB: Data0): string {
+  const a = optA;
+  const b = optB;
+  return (equalData0(a, b) ? "1" : "0");
+}
+function resEq(leftNum: number, rightNum: number, leftText: string, ok: boolean): string {
+  const a = (ok ? Object.freeze({ kind: "ok" as const, value: leftNum }) : Object.freeze({ kind: "err" as const, error: leftText }));
+  const b = Object.freeze({ kind: "ok" as const, value: rightNum });
+  return (equalData4(a, b) ? "1" : "0");
+}
+function text(leftNum: number, rightNum: number, leftText: string, rightText: string): string {
+  return recEq(leftNum, rightNum, leftText, rightText);
+}
+function text_3(optA: Data0, optB: Data0): string {
+  return presEq(optA, optB);
+}
+function text_5(leftNum: number, rightNum: number, leftText: string, ok: boolean): string {
+  return resEq(leftNum, rightNum, leftText, ok);
+}
+function Panel($props: PanelProps) {
+  const $inputs = readPanelInputs($props);
+  return createElement("span", null, text($inputs.leftNum, $inputs.rightNum, $inputs.leftText, $inputs.rightText), ",", text_3($inputs.optA, $inputs.optB), ",", text_5($inputs.leftNum, $inputs.rightNum, $inputs.leftText, $inputs.ok));
+}
+export { Panel };

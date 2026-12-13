@@ -1,0 +1,167 @@
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { missingProvider } from "@proto.ui/compiler/support/context";
+import { createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
+import { readCallback } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+const A = createElementContext<number>("a");
+const B = createElementContext<number>("b");
+
+export interface InputProjection {
+  readonly out: number;
+}
+interface InputInputs {
+  readonly appearance?: ((projection: InputProjection) => Partial<CSSStyleDeclaration>);
+}
+export class Input extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["appearance"]); }
+  #_app: ((projection: InputProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s!: number;
+  #_in: InputInputs | undefined;
+  #_with<T>(v: InputInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #c: () => number = missingProvider("a", "Input.a"); #u_c: (() => void) | undefined;
+  #c_2: () => number = missingProvider("b", "Input.b"); #u_c_2: (() => void) | undefined;
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<InputInputs>(() => this.#_read()); }
+  #_root: HTMLElement | undefined;
+  #m(): number {
+    return 0;
+  }
+  #m_2(x: number): number {
+    return (x + x);
+  }
+  #m_3(_a: number, b: number): number {
+    return b;
+  }
+  #m_4(a: number, b: number): number {
+    return (b - a);
+  }
+  #m_5(): number {
+    return this.#s;
+  }
+  get appearance(): ((projection: InputProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: InputProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get out(): number {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_5();
+  }
+  runDbl(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = ($inputs: InputInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        let pending = before;
+        pending = this.#m_2(this.#c());
+        const $previous0 = before;
+        this.#s = pending;
+        const $c0 = !Object.is($previous0, this.#s);
+        if ($c0) this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  runDrop(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = ($inputs: InputInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        let pending = before;
+        pending = this.#m_3(this.#c(), 1);
+        const $previous0 = before;
+        this.#s = pending;
+        const $c0 = !Object.is($previous0, this.#s);
+        if ($c0) this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  runDiff(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = ($inputs: InputInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        let pending = before;
+        pending = this.#m_4(this.#c(), this.#c_2());
+        const $previous0 = before;
+        this.#s = pending;
+        const $c0 = !Object.is($previous0, this.#s);
+        if ($c0) this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #_read(): InputInputs {
+    return {
+      appearance: readCallback(this.#_app, "Input.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#u_c?.();
+    this.#u_c = requestContext(this, A, (read) => {
+      this.#c = read; this.#_inv();
+    });
+    if (this.#u_c === undefined) this.#c = missingProvider("a", "Input.a");
+    this.#u_c_2?.();
+    this.#u_c_2 = requestContext(this, B, (read) => {
+      this.#c_2 = read; this.#_inv();
+    });
+    if (this.#u_c_2 === undefined) this.#c_2 = missingProvider("b", "Input.b");
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("div");
+      this.#_root = _root;
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) { this.#u_c?.(); this.#u_c_2?.(); return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      this.#u_c?.(); this.#u_c_2?.(); this.#u_c = undefined; this.#u_c_2 = undefined; 
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ out: this.#m_5() })));
+    });
+  }
+}

@@ -1,0 +1,318 @@
+{
+  "version": 6,
+  "id": "Probe",
+  "name": "Probe",
+  "prototypeName": "task-context-provenance",
+  "source": {
+    "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+    "start": 280,
+    "end": 919
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_value:1",
+        "name": "value",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+          "start": 364,
+          "end": 430
+        }
+      },
+      "init": "init_value:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_value:2",
+        "name": "init_value",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+          "start": 412,
+          "end": 427
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "initial"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 418,
+            "end": 427
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "tsk_work:3",
+        "name": "work",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+          "start": 500,
+          "end": 700
+        }
+      },
+      "phase": "task",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_before:4",
+            "name": "before",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+              "start": 577,
+              "end": 603
+            }
+          },
+          "value": {
+            "kind": "state",
+            "id": "st_value:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 571,
+            "end": 604
+          }
+        },
+        {
+          "kind": "await",
+          "binding": {
+            "id": "aw_answer:5",
+            "name": "answer",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+              "start": 615,
+              "end": 621
+            }
+          },
+          "extern": "load",
+          "args": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 624,
+            "end": 648
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_value:1",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "bin",
+              "op": "concat",
+              "left": {
+                "kind": "ref",
+                "id": "v_before:4"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": ">"
+                }
+              }
+            },
+            "right": {
+              "kind": "ref",
+              "id": "aw_answer:5"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 654,
+            "end": 695
+          }
+        }
+      ],
+      "dependencies": [
+        "st_value:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_begin:6",
+        "name": "begin",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+          "start": 756,
+          "end": 806
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "tsk_work:3",
+          "effect": "start",
+          "args": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 785,
+            "end": 804
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_value:7",
+        "name": "proj_value",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+          "start": 842,
+          "end": 847
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_value:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_value:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 842,
+            "end": 847
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:8",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+          "start": 892,
+          "end": 907
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_value:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 892,
+            "end": 907
+          }
+        }
+      ],
+      "dependencies": [
+        "st_value:1"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "fn": "tsk_work:3",
+      "policy": "latest",
+      "source": {
+        "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+        "start": 451,
+        "end": 701
+      }
+    }
+  ],
+  "created": [],
+  "projections": [
+    {
+      "name": "value",
+      "fn": "proj_value:7"
+    }
+  ],
+  "actions": [
+    {
+      "name": "begin",
+      "fn": "act_begin:6"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:8",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+          "start": 892,
+          "end": 907
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+      "start": 871,
+      "end": 909
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [
+    {
+      "binding": {
+        "id": "load",
+        "name": "load",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+          "start": 108,
+          "end": 258
+        }
+      },
+      "name": "fixture.context-alias-load",
+      "params": [],
+      "effect": "after-state-commit",
+      "lifetime": "task",
+      "async": true,
+      "targets": [
+        "react"
+      ]
+    }
+  ],
+  "components": []
+}

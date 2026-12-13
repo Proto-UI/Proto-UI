@@ -1,0 +1,1283 @@
+{
+  "version": 6,
+  "id": "NativeInputs",
+  "name": "NativeInputs",
+  "prototypeName": "input-owner",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+    "start": 259,
+    "end": 3171
+  },
+  "props": [],
+  "consumes": [
+    {
+      "key": "ctxk:0",
+      "binding": {
+        "id": "ctx_sample:5",
+        "name": "sample",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 502,
+          "end": 529
+        }
+      }
+    }
+  ],
+  "provides": [
+    {
+      "key": "ctxk:1",
+      "fn": "prov_eligible:6",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 535,
+        "end": 594
+      }
+    }
+  ],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_eligible:1",
+        "name": "eligible",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 336,
+          "end": 401
+        }
+      },
+      "init": "init_eligible:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_peer:3",
+        "name": "peer",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 420,
+          "end": 481
+        }
+      },
+      "init": "init_peer:4"
+    }
+  ],
+  "signals": [
+    {
+      "id": "ev_point:8",
+      "name": "point",
+      "type": "data:0",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 658,
+        "end": 697
+      }
+    },
+    {
+      "id": "ev_keys:9",
+      "name": "keys",
+      "type": "data:1",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 715,
+        "end": 749
+      }
+    },
+    {
+      "id": "ev_entry:10",
+      "name": "entry",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 769,
+        "end": 802
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_eligible:2",
+        "name": "init_eligible",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 388,
+          "end": 398
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 394,
+            "end": 398
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_peer:4",
+        "name": "init_peer",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 468,
+          "end": 478
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 474,
+            "end": 478
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "prov_eligible:6",
+        "name": "provide_eligible",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 565,
+          "end": 593
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_eligible:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 575,
+            "end": 593
+          }
+        }
+      ],
+      "dependencies": [
+        "st_eligible:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_eligible:7",
+        "name": "proj_eligible",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 629,
+          "end": 637
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_eligible:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_eligible:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 629,
+            "end": 637
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_pointer:11",
+        "name": "pointer",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 846,
+          "end": 898
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_facts",
+          "name": "facts",
+          "type": "data:0",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 852,
+            "end": 871
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ev_point:8",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_facts"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 876,
+            "end": 898
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_keyDown:12",
+        "name": "keyDown",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 943,
+          "end": 1106
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_facts",
+          "name": "facts",
+          "type": "data:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 949,
+            "end": 964
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_label:13",
+            "name": "label",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+              "start": 983,
+              "end": 1041
+            }
+          },
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "state",
+              "id": "st_eligible:1"
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "key-enabled"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "key-disabled"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 977,
+            "end": 1042
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_keys:9",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_facts"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1049,
+            "end": 1070
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_entry:10",
+          "value": {
+            "kind": "ref",
+            "id": "v_label:13"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1077,
+            "end": 1100
+          }
+        }
+      ],
+      "dependencies": [
+        "st_eligible:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_keyUp:14",
+        "name": "keyUp",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 1147,
+          "end": 1193
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_facts",
+          "name": "facts",
+          "type": "data:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1153,
+            "end": 1168
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ev_keys:9",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_facts"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1173,
+            "end": 1193
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "resp_pd:15",
+        "name": "preventDefault",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 1264,
+          "end": 1411
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_facts",
+          "name": "facts",
+          "type": "data:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1271,
+            "end": 1276
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "eq",
+              "left": {
+                "kind": "field",
+                "value": {
+                  "kind": "ref",
+                  "id": "p_0_facts"
+                },
+                "field": "key"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": " "
+                }
+              },
+              "operandType": "text"
+            },
+            "then": {
+              "kind": "state",
+              "id": "st_eligible:1"
+            },
+            "else": {
+              "kind": "bin",
+              "op": "and",
+              "left": {
+                "kind": "bin",
+                "op": "eq",
+                "left": {
+                  "kind": "field",
+                  "value": {
+                    "kind": "ref",
+                    "id": "p_0_facts"
+                  },
+                  "field": "key"
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "Pair"
+                  }
+                },
+                "operandType": "text"
+              },
+              "right": {
+                "kind": "bin",
+                "op": "neq",
+                "left": {
+                  "kind": "state",
+                  "id": "st_eligible:1"
+                },
+                "right": {
+                  "kind": "state",
+                  "id": "st_peer:3"
+                },
+                "operandType": "bool"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1289,
+            "end": 1411
+          }
+        }
+      ],
+      "dependencies": [
+        "st_eligible:1",
+        "st_peer:3"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_rootUp:16",
+        "name": "rootUp",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 1523,
+          "end": 1558
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ev_entry:10",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "root-up"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1532,
+            "end": 1558
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_rootDown:17",
+        "name": "rootDown",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 1632,
+          "end": 1669
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ev_entry:10",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "root-down"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1641,
+            "end": 1669
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_start:18",
+        "name": "start",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 2053,
+          "end": 2086
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ev_entry:10",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "start"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 2062,
+            "end": 2086
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_end:19",
+        "name": "end",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 2156,
+          "end": 2187
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ev_entry:10",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "end"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 2165,
+            "end": 2187
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_cancel:20",
+        "name": "cancel",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 2263,
+          "end": 2297
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ev_entry:10",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "cancel"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 2272,
+            "end": 2297
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_commit:21",
+        "name": "commit",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 2373,
+          "end": 2407
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ev_entry:10",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "commit"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 2382,
+            "end": 2407
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_enable:22",
+        "name": "enable",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 2482,
+          "end": 2562
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_eligible:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 2501,
+            "end": 2525
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_peer:3",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 2534,
+            "end": 2554
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_disable:23",
+        "name": "disable",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 2639,
+          "end": 2721
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_eligible:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 2658,
+            "end": 2683
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_peer:3",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 2692,
+            "end": 2713
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_sample:24",
+        "name": "sample",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 2796,
+          "end": 2923
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_eligible:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 2815,
+            "end": 2840
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_entry:10",
+          "value": {
+            "kind": "context",
+            "id": "ctx_sample:5"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 2849,
+            "end": 2882
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_entry:10",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "tail"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 2891,
+            "end": 2915
+          }
+        }
+      ],
+      "dependencies": [
+        "ctx_sample:5"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_sampleOnce:25",
+        "name": "sampleOnce",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 3006,
+          "end": 3100
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_eligible:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 3025,
+            "end": 3050
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_entry:10",
+          "value": {
+            "kind": "context",
+            "id": "ctx_sample:5"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 3059,
+            "end": 3092
+          }
+        }
+      ],
+      "dependencies": [
+        "ctx_sample:5"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:26",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 3153,
+          "end": 3160
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "Input"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 3153,
+            "end": 3160
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "connections": [
+    {
+      "event": "key.down",
+      "scope": "global",
+      "payload": "data:1",
+      "fn": "act_keyDown:12",
+      "response": {
+        "kind": "prevent-default",
+        "when": "resp_pd:15"
+      },
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 1200,
+        "end": 1419
+      }
+    },
+    {
+      "event": "key.up",
+      "scope": "global",
+      "payload": "data:1",
+      "fn": "act_keyUp:14",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 1425,
+        "end": 1460
+      }
+    },
+    {
+      "event": "key.up",
+      "fn": "act_rootUp:16",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 1466,
+        "end": 1565
+      }
+    },
+    {
+      "event": "key.down",
+      "fn": "act_rootDown:17",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 1571,
+        "end": 1676
+      }
+    },
+    {
+      "event": "pointer.down",
+      "payload": "data:0",
+      "fn": "act_pointer:11",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 1682,
+        "end": 1719
+      }
+    },
+    {
+      "event": "pointer.move",
+      "payload": "data:0",
+      "fn": "act_pointer:11",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 1725,
+        "end": 1762
+      }
+    },
+    {
+      "event": "pointer.up",
+      "payload": "data:0",
+      "fn": "act_pointer:11",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 1768,
+        "end": 1803
+      }
+    },
+    {
+      "event": "pointer.cancel",
+      "payload": "data:0",
+      "fn": "act_pointer:11",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 1809,
+        "end": 1848
+      }
+    },
+    {
+      "event": "pointer.enter",
+      "payload": "data:0",
+      "fn": "act_pointer:11",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 1854,
+        "end": 1892
+      }
+    },
+    {
+      "event": "pointer.leave",
+      "payload": "data:0",
+      "fn": "act_pointer:11",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 1898,
+        "end": 1936
+      }
+    },
+    {
+      "event": "pointer.enter",
+      "scope": "global",
+      "payload": "data:0",
+      "fn": "act_pointer:11",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 1942,
+        "end": 1986
+      }
+    },
+    {
+      "event": "press.start",
+      "fn": "act_start:18",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 1992,
+        "end": 2093
+      }
+    },
+    {
+      "event": "press.end",
+      "fn": "act_end:19",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 2099,
+        "end": 2194
+      }
+    },
+    {
+      "event": "press.cancel",
+      "fn": "act_cancel:20",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 2200,
+        "end": 2304
+      }
+    },
+    {
+      "event": "press.commit",
+      "fn": "act_commit:21",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 2310,
+        "end": 2414
+      }
+    }
+  ],
+  "projections": [
+    {
+      "name": "eligible",
+      "fn": "proj_eligible:7"
+    }
+  ],
+  "actions": [
+    {
+      "name": "enable",
+      "fn": "act_enable:22"
+    },
+    {
+      "name": "disable",
+      "fn": "act_disable:23"
+    },
+    {
+      "name": "sample",
+      "fn": "act_sample:24"
+    },
+    {
+      "name": "sampleOnce",
+      "fn": "act_sampleOnce:25"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "button",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:26",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 3153,
+          "end": 3160
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+      "start": 3130,
+      "end": 3162
+    }
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "pointerButtons",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 658,
+            "end": 697
+          }
+        },
+        {
+          "name": "pointerType",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 658,
+            "end": 697
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 658,
+        "end": 697
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "altKey",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 715,
+            "end": 749
+          }
+        },
+        {
+          "name": "code",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 715,
+            "end": 749
+          }
+        },
+        {
+          "name": "ctrlKey",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 715,
+            "end": 749
+          }
+        },
+        {
+          "name": "key",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 715,
+            "end": 749
+          }
+        },
+        {
+          "name": "metaKey",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 715,
+            "end": 749
+          }
+        },
+        {
+          "name": "repeat",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 715,
+            "end": 749
+          }
+        },
+        {
+          "name": "shiftKey",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 715,
+            "end": 749
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 715,
+        "end": 749
+      }
+    }
+  ],
+  "keys": [
+    {
+      "binding": {
+        "id": "ctxk:0",
+        "name": "SAMPLE",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 144,
+          "end": 178
+        }
+      },
+      "debugName": "sample",
+      "exportName": "SAMPLE"
+    },
+    {
+      "binding": {
+        "id": "ctxk:1",
+        "name": "ELIGIBLE",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 204,
+          "end": 241
+        }
+      },
+      "debugName": "eligible",
+      "exportName": "ELIGIBLE"
+    }
+  ],
+  "externs": [],
+  "components": []
+}

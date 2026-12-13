@@ -1,0 +1,54 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface PanelProjection {
+  readonly value: number;
+}
+interface PanelHandle extends PanelProjection {
+  change(a0: number): ActionDispatch;
+}
+interface PanelInputs {
+  readonly appearance?: (p: PanelProjection) => Partial<CSSStyleDeclaration>;
+}
+const Panel = Vue.extend({
+  name: "Panel",
+  props: {
+    appearance: { type: Function as PropType<(p: PanelProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): PanelInputs => ({ appearance: readCallback($vm.appearance, "Panel.appearance") });
+    const $published = $read; let $inputs!: PanelInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_value: number = (-1);
+    const $st: { st_value: { readonly value: number } } = { st_value: Object.freeze({ value: init_value }) };
+    const fn_proj_value = (): number => $st.st_value.value;
+    const fn_text = (): string => "visible";
+    const act_change = (next: number): ActionDispatch => {
+      if ($owner.active()) {
+        readNumber(next, "Panel.change.next");
+      }
+      return dispatchAction($owner, () => {
+        const nextNum = next; if (!Object.is($st.st_value.value, nextNum)) $st.st_value = Object.freeze({ value: nextNum });
+        return committed;
+      });
+    };
+    const $handle: PanelHandle = {
+      get value() {
+        $owner.read();
+        return fn_proj_value();
+      },
+      change(a0: number) { return act_change(a0); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ value: fn_proj_value() })) }, [fn_text()]);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); } }) };
+  },
+  computed: { handle(): PanelHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Panel, type PanelProjection as PanelProjection, type PanelHandle as PanelHandle };

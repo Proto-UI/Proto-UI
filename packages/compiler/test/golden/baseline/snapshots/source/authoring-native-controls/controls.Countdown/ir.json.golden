@@ -1,0 +1,975 @@
+{
+  "version": 6,
+  "id": "Countdown",
+  "name": "Countdown",
+  "prototypeName": "countdown",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+    "start": 3374,
+    "end": 5253
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_remaining:1",
+        "name": "remaining",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 3450,
+          "end": 3512
+        }
+      },
+      "init": "init_remaining:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_deadline:3",
+        "name": "deadline",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 3535,
+          "end": 3596
+        }
+      },
+      "init": "init_deadline:4"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_fired:5",
+        "name": "fired",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 3616,
+          "end": 3674
+        }
+      },
+      "init": "init_fired:6"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_status:7",
+        "name": "status",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 3695,
+          "end": 3759
+        }
+      },
+      "init": "init_status:8"
+    }
+  ],
+  "signals": [
+    {
+      "id": "ev_elapsed:9",
+      "name": "elapsed",
+      "type": "number",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+        "start": 3782,
+        "end": 3817
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_remaining:2",
+        "name": "init_remaining",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 3502,
+          "end": 3509
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 3508,
+            "end": 3509
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_deadline:4",
+        "name": "init_deadline",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 3586,
+          "end": 3593
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 3592,
+            "end": 3593
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_fired:6",
+        "name": "init_fired",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 3664,
+          "end": 3671
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 3670,
+            "end": 3671
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_status:8",
+        "name": "init_status",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 3744,
+          "end": 3756
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "idle"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 3750,
+            "end": 3756
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_report:10",
+        "name": "report",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 3876,
+          "end": 3919
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ev_elapsed:9",
+          "value": {
+            "kind": "state",
+            "id": "st_fired:5"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 3885,
+            "end": 3919
+          }
+        }
+      ],
+      "dependencies": [
+        "st_fired:5"
+      ]
+    },
+    {
+      "binding": {
+        "id": "obs_0:11",
+        "name": "obs_0",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 3842,
+          "end": 3847
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_fired:5"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_fired:5"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 3842,
+            "end": 3847
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "tsk_timer:12",
+        "name": "timer",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 4021,
+          "end": 4396
+        }
+      },
+      "phase": "task",
+      "params": [
+        {
+          "id": "p_0_duration",
+          "name": "duration",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 4034,
+            "end": 4042
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_deadline:3",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "capOp",
+              "cap": "clock",
+              "op": "now",
+              "args": [],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+                "start": 4076,
+                "end": 4086
+              }
+            },
+            "right": {
+              "kind": "ref",
+              "id": "p_0_duration"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 4057,
+            "end": 4099
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_status:7",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "waiting"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 4108,
+            "end": 4136
+          }
+        },
+        {
+          "kind": "await",
+          "binding": {
+            "id": "aw_result:13",
+            "name": "result",
+            "type": "data:3",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+              "start": 4151,
+              "end": 4157
+            }
+          },
+          "extern": "ext:0",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_duration"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 4160,
+            "end": 4195
+          }
+        },
+        {
+          "kind": "match",
+          "mode": "tagged",
+          "discriminant": "kind",
+          "value": {
+            "kind": "ref",
+            "id": "aw_result:13"
+          },
+          "cases": [
+            {
+              "tag": "err",
+              "body": [
+                {
+                  "kind": "set",
+                  "target": "st_status:7",
+                  "value": {
+                    "kind": "field",
+                    "value": {
+                      "kind": "ref",
+                      "id": "aw_result:13"
+                    },
+                    "field": "error"
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+                    "start": 4244,
+                    "end": 4283
+                  }
+                },
+                {
+                  "kind": "return",
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+                    "start": 4294,
+                    "end": 4301
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "ok",
+              "body": []
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 4205,
+            "end": 4311
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_fired:5",
+          "value": {
+            "kind": "field",
+            "value": {
+              "kind": "ref",
+              "id": "aw_result:13"
+            },
+            "field": "value"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 4320,
+            "end": 4350
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_status:7",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "finished"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 4359,
+            "end": 4388
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_start:14",
+        "name": "start",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 4484,
+          "end": 4548
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_duration",
+          "name": "duration",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 4490,
+            "end": 4498
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "tsk_timer:12",
+          "effect": "start",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_duration"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 4513,
+            "end": 4540
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_pause:15",
+        "name": "pause",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 4621,
+          "end": 4760
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_remaining:1",
+          "value": {
+            "kind": "bin",
+            "op": "sub",
+            "left": {
+              "kind": "state",
+              "id": "st_deadline:3"
+            },
+            "right": {
+              "kind": "capOp",
+              "cap": "clock",
+              "op": "now",
+              "args": [],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+                "start": 4679,
+                "end": 4688
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 4640,
+            "end": 4690
+          }
+        },
+        {
+          "kind": "call",
+          "fn": "tsk_timer:12",
+          "effect": "cancel",
+          "args": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 4699,
+            "end": 4717
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_status:7",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "paused"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 4726,
+            "end": 4752
+          }
+        }
+      ],
+      "dependencies": [
+        "st_deadline:3"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_resume:16",
+        "name": "resume",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 4835,
+          "end": 4899
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "tsk_timer:12",
+          "effect": "start",
+          "args": [
+            {
+              "kind": "state",
+              "id": "st_remaining:1"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 4854,
+            "end": 4891
+          }
+        }
+      ],
+      "dependencies": [
+        "st_remaining:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_stop:17",
+        "name": "stop",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 4970,
+          "end": 5051
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "tsk_timer:12",
+          "effect": "cancel",
+          "args": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 4989,
+            "end": 5007
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_status:7",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "stopped"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 5016,
+            "end": 5043
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_remaining:18",
+        "name": "proj_remaining",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 5094,
+          "end": 5103
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_remaining:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_remaining:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 5094,
+            "end": 5103
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_fired:19",
+        "name": "proj_fired",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 5136,
+          "end": 5141
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_fired:5"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_fired:5"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 5136,
+            "end": 5141
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_status:20",
+        "name": "proj_status",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 5175,
+          "end": 5181
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_status:7"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_status:7"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 5175,
+            "end": 5181
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:21",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 5226,
+          "end": 5242
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_status:7"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 5226,
+            "end": 5242
+          }
+        }
+      ],
+      "dependencies": [
+        "st_status:7"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "fn": "tsk_timer:12",
+      "policy": "latest",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+        "start": 3946,
+        "end": 4402
+      }
+    }
+  ],
+  "created": [],
+  "observers": [
+    {
+      "watched": [
+        "obs_0:11"
+      ],
+      "fn": "act_report:10",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+        "start": 3823,
+        "end": 3926
+      }
+    }
+  ],
+  "projections": [
+    {
+      "name": "remaining",
+      "fn": "proj_remaining:18"
+    },
+    {
+      "name": "fired",
+      "fn": "proj_fired:19"
+    },
+    {
+      "name": "status",
+      "fn": "proj_status:20"
+    }
+  ],
+  "actions": [
+    {
+      "name": "start",
+      "fn": "act_start:14"
+    },
+    {
+      "name": "pause",
+      "fn": "act_pause:15"
+    },
+    {
+      "name": "resume",
+      "fn": "act_resume:16"
+    },
+    {
+      "name": "stop",
+      "fn": "act_stop:17"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:21",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 5226,
+          "end": 5242
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+      "start": 5205,
+      "end": 5244
+    }
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "value",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 4177,
+            "end": 4184
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+        "start": 4177,
+        "end": 4184
+      }
+    },
+    {
+      "kind": "text-literal",
+      "value": "invalid-duration",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+        "start": 4177,
+        "end": 4184
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "error",
+          "type": "data:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 4177,
+            "end": 4184
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+        "start": 4177,
+        "end": 4184
+      }
+    },
+    {
+      "kind": "tagged",
+      "discriminant": "kind",
+      "cases": [
+        {
+          "tag": "err",
+          "payload": "data:2",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 4177,
+            "end": 4184
+          }
+        },
+        {
+          "tag": "ok",
+          "payload": "data:0",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 4177,
+            "end": 4184
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+        "start": 4177,
+        "end": 4184
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [
+    {
+      "intrinsic": "delay",
+      "binding": {
+        "id": "ext:0",
+        "name": "delay",
+        "type": "data:3",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 4177,
+          "end": 4184
+        }
+      },
+      "name": "delay",
+      "params": [
+        {
+          "id": "ms",
+          "name": "milliseconds",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 4177,
+            "end": 4184
+          }
+        }
+      ],
+      "effect": "after-state-commit",
+      "lifetime": "task",
+      "async": true,
+      "targets": [
+        "react",
+        "gpui",
+        "vue2",
+        "vue3",
+        "web-components",
+        "flutter"
+      ]
+    }
+  ],
+  "components": []
+}

@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt:3089-3239: flutter does not implement capability file-picker. There is no native file selection binding."
+}

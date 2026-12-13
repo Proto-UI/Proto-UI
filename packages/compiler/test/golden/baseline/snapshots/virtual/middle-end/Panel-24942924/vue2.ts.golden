@@ -1,0 +1,39 @@
+import { type ActionDispatch, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import Vue, { type CreateElement, type VNode } from "vue";
+
+interface PanelHandle {
+  go(): ActionDispatch;
+}
+const Panel = Vue.extend({
+  name: "Panel",
+  data() {
+    const $vm = this;
+    const $owner = new (LiveInputs)(() => undefined);
+    const init_n: number = 1;
+    const init_m: number = 0;
+    const $st: { st_n: { readonly value: number }; st_m: { readonly value: number } } = { st_n: Object.freeze({ value: init_n }), st_m: Object.freeze({ value: init_m }) };
+    const fn_text = (): string => "ok";
+    const act_go = (): ActionDispatch => {
+      if (!$owner.active()) return disposed;
+      const $run = () => {
+        const old = $st.st_n.value;
+        const nextNum = 0; if (!Object.is($st.st_n.value, nextNum)) $st.st_n = Object.freeze({ value: nextNum });
+        const nextNum_2 = old; if (!Object.is($st.st_m.value, nextNum_2)) $st.st_m = Object.freeze({ value: nextNum_2 });
+        return committed;
+      };
+      if (deferAction) return deferAction($owner, $run);
+      return $run() ?? committed;
+    };
+    const $handle: PanelHandle = {
+      go() { return act_go(); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      return h("span", {  }, [fn_text()]);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); } }) };
+  },
+  computed: { handle(): PanelHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Panel, type PanelHandle as PanelHandle };

@@ -1,0 +1,52 @@
+import { type ActionDispatch, type ActionResult, actionValue, committed, deferAction, disposed, readCallback } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+export interface HookProbeProjection {
+  readonly current: number;
+  readonly direct: number;
+  readonly aliased: number;
+  readonly nested: number;
+  readonly nestedAgain: number;
+}
+export interface HookProbeProps {
+  readonly onEmpty?: (value: void) => void;
+  readonly appearance?: (projection: HookProbeProjection) => CSSProperties;
+  readonly ref?: Ref<HookProbeHandle>;
+}
+export interface HookProbeHandle extends HookProbeProjection {
+  readonly increment: () => ActionDispatch<number>;
+}
+function readHookProbeInputs($props: HookProbeProps) {
+  return { onEmpty: readCallback($props.onEmpty, "HookProbe.onEmpty") };
+}
+type HookProbeInputs = ReturnType<typeof readHookProbeInputs>;
+const HookProbe = forwardRef<HookProbeHandle, HookProbeProps>(function HookProbe($props, $ref) {
+  const $inputs = readHookProbeInputs($props);
+  const $owner = useRetainedInputs($inputs);
+  const [count, setCount] = useState<number>(() => 0);
+  const countRef = useRef(count);
+  function increment(): ActionDispatch<number> {
+    if (!$owner.active()) return disposed;
+    const $run = (): ActionResult<number> => {
+      const next = (countRef.current + 1);
+      countRef.current = next;
+      setCount(next);
+      const operand = countRef.current;
+      return actionValue(committed, operand);
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run();
+  }
+  const $view = createElement("span", { style: readCallback($props.appearance, "HookProbe.appearance")?.(Object.freeze({ current: count, direct: count, aliased: count, nested: count, nestedAgain: count })) });
+  const $handle = useRef<HookProbeHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get current() { $owner.read(); return countRef.current; },
+    get direct() { $owner.read(); return countRef.current; },
+    get aliased() { $owner.read(); return countRef.current; },
+    get nested() { $owner.read(); return countRef.current; },
+    get nestedAgain() { $owner.read(); return countRef.current; },
+    increment() { return increment(); },
+  })), [$owner], $view);
+});
+export { HookProbe };

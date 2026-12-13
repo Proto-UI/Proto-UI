@@ -1,0 +1,82 @@
+import { OwnedTaskGroup, type TaskControl, type TaskExit } from "@proto.ui/compiler/support/owned-tasks";
+import { type ActionDispatch, dispatchAction, finishAction, observeNativeAction, observeNativeTask, readBool, readCallback, readText, sendSignals } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+export interface TaskHelperTransactionProjection {
+  readonly message: string;
+  readonly observed: string;
+}
+export interface TaskHelperTransactionProps {
+  readonly appearance?: (projection: TaskHelperTransactionProjection) => CSSProperties;
+  readonly ref?: Ref<TaskHelperTransactionHandle>;
+}
+export interface TaskHelperTransactionHandle extends TaskHelperTransactionProjection {
+  readonly submit: (first: string, last: string, early: boolean) => ActionDispatch;
+}
+type TaskHelperTransactionCopyView = { task_message: string; task_observed: string };
+function task_copy($view: TaskHelperTransactionCopyView, $task: TaskControl<TaskHelperTransactionCopyView, void>, first: string, last: string, early: boolean): TaskExit<TaskHelperTransactionCopyView, void> {
+  helper: {
+    $view.task_message = first;
+    if (early) {
+      break helper;
+    }
+    $view.task_message = last;
+  }
+  const staged = $view.task_message;
+  $view.task_message = "published";
+  $view.task_observed = staged;
+  return $task.complete(undefined);
+}
+const TaskHelperTransaction = forwardRef<TaskHelperTransactionHandle, TaskHelperTransactionProps>(function TaskHelperTransaction($props, $ref) {
+  const $owner = useRetainedInputs(undefined);
+  const [message, setMessage] = useState<string>(() => "waiting");
+  const [observed, setObserved] = useState<string>(() => "unread");
+  const [$self] = useState(() => ({ message, observed }));
+  const [$tasks] = useState(() => ({
+    $task_copy: new OwnedTaskGroup<TaskHelperTransactionCopyView, void>("latest", ($enter) => dispatchAction($owner, () => $enter(($body) => {
+      const $view: TaskHelperTransactionCopyView = { task_message: $self.message, task_observed: $self.observed }; $body($view);
+      const next = $view.task_message;
+      if (!($self.message === next)) {
+        $self.message = next;
+        setMessage(next);
+      }
+      const next_2 = $view.task_observed;
+      if (!($self.observed === next_2)) {
+        $self.observed = next_2;
+        setObserved(next_2);
+      }
+      return finishAction($owner);
+    }))),
+  }));
+  const [$retireTasks] = useState(() => () => { $tasks.$task_copy.dispose(); });
+  useTaskLifetime($retireTasks);
+  function submit(first: string, last: string, early: boolean): ActionDispatch {
+    if ($owner.active()) {
+      readText(first, "TaskHelperTransaction.submit.first");
+      readText(last, "TaskHelperTransaction.submit.last");
+      readBool(early, "TaskHelperTransaction.submit.early");
+    }
+    return dispatchAction($owner, () => {
+      const operand = first;
+      const operand_2 = last;
+      const operand_3 = early;
+      return sendSignals($owner, ($i: undefined) => { $tasks.$task_copy.start(($e) => $e(), ($view, $task) => task_copy($view, $task, operand, operand_2, operand_3), observeNativeTask); });
+    });
+  }
+  function created(): ActionDispatch {
+    return dispatchAction($owner, () => {
+      return sendSignals($owner, ($i: undefined) => { $tasks.$task_copy.start(($e) => $e(), ($view, $task) => task_copy($view, $task, "created", "unreached", true), observeNativeTask); });
+    });
+  }
+  useCreatedActions($owner, () => { observeNativeAction(created()); });
+  const $view = createElement("span", { style: readCallback($props.appearance, "TaskHelperTransaction.appearance")?.(Object.freeze({ message: message, observed: observed })) }, message, " / ", observed);
+  const $handle = useRef<TaskHelperTransactionHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get message() { $owner.read(); return $self.message; },
+    get observed() { $owner.read(); return $self.observed; },
+    submit(first: string, last: string, early: boolean) { return submit(first, last, early); },
+  })), [$owner], $view, true);
+});
+export { TaskHelperTransaction };

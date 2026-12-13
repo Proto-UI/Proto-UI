@@ -1,0 +1,233 @@
+import { fixtureContextTurn as waitTurn } from "./externs";
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { missingProvider } from "@proto.ui/compiler/support/context";
+import { ElementProvider, KeyedChildren, createChild, createElementContext, placeChildren, requestContext } from "@proto.ui/compiler/support/elements";
+import { OwnedTaskGroup, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export type WaitTurnResult = string;
+export const LEVEL = createElementContext<string>("level");
+
+export interface LevelTaskProjection {
+  readonly log: string;
+}
+interface LevelTaskInputs {
+  readonly appearance?: ((projection: LevelTaskProjection) => Partial<CSSStyleDeclaration>);
+}
+interface LevelTaskTaskView { s: string; $publication?: number }
+export class LevelTask extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["appearance"]); }
+  #_app: ((projection: LevelTaskProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s!: string;
+  #_in: LevelTaskInputs | undefined;
+  #_with<T>(v: LevelTaskInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #c: () => string = missingProvider("level", "LevelTask.level"); #u_c: (() => void) | undefined;
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<LevelTaskInputs>(() => this.#_read()); }
+  #_tasks = this.#_newTasks();
+  #_newTasks() {
+    const owner = this.#_owner;
+    return {
+      t_2: new OwnedTaskGroup<LevelTaskTaskView, void>("serial", ($enter) => dispatchAction(owner, ($inputs) => $enter(($body) => {
+        return this.#_with($inputs, () => {
+          const $view: LevelTaskTaskView = { s: this.#s };
+          $body($view);
+          switch ($view.$publication) {
+            case 1: {
+              const $before0 = this.#s;
+              this.#s = $view.s;
+              const $c0 = !($before0 === this.#s);
+              if ($c0) this.#_inv();
+              break;
+            }
+          }
+          return finishAction(owner);
+        });
+      }))),
+    };
+  }
+  #_st_t_2(): void {
+    this.#_tasks.t_2.start((cb) => cb(), ($view, $task) => {
+      let $tv = $view;
+      const before = this.#c();
+      const operand = before;
+      $tv.$publication = 0;
+      return $task.await(($signal) => checkTaskResult(waitTurn(operand, $signal), ($v) => readText($v, "LevelTask.waitTurn")), ($nv, $nt, turn) => {
+        $tv = $nv; $task = $nt;
+        $tv.s = (before + ">" + this.#c() + "=" + turn);
+        $tv.$publication = 1;
+        return $task.complete(undefined);
+      });
+    }, observeNativeTask);
+  }
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #m(): string {
+    return "";
+  }
+  #m_2(): string {
+    return this.#s;
+  }
+  #m_3(): string {
+    return this.#s;
+  }
+  get appearance(): ((projection: LevelTaskProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: LevelTaskProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get log(): string {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_2();
+  }
+  start(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        return sendSignals(this.#_owner, () => { this.#_st_t_2(); });
+      });
+    });
+  }
+  #_read(): LevelTaskInputs {
+    return {
+      appearance: readCallback(this.#_app, "LevelTask.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+      this.#_tasks = this.#_newTasks();
+    }
+    this.#u_c?.();
+    this.#u_c = requestContext(this, LEVEL, (read) => {
+      this.#c = read; this.#_inv();
+    });
+    if (this.#u_c === undefined) this.#c = missingProvider("level", "LevelTask.level");
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("button");
+      _root.type = "button";
+      this.#_root = _root;
+      _root.addEventListener("click", () => { if (this.#_root !== _root) return; observeNativeAction(this.start()); });
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) { this.#u_c?.(); return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      const $t = this.#_tasks;
+      this.#_owner.release();
+      this.#u_c?.(); this.#u_c = undefined; 
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+      $t.t_2.dispose();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ log: this.#m_2() })));
+      this.#t!.data = this.#m_3();
+    });
+  }
+}
+
+export class LevelTaskOwner extends HTMLElement {
+  #s!: string;
+  readonly #pv = new ElementProvider(this, LEVEL, () => {
+    this.#_create();
+    return this.#m_2();
+  });
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<undefined>(() => undefined); }
+  #_root: HTMLElement | undefined;
+  #k: KeyedChildren<LevelTask> | undefined;
+  #m(): string {
+    return "first";
+  }
+  #m_2(): string {
+    return this.#s;
+  }
+  #m_3(): string {
+    return "stable";
+  }
+  select(next: string): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const nextV = readText(next, "LevelTaskOwner.select.next");
+    return dispatchAction(this.#_owner, ($inputs) => {
+      this.#_create();
+      const before = this.#s;
+      this.#s = nextV;
+      const $previous0 = before;
+      const $c0 = !($previous0 === this.#s);
+      if ($c0) this.#pv.publish();
+      return committed;
+    });
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("div");
+      this.#_root = _root;
+      this.#k = new KeyedChildren(() => createChild(LevelTask, "LevelTask"));
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#k = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    const c = this.#k!.claim(this.#m_3());
+    this.#k!.settle();
+    placeChildren(this.#_root!, null, [c]);
+  }
+}

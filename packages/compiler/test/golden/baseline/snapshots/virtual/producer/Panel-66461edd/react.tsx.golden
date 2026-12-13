@@ -1,0 +1,40 @@
+import { readCallback } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+export interface PanelProjection {
+  readonly mb: number;
+}
+export interface PanelProps {
+  readonly appearance?: (projection: PanelProjection) => CSSProperties;
+  readonly ref?: Ref<PanelHandle>;
+}
+export interface PanelHandle extends PanelProjection {
+}
+function m(b: number): number {
+  return (b * 2);
+}
+function depth(n: number): number {
+  if ((n <= 0)) {
+    return 0;
+  }
+  const rest = depth(n - 1);
+  return (rest + 1);
+}
+function depthOf(n: number): number {
+  return depth(n);
+}
+function text(): string {
+  return (depthOf(3) > 2 ? "deep" : "shallow");
+}
+const Panel = forwardRef<PanelHandle, PanelProps>(function Panel($props, $ref) {
+  const $owner = useRetainedInputs(undefined);
+  const [a] = useState<number>(() => 1);
+  const [b] = useState<number>(() => 5);
+  const $view = createElement("i", { style: readCallback($props.appearance, "Panel.appearance")?.(Object.freeze({ mb: m(b) })) }, text());
+  const $handle = useRef<PanelHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get mb() { $owner.read(); return m(b); },
+  })), [$owner], $view);
+});
+export { Panel };

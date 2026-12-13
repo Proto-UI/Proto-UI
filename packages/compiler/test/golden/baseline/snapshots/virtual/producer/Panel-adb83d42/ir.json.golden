@@ -1,0 +1,322 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "prototypeName": "realm",
+  "source": {
+    "file": "entry.ts",
+    "start": 211,
+    "end": 2587
+  },
+  "props": [
+    {
+      "id": "prop:a",
+      "name": "a",
+      "type": "text",
+      "source": {
+        "file": "entry.ts",
+        "start": 890,
+        "end": 925
+      },
+      "default": {
+        "kind": "text",
+        "value": "x"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_n:1",
+        "name": "n",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 946,
+          "end": 1000
+        }
+      },
+      "init": "init_n:2"
+    }
+  ],
+  "domains": [
+    {
+      "kind": "focus",
+      "focused": {
+        "id": "st_focused:3",
+        "name": "focused",
+        "type": "bool",
+        "source": {
+          "file": "entry.ts",
+          "start": 1130,
+          "end": 1143
+        }
+      },
+      "focusVisible": {
+        "id": "st_focusVisible:4",
+        "name": "focusVisible",
+        "type": "bool",
+        "source": {
+          "file": "entry.ts",
+          "start": 1130,
+          "end": 1143
+        }
+      },
+      "source": {
+        "file": "entry.ts",
+        "start": 1130,
+        "end": 1143
+      }
+    }
+  ],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "focus",
+      "source": {
+        "file": "entry.ts",
+        "start": 1130,
+        "end": 1143
+      },
+      "inputs": []
+    },
+    {
+      "kind": "accessible",
+      "source": {
+        "file": "entry.ts",
+        "start": 1306,
+        "end": 1320
+      },
+      "inputs": []
+    },
+    {
+      "kind": "control-label",
+      "source": {
+        "file": "entry.ts",
+        "start": 1333,
+        "end": 1349
+      },
+      "inputs": []
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_n:2",
+        "name": "init_n",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 990,
+          "end": 997
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 996,
+            "end": 997
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_d:5",
+        "name": "d",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 1229,
+          "end": 1236
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "3ff0000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 1235,
+            "end": 1236
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "hlp_readN:7",
+        "name": "readN",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 2370,
+          "end": 2427
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_n:1"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 2406,
+            "end": 2425
+          }
+        }
+      ],
+      "dependencies": [
+        "st_n:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_same:6",
+        "name": "same",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 2474,
+          "end": 2517
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "eq",
+              "left": {
+                "kind": "call",
+                "fn": "hlp_readN:7",
+                "args": []
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "0000000000000000"
+                }
+              },
+              "operandType": "number"
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "own"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "n"
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 2484,
+            "end": 2517
+          }
+        }
+      ],
+      "dependencies": [
+        "st_n:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:8",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 2561,
+          "end": 2575
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_same:6"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 2561,
+            "end": 2575
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_same:6"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:8",
+        "source": {
+          "file": "entry.ts",
+          "start": 2561,
+          "end": 2575
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 2541,
+      "end": 2577
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

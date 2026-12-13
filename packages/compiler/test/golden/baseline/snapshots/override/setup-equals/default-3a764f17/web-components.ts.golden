@@ -1,0 +1,70 @@
+import { missingInput, readBool } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+interface ParityInputs {
+  readonly shape0_false: boolean;
+  readonly shape1_false: boolean;
+  readonly shape2_false: boolean;
+  readonly shape3_false: boolean;
+}
+export class Parity extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["shape0_false", "shape1_false", "shape2_false", "shape3_false"]); }
+  #p: boolean | undefined;
+  #p_2: boolean | undefined;
+  #p_3: boolean | undefined;
+  #p_4: boolean | undefined;
+  #_in: ParityInputs | undefined;
+  #_with<T>(v: ParityInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0;
+  #_root: HTMLElement | undefined;
+  get shape0_false(): boolean | undefined { return this.#p; }
+  set shape0_false(value: boolean | undefined) { this.#p = value; this.#_inv(); }
+  get shape1_false(): boolean | undefined { return this.#p_2; }
+  set shape1_false(value: boolean | undefined) { this.#p_2 = value; this.#_inv(); }
+  get shape2_false(): boolean | undefined { return this.#p_3; }
+  set shape2_false(value: boolean | undefined) { this.#p_3 = value; this.#_inv(); }
+  get shape3_false(): boolean | undefined { return this.#p_4; }
+  set shape3_false(value: boolean | undefined) { this.#p_4 = value; this.#_inv(); }
+  #_read(): ParityInputs {
+    return {
+      shape0_false: this.#p === undefined ? missingInput("Parity.shape0_false") : readBool(this.#p, "Parity.shape0_false"),
+      shape1_false: this.#p_2 === undefined ? missingInput("Parity.shape1_false") : readBool(this.#p_2, "Parity.shape1_false"),
+      shape2_false: this.#p_3 === undefined ? missingInput("Parity.shape2_false") : readBool(this.#p_3, "Parity.shape2_false"),
+      shape3_false: this.#p_4 === undefined ? missingInput("Parity.shape3_false") : readBool(this.#p_4, "Parity.shape3_false"),
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_root) {
+      const _root = document.createElement("div");
+      this.#_root = _root;
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+  }
+}

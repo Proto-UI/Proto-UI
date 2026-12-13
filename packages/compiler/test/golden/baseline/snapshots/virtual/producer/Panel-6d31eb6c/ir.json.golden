@@ -1,0 +1,125 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "prototypeName": "beside-plain-setup",
+  "source": {
+    "file": "entry.ts",
+    "start": 235,
+    "end": 449
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_label:1",
+        "name": "label",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 314,
+          "end": 378
+        }
+      },
+      "init": "init_label:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_label:2",
+        "name": "init_label",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 362,
+          "end": 375
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "clean"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 368,
+            "end": 375
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:3",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 422,
+          "end": 437
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_label:1"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 422,
+            "end": 437
+          }
+        }
+      ],
+      "dependencies": [
+        "st_label:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:3",
+        "source": {
+          "file": "entry.ts",
+          "start": 422,
+          "end": 437
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 401,
+      "end": 439
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

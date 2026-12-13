@@ -1,0 +1,39 @@
+import { type ActionDispatch, committed, deferAction, disposed, readCallback, readNumber } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+export interface PanelProjection {
+  readonly value: number;
+}
+export interface PanelProps {
+  readonly appearance?: (projection: PanelProjection) => CSSProperties;
+  readonly ref?: Ref<PanelHandle>;
+}
+export interface PanelHandle extends PanelProjection {
+  readonly change: (next: number) => ActionDispatch;
+}
+const Panel = forwardRef<PanelHandle, PanelProps>(function Panel($props, $ref) {
+  const $owner = useRetainedInputs(undefined);
+  const [value, setValue] = useState<number>(() => 1);
+  const valueRef = useRef(value);
+  function change(next: number): ActionDispatch {
+    if ($owner.active()) {
+      readNumber(next, "Panel.change.next");
+    }
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      valueRef.current = next;
+      setValue(next);
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  const $view = createElement("span", { style: readCallback($props.appearance, "Panel.appearance")?.(Object.freeze({ value: value })) }, "visible");
+  const $handle = useRef<PanelHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get value() { $owner.read(); return valueRef.current; },
+    change(next: number) { return change(next); },
+  })), [$owner], $view);
+});
+export { Panel };

@@ -1,0 +1,56 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount } from "vue";
+
+type Data0 = {
+    readonly n: readonly string[];
+};
+
+interface ProbeProjection {
+  readonly count: number;
+}
+interface ProbeHandle extends ProbeProjection {
+  exercise(): ActionDispatch<number>;
+}
+interface ProbeInputs {
+  readonly appearance?: (p: ProbeProjection) => CSSProperties;
+}
+const Probe = defineComponent({
+  name: "Probe",
+  props: {
+    appearance: { type: Function as PropType<(p: ProbeProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): ProbeInputs => ({ appearance: readCallback($props.appearance, "Probe.appearance") });
+    const $published = $read; let $inputs!: ProbeInputs;
+    const $owner = new (LiveInputs)($published);
+    const st_count: number = 0;
+    const fn_token = (value: number): string => "text-red-500";
+    const fn_tokensValue = (value_0: string): readonly string[] => Object.freeze(["text-red-500"]);
+    const fn_tokensValue_2 = (value_0: string): readonly string[] => Object.freeze(["text-red-500"]);
+    const fn_objectValue = (value_0: readonly string[], value_1: string, value_2: readonly string[]): Data0 => Object.freeze({ n: value_2 });
+    const fn_proj_count = (): number => st_count;
+    const act_exercise = (): ActionDispatch<number> => {
+      return dispatchAction($owner, (): ActionResult<number> => {
+        const value = fn_objectValue(fn_tokensValue(fn_token(performance.now())), "n", fn_tokensValue_2(fn_token(performance.now())));
+        const operand = performance.now();
+        return actionValue(committed, operand);
+      });
+    };
+    const $handle: ProbeHandle = {
+      get count() {
+        $owner.read();
+        return fn_proj_count();
+      },
+      exercise() { return act_exercise(); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ count: fn_proj_count() })) }, []);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Probe, type ProbeProjection as ProbeProjection, type ProbeHandle as ProbeHandle };

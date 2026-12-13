@@ -1,0 +1,34 @@
+import 'package:flutter/widgets.dart';
+
+class HostLabel extends StatefulWidget {
+  const HostLabel({super.key, this.label = ''});
+  final String label;
+  @override State<HostLabel> createState() => HostLabelState();
+}
+
+class HostLabelState extends State<HostLabel> {
+  late final bool _on;
+
+  @override
+  void initState() {
+    super.initState();
+    _on = _init_on();
+  }
+
+  bool _init_on() {
+    return false;
+  }
+
+  String _text() {
+    return widget.label;
+  }
+
+  String _text_2() {
+    return (_on ? 'On' : 'Off');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(mainAxisSize: MainAxisSize.min, children: [Text(_text()), Text(_text_2())]);
+  }
+}

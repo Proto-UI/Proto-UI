@@ -1,0 +1,116 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { ownMember, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+
+type Data0 = {
+    readonly value: number;
+};
+function sameData0(a: Data0, b: Data0): boolean {
+  return Object.is(a.value, b.value);
+}
+type Data1 = {
+    readonly error: string;
+};
+function sameData1(a: Data1, b: Data1): boolean {
+  return (a.error === b.error);
+}
+type Data2 = {
+    readonly kind: "err";
+    readonly error: string;
+} | {
+    readonly kind: "ok";
+    readonly value: number;
+};
+function sameData2(a: Data2, b: Data2): boolean {
+  if (a.kind !== b.kind) return false;
+  switch (a.kind) {
+    case "err": return (a.error === (b as typeof a).error);
+    case "ok": return Object.is(a.value, (b as typeof a).value);
+  }
+}
+type Data3 = {
+    readonly outcome: Data2;
+};
+
+interface NestedTaggedProbeProjection {
+  readonly value: number;
+  readonly error: string;
+  readonly aliasedValue: number;
+  readonly missing: boolean;
+}
+interface NestedTaggedProbeHandle extends NestedTaggedProbeProjection {
+  apply(a0: Data2): ActionDispatch;
+}
+interface NestedTaggedProbeInputs {
+  readonly appearance?: (p: NestedTaggedProbeProjection) => CSSProperties;
+}
+const NestedTaggedProbe = defineComponent({
+  name: "NestedTaggedProbe",
+  props: {
+    appearance: { type: Function as PropType<(p: NestedTaggedProbeProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): NestedTaggedProbeInputs => ({ appearance: readCallback($props.appearance, "NestedTaggedProbe.appearance") });
+    const $published = $read; let $inputs!: NestedTaggedProbeInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_outcome: Data2 = Object.freeze({ kind: "ok" as const, value: 7 });
+    const st_outcome = shallowRef<Data2>(init_outcome);
+    const fn_holder = (): Data3 => Object.freeze({ outcome: st_outcome.value });
+    const fn_value = (): number => {
+      const snapshot = fn_holder();
+      return (snapshot.outcome.kind === "ok" ? snapshot.outcome.value : 0);
+    };
+    const fn_error = (): string => {
+      const current = st_outcome.value;
+      return (!(current.kind === "ok") ? current.error : "");
+    };
+    const fn_aliasedValue = (): number => {
+      const current = st_outcome.value;
+      const kind = current.kind;
+      return (kind === "ok" ? current.value : 0);
+    };
+    const fn_missing = (): boolean => {
+      const current = st_outcome.value;
+      return (current.kind === "missing");
+    };
+    const act_apply = (next: Data2): ActionDispatch => {
+      if ($owner.active()) {
+        next = ((o) => { switch (readEnum(ownMember(o, "kind", "NestedTaggedProbe.apply.next"), ["err", "ok"], "NestedTaggedProbe.apply.next")) { case "err": return Object.freeze({ kind: "err" as const, error: readText(ownMember(o, "error", "NestedTaggedProbe.apply.next"), ("NestedTaggedProbe.apply.next") + ".error") }); case "ok": return Object.freeze({ kind: "ok" as const, value: readNumber(ownMember(o, "value", "NestedTaggedProbe.apply.next"), ("NestedTaggedProbe.apply.next") + ".value") }); } })(readObject(next, "NestedTaggedProbe.apply.next"));
+      }
+      return dispatchAction($owner, () => {
+        const next_2 = next;
+        if (!sameData2(st_outcome.value, next_2)) {
+          st_outcome.value = next_2;
+        }
+        return committed;
+      });
+    };
+    const $handle: NestedTaggedProbeHandle = {
+      get value() {
+        $owner.read();
+        return fn_value();
+      },
+      get error() {
+        $owner.read();
+        return fn_error();
+      },
+      get aliasedValue() {
+        $owner.read();
+        return fn_aliasedValue();
+      },
+      get missing() {
+        $owner.read();
+        return fn_missing();
+      },
+      apply(a0: Data2) { return act_apply(a0); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ value: fn_value(), error: fn_error(), aliasedValue: fn_aliasedValue(), missing: fn_missing() })) }, []);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { NestedTaggedProbe, type NestedTaggedProbeProjection as NestedTaggedProbeProjection, type NestedTaggedProbeHandle as NestedTaggedProbeHandle };

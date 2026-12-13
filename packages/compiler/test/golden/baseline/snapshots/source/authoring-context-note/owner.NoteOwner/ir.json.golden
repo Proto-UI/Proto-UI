@@ -1,0 +1,486 @@
+{
+  "version": 6,
+  "id": "NoteOwner",
+  "name": "NoteOwner",
+  "prototypeName": "note-owner",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+    "start": 647,
+    "end": 1191
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [
+    {
+      "key": "ctxk:0",
+      "fn": "prov_span:6",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+        "start": 979,
+        "end": 1050
+      }
+    }
+  ],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_from:1",
+        "name": "from",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+          "start": 719,
+          "end": 778
+        }
+      },
+      "init": "init_from:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_to:3",
+        "name": "to",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+          "start": 795,
+          "end": 852
+        }
+      },
+      "init": "init_to:4"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_from:2",
+        "name": "init_from",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+          "start": 766,
+          "end": 775
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "a"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+            "start": 772,
+            "end": 775
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_to:4",
+        "name": "init_to",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+          "start": 840,
+          "end": 849
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "a"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+            "start": 846,
+            "end": 849
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_move:5",
+        "name": "move",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+          "start": 890,
+          "end": 972
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_next",
+          "name": "next",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+            "start": 896,
+            "end": 908
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_from:1",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_next"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+            "start": 921,
+            "end": 941
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_to:3",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_next"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+            "start": 948,
+            "end": 966
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "prov_span:6",
+        "name": "provide_span",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+          "start": 1005,
+          "end": 1049
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "bin",
+              "op": "concat",
+              "left": {
+                "kind": "state",
+                "id": "st_from:1"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": ".."
+                }
+              }
+            },
+            "right": {
+              "kind": "state",
+              "id": "st_to:3"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+            "start": 1013,
+            "end": 1049
+          }
+        }
+      ],
+      "dependencies": [
+        "st_from:1",
+        "st_to:3"
+      ]
+    },
+    {
+      "binding": {
+        "id": "child_key:7",
+        "name": "child_key",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+          "start": 1158,
+          "end": 1166
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "reader"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+            "start": 1158,
+            "end": 1166
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [
+    {
+      "name": "move",
+      "fn": "act_move:5"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "child",
+        "component": "NoteReader",
+        "key": "child_key:7",
+        "props": [],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+          "start": 1128,
+          "end": 1180
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+      "start": 1108,
+      "end": 1182
+    }
+  },
+  "types": [],
+  "keys": [
+    {
+      "binding": {
+        "id": "ctxk:0",
+        "name": "SPAN",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+          "start": 99,
+          "end": 131
+        }
+      },
+      "debugName": "span",
+      "exportName": "SPAN"
+    }
+  ],
+  "externs": [],
+  "components": [
+    {
+      "id": "NoteReader",
+      "name": "NoteReader",
+      "prototypeName": "note-reader",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+        "start": 238,
+        "end": 629
+      },
+      "props": [],
+      "consumes": [
+        {
+          "key": "ctxk:0",
+          "binding": {
+            "id": "ctx_span:1",
+            "name": "span",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+              "start": 311,
+              "end": 336
+            }
+          }
+        }
+      ],
+      "provides": [],
+      "fields": [
+        {
+          "kind": "state",
+          "binding": {
+            "id": "st_noted:2",
+            "name": "noted",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+              "start": 356,
+              "end": 429
+            }
+          },
+          "init": "init_noted:3"
+        }
+      ],
+      "signals": [],
+      "capabilities": [],
+      "behaviors": [
+        {
+          "binding": {
+            "id": "init_noted:3",
+            "name": "init_noted",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+              "start": 404,
+              "end": 426
+            }
+          },
+          "phase": "init",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "context",
+                "id": "ctx_span:1"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+                "start": 412,
+                "end": 426
+              }
+            }
+          ],
+          "dependencies": [
+            "ctx_span:1"
+          ]
+        },
+        {
+          "binding": {
+            "id": "act_note:4",
+            "name": "note",
+            "type": "unit",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+              "start": 467,
+              "end": 518
+            }
+          },
+          "phase": "action",
+          "params": [],
+          "body": [
+            {
+              "kind": "set",
+              "target": "st_noted:2",
+              "value": {
+                "kind": "context",
+                "id": "ctx_span:1"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+                "start": 482,
+                "end": 512
+              }
+            }
+          ],
+          "dependencies": [
+            "ctx_span:1"
+          ]
+        },
+        {
+          "binding": {
+            "id": "text:5",
+            "name": "text",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+              "start": 603,
+              "end": 618
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_noted:2"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+                "start": 603,
+                "end": 618
+              }
+            }
+          ],
+          "dependencies": [
+            "st_noted:2"
+          ]
+        }
+      ],
+      "tasks": [],
+      "created": [],
+      "connections": [
+        {
+          "event": "press.commit",
+          "fn": "act_note:4",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+            "start": 525,
+            "end": 559
+          }
+        }
+      ],
+      "projections": [],
+      "actions": [],
+      "view": {
+        "kind": "element",
+        "tag": "button",
+        "children": [
+          {
+            "kind": "text",
+            "value": "text:5",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+              "start": 603,
+              "end": 618
+            }
+          }
+        ],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+          "start": 580,
+          "end": 620
+        }
+      }
+    }
+  ]
+}

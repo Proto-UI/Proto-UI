@@ -1,0 +1,11 @@
+import { createElement, useState } from "react";
+export interface PProps {
+}
+function text(n_2: number): string {
+    return n_2 > 1 ? "big" : "small";
+}
+function P(_props: PProps) {
+    const [n] = useState<number>(() => 2);
+    return createElement("i", null, text(n));
+}
+export { P };

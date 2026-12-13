@@ -1,0 +1,57 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindInputView, bindPress } from "@proto.ui/compiler/support/elements";
+import { readBool, readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
+
+interface InputProjection {
+  readonly count: number;
+}
+interface InputHandle extends InputProjection {
+}
+interface InputInputs {
+  readonly disabled: boolean;
+  readonly appearance?: (p: InputProjection) => CSSProperties;
+}
+const Input = defineComponent({
+  name: "Input",
+  props: {
+    disabled: { type: null as unknown as PropType<boolean>, default: false },
+    appearance: { type: Function as PropType<(p: InputProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): InputInputs => ({ disabled: ((($props.disabled) as unknown) === undefined ? false : readBool($props.disabled, "Input.disabled")), appearance: readCallback($props.appearance, "Input.appearance") });
+    const $published = $read; let $inputs!: InputInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_count: number = 0;
+    const st_count = shallowRef<number>(init_count);
+    const fn_acc_disabled = (): boolean => $inputs.disabled;
+    const fn_proj_count = (): number => st_count.value;
+    const act_inc = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        st_count.value = (st_count.value + 1);
+        return committed;
+      });
+    };
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $bindInputs = bindInputView(($root, $signal) => {
+      bindPress($root, $signal, { commit: [() => { observeNativeAction(act_inc()); }] }, () => { $inputs = $owner.read(); return !(fn_acc_disabled()); });
+    });
+    const $handle: InputHandle = {
+      get count() {
+        $owner.read();
+        return fn_proj_count();
+      },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("button", { type: "button", role: "button", "aria-disabled": fn_acc_disabled() ? "true" : "false", style: $inputs.appearance?.(Object.freeze({ count: fn_proj_count() })), ref: $inputRoot }, []);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Input, type InputProjection as InputProjection, type InputHandle as InputHandle };

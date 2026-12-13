@@ -1,0 +1,5 @@
+{
+  "code": "extern-unbound",
+  "category": "extern-unbound",
+  "message": "packages/compiler/test/fixtures/evaluation-provenance/main.ts:624-648: Extern fixture.context-alias-load does not declare target flutter."
+}

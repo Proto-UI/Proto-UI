@@ -1,0 +1,34 @@
+import { readText } from "@proto.ui/compiler/support/react";
+import { createElement } from "react";
+
+export interface PanelProps {
+  readonly value?: string;
+  readonly second?: string;
+}
+function readPanelInputs($props: PanelProps) {
+  return { value: (Object.hasOwn($props, "value") ? readText($props.value, "Panel.value") : ""), second: (Object.hasOwn($props, "second") ? readText($props.second, "Panel.second") : "right") };
+}
+type PanelInputs = ReturnType<typeof readPanelInputs>;
+function select(value: string, prefix: string): string {
+  return (prefix + value);
+}
+function first(value: string): string {
+  return select(value, "1:");
+}
+function select_2(second_2: string, prefix: string): string {
+  return (prefix + second_2);
+}
+function second(second_2: string): string {
+  return select_2(second_2, "2:");
+}
+function text(value: string): string {
+  return first(value);
+}
+function text_3(second_2: string): string {
+  return second(second_2);
+}
+function Panel($props: PanelProps) {
+  const $inputs = readPanelInputs($props);
+  return createElement("span", null, text($inputs.value), "|", text_3($inputs.second));
+}
+export { Panel };

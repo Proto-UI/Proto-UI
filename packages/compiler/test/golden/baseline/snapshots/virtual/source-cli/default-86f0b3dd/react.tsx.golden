@@ -1,0 +1,71 @@
+import { type ActionDispatch, HostValueError, dispatchAction, observeNativeAction, omittedInput, presentInput, readBool, readCallback, sendSignals, useFixedInputs } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: boolean;
+};
+type Data1 = {
+    readonly active: boolean;
+};
+
+export interface ToggleProjection {
+  readonly active: boolean;
+  readonly disabled: boolean;
+}
+export interface ToggleProps {
+  readonly active?: boolean;
+  readonly constructor?: boolean;
+  readonly disabled?: boolean;
+  readonly onActiveChange?: (value: Data1) => void;
+  readonly appearance?: (projection: ToggleProjection) => CSSProperties;
+  readonly ref?: Ref<ToggleHandle>;
+}
+export interface ToggleHandle extends ToggleProjection {
+  readonly activate: () => ActionDispatch;
+}
+function readToggleInputs($props: ToggleProps) {
+  return { active: (Object.hasOwn($props, "active") ? presentInput(readBool($props.active, "Toggle.active")) : omittedInput), constructor: (Object.hasOwn($props, "constructor") ? readBool($props.constructor, "Toggle.constructor") : false), disabled: (Object.hasOwn($props, "disabled") ? readBool($props.disabled, "Toggle.disabled") : false), onActiveChange: readCallback($props.onActiveChange, "Toggle.onActiveChange"), appearance: readCallback($props.appearance, "Toggle.appearance") };
+}
+type ToggleInputs = ReturnType<typeof readToggleInputs>;
+function active(active_2: Data0, localActive: boolean): boolean {
+  const input = active_2;
+  return (input.kind === "present" ? input.value : localActive);
+}
+function text(active_2: Data0, localActive: boolean): string {
+  return (active(active_2, localActive) ? "On" : "Off");
+}
+const Toggle = forwardRef<ToggleHandle, ToggleProps>(function Toggle($props, $ref) {
+  const $inputs = useFixedInputs($props, readToggleInputs, ($a, $b) => { if ($a.active.kind !== $b.active.kind) throw new HostValueError("the same input presence for this instance", "Toggle.active"); });
+  const $owner = useRetainedInputs($inputs);
+  const [localActive, setLocalActive] = useState<boolean>(() => $inputs.constructor);
+  const localActiveRef = useRef(localActive);
+  function activate(): ActionDispatch {
+    return dispatchAction($owner, ($inputs) => {
+      let w_localActive = localActiveRef.current;
+      let pendingEffect: [Data1] | undefined;
+      if ($inputs.disabled) {
+        return;
+      }
+      const next = (!active($inputs.active, w_localActive));
+      if (($inputs.active.kind === "omitted")) {
+        w_localActive = next;
+      }
+      pendingEffect = [Object.freeze({ active: next })];
+      localActiveRef.current = w_localActive;
+      setLocalActive(w_localActive);
+      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: ToggleInputs) => { const prepared = pendingEffect!; pendingEffect = undefined; $i.onActiveChange?.(prepared[0]); });
+    });
+  }
+  const $view = createElement("button", { type: "button", className: "authoring-toggle", onClick: () => { observeNativeAction(activate()); }, style: $inputs.appearance?.(Object.freeze({ active: active($inputs.active, localActive), disabled: $inputs.disabled })) }, text($inputs.active, localActive));
+  const $handle = useRef<ToggleHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get active() { const $inputs = $owner.read(); return active($inputs.active, localActiveRef.current); },
+    get disabled() { const $inputs = $owner.read(); return $inputs.disabled; },
+    activate() { return activate(); },
+  })), [$owner], $view);
+});
+export { Toggle };

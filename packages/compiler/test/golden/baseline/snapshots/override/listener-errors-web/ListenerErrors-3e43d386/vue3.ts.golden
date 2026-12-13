@@ -1,0 +1,76 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+
+interface ListenerErrorsProjection {
+  readonly current: number;
+}
+interface ListenerErrorsHandle extends ListenerErrorsProjection {
+  increment(a0: number): ActionDispatch<number>;
+  announce(a0: number): ActionDispatch<number>;
+}
+interface ListenerErrorsInputs {
+  readonly appearance?: (p: ListenerErrorsProjection) => CSSProperties;
+}
+const ListenerErrors = defineComponent({
+  name: "ListenerErrors",
+  props: {
+    appearance: { type: Function as PropType<(p: ListenerErrorsProjection) => CSSProperties>, default: undefined },
+  },
+  emits: {
+    first: (_v: number) => true,
+    second: (_v: number) => true,
+  },
+  setup($props, { emit: $emit, expose: $expose }) {
+    const emit_first = (v: number) => $emit("first", v);
+    const emit_second = (v: number) => $emit("second", v);
+    const $read = (): ListenerErrorsInputs => ({ appearance: readCallback($props.appearance, "ListenerErrors.appearance") });
+    const $published = $read; let $inputs!: ListenerErrorsInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_count: number = 0;
+    const st_count = shallowRef<number>(init_count);
+    const fn_proj_current = (): number => st_count.value;
+    const act_increment = (amount: number): ActionDispatch<number> => {
+      if ($owner.active()) {
+        readNumber(amount, "ListenerErrors.increment.amount");
+      }
+      return dispatchAction($owner, (): ActionResult<number> => {
+        st_count.value = (st_count.value + amount);
+        const operand = st_count.value;
+        return actionValue(committed, operand);
+      });
+    };
+    const act_announce = (amount: number): ActionDispatch<number> => {
+      if ($owner.active()) {
+        readNumber(amount, "ListenerErrors.announce.amount");
+      }
+      return dispatchAction($owner, (): ActionResult<number> => {
+        let s_count = st_count.value;
+        const before = s_count;
+        s_count = (before + amount);
+        const operand = before;
+        const operand_2 = s_count;
+        const operand_3 = s_count;
+        st_count.value = s_count;
+        const outcome = sendSignals($owner, () => { emit_first(operand); }, () => { emit_second(operand_2); });
+        return actionValue(outcome, operand_3);
+      });
+    };
+    const $handle: ListenerErrorsHandle = {
+      get current() {
+        $owner.read();
+        return fn_proj_current();
+      },
+      increment(a0: number) { return act_increment(a0); },
+      announce(a0: number) { return act_announce(a0); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ current: fn_proj_current() })) }, []);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { ListenerErrors, type ListenerErrorsProjection as ListenerErrorsProjection, type ListenerErrorsHandle as ListenerErrorsHandle };

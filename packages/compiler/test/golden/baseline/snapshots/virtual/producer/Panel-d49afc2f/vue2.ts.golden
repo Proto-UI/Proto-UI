@@ -1,0 +1,42 @@
+import { DisposedInstanceError } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+type Data0 = {};
+
+interface PanelProjection {
+  readonly item: Data0;
+}
+interface PanelHandle extends PanelProjection {
+}
+interface PanelInputs {
+  readonly appearance?: (p: PanelProjection) => Partial<CSSStyleDeclaration>;
+}
+const Panel = Vue.extend({
+  name: "Panel",
+  props: {
+    appearance: { type: Function as PropType<(p: PanelProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): PanelInputs => ({ appearance: readCallback($vm.appearance, "Panel.appearance") });
+    const $published = $read; let $inputs!: PanelInputs;
+    let $alive = true;
+    const fn_item = (): Data0 => Object.freeze({});
+    const $handle: PanelHandle = {
+      get item() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        return fn_item();
+      },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("div", { style: $inputs.appearance?.(Object.freeze({ item: fn_item() })) }, []);
+    };
+    return { proto: Object.freeze({ render: $render, handle: $handle, dispose() { $alive = false; } }) };
+  },
+  computed: { handle(): PanelHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Panel, type PanelProjection as PanelProjection, type PanelHandle as PanelHandle };

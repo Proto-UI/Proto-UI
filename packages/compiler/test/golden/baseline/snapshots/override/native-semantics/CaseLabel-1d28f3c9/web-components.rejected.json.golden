@@ -1,0 +1,5 @@
+{
+  "code": "host-name",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/native-lowercase.proto.ts:307-361: web-components cannot expose \"matches\". HTMLElement member, lifecycle callback, or reserved property already uses this name."
+}

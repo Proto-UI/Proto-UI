@@ -1,0 +1,1021 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "prototypeName": "opts",
+  "source": {
+    "file": "entry.ts",
+    "start": 2042,
+    "end": 2744
+  },
+  "props": [
+    {
+      "id": "prop:label",
+      "name": "label",
+      "type": "text",
+      "source": {
+        "file": "entry.ts",
+        "start": 2112,
+        "end": 2117
+      },
+      "default": {
+        "kind": "text",
+        "value": "a"
+      }
+    },
+    {
+      "id": "prop:size",
+      "name": "size",
+      "type": "number",
+      "source": {
+        "file": "entry.ts",
+        "start": 2119,
+        "end": 2147
+      },
+      "default": {
+        "kind": "number",
+        "bits": "4000000000000000"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_n:1",
+        "name": "n",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 2152,
+          "end": 2187
+        }
+      },
+      "init": "init_n:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_a:10",
+        "name": "a",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 1924,
+          "end": 1957
+        }
+      },
+      "init": "init_a:11"
+    }
+  ],
+  "signals": [
+    {
+      "id": "ev_made:7",
+      "name": "made",
+      "type": "text",
+      "source": {
+        "file": "entry.ts",
+        "start": 1043,
+        "end": 1070
+      }
+    }
+  ],
+  "capabilities": [
+    {
+      "kind": "scroll",
+      "source": {
+        "file": "entry.ts",
+        "start": 2476,
+        "end": 2494
+      },
+      "inputs": [
+        {
+          "name": "preserveAnchor",
+          "fn": "scroll_preserveAnchor:9",
+          "source": {
+            "file": "entry.ts",
+            "start": 2355,
+            "end": 2375
+          }
+        }
+      ],
+      "callback": "act_on:8",
+      "mode": "vertical"
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_n:2",
+        "name": "init_n",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 384,
+          "end": 391
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 390,
+            "end": 391
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "tsk_load:3",
+        "name": "load",
+        "type": "unit",
+        "source": {
+          "file": "entry.ts",
+          "start": 2214,
+          "end": 2228
+        }
+      },
+      "phase": "task",
+      "params": [],
+      "body": [],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "tsk_fetch:4",
+        "name": "fetch",
+        "type": "unit",
+        "source": {
+          "file": "entry.ts",
+          "start": 808,
+          "end": 845
+        }
+      },
+      "phase": "task",
+      "params": [],
+      "body": [
+        {
+          "kind": "await",
+          "extern": "load",
+          "args": [],
+          "source": {
+            "file": "entry.ts",
+            "start": 823,
+            "end": 842
+          }
+        }
+      ],
+      "dependencies": [],
+      "hookOrigin": "a"
+    },
+    {
+      "binding": {
+        "id": "tsk_fetch:5",
+        "name": "fetch",
+        "type": "unit",
+        "source": {
+          "file": "entry.ts",
+          "start": 808,
+          "end": 845
+        }
+      },
+      "phase": "task",
+      "params": [],
+      "body": [
+        {
+          "kind": "await",
+          "extern": "load_1",
+          "args": [],
+          "source": {
+            "file": "entry.ts",
+            "start": 823,
+            "end": 842
+          }
+        }
+      ],
+      "dependencies": [],
+      "hookOrigin": "b"
+    },
+    {
+      "binding": {
+        "id": "tsk_fetch:6",
+        "name": "fetch",
+        "type": "unit",
+        "source": {
+          "file": "entry.ts",
+          "start": 808,
+          "end": 845
+        }
+      },
+      "phase": "task",
+      "params": [],
+      "body": [
+        {
+          "kind": "await",
+          "extern": "load_2",
+          "args": [],
+          "source": {
+            "file": "entry.ts",
+            "start": 823,
+            "end": 842
+          }
+        }
+      ],
+      "dependencies": [],
+      "hookOrigin": "c"
+    },
+    {
+      "binding": {
+        "id": "act_on:8",
+        "name": "on",
+        "type": "unit",
+        "source": {
+          "file": "entry.ts",
+          "start": 2426,
+          "end": 2434
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "scroll_preserveAnchor:9",
+        "name": "scroll_preserveAnchor",
+        "type": "bool",
+        "source": {
+          "file": "entry.ts",
+          "start": 2371,
+          "end": 2375
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 2371,
+            "end": 2375
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_a:11",
+        "name": "init_a",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 384,
+          "end": 391
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 390,
+            "end": 391
+          }
+        }
+      ],
+      "dependencies": [],
+      "hookOrigin": "bag"
+    },
+    {
+      "binding": {
+        "id": "proj_bagged:12",
+        "name": "proj_bagged",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 2549,
+          "end": 2554
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_a:10"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_a:10"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 2549,
+            "end": 2554
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:13",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 2634,
+          "end": 2637
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "x"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 2634,
+            "end": 2637
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "child_key:14",
+        "name": "child_key",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 1292,
+          "end": 1295
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "k"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 1292,
+            "end": 1295
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "svg_viewBox:15",
+        "name": "svg_viewBox",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 2671,
+          "end": 2680
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "0 0 1 1"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 2671,
+            "end": 2680
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "svg_d:16",
+        "name": "svg_d",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 1322,
+          "end": 1328
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "M0 0"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 1322,
+            "end": 1328
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "fn_mark:18",
+        "name": "mark",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 1336,
+          "end": 1411
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_n",
+          "name": "n",
+          "type": "number",
+          "source": {
+            "file": "entry.ts",
+            "start": 1362,
+            "end": 1371
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "gt",
+            "left": {
+              "kind": "ref",
+              "id": "p_0_n"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "0000000000000000"
+              }
+            }
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "y"
+                }
+              },
+              "source": {
+                "file": "entry.ts",
+                "start": 1386,
+                "end": 1397
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "entry.ts",
+            "start": 1375,
+            "end": 1397
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "n"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 1398,
+            "end": 1409
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:17",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 1505,
+          "end": 1521
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "call",
+            "fn": "fn_mark:18",
+            "args": [
+              {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "3ff0000000000000"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 1505,
+            "end": 1521
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "tabIndex:19",
+        "name": "tabIndex",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 2725,
+          "end": 2726
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "3ff0000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 2725,
+            "end": 2726
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "tabIndex:20",
+        "name": "tabIndex",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 1274,
+          "end": 1275
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 1274,
+            "end": 1275
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [
+    {
+      "fn": "tsk_load:3",
+      "policy": "serial",
+      "source": {
+        "file": "entry.ts",
+        "start": 2189,
+        "end": 2229
+      }
+    },
+    {
+      "fn": "tsk_fetch:4",
+      "policy": "latest",
+      "source": {
+        "file": "entry.ts",
+        "start": 770,
+        "end": 846
+      }
+    },
+    {
+      "fn": "tsk_fetch:5",
+      "policy": "latest",
+      "source": {
+        "file": "entry.ts",
+        "start": 770,
+        "end": 846
+      }
+    },
+    {
+      "fn": "tsk_fetch:6",
+      "policy": "latest",
+      "source": {
+        "file": "entry.ts",
+        "start": 770,
+        "end": 846
+      }
+    }
+  ],
+  "created": [],
+  "projections": [
+    {
+      "name": "bagged",
+      "fn": "proj_bagged:12"
+    }
+  ],
+  "actions": [
+    {
+      "name": "on",
+      "fn": "act_on:8"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:13",
+        "source": {
+          "file": "entry.ts",
+          "start": 2634,
+          "end": 2637
+        }
+      },
+      {
+        "kind": "child",
+        "component": "Kid",
+        "key": "child_key:14",
+        "props": [],
+        "source": {
+          "file": "entry.ts",
+          "start": 1757,
+          "end": 1774
+        }
+      },
+      {
+        "kind": "svg",
+        "tag": "svg",
+        "source": {
+          "file": "entry.ts",
+          "start": 2651,
+          "end": 2701
+        },
+        "attributes": [
+          {
+            "name": "viewBox",
+            "fn": "svg_viewBox:15",
+            "source": {
+              "file": "entry.ts",
+              "start": 2662,
+              "end": 2680
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "svg",
+            "tag": "path",
+            "source": {
+              "file": "entry.ts",
+              "start": 2685,
+              "end": 2699
+            },
+            "attributes": [
+              {
+                "name": "d",
+                "fn": "svg_d:16",
+                "source": {
+                  "file": "entry.ts",
+                  "start": 1319,
+                  "end": 1328
+                }
+              }
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "kind": "element",
+        "tag": "span",
+        "children": [
+          {
+            "kind": "text",
+            "value": "text:17",
+            "source": {
+              "file": "entry.ts",
+              "start": 1505,
+              "end": 1521
+            }
+          }
+        ],
+        "source": {
+          "file": "entry.ts",
+          "start": 1488,
+          "end": 1523
+        },
+        "tabIndex": "tabIndex:19"
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 2611,
+      "end": 2731
+    },
+    "tabIndex": "tabIndex:20"
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "atEnd",
+          "type": "bool",
+          "source": {
+            "file": "entry.ts",
+            "start": 2399,
+            "end": 2411
+          }
+        },
+        {
+          "name": "atStart",
+          "type": "bool",
+          "source": {
+            "file": "entry.ts",
+            "start": 2399,
+            "end": 2411
+          }
+        },
+        {
+          "name": "generation",
+          "type": "number",
+          "source": {
+            "file": "entry.ts",
+            "start": 2399,
+            "end": 2411
+          }
+        },
+        {
+          "name": "position",
+          "type": "number",
+          "source": {
+            "file": "entry.ts",
+            "start": 2399,
+            "end": 2411
+          }
+        },
+        {
+          "name": "revision",
+          "type": "number",
+          "source": {
+            "file": "entry.ts",
+            "start": 2399,
+            "end": 2411
+          }
+        },
+        {
+          "name": "viewportRatio",
+          "type": "number",
+          "source": {
+            "file": "entry.ts",
+            "start": 2399,
+            "end": 2411
+          }
+        }
+      ],
+      "source": {
+        "file": "entry.ts",
+        "start": 2399,
+        "end": 2411
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [
+    {
+      "binding": {
+        "id": "load",
+        "name": "load",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 604,
+          "end": 717
+        }
+      },
+      "name": "a.load",
+      "params": [],
+      "effect": "after-state-commit",
+      "lifetime": "task",
+      "async": true,
+      "targets": [
+        "react"
+      ]
+    },
+    {
+      "binding": {
+        "id": "load_1",
+        "name": "load_1",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 604,
+          "end": 717
+        }
+      },
+      "name": "b.load",
+      "params": [],
+      "effect": "after-state-commit",
+      "lifetime": "task",
+      "async": true,
+      "targets": [
+        "react"
+      ]
+    },
+    {
+      "binding": {
+        "id": "load_2",
+        "name": "load_2",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 604,
+          "end": 717
+        }
+      },
+      "name": "a.load",
+      "params": [],
+      "effect": "after-state-commit",
+      "lifetime": "task",
+      "async": true,
+      "targets": [
+        "react",
+        "gpui"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "Kid",
+      "name": "Kid",
+      "prototypeName": "kid",
+      "source": {
+        "file": "entry.ts",
+        "start": 1652,
+        "end": 1732
+      },
+      "props": [],
+      "consumes": [],
+      "provides": [],
+      "fields": [],
+      "signals": [],
+      "capabilities": [],
+      "behaviors": [
+        {
+          "binding": {
+            "id": "text:1",
+            "name": "text",
+            "type": "text",
+            "source": {
+              "file": "entry.ts",
+              "start": 1724,
+              "end": 1727
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "k"
+                }
+              },
+              "source": {
+                "file": "entry.ts",
+                "start": 1724,
+                "end": 1727
+              }
+            }
+          ],
+          "dependencies": []
+        }
+      ],
+      "tasks": [],
+      "created": [],
+      "projections": [],
+      "actions": [],
+      "view": {
+        "kind": "element",
+        "tag": "i",
+        "children": [
+          {
+            "kind": "text",
+            "value": "text:1",
+            "source": {
+              "file": "entry.ts",
+              "start": 1724,
+              "end": 1727
+            }
+          }
+        ],
+        "source": {
+          "file": "entry.ts",
+          "start": 1706,
+          "end": 1729
+        }
+      }
+    }
+  ]
+}

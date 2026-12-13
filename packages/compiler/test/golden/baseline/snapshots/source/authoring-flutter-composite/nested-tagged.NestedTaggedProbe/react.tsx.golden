@@ -1,0 +1,104 @@
+import { type ActionDispatch, committed, deferAction, disposed, readCallback, readNumber, readText } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { ownMember, readEnum, readObject } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+type Data0 = {
+    readonly value: number;
+};
+function sameData0(a: Data0, b: Data0): boolean {
+  return Object.is(a.value, b.value);
+}
+type Data1 = {
+    readonly error: string;
+};
+function sameData1(a: Data1, b: Data1): boolean {
+  return (a.error === b.error);
+}
+type Data2 = {
+    readonly kind: "err";
+    readonly error: string;
+} | {
+    readonly kind: "ok";
+    readonly value: number;
+};
+function sameData2(a: Data2, b: Data2): boolean {
+  if (a.kind !== b.kind) return false;
+  switch (a.kind) {
+    case "err": return (a.error === (b as typeof a).error);
+    case "ok": return Object.is(a.value, (b as typeof a).value);
+  }
+}
+type Data3 = {
+    readonly outcome: Data2;
+};
+function readData2($v: unknown, $o: string): Data2 {
+  return ((o) => { switch (readEnum(ownMember(o, "kind", $o), ["err", "ok"], $o)) { case "err": return Object.freeze({ kind: "err" as const, error: readText(ownMember(o, "error", $o), ($o) + ".error") }); case "ok": return Object.freeze({ kind: "ok" as const, value: readNumber(ownMember(o, "value", $o), ($o) + ".value") }); } })(readObject($v, $o));
+}
+
+export interface NestedTaggedProbeProjection {
+  readonly value: number;
+  readonly error: string;
+  readonly aliasedValue: number;
+  readonly missing: boolean;
+}
+export interface NestedTaggedProbeProps {
+  readonly appearance?: (projection: NestedTaggedProbeProjection) => CSSProperties;
+  readonly ref?: Ref<NestedTaggedProbeHandle>;
+}
+export interface NestedTaggedProbeHandle extends NestedTaggedProbeProjection {
+  readonly apply: (next: Data2) => ActionDispatch;
+}
+function init_outcome(): Data2 {
+  return Object.freeze({ kind: "ok" as const, value: 7 });
+}
+function holder(outcome: Data2): Data3 {
+  return Object.freeze({ outcome: outcome });
+}
+function value(outcome: Data2): number {
+  const snapshot = holder(outcome);
+  return (snapshot.outcome.kind === "ok" ? snapshot.outcome.value : 0);
+}
+function error(outcome: Data2): string {
+  const current = outcome;
+  return (!(current.kind === "ok") ? current.error : "");
+}
+function aliasedValue(outcome: Data2): number {
+  const current = outcome;
+  const kind = current.kind;
+  return (kind === "ok" ? current.value : 0);
+}
+function missing(outcome: Data2): boolean {
+  const current = outcome;
+  return (current.kind === "missing");
+}
+const NestedTaggedProbe = forwardRef<NestedTaggedProbeHandle, NestedTaggedProbeProps>(function NestedTaggedProbe($props, $ref) {
+  const $owner = useRetainedInputs(undefined);
+  const [outcome, setOutcome] = useState<Data2>(() => init_outcome());
+  const outcomeRef = useRef(outcome);
+  function apply(next: Data2): ActionDispatch {
+    if ($owner.active()) {
+      next = readData2(next, "NestedTaggedProbe.apply.next");
+    }
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      if (!sameData2(outcomeRef.current, next)) {
+        outcomeRef.current = next;
+        setOutcome(next);
+      }
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  const $view = createElement("span", { style: readCallback($props.appearance, "NestedTaggedProbe.appearance")?.(Object.freeze({ value: value(outcome), error: error(outcome), aliasedValue: aliasedValue(outcome), missing: missing(outcome) })) });
+  const $handle = useRef<NestedTaggedProbeHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get value() { $owner.read(); return value(outcomeRef.current); },
+    get error() { $owner.read(); return error(outcomeRef.current); },
+    get aliasedValue() { $owner.read(); return aliasedValue(outcomeRef.current); },
+    get missing() { $owner.read(); return missing(outcomeRef.current); },
+    apply(next: Data2) { return apply(next); },
+  })), [$owner], $view);
+});
+export { NestedTaggedProbe };

@@ -1,0 +1,12 @@
+import { type CSSProperties, defineComponent, h } from "vue";
+
+const Panel = defineComponent({
+  name: "Panel",
+  setup(_props) {
+    const $render = () => {
+      return h("button", { type: "button" }, []);
+    };
+    return $render;
+  },
+});
+export { Panel };

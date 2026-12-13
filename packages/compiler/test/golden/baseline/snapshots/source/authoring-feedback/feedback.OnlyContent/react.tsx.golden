@@ -1,0 +1,8 @@
+import { type ReactNode, createElement } from "react";
+export interface OnlyContentProps {
+    readonly children?: ReactNode;
+}
+function OnlyContent(props: OnlyContentProps) {
+    return props.children;
+}
+export { OnlyContent };

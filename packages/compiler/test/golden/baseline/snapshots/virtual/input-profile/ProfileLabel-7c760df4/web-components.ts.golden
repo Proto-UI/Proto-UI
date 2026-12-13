@@ -1,0 +1,67 @@
+import { readText } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+interface ProfileLabelInputs {
+  readonly label: string;
+}
+export class ProfileLabel extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["label"]); }
+  #p: string | undefined;
+  #_in: ProfileLabelInputs | undefined;
+  #_with<T>(v: ProfileLabelInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0;
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #m(label: string): string {
+    return ("shared " + label);
+  }
+  #m_2(): string {
+    return this.#m(this.#_in!.label);
+  }
+  get label(): string | undefined { return this.#p; }
+  set label(value: string | undefined) { this.#p = value; this.#_inv(); }
+  #_read(): ProfileLabelInputs {
+    return {
+      label: this.#p === undefined ? "default" : readText(this.#p, "ProfileLabel.label"),
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_root) {
+      const _root = document.createElement("span");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_read(), () => {
+      this.#t!.data = this.#m_2();
+    });
+  }
+}

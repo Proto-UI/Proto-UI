@@ -1,0 +1,73 @@
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, dispatchAction, observeNativeAction, readCallback, readNumber, readText } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import { bindScroll } from "@proto.ui/compiler/support/viewport";
+import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
+
+export interface PanelProjection {
+  readonly bagged: number;
+}
+export interface PanelProps {
+  readonly label?: string;
+  readonly size?: number;
+  readonly onMade?: (value: string) => void;
+  readonly appearance?: (projection: PanelProjection) => CSSProperties;
+  readonly ref?: Ref<PanelHandle>;
+}
+export interface PanelHandle extends PanelProjection {
+  readonly on: () => ActionDispatch;
+}
+function readPanelInputs($props: PanelProps) {
+  return { label: (Object.hasOwn($props, "label") ? readText($props.label, "Panel.label") : "a"), size: (Object.hasOwn($props, "size") ? readNumber($props.size, "Panel.size") : 2), onMade: readCallback($props.onMade, "Panel.onMade") };
+}
+type PanelInputs = ReturnType<typeof readPanelInputs>;
+function mark(n: number): string {
+  if ((n > 0)) {
+    return "y";
+  }
+  return "n";
+}
+function text_2(): string {
+  return mark(1);
+}
+const Panel = forwardRef<PanelHandle, PanelProps>(function Panel($props, $ref) {
+  const [$geometry] = useState(() => new (ViewGeometry)());
+  const $inputs = readPanelInputs($props);
+  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
+    $geometry.attach($root, $signal, undefined);
+    const $inputs = $owner.read();
+    $geometry.publishInputs(true);
+    bindScroll($geometry, $root, $signal, "vertical", () => { const $inputs = $owner.read(); return { preserveAnchor: true }; }, ($f) => { observeNativeAction(on($f)); });
+  }));
+  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
+  const $owner = useRetainedInputs($inputs);
+  const [n] = useState<number>(() => 0);
+  const [a] = useState<number>(() => 0);
+  function $publishView(): void {
+    const $inputs = $owner.read();
+    $geometry.publishInputs(true);
+  }
+  function on(): ActionDispatch {
+    return dispatchAction($owner, () => {
+      return;
+    });
+  }
+  const $revision = $geometry.revisionFor(true);
+  useInsertionEffect(() => { $geometry.publishInputs(true); });
+  useLayoutEffect(() => { $geometry.commit($revision); });
+  const $view = createElement("span", { tabIndex: Number(0), ref: $bindInputs, style: readCallback($props.appearance, "Panel.appearance")?.(Object.freeze({ bagged: a })) }, "x", createElement(Kid, { key: "k" }), createElement("svg", { viewBox: "0 0 1 1" }, createElement("path", { d: "M0 0" })), createElement("span", { tabIndex: Number(1) }, text_2()));
+  const $handle = useRef<PanelHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get bagged() { $owner.read(); return a; },
+    on() { return on(); },
+  })), [$owner], $view);
+});
+export { Panel };
+
+export interface KidProps {
+}
+function Kid($props: KidProps) {
+  return createElement("i", null, "k");
+}
+export { Kid };

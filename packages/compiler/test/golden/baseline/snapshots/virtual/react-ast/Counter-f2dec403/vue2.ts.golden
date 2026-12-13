@@ -1,0 +1,50 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+
+const Counter = Vue.extend({
+  name: "Counter",
+  data() {
+    const $vm = this;
+    let $viewActive = true;
+    const i_add = (value: number, increment: number): number => (value + increment);
+    const st_seed: number = 2;
+    let st__props: number = i_add(st_seed, 2);
+    let st_reached: boolean = false;
+    const fn_add = (value: number, increment: number): number => (value + increment);
+    const fn_label = (value: number): string => {
+      const saved = value;
+      if ((saved >= 10)) {
+        return "ten";
+      }
+      if ((saved === 7)) {
+        return "seven";
+      }
+      return "four";
+    };
+    const fn_text = (): string => fn_label(st__props);
+    const fn_text_2 = (): string => (st_reached ? ":yes" : ":no");
+    const act_increment = (): void => {
+      const before__props = st__props;
+      const before_reached = st_reached;
+      helper: {
+        if ((st__props === 4)) {
+          st__props = fn_add(st__props, st_seed);
+          st_reached = true;
+          break helper;
+        }
+        st__props = fn_add(st__props, st_seed);
+      }
+      st__props = fn_add(st__props, 1);
+      if (!Object.is(before__props, st__props) || !Object.is(before_reached, st_reached)) $vm.$forceUpdate();
+      return;
+    };
+    const $render = (h: CreateElement): VNode => {
+      return h("button", { attrs: { type: "button" }, on: { click: () => { if (!$viewActive) return; act_increment(); } } }, [fn_text(), fn_text_2()]);
+    };
+    return { renderLocal: $render, activateLocal(on: boolean) { $viewActive = on; }, disposeLocal() { $viewActive = false; } };
+  },
+  activated(): void { this.activateLocal(true); },
+  deactivated(): void { this.activateLocal(false); },
+  beforeDestroy(): void { this.disposeLocal(); },
+  render(h: CreateElement): VNode { return this.renderLocal(h); },
+});
+export { Counter };

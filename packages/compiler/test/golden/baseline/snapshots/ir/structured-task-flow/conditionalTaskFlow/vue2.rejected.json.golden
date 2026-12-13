@@ -1,0 +1,5 @@
+{
+  "code": "extern-unbound",
+  "category": "extern-unbound",
+  "message": "native-semantics.proto.ts:0-1: Extern fixture.capture-step does not declare target vue2."
+}

@@ -1,0 +1,405 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+final class ChangedData2 {
+  const ChangedData2({required this.left, required this.right});
+  final double left;
+  final double right;
+  @override bool operator ==(Object other) => other is ChangedData2 && left == other.left && right == other.right;
+  @override int get hashCode => Object.hashAll([ChangedData2, (left == 0.0 ? 0.0 : left), (right == 0.0 ? 0.0 : right)]);
+}
+
+final class ChangedData3 {
+  const ChangedData3({required this.quiet});
+  final bool quiet;
+  @override bool operator ==(Object other) => other is ChangedData3 && quiet == other.quiet;
+  @override int get hashCode => Object.hashAll([ChangedData3, quiet]);
+}
+
+bool sameChangedData0(bool? left, bool? right) => left == null || right == null ? left == right : sameValue(left, right);
+
+bool sameChangedData3(ChangedData3 left, ChangedData3 right) => sameValue(left.quiet, right.quiet);
+
+final class ChangedData1 {
+  const ChangedData1({required this.zero});
+  final bool zero;
+  @override bool operator ==(Object other) => other is ChangedData1 && zero == other.zero;
+  @override int get hashCode => Object.hashAll([ChangedData1, zero]);
+}
+
+bool sameChangedData1(ChangedData1 left, ChangedData1 right) => sameValue(left.zero, right.zero);
+
+final class ChangedContext0 { const ChangedContext0._(); }
+const LEVEL = ProtoContextKey<ChangedContext0, double>('level', sameNumber);
+
+class Changed extends StatefulWidget {
+  const Changed({super.key, this.active, this.initial = false, this.disabled = false, this.fixed, this.onRequest, this.onEntry, this.onSample});
+  final bool? active;
+  final bool initial;
+  final bool disabled;
+  final bool? fixed;
+  final ValueChanged<bool>? onRequest;
+  final ValueChanged<String>? onEntry;
+  final ValueChanged<ChangedData2>? onSample;
+  @override State<Changed> createState() => ChangedState();
+}
+
+class ChangedState extends State<Changed> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  bool _observersReady = false;
+  late bool? _observed;
+  late bool _observed_2;
+  late ChangedData3 _observed_3;
+  late Changed _inputs;
+  late final ChangedHandle handle = ChangedHandle._(this);
+  late ProtoContextSource<double> _ctx_level;
+  late bool _active;
+  late bool _pressed;
+  late double _left;
+  late double _right;
+  final GlobalKey _viewKey = GlobalKey();
+  bool _viewMounted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _inputs = widget;
+    _ctx_level = LEVEL.readOnce(context, 'Changed.level');
+    _active = _init_active();
+    _pressed = _init_pressed();
+    _left = _init_left();
+    _right = _init_right();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ctx_level = LEVEL.depend(context, 'Changed.level');
+    _observeInputs();
+  }
+
+  @override
+  void didUpdateWidget(covariant Changed oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ((oldWidget.active == null) != (widget.active == null)) throw ArgumentError('Fixed input "active" cannot switch presence.');
+    if ((oldWidget.fixed == null) != (widget.fixed == null)) throw ArgumentError('Fixed input "fixed" cannot switch presence.');
+    _inputs = widget;
+    _observeInputs();
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _endView(errors);
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  void _beginView() {
+    if (!mounted || _viewRetiring) return;
+    if (_viewMounted) return;
+    _viewMounted = true;
+  }
+
+  void _endView([List<FlutterErrorDetails>? parentErrors]) {
+    if (!_viewMounted) return;
+    _viewMounted = false;
+    final errors = parentErrors ?? <FlutterErrorDetails>[];
+    try {
+      _clearPress();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _afterClear();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    if (parentErrors == null) {
+      for (final error in errors) {
+        FlutterError.reportError(error);
+      }
+    }
+  }
+
+  void _observeInputs() {
+    if (!_observersReady) {
+      _observed = _obs_0_3();
+      _observed_2 = _obs_0_4();
+      _observed_3 = _obs_0_5();
+      _observersReady = true;
+      return;
+    }
+    _actions.run<void>(() {
+      final next0 = _obs_0_3();
+      final next1 = _obs_0_4();
+      final next2 = _obs_0_5();
+      final changed0 = !sameChangedData0(_observed, next0);
+      final changed1 = !sameValue(_observed_2, next1);
+      final changed2 = !sameChangedData3(_observed_3, next2);
+      _observed = next0;
+      _observed_2 = next1;
+      _observed_3 = next2;
+      if (changed0) _observeActive();
+      if (changed1) _disabledChanged();
+      if (changed2) _levelChanged();
+    });
+  }
+
+  bool _init_active() {
+    return _inputs.initial;
+  }
+
+  bool _init_pressed() {
+    return false;
+  }
+
+  double _init_left() {
+    return 0.0;
+  }
+
+  double _init_right() {
+    return 0.0;
+  }
+
+  ChangedData1 _shape() {
+    return ChangedData1(zero: (_left == 0.0));
+  }
+
+  ProtoActionDispatch<void> _activate() {
+    return _actions.run<void>(() {
+      var pending_active = _active;
+      (bool,)? pendingEffect;
+      final next = !(pending_active);
+      if ((_inputs.active == null)) {
+        pending_active = next;
+      }
+      pendingEffect = (next,);
+      final beforeCommit = _obs_1_2();
+      _active = pending_active;
+      if (!_viewRetiring) setState(() {});
+      final afterCommit = _obs_1_2();
+      final observerChanged = !sameValue(beforeCommit, afterCommit);
+      if (observerChanged) _observeActive();
+      final effectSnapshot = pendingEffect;
+      pendingEffect = null;
+      if (effectSnapshot case final (bool,) preparedEffect) {
+        _actions.effect(() { widget.onRequest?.call(preparedEffect.$1); });
+      }
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _publish(double value) {
+    return _actions.run<void>(() {
+      var pending_left = _left;
+      var pending_right = _right;
+      pending_left = value;
+      pending_right = (value + 1.0);
+      final beforeCommit = _obs_0();
+      final beforeCommit_2 = _obs_1();
+      final beforeCommit_3 = _obs_0_2();
+      _left = pending_left;
+      _right = pending_right;
+      final afterCommit = _obs_0();
+      final afterCommit_2 = _obs_1();
+      final afterCommit_3 = _obs_0_2();
+      final observerChanged = !sameNumber(beforeCommit, afterCommit) || !sameNumber(beforeCommit_2, afterCommit_2);
+      final observerChanged_2 = !sameChangedData1(beforeCommit_3, afterCommit_3);
+      if (observerChanged) _observePair();
+      if (observerChanged_2) _observeShape();
+      _actions.effect(() { widget.onEntry?.call('first'); });
+      _actions.effect(() { widget.onEntry?.call('second'); });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _discard() {
+    return _actions.run<void>(() {
+      var pending_left = _left;
+      pending_left = 9.0;
+      final beforeCommit = _obs_0();
+      final beforeCommit_2 = _obs_0_2();
+      _left = pending_left;
+      final afterCommit = _obs_0();
+      final afterCommit_2 = _obs_0_2();
+      final observerChanged = !sameNumber(beforeCommit, afterCommit);
+      final observerChanged_2 = !sameChangedData1(beforeCommit_2, afterCommit_2);
+      if (observerChanged) _observePair();
+      if (observerChanged_2) _observeShape();
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _observePair() {
+    return _actions.run<void>(() {
+      final operand = ChangedData2(left: _left, right: _right);
+      _actions.effect(() { widget.onSample?.call(operand); });
+      return;
+    });
+  }
+
+  double _obs_0() {
+    return _left;
+  }
+
+  double _obs_1() {
+    return _right;
+  }
+
+  ProtoActionDispatch<void> _observeShape() {
+    return _actions.run<void>(() {
+      _actions.effect(() { widget.onEntry?.call('shape'); });
+      return;
+    });
+  }
+
+  ChangedData1 _obs_0_2() {
+    return _shape();
+  }
+
+  ProtoActionDispatch<void> _observeActive() {
+    return _actions.run<void>(() {
+      final operand = (_active ? 'active' : 'inactive');
+      _actions.effect(() { widget.onEntry?.call(operand); });
+      return;
+    });
+  }
+
+  bool? _obs_0_3() {
+    return _inputs.active;
+  }
+
+  bool _obs_1_2() {
+    return _active;
+  }
+
+  ProtoActionDispatch<void> _disabledChanged() {
+    return _actions.run<void>(() {
+      var pending_pressed = _pressed;
+      ()? pendingEffect;
+      if (_inputs.disabled) {
+        pending_pressed = false;
+      }
+      pendingEffect = ();
+      _pressed = pending_pressed;
+      final effectSnapshot = pendingEffect;
+      pendingEffect = null;
+      if (effectSnapshot case ()) {
+        _actions.effect(() { widget.onEntry?.call('disabled'); });
+      }
+      return;
+    });
+  }
+
+  bool _obs_0_4() {
+    return _inputs.disabled;
+  }
+
+  ChangedData3 _levelShape() {
+    return ChangedData3(quiet: (_ctx_level.read() == 0.0));
+  }
+
+  ProtoActionDispatch<void> _levelChanged() {
+    return _actions.run<void>(() {
+      final operand = (_levelShape().quiet ? 'quiet' : 'busy');
+      _actions.effect(() { widget.onEntry?.call(operand); });
+      return;
+    });
+  }
+
+  ChangedData3 _obs_0_5() {
+    return _levelShape();
+  }
+
+  ProtoActionDispatch<void> _press() {
+    return _actions.run<void>(() {
+      var pending_pressed = _pressed;
+      pending_pressed = true;
+      _pressed = pending_pressed;
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _clearPress() {
+    return _actions.run<void>(() {
+      var pending_pressed = _pressed;
+      pending_pressed = false;
+      final operand = (pending_pressed ? 'still pressed' : 'clean');
+      _pressed = pending_pressed;
+      _actions.effect(() { widget.onEntry?.call(operand); });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _afterClear() {
+    return _actions.run<void>(() {
+      _actions.effect(() { widget.onEntry?.call('after clean'); });
+      return;
+    });
+  }
+
+  bool _proj_active() {
+    return _active;
+  }
+
+  bool _proj_pressed() {
+    return _pressed;
+  }
+
+  double _proj_left() {
+    return _left;
+  }
+
+  double _proj_right() {
+    return _right;
+  }
+
+  String _text() {
+    return (_active ? 'On' : 'Off');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ProtoViewEpoch(key: _viewKey, onMounted: _beginView, onUnmounted: _endView, child: Listener(onPointerDown: (e) { _press(); }, child: Text(_text())));
+  }
+}
+
+class ChangedHandle {
+  ChangedHandle._(this._state);
+  final ChangedState _state;
+  bool get active { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_active(); }
+  bool get pressed { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_pressed(); }
+  double get left { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_left(); }
+  double get right { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_right(); }
+  ProtoActionDispatch<void> publish(double value) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._publish(value); }
+  ProtoActionDispatch<void> discard() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._discard(); }
+  ProtoActionDispatch<void> activate() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._activate(); }
+}

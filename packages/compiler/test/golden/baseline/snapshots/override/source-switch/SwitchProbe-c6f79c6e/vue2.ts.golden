@@ -1,0 +1,72 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface SwitchProbeProjection {
+  readonly log: string;
+}
+interface SwitchProbeHandle extends SwitchProbeProjection {
+  choose(): ActionDispatch<string>;
+}
+interface SwitchProbeInputs {
+  readonly appearance?: (p: SwitchProbeProjection) => Partial<CSSStyleDeclaration>;
+}
+const SwitchProbe = Vue.extend({
+  name: "SwitchProbe",
+  props: {
+    appearance: { type: Function as PropType<(p: SwitchProbeProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): SwitchProbeInputs => ({ appearance: readCallback($vm.appearance, "SwitchProbe.appearance") });
+    const $published = $read; let $inputs!: SwitchProbeInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_log: string = "";
+    const $st: { st_log: string } = { st_log: init_log };
+    const fn_proj_log = (): string => $st.st_log;
+    const fn_text = (): string => $st.st_log;
+    const act_choose = (): ActionDispatch<string> => {
+      return dispatchAction($owner, (): ActionResult<string> => {
+        let s_log = $st.st_log;
+        s_log = "";
+        const switchValue = "b";
+        if ((switchValue === "a")) {
+          s_log = (s_log + "a");
+        } else {
+          if ((switchValue === "b")) {
+            s_log = (s_log + "b");
+            s_log = (s_log + "c");
+          } else {
+            if ((switchValue === "c")) {
+              s_log = (s_log + "c");
+            } else {
+              s_log = (s_log + "d");
+              s_log = (s_log + "b");
+              s_log = (s_log + "c");
+            }
+          }
+        }
+        s_log = (s_log + "!");
+        const operand = s_log;
+        $st.st_log = s_log;
+        return actionValue(committed, operand);
+      });
+    };
+    const $handle: SwitchProbeHandle = {
+      get log() {
+        $owner.read();
+        return fn_proj_log();
+      },
+      choose() { return act_choose(); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ log: fn_proj_log() })) }, [fn_text()]);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); } }) };
+  },
+  computed: { handle(): SwitchProbeHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { SwitchProbe, type SwitchProbeProjection as SwitchProbeProjection, type SwitchProbeHandle as SwitchProbeHandle };

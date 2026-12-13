@@ -1,0 +1,17 @@
+import { type CSSProperties, defineComponent, h } from "vue";
+
+const UnitEvent = defineComponent({
+  name: "UnitEvent",
+  emits: {
+    empty: () => true,
+  },
+  setup(_props, { emit: $emit }) {
+    const emit_empty = () => $emit("empty");
+    const fn_text = (): string => "unit";
+    const $render = () => {
+      return h("span", null, [fn_text()]);
+    };
+    return $render;
+  },
+});
+export { UnitEvent };

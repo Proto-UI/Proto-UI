@@ -1,0 +1,32 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import Vue, { type CreateElement, type VNode } from "vue";
+
+interface PanelHandle {
+  read(): ActionDispatch<number>;
+}
+const Panel = Vue.extend({
+  name: "Panel",
+  data() {
+    const $vm = this;
+    const $owner = new (LiveInputs)(() => undefined);
+    const act_read = (): ActionDispatch<number> => {
+      if (!$owner.active()) return disposed;
+      const $run = (): ActionResult<number> => {
+        return actionValue(committed, 7);
+      };
+      if (deferAction) return deferAction($owner, $run);
+      return $run();
+    };
+    const $handle: PanelHandle = {
+      read() { return act_read(); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      return h("div", {  }, []);
+    };
+    return { proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); } }) };
+  },
+  computed: { handle(): PanelHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Panel, type PanelHandle as PanelHandle };

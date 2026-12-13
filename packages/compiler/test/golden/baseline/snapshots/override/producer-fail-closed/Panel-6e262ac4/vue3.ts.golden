@@ -1,0 +1,36 @@
+import { LiveInputs, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
+
+interface PanelInputs {
+  readonly instanceAssociations?: InstanceAssociations;
+}
+const Panel = defineComponent({
+  name: "Panel",
+  props: {
+    instanceAssociations: { type: Object as PropType<InstanceAssociations>, default: undefined },
+  },
+  setup($props) {
+    const $read = (): PanelInputs => ({ instanceAssociations: $props.instanceAssociations });
+    const $published = $read; let $inputs!: PanelInputs;
+    const $owner = new (LiveInputs)($published);
+    const $labelParticipant = createLabelParticipant();
+    watch(() => $props.instanceAssociations, (v) => $labelParticipant.update(v), { immediate: true });
+    const fn_acc_name = (): string => "";
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $labelParticipant.attach($root, $signal, { naming: false, activation: false });
+    });
+    const $render = () => {
+      $inputs = $published();
+      return h("div", { "aria-label": fn_acc_name(), ref: $inputRoot }, []);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    return $render;
+  },
+});
+export { Panel };

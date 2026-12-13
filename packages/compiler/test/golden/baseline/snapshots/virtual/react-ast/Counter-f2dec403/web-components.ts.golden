@@ -1,0 +1,103 @@
+export class Counter extends HTMLElement {
+  #s!: number;
+  #s_2!: number;
+  #s_3!: boolean;
+  #_stale = false; #_ver = 0; #_created = false; #_ret = false;
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #t_2: Text | undefined;
+  #m(): number {
+    return 2;
+  }
+  #m_2(value: number, increment_2: number): number {
+    return (value + increment_2);
+  }
+  #m_3(): number {
+    return this.#m_2(this.#s, 2);
+  }
+  #m_4(): boolean {
+    return false;
+  }
+  #m_5(value: number): string {
+    const saved = value;
+    if ((saved >= 10)) {
+      return "ten";
+    }
+    if ((saved === 7)) {
+      return "seven";
+    }
+    return "four";
+  }
+  #m_6(): string {
+    return this.#m_5(this.#s_2);
+  }
+  #m_7(): string {
+    return (this.#s_3 ? ":yes" : ":no");
+  }
+  #a(): void {
+    this.#_create();
+    const before = this.#s_2;
+    const before_2 = this.#s_3;
+    helper: {
+      if ((this.#s_2 === 4)) {
+        this.#s_2 = this.#m_2(this.#s_2, this.#s);
+        this.#s_3 = true;
+        break helper;
+      }
+      this.#s_2 = this.#m_2(this.#s_2, this.#s);
+    }
+    this.#s_2 = this.#m_2(this.#s_2, 1);
+    const $previous0 = before;
+    const $previous1 = before_2;
+    const $c0 = !Object.is($previous0, this.#s_2);
+    const $c1 = !($previous1 === this.#s_3);
+    if ($c0 || $c1) this.#_inv();
+    return;
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#s_2 = this.#m_3();
+    this.#s_3 = this.#m_4();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (this.#_ret) {
+      this.#_ret = false;
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("button");
+      _root.type = "button";
+      this.#_root = _root;
+      _root.addEventListener("click", () => { if (this.#_root !== _root) return; this.#a(); });
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t_2 = document.createTextNode(""); _root.append(this.#t_2);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_ret = true;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#t_2 = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#t!.data = this.#m_6();
+    this.#t_2!.data = this.#m_7();
+  }
+}

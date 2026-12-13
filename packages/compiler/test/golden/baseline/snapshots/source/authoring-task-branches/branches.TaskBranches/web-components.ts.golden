@@ -1,0 +1,271 @@
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { OwnedTaskGroup, type TaskControl, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export interface TaskBranchesProjection {
+  readonly status: string;
+}
+interface TaskBranchesInputs {
+  readonly appearance?: ((projection: TaskBranchesProjection) => Partial<CSSStyleDeclaration>);
+}
+interface TaskBranchesTaskView { s: string; s_2: number; $publication?: number }
+interface TaskBranchesTaskView_2 { s: string; $publication?: number }
+interface TaskBranchesTaskView_3 { s: string; $publication?: number }
+export class TaskBranches extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["appearance"]); }
+  #_app: ((projection: TaskBranchesProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s!: string;
+  #s_2!: number;
+  #_in: TaskBranchesInputs | undefined;
+  #_with<T>(v: TaskBranchesInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<TaskBranchesInputs>(() => this.#_read()); }
+  #_tasks = this.#_newTasks();
+  #_newTasks() {
+    const owner = this.#_owner;
+    return {
+      t_2: new OwnedTaskGroup<TaskBranchesTaskView, void>("latest", ($enter) => dispatchAction(owner, ($inputs) => $enter(($body) => {
+        return this.#_with($inputs, () => {
+          const $view: TaskBranchesTaskView = { s: this.#s, s_2: this.#s_2 };
+          $body($view);
+          switch ($view.$publication) {
+            case 0: {
+              const $before0 = this.#s;
+              this.#s = $view.s;
+              const $c0 = !($before0 === this.#s);
+              if ($c0) this.#_inv();
+              break;
+            }
+            case 1: {
+              const $before0 = this.#s_2;
+              const $before1 = this.#s;
+              this.#s_2 = $view.s_2;
+              this.#s = $view.s;
+              const $c0 = !Object.is($before0, this.#s_2);
+              const $c1 = !($before1 === this.#s);
+              if ($c1) this.#_inv();
+              break;
+            }
+          }
+          return finishAction(owner);
+        });
+      }))),
+      t_3: new OwnedTaskGroup<TaskBranchesTaskView_2, void>("latest", ($enter) => dispatchAction(owner, ($inputs) => $enter(($body) => {
+        return this.#_with($inputs, () => {
+          const $view: TaskBranchesTaskView_2 = { s: this.#s };
+          $body($view);
+          switch ($view.$publication) {
+            case 1: {
+              const $before0 = this.#s;
+              this.#s = $view.s;
+              const $c0 = !($before0 === this.#s);
+              if ($c0) this.#_inv();
+              break;
+            }
+          }
+          return finishAction(owner);
+        });
+      }))),
+      t_4: new OwnedTaskGroup<TaskBranchesTaskView_3, void>("latest", ($enter) => dispatchAction(owner, ($inputs) => $enter(($body) => {
+        return this.#_with($inputs, () => {
+          const $view: TaskBranchesTaskView_3 = { s: this.#s };
+          $body($view);
+          switch ($view.$publication) {
+            case 1: {
+              const $before0 = this.#s;
+              this.#s = $view.s;
+              const $c0 = !($before0 === this.#s);
+              if ($c0) this.#_inv();
+              break;
+            }
+          }
+          return finishAction(owner);
+        });
+      }))),
+    };
+  }
+  #_st_t_2(duration: number): void {
+    this.#_tasks.t_2.start((cb) => cb(), ($view, $task) => {
+      let $tv = $view;
+      $tv.s = "start";
+      const cont = ($nv: TaskBranchesTaskView, $nt: TaskControl<TaskBranchesTaskView, any>) => {
+        $tv = $nv; $task = $nt;
+        $tv.s = "after";
+        $tv.$publication = 1;
+        return $task.complete(undefined);
+      };
+      if ((duration > 0)) {
+        const operand = duration;
+        $tv.$publication = 0;
+        return $task.await(($signal) => ownedDelay(operand, $signal), ($nv, $nt, result) => {
+          $tv = $nv; $task = $nt;
+          switch (result.kind) {
+            case "err": {
+              break;
+            }
+            case "ok": {
+              $tv.s_2 = result.value;
+              break;
+            }
+          }
+          return cont($tv, $task);
+        });
+      } else {
+        return cont($tv, $task);
+      }
+    }, observeNativeTask);
+  }
+  #_st_t_3(duration: number): void {
+    this.#_tasks.t_3.start((cb) => cb(), ($view, $task) => {
+      let $tv = $view;
+      const operand = duration;
+      $tv.$publication = 0;
+      return $task.await(($signal) => ownedDelay(operand, $signal), ($nv, $nt, first) => {
+        $tv = $nv; $task = $nt;
+        const cont = ($nv: TaskBranchesTaskView_2, $nt: TaskControl<TaskBranchesTaskView_2, any>) => {
+          $tv = $nv; $task = $nt;
+          $tv.s = "done";
+          $tv.$publication = 1;
+          return $task.complete(undefined);
+        };
+        switch (first.kind) {
+          case "err": {
+            $tv.s = first.error;
+            const operand_2 = duration;
+            $tv.$publication = 1;
+            return $task.await(($signal) => ownedDelay(operand_2, $signal), ($nv, $nt, $_) => {
+              $tv = $nv; $task = $nt;
+              return cont($tv, $task);
+            });
+          }
+          case "ok": {
+            return cont($tv, $task);
+          }
+        }
+        return cont($tv, $task);
+      });
+    }, observeNativeTask);
+  }
+  #_st_t_4(duration: number): void {
+    this.#_tasks.t_4.start((cb) => cb(), ($view, $task) => {
+      let $tv = $view;
+      const cont = ($nv: TaskBranchesTaskView_3, $nt: TaskControl<TaskBranchesTaskView_3, any>) => {
+        $tv = $nv; $task = $nt;
+        $tv.s = "nested";
+        $tv.$publication = 1;
+        return $task.complete(undefined);
+      };
+      if ((duration > 0)) {
+        if ((duration > 10)) {
+          const operand = duration;
+          $tv.$publication = 0;
+          return $task.await(($signal) => ownedDelay(operand, $signal), ($nv, $nt, $_) => {
+            $tv = $nv; $task = $nt;
+            return cont($tv, $task);
+          });
+        } else {
+          return cont($tv, $task);
+        }
+      } else {
+        return cont($tv, $task);
+      }
+    }, observeNativeTask);
+  }
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #m(): string {
+    return "idle";
+  }
+  #m_2(): number {
+    return 0;
+  }
+  #m_3(): string {
+    return this.#s;
+  }
+  #m_4(): string {
+    return this.#s;
+  }
+  get appearance(): ((projection: TaskBranchesProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: TaskBranchesProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get status(): string {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_3();
+  }
+  go(d: number): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const dV = readNumber(d, "TaskBranches.go.d");
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const operand = dV;
+        const operand_2 = dV;
+        const operand_3 = dV;
+        return sendSignals(this.#_owner, () => { this.#_st_t_2(operand); }, () => { this.#_st_t_3(operand_2); }, () => { this.#_st_t_4(operand_3); });
+      });
+    });
+  }
+  #_read(): TaskBranchesInputs {
+    return {
+      appearance: readCallback(this.#_app, "TaskBranches.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#s_2 = this.#m_2();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+      this.#_tasks = this.#_newTasks();
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("span");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      const $t = this.#_tasks;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+      $t.t_2.dispose();
+      $t.t_3.dispose();
+      $t.t_4.dispose();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ status: this.#m_3() })));
+      this.#t!.data = this.#m_4();
+    });
+  }
+}

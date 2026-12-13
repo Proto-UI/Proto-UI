@@ -1,0 +1,165 @@
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { ownMember, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
+
+type Data0 = {
+    readonly p0: string;
+};
+type Data1 = {
+    readonly p1: string;
+};
+type Data2 = {
+    readonly p2: string;
+};
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export interface ActionArityProjection {
+  readonly last: string;
+}
+interface ActionArityInputs {
+  readonly appearance?: ((projection: ActionArityProjection) => Partial<CSSStyleDeclaration>);
+}
+export class ActionArity extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["appearance"]); }
+  #_app: ((projection: ActionArityProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s!: string;
+  #_in: ActionArityInputs | undefined;
+  #_with<T>(v: ActionArityInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<ActionArityInputs>(() => this.#_read()); }
+  #_root: HTMLElement | undefined;
+  #m(): string {
+    return "";
+  }
+  #m_2(): string {
+    return this.#s;
+  }
+  get appearance(): ((projection: ActionArityProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: ActionArityProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get last(): string {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_2();
+  }
+  act0(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = ($inputs: ActionArityInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        this.#s = "act0";
+        const $previous0 = before;
+        const $c0 = !($previous0 === this.#s);
+        if ($c0) this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  act1(input0: Data0): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const input0V = ((o) => Object.freeze({ p0: readText(ownMember(o, "p0", "ActionArity.act1.input0"), ("ActionArity.act1.input0") + ".p0") }))(readObject(input0, "ActionArity.act1.input0"));
+    const $run = ($inputs: ActionArityInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        this.#s = ("act1:" + input0V.p0);
+        const $previous0 = before;
+        const $c0 = !($previous0 === this.#s);
+        if ($c0) this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  act2(input0: Data0, input1: Data1): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const input0V = ((o) => Object.freeze({ p0: readText(ownMember(o, "p0", "ActionArity.act2.input0"), ("ActionArity.act2.input0") + ".p0") }))(readObject(input0, "ActionArity.act2.input0"));
+    const input1V = ((o) => Object.freeze({ p1: readText(ownMember(o, "p1", "ActionArity.act2.input1"), ("ActionArity.act2.input1") + ".p1") }))(readObject(input1, "ActionArity.act2.input1"));
+    const $run = ($inputs: ActionArityInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        this.#s = ("act2:" + input0V.p0 + "," + input1V.p1);
+        const $previous0 = before;
+        const $c0 = !($previous0 === this.#s);
+        if ($c0) this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  act3(input0: Data0, input1: Data1, input2: Data2): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const input0V = ((o) => Object.freeze({ p0: readText(ownMember(o, "p0", "ActionArity.act3.input0"), ("ActionArity.act3.input0") + ".p0") }))(readObject(input0, "ActionArity.act3.input0"));
+    const input1V = ((o) => Object.freeze({ p1: readText(ownMember(o, "p1", "ActionArity.act3.input1"), ("ActionArity.act3.input1") + ".p1") }))(readObject(input1, "ActionArity.act3.input1"));
+    const input2V = ((o) => Object.freeze({ p2: readText(ownMember(o, "p2", "ActionArity.act3.input2"), ("ActionArity.act3.input2") + ".p2") }))(readObject(input2, "ActionArity.act3.input2"));
+    const $run = ($inputs: ActionArityInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        this.#s = ("act3:" + input0V.p0 + "," + input1V.p1 + "," + input2V.p2);
+        const $previous0 = before;
+        const $c0 = !($previous0 === this.#s);
+        if ($c0) this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #_read(): ActionArityInputs {
+    return {
+      appearance: readCallback(this.#_app, "ActionArity.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("div");
+      this.#_root = _root;
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ last: this.#m_2() })));
+    });
+  }
+}

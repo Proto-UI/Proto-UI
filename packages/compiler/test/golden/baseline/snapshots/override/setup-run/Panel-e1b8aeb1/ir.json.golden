@@ -1,0 +1,47 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "prototypeName": "member-call",
+  "source": {
+    "file": "packages/compiler/test/fixtures/setup-call.proto.ts",
+    "start": 88,
+    "end": 337
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [
+    {
+      "id": "ev_accepted:1",
+      "name": "accepted",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/setup-call.proto.ts",
+        "start": 223,
+        "end": 278
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/setup-call.proto.ts",
+      "start": 303,
+      "end": 325
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

@@ -1,0 +1,117 @@
+import { fixtureLoadKeyedItem as readDocumentExtern } from "./externs";
+import { OwnedTaskGroup, type TaskControl, type TaskExit } from "@proto.ui/compiler/support/owned-tasks";
+import { type ActionDispatch, ActionFailure, type ContextValue, checkTaskResult, createNativeContext, dispatchAction, finishAction, observeNativeTask, readCallback, readText, sendSignals, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+export type ReadDocumentResult = string;
+
+const EXPECTED_DOCUMENTId = Symbol();
+export const EXPECTED_DOCUMENT = createNativeContext<string, typeof EXPECTED_DOCUMENTId>(EXPECTED_DOCUMENTId, "expected document", ($v) => readText($v, "Context \"expected document\""), ($a, $b) => ($a === $b));
+
+export interface FailureReaderProjection {
+  readonly stage: string;
+  readonly accepted: number;
+  readonly expected: string;
+}
+export interface FailureReaderProps {
+  readonly appearance?: (projection: FailureReaderProjection) => CSSProperties;
+  readonly ref?: Ref<FailureReaderHandle>;
+}
+export interface FailureReaderHandle extends FailureReaderProjection {
+  readonly begin: (document: string) => ActionDispatch;
+  readonly cancelAndFail: () => ActionDispatch;
+  readonly startAndFail: (requestedId: string) => ActionDispatch;
+}
+type FailureReaderInputs = { readonly $c0: ContextValue<string> };
+type FailureReaderReadItemView = { $publication: number | undefined; $in: FailureReaderInputs; $v0: string; task_stage: string; task_accepted: number };
+function task_readItem($view: FailureReaderReadItemView, $task: TaskControl<FailureReaderReadItemView, void>, id: string): TaskExit<FailureReaderReadItemView, void> {
+  $view.task_stage = ("checking@" + $view.$v0);
+  const operand = id;
+  $view.$publication = 0;
+  return $task.await(($signal) => checkTaskResult(readDocumentExtern(operand, $signal), ($v) => readText($v, "fixture.load-keyed-item")), ($view, $task, body) => {
+    $view.task_stage = body;
+    $view.task_accepted = ($view.task_accepted + 1);
+    if (($view.task_stage === $view.$v0)) {
+      $view.$publication = 1;
+      return $task.complete(undefined);
+    } else {
+      throw new ActionFailure("document-changed", { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 });
+    }
+    return $task.complete(undefined);
+  });
+}
+const FailureReader = forwardRef<FailureReaderHandle, FailureReaderProps>(function FailureReader($props, $ref) {
+  const $c0 = useRequiredContext(EXPECTED_DOCUMENT, "FailureReader.expected");
+  const $v0 = useContextSnapshot($c0);
+  const $inputs: FailureReaderInputs = { $c0 };
+  const $owner = useRetainedInputs($inputs);
+  const [stage, setStage] = useState<string>(() => "idle");
+  const [accepted, setAccepted] = useState<number>(() => 0);
+  const [$self] = useState(() => ({ stage, accepted }));
+  const [$tasks] = useState(() => ({
+    $task_readItem: new OwnedTaskGroup<FailureReaderReadItemView, void>("serial", ($enter) => dispatchAction($owner, ($inputs) => $enter(($body) => {
+      const $view: FailureReaderReadItemView = { $publication: undefined, $in: $inputs, $v0: $inputs.$c0.getSnapshot(), task_stage: $self.stage, task_accepted: $self.accepted }; $body($view);
+      switch ($view.$publication) {
+        case 0: {
+          const next = $view.task_stage;
+          if (!($self.stage === next)) {
+            $self.stage = next;
+            setStage(next);
+          }
+          break;
+        }
+        case 1: {
+          const next_2 = $view.task_stage;
+          if (!($self.stage === next_2)) {
+            $self.stage = next_2;
+            setStage(next_2);
+          }
+          const next_3 = $view.task_accepted;
+          if (!Object.is($self.accepted, next_3)) {
+            $self.accepted = next_3;
+            setAccepted(next_3);
+          }
+          break;
+        }
+      }
+      return finishAction($owner);
+    }))),
+  }));
+  const [$retireTasks] = useState(() => () => { $tasks.$task_readItem.dispose(); });
+  useTaskLifetime($retireTasks);
+  function begin(document: string): ActionDispatch {
+    if ($owner.active()) {
+      readText(document, "FailureReader.begin.document");
+    }
+    return dispatchAction($owner, () => {
+      const operand = document;
+      return sendSignals($owner, ($i: FailureReaderInputs) => { $tasks.$task_readItem.start(($e) => $e(), ($view, $task) => task_readItem($view, $task, operand), observeNativeTask); });
+    });
+  }
+  function cancelAndFail(): ActionDispatch {
+    return dispatchAction($owner, () => {
+      throw new ActionFailure("cancel-refused", { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 });
+    });
+  }
+  function startAndFail(requestedId: string): ActionDispatch {
+    if ($owner.active()) {
+      readText(requestedId, "FailureReader.startAndFail.requestedId");
+    }
+    return dispatchAction($owner, () => {
+      const operand = requestedId;
+      throw new ActionFailure("start-refused", { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 });
+    });
+  }
+  const $view = createElement("span", { style: readCallback($props.appearance, "FailureReader.appearance")?.(Object.freeze({ stage: stage, accepted: accepted, expected: $v0 })) }, stage);
+  const $handle = useRef<FailureReaderHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get stage() { $owner.read(); return $self.stage; },
+    get accepted() { $owner.read(); return $self.accepted; },
+    get expected() { const $inputs = $owner.read(); return $inputs.$c0.getSnapshot(); },
+    begin(document: string) { return begin(document); },
+    cancelAndFail() { return cancelAndFail(); },
+    startAndFail(requestedId: string) { return startAndFail(requestedId); },
+  })), [$owner], $view, true);
+});
+export { FailureReader };

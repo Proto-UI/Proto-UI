@@ -1,0 +1,479 @@
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
+import { missingProvider } from "@proto.ui/compiler/support/context";
+import { bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
+import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback, readNumber } from "@proto.ui/compiler/support/values";
+
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: boolean;
+};
+function sameData0(a: Data0, b: Data0): boolean {
+  return a.kind === "omitted" ? b.kind === "omitted" : b.kind === "present" && (a.value === b.value);
+}
+type Data1 = {
+    readonly zero: boolean;
+};
+function sameData1(a: Data1, b: Data1): boolean {
+  return (a.zero === b.zero);
+}
+type Data2 = {
+    readonly left: number;
+    readonly right: number;
+};
+type Data3 = {
+    readonly quiet: boolean;
+};
+function sameData3(a: Data3, b: Data3): boolean {
+  return (a.quiet === b.quiet);
+}
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export const LEVEL = createElementContext<number>("level");
+
+export interface ObserverProbeProjection {
+  readonly active: boolean;
+  readonly pressed: boolean;
+  readonly left: number;
+  readonly right: number;
+}
+interface ObserverProbeInputs {
+  readonly active: Data0;
+  readonly initial: boolean;
+  readonly disabled: boolean;
+  readonly fixed: Data0;
+  readonly appearance?: ((projection: ObserverProbeProjection) => Partial<CSSStyleDeclaration>);
+}
+function checkFixedObserverProbe($b: ObserverProbeInputs, $a: ObserverProbeInputs): void {
+  if ($b.fixed.kind !== $a.fixed.kind) throw new HostValueError("the same input presence for this instance", "ObserverProbe.fixed");
+}
+export class ObserverProbe extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["active", "initial", "disabled", "fixed", "appearance"]); }
+  #p: boolean | undefined;
+  #p_2: boolean | undefined;
+  #p_3: boolean | undefined;
+  #p_4: boolean | undefined;
+  #_app: ((projection: ObserverProbeProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s!: boolean;
+  #s_2!: boolean;
+  #s_3!: number;
+  #s_4!: number;
+  #_in: ObserverProbeInputs | undefined;
+  #_with<T>(v: ObserverProbeInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #c: () => number = missingProvider("level", "ObserverProbe.level"); #u_c: (() => void) | undefined;
+  #cv_c: number | undefined; #ci_c = false;
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<ObserverProbeInputs>(acceptedInputs(() => this.#_read(), checkFixedObserverProbe)); }
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #_bind = bindViewEpoch((root, signal) => {
+    root.addEventListener("pointerdown", () => { observeNativeAction(this.#a_3()); }, { signal: signal });
+  }, () => { observeNativeActions(this.#a(), this.#a_2()); });
+  #m(): boolean {
+    return this.#_in!.initial;
+  }
+  #m_2(): boolean {
+    return false;
+  }
+  #m_3(): number {
+    return 0;
+  }
+  #m_4(): number {
+    return 0;
+  }
+  #m_5(): Data1 {
+    return Object.freeze({ zero: this.#s_3 === 0 });
+  }
+  #m_6(): number {
+    return this.#s_3;
+  }
+  #m_7(): number {
+    return this.#s_4;
+  }
+  #m_8(): Data1 {
+    return this.#m_5();
+  }
+  #m_9(): Data0 {
+    return this.#_in!.active;
+  }
+  #m_10(): boolean {
+    return this.#s;
+  }
+  #m_11(): boolean {
+    return this.#_in!.disabled;
+  }
+  #m_12(): Data3 {
+    return Object.freeze({ quiet: this.#c() === 0 });
+  }
+  #m_13(): Data3 {
+    return this.#m_12();
+  }
+  #m_14(): boolean {
+    return this.#s;
+  }
+  #m_15(): boolean {
+    return this.#s_2;
+  }
+  #m_16(): number {
+    return this.#s_3;
+  }
+  #m_17(): number {
+    return this.#s_4;
+  }
+  #m_18(): string {
+    return (this.#s ? "On" : "Off");
+  }
+  #m_19(): boolean {
+    const matched = this.#_in!.active;
+    if (matched.kind === "present") {
+      const accepted = matched.value;
+      return accepted;
+    } else {
+      return this.#m();
+    }
+  }
+  get active(): boolean {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_14();
+  }
+  set active(value: boolean | undefined) {
+    if (!this.#_created || !this.#_owner.active()) { this.#p = value; this.#_inv(); return; }
+    const $before = this.#_owner.read();
+    this.#p = value; this.#_inv();
+    const $after = this.#_owner.read();
+    if (this.#_owner.active()) observeCallback(dispatchAction(this.#_owner, () => {
+      const $prev = this.#_with($before, () => [this.#m_9(), this.#m_10()] as const);
+      if ($after.active.kind === "present") {
+        const $p0 = this.#s; this.#s = $after.active.value;
+        const $c0 = !($p0 === this.#s);
+        if ($c0) this.#_inv();
+      }
+      const $next = this.#_with($after, () => [this.#m_9(), this.#m_10()] as const);
+      const $ch0 = !sameData0($prev[0], $next[0]);
+      const $ch1 = !($prev[1] === $next[1]);
+      if ($ch0 || $ch1) observeCallback(this.#a_6());
+    }));
+  }
+  get initial(): boolean | undefined { return this.#p_2; }
+  set initial(value: boolean | undefined) { this.#p_2 = value; this.#_inv(); }
+  get disabled(): boolean | undefined { return this.#p_3; }
+  set disabled(value: boolean | undefined) {
+    if (!this.#_created || !this.#_owner.active()) { this.#p_3 = value; this.#_inv(); return; }
+    const $before = this.#_owner.read();
+    this.#p_3 = value; this.#_inv();
+    const $after = this.#_owner.read();
+    if (this.#_owner.active()) observeCallback(dispatchAction(this.#_owner, () => {
+      const $prev = this.#_with($before, () => [this.#m_11()] as const);
+      const $next = this.#_with($after, () => [this.#m_11()] as const);
+      const $ch0 = !($prev[0] === $next[0]);
+      if ($ch0) observeCallback(this.#a_7());
+    }));
+  }
+  get fixed(): boolean | undefined { return this.#p_4; }
+  set fixed(value: boolean | undefined) { this.#p_4 = value; this.#_inv(); }
+  get appearance(): ((projection: ObserverProbeProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: ObserverProbeProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get pressed(): boolean {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_15();
+  }
+  get left(): number {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_16();
+  }
+  get right(): number {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_17();
+  }
+  publish(value: number): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const valueV = readNumber(value, "ObserverProbe.publish.value");
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_3;
+        let pending = before;
+        const before_2 = this.#s_4;
+        let pending_2 = before_2;
+        pending = valueV;
+        pending_2 = (valueV + 1);
+        const $o0 = this.#m_6();
+        const $o1 = this.#m_7();
+        const $o2 = this.#m_8();
+        const $previous0 = before;
+        const $previous1 = before_2;
+        this.#s_3 = pending;
+        this.#s_4 = pending_2;
+        const $c0 = !Object.is($previous0, this.#s_3);
+        const $c1 = !Object.is($previous1, this.#s_4);
+        if ($c0 || $c1) this.#_inv();
+        const $n0 = this.#m_6(), $oc0 = !Object.is($o0, $n0);
+        const $n1 = this.#m_7(), $oc1 = !Object.is($o1, $n1);
+        const $n2 = this.#m_8(), $oc2 = !sameData1($o2, $n2);
+        if ($oc0 || $oc1) observeCallback(this.#a_4());
+        if ($oc2) observeCallback(this.#a_5());
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("entry", { detail: "first", bubbles: true, cancelable: true })); }, () => { this.dispatchEvent(new CustomEvent("entry", { detail: "second", bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  discard(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_3;
+        let pending = before;
+        pending = 9;
+        const $o0 = this.#m_6();
+        const $o1 = this.#m_8();
+        const $previous0 = before;
+        this.#s_3 = pending;
+        const $c0 = !Object.is($previous0, this.#s_3);
+        if ($c0) this.#_inv();
+        const $n0 = this.#m_6(), $oc0 = !Object.is($o0, $n0);
+        const $n1 = this.#m_8(), $oc1 = !sameData1($o1, $n1);
+        if ($oc0) observeCallback(this.#a_4());
+        if ($oc1) observeCallback(this.#a_5());
+        return committed;
+      });
+    });
+  }
+  activate(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        let pending = before;
+        let pendingEffect: [boolean] | undefined;
+        const next = (!pending);
+        if ((this.#_in!.active.kind === "omitted")) {
+          pending = next;
+        }
+        pendingEffect = [next];
+        const $o0 = this.#m_10();
+        const $previous0 = before;
+        this.#s = pending;
+        const $c0 = !($previous0 === this.#s);
+        if ($c0) this.#_inv();
+        const $n0 = this.#m_10(), $oc0 = !($o0 === $n0);
+        if ($oc0) observeCallback(this.#a_6());
+        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; this.dispatchEvent(new CustomEvent("request", { detail: prepared[0], bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  #a(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchViewCleanup(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_2;
+        let pending = before;
+        pending = false;
+        const operand = (pending ? "still pressed" : "clean");
+        const $previous0 = before;
+        this.#s_2 = pending;
+        const $c0 = !($previous0 === this.#s_2);
+        if ($c0) this.#_inv();
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("entry", { detail: operand, bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  #a_2(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchViewCleanup(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("entry", { detail: "after clean", bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  #a_3(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_2;
+        let pending = before;
+        pending = true;
+        const $previous0 = before;
+        this.#s_2 = pending;
+        const $c0 = !($previous0 === this.#s_2);
+        if ($c0) this.#_inv();
+        return committed;
+      });
+    });
+  }
+  #a_4(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const operand = Object.freeze({ left: this.#s_3, right: this.#s_4 });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("sample", { detail: operand, bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  #a_5(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("entry", { detail: "shape", bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  #a_6(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const operand = (this.#s ? "active" : "inactive");
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("entry", { detail: operand, bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  #a_7(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_2;
+        let pending = before;
+        let pendingEffect: [] | undefined;
+        if (this.#_in!.disabled) {
+          pending = false;
+        }
+        pendingEffect = [];
+        const $previous0 = before;
+        this.#s_2 = pending;
+        const $c0 = !($previous0 === this.#s_2);
+        if ($c0) this.#_inv();
+        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => { pendingEffect = undefined; this.dispatchEvent(new CustomEvent("entry", { detail: "disabled", bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  #a_8(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const operand = (this.#m_12().quiet ? "quiet" : "busy");
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("entry", { detail: operand, bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  #_read(): ObserverProbeInputs {
+    return {
+      active: this.#p === undefined ? omittedInput : presentInput(readBool(this.#p, "ObserverProbe.active")),
+      initial: this.#p_2 === undefined ? false : readBool(this.#p_2, "ObserverProbe.initial"),
+      disabled: this.#p_3 === undefined ? false : readBool(this.#p_3, "ObserverProbe.disabled"),
+      fixed: this.#p_4 === undefined ? omittedInput : presentInput(readBool(this.#p_4, "ObserverProbe.fixed")),
+      appearance: readCallback(this.#_app, "ObserverProbe.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#_with(this.#_owner.read(), () => {
+      this.#s = this.#m_19();
+      this.#s_2 = this.#m_2();
+      this.#s_3 = this.#m_3();
+      this.#s_4 = this.#m_4();
+      this.#_created = true;
+    });
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#u_c?.();
+    this.#ci_c = false;
+    this.#u_c = requestContext(this, LEVEL, (read) => {
+      const $init = this.#ci_c; this.#ci_c = true;
+      const $pv = this.#cv_c; this.#cv_c = read();
+      this.#c = read; this.#_inv();
+      if ($init && this.#_owner.active()) observeCallback(dispatchAction(this.#_owner, () => {
+        const levelShape_2 = (): Data3 => {
+          return Object.freeze({ quiet: $pv! === 0 });
+        };
+        const obs_0_6 = (): Data3 => {
+          return levelShape_2();
+        };
+        const $prev = this.#_with(this.#_owner.read(), () => [obs_0_6()] as const);
+        const levelShape_3 = (): Data3 => {
+          return Object.freeze({ quiet: read() === 0 });
+        };
+        const obs_0_7 = (): Data3 => {
+          return levelShape_3();
+        };
+        const $next = this.#_with(this.#_owner.read(), () => [obs_0_7()] as const);
+        const $ch0 = !sameData3($prev[0], $next[0]);
+        if ($ch0) observeCallback(this.#a_8());
+      }));
+    });
+    if (this.#u_c === undefined) this.#c = missingProvider("level", "ObserverProbe.level");
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("button");
+      _root.type = "button";
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) { this.#u_c?.(); return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      this.#_owner.release();
+      this.#u_c?.(); this.#u_c = undefined; 
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ active: this.#m_14(), pressed: this.#m_15(), left: this.#m_16(), right: this.#m_17() })));
+      this.#t!.data = this.#m_18();
+    });
+  }
+}
+interface ObserverProbeEvents {
+  readonly request: globalThis.CustomEvent<boolean>;
+  readonly entry: globalThis.CustomEvent<string>;
+  readonly sample: globalThis.CustomEvent<Data2>;
+}
+type ObserverProbeKey = keyof ObserverProbeEvents | keyof globalThis.HTMLElementEventMap;
+export interface ObserverProbe {
+  addEventListener<K extends ObserverProbeKey>(type: K, listener: ((this: ObserverProbe, event: (K extends keyof ObserverProbeEvents ? ObserverProbeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof ObserverProbeEvents ? ObserverProbeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends ObserverProbeKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends ObserverProbeKey>(type: K, listener: ((this: ObserverProbe, event: (K extends keyof ObserverProbeEvents ? ObserverProbeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof ObserverProbeEvents ? ObserverProbeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends ObserverProbeKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}

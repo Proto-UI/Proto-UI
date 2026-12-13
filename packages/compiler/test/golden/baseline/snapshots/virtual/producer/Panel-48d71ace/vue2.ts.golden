@@ -1,0 +1,86 @@
+import { type ActionDispatch, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
+import { readBool, readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface PanelProjection {
+  readonly count: number;
+  readonly left: boolean;
+}
+interface PanelHandle extends PanelProjection {
+  bumped(): ActionDispatch;
+  focusSelf(options?: FocusRequestOptions): void;
+}
+interface PanelInputs {
+  readonly appearance?: (p: PanelProjection) => Partial<CSSStyleDeclaration>;
+}
+const Panel = Vue.extend({
+  name: "Panel",
+  props: {
+    appearance: { type: Function as PropType<(p: PanelProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): PanelInputs => ({ appearance: readCallback($vm.appearance, "Panel.appearance") });
+    const $published = $read; let $inputs!: PanelInputs;
+    const $owner = new (LiveInputs)($published);
+    const $focusTarget = createFocusTarget();
+    const init_focused: boolean = false;
+    const init_focusVisible: boolean = false;
+    const init_count: number = 0;
+    const st_left: boolean = false;
+    const $st: { st_focused: boolean; st_focusVisible: boolean; st_count: { readonly value: number } } = { st_focused: init_focused, st_focusVisible: init_focusVisible, st_count: Object.freeze({ value: init_count }) };
+    const fn_proj_count = (): number => $st.st_count.value;
+    const fn_proj_left = (): boolean => st_left;
+    const fn_text = (): string => "x";
+    const act_bumped = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        const nextNum = ($st.st_count.value + 1); if (!Object.is($st.st_count.value, nextNum)) $st.st_count = Object.freeze({ value: nextNum });
+        return committed;
+      });
+    };
+    const act_publishFocus = (value0: boolean, value1: boolean): ActionDispatch => {
+      if ($owner.active()) {
+        readBool(value0, "Panel.publishFocus.value0");
+        readBool(value1, "Panel.publishFocus.value1");
+      }
+      if (!$owner.active()) return disposed;
+      const $run = () => {
+        $st.st_focused = value0;
+        $st.st_focusVisible = value1;
+        return committed;
+      };
+      if (deferAction) return deferAction($owner, $run);
+      $owner.read();
+      return $run() ?? committed;
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $focusTarget.attach($root, $signal, (f, v) => { observeNativeAction(act_publishFocus(f, v)); }, undefined);
+    });
+    const $handle: PanelHandle = {
+      get count() {
+        $owner.read();
+        return fn_proj_count();
+      },
+      get left() {
+        $owner.read();
+        return fn_proj_left();
+      },
+      bumped() { return act_bumped(); },
+      focusSelf(options) { $focusTarget.focusSelf(options); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ count: fn_proj_count(), left: fn_proj_left() })), attrs: { tabindex: "0" } }, [fn_text()]);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, mount() { $bindInputs($vm.$el); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+  },
+  computed: { handle(): PanelHandle { return this.proto.handle; } },
+  mounted(): void { this.proto.mount(); },
+  activated(): void { this.proto.act(true); },
+  deactivated(): void { this.proto.act(false); },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Panel, type PanelProjection as PanelProjection, type PanelHandle as PanelHandle };

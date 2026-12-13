@@ -1,0 +1,27 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+
+const Panel = Vue.extend({
+  name: "Panel",
+  data() {
+    const $vm = this;
+    const fn_label = (): string => {
+      const switchValue = "primary";
+      if ((switchValue === "primary")) {
+        return "First";
+      } else {
+        if ((switchValue === "secondary")) {
+          return "Second";
+        } else {
+          return "Other";
+        }
+      }
+    };
+    const fn_text = (): string => fn_label();
+    const $render = (h: CreateElement): VNode => {
+      return h("div", {  }, [fn_text()]);
+    };
+    return { renderLocal: $render };
+  },
+  render(h: CreateElement): VNode { return this.renderLocal(h); },
+});
+export { Panel };

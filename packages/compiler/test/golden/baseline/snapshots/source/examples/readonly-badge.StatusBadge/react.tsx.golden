@@ -1,0 +1,52 @@
+import { readCallback, readText } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
+
+export interface StatusBadgeProjection {
+  readonly label: string;
+  readonly tone: string;
+}
+export interface StatusBadgeProps {
+  readonly label?: string;
+  readonly tone?: string;
+  readonly appearance?: (projection: StatusBadgeProjection) => CSSProperties;
+  readonly ref?: Ref<StatusBadgeHandle>;
+}
+export interface StatusBadgeHandle extends StatusBadgeProjection {
+}
+function readStatusBadgeInputs($props: StatusBadgeProps) {
+  return { label: (Object.hasOwn($props, "label") ? readText($props.label, "StatusBadge.label") : ""), tone: (Object.hasOwn($props, "tone") ? readText($props.tone, "StatusBadge.tone") : "offline") };
+}
+type StatusBadgeInputs = ReturnType<typeof readStatusBadgeInputs>;
+function badgeStyle(tone: string): readonly string[] {
+  if ((tone === "online")) {
+    return Object.freeze(["shenko-status-chip", "shenko-status-online"]);
+  }
+  if ((tone === "connecting")) {
+    return Object.freeze(["shenko-status-chip", "shenko-status-connecting"]);
+  }
+  if ((tone === "reconnecting")) {
+    return Object.freeze(["shenko-status-chip", "shenko-status-reconnecting"]);
+  }
+  if ((tone === "local")) {
+    return Object.freeze(["shenko-status-chip", "shenko-status-local"]);
+  }
+  return Object.freeze(["shenko-status-chip"]);
+}
+function style(tone: string): readonly string[] {
+  return badgeStyle(tone);
+}
+function style_3(tone: string): readonly string[] {
+  return style(tone);
+}
+const StatusBadge = forwardRef<StatusBadgeHandle, StatusBadgeProps>(function StatusBadge($props, $ref) {
+  const $inputs = readStatusBadgeInputs($props);
+  const $owner = useRetainedInputs($inputs);
+  const $view = createElement("span", { className: style_3($inputs.tone).join(" "), style: readCallback($props.appearance, "StatusBadge.appearance")?.(Object.freeze({ label: $inputs.label, tone: $inputs.tone })) }, createElement("i", { className: "shenko-status-dot" }), $inputs.label);
+  const $handle = useRef<StatusBadgeHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get label() { const $inputs = $owner.read(); return $inputs.label; },
+    get tone() { const $inputs = $owner.read(); return $inputs.tone; },
+  })), [$owner], $view);
+});
+export { StatusBadge };

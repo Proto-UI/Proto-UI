@@ -1,0 +1,333 @@
+{
+  "version": 6,
+  "id": "Fade",
+  "name": "Fade",
+  "prototypeName": "fade",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+    "start": 2692,
+    "end": 3334
+  },
+  "props": [
+    {
+      "id": "prop:shown",
+      "name": "shown",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+        "start": 2784,
+        "end": 2825
+      },
+      "default": {
+        "kind": "bool",
+        "value": true
+      }
+    },
+    {
+      "id": "prop:ms",
+      "name": "ms",
+      "type": "number",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+        "start": 2833,
+        "end": 2868
+      },
+      "default": {
+        "kind": "number",
+        "bits": "4054000000000000"
+      }
+    },
+    {
+      "id": "prop:noise",
+      "name": "noise",
+      "type": "number",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+        "start": 2876,
+        "end": 2913
+      },
+      "default": {
+        "kind": "number",
+        "bits": "0000000000000000"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [
+    {
+      "id": "ev_changed:1",
+      "name": "changed",
+      "type": "data:0",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+        "start": 2942,
+        "end": 2985
+      }
+    }
+  ],
+  "capabilities": [
+    {
+      "kind": "geometry",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+        "start": 2991,
+        "end": 3035
+      },
+      "inputs": [
+        {
+          "name": "revision",
+          "fn": "geometry_revision:2",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 3011,
+            "end": 3032
+          }
+        }
+      ]
+    },
+    {
+      "kind": "presence",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+        "start": 3041,
+        "end": 3242
+      },
+      "inputs": [
+        {
+          "name": "present",
+          "fn": "presence_present:4",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 3093,
+            "end": 3113
+          }
+        },
+        {
+          "name": "duration",
+          "fn": "presence_duration:5",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 3121,
+            "end": 3139
+          }
+        }
+      ],
+      "callback": "act_change:3",
+      "mode": "transition"
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "geometry_revision:2",
+        "name": "geometry_revision",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+          "start": 3021,
+          "end": 3032
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:noise"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:noise"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 3021,
+            "end": 3032
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_change:3",
+        "name": "change",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+          "start": 3202,
+          "end": 3233
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_s",
+          "name": "s",
+          "type": "data:0",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 3208,
+            "end": 3209
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ev_changed:1",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_s"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 3214,
+            "end": 3233
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "presence_present:4",
+        "name": "presence_present",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+          "start": 3102,
+          "end": 3113
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:shown"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:shown"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 3102,
+            "end": 3113
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "presence_duration:5",
+        "name": "presence_duration",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+          "start": 3131,
+          "end": 3139
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:ms"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:ms"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 3131,
+            "end": 3139
+          }
+        }
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "section",
+    "children": [
+      {
+        "kind": "element",
+        "tag": "span",
+        "children": [
+          {
+            "kind": "slot",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+              "start": 3310,
+              "end": 3321
+            }
+          }
+        ],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+          "start": 3289,
+          "end": 3323
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+      "start": 3265,
+      "end": 3325
+    }
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "generation",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 2942,
+            "end": 2985
+          }
+        },
+        {
+          "name": "phase",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 2942,
+            "end": 2985
+          }
+        },
+        {
+          "name": "revision",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 2942,
+            "end": 2985
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+        "start": 2942,
+        "end": 2985
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

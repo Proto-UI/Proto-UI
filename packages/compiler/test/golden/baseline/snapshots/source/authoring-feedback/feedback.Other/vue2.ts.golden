@@ -1,0 +1,43 @@
+import { readNumber, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface OtherInputs {
+  readonly size: number;
+  readonly strokeWidth: number;
+  readonly stroke: string;
+  readonly fill: string;
+}
+const Other = Vue.extend({
+  name: "Other",
+  props: {
+    size: { type: null as unknown as PropType<number>, default: 24 },
+    strokeWidth: { type: null as unknown as PropType<number>, default: 2 },
+    stroke: { type: null as unknown as PropType<string>, default: "currentColor" },
+    fill: { type: null as unknown as PropType<string>, default: "none" },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): OtherInputs => ({ size: ((($vm.size) as unknown) === undefined ? 24 : readNumber($vm.size, "Other.size")), strokeWidth: ((($vm.strokeWidth) as unknown) === undefined ? 2 : readNumber($vm.strokeWidth, "Other.strokeWidth")), stroke: ((($vm.stroke) as unknown) === undefined ? "currentColor" : readText($vm.stroke, "Other.stroke")), fill: ((($vm.fill) as unknown) === undefined ? "none" : readText($vm.fill, "Other.fill")) });
+    const $published = $read; let $inputs!: OtherInputs;
+    const fn_svg_viewBox = (): string => "0 0 24 24";
+    const fn_svg_width = (): number => $inputs.size;
+    const fn_svg_height = (): number => $inputs.size;
+    const fn_svg_strokeWidth = (): number => $inputs.strokeWidth;
+    const fn_svg_stroke = (): string => $inputs.stroke;
+    const fn_svg_fill = (): string => $inputs.fill;
+    const fn_svg_strokeLinecap = (): string => "round";
+    const fn_svg_strokeLinejoin = (): string => "round";
+    const fn_svg_transform = (): string => "translate(1 1)";
+    const fn_svg_cx = (): number => 4;
+    const fn_svg_cy = (): number => 5;
+    const fn_svg_r = (): number => 3;
+    const fn_svg_d = (): string => "M8 8L7 7";
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("svg", { attrs: { viewBox: fn_svg_viewBox(), width: fn_svg_width(), height: fn_svg_height(), "stroke-width": fn_svg_strokeWidth(), stroke: fn_svg_stroke(), fill: fn_svg_fill(), "stroke-linecap": fn_svg_strokeLinecap(), "stroke-linejoin": fn_svg_strokeLinejoin() } }, [h("g", { attrs: { transform: fn_svg_transform() } }, [h("circle", { attrs: { cx: fn_svg_cx(), cy: fn_svg_cy(), r: fn_svg_r() } }, []), h("path", { attrs: { d: fn_svg_d() } }, [])])]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Other };

@@ -1,0 +1,19 @@
+import { missingInput, readBool } from "@proto.ui/compiler/support/react";
+import { createElement } from "react";
+
+export interface ParityProps {
+  readonly same_true: boolean;
+  readonly equal_true: boolean;
+  readonly different_false: boolean;
+  readonly nested_true: boolean;
+  readonly nested_different_false: boolean;
+}
+function readParityInputs($props: ParityProps) {
+  return { same_true: (Object.hasOwn($props, "same_true") ? readBool($props.same_true, "Parity.same_true") : missingInput("Parity.same_true")), equal_true: (Object.hasOwn($props, "equal_true") ? readBool($props.equal_true, "Parity.equal_true") : missingInput("Parity.equal_true")), different_false: (Object.hasOwn($props, "different_false") ? readBool($props.different_false, "Parity.different_false") : missingInput("Parity.different_false")), nested_true: (Object.hasOwn($props, "nested_true") ? readBool($props.nested_true, "Parity.nested_true") : missingInput("Parity.nested_true")), nested_different_false: (Object.hasOwn($props, "nested_different_false") ? readBool($props.nested_different_false, "Parity.nested_different_false") : missingInput("Parity.nested_different_false")) };
+}
+type ParityInputs = ReturnType<typeof readParityInputs>;
+function Parity($props: ParityProps) {
+  const $inputs = readParityInputs($props);
+  return createElement("div", null);
+}
+export { Parity };

@@ -1,0 +1,25 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface BadgeInputs {
+  readonly caption: string;
+}
+const Badge = Vue.extend({
+  name: "Badge",
+  props: {
+    caption: { type: null as unknown as PropType<string>, default: "ready" },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): BadgeInputs => ({ caption: ((($vm.caption) as unknown) === undefined ? "ready" : readText($vm.caption, "Badge.caption")) });
+    const $published = $read; let $inputs!: BadgeInputs;
+    const fn_text = (): string => $inputs.caption;
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", {  }, [fn_text()]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Badge };

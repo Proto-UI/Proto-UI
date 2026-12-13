@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt:610-655: flutter does not implement capability anatomy. There is no ordered role membership binding."
+}

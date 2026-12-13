@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "flutter-segments.proto.ts:0-1: gpui does not implement capability presence. There is no exit retention binding."
+}

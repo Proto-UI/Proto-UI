@@ -1,0 +1,33 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface PanelInputs {
+  readonly value: string;
+  readonly second: string;
+}
+const Panel = Vue.extend({
+  name: "Panel",
+  props: {
+    value: { type: null as unknown as PropType<string>, default: "" },
+    second: { type: null as unknown as PropType<string>, default: "right" },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): PanelInputs => ({ value: ((($vm.value) as unknown) === undefined ? "" : readText($vm.value, "Panel.value")), second: ((($vm.second) as unknown) === undefined ? "right" : readText($vm.second, "Panel.second")) });
+    const $published = $read; let $inputs!: PanelInputs;
+    const fn_select = (prefix: string): string => (prefix + $inputs.value);
+    const fn_first = (): string => fn_select("1:");
+    const fn_select_2 = (prefix: string): string => (prefix + $inputs.second);
+    const fn_second = (): string => fn_select_2("2:");
+    const fn_text = (): string => fn_first();
+    const fn_text_2 = (): string => "|";
+    const fn_text_3 = (): string => fn_second();
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", {  }, [fn_text(), fn_text_2(), fn_text_3()]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Panel };

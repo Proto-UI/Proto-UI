@@ -1,0 +1,56 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount } from "vue";
+
+type Data0 = {
+    readonly offset: number;
+};
+
+interface ProbeProjection {
+  readonly count: number;
+}
+interface ProbeHandle extends ProbeProjection {
+  exercise(): ActionDispatch<number>;
+}
+interface ProbeInputs {
+  readonly appearance?: (p: ProbeProjection) => CSSProperties;
+}
+const Probe = defineComponent({
+  name: "Probe",
+  props: {
+    appearance: { type: Function as PropType<(p: ProbeProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): ProbeInputs => ({ appearance: readCallback($props.appearance, "Probe.appearance") });
+    const $published = $read; let $inputs!: ProbeInputs;
+    const $owner = new (LiveInputs)($published);
+    const st_count: number = 0;
+    const fn_ordinary = (value: Data0): number => value.offset;
+    const fn_proj_count = (): number => st_count;
+    const act_exercise = (): ActionDispatch<number> => {
+      if (!$owner.active()) return disposed;
+      const $run = (): ActionResult<number> => {
+        const operand = fn_ordinary(Object.freeze({ offset: 99 }));
+        return actionValue(committed, operand);
+      };
+      if (deferAction) return deferAction($owner, $run);
+      $owner.read();
+      return $run();
+    };
+    const $handle: ProbeHandle = {
+      get count() {
+        $owner.read();
+        return fn_proj_count();
+      },
+      exercise() { return act_exercise(); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ count: fn_proj_count() })) }, []);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Probe, type ProbeProjection as ProbeProjection, type ProbeHandle as ProbeHandle };

@@ -1,0 +1,15 @@
+import { type CSSProperties, defineComponent, h } from "vue";
+
+const Panel = defineComponent({
+  name: "Panel",
+  setup(_props) {
+    const fn_total = (): number => (2 + 2);
+    const fn_label = (): string => (fn_total() === 4 && 2 === 2 ? "shared" : "wrong");
+    const fn_text = (): string => fn_label();
+    const $render = () => {
+      return h("div", null, [fn_text()]);
+    };
+    return $render;
+  },
+});
+export { Panel };

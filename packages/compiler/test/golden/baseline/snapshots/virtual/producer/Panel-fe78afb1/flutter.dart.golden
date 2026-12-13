@@ -1,0 +1,91 @@
+import 'package:flutter/widgets.dart';
+
+final class PanelData0 {
+  const PanelData0();
+  @override bool operator ==(Object other) => other is PanelData0;
+  @override int get hashCode => Object.hashAll([PanelData0]);
+}
+
+final class PanelData1 {
+  const PanelData1({required this.value});
+  final String value;
+  @override bool operator ==(Object other) => other is PanelData1 && value == other.value;
+  @override int get hashCode => Object.hashAll([PanelData1, value]);
+}
+
+sealed class PanelData2 { const PanelData2(); String get kind; }
+
+final class PanelData2_none extends PanelData2 {
+  const PanelData2_none(this.payload);
+  final PanelData0 payload;
+  @override String get kind => 'none';
+  @override bool operator ==(Object other) => other is PanelData2_none && payload == other.payload;
+  @override int get hashCode => Object.hash(PanelData2_none, payload);
+}
+
+final class PanelData2_some extends PanelData2 {
+  const PanelData2_some(this.payload);
+  final PanelData1 payload;
+  @override String get kind => 'some';
+  @override bool operator ==(Object other) => other is PanelData2_some && payload == other.payload;
+  @override int get hashCode => Object.hash(PanelData2_some, payload);
+}
+
+class Panel extends StatefulWidget {
+  const Panel({super.key, this.pick = ''});
+  final String pick;
+  @override State<Panel> createState() => PanelState();
+}
+
+class PanelState extends State<Panel> {
+  late final PanelData2 _selected;
+  late final PanelData2 _empty;
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = _init_selected();
+    _empty = _init_empty();
+  }
+
+  PanelData2 _choose(String text) {
+    if ((text == '')) {
+      return PanelData2_none(PanelData0());
+    }
+    return PanelData2_some(PanelData1(value: text));
+  }
+
+  PanelData2 _init_selected() {
+    return _choose(widget.pick);
+  }
+
+  PanelData2 _init_empty() {
+    return PanelData2_none(PanelData0());
+  }
+
+  String _describe(PanelData2 selected, PanelData2 empty) {
+    if ((selected == empty)) {
+      return 'unset';
+    }
+    switch (selected) {
+      case PanelData2_none():
+        break;
+      case PanelData2_some():
+        return selected.payload.value;
+    }
+    return 'none';
+  }
+
+  String _label() {
+    return _describe(_selected, _empty);
+  }
+
+  String _text() {
+    return _label();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(_text());
+  }
+}

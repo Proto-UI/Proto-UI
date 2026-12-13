@@ -1,0 +1,88 @@
+import { type ActionDispatch, dispatchAction, observeCallback, omittedInput, presentInput, readCallback, readNumber, sendSignals, useInputPublication } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: number;
+};
+
+export interface ControlledNumberProjection {
+  readonly local: number;
+}
+export interface ControlledNumberProps {
+  readonly value?: number;
+  readonly onRequest?: (value: number) => void;
+  readonly onObserved?: (value: number) => void;
+  readonly appearance?: (projection: ControlledNumberProjection) => CSSProperties;
+  readonly ref?: Ref<ControlledNumberHandle>;
+}
+export interface ControlledNumberHandle extends ControlledNumberProjection {
+  readonly change: (next: number) => ActionDispatch;
+}
+function readControlledNumberInputs($props: ControlledNumberProps) {
+  return { value: ($props.value === undefined ? omittedInput : presentInput(readNumber($props.value, "ControlledNumber.value"))), onRequest: readCallback($props.onRequest, "ControlledNumber.onRequest"), onObserved: readCallback($props.onObserved, "ControlledNumber.onObserved") };
+}
+type ControlledNumberInputs = ReturnType<typeof readControlledNumberInputs>;
+function text(local: number): string {
+  return (local === 0 ? "zero" : "nonzero");
+}
+function initialize_local(value: Data0): number {
+  const matched = value;
+  if (matched.kind === "present") {
+    const accepted = matched.value;
+    return accepted;
+  } else {
+    return 0;
+  }
+}
+const ControlledNumber = forwardRef<ControlledNumberHandle, ControlledNumberProps>(function ControlledNumber($props, $ref) {
+  const $inputs = readControlledNumberInputs($props);
+  const $owner = useRetainedInputs($inputs);
+  const [local, setLocal] = useState<number>(() => initialize_local($inputs.value));
+  const [$self] = useState(() => ({ local }));
+  function change(next: number): ActionDispatch {
+    if ($owner.active()) {
+      readNumber(next, "ControlledNumber.change.next");
+    }
+    return dispatchAction($owner, ($inputs) => {
+      let w_local = $self.local;
+      let pendingEffect: [number] | undefined;
+      if (($inputs.value.kind === "omitted")) {
+        w_local = next;
+      }
+      pendingEffect = [next];
+      const prev_obs_0 = $self.local;
+      $self.local = w_local;
+      setLocal(w_local);
+      const chg_obs_0 = !Object.is(prev_obs_0, $self.local);
+      if (chg_obs_0) observeCallback(changed());
+      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: ControlledNumberInputs) => { const prepared = pendingEffect!; pendingEffect = undefined; $i.onRequest?.(prepared[0]); });
+    });
+  }
+  function changed(): ActionDispatch {
+    return dispatchAction($owner, ($inputs) => {
+      const operand = $self.local;
+      return sendSignals($owner, ($i: ControlledNumberInputs) => { $i.onObserved?.(operand); });
+    });
+  }
+  useInputPublication($inputs, ($before, $after) => observeCallback(dispatchAction($owner, () => {
+    const prev_obs_0 = $self.local;
+    if ($after.value.kind === "present") {
+      const next = $after.value.value;
+      $self.local = next;
+      setLocal(next);
+    }
+    const chg_obs_0 = !Object.is(prev_obs_0, $self.local);
+    if (chg_obs_0) observeCallback(changed());
+  })), [($inputs.value.kind === "present" ? $inputs.value.value : undefined)]);
+  const $view = createElement("span", { style: readCallback($props.appearance, "ControlledNumber.appearance")?.(Object.freeze({ local: local })) }, text(local));
+  const $handle = useRef<ControlledNumberHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get local() { $owner.read(); return $self.local; },
+    change(next: number) { return change(next); },
+  })), [$owner], $view);
+});
+export { ControlledNumber };

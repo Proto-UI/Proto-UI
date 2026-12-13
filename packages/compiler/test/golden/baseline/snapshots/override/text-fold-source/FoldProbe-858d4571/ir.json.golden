@@ -1,0 +1,218 @@
+{
+  "version": 6,
+  "id": "FoldProbe",
+  "name": "FoldProbe",
+  "prototypeName": "fold-source",
+  "source": {
+    "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
+    "start": 85,
+    "end": 488
+  },
+  "props": [
+    {
+      "id": "prop:value",
+      "name": "value",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
+        "start": 260,
+        "end": 303
+      },
+      "default": {
+        "kind": "text",
+        "value": "Aा|B⃝|Éİ|ﬃ Ａ|ΟΣ"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "drv_folded:1",
+        "name": "folded",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
+          "start": 358,
+          "end": 398
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "capOp",
+            "cap": "text",
+            "op": "fold",
+            "args": [
+              {
+                "kind": "prop",
+                "id": "prop:value"
+              }
+            ],
+            "source": {
+              "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
+              "start": 366,
+              "end": 398
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
+            "start": 366,
+            "end": 398
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:value"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:2",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
+          "start": 443,
+          "end": 451
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "a|b|ei|ffi a|ος"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
+            "start": 443,
+            "end": 451
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:3",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
+          "start": 453,
+          "end": 458
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": " / "
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
+            "start": 453,
+            "end": 458
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:4",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
+          "start": 460,
+          "end": 476
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_folded:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
+            "start": 460,
+            "end": 476
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_folded:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:2",
+        "source": {
+          "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
+          "start": 443,
+          "end": 451
+        }
+      },
+      {
+        "kind": "text",
+        "value": "text:3",
+        "source": {
+          "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
+          "start": 453,
+          "end": 458
+        }
+      },
+      {
+        "kind": "text",
+        "value": "text:4",
+        "source": {
+          "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
+          "start": 460,
+          "end": 476
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
+      "start": 422,
+      "end": 478
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

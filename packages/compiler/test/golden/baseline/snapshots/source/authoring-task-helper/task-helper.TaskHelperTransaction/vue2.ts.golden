@@ -1,0 +1,99 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface TaskHelperTransactionProjection {
+  readonly message: string;
+  readonly observed: string;
+}
+interface TaskHelperTransactionHandle extends TaskHelperTransactionProjection {
+  submit(a0: string, a1: string, a2: boolean): ActionDispatch;
+}
+interface TaskHelperTransactionInputs {
+  readonly appearance?: (p: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>;
+}
+interface TaskHelperTransactionState {
+  readonly message: string;
+  readonly observed: string;
+}
+const TaskHelperTransaction = Vue.extend({
+  name: "TaskHelperTransaction",
+  props: {
+    appearance: { type: Function as PropType<(p: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): TaskHelperTransactionInputs => ({ appearance: readCallback($vm.appearance, "TaskHelperTransaction.appearance") });
+    const $published = $read; let $inputs!: TaskHelperTransactionInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_message: string = "waiting";
+    const init_observed: string = "unread";
+    const $st: { stateCell: TaskHelperTransactionState } = { stateCell: Object.freeze({ message: init_message, observed: init_observed }) };
+    const fn_proj_message = (): string => $st.stateCell.message;
+    const fn_proj_observed = (): string => $st.stateCell.observed;
+    const fn_text = (): string => $st.stateCell.message;
+    const fn_text_2 = (): string => " / ";
+    const fn_text_3 = (): string => $st.stateCell.observed;
+    const $run_copy = ($view: { message: string; observed: string }, $task: TaskControl<{ message: string; observed: string }, void>, first: string, last: string, early: boolean): TaskExit<{ message: string; observed: string }, void> => {
+      let $tv = $view;
+      helper: {
+        $tv.message = first;
+        if (early) {
+          break helper;
+        }
+        $tv.message = last;
+      }
+      const staged = $tv.message;
+      $tv.message = "published";
+      $tv.observed = staged;
+      return $task.complete(undefined);
+    };
+    const $tasks = {
+      copy: new OwnedTaskGroup<{ message: string; observed: string }, void>("latest", ($enter) => dispatchAction($owner, () => $enter(($body) => {
+        const $view: { message: string; observed: string } = { message: $st.stateCell.message, observed: $st.stateCell.observed }; $body($view);
+        if (!($st.stateCell.message === $view.message) || !($st.stateCell.observed === $view.observed)) $st.stateCell = Object.freeze({ message: $view.message, observed: $view.observed });
+        return finishAction($owner);
+      }))),
+    };
+    const act_created = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        return sendSignals($owner, () => { $tasks.copy.start(($e) => $e(), ($v, $t) => $run_copy($v, $t, "created", "unreached", true), observeNativeTask); });
+      });
+    };
+    const act_submit = (first: string, last: string, early: boolean): ActionDispatch => {
+      if ($owner.active()) {
+        readText(first, "TaskHelperTransaction.submit.first");
+        readText(last, "TaskHelperTransaction.submit.last");
+        readBool(early, "TaskHelperTransaction.submit.early");
+      }
+      return dispatchAction($owner, () => {
+        const operand = first;
+        const operand_2 = last;
+        const operand_3 = early;
+        return sendSignals($owner, () => { $tasks.copy.start(($e) => $e(), ($v, $t) => $run_copy($v, $t, operand, operand_2, operand_3), observeNativeTask); });
+      });
+    };
+    const $handle: TaskHelperTransactionHandle = {
+      get message() {
+        $owner.read();
+        return fn_proj_message();
+      },
+      get observed() {
+        $owner.read();
+        return fn_proj_observed();
+      },
+      submit(a0: string, a1: string, a2: boolean) { return act_submit(a0, a1, a2); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ message: fn_proj_message(), observed: fn_proj_observed() })) }, [fn_text(), fn_text_2(), fn_text_3()]);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, mount() { observeNativeAction(act_created()); }, dispose() { $owner.release(); $tasks.copy.dispose(); } }) };
+  },
+  computed: { handle(): TaskHelperTransactionHandle { return this.proto.handle; } },
+  mounted(): void { this.proto.mount(); },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { TaskHelperTransaction, type TaskHelperTransactionProjection as TaskHelperTransactionProjection, type TaskHelperTransactionHandle as TaskHelperTransactionHandle };

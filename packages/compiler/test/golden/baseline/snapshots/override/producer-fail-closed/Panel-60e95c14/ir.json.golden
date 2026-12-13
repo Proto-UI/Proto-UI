@@ -1,0 +1,74 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "prototypeName": "fail-closed",
+  "source": {
+    "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+    "start": 195,
+    "end": 467
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "act_created:1",
+        "name": "created",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+          "start": 296,
+          "end": 304
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_disposed:2",
+        "name": "disposed",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+          "start": 341,
+          "end": 349
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [
+    "act_created:1"
+  ],
+  "unmounted": [
+    "act_disposed:2"
+  ],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+      "start": 443,
+      "end": 454
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

@@ -1,0 +1,42 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+#[derive(Clone, Debug)] pub struct SampleProps { pub label: String }
+impl SampleProps { pub fn new() -> Self { Self { label: String::from("hi") } } }
+impl Default for SampleProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct SampleProjection {  }
+impl SampleProjection {  }
+pub struct Sample { props: SampleProps, appearance: Option<Box<dyn Fn(&SampleProjection, &mut Sty)>> }
+impl Sample {
+pub fn new(props: SampleProps) -> Self {
+  Self { props, appearance: None }
+}
+pub fn with_appearance(mut self, s: impl Fn(&SampleProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
+pub fn projection(&self) -> SampleProjection { SampleProjection {  } }
+pub fn set_props(&mut self, props: SampleProps, cx: &mut Cx<Self>) {
+  let changed = (self.props.label != props.label); self.props = props;
+  if changed {
+    cx.notify();
+  }
+}
+fn __pui_fn_0(p0: &str) -> String {
+  return String::from(p0);
+}
+}
+impl g::Render for Sample {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    let text_1 = Str::from(Self::__pui_fn_0((&self.props.label).as_str()));
+    {
+      let mut node = g::div();
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node = node.child(g::Text::new(("Sample/1", cx.entity_id()).into(), text_1));
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;

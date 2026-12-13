@@ -1,0 +1,18 @@
+import { type CSSProperties, defineComponent, h } from "vue";
+
+const P = defineComponent({
+  name: "P",
+  setup(_props) {
+    const fn_fmt = (x: string): string => ("a" + x);
+    const fn_a = (): string => fn_fmt("!");
+    const fn_fmt_2 = (x: string): string => ("b" + x);
+    const fn_b = (): string => fn_fmt_2("!");
+    const fn_text = (): string => fn_a();
+    const fn_text_2 = (): string => fn_b();
+    const $render = () => {
+      return h("div", null, [fn_text(), fn_text_2()]);
+    };
+    return $render;
+  },
+});
+export { P };

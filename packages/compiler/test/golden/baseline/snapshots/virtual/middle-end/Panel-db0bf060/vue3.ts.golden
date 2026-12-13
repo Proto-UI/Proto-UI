@@ -1,0 +1,64 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+
+interface PanelProjection {
+  readonly a: number;
+  readonly b: number;
+}
+interface PanelHandle extends PanelProjection {
+  bump(): ActionDispatch;
+}
+interface PanelInputs {
+  readonly appearance?: (p: PanelProjection) => CSSProperties;
+}
+interface PanelState {
+  readonly a: number;
+  readonly b: number;
+}
+const Panel = defineComponent({
+  name: "Panel",
+  props: {
+    appearance: { type: Function as PropType<(p: PanelProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): PanelInputs => ({ appearance: readCallback($props.appearance, "Panel.appearance") });
+    const $published = $read; let $inputs!: PanelInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_a: number = 0;
+    const init_b: number = 0;
+    const stateCell = shallowRef<PanelState>(Object.freeze({ a: init_a, b: init_b }));
+    const fn_proj_a = (): number => stateCell.value.a;
+    const fn_proj_b = (): number => stateCell.value.b;
+    const fn_text = (): string => "ok";
+    const act_bump = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        let s_a = stateCell.value.a;
+        let s_b = stateCell.value.b;
+        s_a = (s_a + 1);
+        s_b = (s_b + 1);
+        if (!Object.is(stateCell.value.a, s_a) || !Object.is(stateCell.value.b, s_b)) stateCell.value = Object.freeze({ a: s_a, b: s_b });
+        return committed;
+      });
+    };
+    const $handle: PanelHandle = {
+      get a() {
+        $owner.read();
+        return fn_proj_a();
+      },
+      get b() {
+        $owner.read();
+        return fn_proj_b();
+      },
+      bump() { return act_bump(); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ a: fn_proj_a(), b: fn_proj_b() })) }, [fn_text()]);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Panel, type PanelProjection as PanelProjection, type PanelHandle as PanelHandle };

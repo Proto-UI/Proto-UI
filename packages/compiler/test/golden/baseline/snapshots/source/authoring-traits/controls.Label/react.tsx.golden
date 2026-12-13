@@ -1,0 +1,23 @@
+import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { createElement, useLayoutEffect, useState } from "react";
+
+export interface LabelProps {
+  readonly instanceAssociations?: InstanceAssociations;
+}
+function readLabelInputs($props: LabelProps) {
+  return { instanceAssociations: $props.instanceAssociations };
+}
+type LabelInputs = ReturnType<typeof readLabelInputs>;
+function Label($props: LabelProps) {
+  const [$labelParticipant] = useState(() => createLabelParticipant());
+  useLayoutEffect(() => $labelParticipant.update($props.instanceAssociations), [$props.instanceAssociations, $props.instanceAssociations?.controlLabel]);
+  const $inputs = readLabelInputs($props);
+  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
+    $labelParticipant.attach($root, $signal, { naming: true, activation: true });
+  }));
+  const $owner = usePublishedInputs($inputs);
+  return createElement("span", { ref: $bindInputs }, "Enable alerts");
+}
+export { Label };

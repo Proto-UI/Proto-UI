@@ -1,0 +1,44 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+#[derive(Clone, Debug)] pub struct ParityProps { pub a: f64, pub b: f64, pub key_same_true: bool, pub key_distinct_false: bool, pub key_nested_same_true: bool, pub key_nested_distinct_false: bool, pub family_distinct_false: bool, pub prop_same_true: bool, pub prop_distinct_false: bool, pub host_record_true: bool, pub host_record_changed_false: bool, pub state_same_true: bool, pub state_distinct_false: bool, pub opaque_same_true: bool, pub opaque_distinct_false: bool }
+impl ParityProps { pub fn new(a: f64, b: f64, key_same_true: bool, key_distinct_false: bool, key_nested_same_true: bool, key_nested_distinct_false: bool, family_distinct_false: bool, prop_same_true: bool, prop_distinct_false: bool, host_record_true: bool, host_record_changed_false: bool, state_same_true: bool, state_distinct_false: bool, opaque_same_true: bool, opaque_distinct_false: bool) -> Self { Self { a: a, b: b, key_same_true: key_same_true, key_distinct_false: key_distinct_false, key_nested_same_true: key_nested_same_true, key_nested_distinct_false: key_nested_distinct_false, family_distinct_false: family_distinct_false, prop_same_true: prop_same_true, prop_distinct_false: prop_distinct_false, host_record_true: host_record_true, host_record_changed_false: host_record_changed_false, state_same_true: state_same_true, state_distinct_false: state_distinct_false, opaque_same_true: opaque_same_true, opaque_distinct_false: opaque_distinct_false } } }
+#[derive(Clone, Debug)] pub struct ParityProjection {  }
+impl ParityProjection {  }
+pub struct Parity { props: ParityProps, appearance: Option<Box<dyn Fn(&ParityProjection, &mut Sty)>>, field_0: f64, field_1: f64 }
+impl Parity {
+pub fn new(props: ParityProps) -> Self {
+  let field_0 = Self::__pui_fn_0();
+  let field_1 = Self::__pui_fn_1();
+  Self { props, appearance: None, field_0, field_1 }
+}
+pub fn with_appearance(mut self, s: impl Fn(&ParityProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
+pub fn projection(&self) -> ParityProjection { ParityProjection {  } }
+pub fn set_props(&mut self, props: ParityProps, cx: &mut Cx<Self>) {
+  let changed = false; self.props = props;
+  if changed {
+    cx.notify();
+  }
+}
+fn __pui_fn_0() -> f64 {
+  return f64::from_bits(0x0000000000000000_u64);
+}
+fn __pui_fn_1() -> f64 {
+  return f64::from_bits(0x0000000000000000_u64);
+}
+}
+impl g::Render for Parity {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    {
+      let mut node = g::div();
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;

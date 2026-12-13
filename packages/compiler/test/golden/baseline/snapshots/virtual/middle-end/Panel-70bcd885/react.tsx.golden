@@ -1,0 +1,48 @@
+import { readText } from "@proto.ui/compiler/support/react";
+import { createElement } from "react";
+
+type Data0 = {};
+type Data1 = {
+    readonly label: string;
+};
+type Data2 = {
+    readonly kind: "busy";
+    readonly label: string;
+} | {
+    readonly kind: "idle";
+};
+
+export interface PanelProps {
+  readonly label?: string;
+  readonly fallback?: string;
+}
+function readPanelInputs($props: PanelProps) {
+  return { label: (Object.hasOwn($props, "label") ? readText($props.label, "Panel.label") : ""), fallback: (Object.hasOwn($props, "fallback") ? readText($props.fallback, "Panel.fallback") : "Idle") };
+}
+type PanelInputs = ReturnType<typeof readPanelInputs>;
+function describe(level: Data2, fallback: string): string {
+  switch (level.kind) {
+    case "busy": {
+      return level.label;
+      break;
+    }
+    case "idle": {
+      return fallback;
+      break;
+    }
+  }
+}
+function levelOf(label: string): Data2 {
+  return (label === "" ? Object.freeze({ kind: "idle" as const }) : Object.freeze({ kind: "busy" as const, label: label }));
+}
+function text(label: string, fallback: string): string {
+  return describe(levelOf(label), fallback);
+}
+function text_2(label: string, fallback: string): string {
+  return text(label, fallback);
+}
+function Panel($props: PanelProps) {
+  const $inputs = readPanelInputs($props);
+  return createElement("span", { className: "chip" }, text_2($inputs.label, $inputs.fallback));
+}
+export { Panel };

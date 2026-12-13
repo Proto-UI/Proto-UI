@@ -1,0 +1,19 @@
+import { readText } from "@proto.ui/compiler/support/react";
+import { createElement, useState } from "react";
+
+export interface HostLabelProps {
+  readonly label?: string;
+}
+function readHostLabelInputs($props: HostLabelProps) {
+  return { label: (Object.hasOwn($props, "label") ? readText($props.label, "HostLabel.label") : "") };
+}
+type HostLabelInputs = ReturnType<typeof readHostLabelInputs>;
+function text_2(on: boolean): string {
+  return (on ? "On" : "Off");
+}
+function HostLabel($props: HostLabelProps) {
+  const $inputs = readHostLabelInputs($props);
+  const [on] = useState<boolean>(() => false);
+  return createElement("span", null, $inputs.label, text_2(on));
+}
+export { HostLabel };

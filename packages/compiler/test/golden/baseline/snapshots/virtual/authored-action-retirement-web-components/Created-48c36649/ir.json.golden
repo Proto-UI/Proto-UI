@@ -1,0 +1,459 @@
+{
+  "version": 6,
+  "id": "Created",
+  "name": "Created",
+  "prototypeName": "synchronous-created",
+  "source": {
+    "file": "created.proto.ts",
+    "start": 76,
+    "end": 1137
+  },
+  "props": [
+    {
+      "id": "prop:seed",
+      "name": "seed",
+      "type": "text",
+      "source": {
+        "file": "created.proto.ts",
+        "start": 177,
+        "end": 226
+      },
+      "default": {
+        "kind": "text",
+        "value": "unconfigured"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_phase:1",
+        "name": "phase",
+        "type": "text",
+        "source": {
+          "file": "created.proto.ts",
+          "start": 249,
+          "end": 328
+        }
+      },
+      "init": "init_phase:2"
+    }
+  ],
+  "signals": [
+    {
+      "id": "ev_ready:3",
+      "name": "ready",
+      "type": "data:0",
+      "source": {
+        "file": "created.proto.ts",
+        "start": 348,
+        "end": 408
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_phase:2",
+        "name": "init_phase",
+        "type": "text",
+        "source": {
+          "file": "created.proto.ts",
+          "start": 297,
+          "end": 325
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:seed"
+          },
+          "source": {
+            "file": "created.proto.ts",
+            "start": 305,
+            "end": 325
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:seed"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_boot:4",
+        "name": "boot",
+        "type": "unit",
+        "source": {
+          "file": "created.proto.ts",
+          "start": 446,
+          "end": 586
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_before:5",
+            "name": "before",
+            "type": "text",
+            "source": {
+              "file": "created.proto.ts",
+              "start": 467,
+              "end": 490
+            }
+          },
+          "value": {
+            "kind": "state",
+            "id": "st_phase:1"
+          },
+          "source": {
+            "file": "created.proto.ts",
+            "start": 461,
+            "end": 491
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_phase:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "ready"
+            }
+          },
+          "source": {
+            "file": "created.proto.ts",
+            "start": 498,
+            "end": 522
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_ready:3",
+          "value": {
+            "kind": "record",
+            "type": "data:0",
+            "fields": [
+              {
+                "name": "before",
+                "value": {
+                  "kind": "ref",
+                  "id": "v_before:5"
+                }
+              },
+              {
+                "name": "after",
+                "value": {
+                  "kind": "state",
+                  "id": "st_phase:1"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "created.proto.ts",
+            "start": 529,
+            "end": 580
+          }
+        }
+      ],
+      "dependencies": [
+        "st_phase:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_settle:6",
+        "name": "settle",
+        "type": "unit",
+        "source": {
+          "file": "created.proto.ts",
+          "start": 629,
+          "end": 771
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_before:7",
+            "name": "before",
+            "type": "text",
+            "source": {
+              "file": "created.proto.ts",
+              "start": 650,
+              "end": 673
+            }
+          },
+          "value": {
+            "kind": "state",
+            "id": "st_phase:1"
+          },
+          "source": {
+            "file": "created.proto.ts",
+            "start": 644,
+            "end": 674
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_phase:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "settled"
+            }
+          },
+          "source": {
+            "file": "created.proto.ts",
+            "start": 681,
+            "end": 707
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_ready:3",
+          "value": {
+            "kind": "record",
+            "type": "data:0",
+            "fields": [
+              {
+                "name": "before",
+                "value": {
+                  "kind": "ref",
+                  "id": "v_before:7"
+                }
+              },
+              {
+                "name": "after",
+                "value": {
+                  "kind": "state",
+                  "id": "st_phase:1"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "created.proto.ts",
+            "start": 714,
+            "end": 765
+          }
+        }
+      ],
+      "dependencies": [
+        "st_phase:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_rename:8",
+        "name": "rename",
+        "type": "unit",
+        "source": {
+          "file": "created.proto.ts",
+          "start": 920,
+          "end": 978
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_input",
+          "name": "input",
+          "type": "data:1",
+          "source": {
+            "file": "created.proto.ts",
+            "start": 926,
+            "end": 931
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_phase:1",
+          "value": {
+            "kind": "field",
+            "value": {
+              "kind": "ref",
+              "id": "p_0_input"
+            },
+            "field": "label"
+          },
+          "source": {
+            "file": "created.proto.ts",
+            "start": 944,
+            "end": 972
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_phase:9",
+        "name": "proj_phase",
+        "type": "text",
+        "source": {
+          "file": "created.proto.ts",
+          "start": 1052,
+          "end": 1057
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_phase:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_phase:1"
+          },
+          "source": {
+            "file": "created.proto.ts",
+            "start": 1052,
+            "end": 1057
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:10",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "created.proto.ts",
+          "start": 1107,
+          "end": 1126
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_phase:1"
+          },
+          "source": {
+            "file": "created.proto.ts",
+            "start": 1107,
+            "end": 1126
+          }
+        }
+      ],
+      "dependencies": [
+        "st_phase:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [
+    "act_boot:4",
+    "act_settle:6"
+  ],
+  "projections": [
+    {
+      "name": "phase",
+      "fn": "proj_phase:9"
+    }
+  ],
+  "actions": [
+    {
+      "name": "rename",
+      "fn": "act_rename:8"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:10",
+        "source": {
+          "file": "created.proto.ts",
+          "start": 1107,
+          "end": 1126
+        }
+      }
+    ],
+    "source": {
+      "file": "created.proto.ts",
+      "start": 1083,
+      "end": 1128
+    }
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "after",
+          "type": "text",
+          "source": {
+            "file": "created.proto.ts",
+            "start": 348,
+            "end": 408
+          }
+        },
+        {
+          "name": "before",
+          "type": "text",
+          "source": {
+            "file": "created.proto.ts",
+            "start": 348,
+            "end": 408
+          }
+        }
+      ],
+      "source": {
+        "file": "created.proto.ts",
+        "start": 348,
+        "end": 408
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "label",
+          "type": "text",
+          "source": {
+            "file": "created.proto.ts",
+            "start": 877,
+            "end": 901
+          }
+        }
+      ],
+      "source": {
+        "file": "created.proto.ts",
+        "start": 877,
+        "end": 901
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

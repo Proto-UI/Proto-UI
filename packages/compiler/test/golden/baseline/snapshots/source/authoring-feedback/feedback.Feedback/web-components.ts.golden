@@ -1,0 +1,418 @@
+import { type ActionDispatch, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { KeyedChildren, bindContentSlot, createChild, placeChildren } from "@proto.ui/compiler/support/elements";
+import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { readEnum, readNumber, readText } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+interface WrapperInputs {
+  readonly label: string;
+}
+export class Wrapper extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["label"]); }
+  #p: string | undefined;
+  #s!: boolean;
+  #_in: WrapperInputs | undefined;
+  #_with<T>(v: WrapperInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<WrapperInputs>(() => this.#_read()); }
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #t_4: Text | undefined;
+  #u: (() => void) | undefined;
+  #m(): boolean {
+    return false;
+  }
+  #m_2(): boolean {
+    return this.#s;
+  }
+  #m_3(): readonly string[] {
+    return Object.freeze(["active"]);
+  }
+  #m_4(): string {
+    return this.#_in!.label;
+  }
+  #m_5(): string {
+    return "after";
+  }
+  get label(): string | undefined { return this.#p; }
+  set label(value: string | undefined) { this.#p = value; this.#_inv(); }
+  toggle(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = ($inputs: WrapperInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        this.#s = (!this.#s);
+        const $previous0 = before;
+        const $c0 = !($previous0 === this.#s);
+        if ($c0) this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #_read(): WrapperInputs {
+    return {
+      label: this.#p === undefined ? "before" : readText(this.#p, "Wrapper.label"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("section");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      const n = document.createElement("div");
+      const t_2 = document.createTextNode(""); n.append(t_2);
+      const t_3 = document.createTextNode(""); n.append(t_3);
+      _root.append(n);
+      this.#t_4 = document.createTextNode(""); _root.append(this.#t_4);
+      this.append(_root);
+      this.#u = bindContentSlot(this, _root, t_2, t_3);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#u?.();
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#t_4 = undefined;
+      this.#u = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.className = mergeTwTokensV0([...(this.#m_2() ? this.#m_3() : [])]).tokens.join(" ");
+      this.#t!.data = this.#m_4();
+      this.#t_4!.data = this.#m_5();
+    });
+  }
+}
+
+interface FixedInputs {
+  readonly size: number;
+  readonly strokeWidth: number;
+  readonly stroke: string;
+  readonly fill: string;
+}
+export class Fixed extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["size", "strokeWidth", "stroke", "fill"]); }
+  #p: number | undefined;
+  #p_2: number | undefined;
+  #p_3: string | undefined;
+  #p_4: string | undefined;
+  #_in: FixedInputs | undefined;
+  #_with<T>(v: FixedInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0;
+  #_root: SVGElement | undefined;
+  #n: SVGElement | undefined;
+  #m(): string {
+    return "0 0 24 24";
+  }
+  #m_2(): number {
+    return this.#_in!.size;
+  }
+  #m_3(): number {
+    return this.#_in!.size;
+  }
+  #m_4(): number {
+    return this.#_in!.strokeWidth;
+  }
+  #m_5(): string {
+    return this.#_in!.stroke;
+  }
+  #m_6(): string {
+    return this.#_in!.fill;
+  }
+  #m_7(): string {
+    return "round";
+  }
+  #m_8(): string {
+    return "round";
+  }
+  #m_9(): string {
+    return "M1 2L9 10";
+  }
+  get size(): number | undefined { return this.#p; }
+  set size(value: number | undefined) { this.#p = value; this.#_inv(); }
+  get strokeWidth(): number | undefined { return this.#p_2; }
+  set strokeWidth(value: number | undefined) { this.#p_2 = value; this.#_inv(); }
+  get stroke(): string | undefined { return this.#p_3; }
+  set stroke(value: string | undefined) { this.#p_3 = value; this.#_inv(); }
+  get fill(): string | undefined { return this.#p_4; }
+  set fill(value: string | undefined) { this.#p_4 = value; this.#_inv(); }
+  #_read(): FixedInputs {
+    return {
+      size: this.#p === undefined ? 24 : readNumber(this.#p, "Fixed.size"),
+      strokeWidth: this.#p_2 === undefined ? 2 : readNumber(this.#p_2, "Fixed.strokeWidth"),
+      stroke: this.#p_3 === undefined ? "currentColor" : readText(this.#p_3, "Fixed.stroke"),
+      fill: this.#p_4 === undefined ? "none" : readText(this.#p_4, "Fixed.fill"),
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_root) {
+      const _root = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      this.#_root = _root;
+      const n = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      this.#n = n;
+      _root.append(n);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#n = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_read(), () => {
+      this.#_root!.setAttribute("viewBox", String(this.#m()));
+      this.#_root!.setAttribute("width", String(this.#m_2()));
+      this.#_root!.setAttribute("height", String(this.#m_3()));
+      this.#_root!.setAttribute("stroke-width", String(this.#m_4()));
+      this.#_root!.setAttribute("stroke", String(this.#m_5()));
+      this.#_root!.setAttribute("fill", String(this.#m_6()));
+      this.#_root!.setAttribute("stroke-linecap", String(this.#m_7()));
+      this.#_root!.setAttribute("stroke-linejoin", String(this.#m_8()));
+      this.#n!.setAttribute("d", String(this.#m_9()));
+    });
+  }
+}
+
+interface DynamicInputs {
+  readonly name: string;
+}
+export class Dynamic extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["name"]); }
+  #p: "curve" | "ring" | undefined;
+  #_in: DynamicInputs | undefined;
+  #_with<T>(v: DynamicInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0;
+  #_root: SVGElement | undefined;
+  #t: Text | undefined;
+  #t_2: Text | undefined;
+  #m(): string {
+    return "0 0 24 24";
+  }
+  #m_2(): number {
+    return 18;
+  }
+  #m_3(): number {
+    return 18;
+  }
+  #m_4(): number {
+    return 1;
+  }
+  #m_5(): string {
+    return "black";
+  }
+  #m_6(): string {
+    return "none";
+  }
+  #m_7(): string {
+    return "round";
+  }
+  #m_8(): string {
+    return "round";
+  }
+  #m_9(): string {
+    return this.#_in!.name;
+  }
+  #m_10(): string {
+    return "M1 2L9 10";
+  }
+  #m_11(): string {
+    return "translate(1 1)";
+  }
+  #m_12(): number {
+    return 4;
+  }
+  #m_13(): number {
+    return 5;
+  }
+  #m_14(): number {
+    return 3;
+  }
+  #m_15(): string {
+    return "M8 8L7 7";
+  }
+  get name(): "curve" | "ring" | undefined { return this.#p; }
+  set name(value: "curve" | "ring" | undefined) { this.#p = value; this.#_inv(); }
+  #_read(): DynamicInputs {
+    return {
+      name: this.#p === undefined ? "curve" : readEnum(this.#p, ["curve", "ring"], "Dynamic.name"),
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_root) {
+      const _root = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t_2 = document.createTextNode(""); _root.append(this.#t_2);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#t_2 = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_read(), () => {
+      this.#_root!.setAttribute("viewBox", String(this.#m()));
+      this.#_root!.setAttribute("width", String(this.#m_2()));
+      this.#_root!.setAttribute("height", String(this.#m_3()));
+      this.#_root!.setAttribute("stroke-width", String(this.#m_4()));
+      this.#_root!.setAttribute("stroke", String(this.#m_5()));
+      this.#_root!.setAttribute("fill", String(this.#m_6()));
+      this.#_root!.setAttribute("stroke-linecap", String(this.#m_7()));
+      this.#_root!.setAttribute("stroke-linejoin", String(this.#m_8()));
+      { const $s = (() => { switch (this.#m_9()) { case "curve": return [(() => { const g = document.createElementNS("http://www.w3.org/2000/svg", "path"); g.setAttribute("d", String(this.#m_10()));  return g; })()]; case "ring": return [(() => { const g_2 = document.createElementNS("http://www.w3.org/2000/svg", "g"); g_2.setAttribute("transform", String(this.#m_11())); g_2.append((() => { const g_3 = document.createElementNS("http://www.w3.org/2000/svg", "circle"); g_3.setAttribute("cx", String(this.#m_12())); g_3.setAttribute("cy", String(this.#m_13())); g_3.setAttribute("r", String(this.#m_14()));  return g_3; })(), (() => { const g_4 = document.createElementNS("http://www.w3.org/2000/svg", "path"); g_4.setAttribute("d", String(this.#m_15()));  return g_4; })()); return g_2; })()]; default: return []; } })(), $r = document.createRange(); $r.setStartAfter(this.#t!); $r.setEndBefore(this.#t_2!); $r.deleteContents(); this.#t_2!.before(...$s); }
+    });
+  }
+}
+
+export class OnlyContent extends HTMLElement {
+  #_stale = false; #_ver = 0;
+  #_root: HTMLElement | undefined;
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_root) {
+      this.#_root = this;
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_root = undefined;
+      this.#_stale = false;
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+  }
+}
+
+export class Feedback extends HTMLElement {
+  #_stale = false; #_ver = 0;
+  #_root: HTMLElement | undefined;
+  #k: KeyedChildren<Wrapper> | undefined;
+  #k_2: KeyedChildren<Fixed> | undefined;
+  #k_3: KeyedChildren<Dynamic> | undefined;
+  #k_4: KeyedChildren<OnlyContent> | undefined;
+  #m(): string {
+    return "w";
+  }
+  #m_2(): string {
+    return "f";
+  }
+  #m_3(): string {
+    return "d";
+  }
+  #m_4(): string {
+    return "c";
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_root) {
+      const _root = document.createElement("div");
+      this.#_root = _root;
+      this.#k = new KeyedChildren(() => createChild(Wrapper, "Wrapper"));
+      this.#k_2 = new KeyedChildren(() => createChild(Fixed, "Fixed"));
+      this.#k_3 = new KeyedChildren(() => createChild(Dynamic, "Dynamic"));
+      this.#k_4 = new KeyedChildren(() => createChild(OnlyContent, "OnlyContent"));
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#k = undefined;
+      this.#k_2 = undefined;
+      this.#k_3 = undefined;
+      this.#k_4 = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    const c = this.#k!.claim(this.#m());
+    const c_2 = this.#k_2!.claim(this.#m_2());
+    const c_3 = this.#k_3!.claim(this.#m_3());
+    const c_4 = this.#k_4!.claim(this.#m_4());
+    this.#k!.settle();
+    this.#k_2!.settle();
+    this.#k_3!.settle();
+    this.#k_4!.settle();
+    placeChildren(this.#_root!, null, [c, c_2, c_3, c_4]);
+  }
+}

@@ -1,0 +1,61 @@
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { readCallback } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createContext, createElement, forwardRef, useRef, useState } from "react";
+
+interface FParts {
+  readonly root: {  };
+  readonly member: {  };
+}
+const FDomain = createContext<PartDomain<FParts> | undefined>(undefined);
+
+export interface PanelProjection {
+  readonly ma: number;
+}
+export interface PanelProps {
+  readonly onNs?: (value: string) => void;
+  readonly onMethod?: (value: string) => void;
+  readonly onMore?: (value: string) => void;
+  readonly onHook?: (value: string) => void;
+  readonly appearance?: (projection: PanelProjection) => CSSProperties;
+  readonly ref?: Ref<PanelHandle>;
+}
+export interface PanelHandle extends PanelProjection {
+}
+function readPanelInputs($props: PanelProps, $part_fam_0: PartParticipant<FParts, "root">) {
+  return { onNs: readCallback($props.onNs, "Panel.onNs"), onMethod: readCallback($props.onMethod, "Panel.onMethod"), onMore: readCallback($props.onMore, "Panel.onMore"), onHook: readCallback($props.onHook, "Panel.onHook"), part_fam_0: $part_fam_0 };
+}
+type PanelInputs = ReturnType<typeof readPanelInputs>;
+function m(a: number): number {
+  return (a * 2);
+}
+function depth(n: number): number {
+  if ((n <= 0)) {
+    return 0;
+  }
+  const rest = depth(n - 1);
+  return (rest + 1);
+}
+function depthOf(n: number): number {
+  return depth(n);
+}
+function text(): string {
+  return (depthOf(3) > 2 ? "deep" : "shallow");
+}
+const Panel = forwardRef<PanelHandle, PanelProps>(function Panel($props, $ref) {
+  const [$part_fam_0] = useState(() => new (PartParticipant)<FParts, "root">("root", true));
+  const $inputs = readPanelInputs($props, $part_fam_0);
+  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
+    $part_fam_0.attach($root, $signal, {  });
+  }));
+  const $owner = useRetainedInputs($inputs);
+  const [a] = useState<number>(() => 1);
+  const [$self] = useState(() => ({ a }));
+  const $view = createElement(FDomain.Provider, { value: $part_fam_0.domain }, createElement("i", { ref: $bindInputs, style: readCallback($props.appearance, "Panel.appearance")?.(Object.freeze({ ma: m(a) })) }, text()));
+  const $handle = useRef<PanelHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get ma() { $owner.read(); return m($self.a); },
+  })), [$owner], $view);
+});
+export { Panel };

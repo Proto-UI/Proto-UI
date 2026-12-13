@@ -1,0 +1,105 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import { bindScroll } from "@proto.ui/compiler/support/viewport";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+const Kid = Vue.extend({
+  name: "Kid",
+  data() {
+    const $vm = this;
+    const fn_text = (): string => "k";
+    const $render = (h: CreateElement): VNode => {
+      return h("i", {  }, [fn_text()]);
+    };
+    return { renderLocal: $render };
+  },
+  render(h: CreateElement): VNode { return this.renderLocal(h); },
+});
+export { Kid };
+
+interface PanelProjection {
+  readonly bagged: number;
+}
+interface PanelHandle extends PanelProjection {
+  on(): ActionDispatch;
+}
+interface PanelInputs {
+  readonly label: string;
+  readonly size: number;
+  readonly appearance?: (p: PanelProjection) => Partial<CSSStyleDeclaration>;
+}
+const Panel = Vue.extend({
+  name: "Panel",
+  props: {
+    label: { type: null as unknown as PropType<string>, default: "a" },
+    size: { type: null as unknown as PropType<number>, default: 2 },
+    appearance: { type: Function as PropType<(p: PanelProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): PanelInputs => ({ label: ((($vm.label) as unknown) === undefined ? "a" : readText($vm.label, "Panel.label")), size: ((($vm.size) as unknown) === undefined ? 2 : readNumber($vm.size, "Panel.size")), appearance: readCallback($vm.appearance, "Panel.appearance") });
+    const $published = $read; let $inputs!: PanelInputs;
+    const $owner = new (LiveInputs)($published);
+    const $geometry = new (ViewGeometry)();
+    const st_n: number = 0;
+    const st_a: number = 0;
+    const fn_scroll_preserveAnchor = (): boolean => true;
+    const fn_proj_bagged = (): number => st_a;
+    const fn_text_2 = (): string => "x";
+    const fn_child_key = (): string => "k";
+    const fn_svg_viewBox = (): string => "0 0 1 1";
+    const fn_svg_d = (): string => "M0 0";
+    const fn_mark = (n: number): string => {
+      if ((n > 0)) {
+        return "y";
+      }
+      return "n";
+    };
+    const fn_text_3 = (): string => fn_mark(1);
+    const fn_tabIndex = (): number => 1;
+    const fn_tabIndex_2 = (): number => 0;
+    const $pubView = (): number => {
+      $inputs = $owner.read();
+      const $rev = $geometry.revisionFor(fn_scroll_preserveAnchor());
+      $geometry.publishInputs(fn_scroll_preserveAnchor());
+      return $rev;
+    };
+    const act_on = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        return committed;
+      });
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $geometry.attach($root, $signal, undefined);
+      const $rev = $pubView();
+      bindScroll($geometry, $root, $signal, "vertical", () => { $inputs = $owner.read(); return { preserveAnchor: fn_scroll_preserveAnchor() }; }, ($f) => { observeNativeAction(act_on($f)); });
+      $geometry.commit($rev);
+    });
+    const $handle: PanelHandle = {
+      get bagged() {
+        $owner.read();
+        return fn_proj_bagged();
+      },
+      on() { return act_on(); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ bagged: fn_proj_bagged() })), attrs: { tabindex: String(fn_tabIndex_2()) } }, [fn_text_2(), h(Kid, { key: ":" + fn_child_key(), props: {  } }), h("svg", { attrs: { viewBox: fn_svg_viewBox() } }, [h("path", { attrs: { d: fn_svg_d() } }, [])]), h("span", { attrs: { tabindex: String(fn_tabIndex()) } }, [fn_text_3()])]);
+    };
+    const $syncPres = () => {
+      const $rev = $pubView();
+      $geometry.commit($rev);
+    };
+    return { proto: Object.freeze({ render: $render, handle: $handle, mount() { $bindInputs($vm.$el); }, sync() { $syncPres();  }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+  },
+  computed: { handle(): PanelHandle { return this.proto.handle; } },
+  mounted(): void { this.proto.mount(); },
+  updated(): void { this.proto.sync(); },
+  activated(): void { this.proto.act(true); },
+  deactivated(): void { this.proto.act(false); },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Panel, type PanelProjection as PanelProjection, type PanelHandle as PanelHandle };

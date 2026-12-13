@@ -1,0 +1,28 @@
+import { type CSSProperties, defineComponent, h } from "vue";
+
+const Panel = defineComponent({
+  name: "Panel",
+  emits: {
+    base: (_v: string) => true,
+    sub: (_v: string) => true,
+  },
+  setup(_props, { emit: $emit }) {
+    const emit_base = (v: string) => $emit("base", v);
+    const emit_sub = (v: string) => $emit("sub", v);
+    const st_a: number = 1;
+    const fn_depth = (n: number): number => {
+      if ((n <= 0)) {
+        return 0;
+      }
+      const rest = fn_depth(n - 1);
+      return (rest + 1);
+    };
+    const fn_depthOf = (n: number): number => fn_depth(n);
+    const fn_text = (): string => (fn_depthOf(3) > 2 ? "deep" : "shallow");
+    const $render = () => {
+      return h("i", null, [fn_text()]);
+    };
+    return $render;
+  },
+});
+export { Panel };

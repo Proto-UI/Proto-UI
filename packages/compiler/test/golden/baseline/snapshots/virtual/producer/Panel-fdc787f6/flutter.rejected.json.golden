@@ -1,0 +1,5 @@
+{
+  "code": "host-name",
+  "category": "backend-missing",
+  "message": "entry.ts:647-731: Flutter cannot expose \"__brand\". Reserved data member."
+}

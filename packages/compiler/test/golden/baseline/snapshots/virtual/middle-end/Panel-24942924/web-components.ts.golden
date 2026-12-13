@@ -1,0 +1,77 @@
+import { type ActionDispatch, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+
+export class Panel extends HTMLElement {
+  #s!: number;
+  #s_2!: number;
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<undefined>(() => undefined); }
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #m(): number {
+    return 1;
+  }
+  #m_2(): number {
+    return 0;
+  }
+  #m_3(): string {
+    return "ok";
+  }
+  go(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = () => {
+      this.#_create();
+      const before = this.#s;
+      const before_2 = this.#s_2;
+      const old = this.#s;
+      this.#s = 0;
+      this.#s_2 = old;
+      const $previous0 = before;
+      const $previous1 = before_2;
+      const $c0 = !Object.is($previous0, this.#s);
+      const $c1 = !Object.is($previous1, this.#s_2);
+      return committed;
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run() ?? committed;
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#s_2 = this.#m_2();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("span");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#t!.data = this.#m_3();
+  }
+}

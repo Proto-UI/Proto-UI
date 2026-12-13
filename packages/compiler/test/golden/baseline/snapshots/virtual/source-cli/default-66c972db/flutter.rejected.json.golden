@@ -1,0 +1,5 @@
+{
+  "code": "host-name",
+  "category": "backend-missing",
+  "message": "created.proto.ts:354-414: Flutter cannot expose \"ready\". Listener onReady conflicts with Widget member."
+}

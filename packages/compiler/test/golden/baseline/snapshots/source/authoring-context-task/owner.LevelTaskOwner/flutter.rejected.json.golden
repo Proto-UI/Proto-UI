@@ -1,0 +1,5 @@
+{
+  "code": "extern-unbound",
+  "category": "extern-unbound",
+  "message": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt:712-746: Extern fixture.context-turn does not declare target flutter."
+}

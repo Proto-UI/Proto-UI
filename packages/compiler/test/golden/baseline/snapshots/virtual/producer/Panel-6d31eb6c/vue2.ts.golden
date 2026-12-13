@@ -1,0 +1,16 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+
+const Panel = Vue.extend({
+  name: "Panel",
+  data() {
+    const $vm = this;
+    const st_label: string = "clean";
+    const fn_text = (): string => st_label;
+    const $render = (h: CreateElement): VNode => {
+      return h("span", {  }, [fn_text()]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Panel };

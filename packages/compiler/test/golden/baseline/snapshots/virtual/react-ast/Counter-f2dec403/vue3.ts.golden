@@ -1,0 +1,47 @@
+import { type CSSProperties, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
+
+const Counter = defineComponent({
+  name: "Counter",
+  setup(_props) {
+    let $viewActive = true;
+    const i_add = (value: number, increment: number): number => (value + increment);
+    const st_seed: number = 2;
+    const init__props: number = i_add(st_seed, 2);
+    const init_reached: boolean = false;
+    const st__props = shallowRef<number>(init__props);
+    const st_reached = shallowRef<boolean>(init_reached);
+    const fn_add = (value: number, increment: number): number => (value + increment);
+    const fn_label = (value: number): string => {
+      const saved = value;
+      if ((saved >= 10)) {
+        return "ten";
+      }
+      if ((saved === 7)) {
+        return "seven";
+      }
+      return "four";
+    };
+    const fn_text = (): string => fn_label(st__props.value);
+    const fn_text_2 = (): string => (st_reached.value ? ":yes" : ":no");
+    const act_increment = (): void => {
+      helper: {
+        if ((st__props.value === 4)) {
+          st__props.value = fn_add(st__props.value, st_seed);
+          st_reached.value = true;
+          break helper;
+        }
+        st__props.value = fn_add(st__props.value, st_seed);
+      }
+      st__props.value = fn_add(st__props.value, 1);
+      return;
+    };
+    const $render = () => {
+      return h("button", { type: "button", onClick: () => { if (!$viewActive) return; act_increment(); } }, [fn_text(), fn_text_2()]);
+    };
+    onActivated(() => { $viewActive = true; });
+    onDeactivated(() => { $viewActive = false; });
+    onBeforeUnmount(() => { $viewActive = false; });
+    return $render;
+  },
+});
+export { Counter };

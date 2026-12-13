@@ -1,0 +1,52 @@
+import { readCallback, readText } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
+
+export interface ReflectProjection {
+  readonly label: string;
+  readonly tone: string;
+}
+export interface ReflectProps {
+  readonly label?: string;
+  readonly tone?: string;
+  readonly appearance?: (projection: ReflectProjection) => CSSProperties;
+  readonly ref?: Ref<ReflectHandle>;
+}
+export interface ReflectHandle extends ReflectProjection {
+}
+function readReflectInputs($props: ReflectProps) {
+  return { label: (Object.hasOwn($props, "label") ? readText($props.label, "Reflect.label") : ""), tone: (Object.hasOwn($props, "tone") ? readText($props.tone, "Reflect.tone") : "offline") };
+}
+type ReflectInputs = ReturnType<typeof readReflectInputs>;
+function badgeStyle(tone: string): readonly string[] {
+  if ((tone === "online")) {
+    return Object.freeze(["shenko-status-chip", "shenko-status-online"]);
+  }
+  if ((tone === "connecting")) {
+    return Object.freeze(["shenko-status-chip", "shenko-status-connecting"]);
+  }
+  if ((tone === "reconnecting")) {
+    return Object.freeze(["shenko-status-chip", "shenko-status-reconnecting"]);
+  }
+  if ((tone === "local")) {
+    return Object.freeze(["shenko-status-chip", "shenko-status-local"]);
+  }
+  return Object.freeze(["shenko-status-chip"]);
+}
+function style(tone: string): readonly string[] {
+  return badgeStyle(tone);
+}
+function style_3(tone: string): readonly string[] {
+  return style(tone);
+}
+const Reflect = forwardRef<ReflectHandle, ReflectProps>(function Reflect($props, $ref) {
+  const $inputs = readReflectInputs($props);
+  const $owner = useRetainedInputs($inputs);
+  const $view = createElement("span", { className: style_3($inputs.tone).join(" "), style: readCallback($props.appearance, "Reflect.appearance")?.(Object.freeze({ label: $inputs.label, tone: $inputs.tone })) }, createElement("i", { className: "shenko-status-dot" }), $inputs.label);
+  const $handle = useRef<ReflectHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get label() { const $inputs = $owner.read(); return $inputs.label; },
+    get tone() { const $inputs = $owner.read(); return $inputs.tone; },
+  })), [$owner], $view);
+});
+export { Reflect };

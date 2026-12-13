@@ -1,0 +1,40 @@
+import { type ActionDispatch, committed, deferAction, disposed, readText } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { type ReactNode, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+export interface WrapperProps {
+  readonly label?: string;
+  readonly children?: ReactNode;
+  readonly ref?: Ref<WrapperHandle>;
+}
+export interface WrapperHandle {
+  readonly toggle: () => ActionDispatch;
+}
+function readWrapperInputs($props: WrapperProps) {
+  return { label: (Object.hasOwn($props, "label") ? readText($props.label, "Wrapper.label") : "before") };
+}
+type WrapperInputs = ReturnType<typeof readWrapperInputs>;
+const Wrapper = forwardRef<WrapperHandle, WrapperProps>(function Wrapper($props, $ref) {
+  const $inputs = readWrapperInputs($props);
+  const $owner = useRetainedInputs($inputs);
+  const [active, setActive] = useState<boolean>(() => false);
+  const activeRef = useRef(active);
+  function toggle(): ActionDispatch {
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      const next = (!activeRef.current);
+      activeRef.current = next;
+      setActive(next);
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  const $view = createElement("section", { className: mergeTwTokensV0([...(active ? Object.freeze(["active"]) : [])]).tokens.join(" ") }, $inputs.label, createElement("div", null, $props.children), "after");
+  const $handle = useRef<WrapperHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    toggle() { return toggle(); },
+  })), [$owner], $view);
+});
+export { Wrapper };

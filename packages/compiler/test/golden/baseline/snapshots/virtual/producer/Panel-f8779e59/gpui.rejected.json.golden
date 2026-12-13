@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "entry.ts:502-514: GPUI does not yet support native lowering for geometry-choice view nodes."
+}

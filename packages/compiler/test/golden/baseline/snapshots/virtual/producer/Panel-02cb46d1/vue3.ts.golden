@@ -1,0 +1,97 @@
+import { omittedInput, presentInput, readBool, readNumber, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h } from "vue";
+
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: string;
+};
+function equalData0(a: Data0, b: Data0): boolean {
+  return a.kind === "omitted" ? b.kind === "omitted" : b.kind === "present" && (a.value === b.value);
+}
+type Data1 = {
+    readonly label: string;
+    readonly score: number;
+};
+function equalData1(a: Data1, b: Data1): boolean {
+  return (a.label === b.label) && (a.score === b.score);
+}
+type Data2 = {
+    readonly value: number;
+};
+function equalData2(a: Data2, b: Data2): boolean {
+  return (a.value === b.value);
+}
+type Data3 = {
+    readonly error: string;
+};
+function equalData3(a: Data3, b: Data3): boolean {
+  return (a.error === b.error);
+}
+type Data4 = {
+    readonly kind: "err";
+    readonly error: string;
+} | {
+    readonly kind: "ok";
+    readonly value: number;
+};
+function equalData4(a: Data4, b: Data4): boolean {
+  if (a.kind !== b.kind) return false;
+  switch (a.kind) {
+    case "err": return (a.error === (b as typeof a).error);
+    case "ok": return (a.value === (b as typeof a).value);
+  }
+}
+
+interface PanelInputs {
+  readonly leftNum: number;
+  readonly rightNum: number;
+  readonly leftText: string;
+  readonly rightText: string;
+  readonly optA: Data0;
+  readonly optB: Data0;
+  readonly ok: boolean;
+}
+const Panel = defineComponent({
+  name: "Panel",
+  props: {
+    leftNum: { type: null as unknown as PropType<number>, default: 0 },
+    rightNum: { type: null as unknown as PropType<number>, default: 0 },
+    leftText: { type: null as unknown as PropType<string>, default: "a" },
+    rightText: { type: null as unknown as PropType<string>, default: "a" },
+    optA: { type: null as unknown as PropType<string>, default: undefined },
+    optB: { type: null as unknown as PropType<string>, default: undefined },
+    ok: { type: null as unknown as PropType<boolean>, default: true },
+  },
+  setup($props) {
+    const $read = (): PanelInputs => ({ leftNum: ((($props.leftNum) as unknown) === undefined ? 0 : readNumber($props.leftNum, "Panel.leftNum")), rightNum: ((($props.rightNum) as unknown) === undefined ? 0 : readNumber($props.rightNum, "Panel.rightNum")), leftText: ((($props.leftText) as unknown) === undefined ? "a" : readText($props.leftText, "Panel.leftText")), rightText: ((($props.rightText) as unknown) === undefined ? "a" : readText($props.rightText, "Panel.rightText")), optA: ((($props.optA) as unknown) === undefined ? omittedInput : presentInput(readText($props.optA, "Panel.optA"))), optB: ((($props.optB) as unknown) === undefined ? omittedInput : presentInput(readText($props.optB, "Panel.optB"))), ok: ((($props.ok) as unknown) === undefined ? true : readBool($props.ok, "Panel.ok")) });
+    const $published = $read; let $inputs!: PanelInputs;
+    const fn_recEq = (): string => {
+      const a = Object.freeze({ score: $inputs.leftNum, label: $inputs.leftText });
+      const b = Object.freeze({ score: $inputs.rightNum, label: $inputs.rightText });
+      return (equalData1(a, b) ? "1" : "0");
+    };
+    const fn_presEq = (): string => {
+      const a = $inputs.optA;
+      const b = $inputs.optB;
+      return (equalData0(a, b) ? "1" : "0");
+    };
+    const fn_resEq = (): string => {
+      const a = ($inputs.ok ? Object.freeze({ kind: "ok" as const, value: $inputs.leftNum }) : Object.freeze({ kind: "err" as const, error: $inputs.leftText }));
+      const b = Object.freeze({ kind: "ok" as const, value: $inputs.rightNum });
+      return (equalData4(a, b) ? "1" : "0");
+    };
+    const fn_text = (): string => fn_recEq();
+    const fn_text_2 = (): string => ",";
+    const fn_text_3 = (): string => fn_presEq();
+    const fn_text_4 = (): string => ",";
+    const fn_text_5 = (): string => fn_resEq();
+    const $render = () => {
+      $inputs = $published();
+      return h("span", null, [fn_text(), fn_text_2(), fn_text_3(), fn_text_4(), fn_text_5()]);
+    };
+    return $render;
+  },
+});
+export { Panel };

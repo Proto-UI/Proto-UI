@@ -1,0 +1,51 @@
+import { createElement, useRef, useState } from "react";
+export interface CounterProps {
+}
+function add(value: number, increment_2: number): number {
+    return value + increment_2;
+}
+function init__props(seed_2: number): number {
+    return add(seed_2, 2);
+}
+function label(value: number): string {
+    const saved = value;
+    if (saved >= 10) {
+        return "ten";
+    }
+    if (saved === 7) {
+        return "seven";
+    }
+    return "four";
+}
+function text(_props_3: number): string {
+    return label(_props_3);
+}
+function text_2(reached_2: boolean): string {
+    return reached_2 ? ":yes" : ":no";
+}
+function Counter(_props: CounterProps) {
+    const [seed] = useState<number>(() => 2);
+    const [_props_2, set__props] = useState<number>(() => init__props(seed));
+    const _propsRef = useRef(_props_2);
+    const [reached, set_reached] = useState<boolean>(() => false);
+    const reachedRef = useRef(reached);
+    function increment(): void {
+        inline_1_exit: {
+            if (_propsRef.current === 4) {
+                set__props(_propsRef.current = add(_propsRef.current, seed));
+                set_reached(reachedRef.current = true);
+                break inline_1_exit;
+            }
+            set__props(_propsRef.current = add(_propsRef.current, seed));
+        }
+        set__props(_propsRef.current = add(_propsRef.current, 1));
+        return;
+    }
+    return createElement("button", {
+        type: "button",
+        onClick: () => {
+            increment();
+        }
+    }, text(_props_2), text_2(reached));
+}
+export { Counter };

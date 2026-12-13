@@ -1,0 +1,113 @@
+import { type ActionDispatch, ActionFailure, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface SelectionControlProjection {
+  readonly selection: string;
+  readonly attempts: number;
+}
+interface SelectionControlHandle extends SelectionControlProjection {
+  choose(): ActionDispatch;
+  discard(): ActionDispatch;
+}
+interface SelectionControlInputs {
+  readonly controlled: boolean;
+  readonly accepted: string;
+  readonly candidate: string;
+  readonly initial: string;
+  readonly disabled: boolean;
+  readonly prefix: string;
+  readonly appearance?: (p: SelectionControlProjection) => Partial<CSSStyleDeclaration>;
+}
+interface SelectionControlState {
+  readonly chosen: string;
+  readonly editCount: number;
+}
+const SelectionControl = Vue.extend({
+  name: "SelectionControl",
+  props: {
+    controlled: { type: null as unknown as PropType<boolean>, required: true },
+    accepted: { type: null as unknown as PropType<string>, required: true },
+    candidate: { type: null as unknown as PropType<string>, required: true },
+    initial: { type: null as unknown as PropType<string>, required: true },
+    disabled: { type: null as unknown as PropType<boolean>, required: true },
+    prefix: { type: null as unknown as PropType<string>, required: true },
+    appearance: { type: Function as PropType<(p: SelectionControlProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): SelectionControlInputs => ({ controlled: ((($vm.controlled) as unknown) === undefined ? missingInput("SelectionControl.controlled") : readBool($vm.controlled, "SelectionControl.controlled")), accepted: ((($vm.accepted) as unknown) === undefined ? missingInput("SelectionControl.accepted") : readText($vm.accepted, "SelectionControl.accepted")), candidate: ((($vm.candidate) as unknown) === undefined ? missingInput("SelectionControl.candidate") : readText($vm.candidate, "SelectionControl.candidate")), initial: ((($vm.initial) as unknown) === undefined ? missingInput("SelectionControl.initial") : readText($vm.initial, "SelectionControl.initial")), disabled: ((($vm.disabled) as unknown) === undefined ? missingInput("SelectionControl.disabled") : readBool($vm.disabled, "SelectionControl.disabled")), prefix: ((($vm.prefix) as unknown) === undefined ? missingInput("SelectionControl.prefix") : readText($vm.prefix, "SelectionControl.prefix")), appearance: readCallback($vm.appearance, "SelectionControl.appearance") });
+    const $published = $read; let $inputs!: SelectionControlInputs;
+    const $owner = new (LiveInputs)($published);
+    let $viewActive = true;
+    $inputs = $published();
+    const init_chosen: string = $inputs.initial;
+    const init_editCount: number = 0;
+    const st_capturedPrefix: string = $inputs.prefix;
+    const $st: { stateCell: SelectionControlState } = { stateCell: Object.freeze({ chosen: init_chosen, editCount: init_editCount }) };
+    const fn_locked = (): boolean => $inputs.disabled;
+    const fn_count = (): number => $st.stateCell.editCount;
+    const fn_actual = (): string => {
+      if ($inputs.controlled) {
+        return $inputs.accepted;
+      } else {
+        return $st.stateCell.chosen;
+      }
+    };
+    const fn_decorate = (selectionArg: string): string => (st_capturedPrefix + selectionArg);
+    const fn_label = (): string => fn_decorate(fn_actual());
+    const act_choose = (): ActionDispatch => {
+      return dispatchAction($owner, ($in: SelectionControlInputs) => {
+        $inputs = $in;
+        let s_chosen = $st.stateCell.chosen;
+        let s_editCount = $st.stateCell.editCount;
+        const count = (): number => s_editCount;
+        let pendingEffect: [string] | undefined;
+        if (fn_locked()) {
+          return committed;
+        } else {
+          s_editCount = (count() + 1);
+          if ($inputs.controlled) {
+          } else {
+            s_chosen = $inputs.candidate;
+          }
+          pendingEffect = [$inputs.candidate];
+          if (!($st.stateCell.chosen === s_chosen) || !Object.is($st.stateCell.editCount, s_editCount)) $st.stateCell = Object.freeze({ chosen: s_chosen, editCount: s_editCount });
+          return sendSignals($owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; $vm.$emit("requested", prepared[0]); });
+        }
+      });
+    };
+    const act_discard = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        let s_chosen = $st.stateCell.chosen;
+        let s_editCount = $st.stateCell.editCount;
+        s_chosen = "unpublished";
+        s_editCount = 9;
+        throw new (ActionFailure)("selection-refused", { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 });
+      });
+    };
+    const $handle: SelectionControlHandle = {
+      get selection() {
+        $inputs = $owner.read();
+        return fn_actual();
+      },
+      get attempts() {
+        $owner.read();
+        return fn_count();
+      },
+      choose() { return act_choose(); },
+      discard() { return act_discard(); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("button", { style: $inputs.appearance?.(Object.freeze({ selection: fn_actual(), attempts: fn_count() })), attrs: { type: "button", disabled: fn_locked() }, on: { click: () => { if (!$viewActive || !$owner.active()) return; $inputs = $owner.read(); if (fn_locked()) return; observeNativeAction(act_choose()); } } }, [fn_label()]);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, act(on: boolean) { $viewActive = on; }, dispose() { $owner.release(); } }) };
+  },
+  computed: { handle(): SelectionControlHandle { return this.proto.handle; } },
+  activated(): void { this.proto.act(true); },
+  deactivated(): void { this.proto.act(false); },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { SelectionControl, type SelectionControlProjection as SelectionControlProjection, type SelectionControlHandle as SelectionControlHandle };

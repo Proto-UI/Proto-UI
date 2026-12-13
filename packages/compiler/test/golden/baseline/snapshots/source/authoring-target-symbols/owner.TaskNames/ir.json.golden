@@ -1,0 +1,582 @@
+{
+  "version": 6,
+  "id": "TaskNames",
+  "name": "TaskNames",
+  "prototypeName": "task-names",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+    "start": 1341,
+    "end": 2535
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_value:1",
+        "name": "value",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+          "start": 1408,
+          "end": 1466
+        }
+      },
+      "init": "init_value:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_other:3",
+        "name": "other",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+          "start": 1484,
+          "end": 1542
+        }
+      },
+      "init": "init_other:4"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_value:2",
+        "name": "init_value",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+          "start": 1456,
+          "end": 1463
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+            "start": 1462,
+            "end": 1463
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_other:4",
+        "name": "init_other",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+          "start": 1532,
+          "end": 1539
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+            "start": 1538,
+            "end": 1539
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "tsk_load-value:5",
+        "name": "load-value",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+          "start": 1629,
+          "end": 1740
+        }
+      },
+      "phase": "task",
+      "params": [
+        {
+          "id": "p_0_request",
+          "name": "request",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+            "start": 1642,
+            "end": 1649
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "await",
+          "binding": {
+            "id": "aw_result:6",
+            "name": "result",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+              "start": 1666,
+              "end": 1672
+            }
+          },
+          "extern": "load",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_request"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+            "start": 1675,
+            "end": 1706
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_value:1",
+          "value": {
+            "kind": "ref",
+            "id": "aw_result:6"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+            "start": 1712,
+            "end": 1736
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "tsk_load_value:7",
+        "name": "load_value",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+          "start": 1830,
+          "end": 1941
+        }
+      },
+      "phase": "task",
+      "params": [
+        {
+          "id": "p_0_request",
+          "name": "request",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+            "start": 1843,
+            "end": 1850
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "await",
+          "binding": {
+            "id": "aw_result:8",
+            "name": "result",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+              "start": 1867,
+              "end": 1873
+            }
+          },
+          "extern": "load",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_request"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+            "start": 1876,
+            "end": 1907
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_other:3",
+          "value": {
+            "kind": "ref",
+            "id": "aw_result:8"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+            "start": 1913,
+            "end": 1937
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_begin-load:9",
+        "name": "begin-load",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+          "start": 2010,
+          "end": 2052
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_request",
+          "name": "request",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+            "start": 2016,
+            "end": 2023
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "tsk_load-value:5",
+          "effect": "start",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_request"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+            "start": 2028,
+            "end": 2052
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_begin-other:10",
+        "name": "begin-other",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+          "start": 2126,
+          "end": 2168
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_request",
+          "name": "request",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+            "start": 2132,
+            "end": 2139
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "tsk_load_value:7",
+          "effect": "start",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_request"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+            "start": 2144,
+            "end": 2168
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_cancel-load:11",
+        "name": "cancel-load",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+          "start": 2214,
+          "end": 2237
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "tsk_load-value:5",
+          "effect": "cancel",
+          "args": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+            "start": 2221,
+            "end": 2237
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_current:12",
+        "name": "proj_current",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+          "start": 2403,
+          "end": 2408
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_value:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_value:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+            "start": 2403,
+            "end": 2408
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_other:13",
+        "name": "proj_other",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+          "start": 2439,
+          "end": 2444
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_other:3"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_other:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+            "start": 2439,
+            "end": 2444
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:14",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+          "start": 2485,
+          "end": 2527
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "gt",
+              "left": {
+                "kind": "state",
+                "id": "st_value:1"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "0000000000000000"
+                }
+              }
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "loaded"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "waiting"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+            "start": 2485,
+            "end": 2527
+          }
+        }
+      ],
+      "dependencies": [
+        "st_value:1"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "fn": "tsk_load-value:5",
+      "policy": "latest",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+        "start": 1559,
+        "end": 1741
+      }
+    },
+    {
+      "fn": "tsk_load_value:7",
+      "policy": "parallel",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+        "start": 1758,
+        "end": 1942
+      }
+    }
+  ],
+  "created": [],
+  "projections": [
+    {
+      "name": "current",
+      "fn": "proj_current:12"
+    },
+    {
+      "name": "other",
+      "fn": "proj_other:13"
+    }
+  ],
+  "actions": [
+    {
+      "name": "begin-load",
+      "fn": "act_begin-load:9"
+    },
+    {
+      "name": "begin-other",
+      "fn": "act_begin-other:10"
+    },
+    {
+      "name": "cancel-load",
+      "fn": "act_cancel-load:11"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:14",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+          "start": 2485,
+          "end": 2527
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+      "start": 2464,
+      "end": 2529
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [
+    {
+      "binding": {
+        "id": "load",
+        "name": "load",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+          "start": 1155,
+          "end": 1313
+        }
+      },
+      "name": "fixture.named-load",
+      "params": [
+        {
+          "id": "p0",
+          "name": "request",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
+            "start": 1170,
+            "end": 1185
+          }
+        }
+      ],
+      "effect": "after-state-commit",
+      "lifetime": "task",
+      "async": true,
+      "targets": [
+        "react"
+      ]
+    }
+  ],
+  "components": []
+}

@@ -1,0 +1,82 @@
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
+import type { WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { type ActionDispatch, dispatchAction, observeNativeAction, readCallback, readEnum, readNumber, readText, readTextList, sendSignals } from "@proto.ui/compiler/support/react";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { ownMember, readEnum as readEnum_2, readObject } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import { createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
+
+type Data0 = readonly string[];
+type Data1 = {};
+type Data2 = {
+    readonly value: string;
+};
+type Data3 = {
+    readonly kind: "none";
+} | {
+    readonly kind: "some";
+    readonly value: string;
+};
+type Data4 = {
+    readonly decision: string;
+    readonly diagnostics: Data0;
+    readonly effectiveMotion: Data3;
+    readonly generation: number;
+    readonly requestedIntent: Data3;
+    readonly revision: number;
+    readonly selectedBackend: Data3;
+    readonly selectedProfile: Data3;
+};
+function readData4($v: unknown, $o: string): Data4 {
+  return ((o) => Object.freeze({ decision: readText(ownMember(o, "decision", $o), ($o) + ".decision"), diagnostics: readTextList(ownMember(o, "diagnostics", $o), ($o) + ".diagnostics"), effectiveMotion: readData3(ownMember(o, "effectiveMotion", $o), ($o) + ".effectiveMotion"), generation: readNumber(ownMember(o, "generation", $o), ($o) + ".generation"), requestedIntent: readData3(ownMember(o, "requestedIntent", $o), ($o) + ".requestedIntent"), revision: readNumber(ownMember(o, "revision", $o), ($o) + ".revision"), selectedBackend: readData3(ownMember(o, "selectedBackend", $o), ($o) + ".selectedBackend"), selectedProfile: readData3(ownMember(o, "selectedProfile", $o), ($o) + ".selectedProfile") }))(readObject($v, $o));
+}
+function readData3($v: unknown, $o: string): Data3 {
+  return ((o) => { switch (readEnum_2(ownMember(o, "kind", $o), ["none", "some"], $o)) { case "none": return Object.freeze({ kind: "none" as const,  }); case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", $o), ($o) + ".value") }); } })(readObject($v, $o));
+}
+
+export interface BlurPanelProps {
+  readonly mode?: "auto" | "opaque";
+  readonly onSample?: (value: Data4) => void;
+  readonly preferenceSource?: WebPreferenceSource;
+  readonly materialProvider?: MaterialHostProvider;
+}
+function readBlurPanelInputs($props: BlurPanelProps) {
+  return { mode: (Object.hasOwn($props, "mode") ? readEnum($props.mode, ["auto", "opaque"], "BlurPanel.mode") : "auto"), onSample: readCallback($props.onSample, "BlurPanel.onSample"), preferenceSource: $props.preferenceSource, materialProvider: $props.materialProvider };
+}
+type BlurPanelInputs = ReturnType<typeof readBlurPanelInputs>;
+function when(mode: string): boolean {
+  return (mode === "auto");
+}
+function BlurPanel($props: BlurPanelProps) {
+  const [$geometry] = useState(() => new (ViewGeometry)());
+  const [$material] = useState(() => new (MaterialSurface)());
+  useLayoutEffect(() => $material.update($props.preferenceSource, $props.materialProvider), [$props.preferenceSource, $props.materialProvider]);
+  const $inputs = readBlurPanelInputs($props);
+  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
+    $geometry.attach($root, $signal, undefined);
+    const $inputs = $owner.read();
+    $geometry.publishInputs(when($inputs.mode), Object.freeze(["blur-panel"]).join(" "), $inputs.preferenceSource, $inputs.materialProvider);
+    $material.attach($geometry, $root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => { const $inputs = $owner.read(); const $c: MaterialCandidate[] = []; if (when($inputs.mode)) $c.push({ intent: "adaptive-blur", tone: "light" }); return $c; }, ($f) => { observeNativeAction(recordBlur($f)); }, $inputs.preferenceSource, $inputs.materialProvider);
+  }));
+  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
+  const $owner = usePublishedInputs($inputs);
+  function $publishView(): void {
+    const $inputs = $owner.read();
+    $geometry.publishInputs(when($inputs.mode), Object.freeze(["blur-panel"]).join(" "), $inputs.preferenceSource, $inputs.materialProvider);
+  }
+  function recordBlur(value: Data4): ActionDispatch {
+    if ($owner.active()) {
+      value = readData4(value, "BlurPanel.recordBlur.value");
+    }
+    return dispatchAction($owner, ($inputs) => {
+      const operand = value;
+      return sendSignals($owner, ($i: BlurPanelInputs) => { $i.onSample?.(operand); });
+    });
+  }
+  const $revision = $geometry.revisionFor(when($inputs.mode), Object.freeze(["blur-panel"]).join(" "), $inputs.preferenceSource, $inputs.materialProvider);
+  useInsertionEffect(() => { $geometry.publishInputs(when($inputs.mode), Object.freeze(["blur-panel"]).join(" "), $inputs.preferenceSource, $inputs.materialProvider); });
+  useLayoutEffect(() => { $geometry.commit($revision); });
+  return createElement("div", { className: "blur-panel", ref: $bindInputs }, "Blur");
+}
+export { BlurPanel };

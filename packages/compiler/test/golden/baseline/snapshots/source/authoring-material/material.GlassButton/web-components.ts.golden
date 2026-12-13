@@ -1,0 +1,375 @@
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindInputView, bindPress } from "@proto.ui/compiler/support/elements";
+import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
+import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+
+type Data0 = readonly string[];
+type Data1 = {};
+type Data2 = {
+    readonly value: string;
+};
+type Data3 = {
+    readonly kind: "none";
+} | {
+    readonly kind: "some";
+    readonly value: string;
+};
+type Data4 = {
+    readonly decision: string;
+    readonly diagnostics: Data0;
+    readonly effectiveMotion: Data3;
+    readonly generation: number;
+    readonly requestedIntent: Data3;
+    readonly revision: number;
+    readonly selectedBackend: Data3;
+    readonly selectedProfile: Data3;
+};
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export interface GlassButtonProjection {
+  readonly reducedMotion: string;
+  readonly pressed: boolean;
+  readonly decision: string;
+}
+interface GlassButtonInputs {
+  readonly material: string;
+  readonly variant: string;
+  readonly preferenceSource?: WebPreferenceSource;
+  readonly materialProvider?: MaterialHostProvider;
+  readonly appearance?: ((projection: GlassButtonProjection) => Partial<CSSStyleDeclaration>);
+}
+export class GlassButton extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["material", "variant", "preferenceSource", "materialProvider", "appearance"]); }
+  #p: "auto" | "opaque" | undefined;
+  #p_2: "regular" | "prominent" | "conflict" | "clear" | undefined;
+  #_app: ((projection: GlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #_t_preferenceSource: WebPreferenceSource | undefined;
+  #_t_materialProvider: MaterialHostProvider | undefined;
+  #s!: string;
+  #s_2!: string;
+  #s_3!: string;
+  #s_4!: string;
+  #s_5!: boolean;
+  #s_6!: string;
+  #_in: GlassButtonInputs | undefined;
+  #_with<T>(v: GlassButtonInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<GlassButtonInputs>(() => this.#_read()); }
+  #_pref = new PreferenceObserver(["preference.reducedMotion", "preference.reducedTransparency", "preference.contrast", "preference.forcedColors"]);
+  #_mat = new MaterialSurface();
+  #_geo = new ViewGeometry();
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #_bind = bindInputView((root, signal) => {
+    bindPress(root, signal, { start: [() => { observeNativeAction(this.#a()); }], end: [() => { observeNativeAction(this.#a_2()); }], cancel: [() => { observeNativeAction(this.#a_2()); }] });
+    this.#_pref.attach(root, signal, ($v) => { observeNativeAction(this.#a_4($v[0]!, $v[1]!, $v[2]!, $v[3]!)); }, this.#_t_preferenceSource);
+    const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
+    this.#_mat.attach($g, root, signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => this.#_with(this.#_owner.read(), () => { const $c: MaterialCandidate[] = []; if (this.#m_17()) $c.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "rest", contact: "pointer" } }); if (this.#m_18()) $c.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "pressed", contact: "pointer" } }); if (this.#m_19()) $c.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill" }); if (this.#m_20()) $c.push({ intent: "liquid-glass", variant: "clear" }); if (this.#m_21()) $c.push({ intent: "liquid-glass", variant: "regular" }); if (this.#m_22()) $c.push({ intent: "liquid-glass", variant: "clear" }); return $c; }), (f) => { observeNativeAction(this.#a_5(f)); }, this.#_t_preferenceSource, this.#_t_materialProvider);
+  });
+  #m(): string {
+    return this.#s;
+  }
+  #m_2(): string {
+    return this.#s;
+  }
+  #m_3(): boolean {
+    return (this.#s === "reduce");
+  }
+  #m_4(): readonly string[] {
+    return Object.freeze(["reduced-motion"]);
+  }
+  #m_5(): boolean {
+    return false;
+  }
+  #m_6(): string {
+    return "removed";
+  }
+  #m_7(): boolean {
+    return this.#s_5;
+  }
+  #m_8(): string {
+    return this.#s_6;
+  }
+  #m_9(): boolean {
+    return (this.#_in!.variant === "regular" || this.#_in!.variant === "conflict");
+  }
+  #m_10(): readonly string[] {
+    return Object.freeze(["surface-regular"]);
+  }
+  #m_11(): boolean {
+    return (this.#_in!.variant === "prominent");
+  }
+  #m_12(): readonly string[] {
+    return Object.freeze(["surface-prominent"]);
+  }
+  #m_13(): boolean {
+    return (this.#_in!.variant === "clear");
+  }
+  #m_14(): readonly string[] {
+    return Object.freeze(["surface-clear"]);
+  }
+  #m_15(): boolean {
+    return (this.#s_5 && this.#s === "no-preference");
+  }
+  #m_16(): readonly string[] {
+    return Object.freeze(["is-pressed"]);
+  }
+  #m_17(): boolean {
+    return (this.#_in!.material === "auto" && this.#_in!.variant === "regular" && !this.#s_5);
+  }
+  #m_18(): boolean {
+    return (this.#_in!.material === "auto" && this.#_in!.variant === "regular" && this.#s_5);
+  }
+  #m_19(): boolean {
+    return (this.#_in!.material === "auto" && this.#_in!.variant === "prominent");
+  }
+  #m_20(): boolean {
+    return (this.#_in!.material === "auto" && this.#_in!.variant === "clear");
+  }
+  #m_21(): boolean {
+    return (this.#_in!.material === "auto" && this.#_in!.variant === "conflict");
+  }
+  #m_22(): boolean {
+    return (this.#_in!.material === "auto" && this.#_in!.variant === "conflict");
+  }
+  #m_23(): string {
+    return (this.#s === "reduce" ? "Glass(Reduced)" : "Glass");
+  }
+  #m_24(): readonly string[] {
+    return Object.freeze(["glass-root"]);
+  }
+  #m_25(): string {
+    return "unknown";
+  }
+  #m_26(): string {
+    return "unknown";
+  }
+  #m_27(): string {
+    return "unknown";
+  }
+  #m_28(): string {
+    return "unknown";
+  }
+  get material(): "auto" | "opaque" | undefined { return this.#p; }
+  set material(value: "auto" | "opaque" | undefined) { this.#p = value; this.#_pubView(); this.#_inv(); }
+  get variant(): "regular" | "prominent" | "conflict" | "clear" | undefined { return this.#p_2; }
+  set variant(value: "regular" | "prominent" | "conflict" | "clear" | undefined) { this.#p_2 = value; this.#_pubView(); this.#_inv(); }
+  get appearance(): ((projection: GlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: GlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get preferenceSource(): WebPreferenceSource | undefined { return this.#_t_preferenceSource; }
+  set preferenceSource(value: WebPreferenceSource | undefined) { this.#_t_preferenceSource = value; this.#_pref.update(value); this.#_mat.update(this.#_t_preferenceSource, this.#_t_materialProvider); this.#_pubView(); this.#_inv(); }
+  get materialProvider(): MaterialHostProvider | undefined { return this.#_t_materialProvider; }
+  set materialProvider(value: MaterialHostProvider | undefined) { this.#_t_materialProvider = value; this.#_mat.update(this.#_t_preferenceSource, this.#_t_materialProvider); this.#_pubView(); this.#_inv(); }
+  get reducedMotion(): string {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m();
+  }
+  get pressed(): boolean {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_7();
+  }
+  get decision(): string {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_8();
+  }
+  #a(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_5;
+        let pending = before;
+        pending = true;
+        const $previous0 = before;
+        this.#s_5 = pending;
+        const $c0 = !($previous0 === this.#s_5);
+        if ($c0) this.#_inv();
+        if ($c0) this.#_pubView();
+        return committed;
+      });
+    });
+  }
+  #a_2(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_5;
+        let pending = before;
+        pending = false;
+        const $previous0 = before;
+        this.#s_5 = pending;
+        const $c0 = !($previous0 === this.#s_5);
+        if ($c0) this.#_inv();
+        if ($c0) this.#_pubView();
+        return committed;
+      });
+    });
+  }
+  #a_3(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const operand = this.#s;
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("motion", { detail: operand, bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  #a_4(value0: string, value1: string, value2: string, value3: string): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const value0V = readText(value0, "GlassButton.publishPreferences.value0");
+    const value1V = readText(value1, "GlassButton.publishPreferences.value1");
+    const value2V = readText(value2, "GlassButton.publishPreferences.value2");
+    const value3V = readText(value3, "GlassButton.publishPreferences.value3");
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        let pending = before;
+        const before_2 = this.#s_2;
+        let pending_2 = before_2;
+        const before_3 = this.#s_3;
+        let pending_3 = before_3;
+        const before_4 = this.#s_4;
+        let pending_4 = before_4;
+        pending = value0V;
+        pending_2 = value1V;
+        pending_3 = value2V;
+        pending_4 = value3V;
+        const $o0 = this.#m_2();
+        const $previous0 = before;
+        const $previous1 = before_2;
+        const $previous2 = before_3;
+        const $previous3 = before_4;
+        this.#s = pending;
+        this.#s_2 = pending_2;
+        this.#s_3 = pending_3;
+        this.#s_4 = pending_4;
+        const $c0 = !($previous0 === this.#s);
+        const $c1 = !($previous1 === this.#s_2);
+        const $c2 = !($previous2 === this.#s_3);
+        const $c3 = !($previous3 === this.#s_4);
+        if ($c0) this.#_inv();
+        if ($c0 || $c1 || $c2 || $c3) this.#_pubView();
+        const $n0 = this.#m_2(), $oc0 = !($o0 === $n0);
+        if ($oc0) observeCallback(this.#a_3());
+        return committed;
+      });
+    });
+  }
+  #a_5(value: Data4): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const valueV = ((o) => Object.freeze({ decision: readText(ownMember(o, "decision", "GlassButton.recordSample.value"), ("GlassButton.recordSample.value") + ".decision"), diagnostics: readTextList(ownMember(o, "diagnostics", "GlassButton.recordSample.value"), ("GlassButton.recordSample.value") + ".diagnostics"), effectiveMotion: ((o) => { switch (readEnum(ownMember(o, "kind", ("GlassButton.recordSample.value") + ".effectiveMotion"), ["none", "some"], ("GlassButton.recordSample.value") + ".effectiveMotion")) { case "none": return Object.freeze({ kind: "none" as const,  }); case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", ("GlassButton.recordSample.value") + ".effectiveMotion"), (("GlassButton.recordSample.value") + ".effectiveMotion") + ".value") }); } })(readObject(ownMember(o, "effectiveMotion", "GlassButton.recordSample.value"), ("GlassButton.recordSample.value") + ".effectiveMotion")), generation: readNumber(ownMember(o, "generation", "GlassButton.recordSample.value"), ("GlassButton.recordSample.value") + ".generation"), requestedIntent: ((o) => { switch (readEnum(ownMember(o, "kind", ("GlassButton.recordSample.value") + ".requestedIntent"), ["none", "some"], ("GlassButton.recordSample.value") + ".requestedIntent")) { case "none": return Object.freeze({ kind: "none" as const,  }); case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", ("GlassButton.recordSample.value") + ".requestedIntent"), (("GlassButton.recordSample.value") + ".requestedIntent") + ".value") }); } })(readObject(ownMember(o, "requestedIntent", "GlassButton.recordSample.value"), ("GlassButton.recordSample.value") + ".requestedIntent")), revision: readNumber(ownMember(o, "revision", "GlassButton.recordSample.value"), ("GlassButton.recordSample.value") + ".revision"), selectedBackend: ((o) => { switch (readEnum(ownMember(o, "kind", ("GlassButton.recordSample.value") + ".selectedBackend"), ["none", "some"], ("GlassButton.recordSample.value") + ".selectedBackend")) { case "none": return Object.freeze({ kind: "none" as const,  }); case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", ("GlassButton.recordSample.value") + ".selectedBackend"), (("GlassButton.recordSample.value") + ".selectedBackend") + ".value") }); } })(readObject(ownMember(o, "selectedBackend", "GlassButton.recordSample.value"), ("GlassButton.recordSample.value") + ".selectedBackend")), selectedProfile: ((o) => { switch (readEnum(ownMember(o, "kind", ("GlassButton.recordSample.value") + ".selectedProfile"), ["none", "some"], ("GlassButton.recordSample.value") + ".selectedProfile")) { case "none": return Object.freeze({ kind: "none" as const,  }); case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", ("GlassButton.recordSample.value") + ".selectedProfile"), (("GlassButton.recordSample.value") + ".selectedProfile") + ".value") }); } })(readObject(ownMember(o, "selectedProfile", "GlassButton.recordSample.value"), ("GlassButton.recordSample.value") + ".selectedProfile")) }))(readObject(value, "GlassButton.recordSample.value"));
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_6;
+        let pending = before;
+        pending = valueV.decision;
+        const operand = valueV;
+        const $previous0 = before;
+        this.#s_6 = pending;
+        const $c0 = !($previous0 === this.#s_6);
+        if ($c0) this.#_inv();
+        if ($c0) this.#_pubView();
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("sample", { detail: operand, bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  #_read(): GlassButtonInputs {
+    return {
+      material: this.#p === undefined ? "auto" : readEnum(this.#p, ["auto", "opaque"], "GlassButton.material"),
+      variant: this.#p_2 === undefined ? "regular" : readEnum(this.#p_2, ["regular", "prominent", "conflict", "clear"], "GlassButton.variant"),
+      preferenceSource: this.#_t_preferenceSource,
+      materialProvider: this.#_t_materialProvider,
+      appearance: readCallback(this.#_app, "GlassButton.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m_25();
+    this.#s_2 = this.#m_26();
+    this.#s_3 = this.#m_27();
+    this.#s_4 = this.#m_28();
+    this.#s_5 = this.#m_5();
+    this.#s_6 = this.#m_6();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("button");
+      _root.type = "button";
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_inv();
+    } else if (!(this.#_stale)) {
+      this.#_inv();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_pubView(): void {
+    if (!this.#_root) return;
+    this.#_with(this.#_owner.read(), () => {
+      this.#_geo.publishInputs(this.#m_17(), this.#m_18(), this.#m_19(), this.#m_20(), this.#m_21(), this.#m_22(), mergeTwTokensV0([...this.#m_24(), ...(this.#m_3() ? this.#m_4() : []), ...(this.#m_9() ? this.#m_10() : []), ...(this.#m_11() ? this.#m_12() : []), ...(this.#m_13() ? this.#m_14() : []), ...(this.#m_15() ? this.#m_16() : [])]).tokens.join(" "), this.#_t_preferenceSource, this.#_t_materialProvider);
+    });
+  }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      const $rev = this.#_geo.revisionFor(this.#m_17(), this.#m_18(), this.#m_19(), this.#m_20(), this.#m_21(), this.#m_22(), mergeTwTokensV0([...this.#m_24(), ...(this.#m_3() ? this.#m_4() : []), ...(this.#m_9() ? this.#m_10() : []), ...(this.#m_11() ? this.#m_12() : []), ...(this.#m_13() ? this.#m_14() : []), ...(this.#m_15() ? this.#m_16() : [])]).tokens.join(" "), this.#_t_preferenceSource, this.#_t_materialProvider);
+      this.#_root!.className = mergeTwTokensV0([...this.#m_24(), ...(this.#m_3() ? this.#m_4() : []), ...(this.#m_9() ? this.#m_10() : []), ...(this.#m_11() ? this.#m_12() : []), ...(this.#m_13() ? this.#m_14() : []), ...(this.#m_15() ? this.#m_16() : [])]).tokens.join(" ");
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ reducedMotion: this.#m(), pressed: this.#m_7(), decision: this.#m_8() })));
+      this.#t!.data = this.#m_23();
+      this.#_geo.commit($rev);
+    });
+  }
+}
+interface GlassButtonEvents {
+  readonly motion: globalThis.CustomEvent<string>;
+  readonly sample: globalThis.CustomEvent<Data4>;
+}
+type GlassButtonKey = keyof GlassButtonEvents | keyof globalThis.HTMLElementEventMap;
+export interface GlassButton {
+  addEventListener<K extends GlassButtonKey>(type: K, listener: ((this: GlassButton, event: (K extends keyof GlassButtonEvents ? GlassButtonEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof GlassButtonEvents ? GlassButtonEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends GlassButtonKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends GlassButtonKey>(type: K, listener: ((this: GlassButton, event: (K extends keyof GlassButtonEvents ? GlassButtonEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof GlassButtonEvents ? GlassButtonEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends GlassButtonKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}

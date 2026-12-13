@@ -1,0 +1,9 @@
+import { createElement } from "react";
+export interface SampleProps {
+}
+function Sample(_props: SampleProps) {
+    return createElement("div", {
+        tabIndex: 0
+    }, "ok");
+}
+export { Sample };

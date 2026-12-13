@@ -1,0 +1,86 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { missingProvider } from "@proto.ui/compiler/support/context";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
+
+const A = Symbol("a");
+const B = Symbol("b");
+
+interface InputProjection {
+  readonly out: number;
+}
+interface InputHandle extends InputProjection {
+  runDbl(): ActionDispatch;
+  runDrop(): ActionDispatch;
+  runDiff(): ActionDispatch;
+}
+interface InputInputs {
+  readonly appearance?: (p: InputProjection) => Partial<CSSStyleDeclaration>;
+}
+const Input = (Vue as VueConstructor<Vue & { readonly ctx_a: () => number; readonly ctx_b: () => number }>).extend({
+  name: "Input",
+  props: {
+    appearance: { type: Function as PropType<(p: InputProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  inject: {
+    ctx_a: { from: A, default: () => missingProvider("a", "Input.a") },
+    ctx_b: { from: B, default: () => missingProvider("b", "Input.b") },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): InputInputs => ({ appearance: readCallback($vm.appearance, "Input.appearance") });
+    const $published = $read; let $inputs!: InputInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_out: number = 0;
+    const $st: { st_out: { readonly value: number } } = { st_out: Object.freeze({ value: init_out }) };
+    const fn_dbl = (x: number): number => (x + x);
+    const fn_drop = (_a: number, b: number): number => b;
+    const fn_diff = (a: number, b: number): number => (b - a);
+    const fn_proj_out = (): number => $st.st_out.value;
+    const act_runDbl = (): ActionDispatch => {
+      return dispatchAction($owner, ($in: InputInputs) => {
+        $inputs = $in;
+        let s_out = $st.st_out.value;
+        s_out = fn_dbl($vm.ctx_a());
+        const nextNum = s_out; if (!Object.is($st.st_out.value, nextNum)) $st.st_out = Object.freeze({ value: nextNum });
+        return committed;
+      });
+    };
+    const act_runDrop = (): ActionDispatch => {
+      return dispatchAction($owner, ($in: InputInputs) => {
+        $inputs = $in;
+        let s_out = $st.st_out.value;
+        s_out = fn_drop($vm.ctx_a(), 1);
+        const nextNum = s_out; if (!Object.is($st.st_out.value, nextNum)) $st.st_out = Object.freeze({ value: nextNum });
+        return committed;
+      });
+    };
+    const act_runDiff = (): ActionDispatch => {
+      return dispatchAction($owner, ($in: InputInputs) => {
+        $inputs = $in;
+        let s_out = $st.st_out.value;
+        s_out = fn_diff($vm.ctx_a(), $vm.ctx_b());
+        const nextNum = s_out; if (!Object.is($st.st_out.value, nextNum)) $st.st_out = Object.freeze({ value: nextNum });
+        return committed;
+      });
+    };
+    const $handle: InputHandle = {
+      get out() {
+        $owner.read();
+        return fn_proj_out();
+      },
+      runDbl() { return act_runDbl(); },
+      runDrop() { return act_runDrop(); },
+      runDiff() { return act_runDiff(); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("div", { style: $inputs.appearance?.(Object.freeze({ out: fn_proj_out() })) }, []);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); } }) };
+  },
+  computed: { handle(): InputHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Input, type InputProjection as InputProjection, type InputHandle as InputHandle };

@@ -1,0 +1,65 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+type Data0 = {
+    readonly a: number;
+    readonly after: number;
+    readonly n: number;
+    readonly z: number;
+};
+type Data2 = {};
+type Data3 = {
+    readonly n: number;
+};
+
+interface ProbeProjection {
+  readonly count: number;
+}
+interface ProbeHandle extends ProbeProjection {
+  exercise(): ActionDispatch<Data0>;
+}
+interface ProbeInputs {
+  readonly appearance?: (p: ProbeProjection) => Partial<CSSStyleDeclaration>;
+}
+const Probe = Vue.extend({
+  name: "Probe",
+  props: {
+    appearance: { type: Function as PropType<(p: ProbeProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): ProbeInputs => ({ appearance: readCallback($vm.appearance, "Probe.appearance") });
+    const $published = $read; let $inputs!: ProbeInputs;
+    const $owner = new (LiveInputs)($published);
+    const st_count: number = 0;
+    const fn_objectValue = (value_0: number): Data2 => Object.freeze({});
+    const fn_objectValue_2 = (value_0: number, value_1: string, value_2: number): Data3 => Object.freeze({ n: value_2 });
+    const fn_proj_count = (): number => st_count;
+    const act_exercise = (): ActionDispatch<Data0> => {
+      return dispatchAction($owner, (): ActionResult<Data0> => {
+        const first = Object.freeze({ z: performance.now(), a: performance.now() });
+        const projected = fn_objectValue(performance.now());
+        const last = fn_objectValue_2(performance.now(), "n", performance.now());
+        const operand = Object.freeze({ z: first.z, a: first.a, n: last.n, after: performance.now() });
+        return actionValue(committed, operand);
+      });
+    };
+    const $handle: ProbeHandle = {
+      get count() {
+        $owner.read();
+        return fn_proj_count();
+      },
+      exercise() { return act_exercise(); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ count: fn_proj_count() })) }, []);
+    };
+    return { proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); } }) };
+  },
+  computed: { handle(): ProbeHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Probe, type ProbeProjection as ProbeProjection, type ProbeHandle as ProbeHandle };

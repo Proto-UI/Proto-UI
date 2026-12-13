@@ -1,0 +1,20 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+
+const Panel = Vue.extend({
+  name: "Panel",
+  data() {
+    const $vm = this;
+    const fn_text = (): string => (-1 + -1 === -2 ? "matched" : "wrong");
+    const fn_text_2 = (): string => (true ? "on" : "off");
+    const fn_text_3 = (): string => (false ? "on" : "off");
+    const fn_text_4 = (): string => (true ? "on" : "off");
+    const fn_text_5 = (): string => (true ? "on" : "off");
+    const fn_text_6 = (): string => (true ? "on" : "off");
+    const $render = (h: CreateElement): VNode => {
+      return h("span", {  }, [fn_text(), fn_text_2(), fn_text_3(), fn_text_4(), fn_text_5(), fn_text_6()]);
+    };
+    return { renderLocal: $render };
+  },
+  render(h: CreateElement): VNode { return this.renderLocal(h); },
+});
+export { Panel };

@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt:600-808: GPUI does not yet support native lowering for svg view nodes."
+}

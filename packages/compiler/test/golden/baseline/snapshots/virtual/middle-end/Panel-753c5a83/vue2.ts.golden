@@ -1,0 +1,51 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface PanelProjection {
+  readonly count: number;
+}
+interface PanelHandle extends PanelProjection {
+  inc(): ActionDispatch;
+}
+interface PanelInputs {
+  readonly appearance?: (p: PanelProjection) => Partial<CSSStyleDeclaration>;
+}
+const Panel = Vue.extend({
+  name: "Panel",
+  props: {
+    appearance: { type: Function as PropType<(p: PanelProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): PanelInputs => ({ appearance: readCallback($vm.appearance, "Panel.appearance") });
+    const $published = $read; let $inputs!: PanelInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_count: number = 0;
+    const $st: { st_count: { readonly value: number } } = { st_count: Object.freeze({ value: init_count }) };
+    const fn_proj_count = (): number => $st.st_count.value;
+    const fn_text = (): string => ($st.st_count.value > 0 ? "Positive" : "Zero");
+    const act_inc = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        const nextNum = ($st.st_count.value + 1); if (!Object.is($st.st_count.value, nextNum)) $st.st_count = Object.freeze({ value: nextNum });
+        return committed;
+      });
+    };
+    const $handle: PanelHandle = {
+      get count() {
+        $owner.read();
+        return fn_proj_count();
+      },
+      inc() { return act_inc(); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("button", { style: $inputs.appearance?.(Object.freeze({ count: fn_proj_count() })), attrs: { type: "button" } }, [fn_text()]);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); } }) };
+  },
+  computed: { handle(): PanelHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Panel, type PanelProjection as PanelProjection, type PanelHandle as PanelHandle };

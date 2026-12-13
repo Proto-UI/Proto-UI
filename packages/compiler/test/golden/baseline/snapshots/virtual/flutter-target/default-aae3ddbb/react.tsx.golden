@@ -1,0 +1,15 @@
+import { readText } from "@proto.ui/compiler/support/react";
+import { createElement } from "react";
+
+export interface BadgeProps {
+  readonly caption?: string;
+}
+function readBadgeInputs($props: BadgeProps) {
+  return { caption: (Object.hasOwn($props, "caption") ? readText($props.caption, "Badge.caption") : "ready") };
+}
+type BadgeInputs = ReturnType<typeof readBadgeInputs>;
+function Badge($props: BadgeProps) {
+  const $inputs = readBadgeInputs($props);
+  return createElement("span", null, $inputs.caption);
+}
+export { Badge };

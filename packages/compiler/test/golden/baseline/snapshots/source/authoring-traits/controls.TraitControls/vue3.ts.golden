@@ -1,0 +1,360 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
+import { bindInputView, bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
+
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: boolean;
+};
+
+interface ToggleProjection {
+  readonly focused: boolean;
+  readonly focusVisible: boolean;
+  readonly ended: number;
+  readonly active: boolean;
+  readonly pressed: boolean;
+}
+interface ToggleHandle extends ToggleProjection {
+  focusSelf(options?: FocusRequestOptions): void;
+}
+interface ToggleInputs {
+  readonly disabled: boolean;
+  readonly focusDisabled: boolean;
+  readonly active: Data0;
+  readonly puiTriggerParent?: TriggerRoute;
+  readonly instanceAssociations?: InstanceAssociations;
+  readonly appearance?: (p: ToggleProjection) => CSSProperties;
+}
+interface ToggleState {
+  readonly focused: boolean;
+  readonly focusVisible: boolean;
+}
+const Toggle = defineComponent({
+  name: "Toggle",
+  props: {
+    disabled: { type: null as unknown as PropType<boolean>, default: false },
+    focusDisabled: { type: null as unknown as PropType<boolean>, default: false },
+    active: { type: null as unknown as PropType<boolean>, default: undefined },
+    puiTriggerParent: { type: Object as PropType<TriggerRoute>, default: undefined },
+    instanceAssociations: { type: Object as PropType<InstanceAssociations>, default: undefined },
+    appearance: { type: Function as PropType<(p: ToggleProjection) => CSSProperties>, default: undefined },
+  },
+  emits: {
+    request: (_v: boolean) => true,
+    "update:active": (_v: boolean) => true,
+  },
+  setup($props, { emit: $emit, expose: $expose }) {
+    const emit_request = (v: boolean) => { $emit("request", v); $emit("update:active", v); };
+    const $read = (): ToggleInputs => ({ disabled: ((($props.disabled) as unknown) === undefined ? false : readBool($props.disabled, "Toggle.disabled")), focusDisabled: ((($props.focusDisabled) as unknown) === undefined ? false : readBool($props.focusDisabled, "Toggle.focusDisabled")), active: ((($props.active) as unknown) === undefined ? omittedInput : presentInput(readBool($props.active, "Toggle.active"))), puiTriggerParent: $props.puiTriggerParent, instanceAssociations: $props.instanceAssociations, appearance: readCallback($props.appearance, "Toggle.appearance") });
+    const $published = $read; let $inputs!: ToggleInputs;
+    const $owner = new (LiveInputs)($published);
+    const $triggerRoute = new (TriggerRoute)();
+    const $labelParticipant = createLabelParticipant();
+    const $focusTarget = createFocusTarget();
+    watch(() => $props.instanceAssociations, (v) => $labelParticipant.update(v), { immediate: true });
+    $inputs = $published();
+    const i_init_active = (): boolean => false;
+    const init_focused: boolean = false;
+    const init_focusVisible: boolean = false;
+    const init_active: boolean = (() => {
+      const matched = $inputs.active;
+      if (matched.kind === "present") {
+        const accepted = matched.value;
+        return accepted;
+      } else {
+        return i_init_active();
+      }
+    })();
+    const init_pressed: boolean = false;
+    const init_ended: number = 0;
+    const stateCell = shallowRef<ToggleState>(Object.freeze({ focused: init_focused, focusVisible: init_focusVisible }));
+    const st_active = shallowRef<boolean>(init_active);
+    const st_pressed = shallowRef<boolean>(init_pressed);
+    const st_ended = shallowRef<number>(init_ended);
+    const fn_focus_disabled = (): boolean => $inputs.focusDisabled;
+    const fn_proj_focused = (): boolean => stateCell.value.focused;
+    const fn_proj_focusVisible = (): boolean => stateCell.value.focusVisible;
+    const fn_when = (): boolean => stateCell.value.focused;
+    const fn_rule_style = (): readonly string[] => Object.freeze(["bg-blue-500", "focused"]);
+    const fn_acc_disabled = (): boolean => $inputs.disabled;
+    const fn_when_2 = (): boolean => stateCell.value.focusVisible;
+    const fn_rule_style_2 = (): readonly string[] => Object.freeze(["bg-green-500", "visible"]);
+    const fn_proj_ended = (): number => st_ended.value;
+    const fn_obs_0 = (): boolean => $inputs.disabled;
+    const fn_proj_active = (): boolean => st_active.value;
+    const fn_proj_pressed = (): boolean => st_pressed.value;
+    const fn_acc_pressed = (): boolean => st_active.value;
+    const fn_when_3 = (): boolean => st_active.value;
+    const fn_rule_style_3 = (): readonly string[] => Object.freeze(["bg-red-500", "active"]);
+    const fn_text = (): string => (st_active.value ? "On" : "Off");
+    const fn_style = (): readonly string[] => Object.freeze(["bg-gray-500", "base"]);
+    const fn_disabled = (): boolean => $inputs.disabled;
+    const act_activate = (): ActionDispatch => {
+      return dispatchAction($owner, ($in: ToggleInputs) => {
+        $inputs = $in;
+        let s_active = st_active.value;
+        let pendingEffect: [boolean] | undefined;
+        if ($inputs.disabled) {
+          return committed;
+        }
+        const next = (!s_active);
+        if (($inputs.active.kind === "omitted")) {
+          s_active = next;
+        }
+        pendingEffect = [next];
+        st_active.value = s_active;
+        return sendSignals($owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; emit_request(prepared[0]); });
+      });
+    };
+    const act_clear = ($dispatch = dispatchAction): ActionDispatch => {
+      return $dispatch($owner, () => {
+        let s_pressed = st_pressed.value;
+        s_pressed = false;
+        st_pressed.value = s_pressed;
+        return committed;
+      });
+    };
+    const act_press = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        let s_pressed = st_pressed.value;
+        s_pressed = true;
+        st_pressed.value = s_pressed;
+        return committed;
+      });
+    };
+    const act_recordEnd = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        let s_ended = st_ended.value;
+        s_ended = (s_ended + 1);
+        st_ended.value = s_ended;
+        return committed;
+      });
+    };
+    const act_publishFocus = (value0: boolean, value1: boolean): ActionDispatch => {
+      if ($owner.active()) {
+        readBool(value0, "Toggle.publishFocus.value0");
+        readBool(value1, "Toggle.publishFocus.value1");
+      }
+      return dispatchAction($owner, () => {
+        let s_focused = stateCell.value.focused;
+        let s_focusVisible = stateCell.value.focusVisible;
+        s_focused = value0;
+        s_focusVisible = value1;
+        if (!(stateCell.value.focused === s_focused) || !(stateCell.value.focusVisible === s_focusVisible)) stateCell.value = Object.freeze({ focused: s_focused, focusVisible: s_focusVisible });
+        return committed;
+      });
+    };
+    let $prevIn = $owner.read();
+    watch([() => $props.disabled, () => $props.active], () => {
+      const $before = $prevIn, $after = $owner.read(); $prevIn = $after;
+      observeCallback(dispatchAction($owner, () => {
+        $inputs = $before;
+        const prevObs = fn_obs_0();
+        st_active.value = ($after.active.kind === "present" ? $after.active.value : st_active.value);
+        $inputs = $after;
+        const chgObs = !(prevObs === fn_obs_0());
+        if (chgObs) observeCallback(act_clear());
+      }));
+    });
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $bindInputs = bindViewEpoch(($root, $signal) => {
+      $triggerRoute.attach($root, $signal, $owner.read().puiTriggerParent, true, { start: [() => { observeNativeAction(act_press()); }], end: [() => { observeNativeAction(act_clear()); }, () => { observeNativeAction(act_recordEnd()); }], commit: [() => { observeNativeAction(act_activate()); }] }, () => { $inputs = $owner.read(); return !(fn_disabled() || fn_acc_disabled()); });
+      $focusTarget.attach($root, $signal, (f, v) => { observeNativeAction(act_publishFocus(f, v)); }, () => !(fn_disabled() || fn_acc_disabled() || fn_focus_disabled()), $triggerRoute);
+      $labelParticipant.attach($root, $signal, { naming: false, activation: false }, (cur, src) => { if ((cur() && (() => { $inputs = $owner.read(); return !(fn_disabled() || fn_acc_disabled()); })())) $focusTarget.focusSelf({ reason: src === "pointer" ? "pointer" : "programmatic" }); if ((cur() && (() => { $inputs = $owner.read(); return !(fn_disabled() || fn_acc_disabled()); })())) observeNativeAction(act_activate()); }, $triggerRoute);
+    }, () => { observeCallback(act_clear(dispatchViewCleanup)); });
+    const $handle: ToggleHandle = {
+      get focused() {
+        $owner.read();
+        return fn_proj_focused();
+      },
+      get focusVisible() {
+        $owner.read();
+        return fn_proj_focusVisible();
+      },
+      get ended() {
+        $owner.read();
+        return fn_proj_ended();
+      },
+      get active() {
+        $owner.read();
+        return fn_proj_active();
+      },
+      get pressed() {
+        $owner.read();
+        return fn_proj_pressed();
+      },
+      focusSelf(options) { $focusTarget.focusSelf(options); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("button", { type: "button", disabled: fn_disabled(), tabindex: (fn_focus_disabled() ? "-1" : "0"), role: "button", "aria-pressed": fn_acc_pressed() ? "true" : "false", "aria-disabled": fn_acc_disabled() ? "true" : "false", "data-pui-a11y-actions": "activate", class: mergeTwTokensV0([...fn_style(), ...(fn_when() ? fn_rule_style() : []), ...(fn_when_2() ? fn_rule_style_2() : []), ...(fn_when_3() ? fn_rule_style_3() : [])]).tokens, style: $inputs.appearance?.(Object.freeze({ focused: fn_proj_focused(), focusVisible: fn_proj_focusVisible(), ended: fn_proj_ended(), active: fn_proj_active(), pressed: fn_proj_pressed() })), ref: $inputRoot }, [fn_text()]);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Toggle, type ToggleProjection as ToggleProjection, type ToggleHandle as ToggleHandle };
+
+interface ButtonProjection {
+  readonly focused: boolean;
+  readonly focusVisible: boolean;
+  readonly activationCount: number;
+}
+interface ButtonHandle extends ButtonProjection {
+  focusSelf(options?: FocusRequestOptions): void;
+}
+interface ButtonInputs {
+  readonly disabled: boolean;
+  readonly focusDisabled: boolean;
+  readonly puiTriggerParent?: TriggerRoute;
+  readonly instanceAssociations?: InstanceAssociations;
+  readonly appearance?: (p: ButtonProjection) => CSSProperties;
+}
+interface ButtonState {
+  readonly focused: boolean;
+  readonly focusVisible: boolean;
+}
+const Button = defineComponent({
+  name: "Button",
+  props: {
+    disabled: { type: null as unknown as PropType<boolean>, default: false },
+    focusDisabled: { type: null as unknown as PropType<boolean>, default: false },
+    puiTriggerParent: { type: Object as PropType<TriggerRoute>, default: undefined },
+    instanceAssociations: { type: Object as PropType<InstanceAssociations>, default: undefined },
+    appearance: { type: Function as PropType<(p: ButtonProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): ButtonInputs => ({ disabled: ((($props.disabled) as unknown) === undefined ? false : readBool($props.disabled, "Button.disabled")), focusDisabled: ((($props.focusDisabled) as unknown) === undefined ? false : readBool($props.focusDisabled, "Button.focusDisabled")), puiTriggerParent: $props.puiTriggerParent, instanceAssociations: $props.instanceAssociations, appearance: readCallback($props.appearance, "Button.appearance") });
+    const $published = $read; let $inputs!: ButtonInputs;
+    const $owner = new (LiveInputs)($published);
+    const $triggerRoute = new (TriggerRoute)();
+    const $labelParticipant = createLabelParticipant();
+    const $focusTarget = createFocusTarget();
+    watch(() => $props.instanceAssociations, (v) => $labelParticipant.update(v), { immediate: true });
+    const init_focused_2: boolean = false;
+    const init_focusVisible_2: boolean = false;
+    const init_count: number = 0;
+    const stateCell_2 = shallowRef<ButtonState>(Object.freeze({ focused: init_focused_2, focusVisible: init_focusVisible_2 }));
+    const st_count = shallowRef<number>(init_count);
+    const fn_focus_disabled_2 = (): boolean => $inputs.focusDisabled;
+    const fn_proj_focused_2 = (): boolean => stateCell_2.value.focused;
+    const fn_proj_focusVisible_2 = (): boolean => stateCell_2.value.focusVisible;
+    const fn_when_4 = (): boolean => stateCell_2.value.focused;
+    const fn_rule_style_4 = (): readonly string[] => Object.freeze(["bg-blue-500", "focused"]);
+    const fn_acc_disabled_2 = (): boolean => $inputs.disabled;
+    const fn_proj_activationCount = (): number => st_count.value;
+    const fn_child_key = (): string => "surface";
+    const fn_cp_disabled = (): boolean => $inputs.disabled;
+    const fn_style_2 = (): readonly string[] => Object.freeze(["anchor"]);
+    const act_activateMember = (): ActionDispatch => {
+      return dispatchAction($owner, ($in: ButtonInputs) => {
+        $inputs = $in;
+        if ($inputs.disabled) {
+          return committed;
+        }
+        st_count.value = (st_count.value + 1);
+        return committed;
+      });
+    };
+    const act_publishFocus_2 = (value0: boolean, value1: boolean): ActionDispatch => {
+      if ($owner.active()) {
+        readBool(value0, "Button.publishFocus.value0");
+        readBool(value1, "Button.publishFocus.value1");
+      }
+      return dispatchAction($owner, () => {
+        let s_focused = stateCell_2.value.focused;
+        let s_focusVisible = stateCell_2.value.focusVisible;
+        s_focused = value0;
+        s_focusVisible = value1;
+        if (!(stateCell_2.value.focused === s_focused) || !(stateCell_2.value.focusVisible === s_focusVisible)) stateCell_2.value = Object.freeze({ focused: s_focused, focusVisible: s_focusVisible });
+        return committed;
+      });
+    };
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $triggerRoute.attach($root, $signal, $owner.read().puiTriggerParent, false, { commit: [() => { observeNativeAction(act_activateMember()); }] }, () => { $inputs = $owner.read(); return !(fn_acc_disabled_2()); });
+      $focusTarget.attach($root, $signal, (f, v) => { observeNativeAction(act_publishFocus_2(f, v)); }, () => !(fn_acc_disabled_2() || fn_focus_disabled_2()), $triggerRoute);
+      $labelParticipant.attach($root, $signal, { naming: false, activation: false }, (cur, src) => { if ((cur() && (() => { $inputs = $owner.read(); return !(fn_acc_disabled_2()); })())) $focusTarget.focusSelf({ reason: src === "pointer" ? "pointer" : "programmatic" }); if ((cur() && (() => { $inputs = $owner.read(); return !(fn_acc_disabled_2()); })())) observeNativeAction(act_activateMember()); }, $triggerRoute);
+    });
+    const $handle: ButtonHandle = {
+      get focused() {
+        $owner.read();
+        return fn_proj_focused_2();
+      },
+      get focusVisible() {
+        $owner.read();
+        return fn_proj_focusVisible_2();
+      },
+      get activationCount() {
+        $owner.read();
+        return fn_proj_activationCount();
+      },
+      focusSelf(options) { $focusTarget.focusSelf(options); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("div", { class: mergeTwTokensV0([...fn_style_2(), ...(fn_when_4() ? fn_rule_style_4() : [])]).tokens, style: $inputs.appearance?.(Object.freeze({ focused: fn_proj_focused_2(), focusVisible: fn_proj_focusVisible_2(), activationCount: fn_proj_activationCount() })), ref: $inputRoot }, [h(Toggle, { key: fn_child_key(), disabled: fn_cp_disabled(), puiTriggerParent: $triggerRoute })]);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Button, type ButtonProjection as ButtonProjection, type ButtonHandle as ButtonHandle };
+
+interface LabelInputs {
+  readonly instanceAssociations?: InstanceAssociations;
+}
+const Label = defineComponent({
+  name: "Label",
+  props: {
+    instanceAssociations: { type: Object as PropType<InstanceAssociations>, default: undefined },
+  },
+  setup($props) {
+    const $read = (): LabelInputs => ({ instanceAssociations: $props.instanceAssociations });
+    const $published = $read; let $inputs!: LabelInputs;
+    const $owner = new (LiveInputs)($published);
+    const $labelParticipant = createLabelParticipant();
+    watch(() => $props.instanceAssociations, (v) => $labelParticipant.update(v), { immediate: true });
+    const fn_text_2 = (): string => "Enable alerts";
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $labelParticipant.attach($root, $signal, { naming: true, activation: true });
+    });
+    const $render = () => {
+      $inputs = $published();
+      return h("span", { ref: $inputRoot }, [fn_text_2()]);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    return $render;
+  },
+});
+export { Label };
+
+const TraitControls = defineComponent({
+  name: "TraitControls",
+  setup(_props) {
+    const fn_child_key_2 = (): string => "button";
+    const fn_child_key_3 = (): string => "label";
+    const $render = () => {
+      return h("section", null, [h(Button, { key: fn_child_key_2() }), h(Label, { key: fn_child_key_3() })]);
+    };
+    return $render;
+  },
+});
+export { TraitControls };

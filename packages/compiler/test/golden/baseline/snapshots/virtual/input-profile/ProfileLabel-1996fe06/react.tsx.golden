@@ -1,0 +1,21 @@
+import { readText } from "@proto.ui/compiler/support/react";
+import { createElement } from "react";
+
+export interface ProfileLabelProps {
+  readonly label?: string;
+}
+function readProfileLabelInputs($props: ProfileLabelProps) {
+  return { label: (Object.hasOwn($props, "label") ? readText($props.label, "ProfileLabel.label") : "default") };
+}
+type ProfileLabelInputs = ReturnType<typeof readProfileLabelInputs>;
+function caption(label: string): string {
+  return ("nearest " + label);
+}
+function text(label: string): string {
+  return caption(label);
+}
+function ProfileLabel($props: ProfileLabelProps) {
+  const $inputs = readProfileLabelInputs($props);
+  return createElement("span", null, text($inputs.label));
+}
+export { ProfileLabel };

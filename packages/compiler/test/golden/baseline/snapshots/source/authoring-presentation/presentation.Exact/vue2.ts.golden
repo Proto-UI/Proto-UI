@@ -1,0 +1,84 @@
+import { type ActionDispatch, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import Vue, { type CreateElement, type VNode } from "vue";
+
+type Data0 = {
+    readonly generation: number;
+    readonly height: number;
+    readonly measurable: boolean;
+    readonly requested: number;
+    readonly revision: number;
+    readonly status: string;
+    readonly width: number;
+};
+
+interface ExactHandle {
+  advance(): ActionDispatch;
+}
+const Exact = Vue.extend({
+  name: "Exact",
+  data() {
+    const $vm = this;
+    const $owner = new (LiveInputs)(() => undefined);
+    const $geometry = new (ViewGeometry)("exact");
+    const init_revision: number = 0;
+    const init_measured: number = 0;
+    const $st: { st_revision: { readonly value: number }; st_measured: { readonly value: number } } = { st_revision: Object.freeze({ value: init_revision }), st_measured: Object.freeze({ value: init_measured }) };
+    const fn_geometry_revision = (): number => $st.st_revision.value;
+    const fn_text = (): string => ($st.st_revision.value === 1 ? "one" : "other");
+    const $pubView = (): number => {
+      const $rev = fn_geometry_revision();
+      $geometry.publish(fn_geometry_revision());
+      return $rev;
+    };
+    const act_measure = (sample: Data0): ActionDispatch => {
+      if ($owner.active()) {
+        sample = ((o) => Object.freeze({ generation: readNumber(ownMember(o, "generation", "Exact.measure.sample"), ("Exact.measure.sample") + ".generation"), height: readNumber(ownMember(o, "height", "Exact.measure.sample"), ("Exact.measure.sample") + ".height"), measurable: readBool(ownMember(o, "measurable", "Exact.measure.sample"), ("Exact.measure.sample") + ".measurable"), requested: readNumber(ownMember(o, "requested", "Exact.measure.sample"), ("Exact.measure.sample") + ".requested"), revision: readNumber(ownMember(o, "revision", "Exact.measure.sample"), ("Exact.measure.sample") + ".revision"), status: readText(ownMember(o, "status", "Exact.measure.sample"), ("Exact.measure.sample") + ".status"), width: readNumber(ownMember(o, "width", "Exact.measure.sample"), ("Exact.measure.sample") + ".width") }))(readObject(sample, "Exact.measure.sample"));
+      }
+      return dispatchAction($owner, () => {
+        let s_measured = $st.st_measured.value;
+        s_measured = (s_measured + 1);
+        const operand = sample;
+        const nextNum = s_measured; if (!Object.is($st.st_measured.value, nextNum)) $st.st_measured = Object.freeze({ value: nextNum });
+        $pubView();
+        return sendSignals($owner, () => { $vm.$emit("sampled", operand); });
+      });
+    };
+    const act_advance = (): ActionDispatch => {
+      if (!$owner.active()) return disposed;
+      const $run = () => {
+        const nextNum = ($st.st_revision.value + 1); if (!Object.is($st.st_revision.value, nextNum)) $st.st_revision = Object.freeze({ value: nextNum });
+        $pubView();
+        return committed;
+      };
+      if (deferAction) return deferAction($owner, $run);
+      return $run() ?? committed;
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $geometry.attach($root, $signal, ($f) => { observeNativeAction(act_measure($f)); });
+      const $rev = $pubView();
+      $geometry.commit($rev);
+    });
+    const $handle: ExactHandle = {
+      advance() { return act_advance(); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      return h("section", {  }, [fn_text()]);
+    };
+    const $syncPres = () => {
+      const $rev = $pubView();
+      $geometry.commit($rev);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, mount() { $bindInputs($vm.$el); }, sync() { $syncPres();  }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+  },
+  computed: { handle(): ExactHandle { return this.proto.handle; } },
+  mounted(): void { this.proto.mount(); },
+  updated(): void { this.proto.sync(); },
+  activated(): void { this.proto.act(true); },
+  deactivated(): void { this.proto.act(false); },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Exact, type ExactHandle as ExactHandle };

@@ -1,0 +1,80 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { missingProvider } from "@proto.ui/compiler/support/context";
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
+
+const LEVEL = Symbol("level");
+const LABEL = Symbol("label");
+export { LEVEL, LABEL };
+
+const LabelReader = (Vue as VueConstructor<Vue & { readonly ctx_label: () => string }>).extend({
+  name: "LabelReader",
+  inject: {
+    ctx_label: { from: LABEL, default: () => missingProvider("label", "LabelReader.label") },
+  },
+  data() {
+    const $vm = this;
+    const fn_text = (): string => $vm.ctx_label();
+    const $render = (h: CreateElement): VNode => {
+      return h("span", {  }, [fn_text()]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { LabelReader };
+
+const LevelRelay = (Vue as VueConstructor<Vue & { readonly ctx_level: () => string }>).extend({
+  name: "LevelRelay",
+  inject: {
+    ctx_level: { from: LEVEL, default: () => missingProvider("level", "LevelRelay.level") },
+  },
+  data() {
+    const $vm = this;
+    const fn_provide_label = (): string => ("[" + $vm.ctx_level() + "]");
+    const fn_child_key = (): string => "stable";
+    const $render = (h: CreateElement): VNode => {
+      return h("div", {  }, [h(LabelReader, { key: ":" + fn_child_key(), props: {  } })]);
+    };
+    return { proto: Object.freeze({ render: $render, provide: (): Record<PropertyKey, unknown> => ({ [LABEL]: () => fn_provide_label() }) }) };
+  },
+  provide(): Record<PropertyKey, unknown> { return this.proto.provide(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { LevelRelay };
+
+interface RelayOwnerHandle {
+  select(a0: string): ActionDispatch;
+}
+const RelayOwner = Vue.extend({
+  name: "RelayOwner",
+  data() {
+    const $vm = this;
+    const $owner = new (LiveInputs)(() => undefined);
+    const init_value: string = "first";
+    const $st: { st_value: string } = { st_value: init_value };
+    const fn_provide_level = (): string => $st.st_value;
+    const fn_child_key_2 = (): string => "stable";
+    const act_select = (next: string): ActionDispatch => {
+      if ($owner.active()) {
+        readText(next, "RelayOwner.select.next");
+      }
+      return dispatchAction($owner, () => {
+        $st.st_value = next;
+        return committed;
+      });
+    };
+    const $handle: RelayOwnerHandle = {
+      select(a0: string) { return act_select(a0); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      return h("div", {  }, [h(LevelRelay, { key: ":" + fn_child_key_2(), props: {  } })]);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, provide: (): Record<PropertyKey, unknown> => ({ [LEVEL]: () => fn_provide_level() }), dispose() { $owner.release(); } }) };
+  },
+  provide(): Record<PropertyKey, unknown> { return this.proto.provide(); },
+  computed: { handle(): RelayOwnerHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { RelayOwner, type RelayOwnerHandle as RelayOwnerHandle };

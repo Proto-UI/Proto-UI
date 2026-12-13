@@ -1,0 +1,77 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+
+interface HookProbeProjection {
+  readonly current: number;
+  readonly direct: number;
+  readonly aliased: number;
+  readonly nested: number;
+  readonly nestedAgain: number;
+}
+interface HookProbeHandle extends HookProbeProjection {
+  increment(): ActionDispatch<number>;
+}
+interface HookProbeInputs {
+  readonly appearance?: (p: HookProbeProjection) => CSSProperties;
+}
+const HookProbe = defineComponent({
+  name: "HookProbe",
+  props: {
+    appearance: { type: Function as PropType<(p: HookProbeProjection) => CSSProperties>, default: undefined },
+  },
+  emits: {
+    empty: () => true,
+  },
+  setup($props, { emit: $emit, expose: $expose }) {
+    const emit_empty = () => $emit("empty");
+    const $read = (): HookProbeInputs => ({ appearance: readCallback($props.appearance, "HookProbe.appearance") });
+    const $published = $read; let $inputs!: HookProbeInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_count: number = 0;
+    const st_count = shallowRef<number>(init_count);
+    const fn_proj_current = (): number => st_count.value;
+    const fn_proj_direct = (): number => st_count.value;
+    const fn_proj_aliased = (): number => st_count.value;
+    const fn_proj_nested = (): number => st_count.value;
+    const fn_proj_nestedAgain = (): number => st_count.value;
+    const act_increment = (): ActionDispatch<number> => {
+      return dispatchAction($owner, (): ActionResult<number> => {
+        st_count.value = (st_count.value + 1);
+        const operand = st_count.value;
+        return actionValue(committed, operand);
+      });
+    };
+    const $handle: HookProbeHandle = {
+      get current() {
+        $owner.read();
+        return fn_proj_current();
+      },
+      get direct() {
+        $owner.read();
+        return fn_proj_direct();
+      },
+      get aliased() {
+        $owner.read();
+        return fn_proj_aliased();
+      },
+      get nested() {
+        $owner.read();
+        return fn_proj_nested();
+      },
+      get nestedAgain() {
+        $owner.read();
+        return fn_proj_nestedAgain();
+      },
+      increment() { return act_increment(); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ current: fn_proj_current(), direct: fn_proj_direct(), aliased: fn_proj_aliased(), nested: fn_proj_nested(), nestedAgain: fn_proj_nestedAgain() })) }, []);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { HookProbe, type HookProbeProjection as HookProbeProjection, type HookProbeHandle as HookProbeHandle };

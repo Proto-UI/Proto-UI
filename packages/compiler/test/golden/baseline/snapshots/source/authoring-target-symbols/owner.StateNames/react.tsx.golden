@@ -1,0 +1,79 @@
+import { type ActionDispatch, committed, deferAction, disposed, readCallback, readNumber } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+export interface StateNamesProjection {
+  readonly left: number;
+  readonly right: number;
+}
+export interface StateNamesProps {
+  readonly appearance?: (projection: StateNamesProjection) => CSSProperties;
+  readonly ref?: Ref<StateNamesHandle>;
+}
+export interface StateNamesHandle extends StateNamesProjection {
+  readonly apply: () => ActionDispatch;
+  readonly "set-left": (value: number) => ActionDispatch;
+  readonly "set-right": (value: number) => ActionDispatch;
+}
+function text(value: number): string {
+  return (value === 2 ? "left2" : "left1");
+}
+function text_3(value: number): string {
+  return (value === 20 ? "right20" : "right10");
+}
+const StateNames = forwardRef<StateNamesHandle, StateNamesProps>(function StateNames($props, $ref) {
+  const $owner = useRetainedInputs(undefined);
+  const [value, setValue] = useState<number>(() => 1);
+  const [value_2, setValue_2] = useState<number>(() => 10);
+  const [$self] = useState(() => ({ value, value_2 }));
+  function apply(): ActionDispatch {
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      const next = 2;
+      $self.value = next;
+      setValue(next);
+      const next_2 = 20;
+      $self.value_2 = next_2;
+      setValue_2(next_2);
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  function set_left(value: number): ActionDispatch {
+    if ($owner.active()) {
+      readNumber(value, "StateNames.set-left.value");
+    }
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      $self.value = value;
+      setValue(value);
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  function set_right(value: number): ActionDispatch {
+    if ($owner.active()) {
+      readNumber(value, "StateNames.set-right.value");
+    }
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      $self.value_2 = value;
+      setValue_2(value);
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  const $view = createElement("span", { style: readCallback($props.appearance, "StateNames.appearance")?.(Object.freeze({ left: value, right: value_2 })) }, text(value), ":", text_3(value_2));
+  const $handle = useRef<StateNamesHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get left() { $owner.read(); return $self.value; },
+    get right() { $owner.read(); return $self.value_2; },
+    apply() { return apply(); },
+    "set-left"(value: number) { return set_left(value); },
+    "set-right"(value: number) { return set_right(value); },
+  })), [$owner], $view);
+});
+export { StateNames };

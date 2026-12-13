@@ -1,0 +1,49 @@
+import { type ActionDispatch, committed, deferAction, disposed, readCallback, readNumber } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+export interface PanelProjection {
+  readonly first: number;
+  readonly second: number;
+}
+export interface PanelProps {
+  readonly base?: number;
+  readonly appearance?: (projection: PanelProjection) => CSSProperties;
+  readonly ref?: Ref<PanelHandle>;
+}
+export interface PanelHandle extends PanelProjection {
+  readonly apply: () => ActionDispatch;
+}
+function readPanelInputs($props: PanelProps) {
+  return { base: (Object.hasOwn($props, "base") ? readNumber($props.base, "Panel.base") : 1) };
+}
+type PanelInputs = ReturnType<typeof readPanelInputs>;
+const Panel = forwardRef<PanelHandle, PanelProps>(function Panel($props, $ref) {
+  const $inputs = readPanelInputs($props);
+  const $owner = useRetainedInputs($inputs);
+  const [first, setFirst] = useState<number>(() => 0);
+  const [second, setSecond] = useState<number>(() => 0);
+  const [$self] = useState(() => ({ first, second }));
+  function apply(): ActionDispatch {
+    if (!$owner.active()) return disposed;
+    const $run = ($inputs: PanelInputs) => {
+      const n = ($inputs.base + 5);
+      $self.first = n;
+      setFirst(n);
+      const next = (n + 1);
+      $self.second = next;
+      setSecond(next);
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run($owner.read()) ?? committed;
+  }
+  const $view = createElement("span", { style: readCallback($props.appearance, "Panel.appearance")?.(Object.freeze({ first: first, second: second })) }, "ok");
+  const $handle = useRef<PanelHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get first() { $owner.read(); return $self.first; },
+    get second() { $owner.read(); return $self.second; },
+    apply() { return apply(); },
+  })), [$owner], $view);
+});
+export { Panel };

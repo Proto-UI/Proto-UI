@@ -1,0 +1,70 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction, dispatchViewCleanup, observeNativeAction, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
+
+interface CleanupOwnerProjection {
+  readonly value: number;
+}
+interface CleanupOwnerHandle extends CleanupOwnerProjection {
+  increment(): ActionDispatch;
+}
+interface CleanupOwnerInputs {
+  readonly appearance?: (p: CleanupOwnerProjection) => CSSProperties;
+}
+const CleanupOwner = defineComponent({
+  name: "CleanupOwner",
+  props: {
+    appearance: { type: Function as PropType<(p: CleanupOwnerProjection) => CSSProperties>, default: undefined },
+  },
+  emits: {
+    notice: (_v: string) => true,
+  },
+  setup($props, { emit: $emit, expose: $expose }) {
+    const emit_notice = (v: string) => $emit("notice", v);
+    const $read = (): CleanupOwnerInputs => ({ appearance: readCallback($props.appearance, "CleanupOwner.appearance") });
+    const $published = $read; let $inputs!: CleanupOwnerInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_value: number = 0;
+    const st_value = shallowRef<number>(init_value);
+    const fn_proj_value = (): number => st_value.value;
+    const fn_text = (): string => "cleanup";
+    const act_cleanupFirst = ($dispatch = dispatchAction): ActionDispatch => {
+      return $dispatch($owner, () => {
+        return sendSignals($owner, () => { emit_notice("first"); });
+      });
+    };
+    const act_cleanupSecond = ($dispatch = dispatchAction): ActionDispatch => {
+      return $dispatch($owner, () => {
+        return sendSignals($owner, () => { emit_notice("second"); });
+      });
+    };
+    const act_increment = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        st_value.value = (st_value.value + 1);
+        return committed;
+      });
+    };
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $bindInputs = bindViewEpoch(($root, $signal) => {
+    }, () => { observeNativeActions(act_cleanupFirst(dispatchViewCleanup), act_cleanupSecond(dispatchViewCleanup)); });
+    const $handle: CleanupOwnerHandle = {
+      get value() {
+        $owner.read();
+        return fn_proj_value();
+      },
+      increment() { return act_increment(); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ value: fn_proj_value() })), ref: $inputRoot }, [fn_text()]);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { CleanupOwner, type CleanupOwnerProjection as CleanupOwnerProjection, type CleanupOwnerHandle as CleanupOwnerHandle };

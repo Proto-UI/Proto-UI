@@ -1,0 +1,24 @@
+import { readNumber } from "@proto.ui/compiler/support/react";
+import { createElement } from "react";
+
+export interface PProps {
+  readonly n?: number;
+}
+function readPInputs($props: PProps) {
+  return { n: (Object.hasOwn($props, "n") ? readNumber($props.n, "P.n") : 1) };
+}
+type PInputs = ReturnType<typeof readPInputs>;
+function add(a: number, b: number): number {
+  return (a + b);
+}
+function d(n: number): string {
+  return (add(n, 10) === 11 ? "y" : "n");
+}
+function text(n: number): string {
+  return d(n);
+}
+function P($props: PProps) {
+  const $inputs = readPInputs($props);
+  return createElement("span", null, text($inputs.n));
+}
+export { P };

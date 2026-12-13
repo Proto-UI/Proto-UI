@@ -1,0 +1,525 @@
+import { type ActionDispatch, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindAxis } from "@proto.ui/compiler/support/axis-gesture";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
+import { missingInput, ownMember, readBool, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import { WindowCoordinator, type WindowRequest, bindScroll } from "@proto.ui/compiler/support/viewport";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, shallowRef } from "vue";
+
+type Data0 = readonly string[];
+type Data1 = {
+    readonly generation: number;
+    readonly height: number;
+    readonly measurable: boolean;
+    readonly requested: number;
+    readonly revision: number;
+    readonly status: string;
+    readonly width: number;
+};
+type Data2 = {
+    readonly deltaX: number;
+    readonly deltaY: number;
+    readonly generation: number;
+    readonly phase: string;
+    readonly ratioX: number;
+    readonly ratioY: number;
+    readonly reason: string;
+    readonly revision: number;
+    readonly totalX: number;
+    readonly totalY: number;
+};
+type Data3 = {
+    readonly available: boolean;
+    readonly end: number;
+    readonly generation: number;
+    readonly keys: Data0;
+    readonly revision: number;
+    readonly start: number;
+};
+type Data4 = {
+    readonly atEnd: boolean;
+    readonly atStart: boolean;
+    readonly generation: number;
+    readonly position: number;
+    readonly revision: number;
+    readonly viewportRatio: number;
+};
+type Data5 = {
+    readonly generation: number;
+    readonly phase: string;
+    readonly revision: number;
+};
+
+interface ExactHandle {
+  advance(): ActionDispatch;
+}
+const Exact = defineComponent({
+  name: "Exact",
+  emits: {
+    sampled: (_v: Data1) => true,
+  },
+  setup(_props, { emit: $emit, expose: $expose }) {
+    const emit_sampled = (v: Data1) => $emit("sampled", v);
+    const $owner = new (LiveInputs)(() => undefined);
+    const $geometry = new (ViewGeometry)("exact");
+    const init_revision: number = 0;
+    const init_measured: number = 0;
+    const st_revision = shallowRef<number>(init_revision);
+    const st_measured = shallowRef<number>(init_measured);
+    const fn_geometry_revision = (): number => st_revision.value;
+    const fn_text = (): string => (st_revision.value === 1 ? "one" : "other");
+    const $pubView = (): number => {
+      const $rev = fn_geometry_revision();
+      $geometry.publish(fn_geometry_revision());
+      return $rev;
+    };
+    const act_measure = (sample: Data1): ActionDispatch => {
+      if ($owner.active()) {
+        sample = ((o) => Object.freeze({ generation: readNumber(ownMember(o, "generation", "Exact.measure.sample"), ("Exact.measure.sample") + ".generation"), height: readNumber(ownMember(o, "height", "Exact.measure.sample"), ("Exact.measure.sample") + ".height"), measurable: readBool(ownMember(o, "measurable", "Exact.measure.sample"), ("Exact.measure.sample") + ".measurable"), requested: readNumber(ownMember(o, "requested", "Exact.measure.sample"), ("Exact.measure.sample") + ".requested"), revision: readNumber(ownMember(o, "revision", "Exact.measure.sample"), ("Exact.measure.sample") + ".revision"), status: readText(ownMember(o, "status", "Exact.measure.sample"), ("Exact.measure.sample") + ".status"), width: readNumber(ownMember(o, "width", "Exact.measure.sample"), ("Exact.measure.sample") + ".width") }))(readObject(sample, "Exact.measure.sample"));
+      }
+      return dispatchAction($owner, () => {
+        let s_measured = st_measured.value;
+        s_measured = (s_measured + 1);
+        const operand = sample;
+        st_measured.value = s_measured;
+        $pubView();
+        return sendSignals($owner, () => { emit_sampled(operand); });
+      });
+    };
+    const act_advance = (): ActionDispatch => {
+      if (!$owner.active()) return disposed;
+      const $run = () => {
+        st_revision.value = (st_revision.value + 1);
+        $pubView();
+        return committed;
+      };
+      if (deferAction) return deferAction($owner, $run);
+      return $run() ?? committed;
+    };
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $syncPres = () => {
+      const $rev = $pubView();
+      $geometry.commit($rev);
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $geometry.attach($root, $signal, ($f) => { observeNativeAction(act_measure($f)); });
+      const $rev = $pubView();
+      $geometry.commit($rev);
+    });
+    const $handle: ExactHandle = {
+      advance() { return act_advance(); },
+    };
+    const $render = () => {
+      return h("section", { ref: $inputRoot }, [fn_text()]);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onUpdated(() => { $syncPres();  });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Exact, type ExactHandle as ExactHandle };
+
+interface LaterHandle {
+  advance(): ActionDispatch;
+}
+const Later = defineComponent({
+  name: "Later",
+  emits: {
+    sampled: (_v: Data1) => true,
+  },
+  setup(_props, { emit: $emit, expose: $expose }) {
+    const emit_sampled_2 = (v: Data1) => $emit("sampled", v);
+    const $owner = new (LiveInputs)(() => undefined);
+    const $geometry = new (ViewGeometry)("at-least");
+    const init_revision_2: number = 0;
+    const init_measured_2: number = 0;
+    const st_revision_2 = shallowRef<number>(init_revision_2);
+    const st_measured_2 = shallowRef<number>(init_measured_2);
+    const fn_geometry_revision_2 = (): number => st_revision_2.value;
+    const fn_text_2 = (): string => (st_revision_2.value === 1 ? "one" : "other");
+    const $pubView = (): number => {
+      const $rev = fn_geometry_revision_2();
+      $geometry.publish(fn_geometry_revision_2());
+      return $rev;
+    };
+    const act_measure_2 = (sample: Data1): ActionDispatch => {
+      if ($owner.active()) {
+        sample = ((o) => Object.freeze({ generation: readNumber(ownMember(o, "generation", "Later.measure.sample"), ("Later.measure.sample") + ".generation"), height: readNumber(ownMember(o, "height", "Later.measure.sample"), ("Later.measure.sample") + ".height"), measurable: readBool(ownMember(o, "measurable", "Later.measure.sample"), ("Later.measure.sample") + ".measurable"), requested: readNumber(ownMember(o, "requested", "Later.measure.sample"), ("Later.measure.sample") + ".requested"), revision: readNumber(ownMember(o, "revision", "Later.measure.sample"), ("Later.measure.sample") + ".revision"), status: readText(ownMember(o, "status", "Later.measure.sample"), ("Later.measure.sample") + ".status"), width: readNumber(ownMember(o, "width", "Later.measure.sample"), ("Later.measure.sample") + ".width") }))(readObject(sample, "Later.measure.sample"));
+      }
+      return dispatchAction($owner, () => {
+        let s_measured = st_measured_2.value;
+        s_measured = (s_measured + 1);
+        const operand = sample;
+        st_measured_2.value = s_measured;
+        $pubView();
+        return sendSignals($owner, () => { emit_sampled_2(operand); });
+      });
+    };
+    const act_advance_2 = (): ActionDispatch => {
+      if (!$owner.active()) return disposed;
+      const $run = () => {
+        st_revision_2.value = (st_revision_2.value + 1);
+        $pubView();
+        return committed;
+      };
+      if (deferAction) return deferAction($owner, $run);
+      return $run() ?? committed;
+    };
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $syncPres = () => {
+      const $rev = $pubView();
+      $geometry.commit($rev);
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $geometry.attach($root, $signal, ($f) => { observeNativeAction(act_measure_2($f)); });
+      const $rev = $pubView();
+      $geometry.commit($rev);
+    });
+    const $handle: LaterHandle = {
+      advance() { return act_advance_2(); },
+    };
+    const $render = () => {
+      return h("section", { ref: $inputRoot }, [fn_text_2()]);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onUpdated(() => { $syncPres();  });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Later, type LaterHandle as LaterHandle };
+
+interface AxisInputs {
+  readonly reverse: boolean;
+  readonly disabled: boolean;
+}
+const Axis = defineComponent({
+  name: "Axis",
+  props: {
+    reverse: { type: null as unknown as PropType<boolean>, default: false },
+    disabled: { type: null as unknown as PropType<boolean>, default: false },
+  },
+  emits: {
+    dragged: (_v: Data2) => true,
+  },
+  setup($props, { emit: $emit }) {
+    const emit_dragged = (v: Data2) => $emit("dragged", v);
+    const $read = (): AxisInputs => ({ reverse: ((($props.reverse) as unknown) === undefined ? false : readBool($props.reverse, "Axis.reverse")), disabled: ((($props.disabled) as unknown) === undefined ? false : readBool($props.disabled, "Axis.disabled")) });
+    const $published = $read; let $inputs!: AxisInputs;
+    const $owner = new (LiveInputs)($published);
+    const $geometry = new (ViewGeometry)();
+    const fn_axis_reverse = (): boolean => $inputs.reverse;
+    const fn_axis_disabled = (): boolean => $inputs.disabled;
+    const $pubView = (): number => {
+      $inputs = $owner.read();
+      const $rev = $geometry.revisionFor(fn_axis_reverse(), fn_axis_disabled());
+      $geometry.publishInputs(fn_axis_reverse(), fn_axis_disabled());
+      return $rev;
+    };
+    const act_drag = (s: Data2): ActionDispatch => {
+      if ($owner.active()) {
+        s = ((o) => Object.freeze({ deltaX: readNumber(ownMember(o, "deltaX", "Axis.drag.s"), ("Axis.drag.s") + ".deltaX"), deltaY: readNumber(ownMember(o, "deltaY", "Axis.drag.s"), ("Axis.drag.s") + ".deltaY"), generation: readNumber(ownMember(o, "generation", "Axis.drag.s"), ("Axis.drag.s") + ".generation"), phase: readText(ownMember(o, "phase", "Axis.drag.s"), ("Axis.drag.s") + ".phase"), ratioX: readNumber(ownMember(o, "ratioX", "Axis.drag.s"), ("Axis.drag.s") + ".ratioX"), ratioY: readNumber(ownMember(o, "ratioY", "Axis.drag.s"), ("Axis.drag.s") + ".ratioY"), reason: readText(ownMember(o, "reason", "Axis.drag.s"), ("Axis.drag.s") + ".reason"), revision: readNumber(ownMember(o, "revision", "Axis.drag.s"), ("Axis.drag.s") + ".revision"), totalX: readNumber(ownMember(o, "totalX", "Axis.drag.s"), ("Axis.drag.s") + ".totalX"), totalY: readNumber(ownMember(o, "totalY", "Axis.drag.s"), ("Axis.drag.s") + ".totalY") }))(readObject(s, "Axis.drag.s"));
+      }
+      return dispatchAction($owner, () => {
+        const operand = s;
+        return sendSignals($owner, () => { emit_dragged(operand); });
+      });
+    };
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $syncPres = () => {
+      const $rev = $pubView();
+      $geometry.commit($rev);
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $geometry.attach($root, $signal, undefined);
+      const $rev = $pubView();
+      bindAxis($geometry, $root, $signal, "both", () => { $inputs = $owner.read(); return { reverse: fn_axis_reverse(), disabled: fn_axis_disabled() }; }, ($f) => { observeNativeAction(act_drag($f)); });
+      $geometry.commit($rev);
+    });
+    const $render = () => {
+      $inputs = $published();
+      return h("section", { ref: $inputRoot }, []);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onUpdated(() => { $syncPres();  });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    return $render;
+  },
+});
+export { Axis };
+
+interface RowsInputs {
+  readonly items: Data0;
+  readonly extent: number;
+  readonly position: number;
+}
+const Rows = defineComponent({
+  name: "Rows",
+  props: {
+    items: { type: null as unknown as PropType<Data0>, required: true },
+    extent: { type: null as unknown as PropType<number>, default: 20 },
+    position: { type: null as unknown as PropType<number>, default: 0 },
+  },
+  emits: {
+    windowed: (_v: Data3) => true,
+    scrolled: (_v: Data4) => true,
+  },
+  setup($props, { slots: $slots, emit: $emit }) {
+    const emit_windowed = (v: Data3) => $emit("windowed", v);
+    const emit_scrolled = (v: Data4) => $emit("scrolled", v);
+    const $read = (): RowsInputs => ({ items: ((($props.items) as unknown) === undefined ? missingInput("Rows.items") : readTextList($props.items, "Rows.items")), extent: ((($props.extent) as unknown) === undefined ? 20 : readNumber($props.extent, "Rows.extent")), position: ((($props.position) as unknown) === undefined ? 0 : readNumber($props.position, "Rows.position")) });
+    const $published = $read; let $inputs!: RowsInputs;
+    const $owner = new (LiveInputs)($published);
+    const $geometry = new (ViewGeometry)();
+    const $window = new (WindowCoordinator)();
+    const fn_scroll_preserveAnchor = (): boolean => true;
+    const fn_scroll_position = (): number => $inputs.position;
+    const fn_window_keys = (): Data0 => $inputs.items;
+    const fn_window_itemExtent = (): number => $inputs.extent;
+    const fn_window_overscan = (): number => 1;
+    const fn_window_limit = (): number => 12;
+    const $pubView = (): number => {
+      $inputs = $owner.read();
+      const $rev = $geometry.revisionFor(fn_scroll_preserveAnchor(), fn_scroll_position(), fn_window_keys(), fn_window_itemExtent(), fn_window_overscan(), fn_window_limit());
+      $geometry.publishInputs(fn_scroll_preserveAnchor(), fn_scroll_position(), fn_window_keys(), fn_window_itemExtent(), fn_window_overscan(), fn_window_limit());
+      return $rev;
+    };
+    const act_scroll = (s: Data4): ActionDispatch => {
+      if ($owner.active()) {
+        s = ((o) => Object.freeze({ atEnd: readBool(ownMember(o, "atEnd", "Rows.scroll.s"), ("Rows.scroll.s") + ".atEnd"), atStart: readBool(ownMember(o, "atStart", "Rows.scroll.s"), ("Rows.scroll.s") + ".atStart"), generation: readNumber(ownMember(o, "generation", "Rows.scroll.s"), ("Rows.scroll.s") + ".generation"), position: readNumber(ownMember(o, "position", "Rows.scroll.s"), ("Rows.scroll.s") + ".position"), revision: readNumber(ownMember(o, "revision", "Rows.scroll.s"), ("Rows.scroll.s") + ".revision"), viewportRatio: readNumber(ownMember(o, "viewportRatio", "Rows.scroll.s"), ("Rows.scroll.s") + ".viewportRatio") }))(readObject(s, "Rows.scroll.s"));
+      }
+      return dispatchAction($owner, () => {
+        const operand = s;
+        return sendSignals($owner, () => { emit_scrolled(operand); });
+      });
+    };
+    const act_window = (s: Data3): ActionDispatch => {
+      if ($owner.active()) {
+        s = ((o) => Object.freeze({ available: readBool(ownMember(o, "available", "Rows.window.s"), ("Rows.window.s") + ".available"), end: readNumber(ownMember(o, "end", "Rows.window.s"), ("Rows.window.s") + ".end"), generation: readNumber(ownMember(o, "generation", "Rows.window.s"), ("Rows.window.s") + ".generation"), keys: readTextList(ownMember(o, "keys", "Rows.window.s"), ("Rows.window.s") + ".keys"), revision: readNumber(ownMember(o, "revision", "Rows.window.s"), ("Rows.window.s") + ".revision"), start: readNumber(ownMember(o, "start", "Rows.window.s"), ("Rows.window.s") + ".start") }))(readObject(s, "Rows.window.s"));
+      }
+      return dispatchAction($owner, () => {
+        const operand = s;
+        return sendSignals($owner, () => { emit_windowed(operand); });
+      });
+    };
+    const $refreshTick = shallowRef(0), $refresh = () => { $refreshTick.value++; };
+    let $windowRequest: WindowRequest | null = null;
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $syncPres = () => {
+      const $rev = $pubView();
+      $geometry.commit($rev);
+      $window.commitDOM($windowRequest, Boolean($slots.item));
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $geometry.attach($root, $signal, undefined);
+      const $rev = $pubView();
+      bindScroll($geometry, $root, $signal, "vertical", () => { $inputs = $owner.read(); return { preserveAnchor: fn_scroll_preserveAnchor(), position: fn_scroll_position() }; }, ($f) => { observeNativeAction(act_scroll($f)); }, true);
+      $window.attach($geometry, $root, $signal, "vertical", () => { $inputs = $owner.read(); return { keys: fn_window_keys(), itemExtent: fn_window_itemExtent(), overscan: fn_window_overscan(), limit: fn_window_limit(), preserveAnchor: fn_scroll_preserveAnchor() }; }, $refresh, ($f) => { observeNativeAction(act_window($f)); });
+      $geometry.commit($rev);
+    });
+    const $render = () => {
+      $inputs = $published();
+      void $refreshTick.value;
+      const $req = $windowRequest = $window.request;
+      return h("section", { ref: $inputRoot }, [h("div", { style: $window.trackStyle }, $req ? $req.keys.map(($k, $i) => h("div", { key: $k, "data-window-key": $k, style: $window.rowStyle($req.start + $i) }, $slots.item?.({ key: $k }))) : [])]);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onUpdated(() => { $syncPres();  });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    return $render;
+  },
+});
+export { Rows };
+
+const Anchored = defineComponent({
+  name: "Anchored",
+  setup(_props, { slots: $slots }) {
+    const $owner = new (LiveInputs)(() => undefined);
+    const $geometry = new (ViewGeometry)();
+    const fn_scroll_preserveAnchor_2 = (): boolean => true;
+    const $pubView = (): number => {
+      const $rev = $geometry.revisionFor(fn_scroll_preserveAnchor_2());
+      $geometry.publishInputs(fn_scroll_preserveAnchor_2());
+      return $rev;
+    };
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $syncPres = () => {
+      const $rev = $pubView();
+      $geometry.commit($rev);
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $geometry.attach($root, $signal, undefined);
+      const $rev = $pubView();
+      bindScroll($geometry, $root, $signal, "vertical", () => { return { preserveAnchor: fn_scroll_preserveAnchor_2() }; }, undefined);
+      $geometry.commit($rev);
+    });
+    const $render = () => {
+      return h("section", { ref: $inputRoot }, [...($slots.default?.() ?? [])]);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onUpdated(() => { $syncPres();  });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    return $render;
+  },
+});
+export { Anchored };
+
+interface FadeInputs {
+  readonly shown: boolean;
+  readonly ms: number;
+  readonly noise: number;
+}
+const Fade = defineComponent({
+  name: "Fade",
+  props: {
+    shown: { type: null as unknown as PropType<boolean>, default: true },
+    ms: { type: null as unknown as PropType<number>, default: 80 },
+    noise: { type: null as unknown as PropType<number>, default: 0 },
+  },
+  emits: {
+    changed: (_v: Data5) => true,
+  },
+  setup($props, { slots: $slots, emit: $emit }) {
+    const emit_changed = (v: Data5) => $emit("changed", v);
+    const $read = (): FadeInputs => ({ shown: ((($props.shown) as unknown) === undefined ? true : readBool($props.shown, "Fade.shown")), ms: ((($props.ms) as unknown) === undefined ? 80 : readNumber($props.ms, "Fade.ms")), noise: ((($props.noise) as unknown) === undefined ? 0 : readNumber($props.noise, "Fade.noise")) });
+    const $published = $read; let $inputs!: FadeInputs;
+    const $owner = new (LiveInputs)($published);
+    const $geometry = new (ViewGeometry)();
+    const $presence = new (StructuralPresence)();
+    const fn_geometry_revision_3 = (): number => $inputs.noise;
+    const fn_presence_present = (): boolean => $inputs.shown;
+    const fn_presence_duration = (): number => $inputs.ms;
+    const $pubView = (): number => {
+      $inputs = $owner.read();
+      const $rev = fn_geometry_revision_3();
+      $geometry.publish(fn_geometry_revision_3());
+      return $rev;
+    };
+    const act_change = (s: Data5): ActionDispatch => {
+      if ($owner.active()) {
+        s = ((o) => Object.freeze({ generation: readNumber(ownMember(o, "generation", "Fade.change.s"), ("Fade.change.s") + ".generation"), phase: readText(ownMember(o, "phase", "Fade.change.s"), ("Fade.change.s") + ".phase"), revision: readNumber(ownMember(o, "revision", "Fade.change.s"), ("Fade.change.s") + ".revision") }))(readObject(s, "Fade.change.s"));
+      }
+      return dispatchAction($owner, () => {
+        const operand = s;
+        return sendSignals($owner, () => { emit_changed(operand); });
+      });
+    };
+    const $refreshTick = shallowRef(0), $refresh = () => { $refreshTick.value++; };
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $syncPres = () => {
+      const $rev = $pubView();
+      $geometry.commit($rev);
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $geometry.attach($root, $signal, undefined);
+      const $rev = $pubView();
+      $presence.attach($geometry, $signal, "transition", () => { $inputs = $owner.read(); return { present: fn_presence_present(), duration: fn_presence_duration() }; }, $refresh, ($f) => { observeNativeAction(act_change($f)); });
+      $geometry.commit($rev);
+    });
+    const $render = () => {
+      $inputs = $published();
+      void $refreshTick.value;
+      return h("section", { ref: $inputRoot }, ($presence.keepsContent(fn_presence_present()) ? [h("span", null, [...($slots.default?.() ?? [])])] : []));
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onUpdated(() => { $syncPres();  });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    return $render;
+  },
+});
+export { Fade };
+
+interface QuietInputs {
+  readonly shown: boolean;
+  readonly ms: number;
+}
+const Quiet = defineComponent({
+  name: "Quiet",
+  props: {
+    shown: { type: null as unknown as PropType<boolean>, default: true },
+    ms: { type: null as unknown as PropType<number>, default: 80 },
+  },
+  setup($props) {
+    const $read = (): QuietInputs => ({ shown: ((($props.shown) as unknown) === undefined ? true : readBool($props.shown, "Quiet.shown")), ms: ((($props.ms) as unknown) === undefined ? 80 : readNumber($props.ms, "Quiet.ms")) });
+    const $published = $read; let $inputs!: QuietInputs;
+    const $owner = new (LiveInputs)($published);
+    const $geometry = new (ViewGeometry)();
+    const $presence = new (StructuralPresence)();
+    const fn_presence_present_2 = (): boolean => $inputs.shown;
+    const fn_presence_duration_2 = (): number => $inputs.ms;
+    const $pubView = (): number => {
+      $inputs = $owner.read();
+      const $rev = $geometry.revisionFor(fn_presence_present_2(), fn_presence_duration_2());
+      $geometry.publishInputs(fn_presence_present_2(), fn_presence_duration_2());
+      return $rev;
+    };
+    const $refreshTick = shallowRef(0), $refresh = () => { $refreshTick.value++; };
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $syncPres = () => {
+      const $rev = $pubView();
+      $geometry.commit($rev);
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $geometry.attach($root, $signal, undefined);
+      const $rev = $pubView();
+      $presence.attach($geometry, $signal, "transition", () => { $inputs = $owner.read(); return { present: fn_presence_present_2(), duration: fn_presence_duration_2() }; }, $refresh, undefined);
+      $geometry.commit($rev);
+    });
+    const $render = () => {
+      $inputs = $published();
+      void $refreshTick.value;
+      return h("section", { ref: $inputRoot }, ($presence.keepsContent(fn_presence_present_2()) ? [h("i", null, [])] : []));
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onUpdated(() => { $syncPres();  });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    return $render;
+  },
+});
+export { Quiet };
+
+interface PresentationInputs {
+  readonly items: Data0;
+}
+const Presentation = defineComponent({
+  name: "Presentation",
+  props: {
+    items: { type: null as unknown as PropType<Data0>, required: true },
+  },
+  setup($props, { slots: $slots }) {
+    const $read = (): PresentationInputs => ({ items: ((($props.items) as unknown) === undefined ? missingInput("Presentation.items") : readTextList($props.items, "Presentation.items")) });
+    const $published = $read; let $inputs!: PresentationInputs;
+    const fn_child_key = (): string => "e";
+    const fn_child_key_2 = (): string => "l";
+    const fn_child_key_3 = (): string => "a";
+    const fn_child_key_4 = (): string => "r";
+    const fn_cp_items = (): Data0 => $inputs.items;
+    const fn_child_key_5 = (): string => "s";
+    const fn_child_key_6 = (): string => "f";
+    const fn_child_key_7 = (): string => "q";
+    const $render = () => {
+      $inputs = $published();
+      return h("div", null, [h(Exact, { key: fn_child_key() }), h(Later, { key: fn_child_key_2() }), h(Axis, { key: fn_child_key_3() }), h(Rows, { key: fn_child_key_4(), items: fn_cp_items() }, { item: $slots.item }), h(Anchored, { key: fn_child_key_5() }), h(Fade, { key: fn_child_key_6() }), h(Quiet, { key: fn_child_key_7() })]);
+    };
+    return $render;
+  },
+});
+export { Presentation };

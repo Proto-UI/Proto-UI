@@ -9,17 +9,14 @@
  * needed: a target that legitimately refuses a program is recorded as an
  * explicit rejection file instead of being skipped.
  *
- * Storage: the complete logical file map is sorted and compressed together
- * within the 2 MiB budget. Each byte is preserved; `capture.mjs --export`
- * writes individual text files and `--plain` captures that same layout.
- * Existing directories of plain or individually compressed v1 files remain
- * readable. Archive and individual-file storage cannot be mixed.
+ * Storage lives in `archive.mjs`: one plain text file per logical entry plus a
+ * sorted index, so a changed snapshot is an ordinary text diff and unrelated
+ * snapshots cannot conflict. The legacy single archive and directories of
+ * plain or individually compressed v1 files remain readable.
  */
-import { createHash } from 'node:crypto';
-import { mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { emitFlutter } from '@proto.ui/compiler/targets/flutter';
@@ -29,12 +26,26 @@ import { ComponentIRDiagnostic } from '@proto.ui/compiler/targets/validate';
 import { emitVue2 } from '@proto.ui/compiler/targets/vue2';
 import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
 import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
+import { baselineDir, readBaseline } from './archive.mjs';
 import { formatDiff } from './diff.mjs';
 import { MANIFEST } from './manifest.mjs';
 
-export const goldenDir = fileURLToPath(new URL('.', import.meta.url));
+export {
+  ARCHIVE_FILE,
+  INDEX_FILE,
+  MAX_BASELINE_BYTES,
+  SNAPSHOTS_DIR,
+  baselineDir,
+  baselineBytes,
+  canonicalBytes,
+  decodeBaseline,
+  encodeBaseline,
+  goldenDir,
+  readBaseline,
+  writeBaseline,
+} from './archive.mjs';
+
 export const repoRoot = fileURLToPath(new URL('../../../../', import.meta.url));
-export const baselineDir = path.join(goldenDir, 'baseline');
 
 // Baseline files carry a `.golden` suffix so that neither the workspace
 // type-check (`packages/**/*.ts`) nor the commit formatter touches the
@@ -167,88 +178,6 @@ export async function loadProgram(entry) {
   });
 }
 
-const HEADER = 'proto-ui-golden v1';
-export const ARCHIVE_FILE = 'snapshots.archive.golden';
-export const MAX_BASELINE_BYTES = 2 * 1024 * 1024;
-
-const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
-
-/**
- * Lossless on-disk form of one baseline text: a header line carrying the
- * sha256 and byte length of the text, then the raw-deflated text.
- *
- * @param {string} text
- * @returns {Buffer}
- */
-export function encodeBaseline(text) {
-  const bytes = Buffer.from(text, 'utf8');
-  const header = `${HEADER} sha256=${sha256(bytes)} bytes=${bytes.length}\n`;
-  return Buffer.concat([Buffer.from(header, 'utf8'), deflateRawSync(bytes, { level: 9 })]);
-}
-
-/**
- * Inverse of `encodeBaseline`. Plain text (no header) is returned as is, so a
- * directory written with `--plain` or `--export` can be compared directly.
- *
- * @param {Buffer} bytes
- * @param {string} [name] file name used in error messages
- * @returns {string}
- */
-export function decodeBaseline(bytes, name = 'baseline') {
-  const decodeText = (value) => {
-    try {
-      return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(value);
-    } catch (cause) {
-      throw new Error(`${name}: golden baseline is corrupt (invalid UTF-8)`, { cause });
-    }
-  };
-  if (!bytes.subarray(0, 'proto-ui-golden'.length).equals(Buffer.from('proto-ui-golden')))
-    return decodeText(bytes);
-  const end = bytes.indexOf(0x0a);
-  const fields =
-    end < 0
-      ? null
-      : /^proto-ui-golden v1 sha256=([a-f0-9]{64}) bytes=(0|[1-9][0-9]*)$/.exec(
-          bytes.subarray(0, end).toString('latin1')
-        );
-  if (!fields || !Number.isSafeInteger(Number(fields[2])))
-    throw new Error(`${name}: golden baseline is corrupt (invalid v1 header)`);
-  const payload = bytes.subarray(end + 1);
-  let inflated;
-  try {
-    inflated = inflateRawSync(payload, {
-      info: true,
-      maxOutputLength: Math.max(1, Number(fields[2])),
-    });
-  } catch (cause) {
-    throw new Error(`${name}: golden baseline is corrupt (invalid compressed payload)`, { cause });
-  }
-  if (inflated.engine.bytesWritten !== payload.length)
-    throw new Error(`${name}: golden baseline is corrupt (trailing compressed bytes)`);
-  const actual = inflated.buffer;
-  if (actual.length !== Number(fields[2]) || sha256(actual) !== fields[1]) {
-    throw new Error(`${name}: golden baseline is corrupt (sha256 or length mismatch)`);
-  }
-  return decodeText(actual);
-}
-
-/** Logical names are portable relative paths, never filesystem instructions. */
-function addBaselineFile(files, name, content) {
-  if (
-    typeof name !== 'string' ||
-    !name.isWellFormed() ||
-    !name.endsWith('.golden') ||
-    !name.includes('/') ||
-    /[\\:\u0000-\u001f\u007f]/u.test(name) ||
-    name.split('/').some((part) => !part || part === '.' || part === '..')
-  )
-    throw new Error(`golden baseline has an invalid logical file name: ${JSON.stringify(name)}`);
-  if (typeof content !== 'string')
-    throw new Error(`${name}: golden baseline content must be a string`);
-  if (files.has(name)) throw new Error(`${name}: duplicate golden baseline logical file`);
-  files.set(name, content);
-}
-
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 
 const diagnosticOf = (item) => ({
@@ -298,103 +227,6 @@ export async function renderAll(manifest = MANIFEST) {
   const out = new Map();
   for (const entry of manifest) out.set(entry.id, await renderProgram(entry));
   return out;
-}
-
-const walk = (dir, prefix = '') => {
-  /** @type {string[]} */
-  const found = [];
-  for (const item of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
-    a.name.localeCompare(b.name)
-  )) {
-    const rel = prefix ? `${prefix}/${item.name}` : item.name;
-    if (item.isDirectory()) found.push(...walk(path.join(dir, item.name), rel));
-    else if (item.isFile()) found.push(rel);
-    else throw new Error(`${rel}: golden storage must contain regular files and directories`);
-  }
-  return found;
-};
-
-/** @returns {Map<string, string>} relative file name -> baseline text */
-export function readBaseline(dir = baselineDir) {
-  const files = new Map();
-  const stored = walk(dir);
-  if (stored.includes(ARCHIVE_FILE)) {
-    if (stored.length !== 1)
-      throw new Error(`${dir}: mixed golden archive and individual-file storage`);
-    const bytes = readFileSync(path.join(dir, ARCHIVE_FILE));
-    if (!bytes.subarray(0, HEADER.length).equals(Buffer.from(HEADER)))
-      throw new Error(`${ARCHIVE_FILE}: golden archive requires a compressed v1 header`);
-    let entries;
-    try {
-      entries = JSON.parse(decodeBaseline(bytes, ARCHIVE_FILE));
-    } catch (cause) {
-      throw new Error(`${ARCHIVE_FILE}: cannot read golden archive: ${cause.message}`, { cause });
-    }
-    if (!Array.isArray(entries))
-      throw new Error(`${ARCHIVE_FILE}: golden archive must contain an entry array`);
-    for (const entry of entries) {
-      if (!Array.isArray(entry) || entry.length !== 2)
-        throw new Error(`${ARCHIVE_FILE}: golden archive entry must be a [name, text] pair`);
-      addBaselineFile(files, entry[0], entry[1]);
-    }
-    return files;
-  }
-  for (const rel of stored)
-    addBaselineFile(files, rel, decodeBaseline(readFileSync(path.join(dir, rel)), rel));
-  return files;
-}
-
-/**
- * Write rendered files into `dir`, removing files that are no longer produced.
- *
- * @param {Map<string, Map<string, string>>} rendered
- * @param {string} [dir]
- * @param {{ plain?: boolean }} [options] `plain` writes the text itself
- * @returns {{ written: number, removed: string[], bytes: number }}
- */
-export function writeBaseline(rendered, dir = baselineDir, { plain = false } = {}) {
-  const logical = new Map();
-  for (const [id, files] of rendered)
-    for (const [name, content] of files) addBaselineFile(logical, `${id}/${name}`, content);
-  const entries = [...logical].sort(([left], [right]) =>
-    left < right ? -1 : left > right ? 1 : 0
-  );
-  const stored = plain
-    ? new Map(entries.map(([name, text]) => [name, Buffer.from(text, 'utf8')]))
-    : new Map([[ARCHIVE_FILE, encodeBaseline(JSON.stringify(entries))]]);
-  mkdirSync(dir, { recursive: true });
-  let written = 0;
-  let bytes = 0;
-  for (const [rel, payload] of stored) {
-    const file = path.join(dir, rel);
-    mkdirSync(path.dirname(file), { recursive: true });
-    bytes += payload.length;
-    let current = null;
-    try {
-      current = readFileSync(file);
-    } catch (error) {
-      if (error.code !== 'ENOENT') throw error;
-    }
-    if (!current?.equals(payload)) {
-      writeFileSync(file, payload);
-      written++;
-    }
-  }
-  /** @type {string[]} */
-  const removed = [];
-  for (const rel of walk(dir)) {
-    if (stored.has(rel)) continue;
-    rmSync(path.join(dir, rel));
-    removed.push(rel);
-  }
-  return { written, removed, bytes };
-}
-
-/** @returns {number} stored size of the baseline directory in bytes */
-export function baselineBytes(dir = baselineDir) {
-  let bytes = 0;
-  for (const rel of walk(dir)) bytes += readFileSync(path.join(dir, rel)).length;
-  return bytes;
 }
 
 /**

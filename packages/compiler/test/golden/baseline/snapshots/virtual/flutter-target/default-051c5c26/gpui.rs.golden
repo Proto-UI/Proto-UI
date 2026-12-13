@@ -1,0 +1,79 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+#[derive(Clone, Debug)] pub struct BadgeProps {  }
+impl BadgeProps { pub fn new() -> Self { Self {  } } }
+impl Default for BadgeProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct BadgeProjection {  }
+impl BadgeProjection {  }
+#[derive(Clone, Debug)] pub enum BadgeSignal { changed(f64) }
+impl g::EventEmitter<BadgeSignal> for Badge {}
+pub struct Badge { props: BadgeProps, appearance: Option<Box<dyn Fn(&BadgeProjection, &mut Sty)>>, field_0: f64, publication: p::PublicationQueue<BadgeCommand> }
+pub struct BadgeActions<'a, 'app> { owner: &'a mut Badge, cx: &'a mut Cx<'app, Badge> }
+impl BadgeActions<'_, '_> {
+  pub fn act(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(BadgeCommand::Action1(), __pui_c), |_, _| {}) }
+}
+enum BadgeCommand { Props(BadgeProps), Action1() }
+impl Badge {
+pub fn new(props: BadgeProps) -> Self {
+  let field_0 = Self::__pui_fn_0();
+  Self { props, appearance: None, field_0, publication: p::PublicationQueue::new() }
+}
+pub fn with_appearance(mut self, s: impl Fn(&BadgeProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
+pub fn projection(&self) -> BadgeProjection { BadgeProjection {  } }
+pub fn set_props(&mut self, props: BadgeProps, cx: &mut Cx<Self>) -> ActionOutcome {  self.__pui_submit(BadgeCommand::Props(props), cx) }
+pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> BadgeActions<'a, 'app> { BadgeActions { owner: self, cx } }
+fn __pui_submit(&mut self, cmd: BadgeCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  if self.publication.publishing { self.publication.q.push_back(cmd); return Queued; }
+  self.__pui_run(cmd, cx)
+}
+fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+  self.publication.publishing = false;
+  while !self.publication.publishing {
+    let Some(cmd) = self.publication.q.pop_front() else { break; };
+    self.__pui_run(cmd, cx);
+  }
+}
+fn __pui_run(&mut self, cmd: BadgeCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  match cmd {
+    BadgeCommand::Props(props) => {
+      let changed = false; self.props = props;
+      if changed {
+        p::begin_delivery(cx);
+        cx.notify();
+        self.publication.mark(cx, true, Self::__pui_resume);
+      }
+      Committed
+    }
+    BadgeCommand::Action1() => {
+      let mut pending_0 = p::PendingWrite::new(&self.field_0);
+      pending_0.write(f64::from_bits(0x3ff0000000000000_u64));
+      if let Some(next) = pending_0.finish() {
+        self.field_0 = next;
+      }
+      p::begin_delivery(cx);
+      cx.emit(BadgeSignal::changed(f64::from_bits(0x3ff0000000000000_u64)));
+      self.publication.mark(cx, true, Self::__pui_resume);
+      return Committed;
+    }
+  }
+}
+fn __pui_fn_0() -> f64 {
+  return f64::from_bits(0x0000000000000000_u64);
+}
+}
+impl g::Render for Badge {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    {
+      let mut node = g::div().flex().flex_row();
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;
