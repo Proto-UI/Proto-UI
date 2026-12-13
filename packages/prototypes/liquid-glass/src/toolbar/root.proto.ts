@@ -39,8 +39,8 @@ export default definePrototype<LiquidGlassToolbarRootProps, ToolbarRootExposes>(
       when: (w) =>
         w.all(
           w.prop('material').eq('auto'),
-          w.not(w.meta('preference.reducedTransparency').eq('reduce')),
-          w.not(w.meta('preference.forcedColors').eq('active'))
+          w.meta('preference.reducedTransparency').eq('no-preference'),
+          w.meta('preference.forcedColors').eq('none')
         ),
       intent: (i) => i.feedback.style.use(tw('ring-1 ring-inset ring-foreground/10')),
     });
@@ -48,8 +48,8 @@ export default definePrototype<LiquidGlassToolbarRootProps, ToolbarRootExposes>(
       when: (w) =>
         w.any(
           w.prop('material').eq('opaque'),
-          w.meta('preference.reducedTransparency').eq('reduce'),
-          w.meta('preference.forcedColors').eq('active')
+          w.not(w.meta('preference.reducedTransparency').eq('no-preference')),
+          w.not(w.meta('preference.forcedColors').eq('none'))
         ),
       intent: (i) => i.feedback.style.use(tw('shadow-sm')),
     });

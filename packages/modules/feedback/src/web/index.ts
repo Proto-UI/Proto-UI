@@ -6,6 +6,7 @@ import {
   type MaterialSlot,
   type MaterialSourceRequest,
 } from '@proto.ui/core';
+import { runAllSteps } from '@proto.ui/core/internal';
 import { oklabToLinearSrgb } from '../motion/color';
 import {
   resolveMaterialPolicy,
@@ -115,7 +116,7 @@ function parseAlpha(token: string | undefined): number | null {
   const s = token.trim();
   if (!s) return null;
   const n = s.endsWith('%') ? Number(s.slice(0, -1)) / 100 : Number(s);
-  return Number.isFinite(n) ? clamp01(n) : null;
+  return Number.isFinite(n) ? n : null;
 }
 
 function linearToSrgb(ch: number): number | null {
@@ -126,7 +127,8 @@ function linearToSrgb(ch: number): number | null {
 
 export function parseOpaqueCssColor(raw: string): Rgba | null {
   const text = raw.trim().toLowerCase();
-  if (!text || text === 'transparent' || text === 'none') return null;
+  if (!text || text === 'transparent' || text === 'none' || text.indexOf('/') !== text.lastIndexOf('/'))
+    return null;
   const rgb = /^rgba?\(([^)]+)\)$/.exec(text);
   if (rgb) {
     const [cp, ap] = rgb[1]!
@@ -139,11 +141,7 @@ export function parseOpaqueCssColor(raw: string): Rgba | null {
     const alpha = parseAlpha(
       ch.length === 4 && ap === undefined ? ch[3] : ch.length === 3 ? ap : ''
     );
-    if (
-      (ch.length !== 3 && !(ch.length === 4 && ap === undefined)) ||
-      alpha === null ||
-      alpha < 0.999
-    )
+    if ((ch.length !== 3 && !(ch.length === 4 && ap === undefined)) || alpha !== 1)
       return null;
     const nums = ch.slice(0, 3).map((t) => {
       const n = t.endsWith('%') ? Number(t.slice(0, -1)) / 100 : Number(t) / 255;
@@ -156,7 +154,7 @@ export function parseOpaqueCssColor(raw: string): Rgba | null {
     const [cp, ap] = srgb[1]!.split('/').map((s) => s.trim());
     const alpha = parseAlpha(ap);
     const parts = cp!.split(/\s+/).filter(Boolean);
-    if (alpha === null || alpha < 0.999 || parts.length !== 3) return null;
+    if (alpha !== 1 || parts.length !== 3) return null;
     const nums = parts.map((p) => (p.endsWith('%') ? Number(p.slice(0, -1)) / 100 : Number(p)));
     return nums.every((n) => Number.isFinite(n) && n >= -0.0005 && n <= 1.0005)
       ? [clamp01(nums[0]!), clamp01(nums[1]!), clamp01(nums[2]!), 1]
@@ -167,7 +165,7 @@ export function parseOpaqueCssColor(raw: string): Rgba | null {
     const [cp, ap] = oklch[1]!.split('/').map((s) => s.trim());
     const parts = cp!.split(/\s+/).filter(Boolean);
     const alpha = parseAlpha(ap);
-    if (alpha === null || alpha < 0.999 || parts.length !== 3) return null;
+    if (alpha !== 1 || parts.length !== 3) return null;
     const [lt, ct, ht] = parts as [string, string, string];
     const lRaw = lt.endsWith('%') ? Number(lt.slice(0, -1)) / 100 : Number(lt);
     const cRaw = ct.endsWith('%') ? (Number(ct.slice(0, -1)) / 100) * 0.4 : Number(ct);
@@ -248,20 +246,30 @@ const inlinePair = (el: HTMLElement, p: string): [string, string] => [
 const setInline = (el: HTMLElement, p: string, val: string, pri: string) =>
   val ? el.style.setProperty(p, val, pri) : el.style.removeProperty(p);
 
+interface MaterialView {
+  readonly geometry: MaterialGeometryHost;
+  readonly root: HTMLElement;
+  readonly signal: AbortSignal;
+  readonly lifetime: AbortController;
+  readonly slot: MaterialSlot;
+  readonly readCandidates: () => readonly MaterialCandidate[];
+  readonly report?: (sample: MaterialSample) => void;
+  preferenceSource?: MaterialPreferenceSource;
+  provider?: MaterialHostProvider;
+  defaults?: MaterialPreferenceSource;
+}
+
+type Subscription<T> = { readonly source: T; dispose?: () => void };
+
 export class MaterialSurface {
   readonly #defaultPref?: (doc?: Document) => MaterialPreferenceSource | undefined;
-  #root?: HTMLElement;
-  #signal?: AbortSignal;
-  #geometry?: MaterialGeometryHost;
-  #slot?: MaterialSlot;
-  #readCandidates?: () => readonly MaterialCandidate[];
-  #report?: (sample: MaterialSample) => void;
-  #prefSource?: MaterialPreferenceSource;
-  #provider?: MaterialHostProvider;
+  #requested?: MaterialView;
+  #view?: MaterialView;
+  #prefs?: Subscription<MaterialPreferenceSource>;
+  #host?: Subscription<MaterialHostProvider>;
   #activeProvider?: MaterialHostProvider;
-  #prefUnsub?: () => void;
-  #providerUnsub?: () => void;
-  #frame?: MaterialLayoutFrame;
+  #syncing = false;
+  #pending = false;
   #lastSample?: MaterialSample;
   #reservedBg?: SavedInline;
   #providerInline = new Map<string, SavedInline>();
@@ -280,69 +288,82 @@ export class MaterialSurface {
     preferenceSource?: MaterialPreferenceSource,
     provider?: MaterialHostProvider
   ): void {
-    this.#teardown();
-    if (signal.aborted) return;
-    this.#geometry = geometry;
-    this.#root = root;
-    this.#signal = signal;
-    try {
-      this.#slot = snapshotMaterialSlot(slot);
-    } catch {
-      this.#slot = slot;
-    }
-    this.#readCandidates = readCandidates;
-    this.#report = report;
-    this.#prefSource = preferenceSource;
-    this.#provider = provider;
-    signal.addEventListener('abort', this.#onAbort, { once: true });
-    this.#bindPrefs();
-    this.#bindProvider();
-    geometry.listen(signal, (frame) => {
-      this.#frame = frame;
-      this.#sync();
-    });
-    const cur = geometry.current();
-    if (cur) {
-      this.#frame = cur;
-      this.#sync();
-    }
-  }
-
-  update(preferenceSource?: MaterialPreferenceSource, provider?: MaterialHostProvider): void {
-    const pCh = !Object.is(preferenceSource, this.#prefSource);
-    const prCh = !Object.is(provider, this.#provider);
-    if (!pCh && !prCh) return;
-    if (pCh) {
-      this.#prefSource = preferenceSource;
-      this.#bindPrefs();
-    }
-    if (prCh) {
-      this.#provider = provider;
-      this.#bindProvider();
+    if (signal.aborted) {
+      this.#requested = undefined;
+    } else {
+      let declaration: MaterialSlot;
+      try {
+        declaration = snapshotMaterialSlot(slot);
+      } catch {
+        // The policy reports invalid-material-slot for a rejected declaration.
+        declaration = slot;
+      }
+      this.#requested = {
+        geometry,
+        root,
+        signal,
+        lifetime: new AbortController(),
+        slot: declaration,
+        readCandidates,
+        report,
+        preferenceSource,
+        provider,
+      };
     }
     this.#sync();
   }
 
-  readonly #onAbort = () => this.#teardown();
-  #activePrefs() {
-    return this.#prefSource ?? this.#defaultPref?.(this.#root?.ownerDocument);
+  update(preferenceSource?: MaterialPreferenceSource, provider?: MaterialHostProvider): void {
+    const view = this.#requested;
+    if (!view || (view.preferenceSource === preferenceSource && view.provider === provider)) return;
+    view.preferenceSource = preferenceSource;
+    view.provider = provider;
+    this.#sync();
   }
-  #bindPrefs() {
-    this.#prefUnsub?.();
-    this.#prefUnsub = undefined;
-    if (!this.#root || !this.#signal || this.#signal.aborted) return;
-    this.#prefUnsub = this.#activePrefs()?.subscribe(PREF_KEYS, () => this.#sync(), this.#signal);
-  }
-  #bindProvider() {
-    this.#providerUnsub?.();
-    this.#providerUnsub = undefined;
-    if (!this.#signal || this.#signal.aborted || typeof this.#provider?.subscribe !== 'function')
-      return;
+
+  readonly #onAbort = () => this.#sync();
+
+  #bindPrefs(view: MaterialView) {
+    const source =
+      view.preferenceSource ?? (view.defaults ??= this.#defaultPref?.(view.root.ownerDocument));
+    if (source === this.#prefs?.source) return;
+    const previous = this.#prefs;
+    this.#prefs = undefined;
+    previous?.dispose?.();
+    if (!source || this.#pending) return;
+    const lease: Subscription<MaterialPreferenceSource> = { source };
     try {
-      this.#providerUnsub = this.#provider.subscribe(() => this.#sync(), this.#signal);
+      lease.dispose = source.subscribe(
+        PREF_KEYS,
+        () => {
+          if (this.#prefs === lease) this.#sync();
+        },
+        view.lifetime.signal
+      );
     } catch {
-      this.#providerUnsub = undefined;
+      // Without a live observation, all four inputs remain unknown.
+      return;
     }
+    this.#prefs = lease;
+  }
+
+  #bindProvider(view: MaterialView) {
+    const source = view.provider;
+    if (source === this.#host?.source) return;
+    const previous = this.#host;
+    this.#host = undefined;
+    previous?.dispose?.();
+    if (!source || this.#pending) return;
+    const lease: Subscription<MaterialHostProvider> = { source };
+    try {
+      lease.dispose = source.subscribe?.(() => {
+        if (this.#host === lease) this.#sync();
+      }, view.lifetime.signal);
+    } catch {
+      // A failed provider subscription cannot certify a current source.
+      return;
+    }
+    this.#host = lease;
   }
 
   #restoreBg(root: HTMLElement) {
@@ -386,23 +407,49 @@ export class MaterialSurface {
   }
 
   #sync(): void {
-    if (
-      !this.#root ||
-      !this.#signal ||
-      this.#signal.aborted ||
-      !this.#geometry ||
-      !this.#slot ||
-      !this.#readCandidates
-    )
+    // A provider can invalidate or replace the view inside commit. Finish recording
+    // its owned paint before the next pass measures or releases that paint.
+    if (this.#syncing) {
+      this.#pending = true;
       return;
-    const frame = this.#geometry.current() ?? this.#frame;
-    if (!frame) return;
-    const root = this.#root;
+    }
+    this.#syncing = true;
+    try {
+      do {
+        this.#pending = false;
+        if (this.#requested?.signal.aborted) this.#requested = undefined;
+        const view = this.#requested;
+        if (this.#view && this.#view !== view) this.#teardown(this.#view);
+        if (!view || this.#pending) continue;
+        if (!this.#view) {
+          this.#view = view;
+          view.signal.addEventListener('abort', this.#onAbort, { once: true });
+          view.geometry.listen(view.lifetime.signal, () => {
+            if (this.#view === view) this.#sync();
+          });
+        }
+        if (!this.#pending) this.#bindPrefs(view);
+        if (!this.#pending) this.#bindProvider(view);
+        if (!this.#pending) this.#paint(view);
+      } while (this.#pending);
+    } finally {
+      this.#syncing = false;
+    }
+  }
+
+  #paint(attachment: MaterialView): void {
+    const { root, slot } = attachment;
+    const frame = attachment.geometry.current();
+    if (!frame || frame.root !== root) {
+      this.#lastSample = undefined;
+      if (this.#activeProvider) this.#releaseLease(root);
+      return;
+    }
     const suspended = this.#suspendOwned(root);
     let candidates: readonly MaterialCandidate[] = [];
     let readFailed = false;
     try {
-      candidates = this.#readCandidates();
+      candidates = attachment.readCandidates();
     } catch {
       readFailed = true;
     }
@@ -427,10 +474,14 @@ export class MaterialSurface {
       dpr: Number.isFinite(rawDpr) && rawDpr > 0 ? rawDpr : 1,
       axisAligned: css ? isAxisAlignedTransform(css.transform || 'none') : false,
     } as const;
-    const prefSrc = this.#activePrefs();
+    const prefSrc = this.#prefs?.source;
     const readPref = <K extends MaterialPrefKey>(k: K) => {
-      const v = prefSrc?.get(k);
-      return typeof v === 'string' && PREF_VALUES[k].includes(v) ? v : 'unknown';
+      try {
+        const v = prefSrc?.get(k);
+        return typeof v === 'string' && PREF_VALUES[k].includes(v) ? v : 'unknown';
+      } catch {
+        return 'unknown';
+      }
     };
     const preferences = {
       reducedTransparency: readPref('preference.reducedTransparency'),
@@ -438,7 +489,7 @@ export class MaterialSurface {
       contrast: readPref('preference.contrast'),
       forcedColors: readPref('preference.forcedColors'),
     } as MaterialPolicyInput['preferences'];
-    const provider = this.#provider;
+    const provider = this.#host?.source;
     let providerFacts: MaterialProviderFacts | null = null;
     try {
       providerFacts = provider ? provider.facts : null;
@@ -446,28 +497,13 @@ export class MaterialSurface {
       providerFacts = null;
     }
     let sourceFacts: MaterialSourceFacts | null = null;
-    if (provider) {
-      if (typeof provider.sourceFacts === 'function') {
-        try {
-          sourceFacts = provider.sourceFacts(this.#slot.source, root);
-        } catch {
-          sourceFacts = null;
-        }
-      } else if (
-        providerFacts?.sourceKind &&
-        providerFacts.sourceKind === this.#slot.source.kind &&
-        this.#slot.source.kind !== 'owned-scene'
-      ) {
-        sourceFacts = {
-          kind: providerFacts.sourceKind,
-          current: root.isConnected,
-          sameScope: true,
-          excludesOwnOutput: true,
-        };
-      }
+    try {
+      sourceFacts = provider?.sourceFacts?.(slot.source, root) ?? null;
+    } catch {
+      sourceFacts = null;
     }
     let paintReservation: 'ready' | 'unavailable' | undefined;
-    if (this.#slot.paintReservation === 'required') {
+    if (slot.paintReservation === 'required') {
       try {
         paintReservation =
           typeof provider?.paintReservation === 'function'
@@ -478,7 +514,7 @@ export class MaterialSurface {
       }
     }
     let result = resolveMaterialPolicy({
-      slot: this.#slot,
+      slot,
       candidates: readFailed ? [] : candidates,
       finalStyle: {
         provenance: root.isConnected && css ? 'post-patch-complete' : 'unknown',
@@ -492,17 +528,13 @@ export class MaterialSurface {
       provider: providerFacts,
       ...(paintReservation ? { paintReservation } : {}),
     });
-    const reapply = () => {
-      for (const [p, [v, pri]] of suspended) setInline(root, p, v, pri);
-    };
+    for (const [p, [v, pri]] of suspended) setInline(root, p, v, pri);
+    if (this.#pending) return;
     if (result.decision === 'eligible' && provider && result.fallback) {
-      reapply();
       if (this.#activeProvider && this.#activeProvider !== provider) this.#releaseLease(root);
-      const [cv, cp] = inlinePair(root, 'background-color');
-      const reuse = this.#reservedBg && cv === this.#reservedBg[2] && cp === this.#reservedBg[3];
-      const bv = reuse ? this.#reservedBg![0] : cv;
-      const bp = reuse ? this.#reservedBg![1] : cp;
-      if (cv !== 'transparent' || cp !== '')
+      if (this.#pending) return;
+      const [bv, bp] = inlinePair(root, 'background-color');
+      if (bv !== 'transparent' || bp !== '')
         root.style.setProperty('background-color', 'transparent');
       const [av, ap] = inlinePair(root, 'background-color');
       this.#reservedBg = [bv, bp, av, ap];
@@ -514,7 +546,7 @@ export class MaterialSurface {
           root,
           generation: frame.generation,
           revision: frame.revision,
-          slot: this.#slot,
+          slot,
           candidate,
           policy: result,
           fallback: result.fallback,
@@ -556,9 +588,9 @@ export class MaterialSurface {
         });
       }
     } else {
-      reapply();
       this.#releaseLease(root);
     }
+    if (this.#pending) return;
     const sample: MaterialSample = Object.freeze({
       generation: frame.generation,
       revision: frame.revision,
@@ -571,25 +603,20 @@ export class MaterialSurface {
     });
     if (!sameSample(this.#lastSample, sample)) {
       this.#lastSample = sample;
-      this.#report?.(sample);
+      attachment.report?.(sample);
     }
   }
 
-  #teardown(): void {
-    this.#signal?.removeEventListener('abort', this.#onAbort);
-    this.#prefUnsub?.();
-    this.#providerUnsub?.();
-    if (this.#root) this.#releaseLease(this.#root);
-    this.#prefUnsub =
-      this.#providerUnsub =
-      this.#root =
-      this.#signal =
-      this.#geometry =
-      this.#slot =
-      this.#readCandidates =
-      this.#report =
-      this.#frame =
-      this.#lastSample =
-        undefined;
+  #teardown(view: MaterialView): void {
+    view.signal.removeEventListener('abort', this.#onAbort);
+    const prefs = this.#prefs;
+    const host = this.#host;
+    this.#view = this.#prefs = this.#host = this.#lastSample = undefined;
+    runAllSteps([
+      () => this.#releaseLease(view.root),
+      () => prefs?.dispose?.(),
+      () => host?.dispose?.(),
+      () => view.lifetime.abort(),
+    ]);
   }
 }
