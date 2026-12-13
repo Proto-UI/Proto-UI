@@ -43,6 +43,7 @@ import {
   installViewVisibilityRule,
   PUI_VIEW_DETACHED_ATTR,
   PUI_VIEW_PENDING_ATTR,
+  PUI_VIEW_REVEALING_ATTR,
   resolveOverlayLayerScheduler,
   type ProtoAdapterExposes,
   type ProtoAdapterProps,
@@ -183,6 +184,8 @@ type Vue2InternalState<Props extends PropsBaseType> = {
   pendingCommit: boolean;
   pendingSignal: CommitSignal | null;
   viewReady: boolean;
+  /** Layout scheduler used by this view's first-reveal transition barrier. */
+  revealSchedule: (task: () => void) => void;
   viewDisposed: boolean;
   terminalDisposed: boolean;
   activationVersion: number;
@@ -336,6 +339,7 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
         pendingCommit: false,
         pendingSignal: null,
         viewReady: false,
+        revealSchedule: schedule,
         viewDisposed: false,
         terminalDisposed: false,
         activationVersion: 0,
@@ -554,7 +558,26 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
         if (!state.viewReady || !target?.isConnected) return;
         notifyFocusTargetReady(this);
         afterVueCommit(runtime, this, () => {
-          if (getRootElement(this) === target) notifyFocusTargetReady(this);
+          if (getRootElement(this) !== target) return;
+          notifyFocusTargetReady(this);
+          // A retained focus request inside a portal subtree is satisfied by a
+          // readiness replay of its own view, not by this owner's view. An
+          // ordinary update is the only host commit a Visibility transition
+          // endpoint produces, so it must also reach portal descendants.
+          // finishPendingCommit applies the same projection guard.
+          notifyPortalSubtreeReadiness(target, () => {
+            const current = getState<Props>(this);
+            return (
+              getRootElement(this) === target &&
+              current.boundRoot === target &&
+              current.viewReady &&
+              !current.viewDisposed &&
+              !current.terminalDisposed &&
+              current.hostActive &&
+              (this as any).__puiShouldExist &&
+              current.owner.hasView
+            );
+          });
         });
       },
       activated() {
@@ -590,6 +613,9 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
         state.hostActive = false;
         state.activationVersion += 1;
         setViewReady(this, false);
+        // A deactivated KeepAlive root must not keep a stale first-reveal guard
+        // that its next activation epoch would inherit.
+        getRootElement(this)?.removeAttribute(PUI_VIEW_REVEALING_ATTR);
         getRootElement(this)?.setAttribute(PUI_VIEW_PENDING_ATTR, '');
         try {
           if (state.owner.hasView) return state.owner.detachView();
@@ -862,6 +888,11 @@ function initSession<Props extends PropsBaseType>(
     }
     const releases = [
       releasePortalReadiness,
+      () => {
+        // A retired physical epoch must not leave a first-reveal transition
+        // guard on an element a later epoch can adopt unchanged.
+        rootEl.removeAttribute(PUI_VIEW_REVEALING_ATTR);
+      },
       () => {
         if (ownedVisualStyle !== null && rootEl.getAttribute('data-pui-style') === ownedVisualStyle)
           rootEl.removeAttribute('data-pui-style');
@@ -1268,6 +1299,7 @@ function finishPendingCommit(vm: any, commitVersion: number) {
   state.pendingCommit = false;
   const signal = state.pendingSignal;
   state.pendingSignal = null;
+  const wasReady = state.viewReady;
   state.viewReady = true;
   state.eventGate?.enable();
   signal?.done?.();
@@ -1275,7 +1307,26 @@ function finishPendingCommit(vm: any, commitVersion: number) {
   // style frame without another Vue render, so finish this owned DOM attribute
   // explicitly. A lifecycle callback may replace, hide, or recommit the view.
   if (!isCurrentView() || state.pendingCommit || !state.viewReady) return;
-  root!.removeAttribute(PUI_VIEW_PENDING_ATTR);
+  const revealedRoot = root!;
+  // The first published frame must land at the final token value: an authored
+  // transition would otherwise sample between the unpublished and final style.
+  // finishPendingCommit applies the same reveal barrier as the other hosts.
+  if (!wasReady) revealedRoot.setAttribute(PUI_VIEW_REVEALING_ATTR, '');
+  revealedRoot.removeAttribute(PUI_VIEW_PENDING_ATTR);
+  if (!wasReady)
+    scheduleAfterWebLayout(
+      revealedRoot,
+      () => {
+        if (
+          commitVersion !== vm.__puiCommitVersion ||
+          getRootElement(vm) !== revealedRoot ||
+          revealedRoot.hasAttribute(PUI_VIEW_PENDING_ATTR)
+        )
+          return;
+        revealedRoot.removeAttribute(PUI_VIEW_REVEALING_ATTR);
+      },
+      state.revealSchedule
+    );
   // Remount event listeners and Runtime callback scope are live only after
   // acknowledgement. onUpdated retains Vue2's existing enabled-gate timing.
   notifyFocusTargetReady(vm);
