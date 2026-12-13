@@ -8,7 +8,12 @@ import { popoverRoot, popoverContent } from '../src/popover';
 import { toastViewport, toastRoot } from '../src/toast';
 import { datePickerRoot, datePickerContent } from '../src/date-picker';
 import { dropdownRoot, dropdownContent } from '../src/dropdown';
-import { navigationMenuRoot, navigationMenuContent } from '../src/navigation-menu';
+import {
+  navigationMenuRoot,
+  navigationMenuTrigger,
+  navigationMenuLink,
+  navigationMenuContent,
+} from '../src/navigation-menu';
 import { comboboxRoot, comboboxInput, comboboxContent } from '../src/combobox';
 import { autocompleteRoot, autocompleteInput } from '../src/autocomplete';
 import { commandDialogContent } from '../src/command';
@@ -42,6 +47,8 @@ for (const proto of [
   dropdownRoot,
   dropdownContent,
   navigationMenuRoot,
+  navigationMenuTrigger,
+  navigationMenuLink,
   navigationMenuContent,
   comboboxRoot,
   comboboxInput,
@@ -385,5 +392,61 @@ describe('shadcn wave-2 dark overlay rings, destructive/invalid focus rings, and
     for (const control of [dClose, tToggle, calPrev, nfInc]) {
       expect(tokens(control)).not.toContain('translate-y-px');
     }
+  });
+
+  it('clears navigation-menu trigger hover highlight when Root disables and re-enables the menu', async () => {
+    const navRoot = document.createElement(navigationMenuRoot.name);
+    setElementProps(navRoot, { styleProfile: 'vega' });
+    const navTrigger = document.createElement(navigationMenuTrigger.name);
+    setElementProps(navTrigger, { value: 'docs' });
+    navRoot.append(navTrigger);
+    document.body.append(navRoot);
+    await flush();
+
+    navTrigger.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
+    await flush();
+    expect(tokens(navTrigger)).toContain('bg-muted');
+
+    // Inherited disable from Root suppresses interaction without firing pointerleave.
+    setElementProps(navRoot, { styleProfile: 'vega', disabled: true });
+    await flush();
+    expect((navTrigger as any).getExposes().disabled.get()).toBe(true);
+    expect(navTrigger.hasAttribute('data-disabled')).toBe(true);
+    expect(tokens(navTrigger)).not.toContain('bg-muted');
+
+    // Re-enabling Root must not resurrect stale hover highlight.
+    setElementProps(navRoot, { styleProfile: 'vega', disabled: false });
+    await flush();
+    expect((navTrigger as any).getExposes().disabled.get()).toBe(false);
+    expect(tokens(navTrigger)).not.toContain('bg-muted');
+  });
+
+  it('suppresses navigation-menu action transitions and content motion under preference.reducedMotion=reduce', async () => {
+    setReducedMotion(true);
+
+    const navRoot = document.createElement(navigationMenuRoot.name);
+    setElementProps(navRoot, { value: 'docs', styleProfile: 'rhea' });
+    const navTrigger = document.createElement(navigationMenuTrigger.name);
+    setElementProps(navTrigger, { value: 'docs' });
+    const navContent = document.createElement(navigationMenuContent.name);
+    setElementProps(navContent, { value: 'docs' });
+    const navLink = document.createElement(navigationMenuLink.name);
+    setElementProps(navLink, { href: '#guide' });
+    navContent.append(navLink);
+    navRoot.append(navTrigger, navContent);
+    document.body.append(navRoot);
+    await flush();
+
+    expect(tokens(navTrigger)).toContain('transition-none');
+    const navAnchor = navLink.querySelector('a')!;
+    expect(navAnchor).not.toBeNull();
+    expect(tokens(navAnchor)).toContain('transition-none');
+
+    expect(tokens(navContent)).toContain('animate-none');
+    expect(tokens(navContent)).toContain('transition-none');
+    expect(tokens(navContent)).not.toContain('animate-in');
+    expect(tokens(navContent)).not.toContain('fade-in-0');
+    expect(tokens(navContent)).not.toContain('zoom-in-95');
+    expect(tokens(navContent)).not.toContain('duration-100');
   });
 });
