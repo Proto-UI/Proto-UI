@@ -1820,10 +1820,15 @@ export function emitEffectCallback(
   if (!effect.guard) return `(${params}) => { ${code()}; }`;
   const slot = ctx.localNames.get(effect.guard);
   if (!slot) reject('ir-shape', effect.source, 'Committed effect has no local slot.');
-  const prepared = scope.take('prepared');
-  ctx.localNames.set(effect.guard, prepared);
+  const hasOperands = effect.kind === 'emit'
+    ? effect.value.kind === 'prepared'
+    : effect.args.some((arg) => arg.kind === 'prepared');
+  const prepared = hasOperands ? scope.take('prepared') : undefined;
+  if (prepared) ctx.localNames.set(effect.guard, prepared);
   try {
-    return `(${params}) => { const ${prepared} = ${slot}; ${slot} = undefined; if (${prepared} !== undefined) { ${code()}; } }`;
+    // Decide membership before delivery. An absent branch needs neither a live owner nor inputs.
+    const capture = prepared ? `const ${prepared} = ${slot}!; ` : '';
+    return `${slot} === undefined ? undefined : (${params}) => { ${capture}${slot} = undefined; ${code()}; }`;
   } finally {
     ctx.localNames.set(effect.guard, slot);
   }

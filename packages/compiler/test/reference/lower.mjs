@@ -2,7 +2,7 @@
  * Test-only lowering from semantic HIR to executable closures. It deliberately imports no
  * compiler passes, target emitter or production scheduler: authored helpers remain calls,
  * and a private write set defines the transaction instead of trusting realized commits.
- * This is a scalar/value, single-instance oracle, not a renderer or a shipped runtime.
+ * Scalar/value owners may share a UI execution domain. The oracle does not render a host tree.
  */
 import { createReferenceFactory, compare, sync } from './execute.mjs';
 
