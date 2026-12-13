@@ -126,8 +126,13 @@ async function verifyMaterialLifecycle(page) {
   // 7. Reduced transparency, forced colors, and contrast overrides immediately release lease and restore style.
   for (const [key, val] of [
     ['preference.reducedTransparency', 'reduce'],
+    ['preference.reducedTransparency', 'unknown'],
     ['preference.forcedColors', 'active'],
+    ['preference.forcedColors', 'unknown'],
     ['preference.contrast', 'more'],
+    ['preference.contrast', 'less'],
+    ['preference.contrast', 'custom'],
+    ['preference.contrast', 'unknown'],
   ]) {
     const priorReleased = await page.evaluate(() => window.materialTest.glassProvider.released);
     await setPref(page, key, val);
@@ -142,7 +147,25 @@ async function verifyMaterialLifecycle(page) {
       'rgb(220, 230, 240)'
     );
     await setPref(page, key, key === 'preference.forcedColors' ? 'none' : 'no-preference');
+    assert.equal((await page.evaluate(() => window.materialTest.glassSamples.at(-1))).decision, 'eligible');
   }
+
+  // A matching advertised source kind cannot prove even an in-app source lease.
+  await page.evaluate(() => {
+    const h = window.materialTest;
+    return h.update({ glassProvider: { ...h.glassProvider, sourceFacts: undefined } });
+  });
+  await settle(page);
+  const unproven = await page.evaluate(() => window.materialTest.glassSamples.at(-1));
+  assert.equal(unproven.decision, 'opaque-fallback');
+  assert.deepEqual(unproven.diagnostics, ['source-lease-unavailable-or-mismatched']);
+  assert.equal(
+    await glassBtn.evaluate((el) => getComputedStyle(el).backgroundColor),
+    'rgb(220, 230, 240)'
+  );
+  await page.evaluate(() => window.materialTest.useCompositorForGlass(false));
+  await settle(page);
+  assert.equal((await page.evaluate(() => window.materialTest.glassSamples.at(-1))).decision, 'eligible');
 
   // 8. browser-compositor backend is rejected for liquid-glass while admitted for adaptive-blur.
   await page.evaluate(() => window.materialTest.useCompositorForGlass(true));

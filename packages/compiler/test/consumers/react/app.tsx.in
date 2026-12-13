@@ -12,6 +12,8 @@ const authored = createRef<AuthoringBadgeHandle>();
 let authoredProps: { label?: string; tone?: string } = {};
 let secondaryHidden = false;
 let savedSecondary: SelectionControlHandle;
+let replaceOnClick = false;
+let retired: SelectionControlHandle | undefined;
 const requests: Array<[string, string, number]> = [];
 const nested: Array<[string, number]> = [];
 let reenter = false;
@@ -27,7 +29,7 @@ function render() {
       <section id="badge"><DeliveryBadge connected={connected} caption={caption}
         appearance={({ available }) => ({ color: available ? 'green' : 'gray' })} /></section>
       <section id="authored"><AuthoringBadge ref={authored} {...authoredProps} /></section>
-      <section id="primary"><SelectionControl ref={primary} controlled={true}
+      <section id="primary"><SelectionControl key={retired ? 'replacement' : 'original'} ref={primary} controlled={true}
         accepted={accepted} candidate="B" initial="unused" disabled={disabled} prefix={prefix}
         appearance={({ selection }) => ({ borderTopWidth: selection === 'C' ? 7 : 2, borderTopStyle: 'solid' })}
         onRequested={(value) => {
@@ -38,7 +40,14 @@ function render() {
             const result = handle.choose();
             nested.push([result.status, handle.attempts]);
           }
-        }} /></section>
+        }}>
+        {(replaceOnClick || retired) && <span onClick={() => {
+          if (!replaceOnClick) return;
+          replaceOnClick = false;
+          retired = primary.current!;
+          render();
+        }}>Choose</span>}
+      </SelectionControl></section>
       <Activity mode={secondaryHidden ? 'hidden' : 'visible'}>
       <section id="secondary"><SelectionControl ref={secondary} controlled={false}
         accepted="unused" candidate="U2" initial="U1" disabled={false} prefix="Local: " /></section>
@@ -57,6 +66,8 @@ const trace = {
   badge(online: boolean, label: string) { connected = online; caption = label; render(); },
   publish(value: string, locked = false) { accepted = value; disabled = locked; prefix = 'New: '; render(); },
   enableReentry() { reenter = true; },
+  armReplacement() { replaceOnClick = true; render(); },
+  retiredStatus() { return retired!.choose().status; },
   snapshot() {
     return {
       primary: [primary.current!.selection, primary.current!.attempts],

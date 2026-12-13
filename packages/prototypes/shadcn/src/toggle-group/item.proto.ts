@@ -17,6 +17,18 @@ import { setupCollectionHover } from '../toolbar/action-visual';
 import type { ShadcnToggleGroupItemProps, ShadcnToggleGroupItemExposes } from './types';
 import { TOGGLE_GROUP_VISUAL_AXIS } from './visual';
 
+// The modern .cn-toggle-group-item spacing=0 recipe overrides the size inset.
+const JOINED_PADDING: Record<Exclude<ShadcnStyleId, 'new-york-v4'>, string> = {
+  vega: 'px-2',
+  nova: 'px-2',
+  maia: 'px-3',
+  lyra: 'px-2',
+  mira: 'px-2',
+  luma: 'px-3',
+  sera: 'px-6',
+  rhea: 'px-2',
+};
+
 const JOINED_ENDCAP_RADIUS: Record<
   ShadcnStyleId,
   { hFirst: string; hLast: string; vFirst: string; vLast: string } | null
@@ -58,10 +70,10 @@ const JOINED_ENDCAP_RADIUS: Record<
     vLast: 'rounded-b-[var(--pui-radius-3xl)]',
   },
   maia: {
-    hFirst: 'rounded-l-[var(--pui-radius-4xl)]',
-    hLast: 'rounded-r-[var(--pui-radius-4xl)]',
-    vFirst: 'rounded-t-[var(--pui-radius-4xl)]',
-    vLast: 'rounded-b-[var(--pui-radius-4xl)]',
+    hFirst: 'rounded-l-[var(--pui-radius-3xl)]',
+    hLast: 'rounded-r-[var(--pui-radius-3xl)]',
+    vFirst: 'rounded-t-[var(--pui-radius-3xl)]',
+    vLast: 'rounded-b-[var(--pui-radius-3xl)]',
   },
   lyra: null,
   sera: null,
@@ -229,6 +241,12 @@ export default definePrototype<ShadcnToggleGroupItemProps, ShadcnToggleGroupItem
         when: (w) => w.all(w.state(style).eq(profile), w.state(state.focusVisible).eq(true)),
         intent: (i) => i.feedback.style.use(tw(TOGGLE_FOCUS[profile])),
       });
+      if (profile !== 'new-york-v4') {
+        def.rule({
+          when: (w) => w.all(w.state(style).eq(profile), w.state(joined).eq(true)),
+          intent: (i) => i.feedback.style.use(tw(JOINED_PADDING[profile])),
+        });
+      }
       const endcaps = JOINED_ENDCAP_RADIUS[profile];
       if (endcaps) {
         def.rule({

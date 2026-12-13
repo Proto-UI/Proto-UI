@@ -89,6 +89,7 @@ export type ConsumerOptions = {
 export async function mount(
   scenario:
     | 'labels'
+    | 'toggle-group'
     | 'tooltip'
     | 'drawer'
     | 'tooltip-lifecycle'
@@ -149,6 +150,19 @@ export async function mount(
         ],
       },
       { key: 'item-label', proto: family.label, associations: pairs[2], children: ['Bold text'] },
+    ];
+  } else if (scenario === 'toggle-group') {
+    nodes = [
+      {
+        key: 'group',
+        proto: family.toggleGroupRoot,
+        props: { value: ['bold'] },
+        events: { valueChange: (e) => counts.value.push(e) },
+        children: [
+          { key: 'bold', proto: family.toggleGroupItem, props: { value: 'bold' }, children: ['Bold'] },
+          { key: 'italic', proto: family.toggleGroupItem, props: { value: 'italic' }, children: ['Italic'] },
+        ],
+      },
     ];
   } else if (scenario.startsWith('tooltip')) {
     const command: Prototype<any, any> = family.button;

@@ -10,7 +10,11 @@ import { chromium, type Browser, type Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { chromeExecutable } from './helpers/browser-harness';
 import { collectProtoStyleTokensFromFiles } from '../../../packages/cli/src/services/prototype-style-tokens';
-import { renderProtoStyleTokenCss } from '../../../packages/cli/src/services/proto-style-css';
+import {
+  renderPrefixedThemeCss,
+  renderProtoStyleTokenCss,
+} from '../../../packages/cli/src/services/proto-style-css';
+import { SHADCN_THEME_CSS } from '../../../packages/cli/src/legacy/type';
 import type { mount } from './fixtures/component-consumer-repairs';
 
 declare global {
@@ -190,6 +194,80 @@ it.each(cases)(
         1
       );
       await page.screenshot({ path: path.join(output, `${family}-${runtime}-labels.png`) });
+      expect(errors).toEqual([]);
+    } finally {
+      await page.close();
+    }
+  }
+);
+
+it.each(['react', 'wc', 'vue', 'vue2'] as const)(
+  'Shadcn %s ToggleGroup keeps selection and keyboard ownership across joined layout changes',
+  async (runtime) => {
+    const { page, errors } = await fixture('toggle-group', 'shadcn', runtime);
+    try {
+      await page.addStyleTag({ content: renderPrefixedThemeCss(SHADCN_THEME_CSS) });
+      const update = (spacing: 0 | 2, orientation: 'horizontal' | 'vertical', value: string) =>
+        page.evaluate(async ({ spacing, orientation, value }) => {
+          const { element, set } = window.repairFixture;
+          const first = element('bold')!;
+          const last = element('italic')!;
+          await set('group', {
+            value: [value], styleProfile: 'rhea', size: 'sm', variant: 'outline', spacing, orientation,
+          });
+          return first === element('bold') && last === element('italic');
+        }, { spacing, orientation, value });
+      const layout = () => page.evaluate(() => {
+        const { element } = window.repairFixture;
+        const group = element('group')!;
+        const first = element('bold')!;
+        const last = element('italic')!;
+        const a = first.getBoundingClientRect();
+        const b = last.getBoundingClientRect();
+        const axis = getComputedStyle(group).flexDirection;
+        return {
+          axis,
+          seam: axis === 'row' ? b.left - a.right : b.top - a.bottom,
+          padding: [getComputedStyle(first).paddingLeft, getComputedStyle(last).paddingRight],
+          radius: getComputedStyle(group).borderTopLeftRadius,
+          stops: [first.tabIndex, last.tabIndex].filter((n) => n === 0).length,
+        };
+      });
+      // Rhea at a 16px root uses px-2 for joined items, px-2.5 for small
+      // separated items, and overlaps a single outline border at a joined seam.
+      const capture = (name: string) => node(page, 'group').screenshot({
+        path: path.join(output, `shadcn-${runtime}-group-${name}.png`),
+      });
+      const joined = { seam: -1, padding: ['8px', '8px'], radius: '18px', stops: 1 };
+      expect(await update(0, 'horizontal', 'bold')).toBe(true);
+      await expect.poll(layout).toEqual({ ...joined, axis: 'row' });
+      await capture('horizontal');
+      await node(page, 'bold').focus();
+      expect(await update(0, 'vertical', 'bold')).toBe(true);
+      await expect.poll(layout).toEqual({ ...joined, axis: 'column' });
+      expect(await active(page)).toBe('bold');
+      await capture('vertical');
+      await page.keyboard.press('ArrowRight');
+      expect(await active(page)).toBe('bold');
+      await page.keyboard.press('ArrowDown');
+      await expect.poll(() => active(page)).toBe('italic');
+      expect(await page.evaluate(() => window.repairFixture.counts.value)).toEqual([]);
+      await page.keyboard.press('Space');
+      const requests = () => page.evaluate(() => window.repairFixture.counts.value);
+      await expect.poll(requests).toEqual([{ value: ['italic'] }]);
+      expect(await node(page, 'bold').getAttribute('aria-pressed')).toBe('true');
+      expect(await node(page, 'italic').getAttribute('aria-pressed')).toBe('false');
+      expect(await update(2, 'horizontal', 'italic')).toBe(true);
+      await expect.poll(layout).toEqual({
+        axis: 'row', seam: 8, padding: ['10px', '10px'], radius: '0px', stops: 1,
+      });
+      expect(await active(page)).toBe('italic');
+      expect(await node(page, 'bold').getAttribute('aria-pressed')).toBe('false');
+      expect(await node(page, 'italic').getAttribute('aria-pressed')).toBe('true');
+      await capture('separate');
+      await node(page, 'bold').click();
+      await expect.poll(requests).toEqual([{ value: ['italic'] }, { value: ['bold'] }]);
+      expect(await node(page, 'italic').getAttribute('aria-pressed')).toBe('true');
       expect(errors).toEqual([]);
     } finally {
       await page.close();
