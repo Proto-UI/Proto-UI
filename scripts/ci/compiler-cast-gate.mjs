@@ -96,6 +96,17 @@ function assertionContext(node, sourceFile, source) {
 
 const assertionKey = (relativeFile, assertion) => `${relativeFile}\u0000${assertion.context}`;
 
+function buildAllowlist(entries) {
+  const allowed = new Map();
+  const duplicates = [];
+  for (const entry of entries) {
+    const key = `${entry.file}\u0000${entry.context ?? ''}`;
+    if (allowed.has(key)) duplicates.push(key);
+    else allowed.set(key, entry.reason ?? '');
+  }
+  return { allowed, duplicates };
+}
+
 function scanSource(source, fileName = 'compiler-cast-gate.ts') {
   const scriptKind = fileName.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const sourceFile = ts.createSourceFile(
@@ -240,6 +251,14 @@ function selfTest() {
     console.error('[compiler-casts] self-test failed for AST allowlist context');
     process.exit(2);
   }
+  const duplicateAllowlist = buildAllowlist([
+    { file: 'fixture.ts', context: 'value = input as never', reason: 'first' },
+    { file: 'fixture.ts', context: 'value = input as never', reason: 'second' },
+  ]);
+  if (duplicateAllowlist.allowed.size !== 1 || duplicateAllowlist.duplicates.length !== 1) {
+    console.error('[compiler-casts] self-test failed for duplicate allowlist keys');
+    process.exit(2);
+  }
   console.log('[compiler-casts] self-test OK');
 }
 
@@ -256,13 +275,14 @@ if (!existsSync(sourceRoot) || !statSync(sourceRoot).isDirectory()) {
 const allowlist = existsSync(allowlistPath)
   ? (JSON.parse(readFileSync(allowlistPath, 'utf8')).allow ?? [])
   : [];
-const allowed = new Map(
-  allowlist.map((entry) => [`${entry.file}\u0000${entry.context ?? ''}`, entry.reason ?? ''])
-);
+const { allowed, duplicates: duplicateAllowlistKeys } = buildAllowlist(allowlist);
 const usedAllowlist = new Set();
 
 const files = walk(sourceRoot);
-const violations = [];
+const violations = duplicateAllowlistKeys.map((key) => {
+  const [file, context] = key.split('\u0000');
+  return `${file}: duplicate allowlist entry: ${context}`;
+});
 let total = 0;
 let asConst = 0;
 for (const file of files) {
