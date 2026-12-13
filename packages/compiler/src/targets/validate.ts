@@ -121,7 +121,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       reject('ir-shape', binding.source, 'Binding requires a nonempty id.');
     checkPrior(binding.type, ir.types.length, binding.source);
   };
-  const uniqueBindings = (bindings: readonly Binding[]): void => {
+  const uniqueBindings = (bindings: readonly Binding[]): ReadonlySet<string> => {
     const ids = new Set<string>();
     for (const binding of bindings) {
       checkBinding(binding);
@@ -129,6 +129,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         reject('ir-shape', binding.source, `Duplicate binding ${binding.id}.`);
       ids.add(binding.id);
     }
+    return ids;
   };
   ir.types.forEach((dt, i) => {
     if (
@@ -178,7 +179,9 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
 
   uniqueBindings(ir.externs.map((ext) => ext.binding));
   uniqueBindings(ir.keys.map((key) => key.binding));
+  const keyMap = new Map(ir.keys.map((key) => [key.binding.id, key.binding]));
   const externs = new Map(ir.externs.map((ext) => [ext.binding.id, ext]));
+  let externalCount = 0;
   for (const ext of ir.externs) {
     uniqueBindings(ext.params);
     if (ext.intrinsic !== undefined) {
@@ -202,14 +205,15 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           reject('ir-shape', ext.binding.source, 'Invalid intrinsic delay signature.');
         }
       }
-    }
+    } else externalCount++;
   }
   const reached = new Map<string, ReachedExtern>();
   const unwrapPres = (t: ValueType): ValueType => {
     const dt = dtOf(t);
     return dt?.kind === 'presence' ? dt.value : t;
   };
-  for (const body of componentBodies(ir)) {
+  const bodies = componentBodies(ir);
+  for (const body of bodies) {
     function fail(
       code: DiagnosticCode,
       src: SourceSpan | undefined,
@@ -265,7 +269,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         }
       }
     }
-    uniqueBindings([
+    const bindingIds = uniqueBindings([
       ...body.props,
       ...body.signals,
       ...body.fields.map((f) => f.binding),
@@ -276,14 +280,12 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     const fns = new Map(body.behaviors.map((b) => [b.binding.id, b]));
     const props = new Map(body.props.map((p) => [p.id, p]));
     const sigs = new Map(body.signals.map((s) => [s.id, s]));
-    const states = new Map(
-      body.fields.filter((f) => f.kind === 'state').map((f) => [f.binding.id, f])
-    );
+    const states = new Map<string, Binding>();
+    const captures = new Map<string, Binding>();
+    for (const { kind, binding } of body.fields)
+      (kind === 'state' ? states : captures).set(binding.id, binding);
     const ctxs = new Map(body.consumes.map((c) => [c.binding.id, c.binding]));
-    const caps = new Map(
-      body.fields.filter((f) => f.kind === 'capture').map((f) => [f.binding.id, f])
-    );
-    const claimedFams = new Map<string, string>();
+    const claimedFams = new Set<string>();
     const behaviorRef = (id: string, source: SourceSpan, phase?: Behavior['phase']) => {
       const fn = fns.get(id) ?? fail('unknown-binding', source, `Unknown behavior ${id}.`);
       if (phase && fn.phase !== phase)
@@ -317,7 +319,6 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       if (init.binding.type !== field.binding.type)
         fail('type-mismatch', field.binding.source, `Initializer ${field.init} type mismatch.`);
     }
-    const keyMap = new Map(ir.keys.map((key) => [key.binding.id, key.binding]));
     for (const context of body.consumes) {
       const key =
         keyMap.get(context.key) ??
@@ -338,17 +339,9 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     for (const projection of body.projections) pureRef(projection.fn, body.source);
     for (const action of body.actions) actionRef(action.fn, body.source);
     for (const created of body.created) actionRef(created, body.source, true);
-    const knownDependencies = new Set([
-      ...props.keys(),
-      ...states.keys(),
-      ...domainBindings.map((binding) => binding.id),
-      ...caps.keys(),
-      ...ctxs.keys(),
-      ...fns.keys(),
-    ]);
     for (const behavior of body.behaviors)
       for (const dependency of behavior.dependencies) {
-        if (!knownDependencies.has(dependency))
+        if (!bindingIds.has(dependency) || sigs.has(dependency))
           fail('unknown-binding', behavior.binding.source, `Unknown dependency ${dependency}.`);
       }
 
@@ -465,7 +458,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         const st =
           states.get(pair.local) ??
           fail('unknown-binding', pair.source, `Unknown controlled state ${pair.local}.`);
-        if (st.binding.type !== unwrapPres(prop.type))
+        if (st.type !== unwrapPres(prop.type))
           fail('type-mismatch', pair.source, `Controlled state ${pair.local} type mismatch.`);
         if (prop.controlMode === 'fixed-instance')
           fail(
@@ -597,7 +590,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         const roleSpec = fam && role ? fam.roles.find((r) => r.name === role) : undefined;
         if (!fam || !roleSpec) shapeFail('Anatomy capability requires valid family and role.');
         if (claimedFams.has(famId!)) shapeFail(`Duplicate anatomy claim for ${famId}.`);
-        claimedFams.set(famId!, role!);
+        claimedFams.add(famId!);
         for (const st of roleSpec.states) {
           const p = body.projections.find((x) => x.name === st.name);
           if (!p || fns.get(p.fn)?.binding.type !== st.type)
@@ -708,7 +701,8 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       (c) =>
         CAPABILITY_REGISTRY[c.kind]?.category === 'native' && (c.inputs.length > 0 || c.callback)
     );
-    const hasNativeNode = [...viewNodes(body.view)].some(
+    const nodes = [...viewNodes(body.view)];
+    const hasNativeNode = nodes.some(
       (n) => n.kind === 'element' && n.tag === 'native-control'
     );
     const badNativeRoot =
@@ -722,7 +716,16 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     }
     validateBehaviors(ir, body, {
       ...options,
-      domainBindings,
+      functions: fns,
+      props,
+      states,
+      domainStates: new Map(domainBindings.map((binding) => [binding.id, binding])),
+      captures,
+      consumes: ctxs,
+      signals: sigs,
+      externs,
+      families,
+      claimedFamilies: claimedFams,
       fail,
       checkType: (type, source) => checkPrior(type, ir.types.length, source),
       checkBinding,
@@ -789,7 +792,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     if (!['element', 'svg', 'slot'].includes(body.view.kind))
       fail('ir-shape', body.view.source, 'Invalid root view kind.');
     let slots = 0;
-    for (const node of viewNodes(body.view)) {
+    for (const node of nodes) {
       if (!['element', 'text', 'slot', 'child', 'svg', 'geometry-choice'].includes(node.kind))
         fail('ir-shape', node.source, `Unknown view node ${node.kind}.`);
       if (node.kind === 'element') {
@@ -803,7 +806,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       if (node.kind === 'text') pureRef(node.value, node.source, 'text');
       if (node.kind === 'child') {
         const child =
-          componentBodies(ir).find((component) => component.id === node.component) ??
+          bodies.find((component) => component.id === node.component) ??
           fail('unknown-binding', node.source, `Unknown component ${node.component}.`);
         pureRef(node.key, node.source, 'text');
         const seen = new Set<string>();
@@ -850,6 +853,8 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       }
     }
 
+    // Every await was checked above. Only the first path to each external binding is needed.
+    if (reached.size === externalCount) continue;
     walkReachable(body, (stmt, callPath) => {
       if (stmt.kind !== 'await') return;
       const ext =
