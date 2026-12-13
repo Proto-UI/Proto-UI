@@ -16,18 +16,30 @@ const dialogContent = definePrototype<BrutalistDialogContentProps, BrutalistDial
     // P-BRUTALIST-DIALOG-CONTENT-VISUAL-GRAMMAR: centered hard-shadowed rounded modal panel (BRUTALIST_PANEL_TOKENS, fixed translate).
     def.feedback.style.use(
       tw(
-        `fixed z-50 left-[var(--proto-ui-available-region-center-x,50%)] top-[var(--proto-ui-available-region-center-y,50%)] grid w-full max-w-[min(32rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))] max-h-[calc(var(--proto-ui-available-region-height,100%)_-_2rem)] overflow-y-auto gap-4 -translate-x-1/2 -translate-y-1/2 p-6 outline-none transition-opacity duration-200 ${BRUTALIST_PANEL_TOKENS} shadow-[4px_4px_0_0_#000]`
+        `fixed z-50 left-[var(--proto-ui-available-region-center-x,50%)] top-[var(--proto-ui-available-region-center-y,50%)] grid w-full max-w-[min(32rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))] max-h-[calc(var(--proto-ui-available-region-height,100%)_-_2rem)] overflow-y-auto gap-4 -translate-x-1/2 -translate-y-1/2 p-6 outline-none ${BRUTALIST_PANEL_TOKENS} shadow-[4px_4px_0_0_#000]`
       )
     );
 
     def.rule({
-      when: (w) => w.state(open).eq(true),
+      when: (w) => w.not(w.meta('preference.reducedMotion').eq('reduce')),
+      intent: (i) => i.feedback.style.use(tw('transition-opacity duration-200')),
+    });
+
+    def.rule({
+      when: (w) =>
+        w.all(w.state(open).eq(true), w.not(w.meta('preference.reducedMotion').eq('reduce'))),
       intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95')),
     });
 
     def.rule({
-      when: (w) => w.state(open).eq(false),
+      when: (w) =>
+        w.all(w.state(open).eq(false), w.not(w.meta('preference.reducedMotion').eq('reduce'))),
       intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95')),
+    });
+
+    def.rule({
+      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
+      intent: (i) => i.feedback.style.use(tw('animate-none transition-none')),
     });
   },
 });

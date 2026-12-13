@@ -42,24 +42,18 @@ function setupHoverState<
   Exposes = Record<string, unknown>,
 >(def: DefHandle<Props, Exposes>, disabled: State<boolean>) {
   const hovered = def.state.bool('hovered', false);
+  const clear = () => hovered.set(false, 'reason: navigation action hover cleared');
   def.event.on('pointer.enter', () => {
     if (!disabled.get()) hovered.set(true, 'reason: pointer entered navigation action');
   });
-  def.event.on('pointer.leave', () => {
-    hovered.set(false, 'reason: pointer left navigation action');
-  });
-  def.event.on('pointer.cancel', () => {
-    hovered.set(false, 'reason: pointer cancelled on navigation action');
-  });
-  def.props.watch(['disabled'], () => {
-    if (disabled.get()) hovered.set(false, 'reason: navigation action disabled');
-  });
-  def.lifecycle.onUpdated(() => {
-    if (disabled.get()) hovered.set(false, 'reason: navigation action disabled');
-  });
-  def.lifecycle.onUnmounted(() => {
-    hovered.set(false, 'reason: navigation action unmounted');
-  });
+  def.event.on('pointer.leave', clear);
+  def.event.on('pointer.cancel', clear);
+  def.lifecycle.onUnmounted(clear);
+  if (disabled && 'watch' in disabled) {
+    disabled.watch((_run, event) => {
+      if (event.type === 'next' && event.next) clear();
+    });
+  }
   return hovered;
 }
 
@@ -147,6 +141,10 @@ export function setupNavigationActionPaint<
         : 'flex min-w-0 cursor-pointer select-none items-center text-left no-underline outline-none transition-all'
     )
   );
+  def.rule({
+    when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
+    intent: (i) => i.feedback.style.use(tw('transition-none')),
+  });
   for (const id of SHADCN_STYLE_IDS) {
     const recipe = PROFILES[id];
     def.rule({
@@ -269,9 +267,15 @@ export function setupNavigationContentPaint(
   for (const id of SHADCN_STYLE_IDS) {
     def.rule({
       when: (w) => w.state(style).eq(id),
-      intent: (i) =>
-        i.feedback.style.use(tw(PROFILES[id].content, id === 'new-york-v4' ? '' : 'duration-100')),
+      intent: (i) => i.feedback.style.use(tw(PROFILES[id].content)),
     });
+    if (id !== 'new-york-v4') {
+      def.rule({
+        when: (w) =>
+          w.all(w.state(style).eq(id), w.not(w.meta('preference.reducedMotion').eq('reduce'))),
+        intent: (i) => i.feedback.style.use(tw('duration-100')),
+      });
+    }
     if (id === 'maia' || id === 'luma' || id === 'rhea') {
       def.rule({
         when: (w) => w.all(w.state(style).eq(id), w.not(w.meta('colorScheme').eq('dark'))),
@@ -284,7 +288,12 @@ export function setupNavigationContentPaint(
     }
   }
   def.rule({
-    when: (w) => w.state(open).eq(true),
+    when: (w) =>
+      w.all(w.state(open).eq(true), w.not(w.meta('preference.reducedMotion').eq('reduce'))),
     intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95')),
+  });
+  def.rule({
+    when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
+    intent: (i) => i.feedback.style.use(tw('animate-none')),
   });
 }

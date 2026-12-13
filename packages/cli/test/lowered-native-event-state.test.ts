@@ -354,7 +354,7 @@ describe('native Event registration preserves a private returned State', () => {
   ])('preserves all real Navigation Menu %s Rule visits', (name, unresolved) => {
     const file = path.join(ROOT, `packages/prototypes/shadcn/src/navigation-menu/${name}.proto.ts`);
     const inventory = scanRuleStateReadInventory([file]);
-    expect(inventory.evaluated).toHaveLength(35);
+    expect(inventory.evaluated).toHaveLength(36);
     expect(inventory.evaluated.flatMap((row) => row.unresolved)).toEqual(unresolved);
   });
 });

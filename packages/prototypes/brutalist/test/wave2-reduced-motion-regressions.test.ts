@@ -14,6 +14,8 @@ import {
   alertDialogContent,
   alertDialogDescription,
 } from '../src/alert-dialog';
+import { dialogRoot, dialogMask, dialogContent } from '../src/dialog';
+import { hoverCardRoot, hoverCardContent } from '../src/hover-card';
 
 for (const proto of [
   tooltipRoot,
@@ -35,6 +37,11 @@ for (const proto of [
   alertDialogMask,
   alertDialogContent,
   alertDialogDescription,
+  dialogRoot,
+  dialogMask,
+  dialogContent,
+  hoverCardRoot,
+  hoverCardContent,
 ]) {
   if (!customElements.get(proto.name)) AdaptToWebComponent(proto);
 }
@@ -185,5 +192,67 @@ describe('brutalist wave-2 reduced-motion regressions', () => {
     expect(animTokens).toContain('animate-in');
     expect(animTokens).toContain('slide-in-from-top-2');
     expect(animTokens).not.toContain('animate-none');
+  });
+
+  it('suppresses dialog and hover-card animations and durations under preference.reducedMotion=reduce', async () => {
+    setReducedMotion(true);
+
+    const dRoot = document.createElement(dialogRoot.name);
+    setElementProps(dRoot, { defaultOpen: true });
+    const dMask = document.createElement(dialogMask.name);
+    const dContent = document.createElement(dialogContent.name);
+    dRoot.append(dMask, dContent);
+
+    const hcRoot = document.createElement(hoverCardRoot.name);
+    setElementProps(hcRoot, { defaultOpen: true });
+    const hcContent = document.createElement(hoverCardContent.name);
+    setElementProps(hcContent, { side: 'bottom' });
+    hcRoot.append(hcContent);
+
+    document.body.append(dRoot, hcRoot);
+    await flush();
+
+    for (const el of [dMask, dContent, hcContent]) {
+      const t = tokens(el);
+      expect(t).toContain('animate-none');
+      expect(t).toContain('transition-none');
+      expect(t.some((tok) => tok.includes('animate-in'))).toBe(false);
+      expect(t.some((tok) => tok.includes('animate-out'))).toBe(false);
+      expect(t.some((tok) => tok.includes('zoom-in-95'))).toBe(false);
+      expect(t.some((tok) => tok.includes('slide-in-from-'))).toBe(false);
+      expect(t.some((tok) => tok.includes('duration-200'))).toBe(false);
+      expect(t.some((tok) => tok.includes('transition-opacity'))).toBe(false);
+    }
+
+    // Control check: under no-preference, dialog and hover-card motion tokens remain active.
+    document.body.replaceChildren();
+    await flush();
+    setReducedMotion(false);
+
+    const dRootAnim = document.createElement(dialogRoot.name);
+    setElementProps(dRootAnim, { defaultOpen: true });
+    const dMaskAnim = document.createElement(dialogMask.name);
+    const dContentAnim = document.createElement(dialogContent.name);
+    dRootAnim.append(dMaskAnim, dContentAnim);
+
+    const hcRootAnim = document.createElement(hoverCardRoot.name);
+    setElementProps(hcRootAnim, { defaultOpen: true });
+    const hcContentAnim = document.createElement(hoverCardContent.name);
+    setElementProps(hcContentAnim, { side: 'bottom' });
+    hcRootAnim.append(hcContentAnim);
+
+    document.body.append(dRootAnim, hcRootAnim);
+    await flush();
+
+    expect(tokens(dMaskAnim)).toContain('animate-in');
+    expect(tokens(dMaskAnim)).not.toContain('animate-none');
+    expect(tokens(dContentAnim)).toContain('animate-in');
+    expect(tokens(dContentAnim)).toContain('transition-opacity');
+    expect(tokens(dContentAnim)).toContain('duration-200');
+    expect(tokens(dContentAnim)).not.toContain('animate-none');
+    expect(tokens(hcContentAnim)).toContain('animate-in');
+    expect(tokens(hcContentAnim)).toContain('duration-200');
+    expect(tokens(hcContentAnim)).toContain('slide-in-from-top-2');
+    expect(tokens(hcContentAnim)).not.toContain('animate-none');
   });
 });
