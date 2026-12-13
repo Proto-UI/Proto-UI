@@ -235,6 +235,21 @@ test('snapshot index entries are validated against the files without coercion', 
   writeIndex(original);
   assert.deepEqual(readBaseline(dir), flatten(sample()));
 
+  const validIndex = Buffer.from(`${JSON.stringify({ ...original, metadata: 'x' })}\n`);
+  const marker = Buffer.from('"x"');
+  const markerOffset = validIndex.indexOf(marker);
+  assert.notEqual(markerOffset, -1);
+  writeFileSync(
+    indexFile,
+    Buffer.concat([
+      validIndex.subarray(0, markerOffset + 1),
+      Buffer.from([0xc3, 0x28]),
+      validIndex.subarray(markerOffset + 1),
+    ])
+  );
+  assert.throws(() => readBaseline(dir), /invalid UTF-8/);
+  writeIndex(original);
+
   const missing = directory(t);
   writeBaseline(sample(), missing);
   rmSync(path.join(missing, SNAPSHOTS_DIR, 'ir/first/empty.golden'));
@@ -327,6 +342,13 @@ test('archive keys, duplicate entries and value types are validated without coer
     () => writeBaseline(new Map([['program', new Map([['ir.json.golden', null]])]]), dir),
     /content must be a string/
   );
+  assert.throws(
+    () => writeBaseline(new Map([['program', new Map([['ir.json.golden', '\ud800']])]]), dir),
+    /content must be well-formed Unicode text/
+  );
+  assert.throws(() => encodeBaseline('\ud800'), /content must be well-formed Unicode text/);
+  put(dir, ARCHIVE_FILE, encodeBaseline(JSON.stringify([[name, '\ud800']])));
+  assert.throws(() => readBaseline(dir), /content must be well-formed Unicode text/);
 });
 
 test('damaged compression, headers, digests and lengths cannot fall back to plain text', (t) => {

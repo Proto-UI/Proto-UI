@@ -54,6 +54,21 @@ export const MAX_BASELINE_STORAGE_BYTES = 16 * 1024 * 1024;
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
+function decodeUtf8(bytes, name) {
+  try {
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch (cause) {
+    throw new Error(`${name}: golden baseline is corrupt (invalid UTF-8)`, { cause });
+  }
+}
+
+function checkBaselineContent(name, content) {
+  if (typeof content !== 'string')
+    throw new Error(`${name}: golden baseline content must be a string`);
+  if (!content.isWellFormed())
+    throw new Error(`${name}: golden baseline content must be well-formed Unicode text`);
+}
+
 /**
  * Lossless on-disk form of one baseline text: a header line carrying the
  * sha256 and byte length of the text, then the raw-deflated text.
@@ -62,6 +77,7 @@ const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
  * @returns {Buffer}
  */
 export function encodeBaseline(text) {
+  checkBaselineContent('baseline', text);
   const bytes = Buffer.from(text, 'utf8');
   const header = `${HEADER} sha256=${sha256(bytes)} bytes=${bytes.length}\n`;
   return Buffer.concat([Buffer.from(header, 'utf8'), deflateRawSync(bytes, { level: 9 })]);
@@ -76,13 +92,7 @@ export function encodeBaseline(text) {
  * @returns {string}
  */
 export function decodeBaseline(bytes, name = 'baseline') {
-  const decodeText = (value) => {
-    try {
-      return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(value);
-    } catch (cause) {
-      throw new Error(`${name}: golden baseline is corrupt (invalid UTF-8)`, { cause });
-    }
-  };
+  const decodeText = (value) => decodeUtf8(value, name);
   if (!bytes.subarray(0, 'proto-ui-golden'.length).equals(Buffer.from('proto-ui-golden')))
     return decodeText(bytes);
   const end = bytes.indexOf(0x0a);
@@ -128,8 +138,7 @@ function checkBaselineName(name) {
 
 function addBaselineFile(files, name, content) {
   checkBaselineName(name);
-  if (typeof content !== 'string')
-    throw new Error(`${name}: golden baseline content must be a string`);
+  checkBaselineContent(name, content);
   if (files.has(name)) throw new Error(`${name}: duplicate golden baseline logical file`);
   files.set(name, content);
 }
@@ -164,9 +173,20 @@ function readIndexedBaseline(dir, stored, files) {
   const fail = (message) => {
     throw new Error(`${INDEX_FILE}: ${message}`);
   };
+  let indexBytes;
+  try {
+    indexBytes = readFileSync(path.join(dir, INDEX_FILE));
+  } catch (cause) {
+    throw new Error(`${INDEX_FILE}: cannot read golden snapshot index: ${cause.message}`, {
+      cause,
+    });
+  }
+  const indexText = decodeUtf8(indexBytes, INDEX_FILE);
+  if (!Buffer.from(indexText, 'utf8').equals(indexBytes))
+    fail('index is not canonical UTF-8');
   let index;
   try {
-    index = JSON.parse(readFileSync(path.join(dir, INDEX_FILE), 'utf8'));
+    index = JSON.parse(indexText);
   } catch (cause) {
     throw new Error(`${INDEX_FILE}: cannot read golden snapshot index: ${cause.message}`, {
       cause,
