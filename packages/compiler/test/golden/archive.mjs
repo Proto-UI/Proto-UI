@@ -3,9 +3,9 @@
  *
  * The default layout is one plain UTF-8 text file per logical baseline entry
  * under `baseline/snapshots/`, plus a sorted `baseline/snapshots.index.json`
- * that records each entry's byte length and sha256. A change to one snapshot
- * is therefore a normal text diff in that file (and one index line), and two
- * branches that change different snapshots touch different files.
+ * that records the logical names. A change to one snapshot is therefore a
+ * normal text diff in that file, and two branches that change different
+ * snapshots touch different files.
  *
  * The index deliberately carries no aggregate counters or whole-baseline
  * digest: every such field would conflict whenever any snapshot changes. The
@@ -19,7 +19,16 @@
  * The layouts cannot be mixed.
  */
 import { createHash } from 'node:crypto';
-import { mkdirSync, readdirSync, readFileSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
@@ -31,7 +40,7 @@ const HEADER = 'proto-ui-golden v1';
 export const ARCHIVE_FILE = 'snapshots.archive.golden';
 export const SNAPSHOTS_DIR = 'snapshots';
 export const INDEX_FILE = 'snapshots.index.json';
-const INDEX_FORMAT = 'proto-ui-golden-index v1';
+const INDEX_FORMAT = 'proto-ui-golden-index v2';
 
 /**
  * Budget for the canonical payload re-encoded as the legacy archive (header
@@ -40,6 +49,8 @@ const INDEX_FORMAT = 'proto-ui-golden-index v1';
  * text files are naturally larger on disk.
  */
 export const MAX_BASELINE_BYTES = 2 * 1024 * 1024;
+/** Maximum committed size of the reviewable per-entry storage layout. */
+export const MAX_BASELINE_STORAGE_BYTES = 16 * 1024 * 1024;
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
@@ -139,21 +150,13 @@ const walk = (dir, prefix = '') => {
   return found;
 };
 
-/** Remove directories emptied by a layout change, without touching the root. */
-const pruneEmptyDirs = (dir) => {
-  for (const item of readdirSync(dir, { withFileTypes: true })) {
-    if (!item.isDirectory()) continue;
-    const child = path.join(dir, item.name);
-    pruneEmptyDirs(child);
-    try {
-      rmdirSync(child);
-    } catch (error) {
-      if (error.code !== 'ENOTEMPTY' && error.code !== 'EEXIST') throw error;
-    }
-  }
-};
-
 const storagePath = (dir, name) => path.join(dir, SNAPSHOTS_DIR, ...name.split('/'));
+
+function recoverBaselineTransaction(dir) {
+  const backup = `${dir}.backup`;
+  if (!existsSync(dir) && existsSync(backup)) renameSync(backup, dir);
+  else if (existsSync(dir) && existsSync(backup)) rmSync(backup, { recursive: true, force: true });
+}
 
 function readIndexedBaseline(dir, stored, files) {
   if (stored.includes(ARCHIVE_FILE))
@@ -177,18 +180,10 @@ function readIndexedBaseline(dir, stored, files) {
     fail(`index must point at the ${SNAPSHOTS_DIR} directory`);
   if (!Array.isArray(index.entries)) fail('index must contain an entry array');
   const listed = new Set([INDEX_FILE]);
-  let textBytes = 0;
-  for (const entry of index.entries) {
-    if (!entry || typeof entry !== 'object' || Array.isArray(entry))
-      fail('entry must be an object');
-    if (Object.keys(entry).sort().join(',') !== 'bytes,name,sha256')
-      fail('entry fields must be exactly name, bytes and sha256');
-    const { name, bytes, sha256: digest } = entry;
+  for (const name of index.entries) {
+    if (typeof name !== 'string') fail('entry must be a logical file name');
     // Validate before the name is used as a path; it may not escape the tree.
     checkBaselineName(name);
-    if (!Number.isSafeInteger(bytes) || bytes < 0) fail(`${name}: invalid byte length`);
-    if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest))
-      fail(`${name}: invalid sha256`);
     const rel = `${SNAPSHOTS_DIR}/${name}`;
     if (listed.has(rel)) fail(`${rel}: duplicate snapshot entry`);
     listed.add(rel);
@@ -199,8 +194,6 @@ function readIndexedBaseline(dir, stored, files) {
       if (cause.code === 'ENOENT') fail(`${rel}: listed snapshot file is missing`);
       throw cause;
     }
-    if (raw.length !== bytes || sha256(raw) !== digest)
-      fail(`${rel}: size or sha256 does not match the index`);
     let text;
     try {
       text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(raw);
@@ -210,7 +203,6 @@ function readIndexedBaseline(dir, stored, files) {
     if (!Buffer.from(text, 'utf8').equals(raw))
       fail(`${rel}: snapshot file is not canonical UTF-8`);
     addBaselineFile(files, name, text);
-    textBytes += bytes;
   }
   for (const rel of stored) {
     if (listed.has(rel)) continue;
@@ -218,13 +210,12 @@ function readIndexedBaseline(dir, stored, files) {
       fail('mixed golden archive and snapshot index storage');
     fail(`unlisted file in golden snapshot storage: ${rel}`);
   }
-  if (textBytes !== [...files].reduce((sum, [, text]) => sum + Buffer.byteLength(text), 0))
-    fail('entry byte lengths do not cover the stored files');
   return files;
 }
 
 /** @returns {Map<string, string>} relative file name -> baseline text */
 export function readBaseline(dir = baselineDir) {
+  recoverBaselineTransaction(dir);
   const files = new Map();
   const stored = walk(dir);
   if (stored.includes(INDEX_FILE)) return readIndexedBaseline(dir, stored, files);
@@ -256,6 +247,8 @@ export function readBaseline(dir = baselineDir) {
 
 /**
  * Write rendered files into `dir`, removing files that are no longer produced.
+ * The complete tree is written beside the existing tree and installed with a
+ * directory swap, so an interrupted write leaves the previous tree readable.
  *
  * @param {Map<string, Map<string, string>>} rendered
  * @param {string} [dir]
@@ -277,46 +270,70 @@ export function writeBaseline(rendered, dir = baselineDir, { plain = false } = {
     const index = {
       format: INDEX_FORMAT,
       directory: SNAPSHOTS_DIR,
-      entries: entries.map(([name, text]) => {
-        const bytes = Buffer.from(text, 'utf8');
-        return { name, bytes: bytes.length, sha256: sha256(bytes) };
-      }),
+      entries: entries.map(([name]) => name),
     };
     stored = new Map([[INDEX_FILE, Buffer.from(`${JSON.stringify(index, null, 2)}\n`, 'utf8')]]);
     for (const [name, text] of entries)
       stored.set(`${SNAPSHOTS_DIR}/${name}`, Buffer.from(text, 'utf8'));
   }
-  mkdirSync(dir, { recursive: true });
-  let written = 0;
   let bytes = 0;
+  for (const payload of stored.values()) bytes += payload.length;
+  if (!plain && canonicalBytes > MAX_BASELINE_BYTES)
+    throw new Error(
+      `golden: canonical baseline is ${canonicalBytes} bytes, over the ${MAX_BASELINE_BYTES} byte budget`
+    );
+  if (!plain && bytes > MAX_BASELINE_STORAGE_BYTES)
+    throw new Error(
+      `golden: stored baseline is ${bytes} bytes, over the ${MAX_BASELINE_STORAGE_BYTES} byte budget`
+    );
+
+  const backup = `${dir}.backup`;
+  recoverBaselineTransaction(dir);
+  const existing = existsSync(dir) ? walk(dir) : [];
+  let written = 0;
   for (const [rel, payload] of stored) {
-    const file = path.join(dir, rel);
-    mkdirSync(path.dirname(file), { recursive: true });
-    bytes += payload.length;
     let current = null;
     try {
-      current = readFileSync(file);
+      current = readFileSync(path.join(dir, rel));
     } catch (error) {
       if (error.code !== 'ENOENT') throw error;
     }
-    if (!current?.equals(payload)) {
-      writeFileSync(file, payload);
-      written++;
-    }
+    if (!current?.equals(payload)) written++;
   }
   /** @type {string[]} */
-  const removed = [];
-  for (const rel of walk(dir)) {
-    if (stored.has(rel)) continue;
-    rmSync(path.join(dir, rel));
-    removed.push(rel);
+  const removed = existing.filter((rel) => !stored.has(rel));
+  if (existsSync(dir) && !written && !removed.length)
+    return { written: 0, removed, bytes, canonicalBytes };
+
+  mkdirSync(path.dirname(dir), { recursive: true });
+  const stage = mkdtempSync(path.join(path.dirname(dir), `${path.basename(dir)}.staging-`));
+  let installed = false;
+  let moved = false;
+  try {
+    for (const [rel, payload] of stored) {
+      const file = path.join(stage, rel);
+      mkdirSync(path.dirname(file), { recursive: true });
+      writeFileSync(file, payload);
+    }
+    if (existsSync(dir)) {
+      renameSync(dir, backup);
+      moved = true;
+    }
+    renameSync(stage, dir);
+    installed = true;
+    if (moved) rmSync(backup, { recursive: true, force: true });
+  } catch (error) {
+    if (moved && !installed && !existsSync(dir) && existsSync(backup)) renameSync(backup, dir);
+    throw error;
+  } finally {
+    if (existsSync(stage)) rmSync(stage, { recursive: true, force: true });
   }
-  pruneEmptyDirs(dir);
   return { written, removed, bytes, canonicalBytes };
 }
 
 /** @returns {number} stored size of the baseline directory in bytes */
 export function baselineBytes(dir = baselineDir) {
+  recoverBaselineTransaction(dir);
   let bytes = 0;
   for (const rel of walk(dir)) bytes += readFileSync(path.join(dir, rel)).length;
   return bytes;

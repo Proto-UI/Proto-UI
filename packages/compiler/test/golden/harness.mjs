@@ -41,6 +41,7 @@ export {
   decodeBaseline,
   encodeBaseline,
   goldenDir,
+  MAX_BASELINE_STORAGE_BYTES,
   readBaseline,
   writeBaseline,
 } from './archive.mjs';

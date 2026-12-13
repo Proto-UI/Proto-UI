@@ -17,6 +17,7 @@ import {
   baselineDir,
   compareBaseline,
   MAX_BASELINE_BYTES,
+  MAX_BASELINE_STORAGE_BYTES,
   readBaseline,
   renderAll,
   writeBaseline,
@@ -61,6 +62,12 @@ if (update) {
   if (!plain && canonicalBytes > MAX_BASELINE_BYTES) {
     console.error(
       `golden: canonical baseline is ${canonicalBytes} bytes, over the ${MAX_BASELINE_BYTES} byte budget; report it and agree on a storage plan instead of growing it silently`
+    );
+    process.exit(1);
+  }
+  if (!plain && bytes > MAX_BASELINE_STORAGE_BYTES) {
+    console.error(
+      `golden: stored baseline is ${bytes} bytes, over the ${MAX_BASELINE_STORAGE_BYTES} byte budget; reduce the committed snapshot tree before updating it`
     );
     process.exit(1);
   }

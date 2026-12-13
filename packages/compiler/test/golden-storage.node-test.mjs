@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -11,6 +20,7 @@ import {
   ARCHIVE_FILE,
   INDEX_FILE,
   MAX_BASELINE_BYTES,
+  MAX_BASELINE_STORAGE_BYTES,
   SNAPSHOTS_DIR,
   baselineBytes,
   canonicalBytes,
@@ -83,6 +93,8 @@ test('per-snapshot files and a sorted index preserve the complete logical map an
   assert.equal(baselineBytes(dir), result.bytes);
   assert.equal(canonicalBytes(dir), result.canonicalBytes);
   assert.equal(MAX_BASELINE_BYTES, 2 * 1024 * 1024);
+  assert.equal(MAX_BASELINE_STORAGE_BYTES, 16 * 1024 * 1024);
+  assert.ok(result.bytes < MAX_BASELINE_STORAGE_BYTES);
   const reversed = new Map(
     [...rendered].reverse().map(([id, files]) => [id, new Map([...files].reverse())])
   );
@@ -94,13 +106,13 @@ test('per-snapshot files and a sorted index preserve the complete logical map an
   assert.equal(problems.length, 1);
   assert.match(problems[0], /source\/second\/react\.tsx\.golden/);
   assert.match(problems[0], /replacement/);
-  assert.equal(writeBaseline(rendered, dir).written, 2);
+  assert.equal(writeBaseline(rendered, dir).written, 1);
   assert.deepEqual(
     [...tree(dir)]
       .filter(([rel, bytes]) => before.get(rel) !== bytes)
       .map(([rel]) => rel)
       .sort(),
-    [`${SNAPSHOTS_DIR}/source/second/react.tsx.golden`, INDEX_FILE].sort()
+    [`${SNAPSHOTS_DIR}/source/second/react.tsx.golden`]
   );
   rendered.get('ir/first').delete('empty.golden');
   assert.ok(
@@ -108,6 +120,32 @@ test('per-snapshot files and a sorted index preserve the complete logical map an
       problem.includes('ir/first/empty.golden: stale')
     )
   );
+});
+
+test('an over-budget direct write leaves the previous snapshot tree intact', (t) => {
+  const dir = directory(t);
+  writeBaseline(sample(), dir);
+  const before = tree(dir);
+  const oversized = new Map([
+    ['program', new Map([['large.golden', 'x'.repeat(MAX_BASELINE_STORAGE_BYTES + 1)]])],
+  ]);
+  assert.throws(
+    () => writeBaseline(oversized, dir),
+    /stored baseline is .*over the .* byte budget/
+  );
+  assert.deepEqual(tree(dir), before);
+  assert.deepEqual(readBaseline(dir), flatten(sample()));
+});
+
+test('readback restores the previous tree after an interrupted directory swap', (t) => {
+  const dir = directory(t);
+  const logical = flatten(sample());
+  writeBaseline(sample(), dir);
+  const before = tree(dir);
+  renameSync(dir, `${dir}.backup`);
+  assert.deepEqual(readBaseline(dir), logical);
+  assert.deepEqual(tree(dir), before);
+  assert.equal(existsSync(`${dir}.backup`), false);
 });
 
 test('legacy v1 and plain files remain readable and migrate in both directions', (t) => {
@@ -171,16 +209,16 @@ test('snapshot index entries are validated against the files without coercion', 
   const original = JSON.parse(readFileSync(indexFile, 'utf8'));
   const writeIndex = (value) => writeFileSync(indexFile, `${JSON.stringify(value, null, 2)}\n`);
   const first = original.entries[0];
-  const firstWith = (patch) => [{ ...first, ...patch }, ...original.entries.slice(1)];
+  assert.equal(typeof first, 'string');
+  const firstWith = (entry) => [entry, ...original.entries.slice(1)];
   const cases = [
-    [{ ...original, format: 'proto-ui-golden-index v2' }, /unsupported index format/],
+    [{ ...original, format: 'proto-ui-golden-index v1' }, /unsupported index format/],
     [{ ...original, directory: 'elsewhere' }, /must point at the/],
     [{ ...original, entries: {} }, /entry array/],
     [{ ...original, entries: [...original.entries, first] }, /duplicate/],
-    [{ ...original, entries: firstWith({ bytes: first.bytes + 1 }) }, /size or sha256/],
-    [{ ...original, entries: firstWith({ sha256: '0'.repeat(64) }) }, /size or sha256/],
-    [{ ...original, entries: firstWith({ name: '../escape.golden' }) }, /invalid logical file name/],
-    [{ ...original, entries: firstWith({ extra: true }) }, /entry fields/],
+    [{ ...original, entries: firstWith(123) }, /logical file name/],
+    [{ ...original, entries: firstWith({ name: first }) }, /logical file name/],
+    [{ ...original, entries: firstWith('../escape.golden') }, /invalid logical file name/],
   ];
   for (const [value, pattern] of cases) {
     writeIndex(value);

@@ -14,6 +14,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   INDEX_FILE,
+  MAX_BASELINE_STORAGE_BYTES,
   baselineBytes,
   baselineDir,
   decodeBaseline,
@@ -48,14 +49,14 @@ if (index.entries.length !== pairs.length)
 for (let i = 0; i < pairs.length; i++) {
   const [name, text] = pairs[i];
   const entry = index.entries[i];
-  if (entry.name !== name) fail(`index entry ${i} is ${JSON.stringify(entry.name)}, not ${name}`);
-  const bytes = Buffer.from(text, 'utf8');
-  if (
-    entry.bytes !== bytes.length ||
-    entry.sha256 !== createHash('sha256').update(bytes).digest('hex')
-  )
-    fail(`index entry ${name} does not match the file on disk`);
+  if (entry !== name) fail(`index entry ${i} is ${JSON.stringify(entry)}, not ${name}`);
 }
+
+const storedBytes = baselineBytes();
+if (storedBytes > MAX_BASELINE_STORAGE_BYTES)
+  fail(
+    `stored baseline is ${storedBytes} bytes, over the ${MAX_BASELINE_STORAGE_BYTES} byte budget`
+  );
 
 if (archive) {
   const bytes = readFileSync(archive);
@@ -75,6 +76,6 @@ if (archive) {
 }
 
 console.log(
-  `golden: ${pairs.length} snapshots, ${textBytes} text bytes, ${baselineBytes()} stored bytes, ` +
+  `golden: ${pairs.length} snapshots, ${textBytes} text bytes, ${storedBytes} stored bytes, ` +
     `canonical ${Buffer.byteLength(payload)} bytes sha256=${digest}`
 );
