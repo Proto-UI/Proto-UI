@@ -40,8 +40,7 @@ test('Vue 2 prints resolved segments in the Options API and observes the shared 
     await symlink(source, destination, 'dir');
   }
   const ledger = emitVue2(orderedSignalLedger());
-  // State is `data`, an action is a method, and nothing comes from React or the
-  // Composition API, which Vue 2.6 does not have.
+  // Vue 2.6 uses its Options API and native observation.
   assert.match(ledger, /Vue\.extend/);
   assert.doesNotMatch(
     ledger,
@@ -120,6 +119,22 @@ test('Vue 2 prints resolved segments in the Options API and observes the shared 
   });
   await page.setContent('<main id="app"></main>');
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  await t.test('a Vue 2 ref exposes the declared ledger handle without private data or hooks', async () => {
+    assert.deepEqual(await page.evaluate(() => window.ledgerTrace.publicSurface()), {
+      data: [],
+      members: ['apply', 'bump', 'count', 'guarded', 'ordered', 'rename', 'reset', 'silent', 'value'],
+      writable: false,
+      before: 'peer',
+      accepted: 'committed',
+      rejected: 'failed',
+      seen: ['inside'],
+      sameHandle: true,
+      current: 'inside',
+      rendered: 'inside',
+      sibling: 'a',
+    });
+    assert.deepEqual(errors, []);
+  });
   await t.test('Vue 2 renders the authored Badge and exposes reactive projections', () =>
     assertAuthoredBadge(page)
   );

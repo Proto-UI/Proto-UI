@@ -1,0 +1,38 @@
+import { createContext, useContext, useImperativeHandle, useInsertionEffect, useRef, useState } from 'react';
+import type { LevelOwnerHandle, LevelOwnerProps } from './generated-composition';
+import { committed, disposed, schedule, text, unavailable } from './handwritten-actions';
+
+const Level = createContext<string | null>(null);
+const Other = createContext<string | null>(null);
+
+function LevelReader() {
+  const level = useContext(Level);
+  const [initial] = useState(level);
+  return <span>{initial} / {level}</span>;
+}
+
+export function LevelOwner(props: LevelOwnerProps) {
+  const seed = Object.hasOwn(props, 'seed') ? text(props.seed, 'LevelOwner.seed') : 'first';
+  const [value, setValue] = useState(seed);
+  const live = useRef<string | null>(value);
+  useInsertionEffect(() => () => { live.current = null; }, []);
+  const [handle] = useState<LevelOwnerHandle>(() => Object.freeze({
+    get value() { return live.current ?? unavailable(); },
+    select(next: string) {
+      if (live.current === null) return disposed;
+      text(next, 'LevelOwner.select.next');
+      return schedule(() => {
+        if (live.current === null) return disposed;
+        live.current = next;
+        setValue(next);
+        return committed;
+      });
+    },
+  }));
+  useImperativeHandle(props.ref, () => handle, [handle]);
+  return <Other.Provider value="other"><Level.Provider value={value}>
+    <div style={props.appearance?.(Object.freeze({ value }))}>
+      <LevelReader key="stable" />
+    </div>
+  </Level.Provider></Other.Provider>;
+}
