@@ -135,6 +135,42 @@ const switchHandle = (name: 'modelSwitchControlled' | 'modelSwitchBound'): Contr
 const created = () => (root.$refs.created as InstanceType<typeof SynchronousCreated> | undefined)?.handle;
 root.$mount(document.querySelector('#app')!.appendChild(document.createElement('div')));
 
+async function publicSurface() {
+  const sibling = handle();
+  const parent = new Vue({
+    render: (h: CreateElement) =>
+      h(Ledger, { ref: 'peer', props: { ...LEDGER_PROPS, initial: 'peer' } }),
+  }).$mount(document.body.appendChild(document.createElement('div')));
+  try {
+    const peer = parent.$refs.peer as InstanceType<typeof Ledger>;
+    const saved = peer.handle;
+    const seen: string[] = [];
+    parent.$watch(() => saved.value, (value: string) => seen.push(value));
+    const writable = Reflect.set(saved, 'value', 'outside');
+    const before = saved.value;
+    const accepted = saved.rename('inside').status;
+    await Vue.nextTick();
+    const rejected = saved.reset().status;
+    await Vue.nextTick();
+    return {
+      data: Object.keys(peer.$data),
+      members: Object.keys(saved).sort(),
+      writable,
+      before,
+      accepted,
+      rejected,
+      seen,
+      sameHandle: saved === peer.handle,
+      current: saved.value,
+      rendered: peer.$el.textContent,
+      sibling: sibling.value,
+    };
+  } finally {
+    parent.$destroy();
+    parent.$el.remove();
+  }
+}
+
 async function lifetime() {
   const saved = handle();
   const subject = document.querySelector('#subject')!;
@@ -182,6 +218,7 @@ function observe(result?: unknown[]) {
 }
 
 const trace = {
+  publicSurface,
   toggle: {
     async publishControlled(active: boolean, disabled: boolean) {
       root.controlledInputs = { active, disabled };

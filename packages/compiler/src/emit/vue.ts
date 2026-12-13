@@ -170,6 +170,7 @@ function emitComponent(
   const localOnly = analysis.localOnly;
   const evStyle = isVue3 ? 'camelCase' : 'kebab-case';
   const vue = (exp: string, typeOnly = false) => ctx.imports.add('vue', exp, exp, typeOnly);
+  const vue2Constructor = () => ctx.imports.addDefault('vue', 'Vue');
   const sup = (mod: string, exp: string, typeOnly = false) =>
     ctx.imports.add(`${SUP}${mod}`, exp, exp, typeOnly);
   const tsType = (t: ValueType) => emitTsType(ctx, t);
@@ -298,11 +299,8 @@ function emitComponent(
     ...traitProps.map(([n]) => n),
     ...(body.projections.length ? ['appearance'] : []),
   ]);
-  const vue2DataKey = vmNames.take('proto');
-  const vue2StateKey = vmNames.take('protoS');
-  const localRenderKey = vmNames.take('renderLocal');
-  const localActivityKey = vmNames.take('activateLocal');
-  const localDisposeKey = vmNames.take('disposeLocal');
+  const vue2Key = isVue3 ? '' : ctx.names.take(`${compName}Key`);
+  const vue2Owner = isVue3 ? '' : ctx.names.take(`read${compName}Owner`);
   const fkScope = new NameAllocator();
   for (const reserved of ['$deliver', '$publication', '__proto__']) fkScope.take(reserved);
   const tkScope = new NameAllocator();
@@ -766,7 +764,11 @@ function emitComponent(
           numCell(f.binding.id) ? `${m}: Object.freeze({ value: ${iv} })` : `${m}: ${iv}`
         );
       }
-      w.line(`const $st: { ${tEntries.join('; ')} } = { ${vEntries.join(', ')} };`);
+      // Vue proxies data() onto the public instance. Observe the publication cells
+      // in the closure so only the declared projections can read them from a ref.
+      w.line(
+        `const $st: { ${tEntries.join('; ')} } = ${vue2Constructor()}.observable({ ${vEntries.join(', ')} });`
+      );
     }
 
     const liveHooks: Partial<HostHooks> = {
@@ -1667,14 +1669,8 @@ function emitComponent(
         ...(hasAct ? [`act(on: boolean) { ${actStmts('on')} }`] : []),
         ...(hasDispose ? [`dispose() { ${disposeStmts} }`] : []),
       ];
-      if (localOnly)
-        w.line(
-          `return { ${pk(localRenderKey)}: $render${hasAct ? `, ${pk(localActivityKey)}(on: boolean) { ${actStmts('on')} }` : ''}${hasDispose ? `, ${pk(localDisposeKey)}() { ${disposeStmts} }` : ''} };`
-        );
-      else
-        w.line(
-          `return { ${hasReactive ? `${vue2StateKey}: $st, ` : ''}${vue2DataKey}: Object.freeze({ ${api.join(', ')} }) };`
-        );
+      w.line(`Object.defineProperty($vm, ${vue2Key}, { value: { ${api.join(', ')} } });`);
+      w.line('return {};');
     }
   };
 
@@ -1742,7 +1738,24 @@ function emitComponent(
       '});'
     );
   } else {
-    const Vue = ctx.imports.addDefault('vue', 'Vue');
+    const Vue = vue2Constructor();
+    const createElement = vue('CreateElement', true);
+    const vnode = vue('VNode', true);
+    const hasProvide = body.provides.length > 0 || rootClaims.length > 0;
+    // The development render proxy and lifecycle hooks use different receivers.
+    // A non-enumerable symbol on the VM resolves the same delegates through either.
+    const owner = `${vue2Owner}(this)`;
+    w.line(`const ${vue2Key} = Symbol();`);
+    w.block(`const ${vue2Owner} = (vm: object) => (vm as { [${vue2Key}]: {`, () => {
+      w.line(`render(h: ${createElement}): ${vnode};`);
+      if (hasHandle) w.line(`readonly handle: ${handleType};`);
+      if (hasProvide) w.line('provide(): Record<PropertyKey, unknown>;');
+      if (hasWatch || watchTraits) w.line('init(): void;');
+      if (hasMount) w.line('mount(): void;');
+      if (hasPres || nativeCap) w.line('sync(): void;');
+      if (hasAct) w.line('act(on: boolean): void;');
+      if (hasDispose) w.line('dispose(): void;');
+    }, `} })[${vue2Key}];`);
     const injTypes = [
       ...body.consumes.map(
         (c) => `readonly ${pk(ctxMembers.get(c.binding.id)!)}: () => ${tsType(c.binding.type)}`
@@ -1784,27 +1797,19 @@ function emitComponent(
           );
         }
         w.block('data() {', emitBodyClosure, '},');
-        if (body.provides.length || rootClaims.length)
-          w.line(
-            `provide(): Record<PropertyKey, unknown> { return this.${vue2DataKey}.provide(); },`
-          );
+        if (hasProvide)
+          w.line(`provide(): Record<PropertyKey, unknown> { return ${owner}.provide(); },`);
         if (hasHandle)
-          w.line(`computed: { handle(): ${handleType} { return this.${vue2DataKey}.handle; } },`);
-        if (hasWatch || watchTraits) w.line(`created(): void { this.${vue2DataKey}.init(); },`);
-        if (hasMount) w.line(`mounted(): void { this.${vue2DataKey}.mount(); },`);
-        if (hasPres || nativeCap) w.line(`updated(): void { this.${vue2DataKey}.sync(); },`);
+          w.line(`computed: { handle(): ${handleType} { return ${owner}.handle; } },`);
+        if (hasWatch || watchTraits) w.line(`created(): void { ${owner}.init(); },`);
+        if (hasMount) w.line(`mounted(): void { ${owner}.mount(); },`);
+        if (hasPres || nativeCap) w.line(`updated(): void { ${owner}.sync(); },`);
         if (hasAct) {
-          const activity = localOnly ? `this.${localActivityKey}` : `this.${vue2DataKey}.act`;
-          w.line(`activated(): void { ${activity}(true); },`);
-          w.line(`deactivated(): void { ${activity}(false); },`);
+          w.line(`activated(): void { ${owner}.act(true); },`);
+          w.line(`deactivated(): void { ${owner}.act(false); },`);
         }
-        if (hasDispose)
-          w.line(
-            `beforeDestroy(): void { ${localOnly ? `this.${localDisposeKey}` : `this.${vue2DataKey}.dispose`}(); },`
-          );
-        w.line(
-          `render(h: ${vue('CreateElement', true)}): ${vue('VNode', true)} { return ${localOnly ? `this.${localRenderKey}` : `this.${vue2DataKey}.render`}(h); },`
-        );
+        if (hasDispose) w.line(`beforeDestroy(): void { ${owner}.dispose(); },`);
+        w.line(`render(h: ${createElement}): ${vnode} { return ${owner}.render(h); },`);
       },
       '});'
     );
@@ -1826,6 +1831,7 @@ export function emitVueModule(
 ): string {
   const unit = analyzeComponent(authored, target);
   const names = new NameAllocator();
+  if (target === 'vue2') names.take('Symbol');
   const imports = new ImportBag(names);
   const dataUsage = allocDataUsage(unit.ir, names);
   const baseCtx = moduleTsContext(
