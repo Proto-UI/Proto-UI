@@ -28,11 +28,3 @@ export type DuostrapProgressContext = {
 
 export const DUOSTRAP_PROGRESS_CONTEXT =
   createContextKey<DuostrapProgressContext>('duostrap-progress');
-
-export function normalizeDuostrapProgressVariant(value: unknown): DuostrapProgressVariant | null {
-  if (value === undefined || value === null || value === 'inherit') return null;
-  if (DUOSTRAP_PROGRESS_VARIANTS.includes(value as DuostrapProgressVariant)) {
-    return value as DuostrapProgressVariant;
-  }
-  return null;
-}

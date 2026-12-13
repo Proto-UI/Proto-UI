@@ -26,6 +26,7 @@ import {
 import { lowerLocalReact } from './react-ast.ts';
 import { printFile } from './typescript-ast.ts';
 import { capabilityTag, PREFERENCE_KEYS } from '../capabilities.ts';
+import { DOM_CONTROLS } from '../target-description.ts';
 import {
   affectedObservers,
   analyzeComponent,
@@ -887,7 +888,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       if (nativeCap)
         ctrl(
           '$nativeControl',
-          `${useMod('native-controls', nativeCap.kind === 'text-control' ? 'createTextControl' : nativeCap.kind === 'image-view' ? 'createImageView' : 'createFilePicker')}()`
+          `${useMod('native-controls', DOM_CONTROLS[nativeCap.kind].factory)}()`
         );
       for (const c of claims)
         ctrl(
@@ -1522,14 +1523,13 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         const clickFn =
           node.activate && (!isRoot || !trigCap) ? node.activate : isRoot ? loneBtn?.fn : undefined;
         if (clickFn) {
-          const ls = node.disabled
-            ? [
-                ...(info.behaviors.get(node.disabled)?.readsInputs && hasIn
-                  ? ['const $inputs = $owner.read();']
-                  : []),
-                `if (${callPure(node.disabled, lH)}) return;`,
-              ]
-            : [];
+          // React collects bubble listeners before a descendant can synchronously retire this owner.
+          const ls = hasOwner ? ['if (!$owner.active()) return;'] : [];
+          if (node.disabled) {
+            if (info.behaviors.get(node.disabled)?.readsInputs && hasIn)
+              ls.push('const $inputs = $owner.read();');
+            ls.push(`if (${callPure(node.disabled, lH)}) return;`);
+          }
           a.push(
             `onClick: () => { ${[...ls, info.localOnly ? `${actNames.get(clickFn)!}();` : `${useSup('observeNativeAction')}(${actNames.get(clickFn)!}());`].join(' ')} }`
           );

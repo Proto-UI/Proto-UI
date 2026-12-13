@@ -1,0 +1,89 @@
+import { useImperativeHandle, useInsertionEffect, useState } from 'react';
+import type { TaskNamesHandle, TaskNamesProps } from './generated-tasks';
+import { committed, disposed, invalid, schedule, text, unavailable } from './handwritten-actions';
+import { loadNamed } from './named-task-loader';
+
+export function TaskNames(props: TaskNamesProps) {
+  const [current, setCurrent] = useState(0);
+  const [other, setOther] = useState(0);
+  const [owner] = useState(() => {
+    let active = true;
+    let value = 0, peerValue = 0;
+    let latest: AbortController | undefined;
+    const peers = new Set<AbortController>();
+
+    function stop(status: 'superseded' | 'cancelled' | 'owner-ended') {
+      const previous = latest;
+      latest = undefined;
+      previous?.abort({ status });
+    }
+
+    async function load(name: string, controller: AbortController, peer: boolean) {
+      try {
+        const result = await loadNamed(name, controller.signal);
+        if (controller.signal.aborted || !active) return;
+        if (typeof result !== 'number') invalid('fixture.named-load', 'a binary64 number');
+        if (peer) {
+          peerValue = result;
+          setOther(result);
+        } else {
+          value = result;
+          setCurrent(result);
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          controller.abort(error);
+          queueMicrotask(() => { throw error; });
+        }
+      } finally {
+        if (peer) peers.delete(controller);
+        else if (latest === controller) latest = undefined;
+      }
+    }
+
+    function begin(name: string, peer: boolean) {
+      if (!active) return disposed;
+      text(name, peer ? 'TaskNames.begin-other.request' : 'TaskNames.begin-load.request');
+      return schedule(() => {
+        if (!active) return disposed;
+        const controller = new AbortController();
+        if (peer) peers.add(controller);
+        else {
+          stop('superseded');
+          latest = controller;
+        }
+        void load(name, controller, peer);
+        return committed;
+      });
+    }
+
+    const handle: TaskNamesHandle = Object.freeze({
+      get current() { return active ? value : unavailable(); },
+      get other() { return active ? peerValue : unavailable(); },
+      'begin-load': (name: string) => begin(name, false),
+      'begin-other': (name: string) => begin(name, true),
+      'cancel-load'() {
+        if (!active) return disposed;
+        return schedule(() => {
+          if (!active) return disposed;
+          stop('cancelled');
+          return committed;
+        });
+      },
+    });
+    return {
+      handle,
+      retire() {
+        active = false;
+        stop('owner-ended');
+        for (const controller of peers) controller.abort({ status: 'owner-ended' });
+        peers.clear();
+      },
+    };
+  });
+  useInsertionEffect(() => owner.retire, [owner]);
+  useImperativeHandle(props.ref, () => owner.handle, [owner]);
+  return <span style={props.appearance?.(Object.freeze({ current, other }))}>
+    {current > 0 ? 'loaded' : 'waiting'}
+  </span>;
+}
