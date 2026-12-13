@@ -76,6 +76,16 @@ export async function runCompileCli(args, io = process) {
     return 64;
   }
 
+  const printDiagnostics = (diags) => {
+    for (const diag of diags) {
+      const loc = diag.location
+        ? `${diag.location.file}:${diag.location.line}:${diag.location.column}: `
+        : '';
+      const cap = diag.capabilityKey ? `: ${diag.capabilityKey}` : '';
+      io.stderr.write(`${loc}[${diag.code}] (${diag.category}${cap}) ${diag.message}\n`);
+    }
+  };
+
   try {
     const program = createProtoProgram({
       rootNames: [options.file],
@@ -88,15 +98,10 @@ export async function runCompileCli(args, io = process) {
       publicName: options.name,
     });
     if (result.status === 'unavailable') {
-      for (const diag of result.diagnostics) {
-        const loc = diag.location
-          ? `${diag.location.file}:${diag.location.line}:${diag.location.column}: `
-          : '';
-        const cap = diag.capabilityKey ? `: ${diag.capabilityKey}` : '';
-        io.stderr.write(`${loc}[${diag.code}] (${diag.category}${cap}) ${diag.message}\n`);
-      }
+      printDiagnostics(result.diagnostics);
       return result.diagnostics.some((diag) => diag.category === 'source-invalid') ? 1 : 2;
     }
+    printDiagnostics(result.diagnostics);
     const output = (await import(`./targets/${options.target}.ts`))[EMITTERS[options.target]](
       result.component,
       {

@@ -4053,6 +4053,10 @@ export function produceComponentIR(
   const analysis = analyzeProtoProgram(program),
     { sourceClosure } = analysis;
   const sourceErrors = analysis.diagnostics.filter((diag) => diag.category === 'source-invalid');
+  /** Source-located gaps the analyser reported; discarding them hides an unadmitted operation. */
+  const unresolved = analysis.diagnostics.filter(
+    (diag) => diag.category === 'compiler-missing' && diag.location !== undefined
+  );
   if (sourceErrors.length > 0)
     return { status: 'unavailable', diagnostics: sourceErrors, sourceClosure };
   if (!sourceClosure.complete)
@@ -4165,7 +4169,7 @@ export function produceComponentIR(
         ],
       };
     }
-    return { status: 'produced', sourceClosure, component, diagnostics: [] };
+    return { status: 'produced', sourceClosure, component, diagnostics: unresolved };
   } catch (error) {
     if (error instanceof ProducerIssue) {
       return {
