@@ -1,6 +1,7 @@
 import type { DefHandle, RunHandle } from '@proto.ui/core';
 import { defineAsHook, definePrototype, tw } from '@proto.ui/core';
 import { asAccessible, asControlLabel, asFocusable, asTrigger } from '@proto.ui/hooks';
+import { commandSpaceHandler } from '../behaviors/command-substrate';
 import type { ButtonAsHookContract, ButtonExposes, ButtonProps, ButtonStateHandles } from './types';
 
 export type { ButtonProps, ButtonExposes, ButtonStateHandles, ButtonAsHookContract } from './types';
@@ -104,16 +105,10 @@ function setupButton(def: DefHandle<ButtonProps, ButtonExposes>): void {
   // P-BASE-BUTTON-KEYBOARD-ACTIVATION, P-BASE-BUTTON-KEYBOARD-SPACE-PREVENT-DEFAULT,
   // HC-DEFAULT-ACTION-0001: prevention is requested through the portable
   // control facade, never through a raw host preventDefault function.
-  def.event.onGlobal('key.down', (_run, ev) => {
-    const detail = ev;
-    if (disabled.get()) return;
-    if (!focused.get()) return;
-    if (detail?.key !== ' ') return;
-    ev.control.requestDefaultActionPrevention({
-      reason: 'button.space-activation',
-      source: 'base-button',
-    });
-  });
+  def.event.onGlobal(
+    'key.down',
+    commandSpaceHandler(disabled, focused, 'button.space-activation', 'base-button')
+  );
 
   // P-BASE-BUTTON-POINTER-HOVER
   def.event.on('pointer.enter', () => {

@@ -4,6 +4,7 @@ import type {
   FocusRovingMemberStatus,
   ObservedStateHandle,
   OwnedStateHandle,
+  ProtoEventCallback,
   State,
 } from '@proto.ui/core';
 import { asAccessible, asFocusable, asTrigger } from '@proto.ui/hooks';
@@ -37,6 +38,19 @@ type CommandCoreOptions = {
   globalSpaceKey: boolean;
   focusableWhenDisabled: boolean;
 };
+
+// Space cancellation belongs to the input callback. Activation stays on press.commit.
+export function commandSpaceHandler<P extends CommandSubstrateProps>(
+  disabled: OwnedStateHandle<boolean>,
+  focused: ObservedStateHandle<boolean, P>,
+  reason: string,
+  source: string
+): ProtoEventCallback<P> {
+  return (_run, event) => {
+    if (disabled.get() || !focused.get() || event.key !== ' ') return;
+    event.control.requestDefaultActionPrevention({ reason, source });
+  };
+}
 
 /**
  * Shared command substrate consuming only core/privileged capabilities
@@ -95,13 +109,12 @@ function setupCommandCore<P extends CommandSubstrateProps>(
     if (resetOptions?.blur) focusable.blur();
   };
 
-  const onSpaceKeyDown = (_run: unknown, ev: any) => {
-    if (disabled.get() || !focused.get() || ev?.key !== ' ') return;
-    ev.control.requestDefaultActionPrevention({
-      reason: `${reasonPrefix}.space-activation`,
-      source: reasonPrefix,
-    });
-  };
+  const onSpaceKeyDown = commandSpaceHandler(
+    disabled,
+    focused,
+    `${reasonPrefix}.space-activation`,
+    reasonPrefix
+  );
   if (options.globalSpaceKey) {
     def.event.onGlobal('key.down', onSpaceKeyDown);
   } else {
