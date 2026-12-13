@@ -180,6 +180,55 @@ test('Flutter does not accept scroll, portal, control or accessibility options t
   assert.doesNotThrow(() => analyzeComponent(namedControl, 'react'));
 });
 
+test('style rules require a root that receives the selected host style binding', () => {
+  const ir = component({
+    kind: 'style-rule',
+    inputs: [input('when', 'enabled'), input('style', 'tokens')],
+  });
+  ir.behaviors.push({
+    binding: binding('tokens', 'tokens'),
+    phase: 'pure',
+    params: [],
+    dependencies: [],
+    body: [
+      { kind: 'return', value: { kind: 'lit', value: { kind: 'tokens', values: ['active'] } }, source },
+    ],
+  });
+  const viewSource = { ...source, start: 40, end: 60 };
+  const slot = { ...ir, view: { kind: 'slot', source: viewSource } };
+  const svg = {
+    ...ir,
+    view: { kind: 'svg', tag: 'svg', attributes: [], children: [], source: viewSource },
+  };
+  const styled = (program, target) => {
+    const facts = analyzeComponent(program, target).bodies.get(program.id);
+    assert.equal(facts.realizations.get('style-rule').role, 'translated', target);
+    assert.ok(facts.reachedBehaviors.has('tokens'), target);
+  };
+  const web = ['react', 'vue2', 'vue3', 'web-components'];
+  for (const target of [...web, 'gpui', 'flutter']) {
+    styled(ir, target);
+    missing(slot, target, /style-rule on root kind slot/);
+    if (target === 'web-components') styled(svg, target);
+    else missing(svg, target, /style-rule on root kind svg/);
+  }
+  for (const control of [
+    { kind: 'text-control', inputs: [] },
+    { kind: 'image-view', inputs: [input('src', 'label')] },
+  ]) {
+    const native = {
+      ...ir,
+      view: { ...ir.view, tag: 'native-control', source: viewSource },
+      capabilities: [{ ...control, source: viewSource }, ...ir.capabilities],
+    };
+    for (const target of web) styled(native, target);
+    missing(native, 'flutter', /style-rule on root kind native-control/);
+    const plain = { ...native, capabilities: native.capabilities.slice(0, 1) };
+    const facts = analyzeComponent(plain, 'flutter').bodies.get(plain.id);
+    assert.equal(facts.realizations.get(control.kind).role, 'native');
+  }
+});
+
 test('host selection records only reached implementations and applies their storage requirements', () => {
   const ir = component({ kind: 'focus' });
   for (const [target, role, mechanism, sync] of [
