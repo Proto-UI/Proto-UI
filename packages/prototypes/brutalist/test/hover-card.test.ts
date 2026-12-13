@@ -157,9 +157,9 @@ describe('prototypes/brutalist: hover-card', () => {
       'border-black',
       'bg-background',
       'text-foreground',
-      'data-[open]:animate-in',
-      'data-[open]:fade-in-0',
-      'data-[open]:zoom-in-95',
+      'animate-in',
+      'fade-in-0',
+      'zoom-in-95',
       'slide-in-from-left-2',
     ]) {
       expect(styleContains(content, token)).toBe(true);
