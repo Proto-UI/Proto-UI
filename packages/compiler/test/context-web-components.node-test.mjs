@@ -71,6 +71,12 @@ test('custom elements hand Context down through context-request events and read 
     before: 'a..a',
     noted: 'b..b',
     relayed: ['[first]', '[second]'],
+    replacement: {
+      afterOld: ['equal', 'equal / equal'],
+      afterNew: ['new', 'equal / new'],
+      retained: true,
+    },
+    delivery: { seen: ['initial', 'both', 'one', 'neither'], failures: [[false, 'second'], false] },
     unconnected: 'missing-provider',
     missingProvider: { code: 'missing-provider', debugName: 'level' },
   });
