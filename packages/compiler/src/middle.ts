@@ -96,7 +96,6 @@ export interface InputPublication {
   bindings: readonly string[];
 }
 export interface BodyAnalysis {
-  bodyId: string;
   /** One implementation per reached kind. The IR retains every individual rule and claim. */
   realizations: ReadonlyMap<CapabilityKind, CapabilityImplementation>;
   behaviors: ReadonlyMap<string, BehaviorFacts>;
@@ -842,7 +841,6 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
     );
 
   return {
-    bodyId: body.id,
     realizations,
     behaviors,
     reachedBehaviors,

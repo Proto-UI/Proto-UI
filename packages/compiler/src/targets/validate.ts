@@ -40,7 +40,6 @@ export type DiagnosticCategory =
   | 'compiler-missing';
 export type DiagnosticCode = string;
 export interface ValidateOptions {
-  verifyGenerated?: boolean;
   /** Lexical scope/exit nodes are introduced by action-helper expansion. */
   expanded?: boolean;
   /** Commit nodes are produced only by segment realization. */

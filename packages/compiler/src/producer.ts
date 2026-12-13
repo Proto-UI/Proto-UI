@@ -227,7 +227,6 @@ interface BehaviorOptions {
   ctxSyms?: ReadonlySet<ts.Symbol>;
   bound?: Map<ts.Symbol, HandleValue>;
   env?: StaticEnv;
-  hookOrigin?: string;
   argTypes?: IR.ValueType[];
 }
 
@@ -315,7 +314,6 @@ interface CompBuilder {
   helperCache: WeakMap<object, string>;
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
   renderFn?: ts.FunctionLikeDeclaration;
-  currentHook?: string;
   traits?: Map<string, unknown>;
 }
 
@@ -2283,7 +2281,6 @@ class ModuleProducer {
       params,
       body,
       dependencies: [...deps],
-      ...(opts.hookOrigin ? { hookOrigin: opts.hookOrigin } : {}),
     };
   }
 
@@ -2469,7 +2466,7 @@ class ModuleProducer {
     phase: IR.Behavior['phase'],
     f: NonNullable<ReturnType<ModuleProducer['fnOf']>>,
     rt: IR.ValueType,
-    o: { hookOrigin?: string; argTypes?: IR.ValueType[] } = {}
+    o: { argTypes?: IR.ValueType[] } = {}
   ): void {
     comp.behaviors.push(
       this.lowerBehavior(comp, id, name, phase, f.decl, rt, {
@@ -2723,8 +2720,7 @@ class ModuleProducer {
       hName = this.declName(pick(decl, 'name'), this.at(decl, 'name', hsite), 'Hook');
     const hooks = (comp.hooks ??= new Map()),
       previous = hooks.get(hName),
-      setup = pick(decl, 'setup'),
-      prev = comp.currentHook;
+      setup = pick(decl, 'setup');
     if (previous && previous.caller !== caller)
       fail(
         'producer/hook-name-collision',
@@ -2749,7 +2745,6 @@ class ModuleProducer {
       installed: false,
     };
     hooks.set(hName, installation);
-    comp.currentHook = hName;
     try {
       const r = Reflect.apply(setup, undefined, [comp.def]);
       installation.result = r;
@@ -2757,7 +2752,6 @@ class ModuleProducer {
       return r;
     } finally {
       if (!installation.installed) hooks.delete(hName);
-      comp.currentHook = prev;
     }
   }
 
@@ -2961,7 +2955,6 @@ class ModuleProducer {
     const h = (i: number) => this.asHandle(a[i]);
     const need = (v: unknown, code: string, msg: string) =>
       this.fnOf(v, site, code, msg) ?? fail(code, site, msg);
-    const hookOrigin = comp.currentHook;
     if (path === 'derive' || path === 'action' || path === 'task') {
       const derived = path === 'derive',
         task = path === 'task',
@@ -3008,7 +3001,7 @@ class ModuleProducer {
           derived ? 'pure' : task ? 'task' : 'action',
           fn.decl,
           rt,
-          { hookOrigin, argTypes, ...fn, ctxSyms: this.callbackContext(fn.decl) }
+          { argTypes, ...fn, ctxSyms: this.callbackContext(fn.decl) }
         )
       );
       if (task)
@@ -3112,7 +3105,7 @@ class ModuleProducer {
       const vt = this.lowerTypeArg(site, 0, () => this.returnType(init.decl)),
         id = comp.nextId(`st_${name}`),
         initId = comp.nextId(`init_${name}`);
-      this.lowerFn(comp, initId, `init_${name}`, 'init', init, vt, { hookOrigin });
+      this.lowerFn(comp, initId, `init_${name}`, 'init', init, vt);
       comp.fields.push({
         kind: 'state',
         binding: { id, name, type: vt, source: this.spanOf(site) },
@@ -3524,8 +3517,8 @@ class ModuleProducer {
 
   compilePrototype(p: Extract<Made, { kind: 'proto' }>, publicName?: string): IR.ComponentBody {
     const call = p.site,
-      protoName = this.declName(pick(p.decl, 'name'), this.at(p.decl, 'name', call), 'Prototype'),
       setup = pick(p.decl, 'setup');
+    this.declName(pick(p.decl, 'name'), this.at(p.decl, 'name', call), 'Prototype');
     if (typeof setup !== 'function')
       fail(
         'producer/setup',
@@ -4028,7 +4021,6 @@ class ModuleProducer {
       return {
         id: comp.compId,
         name,
-        prototypeName: protoName,
         source: this.spanOf(call),
         props: comp.props,
         consumes: comp.consumes,
