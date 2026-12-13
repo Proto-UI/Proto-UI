@@ -6,12 +6,40 @@ type Receive<T> = (read: () => T, unsub?: Fn) => void;
 type Ctx<T> = ElementContext<T>;
 
 export function bindViewEpoch(attach?: Attach, cleanup?: Fn) {
-  let cur: Element | null = null, ctrl: AbortController | undefined;
+  let current: Element | null = null, requested: Element | null = null;
+  let controller: AbortController | undefined, changing = false;
   return (root: Element | null) => {
-    if (root === cur) return;
-    const prev = cur, old = ctrl; cur = root; ctrl = undefined; old?.abort();
-    prev && cleanup?.();
-    if (root && cur === root && attach) attach(root as HTMLElement, (ctrl = new AbortController()).signal);
+    // Abort listeners and cleanup can synchronously replace the requested root.
+    // Finish retiring the live view before acquiring its successor.
+    requested = root;
+    if (changing || current === root) return;
+    changing = true;
+    try {
+      while (current !== requested) {
+        if (current) {
+          current = null;
+          controller?.abort();
+          controller = undefined;
+          cleanup?.();
+          continue;
+        }
+        const next = requested!;
+        if (attach) {
+          controller = new AbortController();
+          try {
+            attach(next as HTMLElement, controller.signal);
+          } catch (error) {
+            controller.abort();
+            controller = undefined;
+            throw error;
+          }
+        }
+        current = next;
+      }
+    } finally {
+      requested = current;
+      changing = false;
+    }
   };
 }
 export const bindInputView = (fn: Attach) => bindViewEpoch(fn);
