@@ -5,6 +5,7 @@ import {
   delay,
   type TaskContext,
   type TaskExtern,
+  type TaskExternDecl,
   type TaskHost,
   type TaskSegment,
 } from '../src/authoring-task';
@@ -61,7 +62,7 @@ function harness(): Harness {
     now() { return 100; },
     bind<A extends readonly unknown[], R>(
       _command: TaskExtern<A, R>,
-      _declaration,
+      _declaration: TaskExternDecl,
     ) {
       return (signal: AbortSignal, ...args: A) => new Promise<R>((resolve, reject) => {
         const key = String(args[0]);
