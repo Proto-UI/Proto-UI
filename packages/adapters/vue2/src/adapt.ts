@@ -1310,8 +1310,15 @@ function finishPendingCommit(vm: any, commitVersion: number) {
   const revealedRoot = root!;
   // The first published frame must land at the final token value: an authored
   // transition would otherwise sample between the unpublished and final style.
-  // finishPendingCommit applies the same reveal barrier as the other hosts.
-  if (!wasReady) revealedRoot.setAttribute(PUI_VIEW_REVEALING_ATTR, '');
+  // finishPendingCommit applies the same reveal barrier as the other hosts, and
+  // a presence-bound view carries the descendant suppression rule that an
+  // unbound one does not.
+  if (!wasReady) {
+    const presenceBound = state.owner.session?.caps
+      .getPort<OverlayPort>('overlay')
+      ?.hasPresenceBinding();
+    revealedRoot.setAttribute(PUI_VIEW_REVEALING_ATTR, presenceBound ? 'presence' : '');
+  }
   revealedRoot.removeAttribute(PUI_VIEW_PENDING_ATTR);
   if (!wasReady)
     scheduleAfterWebLayout(
