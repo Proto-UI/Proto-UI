@@ -160,8 +160,8 @@ export function expandActionHelpers(
           reject(
             'segment-complexity',
             original.source,
-            'Action expansion exceeds the compiler realization limit.',
-            [],
+            `Action expansion of ${[...active].join(' -> ')} exceeds the compiler realization limit.`,
+            [...active],
             'compiler-missing'
           );
         // A diamond of calls must expand the callee once. Select the arguments lazily, before
