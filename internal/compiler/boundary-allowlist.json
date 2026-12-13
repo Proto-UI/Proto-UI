@@ -1,0 +1,23 @@
+[
+  {
+    "path": "packages/compiler/src/emit/react-ast.ts",
+    "pattern": "react",
+    "reason": "lowerLocalReact asserts the React target description by name before AST lowering; the migration moves the check onto the description's declared emitter.",
+    "owner": "cyjin-yl",
+    "expires": "2027-03-31"
+  },
+  {
+    "path": "packages/compiler/src/emit/ts-common.ts",
+    "pattern": "web-components",
+    "reason": "Root connection admission special-cases the web-components target id for press.* events; the exception belongs to the target description, not the shared emitter.",
+    "owner": "cyjin-yl",
+    "expires": "2027-03-31"
+  },
+  {
+    "path": "packages/compiler/src/emit/vue.ts",
+    "pattern": "vue3",
+    "reason": "Vue 3 and Vue 2.6 differences still branch on the public VueTarget argument; the binding-table migration moves them into per-target descriptions.",
+    "owner": "cyjin-yl",
+    "expires": "2027-03-31"
+  }
+]
