@@ -59,6 +59,104 @@ test('each fixed export contains just its own geometry on all four Web targets',
   }
 });
 
+test('real Lucide modules retain sibling order and exclude unused fixed geometry', () => {
+  const base = '../../../../prototypes/lucide/src/shapes';
+  const source = changed(`
+    import { definePrototype } from '@proto.ui/core/authoring';
+    import zoom from '${base}/zoom-out';
+    import circle from '${base}/circle';
+    const shapes = { zoom, circle };
+    export const Zoom = definePrototype({ name: 'fixed-zoom', setup() {
+      return view => view.svg.root({ viewBox: '0 0 24 24' }, zoom(view.svg));
+    }});
+    export const Choice = definePrototype({ name: 'choice', setup(def) {
+      const p = def.props.define({ name: { type: 'enum', options: ['zoom', 'circle'], default: 'circle' } });
+      return view => view.svg.root({ viewBox: '0 0 24 24' }, shapes[view.get(p.name)](view.svg));
+    }});
+  `);
+  const fixed = checked('Zoom', source);
+  const dynamic = checked('Choice', source);
+  const tags = (items) => items.map((item) => item.tag);
+  assert.deepEqual(tags(fixed.view.children), ['circle', 'line', 'line']);
+  assert.deepEqual(dynamic.view.children[0].cases.map(({ key, children }) => [key, tags(children)]), [
+    ['zoom', ['circle', 'line', 'line']], ['circle', ['circle']],
+  ]);
+  for (const emit of Object.values(emitters)) {
+    emit(fixed);
+    emit(dynamic);
+  }
+});
+
+test('fixed and selected factories preserve ordered SVG siblings and prune unused shapes', async (t) => {
+  const source = changed(
+    original
+      .replace('=> SvgNode;', '=> SvgNode | readonly (SvgNode | readonly SvgNode[])[];')
+      .replace("svg.path({ d: 'M1 2L9 10' });", `{
+        const pair = [svg.line({ x1: 21, x2: 16.65, y1: 21, y2: 16.65 }),
+          svg.line({ x1: 8, x2: 14, y1: 11, y2: 11 })] as const;
+        return [svg.circle({ cx: 11, cy: 11, r: 8 }), pair];
+      };`)
+      .replace('shape: curve', "shape: shapes['curve']")
+  );
+  const fixed = checked('Fixed', source);
+  const dynamic = checked('Dynamic', source);
+  const tags = (nodes) => nodes.map((node) => node.tag);
+  assert.deepEqual(tags(fixed.view.children), ['circle', 'line', 'line']);
+  assert.deepEqual(dynamic.view.children[0].cases.map(({ key, children }) => [key, tags(children)]), [
+    ['curve', ['circle', 'line', 'line']],
+    ['ring', ['g']],
+  ]);
+  for (const emit of Object.values(emitters)) {
+    emit(fixed);
+    emit(dynamic);
+  }
+  const bundle = await build({
+    stdin: {
+      contents: `${emitters.react(dynamic)}
+        import { createElement } from 'react';
+        import { createRoot } from 'react-dom/client';
+        import { flushSync } from 'react-dom';
+        const root = createRoot(document.getElementById('app')!);
+        window.selectShape = name => flushSync(() => root.render(createElement(Dynamic, { name })));
+      `,
+      resolveDir: fileURLToPath(new URL('../', import.meta.url)),
+      loader: 'ts',
+    },
+    bundle: true,
+    write: false,
+    define: { 'process.env.NODE_ENV': '"development"' },
+  });
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.setContent('<main id="app"></main>');
+  await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  const snapshots = await page.evaluate(() => ['curve', 'ring', 'curve'].map((name) => {
+    window.selectShape(name);
+    return Array.from(document.querySelector('svg').children, (node) => [
+      node.localName, node.getAttribute('x2'), node.getAttribute('r'),
+    ]);
+  }));
+  const siblings = [['circle', null, '8'], ['line', '16.65', null], ['line', '14', null]];
+  assert.deepEqual(snapshots, [siblings, [['g', null, null]], siblings]);
+});
+
+test('a nested SVG root in a later factory result fails both fixed and dynamic admission', () => {
+  const source = changed(
+    original
+      .replace('=> SvgNode;', '=> SvgNode | readonly SvgNode[];')
+      .replace("svg.path({ d: 'M1 2L9 10' });", `[
+        svg.path({ d: 'M1 2L9 10' }), svg.root({ viewBox: '0 0 1 1' }),
+      ];`)
+  );
+  for (const name of ['Fixed', 'Dynamic']) {
+    const result = produce(name, source);
+    assert.equal(result.status, 'unavailable');
+    assert.ok(result.diagnostics.some((d) => d.code === 'PUI_SVG_NESTED' && d.location?.file === file),
+      JSON.stringify(result.diagnostics));
+  }
+});
+
 test('a renderer local can hold a shape and a module-built function can capture constant geometry', () => {
   const withLocal = changed(
     original.replace(
