@@ -148,6 +148,14 @@ test('readback restores the previous tree after an interrupted directory swap', 
   assert.equal(existsSync(`${dir}.backup`), false);
 });
 
+test('capture lets the transactional writer recover a pending swap before update', () => {
+  const capture = readFileSync(
+    fileURLToPath(new URL('./golden/capture.mjs', import.meta.url)),
+    'utf8'
+  );
+  assert.doesNotMatch(capture, /mkdirSync\(outDir/);
+});
+
 test('legacy v1 and plain files remain readable and migrate in both directions', (t) => {
   const dir = directory(t),
     rendered = sample(),

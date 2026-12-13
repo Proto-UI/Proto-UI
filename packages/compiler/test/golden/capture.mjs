@@ -11,7 +11,7 @@
  * comparison work on; `--plain` makes `--update` write flat text files without
  * the snapshot index (the export layout).
  */
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import {
   baselineDir,
@@ -53,7 +53,6 @@ const rendered = await renderAll();
 const fileCount = [...rendered.values()].reduce((sum, files) => sum + files.size, 0);
 
 if (update) {
-  mkdirSync(outDir, { recursive: true });
   const { written, removed, bytes, canonicalBytes } = writeBaseline(rendered, outDir, { plain });
   console.log(
     `golden: ${rendered.size} programs, ${fileCount} logical files -> ${outDir} (${written} stored files written, ${removed.length} removed, ${bytes} bytes on disk, ${canonicalBytes} canonical bytes)`
