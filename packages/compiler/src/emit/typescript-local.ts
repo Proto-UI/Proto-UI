@@ -232,7 +232,7 @@ function contextProviderModule(unit: LoweredUnit): boolean {
     !ir.connections?.length &&
     !ir.controlled?.length &&
     componentBodies(ir).length === 1 &&
-    ir.keys.length > 0 &&
+    ir.keys.length === 1 &&
     Boolean(key && provider && facts) &&
     ir.props[0]!.type === key!.binding.type &&
     provider!.phase === 'pure' &&

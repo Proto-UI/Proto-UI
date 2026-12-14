@@ -979,6 +979,27 @@ test('native context providers publish changing values through a slot', async (t
     });
 });
 
+test('native context provider admission rejects extra props and keys', () => {
+  for (const target of Object.keys(modernTargets)) {
+    const extraProp = contextProvider();
+    extraProp.props = [
+      ...extraProp.props,
+      { id: 'other', name: 'other', type: 'text', source: extraProp.source },
+    ];
+    assert.equal(supportsLocalModule(analyzeComponent(extraProp, target)), false, `${target} prop`);
+
+    const extraKey = contextProvider();
+    extraKey.keys = [
+      ...extraKey.keys,
+      {
+        binding: { ...extraKey.keys[0].binding, id: 'otherKey', name: 'OTHER' },
+        debugName: 'other',
+      },
+    ];
+    assert.equal(supportsLocalModule(analyzeComponent(extraKey, target)), false, `${target} key`);
+  }
+});
+
 test('React earlier floors retain the legacy lease and handle ABI', async (t) => {
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
