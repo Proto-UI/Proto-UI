@@ -53,6 +53,10 @@ export function sortUtilityOverrides(rules: CssRule[]): void {
   // their all-edge shorthands, regardless of token spelling or input order.
   // Explicit outline longhands follow the transparent outline-none shorthand;
   // authors can keep its boundary suppression while painting a 1px focus line.
+  // Explicit `transition-none` and `animate-none` suppression utilities must
+  // follow every `transition-*`, `animate-*`, and timing override regardless of
+  // alphabetical token order (`transition-none` < `transition-opacity`/`transform`,
+  // `animate-none` < `animate-out`/`animate-spin`).
   const overridePriority = (rule: CssRule): number => {
     const utility = splitVariants(rule.token).at(-1) ?? '';
     if (/^(duration|ease|delay)-/.test(utility)) return 1;
@@ -64,6 +68,7 @@ export function sortUtilityOverrides(rules: CssRule[]): void {
     )
       return 1;
     if (/^leading-/.test(utility)) return 2;
+    if (utility === 'transition-none' || utility === 'animate-none') return 2;
     return 0;
   };
   // Dark context deliberately has zero specificity. Its declarations must
