@@ -216,10 +216,6 @@ function publicTransactionModule(unit: LoweredUnit): boolean {
       (node) =>
         node.kind === 'text' ||
         (node.kind === 'element' &&
-          !node.activate &&
-          !node.disabled &&
-          !node.tabIndex &&
-          !node.style &&
           !node.children.some((child) => child.kind === 'child' || child.kind === 'slot'))
     )
   )
@@ -289,10 +285,6 @@ function publicModule(unit: LoweredUnit): boolean {
       (node) =>
         node.kind === 'text' ||
         (node.kind === 'element' &&
-          !node.activate &&
-          !node.disabled &&
-          !node.tabIndex &&
-          !node.style &&
           !node.children.some((child) => child.kind === 'child' || child.kind === 'slot'))
     )
   ) {
@@ -525,7 +517,7 @@ export function lowerLocalModule(
     ...[...fields].map(([key, field]) => [key, field.storage.live] as const),
   ]);
   const rendered: Environment = new Map([
-    ...inputPlaces,
+    ...inputReads,
     ...signalReads,
     ...[...fields].map(([key, field]) => [key, field.storage.rendered] as const),
   ]);
@@ -1088,6 +1080,24 @@ export function lowerLocalModule(
         ),
         ...(publicTransactionCanFallThrough(fn.body) ? finish(undefined) : []),
       ];
+      const actionImplementationName = names.take(`${action.name}Action`);
+      fnNames.set(action.fn, actionImplementationName);
+      body.push(
+        f.createFunctionDeclaration(
+          undefined,
+          undefined,
+          actionImplementationName,
+          undefined,
+          actionParams,
+          resultType,
+          block([
+            ...actionInputs,
+            f.createReturnStatement(
+              call(dispatchAction, [publicOwner!.expression, arrow(block(actionBody))])
+            ),
+          ])
+        )
+      );
       const actionMethod = f.createMethodDeclaration(
         undefined,
         undefined,
@@ -1097,9 +1107,11 @@ export function lowerLocalModule(
         actionParams,
         resultType,
         block([
-          ...actionInputs,
           f.createReturnStatement(
-            call(dispatchAction, [publicOwner!.expression, arrow(block(actionBody))])
+            call(
+              id(actionImplementationName),
+              actionParamNames.map((name) => id(name))
+            )
           ),
         ])
       );

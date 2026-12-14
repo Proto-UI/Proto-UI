@@ -13,7 +13,7 @@ import { analyzeComponent } from '../src/middle.ts';
 import { CodeWriter } from '../src/emit/code-writer.ts';
 import { supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { returnedValues, scalarPublicValues } from './fixtures/public-action-values.mjs';
-import { latchedVersion } from './fixtures/backend-programs.ts';
+import { latchedVersion, localCounter } from './fixtures/backend-programs.ts';
 
 function multiInputLatchedVersion() {
   const ir = latchedVersion(),
@@ -30,6 +30,46 @@ function multiInputLatchedVersion() {
       body: [{ kind: 'return', value: { kind: 'prop', id: 'marker' }, source }],
     },
   ];
+  return ir;
+}
+
+function nativeControlCounter() {
+  const ir = localCounter(),
+    source = ir.source;
+  ir.id = 'native-control-counter';
+  ir.name = 'NativeControlCounter';
+  ir.props = [...ir.props, { id: 'disabled', name: 'disabled', type: 'bool', source }];
+  ir.behaviors = [
+    ...ir.behaviors,
+    {
+      binding: { id: 'isDisabled', name: 'isDisabled', type: 'bool', source },
+      phase: 'pure',
+      params: [],
+      dependencies: ['disabled'],
+      body: [{ kind: 'return', value: { kind: 'prop', id: 'disabled' }, source }],
+    },
+    {
+      binding: { id: 'currentTone', name: 'currentTone', type: 'tokens', source },
+      phase: 'pure',
+      params: [],
+      dependencies: [],
+      body: [
+        {
+          kind: 'return',
+          value: { kind: 'lit', value: { kind: 'tokens', values: ['native-control'] } },
+          source,
+        },
+      ],
+    },
+  ];
+  ir.view = {
+    ...ir.view,
+    tag: 'button',
+    style: 'currentTone',
+    disabled: 'isDisabled',
+    activate: 'increment',
+    children: [],
+  };
   return ir;
 }
 
@@ -346,6 +386,35 @@ const multiInputClient = `import { LatchedVersion } from 'generated:LatchedVersi
   };
 `;
 
+const controlMount = {
+  react: `import { createElement, createRef } from 'react';
+    import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
+    function mount() { const host = document.body.appendChild(document.createElement('main')), ref = createRef();
+      const root = createRoot(host), appearance = projection => ({ color: projection.count ? 'green' : 'blue' });
+      const render = disabled => flushSync(() => root.render(createElement(NativeControlCounter, { ref, initial: 0, disabled, appearance })));
+      render(false);
+      return { host, handle: ref.current, update(value) { render(value); }, dispose() { flushSync(() => root.unmount()); host.remove(); } }; }`,
+  vue3: `import { createApp, h, nextTick, ref } from 'vue';
+    function mount() { const host = document.body.appendChild(document.createElement('main')), handle = ref(), disabled = ref(false);
+      const appearance = projection => ({ color: projection.count ? 'green' : 'blue' });
+      const app = createApp({ setup: () => () => h(NativeControlCounter, { ref: handle, initial: 0, disabled: disabled.value, appearance }) }); app.mount(host);
+      return { host, handle: handle.value, update(value) { disabled.value = value; return nextTick(); }, dispose() { app.unmount(); host.remove(); } }; }`,
+  vue2: `import Vue from 'vue';
+    function mount() { const host = document.body.appendChild(document.createElement('main'));
+      const appearance = projection => ({ color: projection.count ? 'green' : 'blue' });
+      const vm = new Vue({ data: () => ({ disabled: false }), render(h) { return h(NativeControlCounter, { ref: 'probe', props: { initial: 0, disabled: this.disabled, appearance } }); } }).$mount(); host.append(vm.$el);
+      return { host, handle: vm.$refs.probe.handle, update(value) { vm.disabled = value; return vm.$nextTick(); }, dispose() { vm.$destroy(); host.remove(); } }; }`,
+};
+
+const controlClient = `import { NativeControlCounter } from 'generated:NativeControlCounter';
+  window.prepareNativeControls = () => {
+    const instance = mount(), button = instance.host.querySelector('button');
+    window.nativeControl = { instance, button };
+    return { count: instance.handle.count, className: button.className, color: button.style.color, disabled: button.disabled };
+  };
+  window.nativeControlState = () => ({ count: nativeControl.instance.handle.count, color: nativeControl.button.style.color, disabled: nativeControl.button.disabled });
+`;
+
 async function bundleGenerated(target, generated, { mount, client, namespace }) {
   return build({
     stdin: { contents: mount[target] + client, resolveDir: compiler },
@@ -647,6 +716,58 @@ test('native public transactions retain the newest accepted multi-input props', 
           count: 2,
           accepted: { status: 'committed' },
         });
+        assert.deepEqual(errors, []);
+      } finally {
+        await page.close();
+      }
+    });
+});
+
+test('native public transactions preserve activation, disabled state, class tokens, and root style', async (t) => {
+  const ir = nativeControlCounter();
+  for (const method of ['line', 'raw', 'capture', 'toString'])
+    t.mock.method(CodeWriter.prototype, method, () => {
+      throw new Error('A retired complete emitter was reached by the native control path');
+    });
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const [target, emit] of Object.entries(modernTargets))
+    await t.test(target, async () => {
+      const unit = analyzeComponent(ir, target);
+      assert.equal(unit.bodies.get(ir.id).localOnly, false);
+      assert.equal(supportsLocalModule(unit), true);
+      const generated = emit(ir);
+      assert.match(generated, target === 'vue2' ? /\bon:/ : /onClick/);
+      assert.match(generated, /class(?:Name)?/);
+      const bundle = await bundleGenerated(target, generated, {
+          mount: controlMount,
+          client: controlClient,
+          namespace: 'native-control',
+        }),
+        page = await browser.newPage(),
+        errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      try {
+        await page.addScriptTag({ content: bundle.outputFiles[0].text });
+        const before = await page.evaluate(() => window.prepareNativeControls());
+        await page.locator('button').click();
+        await page.waitForTimeout(10);
+        const activated = await page.evaluate(() => window.nativeControlState());
+        await page.evaluate(async () => window.nativeControl.instance.update(true));
+        const disabled = await page.evaluate(() => window.nativeControlState());
+        await page.locator('button').click({ force: true });
+        await page.waitForTimeout(10);
+        const blocked = await page.evaluate(() => window.nativeControlState());
+        await page.evaluate(() => window.nativeControl.instance.dispose());
+        assert.deepEqual(
+          { before, activated, disabled: disabled.disabled, blocked: blocked.count },
+          {
+            before: { count: 0, className: 'native-control', color: 'blue', disabled: false },
+            activated: { count: 1, color: 'green', disabled: false },
+            disabled: true,
+            blocked: 1,
+          }
+        );
         assert.deepEqual(errors, []);
       } finally {
         await page.close();
