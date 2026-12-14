@@ -26,10 +26,13 @@ describe('generated Vue 2 replaceable default-part presets', () => {
       expect(source).toContain('attrs: { ...this.$attrs },');
       expect(source).not.toContain('attrs: this.$attrs,');
       expect(source).toContain(
+        'const rawChildren = this.$scopedSlots?.default?.() ?? this.$slots.default;'
+      );
+      expect(source).toContain(
         'const hasNamedDefaultPart = Boolean(this.$scopedSlots?.thumb || this.$slots.thumb);'
       );
       expect(source).toContain(
-        'const namedDefaultPart = this.$scopedSlots?.thumb?.() ?? this.$slots.thumb ?? [];'
+        'const rawNamedDefaultPart = this.$scopedSlots?.thumb?.() ?? this.$slots.thumb;'
       );
     }
   });
@@ -146,5 +149,101 @@ describe('generated Vue 2 replaceable default-part presets', () => {
     }));
     expect(customHtml).toContain('custom-thumb');
     expect(customHtml).not.toContain('default-thumb');
+  });
+
+  it('preserves $scopedSlots.default children and detects direct default parts inside default scoped slots in Vue 2.6.14', async () => {
+    let thumbRenders = 0;
+    const RootSpy = Vue2.extend({
+      render(this: any, h: any) {
+        return h('div', { class: 'switch-root' }, this.$slots.default);
+      },
+    });
+    const ThumbSpy = Vue2.extend({
+      render(this: any, h: any) {
+        thumbRenders += 1;
+        return h('span', { class: 'default-thumb' }, this.$attrs['data-origin'] ?? 'injected');
+      },
+    });
+    const ShadcnSwitch = evaluateGeneratedVue2SwitchPreset(RootSpy, ThumbSpy);
+
+    const mountWith = async (makeScopedSlots: (h: any) => Record<string, () => unknown>) => {
+      const Host = Vue2.extend({
+        render(this: any, h: any) {
+          return h(ShadcnSwitch, { scopedSlots: makeScopedSlots(h) });
+        },
+      });
+      const vm = new Host().$mount();
+      await Vue2.nextTick();
+      const html = vm.$el.outerHTML as string;
+      vm.$destroy();
+      return html;
+    };
+
+    // Array default scoped slot with direct ThumbSpy must preserve label and not inject a second thumb.
+    thumbRenders = 0;
+    const arrayDefaultHtml = await mountWith((h) => ({
+      default: () => [
+        h(ThumbSpy, { attrs: { 'data-origin': 'direct' } }),
+        h('em', { class: 'scoped-label' }, 'Label'),
+      ],
+    }));
+    expect(arrayDefaultHtml).toContain('scoped-label');
+    expect(arrayDefaultHtml).toContain('direct');
+    expect(arrayDefaultHtml).not.toContain('injected');
+    expect(thumbRenders).toBe(1);
+
+    // Single-VNode default scoped slot must preserve the child and still inject the default thumb.
+    thumbRenders = 0;
+    const singleDefaultHtml = await mountWith((h) => ({
+      default: () => h('em', { class: 'single-default-child' }, 'Only'),
+    }));
+    expect(singleDefaultHtml).toContain('single-default-child');
+    expect(singleDefaultHtml).toContain('injected');
+    expect(thumbRenders).toBe(1);
+
+    // Empty default scoped slot must inject the default thumb cleanly without throwing.
+    thumbRenders = 0;
+    const emptyDefaultHtml = await mountWith(() => ({
+      default: () => undefined,
+    }));
+    expect(emptyDefaultHtml).toContain('injected');
+    expect(thumbRenders).toBe(1);
+  });
+
+  it('normalizes non-array $scopedSlots returns and nullish slot entries without crashing', () => {
+    const RootStub = { name: 'RootStub' };
+    const ThumbStub = { name: 'ThumbStub' };
+    const ShadcnSwitch = evaluateGeneratedVue2SwitchPreset(RootStub, ThumbStub);
+    const h = (tag: unknown, data?: unknown, children?: unknown) => ({ tag, data, children });
+
+    const singleNamed = { tag: 'span', class: 'single-custom-thumb' };
+    const singleChild = { tag: 'em', text: 'only' };
+
+    const rendered = ShadcnSwitch.render.call(
+      {
+        $attrs: {},
+        $listeners: {},
+        $slots: {},
+        $scopedSlots: {
+          default: () => singleChild,
+          thumb: () => singleNamed,
+        },
+      },
+      h
+    );
+    expect(rendered.children).toEqual([singleChild, singleNamed]);
+
+    const withNullishChild = ShadcnSwitch.render.call(
+      {
+        $attrs: {},
+        $listeners: {},
+        $slots: {
+          default: [null, { componentOptions: { Ctor: ThumbStub } }],
+        },
+        $scopedSlots: {},
+      },
+      h
+    );
+    expect(withNullishChild.children).toHaveLength(2);
   });
 });
