@@ -25,14 +25,15 @@ import { affectedObservers, analyzeComponent, propPublication } from '../middle.
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { CodeWriter, NameAllocator, memberAccessExpr, propKey, quoteStr } from './code-writer.ts';
 import {
+  TRAIT_PROP_TYPES,
   actionCompletion,
   anatomyThunk,
   buildAnatomyFamilies,
   capInputFn,
   capObjLiteral,
-  checkRootConnections,
   collectAnatomyClaims,
   collectPresViewVals,
+  collectTraitPropTypes,
   collectWindowRenderers,
   bodyTsContext,
   createTsEmitContext,
@@ -69,6 +70,7 @@ import {
   triggerBodyIds,
   viewReadFns,
   type HostHooks,
+  type TraitProp,
   type StmtOps,
   type TsEmitOptions,
 } from './ts-common.ts';
@@ -174,7 +176,6 @@ export function emitWebComponentsModule(
 
   /** Validates custom element surface constraints (unique child parent & DOM member collisions). */
   function validateSurface(body: ComponentBody, byId: ReadonlyMap<string, Behavior>): void {
-    checkRootConnections(body, 'web-components');
     if (body.view.kind !== 'slot') {
       const seenParents = new Map<string, ElementView>();
       const walk = (el: ElementView) => {
@@ -197,7 +198,7 @@ export function emitWebComponentsModule(
       walk(body.view);
     }
     const dom = htmlElementMembers();
-    const reserved = new Set(capabilityReservedProps(body.capabilities, 'web-components'));
+    const reserved = new Set<string>(capabilityReservedProps(body.capabilities, 'web-components'));
     const propNames = new Set(body.props.map((p) => p.name));
     const projNames = new Set(body.projections.map((p) => p.name));
     const msg =
@@ -270,29 +271,26 @@ export function emitWebComponentsModule(
     // Capability-reserved host properties (traits, preferences, material, window renderer).
     const matUpdate =
       'this.#_mat.update(this.#_t_preferenceSource, this.#_t_materialProvider); this.#_pubView(); this.#_inv();';
-    const traitProps: [string, string, string?][] = [];
-    if (cap('control-label'))
-      traitProps.push([
-        'instanceAssociations',
-        useSupport('control-label', 'InstanceAssociations', true),
-        'this.#_lbl.update(value);',
-      ]);
-    if (cap('trigger'))
-      traitProps.push(['puiTriggerParent', useSupport('traits', 'TriggerRoute', true)]);
-    if (cap('preferences') || cap('material')) {
-      traitProps.push([
-        'preferenceSource',
-        useSupport('preferences', 'WebPreferenceSource', true),
-        `${cap('preferences') ? 'this.#_pref.update(value); ' : ''}${cap('material') ? matUpdate : ''}`,
-      ]);
-    }
-    if (cap('material'))
-      traitProps.push([
-        'materialProvider',
-        useSupport('material', 'MaterialHostProvider', true),
-        matUpdate,
-      ]);
-    if (cap('window') || windowRenderers.has(body.id)) {
+    // The shared capability description selects the properties and their types;
+    // this host supplies only the concrete setter effects.
+    const effects: Partial<Record<TraitProp, string>> = {
+      instanceAssociations: 'this.#_lbl.update(value);',
+      preferenceSource: `${cap('preferences') ? 'this.#_pref.update(value); ' : ''}${cap('material') ? matUpdate : ''}`,
+      materialProvider: matUpdate,
+    };
+    // Preserve this host's upgrade order: setters can run during upgradeProperties.
+    const upgradeOrder = Object.keys(TRAIT_PROP_TYPES);
+    const traitProps: [string, string, string?][] = collectTraitPropTypes(
+      caps,
+      'web-components',
+      useSupport
+    )
+      .sort(([left], [right]) => upgradeOrder.indexOf(left) - upgradeOrder.indexOf(right))
+      .map(([name, type]) => [name, type, effects[name]]);
+    if (
+      capabilityReservedProps(caps, 'web-components').includes('renderItem') ||
+      windowRenderers.has(body.id)
+    ) {
       traitProps.push([
         'renderItem',
         '((key: string) => HTMLElement)',

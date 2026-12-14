@@ -43,6 +43,7 @@ import {
   type ViewNode,
 } from '../ir.ts';
 import type { BodyAnalysis, LoweredUnit, TaskPlan } from '../middle.ts';
+import type { ReservedHostProp } from '../target-description.ts';
 import {
   requireExternBinding,
   type EsmExternBindings,
@@ -984,32 +985,6 @@ export function emitHandleInterface(
   );
 }
 
-export function checkRootConnections(body: ComponentBody, target: string): void {
-  if (!body.connections?.length) return;
-  let hasChild = false;
-  for (const n of viewNodes(body.view))
-    if (n.kind === 'child') {
-      hasChild = true;
-      break;
-    }
-  if (!hasChild) return;
-  const grouped = body.capabilities.some((c) => c.kind === 'trigger');
-  const conn = body.connections.find(
-    ({ event, scope }) =>
-      !scope &&
-      (event === 'pointer.down' ||
-        event.startsWith('key.') ||
-        (target !== 'web-components' && event.startsWith('press.') && !grouped))
-  );
-  if (conn)
-    reject(
-      'host-lowering',
-      conn.source,
-      `The ${target} target cannot lower ${conn.event} on a root that composes a child component.`,
-      [body.id]
-    );
-}
-
 export const SCALAR_READ: Readonly<Record<string, string>> = {
   bool: 'readBool',
   number: 'readNumber',
@@ -1165,21 +1140,26 @@ export const capInputFn = (cap: CapabilityUse | undefined, name: string): string
 export const spanLit = (s: SourceSpan): string =>
   `{ file: ${quoteStr(s.file)}, start: ${s.start}, end: ${s.end} }`;
 
-export const TRAIT_PROP_TYPES: Readonly<Record<string, readonly [string, string]>> = {
+/** Shared TypeScript support types. A caller renderer has a host-specific signature instead. */
+export const TRAIT_PROP_TYPES = {
   instanceAssociations: ['control-label', 'InstanceAssociations'],
   puiTriggerParent: ['traits', 'TriggerRoute'],
   preferenceSource: ['preferences', 'WebPreferenceSource'],
   materialProvider: ['material', 'MaterialHostProvider'],
-};
+} as const satisfies Record<Exclude<ReservedHostProp, 'renderItem'>, readonly [string, string]>;
+export type TraitProp = keyof typeof TRAIT_PROP_TYPES;
 
 export function collectTraitPropTypes(
   caps: readonly CapabilityUse[],
   target: EsmTarget,
   supImport: (mod: string, exp: string, typeOnly?: boolean) => string
-): [string, string][] {
+): [TraitProp, string][] {
   return capabilityReservedProps(caps, target)
-    .filter((n) => n !== 'renderItem' && Boolean(TRAIT_PROP_TYPES[n]))
-    .map((n) => [n, supImport(TRAIT_PROP_TYPES[n]![0], TRAIT_PROP_TYPES[n]![1], true)]);
+    .filter((name): name is TraitProp => Object.hasOwn(TRAIT_PROP_TYPES, name))
+    .map((name) => {
+      const [module, symbol] = TRAIT_PROP_TYPES[name];
+      return [name, supImport(module, symbol, true)];
+    });
 }
 
 /** Bodies that own a trigger: a child of one of them is the composing body's trigger surface. */
@@ -1846,9 +1826,10 @@ export function emitEffectCallback(
   if (!effect.guard) return `(${params}) => { ${code()}; }`;
   const slot = ctx.localNames.get(effect.guard);
   if (!slot) reject('ir-shape', effect.source, 'Committed effect has no local slot.');
-  const hasOperands = effect.kind === 'emit'
-    ? effect.value.kind === 'prepared'
-    : effect.args.some((arg) => arg.kind === 'prepared');
+  const hasOperands =
+    effect.kind === 'emit'
+      ? effect.value.kind === 'prepared'
+      : effect.args.some((arg) => arg.kind === 'prepared');
   const prepared = hasOperands ? scope.take('prepared') : undefined;
   if (prepared) ctx.localNames.set(effect.guard, prepared);
   try {

@@ -14,7 +14,7 @@ import {
   type ValueType,
   type ViewNode,
 } from './ir.ts';
-import { DOM_CONTROLS, TARGET_DESCRIPTIONS } from './target-description.ts';
+import { DOM_CONTROLS, TARGET_DESCRIPTIONS, type ReservedHostProp } from './target-description.ts';
 
 export type CapabilityInputKind =
   | 'bool'
@@ -228,7 +228,9 @@ export type CapabilitySlice<K extends CapabilityKind> = {
   readonly metadataValues?: Row<K> extends { metadata: infer M }
     ? { readonly [N in keyof M]?: readonly (string | boolean)[] }
     : never;
-  readonly callback?: Row<K> extends { callbackKey: string } ? CapabilityTargetBinding['callback'] : never;
+  readonly callback?: Row<K> extends { callbackKey: string }
+    ? CapabilityTargetBinding['callback']
+    : never;
 };
 
 export interface CapabilitySpec extends CapabilityDeclaration {
@@ -381,7 +383,7 @@ export function capabilityTag(use: CapabilityUse): ControlTag | undefined {
 export const capabilityReservedProps = (
   caps: readonly CapabilityUse[],
   target: ProtoTarget
-): string[] => [
+): ReservedHostProp[] => [
   ...new Set(
     caps.flatMap((cap) => TARGET_DESCRIPTIONS[target].capabilities[cap.kind]?.reservedProps ?? [])
   ),

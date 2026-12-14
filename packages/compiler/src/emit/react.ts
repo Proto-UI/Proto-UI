@@ -9,7 +9,6 @@ import {
   viewNodes,
   type CapabilityKind,
   type CapabilityUse,
-  type ChildView,
   type CommitEffect,
   type ComponentBody,
   type ComponentIR,
@@ -130,60 +129,6 @@ export function supportsEarlierReact(minimum?: string): boolean {
   return maj < 19 || (maj === 19 && min < 2);
 }
 
-/** Reject owned root input listeners that would hear composed children, or incomplete trigger surfaces. */
-function checkOwnedRootInput(ir: ComponentIR): void {
-  const byId = new Map(componentBodies(ir).map((b) => [b.id, b]));
-  const find = <K extends CapabilityKind>(b: ComponentBody, k: K) =>
-    capabilityOf(b.capabilities, k);
-  const sites = (v: ViewNode) =>
-    [...viewNodes(v)].filter((n): n is ChildView => n.kind === 'child');
-  for (const body of componentBodies(ir)) {
-    if (!sites(body.view).length) continue;
-    const nextTrig = (b: ComponentBody) =>
-      find(b, 'trigger')
-        ? sites(b.view)
-            .map((s) => byId.get(s.component)!)
-            .find((c) => find(c, 'trigger'))
-        : undefined;
-    const grouped = nextTrig(body);
-    if (grouped) {
-      let leaf = grouped;
-      for (let n = nextTrig(leaf); n; n = nextTrig(leaf)) leaf = n;
-      const acc = find(body, 'accessible'),
-        proj = find(leaf, 'accessible');
-      const bad =
-        (body.view.kind === 'element' && body.view.tag === 'button') ||
-        (Boolean(find(body, 'focus')) && !find(leaf, 'focus')) ||
-        (Boolean(acc) &&
-          ((acc!.meta?.role !== undefined && acc!.meta.role !== proj?.meta?.role) ||
-            Boolean(capInputFn(acc, 'name') || capInputFn(acc, 'pressed')) ||
-            (Boolean(capInputFn(acc, 'disabled')) && !capInputFn(proj, 'disabled')) ||
-            (Boolean(acc!.callback) && !proj?.callback)));
-      if (bad)
-        reject(
-          'host-lowering',
-          acc?.source ?? find(body, 'trigger')!.source,
-          'The react target needs a shared focus and accessibility projection for this trigger surface.',
-          [body.id, leaf.id]
-        );
-    }
-    const conn = body.connections?.find(
-      ({ event, scope }) =>
-        !scope &&
-        (event === 'pointer.down' ||
-          event.startsWith('key.') ||
-          (event.startsWith('press.') && !grouped))
-    );
-    if (conn)
-      reject(
-        'host-lowering',
-        conn.source,
-        `The react target does not lower ${q(body.name)} yet: it connects ${conn.event} on a root that composes a child component, which would also hear the child's input.`,
-        [body.id]
-      );
-  }
-}
-
 interface ExprHooks {
   prop: (p: InputBinding) => string;
   field: (id: string) => string;
@@ -208,7 +153,6 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
     (component) =>
       `The React backend does not yet support logical keyed child identity for ${q(component)} across different host element parents. This is a missing backend capability for valid component topology, even when the current keys are distinct.`
   );
-  checkOwnedRootInput(authored);
 
   const unit = analyzeComponent(authored, 'react'),
     ir = unit.ir,

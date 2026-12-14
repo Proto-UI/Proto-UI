@@ -38,7 +38,6 @@ import {
   buildAnatomyFamilies,
   capInputFn,
   capObjLiteral,
-  checkRootConnections,
   checkSignalEventCollisions,
   collectAnatomyClaims,
   collectPresViewVals,
@@ -236,7 +235,6 @@ function emitComponent(
   }
 
   // Derive body capabilities, reactive storage layout, and hygienic names.
-  checkRootConnections(body, target);
   const behaviors = new Map(body.behaviors.map((b) => [b.binding.id, b]));
   const triggerBodies = triggerBodyIds([ctx.ir, ...ctx.ir.components]);
   const {

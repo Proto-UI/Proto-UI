@@ -29,6 +29,8 @@ The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) 
 
 Host analysis is terminal because task splits, publication selections and native last-use facts refer to exact statement and expression objects. A later rewrite is rejected rather than leaving stale identity-bound facts. The returned unit records its executed pass trace for diagnostics and tests.
 
+Language mechanics and host bindings are separate responsibilities. One language entry supplies the source-file form and move/managed ownership analysis for all hosts using that language. `TargetDescription` selects native capabilities, publication, events and composed-root input routing. The checked host-selection pass admits composed root connections before any printer runs, preserving the verified trigger route, declared trigger route and isolated press distinctions. TypeScript host printers share ordinary expression/type lowering; language AST and host binding migration are still partial. This separation does not introduce a second semantic IR or a new runtime.
+
 The validator supplies expression types to segment realization. Unknown references and operations produce diagnostics instead of an absent type that disables later checks. Sequential statements share their block scope; a branch receives a copy, and its declarations do not escape.
 
 Setup declares typed focus and preference handles. `lowerDomains` preserves their IDs, creates constant defaults before authored initializers, and generates the host publishing actions. Those actions then receive the ordinary helper and segment passes. Controlled-input synthesis also remains in the middle end.
