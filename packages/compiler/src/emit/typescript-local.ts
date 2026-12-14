@@ -26,9 +26,11 @@ import {
   identifier as id,
   lowerExpression,
   member,
+  property,
   propertyName,
   sourceFile,
   literalNode,
+  plainNode,
   textType,
 } from './typescript-ast.ts';
 import {
@@ -89,9 +91,10 @@ export interface LocalHost {
   /** Owner lease for the narrow public scalar module path. */
   publicOwner?: {
     expression: ts.Expression;
-    initialize(): readonly ts.Statement[];
+    initialize(inputs: ts.Expression, reader: ts.Expression): readonly ts.Statement[];
     release?: () => readonly ts.Statement[];
   };
+  appearance(type: ts.TypeNode, origin: string): ts.Expression;
   declarations?: () => readonly ts.Statement[];
   /** Assemble only the native lifecycle/module shell around already compiled nodes. */
   module(
@@ -139,13 +142,14 @@ function readonlyInputModule(unit: LoweredUnit): boolean {
 }
 
 /**
- * Admit one deliberately small public module while its semantics are still
- * fully visible in the shared language backend. The action has one scalar
- * argument, one scalar state write, and returns that committed state. This
- * predicate is the boundary that keeps larger public transactions on their
- * existing complete emitter until their shared lowering is ready.
+ * Admit deliberately small public modules while their semantics are still
+ * fully visible in the shared language backend. The supported actions are a
+ * scalar state write returning its committed value, or a read-only scalar
+ * verification that commits an empty transaction or fails before publication.
+ * This predicate keeps larger public transactions on their existing complete
+ * emitter until their shared lowering is ready.
  */
-function scalarPublicModule(unit: LoweredUnit): boolean {
+function publicModule(unit: LoweredUnit): boolean {
   const ir = unit.ir,
     info = unit.bodies.get(ir.id)!,
     field = ir.fields[0],
@@ -154,7 +158,7 @@ function scalarPublicModule(unit: LoweredUnit): boolean {
   if (
     unit.description.language !== 'typescript' ||
     info.localOnly ||
-    ir.props.length ||
+    ir.props.length > 1 ||
     ir.fields.length !== 1 ||
     ir.actions.length !== 1 ||
     ir.projections.length !== 1 ||
@@ -176,6 +180,7 @@ function scalarPublicModule(unit: LoweredUnit): boolean {
     !action ||
     !projection ||
     !['bool', 'number'].includes(field.binding.type) ||
+    (ir.props[0] && ir.props[0].type !== field.binding.type) ||
     ![...viewNodes(ir.view)].every(
       (node) =>
         node.kind === 'text' ||
@@ -193,51 +198,64 @@ function scalarPublicModule(unit: LoweredUnit): boolean {
     init = functions.get(field.init),
     act = functions.get(action.fn),
     proj = functions.get(projection.fn);
-  const behaviorRejects = {
-    missingInit: !init,
-    missingAction: !act,
-    missingProjection: !proj,
-    initUnreached: !info.reachedBehaviors.has(field.init),
-    actionUnreached: !info.reachedBehaviors.has(action.fn),
-    projectionUnreached: !info.reachedBehaviors.has(projection.fn),
-    initPhase: init?.phase !== 'init',
-    actionPhase: act?.phase !== 'action',
-    projectionPhase: proj?.phase !== 'pure',
-    actionType: act?.binding.type !== field.binding.type,
-    projectionType: proj?.binding.type !== field.binding.type,
-    paramCount: act?.params.length !== 1,
-    paramType: act?.params[0]?.type !== field.binding.type,
-    actionBodyCount: act?.body.length !== 4,
-    actionSetKind: act?.body[0]?.kind !== 'set',
-    actionSetTarget: act?.body[0]?.kind === 'set' && act.body[0].target !== field.binding.id,
-    actionLetKind: act?.body[1]?.kind !== 'let',
-    actionLetType:
-      act?.body[1]?.kind === 'let' && act.body[1].binding.type !== field.binding.type,
-    actionLetValue:
-      act?.body[1]?.kind === 'let' &&
-      (act.body[1].value.kind !== 'state' || act.body[1].value.id !== field.binding.id),
-    actionCommitKind: act?.body[2]?.kind !== 'commit',
-    actionCommitFields:
-      act?.body[2]?.kind === 'commit' &&
-      (act.body[2].fields.length !== 1 || act.body[2].fields[0] !== field.binding.id),
-    actionCommitEffects: act?.body[2]?.kind === 'commit' && act.body[2].effects.length !== 0,
-    actionReturnKind: act?.body[3]?.kind !== 'return',
-    actionReturnValue:
-      act?.body[3]?.kind === 'return' &&
-      (act.body[3].value?.kind !== 'ref' ||
-        act.body[3].value.id !== (act.body[1]?.kind === 'let' ? act.body[1].binding.id : '')),
-    projectionBodyCount: proj?.body.length !== 1,
-    projectionReturnKind: proj?.body[0]?.kind !== 'return',
-    projectionReturnValue: proj?.body[0]?.kind === 'return' && proj.body[0].value?.kind !== 'state',
-    projectionReturnTarget:
-      proj?.body[0]?.kind === 'return' && proj.body[0].value?.kind === 'state' && proj.body[0].value.id !== field.binding.id,
-    unwritten: !info.writtenFields.has(field.binding.id),
-  };
-  if (Object.values(behaviorRejects).some(Boolean)) {
+  if (
+    !init ||
+    !act ||
+    !proj ||
+    !info.reachedBehaviors.has(field.init) ||
+    !info.reachedBehaviors.has(action.fn) ||
+    !info.reachedBehaviors.has(projection.fn) ||
+    init.phase !== 'init' ||
+    act.phase !== 'action' ||
+    proj.phase !== 'pure' ||
+    proj.binding.type !== field.binding.type ||
+    act.params.length !== 1 ||
+    act.params[0]?.type !== field.binding.type
+  )
     return false;
-  }
-  return ![...info.behaviors.values()].some(
-    (facts) => facts.capOps.size || facts.hasEffects || facts.mayFail || facts.writes.size > 1
+
+  const writeAction =
+    act.binding.type === field.binding.type &&
+    act.body.length === 4 &&
+    act.body[0]?.kind === 'set' &&
+    act.body[0].target === field.binding.id &&
+    act.body[1]?.kind === 'let' &&
+    act.body[1].binding.type === field.binding.type &&
+    act.body[1].value.kind === 'state' &&
+    act.body[1].value.id === field.binding.id &&
+    act.body[2]?.kind === 'commit' &&
+    act.body[2].fields.length === 1 &&
+    act.body[2].fields[0] === field.binding.id &&
+    act.body[2].effects.length === 0 &&
+    act.body[3]?.kind === 'return' &&
+    act.body[3].value?.kind === 'ref' &&
+    act.body[3].value.id === act.body[1].binding.id &&
+    info.writtenFields.has(field.binding.id);
+  const verifyBranch = act.body[0]?.kind === 'if' ? act.body[0] : undefined;
+  const verifyAction =
+    act.binding.type === 'unit' &&
+    verifyBranch?.test.kind === 'bin' &&
+    verifyBranch.test.op === 'eq' &&
+    verifyBranch.test.left.kind === 'state' &&
+    verifyBranch.test.left.id === field.binding.id &&
+    verifyBranch.test.right.kind === 'ref' &&
+    verifyBranch.test.right.id === act.params[0]?.id &&
+    verifyBranch.then.length === 2 &&
+    verifyBranch.then[0]?.kind === 'commit' &&
+    verifyBranch.then[0].fields.length === 0 &&
+    verifyBranch.then[0].effects.length === 0 &&
+    verifyBranch.then[1]?.kind === 'return' &&
+    verifyBranch.then[1].value === undefined &&
+    verifyBranch.else.length === 1 &&
+    verifyBranch.else[0]?.kind === 'fail' &&
+    !info.writtenFields.has(field.binding.id);
+  if (!writeAction && !verifyAction) return false;
+  return ![...info.behaviors.entries()].some(
+    ([id, facts]) =>
+      facts.capOps.size ||
+      facts.hasEffects ||
+      facts.writes.size > 1 ||
+      (facts.mayFail && (!verifyAction || id !== action.fn))
   );
 }
 
@@ -247,7 +265,7 @@ export function supportsLocalModule(unit: LoweredUnit): boolean {
     info = unit.bodies.get(ir.id)!;
   return (
     unit.description.language === 'typescript' &&
-    (info.localOnly || readonlyInputModule(unit) || scalarPublicModule(unit)) &&
+    (info.localOnly || readonlyInputModule(unit) || publicModule(unit)) &&
     componentBodies(ir).length === 1 &&
     !ir.types.some((type) => type.kind === 'part' || type.kind === 'parts') &&
     !ir.keys.length &&
@@ -260,9 +278,15 @@ export function supportsLocalModule(unit: LoweredUnit): boolean {
 export function lowerLocalModule(
   unit: LoweredUnit,
   bindHost: LocalHostBinding,
-  options: { publicName?: string; localName?: string; trustedHostTypes?: boolean } = {}
+  options: {
+    publicName?: string;
+    localName?: string;
+    trustedHostTypes?: boolean;
+    reactEarlier?: boolean;
+  } = {}
 ): ts.SourceFile | undefined {
   if (!supportsLocalModule(unit)) return undefined;
+  if (options.reactEarlier && publicModule(unit)) return undefined;
   const ir = unit.ir,
     info = unit.bodies.get(ir.id)!;
   const publicName = options.publicName ?? ir.name;
@@ -297,9 +321,10 @@ export function lowerLocalModule(
     hasChildren,
     hasEvents,
   });
-  const isScalarPublic = scalarPublicModule(unit),
-    publicOwner = isScalarPublic ? host.publicOwner : undefined;
-  if (isScalarPublic && !publicOwner)
+  const isReadonlyModule = readonlyInputModule(unit),
+    isPublicModule = publicModule(unit),
+    publicOwner = isPublicModule ? host.publicOwner : undefined;
+  if (isPublicModule && !publicOwner)
     throw new TypeError('The selected host has no public owner realization.');
   const data: DataContext = {
     ir,
@@ -334,6 +359,7 @@ export function lowerLocalModule(
     })
   );
   const inputs: ts.Statement[] = [];
+  const inputReads = new Map<string, ts.Expression>();
   const inputPlaces = new Map<string, ts.Expression>();
   for (const input of ir.props) {
     const { inner, presence } = inputShape(ir, input);
@@ -363,6 +389,7 @@ export function lowerLocalModule(
       host.hasOwnInput?.(input.name)
     );
     inputs.push(variable(name, value));
+    inputReads.set(input.id, value);
     inputPlaces.set(input.id, id(name));
   }
   const bindings: readonly Binding[] = [...ir.props, ...ir.fields.map((field) => field.binding)];
@@ -377,6 +404,13 @@ export function lowerLocalModule(
     ...inputPlaces,
     ...[...fields].map(([key, field]) => [key, field.storage.rendered] as const),
   ]);
+  const inputObject = (values: ReadonlyMap<string, ts.Expression>) =>
+    f.createObjectLiteralExpression(
+      ir.props.map((input) => property(input.name, values.get(input.id)!)),
+      true
+    );
+  const inputSnapshot = ir.props.length ? inputObject(inputPlaces) : id('undefined');
+  const inputReader = arrow(ir.props.length ? inputObject(inputReads) : id('undefined'));
   const invoke = (
     fn: string,
     values: readonly ts.Expression[],
@@ -430,7 +464,8 @@ export function lowerLocalModule(
     locals: Map<string, string>,
     scope: NameAllocator,
     previous: ReadonlyMap<string, ts.Expression> = new Map(),
-    returnValue?: (value: Expr | undefined) => readonly ts.Statement[]
+    returnValue?: (value: Expr | undefined) => readonly ts.Statement[],
+    failure?: (statement: Extract<Stmt, { kind: 'fail' }>) => readonly ts.Statement[]
   ): ts.Statement[] => {
     const ex = (value: Expr) => expression(value, environment, locals);
     return lowerTsStatements(list, scope, {
@@ -441,6 +476,7 @@ export function lowerLocalModule(
         if (stmt.kind === 'set') return fields.get(stmt.target)!.storage.write(ex(stmt.value));
         if (stmt.kind === 'call' && !stmt.effect)
           return [exprStmt(invoke(stmt.fn, stmt.args.map(ex), environment))];
+        if (stmt.kind === 'fail' && failure) return failure(stmt);
         if (stmt.kind === 'commit' && !stmt.effects.length) {
           if (!host.notify || !stmt.fields.length) return [];
           const changed = stmt.fields.map((field) => {
@@ -495,11 +531,11 @@ export function lowerLocalModule(
       )
     );
   }
-  const body: ts.Statement[] = [];
-  if (publicOwner) body.push(...publicOwner.initialize());
+  const body: ts.Statement[] = isReadonlyModule ? [] : [...inputs];
+  if (publicOwner) body.push(...publicOwner.initialize(inputSnapshot, inputReader));
   for (const field of fields.values())
     body.push(...field.storage.initialize(invoke(field.field.init, [], live)));
-  const publicAction = isScalarPublic ? ir.actions[0]!.fn : undefined;
+  const publicAction = isPublicModule ? ir.actions[0]!.fn : undefined;
   for (const fn of functions.values()) {
     if (fn.phase !== 'action' || fn.binding.id === publicAction) continue;
     const scope = names.scope(),
@@ -524,9 +560,15 @@ export function lowerLocalModule(
     );
   }
   const read = (fn: string, environment = rendered) => invoke(fn, [], environment);
+  const publicLive = new Map<string, ts.Expression>(live);
+  if (publicOwner) {
+    const currentInputs = call(member(publicOwner.expression, 'read'));
+    for (const input of ir.props) publicLive.set(input.id, member(currentInputs, input.name));
+  }
   let publicHandle: LocalPublicHandle | undefined,
-    publicHandleDeclaration: ts.Statement | undefined;
-  if (isScalarPublic) {
+    publicHandleDeclaration: ts.Statement | undefined,
+    publicAppearance: ts.Expression | undefined;
+  if (isPublicModule) {
     const action = ir.actions[0]!,
       projection = ir.projections[0]!,
       fn = functions.get(action.fn)!,
@@ -542,11 +584,20 @@ export function lowerLocalModule(
         id(imports.add('@proto.ui/compiler/support/values', name, name, typeOnly)),
       actionSupport = (name: string, typeOnly = false) =>
         id(imports.add('@proto.ui/compiler/support/actions', name, name, typeOnly)),
-      resultType = f.createTypeReferenceNode(
-        actionSupport('ActionDispatch', true),
-        [typeOf(fn.binding.type)]
-      ),
+      actionFailure = actionSupport('ActionFailure'),
+      resultType = f.createTypeReferenceNode(actionSupport('ActionDispatch', true), [
+        typeOf(fn.binding.type),
+      ]),
       handleTypeName = names.take(`${publicName}Handle`);
+    const appearanceType = f.createTypeLiteralNode([
+      f.createPropertySignature(
+        [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
+        propertyName(projection.name),
+        undefined,
+        typeOf(functions.get(projection.fn)!.binding.type)
+      ),
+    ]);
+    publicAppearance = host.appearance(appearanceType, `${publicName}.appearance`);
     const actionPrevious = new Map<string, ts.Expression>(),
       actionCaptures: ts.Statement[] = [];
     if (host.notify)
@@ -559,7 +610,7 @@ export function lowerLocalModule(
         ...actionCaptures,
         ...statements(
           fn.body,
-          live,
+          publicLive,
           locals,
           scope,
           actionPrevious,
@@ -568,9 +619,17 @@ export function lowerLocalModule(
               value
                 ? call(actionSupport('actionValue'), [
                     actionSupport('committed'),
-                    expression(value, live, locals),
+                    expression(value, publicLive, locals),
                   ])
                 : actionSupport('committed')
+            ),
+          ],
+          (statement) => [
+            f.createThrowStatement(
+              f.createNewExpression(actionFailure, undefined, [
+                f.createStringLiteral(statement.reason),
+                plainNode(statement.source),
+              ])
             ),
           ]
         ),
@@ -597,10 +656,7 @@ export function lowerLocalModule(
         actionParams,
         resultType,
         block([
-          f.createIfStatement(
-            call(member(publicOwner!.expression, 'active')),
-            block(checks)
-          ),
+          f.createIfStatement(call(member(publicOwner!.expression, 'active')), block(checks)),
           f.createReturnStatement(
             call(actionSupport('dispatchAction'), [
               publicOwner!.expression,
@@ -618,7 +674,7 @@ export function lowerLocalModule(
         projectionType,
         block([
           exprStmt(call(member(publicOwner!.expression, 'read'))),
-          f.createReturnStatement(invoke(projection.fn, [], live)),
+          f.createReturnStatement(invoke(projection.fn, [], publicLive)),
         ])
       ),
       handleMembers: ts.TypeElement[] = [
@@ -689,6 +745,21 @@ export function lowerLocalModule(
           'className',
           call(member(read(node.style), 'join'), [f.createStringLiteral(' ')]),
         ]);
+      if (node === ir.view && publicAppearance)
+        attributes.push([
+          'style',
+          f.createCallChain(
+            publicAppearance,
+            f.createToken(ts.SyntaxKind.QuestionDotToken),
+            undefined,
+            [
+              f.createObjectLiteralExpression(
+                ir.projections.map((item) => property(item.name, invoke(item.fn, [], rendered))),
+                true
+              ),
+            ]
+          ),
+        ]);
       if (node.disabled) attributes.push(['disabled', read(node.disabled)]);
       if (node.tabIndex) attributes.push(['tabIndex', read(node.tabIndex)]);
       const action = node.activate ?? (node === ir.view ? ir.connections?.[0]?.fn : undefined);
@@ -714,9 +785,10 @@ export function lowerLocalModule(
     );
   };
   const renderedView = view(ir.view);
-  const result = inputs.length
-    ? call(arrow(block([...inputs, f.createReturnStatement(renderedView)])))
-    : renderedView;
+  const result =
+    isReadonlyModule && inputs.length
+      ? call(arrow(block([...inputs, f.createReturnStatement(renderedView)])))
+      : renderedView;
   const components = host.module(body, result, ir.view.kind === 'slot', publicHandle);
   const exports = f.createExportDeclaration(
     undefined,

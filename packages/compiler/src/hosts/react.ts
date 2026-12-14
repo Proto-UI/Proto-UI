@@ -20,6 +20,7 @@ export const reactLocalBinding: LocalHostBinding = ({
   names,
   imports,
   localName,
+  publicName,
   propsName,
   props,
   hasChildren,
@@ -44,6 +45,25 @@ export const reactLocalBinding: LocalHostBinding = ({
         )
       );
       return member(id(props), spec.name);
+    },
+    appearance(type, origin) {
+      inputProperties.push(
+        f.createPropertySignature(
+          [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
+          propertyName('appearance'),
+          f.createToken(ts.SyntaxKind.QuestionToken),
+          f.createFunctionTypeNode(
+            undefined,
+            [param('projection', type)],
+            f.createTypeReferenceNode(react('CSSProperties', true))
+          )
+        )
+      );
+      const readCallback = id(imports.add('@proto.ui/compiler/support/values', 'readCallback'));
+      return call(readCallback, [
+        member(id(props), 'appearance'),
+        f.createStringLiteral(origin || `${publicName}.appearance`),
+      ]);
     },
     storage(name, type, writable, hint) {
       const setter = writable ? names.take(`set_${hint}`) : undefined;
@@ -77,11 +97,11 @@ export const reactLocalBinding: LocalHostBinding = ({
     slot: () => member(id(props), 'children'),
     publicOwner: {
       expression: ownerExpr,
-      initialize() {
+      initialize(inputs) {
         const usePublished = id(
           imports.add('@proto.ui/compiler/support/react', 'usePublishedInputs')
         );
-        return [variable(owner, call(usePublished, [id('undefined')]))];
+        return [variable(owner, call(usePublished, [inputs]))];
       },
     },
     element(tag, _svg, attributes, children) {
@@ -158,19 +178,23 @@ export const reactLocalBinding: LocalHostBinding = ({
                   localName,
                   undefined,
                   undefined,
-                  f.createCallExpression(react('forwardRef'), [
-                    f.createTypeReferenceNode(handle.typeName),
-                    f.createTypeReferenceNode(propsName),
-                  ], [
-                    f.createArrowFunction(
-                      undefined,
-                      undefined,
-                      [propsParam, refParam],
-                      undefined,
-                      undefined,
-                      block([...body, f.createReturnStatement(rendered)])
-                    ),
-                  ])
+                  f.createCallExpression(
+                    react('forwardRef'),
+                    [
+                      f.createTypeReferenceNode(handle.typeName),
+                      f.createTypeReferenceNode(propsName),
+                    ],
+                    [
+                      f.createArrowFunction(
+                        undefined,
+                        undefined,
+                        [propsParam, refParam],
+                        undefined,
+                        undefined,
+                        block([...body, f.createReturnStatement(rendered)])
+                      ),
+                    ]
+                  )
                 ),
               ],
               ts.NodeFlags.Const

@@ -42,7 +42,16 @@ const method = (
 
 /** The two versions use the same language compiler; this binding chooses only SDK operations. */
 function vueLocalBinding(legacy: boolean): LocalHostBinding {
-  return ({ names, imports, localName, authoredName, props, hasChildren, hasEvents }) => {
+  return ({
+    names,
+    imports,
+    localName,
+    publicName,
+    authoredName,
+    props,
+    hasChildren,
+    hasEvents,
+  }) => {
     const vue = (name: string, typeOnly = false) => id(imports.add('vue', name, name, typeOnly));
     const hName = legacy ? names.take('h') : vue('h').text;
     const h = id(hName),
@@ -100,6 +109,39 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
         );
         return member(legacy ? vm : id(props), vueProp(spec.name));
       },
+      appearance(type, origin) {
+        const styleType = legacy
+          ? f.createTypeReferenceNode(id('Partial'), [
+              f.createTypeReferenceNode(id('CSSStyleDeclaration')),
+            ])
+          : f.createTypeReferenceNode(vue('CSSProperties', true));
+        inputNames.add('appearance');
+        inputProperties.push(
+          property(
+            'appearance',
+            object([
+              property(
+                'type',
+                f.createAsExpression(
+                  f.createAsExpression(
+                    f.createNull(),
+                    f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)
+                  ),
+                  f.createTypeReferenceNode(vue('PropType', true), [
+                    f.createFunctionTypeNode(undefined, [param('projection', type)], styleType),
+                  ])
+                )
+              ),
+              property('default', id('undefined')),
+            ])
+          )
+        );
+        const readCallback = id(imports.add('@proto.ui/compiler/support/values', 'readCallback'));
+        return call(readCallback, [
+          member(legacy ? vm : id(props), 'appearance'),
+          f.createStringLiteral(origin || `${publicName}.appearance`),
+        ]);
+      },
       storage(name, type, writable) {
         const value = id(name),
           place = !legacy && writable ? member(value, 'value') : value;
@@ -123,16 +165,9 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
       flattenSlots: true,
       publicOwner: {
         expression: ownerExpr,
-        initialize() {
-          const liveInputs = id(
-            imports.add('@proto.ui/compiler/support/actions', 'LiveInputs')
-          );
-          return [
-            variable(
-              owner,
-              f.createNewExpression(liveInputs, undefined, [arrow([], id('undefined'))])
-            ),
-          ];
+        initialize(_inputs, reader) {
+          const liveInputs = id(imports.add('@proto.ui/compiler/support/actions', 'LiveInputs'));
+          return [variable(owner, f.createNewExpression(liveInputs, undefined, [reader]))];
         },
         release: releaseOwner,
       },
@@ -149,6 +184,7 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
               legacy ? property('on', object([property('click', raw)])) : property(key, raw)
             );
           } else if (!svg && key === 'className') plain.push(property('class', raw));
+          else if (!svg && key === 'style') plain.push(property(key, raw));
           else {
             const name = svg ? svgAttributeName(key) : key === 'tabIndex' ? 'tabindex' : key;
             const value = !svg && key === 'tabIndex' ? call(id('String'), [raw]) : raw;
@@ -163,7 +199,10 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
         ]);
       },
       module(body, view, rootSlot, handle?: LocalPublicHandle) {
-        if (handle && !disposeName) disposeName = names.take('puiDispose');
+        if (handle && !disposeName) {
+          disposeName = names.take('puiDispose');
+          while (inputNames.has(disposeName)) disposeName = names.take('puiDispose');
+        }
         const entries: ts.ObjectLiteralElementLike[] = [
           property('name', f.createStringLiteral(authoredName)),
         ];
@@ -183,27 +222,17 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
               ]
             : [];
           if (handle)
-            lifecycle.push(
-              stmt(
-                call(vue('onBeforeUnmount'), [
-                  arrow([], block(releaseOwner())),
-                ])
-              )
-            );
+            lifecycle.push(stmt(call(vue('onBeforeUnmount'), [arrow([], block(releaseOwner()))])));
           const params = [
             param(props),
-            ...((hasChildren || handle)
+            ...(hasChildren || handle
               ? [
                   f.createParameterDeclaration(
                     undefined,
                     undefined,
                     f.createObjectBindingPattern([
-                      ...(hasChildren
-                        ? [f.createBindingElement(undefined, 'slots', slots)]
-                        : []),
-                      ...(handle
-                        ? [f.createBindingElement(undefined, 'expose', expose!)]
-                        : []),
+                      ...(hasChildren ? [f.createBindingElement(undefined, 'slots', slots)] : []),
+                      ...(handle ? [f.createBindingElement(undefined, 'expose', expose!)] : []),
                     ])
                   ),
                 ]
@@ -215,9 +244,7 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
               stmt(call(id(expose!), [f.createObjectLiteralExpression(handle.properties, true)]))
             );
           setupBody.push(ret(arrow([], view)));
-          entries.push(
-            method('setup', params, setupBody)
-          );
+          entries.push(method('setup', params, setupBody));
           return [variable(localName, call(vue('defineComponent'), [object(entries)]))];
         }
         // Vue 2 proxies data and props onto the same instance. Delegate
@@ -287,15 +314,18 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
           entries.push(
             method('activated', [], [setActivity(true)]),
             method('deactivated', [], [setActivity(false)]),
-            method('beforeDestroy', [], [setActivity(false)])
-          );
-        if (handle)
-          entries.push(
             method(
               'beforeDestroy',
               [],
-              [stmt(call(member(f.createThis(), disposeName!)))]
+              [
+                setActivity(false),
+                ...(handle ? [stmt(call(member(f.createThis(), disposeName!)))] : []),
+              ]
             )
+          );
+        else if (handle)
+          entries.push(
+            method('beforeDestroy', [], [stmt(call(member(f.createThis(), disposeName!)))])
           );
         entries.push(
           method(

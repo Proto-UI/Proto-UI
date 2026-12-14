@@ -14,7 +14,7 @@ export type EmitReactOptions = ReactEmitOptions;
 
 /** Emit a typed React module directly from Structured HIR v6. */
 export function emitReact(authored: ComponentIR, options: EmitReactOptions = {}): string {
-  supportsEarlierReact(options.minimumReact);
+  const earlier = supportsEarlierReact(options.minimumReact);
   checkChildParentTopology(
     authored,
     (component) =>
@@ -25,6 +25,7 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
   const native = lowerLocalModule(unit, reactLocalBinding, {
     publicName: options.componentName,
     trustedHostTypes: options.trustedHostTypes,
+    reactEarlier: earlier,
   });
   return native ? printFile(native) : emitReactModule(unit, options);
 }
