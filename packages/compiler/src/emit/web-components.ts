@@ -546,10 +546,7 @@ export function emitWebComponentsModule(
         const loc = isRoot ? '_root' : priv.take('n');
         const ref = `this.#${loc}!`;
         const patchStart = patch.length;
-        const tag =
-          !isSvg && node.tag === 'native-control'
-            ? (nativeCap && capabilityTag(nativeCap)) || 'input'
-            : node.tag;
+        const tag = !isSvg && node.tag === 'native-control' ? capabilityTag(nativeCap!) : node.tag;
         build.push(
           `const ${loc} = ${isSvg ? `document.createElementNS(${SVG_NS}, ${quoteStr(node.tag)})` : `document.createElement(${quoteStr(tag)})`};`
         );

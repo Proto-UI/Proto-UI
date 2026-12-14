@@ -3,6 +3,7 @@ import ts from 'typescript';
 import {
   CAPABILITY_REGISTRY,
   capabilityReservedProps,
+  isNativeControl,
   portableMaterialSlot,
 } from '../capabilities.ts';
 import {
@@ -1152,18 +1153,11 @@ export function propPresence(
   };
 }
 
-export const PRES_CAPABILITIES = new Set<CapabilityKind>([
-  'overlay',
-  'positioning',
-  'boundary',
-  'focusScope',
-  'geometry',
-  'axis',
-  'scroll',
-  'window',
-  'presence',
-  'material',
-]);
+export const PRES_CAPABILITIES = new Set<CapabilityKind>(
+  Object.values(CAPABILITY_REGISTRY)
+    .filter((spec) => spec.category === 'presentation')
+    .map((spec) => spec.kind)
+);
 
 export const capInputFn = (cap: CapabilityUse | undefined, name: string): string | undefined =>
   cap?.inputs.find((i) => i.name === name)?.fn;
@@ -1196,7 +1190,7 @@ export const triggerBodyIds = (bodies: readonly ComponentBody[]): Set<string> =>
 export function bodyFacts(body: ComponentBody, triggerBodies: ReadonlySet<string>) {
   const caps = body.capabilities,
     hasPres = caps.some((c) => PRES_CAPABILITIES.has(c.kind)),
-    nativeCap = caps.find((c) => CAPABILITY_REGISTRY[c.kind].category === 'native'),
+    nativeCap = caps.find(isNativeControl),
     loneBtn = loneButtonPressConn(body, hasPres, Boolean(nativeCap)),
     focusCmd = capabilityOf(caps, 'focus')?.meta?.command,
     resetCmd = capabilityOf(caps, 'file-picker')?.meta?.reset;
