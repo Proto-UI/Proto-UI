@@ -37,6 +37,7 @@ export interface DartFlow<Env> {
     statement: Branch,
     env: Env,
     scope: NameAllocator,
+    split: boolean,
     arm: (body: readonly Stmt[], env: Env, scope: NameAllocator) => boolean
   ) => boolean;
   readonly task?: DartTaskFlow<Env>;
@@ -83,25 +84,25 @@ export function emitDartFlow<Env>(
       )
         return true;
     } else if (statement.kind === 'await' && task) {
-      const rest = statements.slice(index + 1);
+      const rest = task.plan.resumes.get(statement)!.body;
       task.await(statement, rest, env, scope, writer, (nextEnv, nextScope) => {
         emitDartFlow(rest, writer, nextScope, nextEnv, operations, true, join);
       });
       writer.line('return;');
       return true;
     } else if (statement.kind === 'if' || statement.kind === 'match') {
-      const split = Boolean(task?.plan.splits.has(statement));
-      const rest = split ? statements.slice(index + 1) : [];
-      const armJoin = split && rest.length ? scope.take('continueTask') : join;
-      if (split && rest.length) {
+      const next = task?.plan.splits.get(statement);
+      const split = next !== undefined;
+      const armJoin = next ? scope.take('continueTask') : join;
+      if (next) {
         const joinScope = scope.scope();
         const continuation = task!.join(armJoin!, env, joinScope);
         writer.block(continuation.header, () => {
           const joinEnv = task!.helpers(continuation.env, joinScope, writer);
-          emitDartFlow(rest, writer, joinScope, joinEnv, operations, true, join);
+          emitDartFlow(next.body, writer, joinScope, joinEnv, operations, true, join);
         });
       }
-      const terminal = operations.branch(statement, env, scope, (arm, armEnv, armScope) =>
+      const terminal = operations.branch(statement, env, scope, split, (arm, armEnv, armScope) =>
         emitDartFlow(arm, writer, armScope, armEnv, operations, split, armJoin)
       );
       if (split || terminal) return true;

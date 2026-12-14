@@ -55,17 +55,21 @@ export interface BehaviorFacts {
   execution: ExecutionPlan;
   task?: TaskPlan; // owned tasks only
 }
+interface TaskContinuation {
+  /** Local ids read from here through enclosing continuations, in first-use order. */
+  readonly locals: readonly string[];
+  /** Statements through the next transfer, preserving occurrence identity. */
+  readonly body: readonly Stmt[];
+}
 /**
  * Where an owned task suspends; every printer that splits a task body at its awaits reads it.
  * Keyed by statement identity on the lowered IR the printers walk, so no pass may clone statements after it.
  */
 export interface TaskPlan {
-  /** `if`/`match` statements with an await in an arm: each arm resumes a join holding the statements after the branch. */
-  splits: ReadonlySet<Stmt>;
-  /** For each await, the local ids its continuation reads, in first-use order: what a suspended segment carries. */
-  carried: ReadonlyMap<Stmt, readonly string[]>;
-  /** Local ids needed after each suspending branch, including its enclosing continuation. */
-  joined: ReadonlyMap<Stmt, readonly string[]>;
+  /** A suspending branch either owns a nonempty join body or inherits the enclosing tail (null). */
+  splits: ReadonlyMap<Stmt, TaskContinuation | null>;
+  /** Every await resumes in a fresh segment, even when its local body is empty. */
+  resumes: ReadonlyMap<Stmt, TaskContinuation>;
   /** Storage touched before suspension from each possible entry, including writes on failed paths. */
   segmentFields: ReadonlyMap<Stmt, readonly string[]>;
   /** Exact field groups from successful commits, shared by every task printer. */
@@ -333,15 +337,14 @@ function computeLastUse(stmts: readonly Stmt[]): ReadonlySet<Expr> {
 
 /** Plan where a task body suspends: the branches that split at an await and the locals each continuation carries. */
 export function planTask(stmts: readonly Stmt[]): TaskPlan {
-  const splits = new Set<Stmt>(),
-    carried = new Map<Stmt, readonly string[]>(),
-    joined = new Map<Stmt, readonly string[]>();
+  const splits = new Map<Stmt, TaskContinuation | null>(),
+    resumes = new Map<Stmt, TaskContinuation>();
   const publications: (readonly string[])[] = [];
   const publicationIndex = new Map<Stmt, number>();
   const publicationKeys = new Map<string, number>();
   // Each block contributes its own free reads in reverse first-use order. An arm asks for
   // its enclosing continuation only if it suspends. Sibling arms share that snapshot.
-  const captures = new Map<Stmt, readonly string[]>();
+  const captures = new Map<Stmt, TaskContinuation>();
   const scan = (list: readonly Stmt[], outer: () => readonly string[]): Set<string> => {
     const live = new Set<string>();
     const use = (id: string) => {
@@ -358,6 +361,13 @@ export function planTask(stmts: readonly Stmt[]): TaskPlan {
       if (n.kind === 'ref') reads.push(n.id);
       else if (n.kind === 'prepared') reads.push(n.slot);
     });
+    // Include the next transfer itself. Its own continuation owns everything beyond it.
+    // Keep liveness scanning through transfers even though the emitted bodies are disjoint.
+    let end = list.length;
+    const capture = (index: number, locals: readonly string[]) => {
+      captures.set(list[index]!, { locals, body: list.slice(index + 1, end) });
+      end = index + 1;
+    };
     for (let i = list.length - 1; i >= 0; i--) {
       const s = list[i]!;
       if (s.kind === 'if' || s.kind === 'match') {
@@ -370,7 +380,7 @@ export function planTask(stmts: readonly Stmt[]): TaskPlan {
               if (arm.binding) uses.delete(arm.binding.id);
               return uses;
             });
-        if (tail) captures.set(s, tail);
+        if (tail) capture(i, tail);
         for (let j = arms.length - 1; j >= 0; j--) arms[j]!.forEach(use);
         read(s.kind === 'if' ? s.test : s.value);
       } else if (s.kind === 'scope') scan(s.body, snapshot).forEach(use);
@@ -378,7 +388,7 @@ export function planTask(stmts: readonly Stmt[]): TaskPlan {
       else if (s.kind === 'await' || s.kind === 'call') {
         if (s.kind === 'await') {
           if (s.binding) live.delete(s.binding.id);
-          captures.set(s, snapshot());
+          capture(i, snapshot());
         }
         s.args.forEach(read);
       } else if (s.kind === 'prepare') {
@@ -401,13 +411,10 @@ export function planTask(stmts: readonly Stmt[]): TaskPlan {
   };
   scan(stmts, () => []);
   walkStmts(stmts, (statement) => {
-    const locals = captures.get(statement);
-    if (locals) {
-      if (statement.kind === 'await') carried.set(statement, locals);
-      else {
-        splits.add(statement);
-        joined.set(statement, locals);
-      }
+    const continuation = captures.get(statement);
+    if (continuation) {
+      if (statement.kind === 'await') resumes.set(statement, continuation);
+      else splits.set(statement, continuation.body.length ? continuation : null);
     }
     if (statement.kind !== 'commit') return;
     const key = JSON.stringify(statement.fields);
@@ -447,7 +454,7 @@ export function planTask(stmts: readonly Stmt[]): TaskPlan {
     return fields;
   };
   storage(stmts, new Set());
-  return { splits, carried, joined, segmentFields, publications, publicationIndex };
+  return { splits, resumes, segmentFields, publications, publicationIndex };
 }
 
 /** Group co-written observed fields into atomic publication cells for Vue targets. */

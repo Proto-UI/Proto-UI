@@ -183,10 +183,22 @@ test('planTask splits branches that await and carries the locals each continuati
     plain,
     set('k', { kind: 'bin', op: 'concat', left: ref('a'), right: ref('b') }),
   ]);
-  assert.deepEqual([...plan.splits], [outer, inner]);
+  assert.deepEqual([...plan.splits.keys()], [outer, inner]);
   assert.equal(plan.splits.has(plain), false);
   // First-use order: the await's own rest (b) comes before the enclosing tails (a), not sorted and not tail-first; r is bound by the await.
-  assert.deepEqual(plan.carried.get(wait), ['b', 'a']);
+  assert.deepEqual(plan.resumes.get(wait).locals, ['b', 'a']);
+
+  // A final nested branch forwards both arms to the outer join. Its final await must
+  // still resume before entering that join, carrying the outer read across suspension.
+  const nested = when(true, [wait]);
+  const enclosing = when(true, [nested]);
+  const publish = set('g', ref('b'));
+  const forwarded = planTask([enclosing, plain, publish]);
+  assert.deepEqual(forwarded.splits.get(enclosing).body, [plain, publish]);
+  assert.equal(forwarded.splits.get(nested), null);
+  assert.deepEqual(forwarded.resumes.get(wait).body, []);
+  assert.deepEqual(forwarded.resumes.get(wait).locals, ['b']);
+  assert.deepEqual(forwarded.splits.get(enclosing).locals, ['b']);
 });
 
 test('task segment storage stops at suspension and retains unpublished writes on failed paths', () => {
