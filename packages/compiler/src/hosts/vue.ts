@@ -1,0 +1,229 @@
+/** Vue native storage, VNode construction and lifecycle. No Proto IR or behavior traversal. */
+import ts from 'typescript';
+import { svgAttributeName } from '../capabilities.ts';
+import type { LocalHostBinding } from '../emit/typescript-local.ts';
+import {
+  call,
+  factory as f,
+  identifier as id,
+  member,
+  property,
+  scalarType,
+} from '../emit/typescript-ast.ts';
+import {
+  tsVariable as variable,
+  tsParam as param,
+  tsBlock as block,
+} from '../emit/typescript-flow.ts';
+
+const object = (entries: readonly ts.ObjectLiteralElementLike[]) =>
+  f.createObjectLiteralExpression(entries, true);
+const ret = f.createReturnStatement;
+const stmt = f.createExpressionStatement;
+const arrow = (params: readonly ts.ParameterDeclaration[], body: ts.Expression | ts.Block) =>
+  f.createArrowFunction(undefined, undefined, params, undefined, undefined, body);
+const method = (
+  name: string,
+  params: readonly ts.ParameterDeclaration[],
+  body: readonly ts.Statement[],
+  type?: ts.TypeNode
+) =>
+  f.createMethodDeclaration(
+    undefined,
+    undefined,
+    name,
+    undefined,
+    undefined,
+    params,
+    type,
+    block(body)
+  );
+
+/** The two versions use the same language compiler; this binding chooses only SDK operations. */
+function vueLocalBinding(legacy: boolean): LocalHostBinding {
+  return ({ names, imports, localName, authoredName, props, hasChildren, hasEvents }) => {
+    const vue = (name: string, typeOnly = false) => id(imports.add('vue', name, name, typeOnly));
+    const hName = legacy ? names.take('h') : vue('h').text;
+    const h = id(hName),
+      vm = id(names.take('$vm')),
+      slots = id(names.take('$slots'));
+    const active = id(names.take('$viewActive'));
+    const renderName = names.take('puiRender'),
+      activityName = names.take('puiActivity');
+    const assignActive = (on: ts.Expression) => stmt(f.createAssignment(active, on));
+    const children = (value: ts.Expression) =>
+      f.createBinaryExpression(
+        value,
+        ts.SyntaxKind.QuestionQuestionToken,
+        f.createArrayLiteralExpression()
+      );
+    const slot = () =>
+      children(
+        legacy
+          ? member(member(vm, '$slots'), 'default')
+          : f.createCallChain(
+              member(slots, 'default'),
+              f.createToken(ts.SyntaxKind.QuestionDotToken),
+              undefined,
+              []
+            )
+      );
+    return {
+      storage(name, type, writable) {
+        const value = id(name),
+          place = !legacy && writable ? member(value, 'value') : value;
+        return {
+          live: place,
+          rendered: place,
+          initialize(initial) {
+            return [
+              legacy || !writable
+                ? variable(name, initial, type, legacy && writable)
+                : variable(name, f.createCallExpression(vue('shallowRef'), [type], [initial])),
+            ];
+          },
+          write(next) {
+            if (!writable) throw new TypeError('Cannot write a readonly Vue storage place.');
+            return [stmt(f.createAssignment(place, next))];
+          },
+        };
+      },
+      slot,
+      flattenSlots: true,
+      ...(hasEvents
+        ? { inactive: f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, active) }
+        : {}),
+      ...(legacy ? { notify: () => stmt(call(member(vm, '$forceUpdate'))) } : {}),
+      element(tag, svg, attributes, kids) {
+        const plain: ts.PropertyAssignment[] = [],
+          attrs: ts.PropertyAssignment[] = [];
+        for (const [key, raw] of attributes) {
+          if (!svg && key === 'onClick') {
+            plain.push(
+              legacy ? property('on', object([property('click', raw)])) : property(key, raw)
+            );
+          } else if (!svg && key === 'className') plain.push(property('class', raw));
+          else {
+            const name = svg ? svgAttributeName(key) : key === 'tabIndex' ? 'tabindex' : key;
+            const value = !svg && key === 'tabIndex' ? call(id('String'), [raw]) : raw;
+            (legacy ? attrs : plain).push(property(name, value));
+          }
+        }
+        if (attrs.length) plain.push(property('attrs', object(attrs)));
+        return call(h, [
+          f.createStringLiteral(tag),
+          plain.length || legacy ? object(plain) : f.createNull(),
+          f.createArrayLiteralExpression(kids),
+        ]);
+      },
+      module(body, view, rootSlot) {
+        const entries: ts.ObjectLiteralElementLike[] = [
+          property('name', f.createStringLiteral(authoredName)),
+        ];
+        const activity = hasEvents ? [variable(active.text, f.createTrue(), undefined, true)] : [];
+        if (!legacy) {
+          const lifecycle = hasEvents
+            ? [
+                stmt(call(vue('onActivated'), [arrow([], block([assignActive(f.createTrue())]))])),
+                stmt(
+                  call(vue('onDeactivated'), [arrow([], block([assignActive(f.createFalse())]))])
+                ),
+                stmt(
+                  call(vue('onBeforeUnmount'), [arrow([], block([assignActive(f.createFalse())]))])
+                ),
+              ]
+            : [];
+          const params = [
+            param(props),
+            ...(hasChildren
+              ? [
+                  f.createParameterDeclaration(
+                    undefined,
+                    undefined,
+                    f.createObjectBindingPattern([
+                      f.createBindingElement(undefined, 'slots', slots),
+                    ])
+                  ),
+                ]
+              : []),
+          ];
+          entries.push(
+            method('setup', params, [...activity, ...body, ...lifecycle, ret(arrow([], view))])
+          );
+          return [variable(localName, call(vue('defineComponent'), [object(entries)]))];
+        }
+        const createElementType = f.createTypeReferenceNode(vue('CreateElement', true));
+        const vnodeType = f.createTypeReferenceNode(vue('VNode', true));
+        let renderBody: ts.Expression | ts.Block = view;
+        if (rootSlot) {
+          const selected = id(names.take('children'));
+          renderBody = block([
+            variable(selected, view),
+            ret(
+              f.createConditionalExpression(
+                f.createStrictEquality(member(selected, 'length'), f.createNumericLiteral(1)),
+                undefined,
+                f.createNonNullExpression(f.createElementAccessExpression(selected, 0)),
+                undefined,
+                call(h, [
+                  f.createStringLiteral('span'),
+                  object([
+                    property(
+                      'style',
+                      object([property('display', f.createStringLiteral('contents'))])
+                    ),
+                  ]),
+                  selected,
+                ])
+              )
+            ),
+          ]);
+        }
+        const renderFn = f.createArrowFunction(
+          undefined,
+          undefined,
+          [param(hName, createElementType)],
+          vnodeType,
+          undefined,
+          renderBody
+        );
+        const state: ts.ObjectLiteralElementLike[] = [property(renderName, renderFn)];
+        if (hasEvents)
+          state.push(
+            method(activityName, [param('on', scalarType('bool'))], [assignActive(id('on'))])
+          );
+        entries.push(
+          method(
+            'data',
+            [],
+            [variable(vm, f.createThis()), ...activity, ...body, ret(object(state))]
+          )
+        );
+        const setActivity = (on: boolean) =>
+          stmt(call(member(f.createThis(), activityName), [on ? f.createTrue() : f.createFalse()]));
+        if (hasEvents)
+          entries.push(
+            method('activated', [], [setActivity(true)]),
+            method('deactivated', [], [setActivity(false)]),
+            method('beforeDestroy', [], [setActivity(false)])
+          );
+        entries.push(
+          method(
+            'render',
+            [param(hName, createElementType)],
+            [ret(call(member(f.createThis(), renderName), [h]))],
+            vnodeType
+          )
+        );
+        return [
+          variable(
+            localName,
+            call(member(id(imports.addDefault('vue', 'Vue')), 'extend'), [object(entries)])
+          ),
+        ];
+      },
+    };
+  };
+}
+export const vue2LocalBinding = vueLocalBinding(true);
+export const vue3LocalBinding = vueLocalBinding(false);

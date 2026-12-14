@@ -11,7 +11,9 @@ import { analyzeComponent } from '@proto.ui/compiler/middle';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { emitGpui } from '@proto.ui/compiler/targets/gpui';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
-import { lowerLocalReact } from '../src/emit/react-ast.ts';
+import { lowerLocalModule } from '../src/emit/typescript-local.ts';
+import { reactLocalBinding } from '../src/hosts/react.ts';
+const lowerLocalReact = (unit) => lowerLocalModule(unit, reactLocalBinding);
 import { emitters } from './fixtures/input-consumer.mjs';
 
 const fixture = new URL('./fixtures/authoring-feedback/feedback.proto.ts.txt', import.meta.url);

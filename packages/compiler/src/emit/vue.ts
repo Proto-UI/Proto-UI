@@ -18,7 +18,7 @@ import {
   type Stmt,
   type ValueType,
 } from '../ir.ts';
-import { affectedObservers, analyzeComponent, runReadsInputs, type TaskPlan } from '../middle.ts';
+import { affectedObservers, runReadsInputs, type TaskPlan, type LoweredUnit } from '../middle.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { identifier, member } from './typescript-ast.ts';
 import {
@@ -1783,11 +1783,10 @@ function emitComponent(
 
 /** Emit a complete TypeScript module for Vue 3 or Vue 2.6 from Structured HIR v6. */
 export function emitVueModule(
-  authored: ComponentIR,
+  unit: LoweredUnit,
   target: VueTarget,
   options: EmitVueOptions = {}
 ): string {
-  const unit = analyzeComponent(authored, target);
   const names = new NameAllocator();
   const imports = new ImportBag(names);
   const dataUsage = allocDataUsage(unit.ir, names);

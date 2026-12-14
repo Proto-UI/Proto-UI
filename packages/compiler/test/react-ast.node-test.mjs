@@ -12,7 +12,9 @@ import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { CodeWriter } from '../src/emit/code-writer.ts';
-import { lowerLocalReact } from '../src/emit/react-ast.ts';
+import { lowerLocalModule } from '../src/emit/typescript-local.ts';
+import { reactLocalBinding } from '../src/hosts/react.ts';
+const lowerLocalReact = (unit) => lowerLocalModule(unit, reactLocalBinding);
 import { printFile } from '../src/emit/typescript-ast.ts';
 import { emitReact } from '../src/targets/react.ts';
 

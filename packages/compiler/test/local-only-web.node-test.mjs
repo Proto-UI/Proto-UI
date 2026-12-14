@@ -12,6 +12,11 @@ import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
+import { CodeWriter } from '../src/emit/code-writer.ts';
+import { lowerLocalModule } from '../src/emit/typescript-local.ts';
+import { printFile } from '../src/emit/typescript-ast.ts';
+import { reactLocalBinding } from '../src/hosts/react.ts';
+import { vue2LocalBinding, vue3LocalBinding } from '../src/hosts/vue.ts';
 
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
@@ -246,6 +251,42 @@ test('the shared local-only proof emits framework-native state with numeric and 
         await page.close();
       }
     });
+  }
+});
+
+test('a single native module compiler accepts interchangeable React and Vue host bindings', (t) => {
+  const ir = localCounter();
+  for (const method of ['line', 'raw', 'capture', 'toString'])
+    t.mock.method(CodeWriter.prototype, method, () => {
+      throw new Error('A retired text generator was reached by the native module path');
+    });
+  for (const [target, binding] of Object.entries({
+    react: reactLocalBinding,
+    vue2: vue2LocalBinding,
+    vue3: vue3LocalBinding,
+  })) {
+    const unit = analyzeComponent(ir, target);
+    const file = lowerLocalModule(unit, binding);
+    assert.ok(file, target);
+    const visit = (node) => {
+      assert.equal(
+        node.pos,
+        -1,
+        `${target}: ${ts.SyntaxKind[node.kind]} retains a parsed position`
+      );
+      assert.equal(node.end, -1, target);
+      assert.ok(
+        node.flags & ts.NodeFlags.Synthesized,
+        `${target}: ${ts.SyntaxKind[node.kind]} is not synthetic`
+      );
+      ts.forEachChild(node, visit);
+    };
+    visit(file);
+    assert.equal(
+      targets[target](ir),
+      printFile(file),
+      `${target}: the public entrypoint must use the same native module path`
+    );
   }
 });
 

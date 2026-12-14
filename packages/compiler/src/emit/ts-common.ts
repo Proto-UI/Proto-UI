@@ -23,7 +23,6 @@ import {
   type ComponentIR,
   type CommitEffect,
   type ContextRead,
-  type DataField,
   type DataRef,
   type DataType,
   type EventConnection,
@@ -33,7 +32,6 @@ import {
   type InitialField,
   type InputBinding,
   type LiteralValue,
-  type ScalarType,
   type SlotView,
   type SourceSpan,
   type Stmt,
@@ -44,6 +42,15 @@ import {
 import type { BodyAnalysis, LoweredUnit, TaskPlan } from '../middle.ts';
 import type { ReservedHostProp } from '../target-description.ts';
 import { lowerTsStatements, tsVariable, tsParam } from './typescript-flow.ts';
+import {
+  allocDataUsage,
+  emitTsType,
+  tsTypeNode,
+  lowerEquality,
+  lowerDataDeclarations,
+  type DataUsage,
+} from './typescript-data.ts';
+export { allocDataUsage, emitTsType, lowerEquality } from './typescript-data.ts';
 import {
   requireExternBinding,
   type EsmExternBindings,
@@ -64,8 +71,6 @@ import {
   printExpression,
   printNode,
   readonlyArray,
-  readonlyField,
-  scalarType,
   textType,
 } from './typescript-ast.ts';
 import {
@@ -133,15 +138,6 @@ export interface TsEmitOptions {
   trustedHostTypes?: boolean;
   componentName?: string;
 }
-interface DataUsage {
-  alias: string;
-  eqName: string;
-  sameName: string;
-  used: boolean;
-  eq: boolean;
-  same: boolean;
-}
-
 export interface TsEmitContext {
   unit: LoweredUnit;
   ir: ComponentIR;
@@ -177,26 +173,6 @@ export function eventPropName(
 
 /** Plain checked data (a material slot or candidate) as a TS literal, keys in their recorded order. */
 export const plainLit = (value: unknown): string => printNode(plainNode(value));
-
-/** `Data{i}` and its equality helper names for every data type of the unit, allocated in type order. */
-export function allocDataUsage(ir: ComponentIR, names: NameAllocator): Map<DataRef, DataUsage> {
-  return new Map(
-    ir.types.map((_, index) => {
-      const alias = names.take(`Data${index}`);
-      return [
-        `data:${index}`,
-        {
-          alias,
-          eqName: names.take(`equal${alias}`),
-          sameName: names.take(`same${alias}`),
-          used: false,
-          eq: false,
-          same: false,
-        },
-      ] as const;
-    })
-  );
-}
 
 /** A module's context before any body: shared names, imports and data, and empty per-body tables. */
 export function moduleTsContext(
@@ -259,30 +235,6 @@ export function createTsEmitContext(
   );
   for (const fn of body.behaviors) ctx.fnNames.set(fn.binding.id, names.take(fn.binding.name));
   return ctx;
-}
-
-const SCALAR_TS: Record<ScalarType, string> = {
-  bool: printNode(scalarType('bool')),
-  number: printNode(scalarType('number')),
-  text: printNode(scalarType('text')),
-  unit: printNode(scalarType('unit')),
-  tokens: printNode(scalarType('tokens')),
-};
-function isScalar(type: ValueType): type is ScalarType {
-  return Object.hasOwn(SCALAR_TS, type);
-}
-function dataAlias(ctx: TsEmitContext, type: DataRef): string {
-  const usage = ctx.dataUsage.get(type)!;
-  usage.used = true;
-  return usage.alias;
-}
-export function emitTsType(ctx: TsEmitContext, type: ValueType): string {
-  return isScalar(type) ? SCALAR_TS[type] : dataAlias(ctx, type);
-}
-function tsTypeNode(ctx: TsEmitContext, type: ValueType): ts.TypeNode {
-  return isScalar(type)
-    ? scalarType(type)
-    : tsFactory.createTypeReferenceNode(dataAlias(ctx, type));
 }
 
 export const emitTextOptions = (options: readonly string[]): string =>
@@ -413,29 +365,6 @@ function inferAnatomyStateType(
     ?.flatMap((f) => f.roles)
     .flatMap((r) => r.states)
     .find((s) => s.name === stName)?.type;
-}
-
-export function lowerEquality(
-  ctx: TsEmitContext,
-  type: ValueType | undefined,
-  left: ts.Expression,
-  right: ts.Expression,
-  commitSame = false
-): ts.Expression {
-  if (type === 'number' && commitSame)
-    return call(member(identifier('Object'), 'is'), [left, right]);
-  const dataType = type && lookupDataType(ctx.ir.types, type);
-  if (type === 'tokens' || dataType?.kind === 'text-list') {
-    ctx.needSameTokens = true;
-    return call(identifier('sameTokens'), [left, right]);
-  }
-  if (!dataType || dataType.kind === 'text-literal')
-    return tsFactory.createBinaryExpression(left, ts.SyntaxKind.EqualsEqualsEqualsToken, right);
-  const usage = ctx.dataUsage.get(type as DataRef)!;
-  usage.used = true;
-  if (commitSame) usage.same = true;
-  else usage.eq = true;
-  return call(identifier(commitSame ? usage.sameName : usage.eqName), [left, right]);
 }
 
 export function emitEquality(
@@ -779,113 +708,9 @@ function writeAlias(writer: CodeWriter, name: string, type: ts.TypeNode): void {
   writer.line(printNode(tsFactory.createTypeAliasDeclaration(undefined, name, undefined, type)));
 }
 
-function dataTypeNode(ctx: TsEmitContext, data: DataType): ts.TypeNode | undefined {
-  const typeOf = (type: ValueType) =>
-    isScalar(type) ? scalarType(type) : tsFactory.createTypeReferenceNode(dataAlias(ctx, type));
-  const field = (item: DataField) => readonlyField(item.name, typeOf(item.type));
-  switch (data.kind) {
-    case 'part':
-    case 'parts':
-      // Anatomy projections belong to the host API and have no data alias.
-      return undefined;
-    case 'text-list':
-      return scalarType('tokens');
-    case 'text-literal':
-      return textType(data.value);
-    case 'record':
-      return tsFactory.createTypeLiteralNode(data.fields.map(field));
-    case 'presence':
-      return tsFactory.createUnionTypeNode([
-        tsFactory.createTypeLiteralNode([readonlyField('kind', textType('omitted'))]),
-        tsFactory.createTypeLiteralNode([
-          readonlyField('kind', textType('present')),
-          readonlyField('value', typeOf(data.value)),
-        ]),
-      ]);
-    case 'tagged':
-      return tsFactory.createUnionTypeNode(
-        data.cases.map((arm) => {
-          const payload = lookupDataType(ctx.ir.types, arm.payload);
-          if (payload?.kind !== 'record')
-            reject('ir-shape', arm.source, `Tagged arm ${arm.tag} requires record payload.`);
-          return tsFactory.createTypeLiteralNode([
-            readonlyField(data.discriminant, textType(arm.tag)),
-            ...payload.fields.map(field),
-          ]);
-        })
-      );
-  }
-}
-
 export function emitDataDecls(ctx: TsEmitContext, writer: CodeWriter): void {
-  // Validation requires data references to point to earlier types; visit users before dependencies.
-  for (let idx = ctx.ir.types.length - 1; idx >= 0; idx--) {
-    const dt = ctx.ir.types[idx]!,
-      usage = ctx.dataUsage.get(`data:${idx}`)!;
-    if (!usage.used) continue;
-    const mark = (vt: ValueType) => {
-      const sub = ctx.dataUsage.get(vt as DataRef);
-      if (sub) sub.used = true;
-      if (!usage.eq && !usage.same) return;
-      const inner = lookupDataType(ctx.ir.types, vt);
-      if (vt === 'tokens' || inner?.kind === 'text-list') ctx.needSameTokens = true;
-      else if (sub && inner?.kind !== 'text-literal') {
-        sub.eq ||= usage.eq;
-        sub.same ||= usage.same;
-      }
-    };
-    if (dt.kind === 'presence') mark(dt.value);
-    else if (dt.kind === 'record') dt.fields.forEach((f) => mark(f.type));
-    else if (dt.kind === 'tagged') dt.cases.forEach((arm) => mark(arm.payload));
-  }
-  if (ctx.needSameTokens)
-    writer.line(
-      'function sameTokens(a: readonly string[], b: readonly string[]): boolean { return a.length === b.length && a.every((v, i) => v === b[i]); }'
-    );
-  if (ctx.needTextFold)
-    writer.line(
-      'function protoTextFold(v: string): string { return v.normalize("NFKD").replace(/\\p{M}/gu, "").toLowerCase(); }'
-    );
-  if (ctx.needTextContains)
-    writer.line(
-      'function protoTextContains(v: string, q: string): boolean { return v.includes(q); }'
-    );
-  ctx.ir.types.forEach((dataType, idx) => {
-    const usage = ctx.dataUsage.get(`data:${idx}`)!;
-    if (!usage.used) return;
-    const node = dataTypeNode(ctx, dataType);
-    if (!node) return;
-    writeAlias(writer, usage.alias, node);
-    const emitCmp = (fnName: string, commitSame: boolean) =>
-      writer.block(`function ${fnName}(a: ${usage.alias}, b: ${usage.alias}): boolean {`, () => {
-        if (dataType.kind === 'record')
-          writer.line(
-            `return ${dataType.fields.length ? dataType.fields.map((field) => emitEquality(ctx, field.type, memberAccessExpr('a', field.name), memberAccessExpr('b', field.name), commitSame)).join(' && ') : 'true'};`
-          );
-        else if (dataType.kind === 'presence')
-          writer.line(
-            `return a.kind === "omitted" ? b.kind === "omitted" : b.kind === "present" && ${emitEquality(ctx, dataType.value, 'a.value', 'b.value', commitSame)};`
-          );
-        else if (dataType.kind === 'tagged') {
-          const disc = dataType.discriminant;
-          writer.line(
-            `if (${memberAccessExpr('a', disc)} !== ${memberAccessExpr('b', disc)}) return false;`
-          );
-          writer.block(`switch (${memberAccessExpr('a', disc)}) {`, () => {
-            for (const arm of dataType.cases) {
-              const payload = lookupDataType(ctx.ir.types, arm.payload);
-              // The preceding discriminant check establishes that b has a's narrowed type.
-              const castB = '(b as typeof a)';
-              writer.line(
-                `case ${quoteStr(arm.tag)}: return ${payload?.kind === 'record' && payload.fields.length ? payload.fields.map((field) => emitEquality(ctx, field.type, memberAccessExpr('a', field.name), memberAccessExpr(castB, field.name), commitSame)).join(' && ') : 'true'};`
-              );
-            }
-          });
-        } else writer.line('return a === b;');
-      });
-    if (usage.eq) emitCmp(usage.eqName, false);
-    if (usage.same) emitCmp(usage.sameName, true);
-  });
+  for (const node of lowerDataDeclarations(ctx))
+    for (const line of printNode(node).split('\n')) writer.line(line);
 }
 
 export function emitPropsInterface(

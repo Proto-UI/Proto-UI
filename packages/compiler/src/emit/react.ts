@@ -21,9 +21,7 @@ import {
   type Stmt,
   type ValueType,
 } from '../ir.ts';
-import { lowerLocalReact } from './react-ast.ts';
 import {
-  printFile,
   printExpression,
   printNode,
   factory as tsFactory,
@@ -36,10 +34,10 @@ import { tsVariable, tsBlock } from './typescript-flow.ts';
 import { capabilityTag, PREFERENCE_KEYS } from '../capabilities.ts';
 import {
   affectedObservers,
-  analyzeComponent,
   mapExpr,
   runReadsInputs,
   trivialPureValue,
+  type LoweredUnit,
 } from '../middle.ts';
 import { requireExternBinding, type ReactExternBindings } from '../targets/extern-bindings.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
@@ -61,7 +59,6 @@ import {
   buildAnatomyFamilies,
   capInputFn,
   capObjLiteral,
-  checkChildParentTopology,
   checkSignalEventCollisions,
   collectAnatomyClaims,
   collectPresViewVals,
@@ -156,20 +153,11 @@ type ReactOps = Pick<StmtOps, 'fail' | 'task' | 'commit'> & {
 };
 
 /** Emit a complete TypeScript/TSX React module for a Structured HIR v6 component unit. */
-export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions = {}): string {
+export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {}): string {
   const earlier = supportsEarlierReact(options.minimumReact),
     trusted = options.trustedHostTypes ?? false;
-  checkChildParentTopology(
-    authored,
-    (component) =>
-      `The React backend does not yet support logical keyed child identity for ${q(component)} across different host element parents. This is a missing backend capability for valid component topology, even when the current keys are distinct.`
-  );
-
-  const unit = analyzeComponent(authored, 'react'),
-    ir = unit.ir,
+  const ir = unit.ir,
     bodies = componentBodies(ir);
-  const localAst = lowerLocalReact(unit, options.componentName);
-  if (localAst) return printFile(localAst);
   const triggerBodies = triggerBodyIds(bodies);
   const windowRenderers = collectWindowRenderers(bodies);
 
