@@ -65,6 +65,7 @@ import {
   emitStmtList,
   emitTaskCommitSelection,
   emitTaskPublication,
+  emitTextOptions,
   emitTraitAttachments,
   emitTsType,
   emitView,
@@ -1670,7 +1671,7 @@ function emitComponent(
         for (const p of body.props) {
           const dt = lookupDataType(ctx.ir.types, p.type);
           const t = p.options
-            ? p.options.map(q).join(' | ')
+            ? emitTextOptions(p.options)
             : tsType(dt?.kind === 'presence' ? dt.value : p.type);
           const def =
             dt?.kind === 'presence'
