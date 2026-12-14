@@ -371,6 +371,7 @@ test('public Web actions preserve typed immediate and queued values after commit
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(targets))
     await t.test(target, async () => {
+      assert.equal(supportsLocalModule(analyzeComponent(ir, target)), true);
       const generated = emit(ir);
       typecheck(generated, target);
       const bundle = await build({
@@ -451,7 +452,7 @@ test('the shared native module compiler owns a scalar public action and retained
     await t.test(target, async () => {
       const unit = analyzeComponent(ir, target);
       assert.equal(unit.bodies.get(ir.id).localOnly, false);
-      assert.equal(supportsLocalModule(analyzeComponent(complex, target)), false);
+      assert.equal(supportsLocalModule(analyzeComponent(complex, target)), true);
       const generated = emit(ir);
       assert.match(generated, /dispatchAction/);
       assert.match(generated, /ScalarPublicValuesHandle/);

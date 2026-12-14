@@ -1,8 +1,13 @@
 /** Vue native storage, VNode construction and lifecycle. No Proto IR or behavior traversal. */
 import ts from 'typescript';
 import { svgAttributeName } from '../capabilities.ts';
+import { eventPropName } from '../emit/ts-common.ts';
 import { vueProp } from '../targets/host-props.ts';
-import type { LocalHostBinding, LocalPublicHandle } from '../emit/typescript-local.ts';
+import type {
+  LocalHostBinding,
+  LocalPublicHandle,
+  NativeSignal,
+} from '../emit/typescript-local.ts';
 import {
   call,
   factory as f,
@@ -108,6 +113,48 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
           )
         );
         return member(legacy ? vm : id(props), vueProp(spec.name));
+      },
+      signal(spec: NativeSignal, origin) {
+        const name = eventPropName(spec.name, legacy ? 'kebab-case' : 'onCamelCase');
+        if (legacy)
+          return arrow(
+            spec.unit ? [] : [param('value', spec.type)],
+            block([
+              stmt(
+                call(member(vm, '$emit'), [
+                  f.createStringLiteral(name),
+                  ...(spec.unit ? [] : [id('value')]),
+                ])
+              ),
+            ])
+          );
+        inputNames.add(name);
+        inputProperties.push(
+          property(
+            name,
+            object([
+              property(
+                'type',
+                f.createAsExpression(
+                  f.createAsExpression(
+                    f.createNull(),
+                    f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)
+                  ),
+                  f.createTypeReferenceNode(vue('PropType', true), [
+                    f.createFunctionTypeNode(
+                      undefined,
+                      spec.unit ? [] : [param('value', spec.type)],
+                      f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
+                    ),
+                  ])
+                )
+              ),
+              property('default', id('undefined')),
+            ])
+          )
+        );
+        const readCallback = id(imports.add('@proto.ui/compiler/support/values', 'readCallback'));
+        return call(readCallback, [member(id(props), name), f.createStringLiteral(origin)]);
       },
       appearance(type, origin) {
         const styleType = legacy

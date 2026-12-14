@@ -7,6 +7,7 @@ import {
   lookupDataType,
   type Expr,
   type Binding,
+  type CommitEffect,
   type Stmt,
   type ViewNode,
   type ValueType,
@@ -40,7 +41,7 @@ import {
   lowerDataDeclarations,
   type DataContext,
 } from './typescript-data.ts';
-import { inputShape, lowerInputRead, lowerReadValue } from './typescript-input.ts';
+import { SCALAR_READ, inputShape, lowerInputRead, lowerReadValue } from './typescript-input.ts';
 
 const exprStmt = (value: ts.Expression) => f.createExpressionStatement(value);
 const arrow = (value: ts.Expression | ts.Block) =>
@@ -72,8 +73,14 @@ export interface NativeInput {
   defaultValue?: ts.Expression;
   defaultFactory?: boolean;
 }
+export interface NativeSignal {
+  name: string;
+  type: ts.TypeNode;
+  unit: boolean;
+}
 export interface LocalHost {
   input(spec: NativeInput): ts.Expression;
+  signal(spec: NativeSignal, origin: string): ts.Expression;
   inputAbsence: 'own-property' | 'defined-value';
   hasOwnInput?: (name: string) => ts.Expression;
   storage(name: string, type: ts.TypeNode, writable: boolean, hint: string): LocalStorage;
@@ -141,13 +148,118 @@ function readonlyInputModule(unit: LoweredUnit): boolean {
   );
 }
 
+function publicTransactionStatement(
+  statement: Stmt,
+  fields: ReadonlySet<string>,
+  signals: ReadonlySet<string>,
+  writes: ReadonlySet<string>
+): boolean {
+  switch (statement.kind) {
+    case 'set':
+      return fields.has(statement.target);
+    case 'emit':
+      return signals.has(statement.target);
+    case 'return':
+    case 'fail':
+    case 'let':
+      return true;
+    case 'commit':
+      return (
+        new Set(statement.fields).size === writes.size &&
+        statement.fields.every((field) => writes.has(field)) &&
+        statement.effects.every(
+          (effect) => effect.kind === 'emit' && !effect.guard && signals.has(effect.target)
+        )
+      );
+    case 'if':
+      return (
+        statement.then.every((item) => publicTransactionStatement(item, fields, signals, writes)) &&
+        statement.else.every((item) => publicTransactionStatement(item, fields, signals, writes))
+      );
+    default:
+      return false;
+  }
+}
+
+function publicTransactionCanFallThrough(statements: readonly Stmt[]): boolean {
+  const last = statements[statements.length - 1];
+  if (!last) return true;
+  if (last.kind === 'return' || last.kind === 'fail' || last.kind === 'exit') return false;
+  if (last.kind === 'if')
+    return publicTransactionCanFallThrough(last.then) || publicTransactionCanFallThrough(last.else);
+  return true;
+}
+
+function publicTransactionModule(unit: LoweredUnit): boolean {
+  const ir = unit.ir,
+    info = unit.bodies.get(ir.id)!;
+  if (
+    unit.description.language !== 'typescript' ||
+    info.localOnly ||
+    ir.props.length > 1 ||
+    !ir.fields.length ||
+    !ir.actions.length ||
+    !ir.projections.length ||
+    ir.consumes.length ||
+    ir.provides.length ||
+    ir.created.length ||
+    ir.unmounted?.length ||
+    ir.tasks.length ||
+    ir.capabilities.length ||
+    ir.observers?.length ||
+    ir.connections?.length ||
+    ir.controlled?.length ||
+    ir.keys.length ||
+    ir.families?.length ||
+    unit.reachedExterns.length ||
+    componentBodies(ir).length !== 1 ||
+    ![...viewNodes(ir.view)].every(
+      (node) =>
+        node.kind === 'text' ||
+        (node.kind === 'element' &&
+          !node.activate &&
+          !node.disabled &&
+          !node.tabIndex &&
+          !node.style &&
+          !node.children.some((child) => child.kind === 'child' || child.kind === 'slot'))
+    )
+  )
+    return false;
+
+  const functions = new Map(ir.behaviors.map((fn) => [fn.binding.id, fn] as const)),
+    fields = new Set(ir.fields.map((field) => field.binding.id)),
+    signals = new Set(ir.signals.map((signal) => signal.id));
+  for (const field of ir.fields) {
+    const init = functions.get(field.init);
+    if (!init || !info.reachedBehaviors.has(field.init) || init.phase !== 'init') return false;
+  }
+  for (const projection of ir.projections) {
+    const fn = functions.get(projection.fn);
+    if (!fn || !info.reachedBehaviors.has(projection.fn) || fn.phase !== 'pure') return false;
+  }
+  for (const action of ir.actions) {
+    const fn = functions.get(action.fn),
+      facts = info.behaviors.get(action.fn);
+    if (
+      !fn ||
+      !facts ||
+      !info.reachedBehaviors.has(action.fn) ||
+      fn.phase !== 'action' ||
+      facts.capOps.size ||
+      !fn.body.every((statement) =>
+        publicTransactionStatement(statement, fields, signals, facts.writes)
+      )
+    )
+      return false;
+  }
+  return true;
+}
+
 /**
- * Admit deliberately small public modules while their semantics are still
- * fully visible in the shared language backend. The supported actions are a
- * scalar state write returning its committed value, or a read-only scalar
- * verification that commits an empty transaction or fails before publication.
- * This predicate keeps larger public transactions on their existing complete
- * emitter until their shared lowering is ready.
+ * Admit public modules whose normalized action statements stay within the
+ * shared TypeScript transaction lowering. State writes, typed returns, signal
+ * effects, and failure before publication are all represented by checked IR
+ * facts and explicit commit boundaries.
  */
 function publicModule(unit: LoweredUnit): boolean {
   const ir = unit.ir,
@@ -159,10 +271,6 @@ function publicModule(unit: LoweredUnit): boolean {
     unit.description.language !== 'typescript' ||
     info.localOnly ||
     ir.props.length > 1 ||
-    ir.fields.length !== 1 ||
-    ir.actions.length !== 1 ||
-    ir.projections.length !== 1 ||
-    ir.signals.length ||
     ir.consumes.length ||
     ir.provides.length ||
     ir.created.length ||
@@ -194,6 +302,8 @@ function publicModule(unit: LoweredUnit): boolean {
   ) {
     return false;
   }
+  if (ir.fields.length !== 1 || ir.actions.length !== 1 || ir.projections.length !== 1)
+    return publicTransactionModule(unit);
   const functions = new Map(ir.behaviors.map((fn) => [fn.binding.id, fn] as const)),
     init = functions.get(field.init),
     act = functions.get(action.fn),
@@ -249,7 +359,7 @@ function publicModule(unit: LoweredUnit): boolean {
     verifyBranch.else.length === 1 &&
     verifyBranch.else[0]?.kind === 'fail' &&
     !info.writtenFields.has(field.binding.id);
-  if (!writeAction && !verifyAction) return false;
+  if (!writeAction && !verifyAction) return publicTransactionModule(unit);
   return ![...info.behaviors.entries()].some(
     ([id, facts]) =>
       facts.capOps.size ||
@@ -392,25 +502,49 @@ export function lowerLocalModule(
     inputReads.set(input.id, value);
     inputPlaces.set(input.id, id(name));
   }
+  const signalReads = new Map<string, ts.Expression>(),
+    signalKeys = new Map<string, string>();
+  for (const signal of ir.signals) {
+    signalReads.set(
+      signal.id,
+      host.signal(
+        { name: signal.name, type: typeOf(signal.type), unit: signal.type === 'unit' },
+        `${publicName}.${signal.name}`
+      )
+    );
+    signalKeys.set(signal.id, names.take(`$signal_${signal.name}`));
+  }
   const bindings: readonly Binding[] = [...ir.props, ...ir.fields.map((field) => field.binding)];
   const captured = (fn: string) =>
     bindings.filter((binding) => info.behaviors.get(fn)!.reads.has(binding.id));
   type Environment = ReadonlyMap<string, ts.Expression>;
   const live: Environment = new Map([
     ...inputPlaces,
+    ...signalReads,
     ...[...fields].map(([key, field]) => [key, field.storage.live] as const),
   ]);
   const rendered: Environment = new Map([
     ...inputPlaces,
+    ...signalReads,
     ...[...fields].map(([key, field]) => [key, field.storage.rendered] as const),
   ]);
   const inputObject = (values: ReadonlyMap<string, ts.Expression>) =>
     f.createObjectLiteralExpression(
-      ir.props.map((input) => property(input.name, values.get(input.id)!)),
+      [
+        ...ir.props.map((input) => property(input.name, values.get(input.id)!)),
+        ...ir.signals.map((signal) => property(signalKeys.get(signal.id)!, values.get(signal.id)!)),
+      ],
       true
     );
-  const inputSnapshot = ir.props.length ? inputObject(inputPlaces) : id('undefined');
-  const inputReader = arrow(ir.props.length ? inputObject(inputReads) : id('undefined'));
+  const inputSnapshot =
+    ir.props.length || ir.signals.length
+      ? inputObject(new Map([...inputPlaces, ...signalReads]))
+      : id('undefined');
+  const inputReader = arrow(
+    ir.props.length || ir.signals.length
+      ? inputObject(new Map([...inputReads, ...signalReads]))
+      : id('undefined')
+  );
   const invoke = (
     fn: string,
     values: readonly ts.Expression[],
@@ -434,7 +568,11 @@ export function lowerLocalModule(
     lowerExpression(value, {
       reference(ref) {
         if (ref.kind === 'derived') return invoke(ref.id, [], environment);
-        if (ref.kind === 'ref') return id(locals.get(ref.id)!);
+        if (ref.kind === 'ref') {
+          const name = locals.get(ref.id);
+          if (!name) throw new TypeError(`Unknown local reference ${ref.id}.`);
+          return id(name);
+        }
         const result = environment.get(ref.id);
         if (!result) throw new TypeError(`Unknown local component binding ${ref.id}.`);
         return result;
@@ -465,7 +603,19 @@ export function lowerLocalModule(
     scope: NameAllocator,
     previous: ReadonlyMap<string, ts.Expression> = new Map(),
     returnValue?: (value: Expr | undefined) => readonly ts.Statement[],
-    failure?: (statement: Extract<Stmt, { kind: 'fail' }>) => readonly ts.Statement[]
+    failure?: (statement: Extract<Stmt, { kind: 'fail' }>) => readonly ts.Statement[],
+    extensions: {
+      set?: (target: string, value: ts.Expression, scope: NameAllocator) => readonly ts.Statement[];
+      emit?: (
+        target: string,
+        value: ts.Expression,
+        scope: NameAllocator
+      ) => readonly ts.Statement[];
+      commit?: (
+        statement: Extract<Stmt, { kind: 'commit' }>,
+        scope: NameAllocator
+      ) => readonly ts.Statement[];
+    } = {}
   ): ts.Statement[] => {
     const ex = (value: Expr) => expression(value, environment, locals);
     return lowerTsStatements(list, scope, {
@@ -473,10 +623,23 @@ export function lowerLocalModule(
       bind: (binding, name) => locals.set(binding.id, name),
       labelHint: (label) => label,
       leaf: (stmt) => {
-        if (stmt.kind === 'set') return fields.get(stmt.target)!.storage.write(ex(stmt.value));
+        if (stmt.kind === 'set')
+          return extensions.set
+            ? extensions.set(stmt.target, ex(stmt.value), scope)
+            : fields.get(stmt.target)!.storage.write(ex(stmt.value));
         if (stmt.kind === 'call' && !stmt.effect)
           return [exprStmt(invoke(stmt.fn, stmt.args.map(ex), environment))];
         if (stmt.kind === 'fail' && failure) return failure(stmt);
+        if (stmt.kind === 'emit') {
+          if (extensions.emit) return extensions.emit(stmt.target, ex(stmt.value), scope);
+          reject(
+            'host-lowering',
+            stmt.source,
+            'Local TypeScript backend has no signal realization.',
+            [stmt.target]
+          );
+        }
+        if (stmt.kind === 'commit' && extensions.commit) return extensions.commit(stmt, scope);
         if (stmt.kind === 'commit' && !stmt.effects.length) {
           if (!host.notify || !stmt.fields.length) return [];
           const changed = stmt.fields.map((field) => {
@@ -535,9 +698,13 @@ export function lowerLocalModule(
   if (publicOwner) body.push(...publicOwner.initialize(inputSnapshot, inputReader));
   for (const field of fields.values())
     body.push(...field.storage.initialize(invoke(field.field.init, [], live)));
-  const publicAction = isPublicModule ? ir.actions[0]!.fn : undefined;
+  const publicActions = isPublicModule
+    ? publicTransactionModule(unit)
+      ? new Set(ir.actions.map((action) => action.fn))
+      : new Set([ir.actions[0]!.fn])
+    : new Set<string>();
   for (const fn of functions.values()) {
-    if (fn.phase !== 'action' || fn.binding.id === publicAction) continue;
+    if (fn.phase !== 'action' || publicActions.has(fn.binding.id)) continue;
     const scope = names.scope(),
       previous = new Map<string, ts.Expression>(),
       captures: ts.Statement[] = [];
@@ -564,11 +731,403 @@ export function lowerLocalModule(
   if (publicOwner) {
     const currentInputs = call(member(publicOwner.expression, 'read'));
     for (const input of ir.props) publicLive.set(input.id, member(currentInputs, input.name));
+    for (const signal of ir.signals)
+      publicLive.set(signal.id, member(currentInputs, signalKeys.get(signal.id)!));
   }
   let publicHandle: LocalPublicHandle | undefined,
     publicHandleDeclaration: ts.Statement | undefined,
     publicAppearance: ts.Expression | undefined;
-  if (isPublicModule) {
+  if (isPublicModule && publicTransactionModule(unit)) {
+    const support = (name: string, typeOnly = false) =>
+        id(imports.add('@proto.ui/compiler/support/values', name, name, typeOnly)),
+      actionSupport = (name: string, typeOnly = false) =>
+        id(imports.add('@proto.ui/compiler/support/actions', name, name, typeOnly)),
+      actionFailure = actionSupport('ActionFailure'),
+      actionValue = actionSupport('actionValue'),
+      dispatchAction = actionSupport('dispatchAction'),
+      sendSignals = actionSupport('sendSignals'),
+      handleTypeName = names.take(`${publicName}Handle`),
+      handleMembers: ts.TypeElement[] = [],
+      properties: ts.ObjectLiteralElementLike[] = [],
+      signalById = new Map(ir.signals.map((signal) => [signal.id, signal] as const)),
+      effectsType = f.createArrayTypeNode(
+        f.createFunctionTypeNode(undefined, [], f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword))
+      );
+    const appearanceType = f.createTypeLiteralNode(
+      ir.projections.map((projection) =>
+        f.createPropertySignature(
+          [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
+          propertyName(projection.name),
+          undefined,
+          typeOf(functions.get(projection.fn)!.binding.type)
+        )
+      )
+    );
+    publicAppearance = host.appearance(appearanceType, `${publicName}.appearance`);
+    for (const projection of ir.projections) {
+      const projectionType = typeOf(functions.get(projection.fn)!.binding.type),
+        getter = f.createGetAccessorDeclaration(
+          undefined,
+          propertyName(projection.name),
+          [],
+          projectionType,
+          block([
+            exprStmt(call(member(publicOwner!.expression, 'read'))),
+            f.createReturnStatement(invoke(projection.fn, [], publicLive)),
+          ])
+        );
+      handleMembers.push(
+        f.createPropertySignature(
+          [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
+          propertyName(projection.name),
+          undefined,
+          projectionType
+        )
+      );
+      properties.push(getter);
+    }
+    for (const action of ir.actions) {
+      const fn = functions.get(action.fn)!,
+        facts = info.behaviors.get(action.fn)!,
+        scope = names.scope(),
+        locals = new Map<string, string>(),
+        actionParamNames = fn.params.map((item) => scope.take(item.name)),
+        actionInputNames = fn.params.map((item) => scope.take(`${item.name}Input`)),
+        actionParams = fn.params.map((item, index) => {
+          const name = actionParamNames[index]!;
+          return param(name, typeOf(item.type));
+        }),
+        resultType = f.createTypeReferenceNode(actionSupport('ActionDispatch', true), [
+          typeOf(fn.binding.type),
+        ]),
+        outcomeType = f.createTypeReferenceNode(actionSupport('ActionResult', true)),
+        actionEnvironment = new Map(publicLive),
+        stages = new Map<string, ts.Expression>(),
+        befores = new Map<string, ts.Expression>(),
+        actionPrefix: ts.Statement[] = [],
+        effectName = scope.take('effects'),
+        outcomeName = scope.take('outcome');
+      const actionInputs = fn.params.map((item, index) => {
+        const raw = id(actionParamNames[index]!),
+          input = lowerReadValue(
+            ir,
+            support,
+            item.type,
+            raw,
+            f.createStringLiteral(`${publicName}.${action.name}.${item.name}`),
+            undefined,
+            false
+          ),
+          name = actionInputNames[index]!,
+          data = lookupDataType(ir.types, item.type),
+          materialize = !SCALAR_READ[item.type] && data?.kind !== 'text-literal';
+        if (!materialize) {
+          locals.set(item.id, actionParamNames[index]!);
+          return f.createExpressionStatement(
+            f.createConditionalExpression(
+              call(member(publicOwner!.expression, 'active')),
+              undefined,
+              input,
+              undefined,
+              id('undefined')
+            )
+          );
+        }
+        locals.set(item.id, name);
+        return variable(
+          name,
+          f.createConditionalExpression(
+            call(member(publicOwner!.expression, 'active')),
+            undefined,
+            input,
+            undefined,
+            raw
+          ),
+          typeOf(item.type)
+        );
+      });
+      actionPrefix.push(
+        variable(
+          outcomeName,
+          id('undefined'),
+          f.createUnionTypeNode([
+            outcomeType,
+            f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),
+          ]),
+          true
+        )
+      );
+      for (const field of facts.writes) {
+        const storage = fields.get(field)!,
+          before = scope.take('before'),
+          stage = scope.take(storage.field.binding.name);
+        actionPrefix.push(
+          variable(before, storage.storage.live, typeOf(storage.field.binding.type))
+        );
+        actionPrefix.push(variable(stage, id(before), typeOf(storage.field.binding.type), true));
+        befores.set(field, id(before));
+        stages.set(field, id(stage));
+        actionEnvironment.set(field, id(stage));
+      }
+      actionPrefix.push(variable(effectName, f.createArrayLiteralExpression(), effectsType, true));
+      const commitStatements = (
+        commitFields: readonly string[],
+        commitEffects: readonly CommitEffect[],
+        commitScope: NameAllocator
+      ): ts.Statement[] => {
+        const result: ts.Statement[] = [],
+          deliveries: ts.Expression[] = [];
+        for (const effect of commitEffects) {
+          if (effect.kind !== 'emit' || effect.guard)
+            reject(
+              'host-lowering',
+              effect.source,
+              'Public transaction has an unsupported committed effect.'
+            );
+          const signal = signalById.get(effect.target),
+            callback = actionEnvironment.get(effect.target);
+          if (!signal || !callback)
+            reject('ir-shape', effect.source, 'Public transaction signal has no host callback.', [
+              effect.target,
+            ]);
+          if (signal!.type !== 'unit') {
+            const valueName = commitScope.take('emitted');
+            result.push(
+              variable(
+                valueName,
+                expression(effect.value, actionEnvironment, locals),
+                typeOf(signal!.type)
+              )
+            );
+            deliveries.push(
+              arrow(
+                block([
+                  exprStmt(
+                    f.createCallChain(
+                      callback!,
+                      f.createToken(ts.SyntaxKind.QuestionDotToken),
+                      undefined,
+                      [id(valueName)]
+                    )
+                  ),
+                ])
+              )
+            );
+          } else {
+            deliveries.push(
+              arrow(
+                block([
+                  exprStmt(
+                    f.createCallChain(
+                      callback!,
+                      f.createToken(ts.SyntaxKind.QuestionDotToken),
+                      undefined,
+                      []
+                    )
+                  ),
+                ])
+              )
+            );
+          }
+        }
+        for (const field of commitFields) {
+          const stage = stages.get(field);
+          if (!stage)
+            reject('ir-shape', ir.source, 'Public transaction commit has no staged field.', [
+              field,
+            ]);
+          result.push(...fields.get(field)!.storage.write(stage!));
+        }
+        if (host.notify && commitFields.length) {
+          const changed = commitFields.map((field) =>
+            f.createPrefixUnaryExpression(
+              ts.SyntaxKind.ExclamationToken,
+              call(member(id('Object'), 'is'), [
+                befores.get(field)!,
+                fields.get(field)!.storage.live,
+              ])
+            )
+          );
+          const condition = changed.reduce<ts.Expression>(
+            (left, right) => f.createBinaryExpression(left, ts.SyntaxKind.BarBarToken, right),
+            changed.shift()!
+          );
+          result.push(f.createIfStatement(condition, block([host.notify()])));
+        }
+        result.push(
+          f.createExpressionStatement(
+            f.createAssignment(
+              id(outcomeName),
+              call(sendSignals, [
+                publicOwner!.expression,
+                f.createSpreadElement(id(effectName)),
+                ...deliveries,
+              ])
+            )
+          ),
+          f.createExpressionStatement(
+            f.createAssignment(id(effectName), f.createArrayLiteralExpression())
+          )
+        );
+        return result;
+      };
+      const finish = (value: Expr | undefined): readonly ts.Statement[] => {
+        const result: ts.Statement[] = [];
+        result.push(
+          f.createIfStatement(
+            f.createStrictEquality(id(outcomeName), id('undefined')),
+            block([...commitStatements([...facts.writes], [], scope)])
+          )
+        );
+        let returned: ts.Expression | undefined;
+        if (value !== undefined) {
+          const resultName = scope.take('result');
+          result.push(
+            variable(
+              resultName,
+              expression(value, actionEnvironment, locals),
+              typeOf(fn.binding.type)
+            )
+          );
+          returned = id(resultName);
+        }
+        const outcome = f.createNonNullExpression(id(outcomeName));
+        result.push(
+          f.createReturnStatement(
+            returned === undefined ? outcome : call(actionValue, [outcome, returned])
+          )
+        );
+        return result;
+      };
+      const actionBody = [
+        ...actionPrefix,
+        ...statements(
+          fn.body,
+          actionEnvironment,
+          locals,
+          scope,
+          new Map(),
+          (value) => finish(value),
+          (statement) => [
+            f.createThrowStatement(
+              f.createNewExpression(actionFailure, undefined, [
+                f.createStringLiteral(statement.reason),
+                plainNode(statement.source),
+              ])
+            ),
+          ],
+          {
+            set(target, value) {
+              return [f.createExpressionStatement(f.createAssignment(stages.get(target)!, value))];
+            },
+            emit(target, value) {
+              const signal = signalById.get(target);
+              if (!signal) {
+                reject(
+                  'ir-shape',
+                  fn.binding.source,
+                  'Public transaction emitted an unknown signal.',
+                  [target]
+                );
+              }
+              const callback = actionEnvironment.get(target);
+              if (!callback) {
+                reject(
+                  'ir-shape',
+                  fn.binding.source,
+                  'Public transaction signal has no host callback.',
+                  [target]
+                );
+              }
+              if (signal!.type !== 'unit') {
+                const valueName = scope.take('emitted');
+                return [
+                  variable(valueName, value, typeOf(signal!.type)),
+                  exprStmt(
+                    call(member(id(effectName), 'push'), [
+                      arrow(
+                        block([
+                          exprStmt(
+                            f.createCallChain(
+                              callback!,
+                              f.createToken(ts.SyntaxKind.QuestionDotToken),
+                              undefined,
+                              [id(valueName)]
+                            )
+                          ),
+                        ])
+                      ),
+                    ])
+                  ),
+                ];
+              }
+              return [
+                exprStmt(
+                  call(member(id(effectName), 'push'), [
+                    arrow(
+                      block([
+                        exprStmt(
+                          f.createCallChain(
+                            callback!,
+                            f.createToken(ts.SyntaxKind.QuestionDotToken),
+                            undefined,
+                            []
+                          )
+                        ),
+                      ])
+                    ),
+                  ])
+                ),
+              ];
+            },
+            commit(statement, commitScope) {
+              return commitStatements(statement.fields, statement.effects, commitScope);
+            },
+          }
+        ),
+        ...(publicTransactionCanFallThrough(fn.body) ? finish(undefined) : []),
+      ];
+      const actionMethod = f.createMethodDeclaration(
+        undefined,
+        undefined,
+        propertyName(action.name),
+        undefined,
+        undefined,
+        actionParams,
+        resultType,
+        block([
+          ...actionInputs,
+          f.createReturnStatement(
+            call(dispatchAction, [publicOwner!.expression, arrow(block(actionBody))])
+          ),
+        ])
+      );
+      handleMembers.push(
+        f.createMethodSignature(
+          undefined,
+          propertyName(action.name),
+          undefined,
+          undefined,
+          actionParams,
+          resultType
+        )
+      );
+      properties.push(actionMethod);
+    }
+    publicHandleDeclaration = f.createInterfaceDeclaration(
+      [f.createModifier(ts.SyntaxKind.ExportKeyword)],
+      handleTypeName,
+      undefined,
+      undefined,
+      handleMembers
+    );
+    publicHandle = {
+      owner: publicOwner!.expression,
+      typeName: handleTypeName,
+      properties,
+    };
+  }
+  if (isPublicModule && !publicTransactionModule(unit)) {
     const action = ir.actions[0]!,
       projection = ir.projections[0]!,
       fn = functions.get(action.fn)!,

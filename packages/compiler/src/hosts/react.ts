@@ -1,6 +1,7 @@
 /** React bindings for an already compiled local TypeScript module. */
 import ts from 'typescript';
-import type { LocalHostBinding } from '../emit/typescript-local.ts';
+import type { LocalHostBinding, NativeSignal } from '../emit/typescript-local.ts';
+import { eventPropName } from '../emit/ts-common.ts';
 import {
   call,
   factory as f,
@@ -45,6 +46,23 @@ export const reactLocalBinding: LocalHostBinding = ({
         )
       );
       return member(id(props), spec.name);
+    },
+    signal(spec: NativeSignal, origin) {
+      const name = eventPropName(spec.name, 'onCamelCase');
+      inputProperties.push(
+        f.createPropertySignature(
+          [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
+          propertyName(name),
+          f.createToken(ts.SyntaxKind.QuestionToken),
+          f.createFunctionTypeNode(
+            undefined,
+            spec.unit ? [] : [param('value', spec.type)],
+            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
+          )
+        )
+      );
+      const readCallback = id(imports.add('@proto.ui/compiler/support/values', 'readCallback'));
+      return call(readCallback, [member(id(props), name), f.createStringLiteral(origin)]);
     },
     appearance(type, origin) {
       inputProperties.push(
