@@ -780,30 +780,33 @@ test('native public transactions preserve activation, disabled state, class toke
 });
 
 test('React earlier floors retain the legacy lease and handle ABI', async (t) => {
-  const generated = emitReact(scalarPublicValues(), { minimumReact: '18.3' });
-  assert.match(generated, /@proto\.ui\/compiler\/support\/react\/earlier/);
-  assert.doesNotMatch(generated, /@proto\.ui\/compiler\/support\/react\/retained/);
-  typecheckScalar(generated, 'react');
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  const bundle = await bundleScalar('react', generated),
-    page = await browser.newPage(),
-    errors = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  try {
-    await page.addScriptTag({ content: bundle.outputFiles[0].text });
-    assert.deepEqual(await page.evaluate(() => window.exerciseScalarPublicValues()), {
-      initial: 0,
-      result: { status: 'committed', value: 2 },
-      current: 2,
-      invalid: 'invalid-host-value',
-      retired: { status: 'disposed' },
-      text: 'ready',
+  for (const minimumReact of ['18.3', '19.1'])
+    await t.test(minimumReact, async () => {
+      const generated = emitReact(scalarPublicValues(), { minimumReact });
+      assert.match(generated, /@proto\.ui\/compiler\/support\/react\/earlier/);
+      assert.doesNotMatch(generated, /@proto\.ui\/compiler\/support\/react\/retained/);
+      typecheckScalar(generated, 'react');
+      const bundle = await bundleScalar('react', generated),
+        page = await browser.newPage(),
+        errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      try {
+        await page.addScriptTag({ content: bundle.outputFiles[0].text });
+        assert.deepEqual(await page.evaluate(() => window.exerciseScalarPublicValues()), {
+          initial: 0,
+          result: { status: 'committed', value: 2 },
+          current: 2,
+          invalid: 'invalid-host-value',
+          retired: { status: 'disposed' },
+          text: 'ready',
+        });
+        assert.deepEqual(errors, []);
+      } finally {
+        await page.close();
+      }
     });
-    assert.deepEqual(errors, []);
-  } finally {
-    await page.close();
-  }
 });
 
 test('Vue2 public disposal avoids a normalized input name collision', async (t) => {
