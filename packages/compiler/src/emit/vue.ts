@@ -275,9 +275,11 @@ function emitComponent(
   const hasActions = body.behaviors.some(
     (b) => b.phase === 'action' && analysis.reachedBehaviors.has(b.binding.id)
   );
+  const hasWatch = analysis.observers.inputDependencies.length > 0;
   const needsOwner =
     !localOnly &&
     (hasActions ||
+      hasWatch ||
       body.tasks.length > 0 ||
       Boolean(body.observers?.length) ||
       Boolean(body.unmounted?.length) ||
@@ -354,7 +356,6 @@ function emitComponent(
         (f) => !cellByField.has(f.binding.id) && analysis.writtenFields.has(f.binding.id)
       ));
   const simpleAlive = !needsOwner && hasHandle;
-  const hasWatch = analysis.observers.inputDependencies.length > 0;
   const watchTraits = !isVue3 && Boolean(prefCap || matCap || labelCap);
   const hasMount = needsInputView || body.created.length > 0;
   const hasAct = needsInputView || hasActivate;
@@ -1157,11 +1158,8 @@ function emitComponent(
               : `({ ${[...(hasInputs ? ['...$owner.read()'] : []), ...ctxObs.map((c) => `${pk(ctxMembers.get(c.binding.id)!)}: ${readCtx(c.binding.id)}`)].join(', ')} })`;
             const oc = sup('actions', 'observeCallback'),
               da = sup('actions', 'dispatchAction');
-            const dyn = (body.controlled ?? []).filter((p) => p.local && deps.includes(p.prop));
-            const obs = affectedObservers(analysis.observers, [
-              ...deps,
-              ...dyn.map((p) => p.local!),
-            ]);
+            const { controlled: dyn, bindings } = analysis.inputPublication;
+            const obs = affectedObservers(analysis.observers, bindings);
             w.line(`let $prevIn = ${snap};`);
             const hdr = isVue3
               ? `${vue('watch')}([${srcs.map((s) => `() => ${s}`).join(', ')}], () => {`
@@ -1196,8 +1194,8 @@ function emitComponent(
                         dyn.map((p) => {
                           const inp = mem('$after', ctx.propsById.get(p.prop)!.name);
                           return {
-                            field: p.local!,
-                            value: `(${inp}.kind === "present" ? ${inp}.value : ${readField(p.local!)})`,
+                            field: p.local,
+                            value: `(${inp}.kind === "present" ? ${inp}.value : ${readField(p.local)})`,
                           };
                         }),
                         sc,
