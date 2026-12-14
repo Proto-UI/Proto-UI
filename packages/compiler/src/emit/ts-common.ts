@@ -3,10 +3,10 @@ import ts from 'typescript';
 import {
   CAPABILITY_REGISTRY,
   capabilityReservedProps,
+  isNativeControl,
   portableMaterialSlot,
 } from '../capabilities.ts';
 import {
-  bitsToNumber,
   capabilityOf,
   componentBodies,
   lookupDataType,
@@ -24,10 +24,10 @@ import {
   type CommitEffect,
   type ContextRead,
   type DataRef,
+  type DataType,
   type EventConnection,
   type Expr,
   type ExternIR,
-  type GeometryChoice,
   type HtmlView,
   type InitialField,
   type InputBinding,
@@ -40,6 +40,19 @@ import {
   type ViewNode,
 } from '../ir.ts';
 import type { BodyAnalysis, LoweredUnit, TaskPlan } from '../middle.ts';
+import type { ReservedHostProp } from '../target-description.ts';
+import { lowerTsStatements, tsVariable, tsParam } from './typescript-flow.ts';
+import {
+  allocDataUsage,
+  emitTsType,
+  tsTypeNode,
+  lowerEquality,
+  lowerDataDeclarations,
+  type DataUsage,
+} from './typescript-data.ts';
+import { lowerReadValue, inputShape } from './typescript-input.ts';
+export { SCALAR_READ } from './typescript-input.ts';
+export { allocDataUsage, emitTsType, lowerEquality } from './typescript-data.ts';
 import {
   requireExternBinding,
   type EsmExternBindings,
@@ -50,10 +63,17 @@ import {
   call,
   factory as tsFactory,
   hostExpression,
+  hostStatements,
+  hostType,
   identifier,
+  literalNode,
   lowerExpression,
   member,
+  plainNode,
   printExpression,
+  printNode,
+  readonlyArray,
+  textType,
 } from './typescript-ast.ts';
 import {
   CodeWriter,
@@ -106,35 +126,13 @@ export interface HostHooks {
   readState: (field: InitialField) => string;
   readCapture: (field: InitialField) => string;
   readContext: (ctx: ContextRead) => string;
-  writeState: (id: string, valueExpr: string) => string;
+  writePlace: (id: string) => ts.Expression;
   emitSignal: (signal: Binding, valueExpr: string) => string;
   startTask: (id: string, args: readonly string[]) => string;
   cancelTask: (id: string) => string;
   awaitExtern: (extern: ExternIR, args: readonly string[]) => string;
   callCapOp?: (cap: string, op: string, args: readonly string[], isStmt: boolean) => string;
   anatomyPart?: (familyId: string) => string;
-  renderElement: (
-    node: HtmlView,
-    attrs: { style?: string; disabled?: string; tabIndex?: string; activate?: string },
-    children: readonly string[]
-  ) => string;
-  renderSvg: (
-    node: SvgView,
-    attrs: readonly { name: string; value: string }[],
-    children: readonly string[]
-  ) => string;
-  renderText: (expr: string) => string;
-  renderSlot: (node: SlotView) => string;
-  renderChild: (
-    node: ChildView,
-    keyExpr: string,
-    props: readonly { name: string; value: string }[]
-  ) => string;
-  renderGeometryChoice?: (
-    node: GeometryChoice,
-    selectorExpr: string,
-    cases: readonly { key: string; children: readonly string[] }[]
-  ) => string;
 }
 
 export interface TsEmitOptions {
@@ -142,15 +140,6 @@ export interface TsEmitOptions {
   trustedHostTypes?: boolean;
   componentName?: string;
 }
-interface DataUsage {
-  alias: string;
-  eqName: string;
-  sameName: string;
-  used: boolean;
-  eq: boolean;
-  same: boolean;
-}
-
 export interface TsEmitContext {
   unit: LoweredUnit;
   ir: ComponentIR;
@@ -185,34 +174,7 @@ export function eventPropName(
 }
 
 /** Plain checked data (a material slot or candidate) as a TS literal, keys in their recorded order. */
-export const plainLit = (value: unknown): string =>
-  value && typeof value === 'object'
-    ? `{ ${Object.entries(value)
-        .map(([k, v]) => `${propKey(k)}: ${plainLit(v)}`)
-        .join(', ')} }`
-    : typeof value === 'string'
-      ? quoteStr(value)
-      : String(value);
-
-/** `Data{i}` and its equality helper names for every data type of the unit, allocated in type order. */
-export function allocDataUsage(ir: ComponentIR, names: NameAllocator): Map<DataRef, DataUsage> {
-  return new Map(
-    ir.types.map((_, index) => {
-      const alias = names.take(`Data${index}`);
-      return [
-        `data:${index}`,
-        {
-          alias,
-          eqName: names.take(`equal${alias}`),
-          sameName: names.take(`same${alias}`),
-          used: false,
-          eq: false,
-          same: false,
-        },
-      ] as const;
-    })
-  );
-}
+export const plainLit = (value: unknown): string => printNode(plainNode(value));
 
 /** A module's context before any body: shared names, imports and data, and empty per-body tables. */
 export function moduleTsContext(
@@ -277,30 +239,10 @@ export function createTsEmitContext(
   return ctx;
 }
 
-const SCALAR_TS: Record<string, string> = {
-  bool: 'boolean',
-  number: 'number',
-  text: 'string',
-  unit: 'void',
-  tokens: 'readonly string[]',
-};
-export function emitTsType(ctx: TsEmitContext, type: ValueType): string {
-  if (SCALAR_TS[type]) return SCALAR_TS[type]!;
-  const usage = ctx.dataUsage.get(type as DataRef)!;
-  usage.used = true;
-  return usage.alias;
-}
+export const emitTextOptions = (options: readonly string[]): string =>
+  printNode(tsFactory.createUnionTypeNode(options.map(textType)));
 
-export function emitLiteral(lit: LiteralValue): string {
-  if (lit.kind === 'bool') return String(lit.value);
-  if (lit.kind === 'text') return quoteStr(lit.value);
-  if (lit.kind === 'tokens') return `Object.freeze([${lit.values.map(quoteStr).join(', ')}])`;
-  const num = bitsToNumber(lit.bits);
-  if (Number.isNaN(num)) return 'Number.NaN';
-  if (num === Infinity) return 'Number.POSITIVE_INFINITY';
-  if (num === -Infinity) return 'Number.NEGATIVE_INFINITY';
-  return Object.is(num, -0) ? '-0' : String(num);
-}
+export const emitLiteral = (lit: LiteralValue): string => printExpression(literalNode(lit));
 
 export interface FamilyEmit {
   readonly family: AnatomyFamilyIR;
@@ -362,8 +304,15 @@ export function emitPartAliases(
   ir.types.forEach((dt, i) => {
     const u = dataUsage.get(`data:${i}`)!;
     if (!u.used || (dt.kind !== 'part' && dt.kind !== 'parts')) return;
-    const lease = `() => ${families.get(dt.family)!.table}[${quoteStr(dt.role)}]`;
-    out.line(`type ${u.alias} = ${dt.kind === 'part' ? lease : `readonly (${lease})[]`};`);
+    const lease = tsFactory.createFunctionTypeNode(
+      undefined,
+      [],
+      tsFactory.createIndexedAccessTypeNode(
+        tsFactory.createTypeReferenceNode(families.get(dt.family)!.table),
+        textType(dt.role)
+      )
+    );
+    writeAlias(out, u.alias, dt.kind === 'part' ? lease : readonlyArray(lease));
     u.used = false;
   });
 }
@@ -384,13 +333,7 @@ export function anatomyCallCode(
 }
 
 export function anatomyThunk(op: string, args: readonly string[]): string {
-  const act =
-    op === 'focusSelf'
-      ? `$p().focusSelf(${args[1] ? JSON.stringify(JSON.parse(JSON.parse(args[1]))) : ''})`
-      : `${memberAccessExpr('$p()', JSON.parse(args[1]!) as string)}(${args
-          .slice(2)
-          .map((_, i) => `$a${i}`)
-          .join(', ')})`;
+  const act = anatomyCallCode(op, args, (name) => (name === 'part' ? '$p' : `$a${name.slice(2)}`));
   const ps = ['$p', ...(op === 'call' ? args.slice(2).map((_, i) => `$a${i}`) : [])];
   const vals = [args[0]!, ...(op === 'call' ? args.slice(2) : [])];
   return `((${ps.join(', ')}) => () => { ${act}; })(${vals.join(', ')})`;
@@ -424,29 +367,6 @@ function inferAnatomyStateType(
     ?.flatMap((f) => f.roles)
     .flatMap((r) => r.states)
     .find((s) => s.name === stName)?.type;
-}
-
-function lowerEquality(
-  ctx: TsEmitContext,
-  type: ValueType | undefined,
-  left: ts.Expression,
-  right: ts.Expression,
-  commitSame = false
-): ts.Expression {
-  if (type === 'number' && commitSame)
-    return call(member(identifier('Object'), 'is'), [left, right]);
-  const dataType = type && lookupDataType(ctx.ir.types, type);
-  if (type === 'tokens' || dataType?.kind === 'text-list') {
-    ctx.needSameTokens = true;
-    return call(identifier('sameTokens'), [left, right]);
-  }
-  if (!dataType || dataType.kind === 'text-literal')
-    return tsFactory.createBinaryExpression(left, ts.SyntaxKind.EqualsEqualsEqualsToken, right);
-  const usage = ctx.dataUsage.get(type as DataRef)!;
-  usage.used = true;
-  if (commitSame) usage.same = true;
-  else usage.eq = true;
-  return call(identifier(commitSame ? usage.sameName : usage.eqName), [left, right]);
 }
 
 export function emitEquality(
@@ -579,136 +499,139 @@ export function actionCompletion(
   };
 }
 
-export function emitExpr(ctx: TsEmitContext, expr: Expr): string {
-  return printExpression(
-    lowerExpression(expr, {
-      prepared(value) {
-        const slot = ctx.localNames.get(value.slot);
-        if (!slot) reject('ir-shape', ctx.body.source, 'Prepared operand has no local slot.');
-        return tsFactory.createElementAccessExpression(hostExpression(slot), value.index);
-      },
-      reference(value) {
-        switch (value.kind) {
-          case 'ref':
-            return hostExpression(ctx.localNames.get(value.id) ?? value.id);
-          case 'prop':
-            return hostExpression(ctx.hooks.readProp(ctx.propsById.get(value.id)!));
-          case 'state':
-            return hostExpression(ctx.hooks.readState(ctx.fieldsById.get(value.id)!));
-          case 'capture':
-            return hostExpression(ctx.hooks.readCapture(ctx.fieldsById.get(value.id)!));
-          case 'context':
-            return hostExpression(ctx.hooks.readContext(ctx.contextsById.get(value.id)!));
-          case 'derived':
-            return call(identifier(ctx.fnNames.get(value.id) ?? value.id));
+export function emitExprNode(ctx: TsEmitContext, expr: Expr): ts.Expression {
+  return lowerExpression(expr, {
+    prepared(value) {
+      const slot = ctx.localNames.get(value.slot);
+      if (!slot) reject('ir-shape', ctx.body.source, 'Prepared operand has no local slot.');
+      return tsFactory.createElementAccessExpression(hostExpression(slot), value.index);
+    },
+    reference(value) {
+      switch (value.kind) {
+        case 'ref':
+          return hostExpression(ctx.localNames.get(value.id) ?? value.id);
+        case 'prop':
+          return hostExpression(ctx.hooks.readProp(ctx.propsById.get(value.id)!));
+        case 'state':
+          return hostExpression(ctx.hooks.readState(ctx.fieldsById.get(value.id)!));
+        case 'capture':
+          return hostExpression(ctx.hooks.readCapture(ctx.fieldsById.get(value.id)!));
+        case 'context':
+          return hostExpression(ctx.hooks.readContext(ctx.contextsById.get(value.id)!));
+        case 'derived':
+          return call(hostExpression(ctx.fnNames.get(value.id) ?? value.id));
+      }
+    },
+    invoke(fn, args) {
+      return call(hostExpression(ctx.fnNames.get(fn) ?? fn), args);
+    },
+    equal(value, left, right) {
+      return lowerEquality(ctx, value.operandType, left, right);
+    },
+    tagged(value) {
+      const type = lookupDataType(ctx.ir.types, value.type);
+      return {
+        discriminant: type?.kind === 'tagged' ? type.discriminant : 'kind',
+        presence: type?.kind === 'presence',
+      };
+    },
+    capability(expr, nodes) {
+      const spelling = (): string => {
+        const args = nodes.map(printExpression);
+        if (expr.cap === 'clock' && expr.op === 'now') return 'performance.now()';
+        if (expr.cap === 'text' && expr.op === 'fold') {
+          ctx.needTextFold = true;
+          return `protoTextFold(${args[0]!})`;
         }
-      },
-      invoke(fn, args) {
-        return call(identifier(ctx.fnNames.get(fn) ?? fn), args);
-      },
-      equal(value, left, right) {
-        return lowerEquality(ctx, value.operandType, left, right);
-      },
-      tagged(value) {
-        const type = lookupDataType(ctx.ir.types, value.type);
-        return {
-          discriminant: type?.kind === 'tagged' ? type.discriminant : 'kind',
-          presence: type?.kind === 'presence',
-        };
-      },
-      capability(expr, nodes) {
-        const spelling = (): string => {
-          const args = nodes.map(printExpression);
-          if (expr.cap === 'clock' && expr.op === 'now') return 'performance.now()';
-          if (expr.cap === 'text' && expr.op === 'fold') {
-            ctx.needTextFold = true;
-            return `protoTextFold(${args[0]!})`;
-          }
-          if (expr.cap === 'text' && expr.op === 'contains') {
-            ctx.needTextContains = true;
-            return `protoTextContains(${args[0]!}, ${args[1]!})`;
-          }
-          if (expr.cap === 'anatomy' && ctx.hooks.anatomyPart) {
-            const partVar = ctx.hooks.anatomyPart;
-            if (expr.op === 'partsOf')
-              return `${partVar(litText(expr.args[0]))}.partsOf(${args[1]!})`;
-            if (expr.op === 'indexOfSelf') return `${partVar(litText(expr.args[0]))}.indexOfSelf()`;
-            if (expr.op === 'length') return `${args[0]!}.length`;
-            if (expr.op === 'at') return `${args[0]!}[${args[1]!}]!`;
-            if (expr.op === 'get')
-              return `${memberAccessExpr(`${args[0]!}()`, litText(expr.args[1]))}()`;
-            if (expr.op === 'where' || expr.op === 'indexOfState') {
-              const stName = litText(expr.args[1]);
-              const cmp = emitEquality(
-                ctx,
-                inferAnatomyStateType(ctx, expr.args[0], stName),
-                `${memberAccessExpr('$p()', stName)}()`,
-                args[2]!,
-                true
-              );
-              return `${args[0]!}.${expr.op === 'where' ? 'filter' : 'findIndex'}(($p) => ${cmp})`;
-            }
-          }
-          if (!ctx.hooks.callCapOp)
-            reject(
-              'host-lowering',
-              expr.source ?? ctx.body.source,
-              `No TypeScript realization for ${expr.cap}.${expr.op}.`
+        if (expr.cap === 'text' && expr.op === 'contains') {
+          ctx.needTextContains = true;
+          return `protoTextContains(${args[0]!}, ${args[1]!})`;
+        }
+        if (expr.cap === 'anatomy' && ctx.hooks.anatomyPart) {
+          const partVar = ctx.hooks.anatomyPart;
+          if (expr.op === 'partsOf')
+            return `${partVar(litText(expr.args[0]))}.partsOf(${args[1]!})`;
+          if (expr.op === 'indexOfSelf') return `${partVar(litText(expr.args[0]))}.indexOfSelf()`;
+          if (expr.op === 'length') return `${args[0]!}.length`;
+          if (expr.op === 'at') return `${args[0]!}[${args[1]!}]!`;
+          if (expr.op === 'get')
+            return `${memberAccessExpr(`${args[0]!}()`, litText(expr.args[1]))}()`;
+          if (expr.op === 'where' || expr.op === 'indexOfState') {
+            const stName = litText(expr.args[1]);
+            const cmp = emitEquality(
+              ctx,
+              inferAnatomyStateType(ctx, expr.args[0], stName),
+              `${memberAccessExpr('$p()', stName)}()`,
+              args[2]!,
+              true
             );
-          return ctx.hooks.callCapOp(expr.cap, expr.op, args, false);
-        };
-        return hostExpression(spelling());
-      },
-    })
-  );
+            return `${args[0]!}.${expr.op === 'where' ? 'filter' : 'findIndex'}(($p) => ${cmp})`;
+          }
+        }
+        if (!ctx.hooks.callCapOp)
+          reject(
+            'host-lowering',
+            expr.source ?? ctx.body.source,
+            `No TypeScript realization for ${expr.cap}.${expr.op}.`
+          );
+        return ctx.hooks.callCapOp(expr.cap, expr.op, args, false);
+      };
+      return hostExpression(spelling());
+    },
+  });
 }
 
-export function emitStmt(
+export const emitExpr = (ctx: TsEmitContext, expr: Expr): string =>
+  printExpression(emitExprNode(ctx, expr));
+
+/** Native leaf syntax. Only host-specific operation spellings use the expression bridge. */
+export function lowerTsLeaf(
   ctx: TsEmitContext,
-  stmt: Stmt,
-  writer: CodeWriter,
+  stmt: LeafStmt,
   scope: NameAllocator
-): void {
-  if (stmt.kind === 'let') {
-    const localName = scope.take(stmt.binding.name);
-    ctx.localNames.set(stmt.binding.id, localName);
-    writer.line(`const ${localName} = ${emitExpr(ctx, stmt.value)};`);
-  } else if (stmt.kind === 'return')
-    writer.line(stmt.value ? `return ${emitExpr(ctx, stmt.value)};` : 'return;');
-  else if (stmt.kind === 'set')
-    writer.line(`${ctx.hooks.writeState(stmt.target, emitExpr(ctx, stmt.value))};`);
-  else if (stmt.kind === 'emit')
-    writer.line(
-      `${ctx.hooks.emitSignal(ctx.signalsById.get(stmt.target)!, emitExpr(ctx, stmt.value))};`
+): readonly ts.Statement[] {
+  const host = (text: string) => {
+    if (!text.trim()) reject('host-lowering', stmt.source, 'A statement has no host realization.');
+    return hostExpression(text);
+  };
+  const effect = (value: ts.Expression) => [tsFactory.createExpressionStatement(value)];
+  if (stmt.kind === 'set')
+    return effect(
+      tsFactory.createAssignment(ctx.hooks.writePlace(stmt.target), emitExprNode(ctx, stmt.value))
     );
-  else if (stmt.kind === 'fail') writer.line(`throw new Error(${quoteStr(stmt.reason)});`);
-  else if (stmt.kind === 'call') {
-    const args = stmt.args.map((arg) => emitExpr(ctx, arg));
-    const callCode =
-      stmt.effect === 'start'
-        ? ctx.hooks.startTask(stmt.fn, args)
-        : stmt.effect === 'cancel'
-          ? ctx.hooks.cancelTask(stmt.fn)
-          : stmt.effect === 'cap'
-            ? (ctx.hooks.callCapOp?.(stmt.cap ?? 'cap', stmt.op ?? stmt.fn, args, true) ?? '')
-            : `${ctx.fnNames.get(stmt.fn) ?? stmt.fn}(${args.join(', ')})`;
-    writer.line(`${callCode};`);
-  } else if (stmt.kind === 'await') {
-    const callCode = ctx.hooks.awaitExtern(
-      ctx.externsById.get(stmt.extern)!,
-      stmt.args.map((arg) => emitExpr(ctx, arg))
+  if (stmt.kind === 'emit')
+    return effect(
+      host(ctx.hooks.emitSignal(ctx.signalsById.get(stmt.target)!, emitExpr(ctx, stmt.value)))
     );
-    if (stmt.binding) {
-      const localName = scope.take(stmt.binding.name);
-      ctx.localNames.set(stmt.binding.id, localName);
-      writer.line(`const ${localName} = await ${callCode};`);
-    } else writer.line(`await ${callCode};`);
-  } else if (stmt.kind === 'if' || stmt.kind === 'match')
-    emitBranch(ctx, stmt, writer, scope, (body, bodyScope) =>
-      emitStmts(ctx, body, writer, bodyScope)
+  if (stmt.kind !== 'call' && stmt.kind !== 'await')
+    reject('ir-shape', stmt.source, 'Unexpected statement at TypeScript leaf boundary.');
+  const args = stmt.args.map((value) => emitExprNode(ctx, value));
+  if (stmt.kind === 'await') {
+    const awaitValue = tsFactory.createAwaitExpression(
+      host(ctx.hooks.awaitExtern(ctx.externsById.get(stmt.extern)!, args.map(printExpression)))
     );
-  else if (stmt.kind === 'commit')
-    reject('host-lowering', stmt.source, 'This printer entry does not consume resolved commits.');
+    if (!stmt.binding) return effect(awaitValue);
+    const name = scope.take(stmt.binding.name);
+    ctx.localNames.set(stmt.binding.id, name);
+    return [tsVariable(name, awaitValue)];
+  }
+  if (stmt.effect === 'start')
+    return effect(host(ctx.hooks.startTask(stmt.fn, args.map(printExpression))));
+  if (stmt.effect === 'cancel') return effect(host(ctx.hooks.cancelTask(stmt.fn)));
+  if (stmt.effect === 'cap') {
+    if (!ctx.hooks.callCapOp)
+      reject(
+        'host-lowering',
+        stmt.source,
+        `No TypeScript realization for ${stmt.cap}.${stmt.op ?? stmt.fn}.`
+      );
+    return effect(
+      host(
+        ctx.hooks.callCapOp(stmt.cap ?? 'cap', stmt.op ?? stmt.fn, args.map(printExpression), true)
+      )
+    );
+  }
+  return effect(call(hostExpression(ctx.fnNames.get(stmt.fn) ?? stmt.fn), args));
 }
 
 export const emitStmts = (
@@ -716,134 +639,80 @@ export const emitStmts = (
   stmts: readonly Stmt[],
   writer: CodeWriter,
   scope: NameAllocator
-) => stmts.forEach((stmt) => emitStmt(ctx, stmt, writer, scope));
+) => emitStmtList(ctx, writer, stmts, scope, {});
 
-export function emitView(ctx: TsEmitContext, node: ViewNode): string {
-  const callFn = (id: string) => `${ctx.fnNames.get(id) ?? id}()`;
-  if (node.kind === 'text') return ctx.hooks.renderText(callFn(node.value));
-  if (node.kind === 'slot') return ctx.hooks.renderSlot(node);
-  if (node.kind === 'child')
-    return ctx.hooks.renderChild(
-      node,
-      callFn(node.key),
-      node.props.map((prop) => ({ name: prop.name, value: callFn(prop.fn) }))
-    );
-  if (node.kind === 'svg')
-    return ctx.hooks.renderSvg(
-      node,
-      node.attributes.map((attr) => ({ name: attr.name, value: callFn(attr.fn) })),
-      node.children.map((child) => emitView(ctx, child))
-    );
-  if (node.kind === 'geometry-choice')
-    return (
-      ctx.hooks.renderGeometryChoice?.(
+/** A Web host's view construction, independent of behavior/storage hooks. */
+type ViewAttributes = { style?: string; disabled?: string; tabIndex?: string; activate?: string };
+export interface ViewBindings {
+  read(id: string): string;
+  action(id: string): string;
+  renderText(expr: string): string;
+  renderSlot(node: SlotView): string;
+  renderChild(
+    node: ChildView,
+    key: string,
+    props: readonly { name: string; value: string }[]
+  ): string;
+  renderSvg(
+    node: SvgView,
+    attrs: readonly { name: string; value: string }[],
+    children: readonly string[]
+  ): string;
+  renderElement(node: HtmlView, attrs: () => ViewAttributes, children: () => string[]): string;
+}
+
+/** Shared structural view traversal. A host supplies node construction, not a second walker. */
+export function emitView(node: ViewNode, binding: ViewBindings): string {
+  const read = binding.read;
+  const render = (child: ViewNode) => emitView(child, binding);
+  switch (node.kind) {
+    case 'text':
+      return binding.renderText(read(node.value));
+    case 'slot':
+      return binding.renderSlot(node);
+    case 'child':
+      return binding.renderChild(
         node,
-        callFn(node.selector),
-        node.cases.map((arm) => ({
-          key: arm.key,
-          children: arm.children.map((child) => emitView(ctx, child)),
-        }))
-      ) ?? 'null'
-    );
-  return ctx.hooks.renderElement(
-    node,
-    {
-      ...(node.style ? { style: callFn(node.style) } : {}),
-      ...(node.disabled ? { disabled: callFn(node.disabled) } : {}),
-      ...(node.tabIndex ? { tabIndex: callFn(node.tabIndex) } : {}),
-      ...(node.activate ? { activate: ctx.fnNames.get(node.activate) ?? node.activate } : {}),
-    },
-    node.children.map((child) => emitView(ctx, child))
-  );
+        read(node.key),
+        node.props.map((prop) => ({ name: prop.name, value: read(prop.fn) }))
+      );
+    case 'svg':
+      return binding.renderSvg(
+        node,
+        node.attributes.map((attr) => ({ name: attr.name, value: read(attr.fn) })),
+        node.children.map(render)
+      );
+    case 'geometry-choice': {
+      const selector = read(node.selector);
+      const arms = node.cases
+        .map(
+          (arm) =>
+            `case ${quoteStr(arm.key)}: return [${arm.children.map((child) => (child.kind === 'geometry-choice' ? `...${render(child)}` : render(child))).join(', ')}];`
+        )
+        .join(' ');
+      return `(() => { switch (${selector}) { ${arms} } throw new RangeError("Unknown geometry key"); })()`;
+    }
+    case 'element':
+      return binding.renderElement(
+        node,
+        () => ({
+          ...(node.style ? { style: read(node.style) } : {}),
+          ...(node.disabled ? { disabled: read(node.disabled) } : {}),
+          ...(node.tabIndex ? { tabIndex: read(node.tabIndex) } : {}),
+          ...(node.activate ? { activate: binding.action(node.activate) } : {}),
+        }),
+        () => node.children.map(render)
+      );
+  }
+}
+
+function writeAlias(writer: CodeWriter, name: string, type: ts.TypeNode): void {
+  writer.line(printNode(tsFactory.createTypeAliasDeclaration(undefined, name, undefined, type)));
 }
 
 export function emitDataDecls(ctx: TsEmitContext, writer: CodeWriter): void {
-  // Validation requires data references to point to earlier types; visit users before dependencies.
-  for (let idx = ctx.ir.types.length - 1; idx >= 0; idx--) {
-    const dt = ctx.ir.types[idx]!,
-      usage = ctx.dataUsage.get(`data:${idx}`)!;
-    if (!usage.used) continue;
-    const mark = (vt: ValueType) => {
-      const sub = ctx.dataUsage.get(vt as DataRef);
-      if (sub) sub.used = true;
-      if (!usage.eq && !usage.same) return;
-      const inner = lookupDataType(ctx.ir.types, vt);
-      if (vt === 'tokens' || inner?.kind === 'text-list') ctx.needSameTokens = true;
-      else if (sub && inner?.kind !== 'text-literal') {
-        sub.eq ||= usage.eq;
-        sub.same ||= usage.same;
-      }
-    };
-    if (dt.kind === 'presence') mark(dt.value);
-    else if (dt.kind === 'record') dt.fields.forEach((f) => mark(f.type));
-    else if (dt.kind === 'tagged') dt.cases.forEach((arm) => mark(arm.payload));
-  }
-  if (ctx.needSameTokens)
-    writer.line(
-      'function sameTokens(a: readonly string[], b: readonly string[]): boolean { return a.length === b.length && a.every((v, i) => v === b[i]); }'
-    );
-  if (ctx.needTextFold)
-    writer.line(
-      'function protoTextFold(v: string): string { return v.normalize("NFKD").replace(/\\p{M}/gu, "").toLowerCase(); }'
-    );
-  if (ctx.needTextContains)
-    writer.line(
-      'function protoTextContains(v: string, q: string): boolean { return v.includes(q); }'
-    );
-  ctx.ir.types.forEach((dataType, idx) => {
-    const usage = ctx.dataUsage.get(`data:${idx}`)!;
-    if (!usage.used || dataType.kind === 'part' || dataType.kind === 'parts') return;
-    const fmtFields = (fields: readonly { name: string; type: ValueType }[]) =>
-      fields
-        .map((field) => `readonly ${propKey(field.name)}: ${emitTsType(ctx, field.type)}`)
-        .join('; ');
-    if (dataType.kind === 'text-list') writer.line(`type ${usage.alias} = readonly string[];`);
-    else if (dataType.kind === 'text-literal')
-      writer.line(`type ${usage.alias} = ${quoteStr(dataType.value)};`);
-    else if (dataType.kind === 'presence')
-      writer.line(
-        `type ${usage.alias} = { readonly kind: "omitted" } | { readonly kind: "present"; readonly value: ${emitTsType(ctx, dataType.value)} };`
-      );
-    else if (dataType.kind === 'record')
-      writer.line(`type ${usage.alias} = { ${fmtFields(dataType.fields)} };`);
-    else if (dataType.kind === 'tagged')
-      writer.line(
-        `type ${usage.alias} = ${dataType.cases
-          .map((arm) => {
-            const payload = lookupDataType(ctx.ir.types, arm.payload);
-            return `{ readonly ${propKey(dataType.discriminant)}: ${quoteStr(arm.tag)}${payload?.kind === 'record' && payload.fields.length ? `; ${fmtFields(payload.fields)}` : ''} }`;
-          })
-          .join(' | ')};`
-      );
-    const emitCmp = (fnName: string, commitSame: boolean) =>
-      writer.block(`function ${fnName}(a: ${usage.alias}, b: ${usage.alias}): boolean {`, () => {
-        if (dataType.kind === 'record')
-          writer.line(
-            `return ${dataType.fields.length ? dataType.fields.map((field) => emitEquality(ctx, field.type, memberAccessExpr('a', field.name), memberAccessExpr('b', field.name), commitSame)).join(' && ') : 'true'};`
-          );
-        else if (dataType.kind === 'presence')
-          writer.line(
-            `return a.kind === "omitted" ? b.kind === "omitted" : b.kind === "present" && ${emitEquality(ctx, dataType.value, 'a.value', 'b.value', commitSame)};`
-          );
-        else if (dataType.kind === 'tagged') {
-          const disc = dataType.discriminant;
-          writer.line(
-            `if (${memberAccessExpr('a', disc)} !== ${memberAccessExpr('b', disc)}) return false;`
-          );
-          writer.block(`switch (${memberAccessExpr('a', disc)}) {`, () => {
-            for (const arm of dataType.cases) {
-              const payload = lookupDataType(ctx.ir.types, arm.payload),
-                castB = `(b as Extract<${usage.alias}, { ${propKey(disc)}: ${quoteStr(arm.tag)} }>)`;
-              writer.line(
-                `case ${quoteStr(arm.tag)}: return ${payload?.kind === 'record' && payload.fields.length ? payload.fields.map((field) => emitEquality(ctx, field.type, memberAccessExpr('a', field.name), memberAccessExpr(castB, field.name), commitSame)).join(' && ') : 'true'};`
-              );
-            }
-          });
-        } else writer.line('return a === b;');
-      });
-    if (usage.eq) emitCmp(usage.eqName, false);
-    if (usage.same) emitCmp(usage.sameName, true);
-  });
+  for (const node of lowerDataDeclarations(ctx))
+    for (const line of printNode(node).split('\n')) writer.line(line);
 }
 
 export function emitPropsInterface(
@@ -856,7 +725,7 @@ export function emitPropsInterface(
     for (const prop of ctx.body.props) {
       const pres = lookupDataType(ctx.ir.types, prop.type);
       writer.line(
-        `readonly ${propKey(prop.name)}${pres?.kind === 'presence' || prop.default !== undefined ? '?' : ''}: ${pres?.kind === 'presence' ? emitTsType(ctx, pres.value) : prop.options ? prop.options.map(quoteStr).join(' | ') : emitTsType(ctx, prop.type)};`
+        `readonly ${propKey(prop.name)}${pres?.kind === 'presence' || prop.default !== undefined ? '?' : ''}: ${pres?.kind === 'presence' ? emitTsType(ctx, pres.value) : prop.options ? emitTextOptions(prop.options) : emitTsType(ctx, prop.type)};`
       );
     }
     if (ctx.unit.description.events === 'listener-props')
@@ -951,40 +820,6 @@ export function emitHandleInterface(
   );
 }
 
-export function checkRootConnections(body: ComponentBody, target: string): void {
-  if (!body.connections?.length) return;
-  let hasChild = false;
-  for (const n of viewNodes(body.view))
-    if (n.kind === 'child') {
-      hasChild = true;
-      break;
-    }
-  if (!hasChild) return;
-  const grouped = body.capabilities.some((c) => c.kind === 'trigger');
-  const conn = body.connections.find(
-    ({ event, scope }) =>
-      !scope &&
-      (event === 'pointer.down' ||
-        event.startsWith('key.') ||
-        (target !== 'web-components' && event.startsWith('press.') && !grouped))
-  );
-  if (conn)
-    reject(
-      'host-lowering',
-      conn.source,
-      `The ${target} target cannot lower ${conn.event} on a root that composes a child component.`,
-      [body.id]
-    );
-}
-
-export const SCALAR_READ: Readonly<Record<string, string>> = {
-  bool: 'readBool',
-  number: 'readNumber',
-  unit: 'readUnit',
-  text: 'readText',
-  tokens: 'readTokens',
-};
-
 export interface AnatomyClaimEmit {
   readonly family: FamilyEmit;
   readonly role: string;
@@ -1052,48 +887,23 @@ export function emitReadValue(
   trusted = false,
   readNested?: (type: ValueType, raw: string, origin: string) => string
 ): string {
-  const val = (name: string) => ctx.imports.add('@proto.ui/compiler/support/values', name);
-  const readEnum = (v: string, choices: readonly string[], o = qOrigin) =>
-    `${val('readEnum')}(${v}, [${choices.map(quoteStr).join(', ')}], ${o})`;
-  if (opts) return readEnum(raw, opts);
-  if (SCALAR_READ[type])
-    return trusted && (type === 'bool' || type === 'number')
-      ? raw
-      : `${val(SCALAR_READ[type]!)}(${raw}, ${qOrigin})`;
-  const dt = lookupDataType(ctx.ir.types, type);
-  if (!dt) return raw;
-  if (dt.kind === 'text-list') return `${val('readTextList')}(${raw}, ${qOrigin})`;
-  if (dt.kind === 'text-literal') return trusted ? raw : readEnum(raw, [dt.value]);
-  const own = (name: string) => `${val('ownMember')}(o, ${quoteStr(name)}, ${qOrigin})`;
-  const wrapObj = (expr: string) => `((o) => ${expr})(${val('readObject')}(${raw}, ${qOrigin}))`;
-  const childOrig = (name: string) => `(${qOrigin}) + ${quoteStr(`.${name}`)}`;
-  const read = readNested ?? ((t: ValueType, v: string, o: string) => emitReadValue(ctx, t, v, o));
-  const fields = (fs: readonly { name: string; type: ValueType }[]) =>
-    fs.map((f) => `${propKey(f.name)}: ${read(f.type, own(f.name), childOrig(f.name))}`).join(', ');
-  if (dt.kind === 'presence') {
-    const k = readEnum(own('kind'), ['omitted', 'present'], qOrigin);
-    return wrapObj(
-      `${k} === "omitted" ? ${val('omittedInput')} : ${val('presentInput')}(${read(dt.value, own('value'), childOrig('value'))})`
-    );
-  }
-  if (dt.kind === 'record') return wrapObj(`Object.freeze({ ${fields(dt.fields)} })`);
-  if (dt.kind !== 'tagged') return raw;
-  const arms = dt.cases
-    .map((arm) => {
-      const rec = lookupDataType(ctx.ir.types, arm.payload);
-      const entries = [
-        `${propKey(dt.discriminant)}: ${quoteStr(arm.tag)} as const`,
-        ...(rec?.kind === 'record' ? [fields(rec.fields)] : []),
-      ];
-      return `case ${quoteStr(arm.tag)}: return Object.freeze({ ${entries.join(', ')} });`;
-    })
-    .join(' ');
-  const disc = readEnum(
-    own(dt.discriminant),
-    dt.cases.map((c) => c.tag),
-    qOrigin
+  const support = (name: string) =>
+    identifier(ctx.imports.add('@proto.ui/compiler/support/values', name));
+  return printExpression(
+    lowerReadValue(
+      ctx.ir,
+      support,
+      type,
+      hostExpression(raw),
+      hostExpression(qOrigin),
+      opts,
+      trusted,
+      readNested
+        ? (t, value, origin) =>
+            hostExpression(readNested(t, printExpression(value), printExpression(origin)))
+        : undefined
+    )
   );
-  return wrapObj(`{ switch (${disc}) { ${arms} } }`);
 }
 
 /**
@@ -1108,30 +918,22 @@ export function propPresence(
   orig: string,
   sup: (exp: string) => string
 ) {
-  const dt = lookupDataType(ir.types, p.type),
-    pres = dt?.kind === 'presence',
-    missing = () => `${sup('missingInput')}(${orig})`;
+  const { presence: pres, inner } = inputShape(ir, p);
+  const missing = () => `${sup('missingInput')}(${orig})`;
   return {
     pres,
-    inner: pres ? dt.value : p.type,
+    inner,
     missing,
     present: (val: string) => (pres ? `${sup('presentInput')}(${val})` : val),
     omitted: () => (pres ? sup('omittedInput') : p.default ? emitLiteral(p.default) : missing()),
   };
 }
 
-export const PRES_CAPABILITIES = new Set<CapabilityKind>([
-  'overlay',
-  'positioning',
-  'boundary',
-  'focusScope',
-  'geometry',
-  'axis',
-  'scroll',
-  'window',
-  'presence',
-  'material',
-]);
+export const PRES_CAPABILITIES = new Set<CapabilityKind>(
+  Object.values(CAPABILITY_REGISTRY)
+    .filter((spec) => spec.category === 'presentation')
+    .map((spec) => spec.kind)
+);
 
 export const capInputFn = (cap: CapabilityUse | undefined, name: string): string | undefined =>
   cap?.inputs.find((i) => i.name === name)?.fn;
@@ -1139,21 +941,26 @@ export const capInputFn = (cap: CapabilityUse | undefined, name: string): string
 export const spanLit = (s: SourceSpan): string =>
   `{ file: ${quoteStr(s.file)}, start: ${s.start}, end: ${s.end} }`;
 
-export const TRAIT_PROP_TYPES: Readonly<Record<string, readonly [string, string]>> = {
+/** Shared TypeScript support types. A caller renderer has a host-specific signature instead. */
+export const TRAIT_PROP_TYPES = {
   instanceAssociations: ['control-label', 'InstanceAssociations'],
   puiTriggerParent: ['traits', 'TriggerRoute'],
   preferenceSource: ['preferences', 'WebPreferenceSource'],
   materialProvider: ['material', 'MaterialHostProvider'],
-};
+} as const satisfies Record<Exclude<ReservedHostProp, 'renderItem'>, readonly [string, string]>;
+export type TraitProp = keyof typeof TRAIT_PROP_TYPES;
 
 export function collectTraitPropTypes(
   caps: readonly CapabilityUse[],
   target: EsmTarget,
   supImport: (mod: string, exp: string, typeOnly?: boolean) => string
-): [string, string][] {
+): [TraitProp, string][] {
   return capabilityReservedProps(caps, target)
-    .filter((n) => n !== 'renderItem' && Boolean(TRAIT_PROP_TYPES[n]))
-    .map((n) => [n, supImport(TRAIT_PROP_TYPES[n]![0], TRAIT_PROP_TYPES[n]![1], true)]);
+    .filter((name): name is TraitProp => Object.hasOwn(TRAIT_PROP_TYPES, name))
+    .map((name) => {
+      const [module, symbol] = TRAIT_PROP_TYPES[name];
+      return [name, supImport(module, symbol, true)];
+    });
 }
 
 /** Bodies that own a trigger: a child of one of them is the composing body's trigger surface. */
@@ -1164,7 +971,7 @@ export const triggerBodyIds = (bodies: readonly ComponentBody[]): Set<string> =>
 export function bodyFacts(body: ComponentBody, triggerBodies: ReadonlySet<string>) {
   const caps = body.capabilities,
     hasPres = caps.some((c) => PRES_CAPABILITIES.has(c.kind)),
-    nativeCap = caps.find((c) => CAPABILITY_REGISTRY[c.kind].category === 'native'),
+    nativeCap = caps.find(isNativeControl),
     loneBtn = loneButtonPressConn(body, hasPres, Boolean(nativeCap)),
     focusCmd = capabilityOf(caps, 'focus')?.meta?.command,
     resetCmd = capabilityOf(caps, 'file-picker')?.meta?.reset;
@@ -1701,78 +1508,6 @@ export function checkChildParentTopology(
   }
 }
 
-export interface BranchHooks {
-  evalExpr?: (e: Expr) => string;
-  bindLocal?: (b: Binding, varName: string) => void;
-}
-
-export function emitBranch(
-  ctx: TsEmitContext | undefined,
-  st: Extract<Stmt, { kind: 'if' | 'match' }>,
-  w: CodeWriter,
-  sc: NameAllocator,
-  onBody: (stmts: readonly Stmt[], scope: NameAllocator) => void,
-  forceElse = false,
-  addBreak = true,
-  hooks?: BranchHooks
-): void {
-  const expr = hooks?.evalExpr ?? ((e: Expr) => emitExpr(ctx!, e));
-  const bindLocal =
-    hooks?.bindLocal ?? ((b: Binding, varName: string) => ctx!.localNames.set(b.id, varName));
-  if (st.kind === 'if') {
-    const hasElse = st.else.length > 0 || forceElse;
-    w.block(
-      `if (${expr(st.test)}) {`,
-      () => onBody(st.then, sc.scope()),
-      hasElse ? '} else {' : '}'
-    );
-    if (hasElse) {
-      w.indent(() => onBody(st.else, sc.scope()));
-      w.line('}');
-    }
-    return;
-  }
-  const subj = st.value.kind === 'ref' ? expr(st.value) : sc.take('matched');
-  if (st.value.kind !== 'ref') w.line(`const ${subj} = ${expr(st.value)};`);
-  if (st.mode === 'presence') {
-    const present = st.cases.find((c) => c.tag === 'present'),
-      omitted = st.cases.find((c) => c.tag === 'omitted');
-    const hasElse = Boolean(omitted?.body.length) || forceElse;
-    w.block(
-      `if (${subj}.kind === "present") {`,
-      () => {
-        const armScope = sc.scope();
-        if (present?.binding) {
-          const bind = armScope.take(present.binding.name);
-          bindLocal(present.binding, bind);
-          w.line(`const ${bind} = ${subj}.value;`);
-        }
-        onBody(present?.body ?? [], armScope);
-      },
-      hasElse ? '} else {' : '}'
-    );
-    if (hasElse) {
-      w.indent(() => onBody(omitted?.body ?? [], sc.scope()));
-      w.line('}');
-    }
-  } else {
-    w.block(`switch (${memberAccessExpr(subj, st.discriminant ?? 'kind')}) {`, () => {
-      for (const arm of st.cases) {
-        w.block(`case ${quoteStr(arm.tag)}: {`, () => {
-          const armScope = sc.scope();
-          if (arm.binding) {
-            const bind = armScope.take(arm.binding.name);
-            bindLocal(arm.binding, bind);
-            w.line(`const ${bind} = ${subj};`);
-          }
-          onBody(arm.body, armScope);
-          if (addBreak) w.line('break;');
-        });
-      }
-    });
-  }
-}
-
 type AwaitStmt = Extract<Stmt, { kind: 'await' }>;
 /** Statements a printer prints itself in {@link emitStmtList}; `await` only outside a task. */
 export type LeafStmt = Extract<Stmt, { kind: 'set' | 'emit' | 'call' | 'await' }>;
@@ -1789,18 +1524,20 @@ export interface TaskCps {
   readonly discard: string;
   /** The value a tail list completes with when it falls off its end, `undefined` by default. */
   readonly done?: string;
-  /** `(<params>)[: <exit>]` of a join, called only when one is printed. */
-  readonly joinSig: () => string;
+  /** SDK type spellings for a join, requested only when one is emitted. */
+  readonly joinTypes: () => readonly [view: string, control: string, result?: string];
   /** `(<signal>) => <operation>` for `$task.await`; it may print hoisted operands first. */
   readonly command: (st: AwaitStmt, sc: NameAllocator) => string;
 }
 
 /** What a printer prints itself in {@link emitStmtList}. */
-export interface StmtOps extends BranchHooks {
+export interface StmtOps {
+  evalNode?: (value: Expr) => ts.Expression;
+  bindLocal?: (binding: Binding, name: string) => void;
   /** The middle end's explicit publication and ordered-effect boundary. */
   readonly commit?: (st: Extract<Stmt, { kind: 'commit' }>, sc: NameAllocator) => void;
-  /** A set, emit or call, or an await outside a task; {@link emitStmt} by default. */
-  readonly leaf?: (st: LeafStmt, sc: NameAllocator) => void;
+  /** A set, emit or call, or an await outside a task; {@link lowerTsLeaf} by default. */
+  readonly leaf?: (st: LeafStmt, sc: NameAllocator) => readonly ts.Statement[] | void;
   /** A return outside a task; inside one the walker completes the task. */
   readonly ret?: (value: Expr | undefined) => void;
   /** A fail; nothing is printed without it. */
@@ -1810,7 +1547,7 @@ export interface StmtOps extends BranchHooks {
 }
 
 /** Consume one statically prepared effect site before invoking its existing host delivery. */
-export function emitEffectCallback(
+function emitEffectCallback(
   ctx: TsEmitContext,
   effect: CommitEffect,
   scope: NameAllocator,
@@ -1820,9 +1557,10 @@ export function emitEffectCallback(
   if (!effect.guard) return `(${params}) => { ${code()}; }`;
   const slot = ctx.localNames.get(effect.guard);
   if (!slot) reject('ir-shape', effect.source, 'Committed effect has no local slot.');
-  const hasOperands = effect.kind === 'emit'
-    ? effect.value.kind === 'prepared'
-    : effect.args.some((arg) => arg.kind === 'prepared');
+  const hasOperands =
+    effect.kind === 'emit'
+      ? effect.value.kind === 'prepared'
+      : effect.args.some((arg) => arg.kind === 'prepared');
   const prepared = hasOperands ? scope.take('prepared') : undefined;
   if (prepared) ctx.localNames.set(effect.guard, prepared);
   try {
@@ -1834,112 +1572,158 @@ export function emitEffectCallback(
   }
 }
 
-/**
- * Print a statement list: `let`, `return`, `fail` and branches here, the rest through `ops.leaf`.
- * With `ops.task` each await and split branch consumes the continuation planned by the middle end.
- * A branch with no local join forwards its enclosing tail. A tail list that falls off its end
- * resumes the enclosing join or completes the task. True when the list ends in a return, fail,
- * await or split branch, and always with a task.
- */
+/** Host calls for the already resolved, ordered commit effects. The expression
+ * is rendered lazily for hosts whose unit signals carry no native payload. */
+interface CommitBindings {
+  readonly expression: (value: Expr) => string;
+  readonly signal: (binding: Binding, value: () => string) => string;
+  readonly start: HostHooks['startTask'];
+  readonly cancel: HostHooks['cancelTask'];
+  readonly anatomy: (op: string, args: readonly string[]) => string;
+  readonly host: string;
+}
+
+export function emitCommitEffects(
+  ctx: TsEmitContext,
+  effects: readonly CommitEffect[],
+  scope: NameAllocator,
+  binding: CommitBindings,
+  task = false,
+  params = ''
+): string[] {
+  return effects.map((effect) =>
+    emitEffectCallback(
+      ctx,
+      effect,
+      scope,
+      () => {
+        if (effect.kind === 'emit')
+          return binding.signal(ctx.signalsById.get(effect.target)!, () =>
+            binding.expression(effect.value)
+          );
+        const args = effect.args.map(binding.expression);
+        if (effect.effect === 'start') return binding.start(effect.fn, args);
+        if (effect.effect === 'cancel') return binding.cancel(effect.fn);
+        if (effect.cap === 'anatomy') return binding.anatomy(effect.op ?? effect.fn, args);
+        reject(
+          'host-lowering',
+          effect.source,
+          `${binding.host} cannot deliver ${effect.cap}.${effect.op}${task ? ' from a task' : ''}.`
+        );
+      },
+      params
+    )
+  );
+}
+
+/** Emit actual TypeScript statements into a remaining host shell. Only host-local
+ * effect/publish callbacks use the transitional statement-fragment bridge. */
 export function emitStmtList(
-  ctx: TsEmitContext | undefined,
+  ctx: TsEmitContext,
   w: CodeWriter,
   stmts: readonly Stmt[],
   scope: NameAllocator,
   ops: StmtOps
 ): boolean {
-  const ex = ops.evalExpr ?? ((e: Expr) => emitExpr(ctx!, e));
-  const bind = ops.bindLocal ?? ((b: Binding, v: string) => ctx!.localNames.set(b.id, v));
-  const leaf = ops.leaf ?? ((st: LeafStmt, sc: NameAllocator) => emitStmt(ctx!, st, w, sc));
+  const ex = ops.evalNode ?? ((value: Expr) => emitExprNode(ctx, value));
+  const bind =
+    ops.bindLocal ?? ((binding: Binding, name: string) => ctx.localNames.set(binding.id, name));
+  const capture = (fn: () => readonly ts.Statement[] | void): readonly ts.Statement[] => {
+    let native: readonly ts.Statement[] | void = undefined;
+    const text = w.capture(() => {
+      native = fn();
+    });
+    return text ? [...hostStatements(text), ...(native ?? [])] : (native ?? []);
+  };
   const t = ops.task;
-  const labels = new Map<string, string>();
-  const finish = (join?: string) =>
-    w.line(
-      join
-        ? `return ${join}(${t!.view}, $task);`
-        : `return $task.complete(${t!.done ?? 'undefined'});`
-    );
-  const enter = (
-    head: string,
-    list: readonly Stmt[],
-    sc: NameAllocator,
-    join: string | undefined,
-    foot: string
-  ) =>
-    w.block(
-      head,
-      () => {
-        if (t!.rebind) w.line(`${t!.view} = $nv; $task = $nt;`);
-        walk(list, sc, true, join);
-      },
-      foot
-    );
-  const walk = (
-    list: readonly Stmt[],
-    sc: NameAllocator,
-    tail: boolean,
-    join?: string
-  ): boolean => {
-    for (let i = 0; i < list.length; i++) {
-      const s = list[i]!;
-      if (s.kind === 'let') {
-        const v = sc.take(s.binding.name);
-        bind(s.binding, v);
-        w.line(`const ${v} = ${ex(s.value)};`);
-      } else if (s.kind === 'effect-slot') {
+  const { nodes, terminal } = lowerTsStatements(stmts, scope, {
+    expression: ex,
+    bind,
+    leaf: (s, sc) => {
+      if (s.kind === 'effect-slot') {
         const name = sc.take(s.name);
-        ctx!.localNames.set(s.id, name);
-        w.line(
-          `let ${name}: [${s.operands.map((type) => emitTsType(ctx!, type)).join(', ')}] | undefined;`
-        );
-      } else if (s.kind === 'prepare') {
-        w.line(`${ctx!.localNames.get(s.slot)!} = [${s.values.map(ex).join(', ')}];`);
-      } else if (s.kind === 'scope') {
-        const label = sc.take('helper');
-        labels.set(s.label, label);
-        w.block(`${label}: {`, () => {
-          walk(s.body, sc.scope(), false);
-        });
-        labels.delete(s.label);
-      } else if (s.kind === 'exit') {
-        const label = labels.get(s.label);
-        if (!label) reject('ir-shape', s.source, 'Helper exit has no local label.');
-        w.line(`break ${label};`);
-        return true;
-      } else if (s.kind === 'commit') {
+        ctx.localNames.set(s.id, name);
+        return [
+          tsVariable(
+            name,
+            undefined,
+            tsFactory.createUnionTypeNode([
+              tsFactory.createTupleTypeNode(s.operands.map((type) => tsTypeNode(ctx, type))),
+              tsFactory.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),
+            ]),
+            true
+          ),
+        ];
+      }
+      if (s.kind === 'prepare')
+        return [
+          tsFactory.createExpressionStatement(
+            tsFactory.createAssignment(
+              identifier(ctx.localNames.get(s.slot)!),
+              tsFactory.createArrayLiteralExpression(s.values.map(ex))
+            )
+          ),
+        ];
+      if (s.kind === 'commit') {
         if (!ops.commit)
           reject('host-lowering', s.source, 'This printer does not implement resolved commits.');
-        ops.commit(s, sc);
-      } else if (s.kind === 'return') {
-        if (t) w.line(`return $task.complete(${s.value ? ex(s.value) : 'undefined'});`);
-        else ops.ret?.(s.value);
-        return true;
-      } else if (s.kind === 'fail') {
-        ops.fail?.(s);
-        return true;
-      } else if (s.kind === 'await' && t) {
-        const rest = t.plan.resumes.get(s)!.body;
-        const cmd = t.command(s, sc),
-          bn = s.binding ? sc.take(s.binding.name) : t.discard;
-        if (s.binding) bind(s.binding, bn);
-        const ps = t.rebind ? '$nv, $nt' : `${t.view}, $task`;
-        enter(`return $task.await(${cmd}, (${ps}, ${bn}) => {`, rest, sc, join, '});');
-        return true;
-      } else if (s.kind === 'if' || s.kind === 'match') {
-        const next = t?.plan.splits.get(s);
-        const split = next !== undefined,
-          armJoin = next ? sc.take('cont') : join;
-        if (next)
-          enter(`const ${armJoin} = ${t!.joinSig()} => {`, next.body, sc.scope(), join, '};');
-        emitBranch(ctx, s, w, sc, (b, as) => void walk(b, as, split, armJoin), split, !split, ops);
-        if (split) {
-          if (s.kind === 'match' && s.mode !== 'presence') finish(armJoin);
-          return true;
+        return capture(() => {
+          ops.commit!(s, sc);
+        });
+      }
+      if (s.kind === 'fail')
+        return ops.fail
+          ? capture(() => {
+              ops.fail!(s);
+            })
+          : [
+              tsFactory.createThrowStatement(
+                tsFactory.createNewExpression(identifier('Error'), undefined, [
+                  tsFactory.createStringLiteral(s.reason),
+                ])
+              ),
+            ];
+      if (s.kind === 'set' || s.kind === 'emit' || s.kind === 'call' || s.kind === 'await')
+        return ops.leaf ? capture(() => ops.leaf!(s, sc)) : lowerTsLeaf(ctx, s, sc);
+      reject('ir-shape', s.source, `Unexpected ${s.kind} in TypeScript leaf emission.`);
+    },
+    ...(ops.ret
+      ? {
+          ret: (value: Expr | undefined) =>
+            capture(() => {
+              ops.ret!(value);
+            }),
         }
-      } else leaf(s, sc);
-    }
-    if (tail) finish(join);
-    return tail;
-  };
-  return walk(stmts, scope, Boolean(t));
+      : {}),
+    ...(t
+      ? {
+          task: {
+            plan: t.plan,
+            view: t.view,
+            rebind: t.rebind,
+            discard: t.discard,
+            ...(t.done ? { done: hostExpression(t.done) } : {}),
+            joinSignature: () => {
+              const [view, control, type] = t.joinTypes();
+              return {
+                parameters: [
+                  tsParam(t.rebind ? '$nv' : t.view, hostType(view)),
+                  tsParam(t.rebind ? '$nt' : '$task', hostType(control)),
+                ],
+                ...(type ? { type: hostType(type) } : {}),
+              };
+            },
+            command: (s, sc) => {
+              let raw = '';
+              const before = capture(() => {
+                raw = t.command(s, sc);
+              });
+              return { before, operation: hostExpression(raw) };
+            },
+          },
+        }
+      : {}),
+  });
+  for (const node of nodes) for (const line of printNode(node).split('\n')) w.line(line);
+  return terminal;
 }

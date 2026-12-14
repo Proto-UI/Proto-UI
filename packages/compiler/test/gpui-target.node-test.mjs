@@ -203,6 +203,7 @@ test('Waves 1-3 capabilities lower to native GPUI Rust and unsupported capabilit
 
   const unsupportedCap = readonlyBadge();
   unsupportedCap.capabilities = [{ kind: 'file-picker', inputs: [], source: src }];
+  unsupportedCap.view = { kind: 'element', tag: 'native-control', children: [], source: src };
   assert.throws(
     () => emitGpui(unsupportedCap),
     (error) => {

@@ -9,7 +9,10 @@ import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { returnedValues } from './fixtures/public-action-values.mjs';
+import { analyzeComponent } from '../src/middle.ts';
+import { CodeWriter } from '../src/emit/code-writer.ts';
+import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { returnedValues, scalarPublicValues } from './fixtures/public-action-values.mjs';
 
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
@@ -139,6 +142,103 @@ const client = `import { ReturnedValues } from 'generated:ReturnedValues';
   };
 `;
 
+function typecheckScalar(generated, target) {
+  const file = fileURLToPath(new URL(`./scalar-public-values-${target}.generated.ts`, import.meta.url));
+  const consumer = `
+    declare const instance: ScalarPublicValuesHandle;
+    const result = instance.increment(1);
+    if (result.status === 'committed' || result.status === 'effect-failed') {
+      const value: number = result.value;
+      // @ts-expect-error scalar action results are not text
+      const text: string = result.value;
+    }
+    const current: number = instance.current;
+  `;
+  const options = {
+    target: ts.ScriptTarget.ES2022,
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    types: [],
+    strict: true,
+    noEmit: true,
+    allowImportingTsExtensions: true,
+    ...(target === 'vue2' && { paths: { vue: [require.resolve('vue2/types/index.d.ts')] } }),
+  };
+  const host = ts.createCompilerHost(options),
+    getSourceFile = host.getSourceFile;
+  host.getSourceFile = (name, ...args) =>
+    name === file
+      ? ts.createSourceFile(name, generated + consumer, args[0], true)
+      : getSourceFile(name, ...args);
+  const diagnostics = ts.getPreEmitDiagnostics(ts.createProgram([file], options, host));
+  assert.deepEqual(
+    diagnostics.map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n')),
+    [],
+    `${target} scalar public module typechecks against the installed framework`
+  );
+}
+
+const scalarMount = {
+  react: `import { createElement, createRef } from 'react';
+    import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
+    function mount() { const host = document.body.appendChild(document.createElement('main')), ref = createRef();
+      const root = createRoot(host); flushSync(() => root.render(createElement(ScalarPublicValues, { ref })));
+      return { host, handle: ref.current, dispose() { flushSync(() => root.unmount()); host.remove(); } }; }`,
+  vue3: `import { createApp, h, ref } from 'vue';
+    function mount() { const host = document.body.appendChild(document.createElement('main')), handle = ref();
+      const app = createApp({ render: () => h(ScalarPublicValues, { ref: handle }) }); app.mount(host);
+      return { host, handle: handle.value, dispose() { app.unmount(); host.remove(); } }; }`,
+  vue2: `import Vue from 'vue';
+    function mount() { const host = document.body.appendChild(document.createElement('main'));
+      const vm = new Vue({ render: h => h(ScalarPublicValues, { ref: 'probe' }) }).$mount(); host.append(vm.$el);
+      return { host, handle: vm.$refs.probe.handle, dispose() { vm.$destroy(); host.remove(); } }; }`,
+};
+
+const scalarClient = `import { ScalarPublicValues } from 'generated:ScalarPublicValues';
+  window.exerciseScalarPublicValues = () => {
+    const instance = mount(), handle = instance.handle;
+    try {
+      const initial = handle.current, result = handle.increment(2), current = handle.current;
+      let invalid;
+      try { handle.increment('bad'); } catch (error) { invalid = error.code; }
+      const text = instance.host.textContent;
+      instance.dispose();
+      const retired = handle.increment(1);
+      return { initial, result, current, invalid, retired, text };
+    } finally { instance.dispose(); }
+  };
+`;
+
+async function bundleScalar(target, generated) {
+  return build({
+    stdin: { contents: scalarMount[target] + scalarClient, resolveDir: compiler },
+    bundle: true,
+    write: false,
+    define: {
+      'process.env.NODE_ENV': '"production"',
+      __VUE_OPTIONS_API__: 'true',
+      __VUE_PROD_DEVTOOLS__: 'false',
+    },
+    ...(target === 'vue2' && { alias: { vue: require.resolve('vue2') } }),
+    plugins: [
+      {
+        name: 'scalar-public-source',
+        setup(builder) {
+          builder.onResolve({ filter: /^generated:/ }, ({ path }) => ({
+            path,
+            namespace: 'scalar-public',
+          }));
+          builder.onLoad({ filter: /.*/, namespace: 'scalar-public' }, () => ({
+            contents: generated,
+            loader: 'ts',
+            resolveDir: compiler,
+          }));
+        },
+      },
+    ],
+  });
+}
+
 test('public Web actions preserve typed immediate and queued values after commit', async (t) => {
   const ir = returnedValues();
   const { source } = ir;
@@ -234,6 +334,67 @@ test('public Web actions preserve typed immediate and queued values after commit
         assert.deepEqual(errors, []);
       } finally {
         await page.close();
+      }
+    });
+});
+
+test('the shared native module compiler owns a scalar public action and retained handle', async (t) => {
+  const ir = scalarPublicValues();
+  const complex = returnedValues();
+  for (const method of ['line', 'raw', 'capture', 'toString'])
+    t.mock.method(CodeWriter.prototype, method, () => {
+      throw new Error('A retired complete emitter was reached by the scalar native path');
+    });
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const [target, emit] of Object.entries({ react: emitReact, vue2: emitVue2, vue3: emitVue3 }))
+    await t.test(target, async () => {
+      const unit = analyzeComponent(ir, target);
+      assert.equal(unit.bodies.get(ir.id).localOnly, false);
+      assert.equal(supportsLocalModule(analyzeComponent(complex, target)), false);
+      const generated = emit(ir);
+      assert.match(generated, /dispatchAction/);
+      assert.match(generated, /ScalarPublicValuesHandle/);
+      typecheckScalar(generated, target);
+      const bundle = await bundleScalar(target, generated);
+      const page = await browser.newPage(),
+        errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      try {
+        await page.addScriptTag({ content: bundle.outputFiles[0].text });
+        assert.deepEqual(await page.evaluate(() => window.exerciseScalarPublicValues()), {
+          initial: 0,
+          result: { status: 'committed', value: 2 },
+          current: 2,
+          invalid: 'invalid-host-value',
+          retired: { status: 'disposed' },
+          text: 'ready',
+        });
+        assert.deepEqual(errors, []);
+      } finally {
+        await page.close();
+      }
+
+      const mutated = generated.replace(/\+ delta/, '+ delta + 1');
+      assert.notEqual(mutated, generated, `${target} mutation control changed generated code`);
+      const mutatedBundle = await bundleScalar(target, mutated),
+        mutationPage = await browser.newPage();
+      try {
+        await mutationPage.addScriptTag({ content: mutatedBundle.outputFiles[0].text });
+        assert.notDeepEqual(
+          await mutationPage.evaluate(() => window.exerciseScalarPublicValues()),
+          {
+            initial: 0,
+            result: { status: 'committed', value: 2 },
+            current: 2,
+            invalid: 'invalid-host-value',
+            retired: { status: 'disposed' },
+            text: 'ready',
+          },
+          `${target} generated action mutation was not observable`
+        );
+      } finally {
+        await mutationPage.close();
       }
     });
 });

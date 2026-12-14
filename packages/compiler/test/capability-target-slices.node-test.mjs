@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { capabilityReservedProps, capabilitySupported } from '../src/capabilities.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { validateComponent } from '../src/targets/validate.ts';
+import { authoredSource } from './fixtures/authoring-source.mjs';
 
 const source = { file: 'capability-target-slices.proto.ts', start: 12, end: 24 };
 const binding = (id, type) => ({ id, name: id, type, source });
@@ -176,6 +178,59 @@ test('Flutter does not accept scroll, portal, control or accessibility options t
   namedControl.view.tag = 'native-control';
   missing(namedControl, 'flutter', /text-control input name/);
   assert.doesNotThrow(() => analyzeComponent(namedControl, 'react'));
+});
+
+test('host selection records only reached implementations and applies their storage requirements', () => {
+  const ir = component({ kind: 'focus' });
+  for (const [target, role, mechanism, sync] of [
+    ['react', 'translated', 'createFocusTarget', true],
+    ['vue2', 'translated', 'createFocusTarget', true],
+    ['vue3', 'translated', 'createFocusTarget', true],
+    ['web-components', 'translated', 'createFocusTarget', true],
+    ['gpui', 'native', 'FocusHandle', false],
+    ['flutter', 'native', 'FocusNode', false],
+  ]) {
+    const facts = analyzeComponent(ir, target).bodies.get(ir.id);
+    assert.deepEqual([...facts.realizations.keys()], ['focus'], target);
+    const selected = facts.realizations.get('focus');
+    assert.equal(selected.role, role, target);
+    assert.equal(selected.mechanism, mechanism, target);
+    assert.equal(facts.needsSyncRecord, sync, target);
+    if (sync) assert.match(selected.reason, /focus-visible/);
+  }
+  const scope = component({ kind: 'focusScope' });
+  missing(scope, 'gpui', /scoped entry or restoration/);
+  assert.equal(capabilitySupported('focusScope', 'gpui'), false);
+  assert.equal(analyzeComponent(scope, 'flutter').bodies.get(scope.id).realizations.get('focusScope').mechanism, 'FocusScope');
+});
+
+test('authored viewport options reserve the renderer only on hosts with a renderer prop', () => {
+  const result = authoredSource(
+    new URL('./fixtures/authoring-presentation/presentation.proto.ts.txt', import.meta.url),
+    'Rows',
+    'Rows'
+  );
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const ir = result.component;
+  for (const target of ['react', 'vue2', 'vue3', 'web-components']) {
+    const unit = analyzeComponent(ir, target);
+    const selected = unit.bodies.get(ir.id).realizations;
+    assert.equal(selected.get('scroll').role, 'translated');
+    assert.equal(selected.get('window').role, 'emulated');
+    assert.match(selected.get('window').reason, /keyed range/);
+    assert.deepEqual(capabilityReservedProps(unit.ir.capabilities, target),
+      target === 'react' || target === 'web-components' ? ['renderItem'] : []);
+  }
+  const scroll = ir.capabilities.find((cap) => cap.kind === 'scroll');
+  for (const [target, detail] of [['gpui', /scroll sampling/], ['flutter', /scroll input preserveAnchor/]]) {
+    assert.throws(() => analyzeComponent(ir, target), (error) => {
+      assert.equal(error.category, 'backend-missing');
+      assert.deepEqual(error.source, scroll.source);
+      assert.deepEqual(error.bindings, [ir.id, scroll.callback]);
+      assert.match(error.message, detail);
+      return true;
+    });
+  }
 });
 
 test('portable capability inputs retain group and data-type constraints', () => {

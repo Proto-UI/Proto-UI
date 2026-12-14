@@ -18,8 +18,17 @@ import {
   type Stmt,
   type ValueType,
 } from '../ir.ts';
-import { affectedObservers, analyzeComponent, runReadsInputs, type TaskPlan } from '../middle.ts';
+import { affectedObservers, runReadsInputs, type TaskPlan, type LoweredUnit } from '../middle.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
+import {
+  factory as tsFactory,
+  identifier,
+  member,
+  hostExpression,
+  printExpression,
+} from './typescript-ast.ts';
+import { lowerInputRead } from './typescript-input.ts';
+import { vueProp, VUE2_RES, validateVueProps } from '../targets/host-props.ts';
 import {
   CodeWriter,
   ImportBag,
@@ -38,7 +47,6 @@ import {
   buildAnatomyFamilies,
   capInputFn,
   capObjLiteral,
-  checkRootConnections,
   checkSignalEventCollisions,
   collectAnatomyClaims,
   collectPresViewVals,
@@ -46,12 +54,11 @@ import {
   collectWindowRenderers,
   emitAnatomyClaimAttachments,
   emitAnatomyInterfaces,
-  emitBranch,
   emitDataDecls,
   emitDispatchShell,
   emitDomEventConnection,
   emitEquality,
-  emitEffectCallback,
+  emitCommitEffects,
   emitExpr,
   emitExternImports,
   emitHandleInterface,
@@ -60,11 +67,12 @@ import {
   emitPresentationAttachments,
   emitProjectionInterface,
   emitReadValue,
-  emitStmt,
+  lowerTsLeaf,
   emitStmts,
   emitStmtList,
   emitTaskCommitSelection,
   emitTaskPublication,
+  emitTextOptions,
   emitTraitAttachments,
   emitTsType,
   emitView,
@@ -73,12 +81,12 @@ import {
   mergeStyleRulesExpr,
   observeDiff,
   overlayKeepsExpr,
-  propPresence,
   rootA11yEntries,
   spanLit,
   triggerBodyIds,
   type FamilyEmit,
   type HostHooks,
+  type ViewBindings,
   type TsEmitContext,
   type TsEmitOptions,
 } from './ts-common.ts';
@@ -87,22 +95,6 @@ export type VueTarget = 'vue3' | 'vue2';
 export type EmitVueOptions = TsEmitOptions;
 
 const SUP = '@proto.ui/compiler/support/';
-const VUE3_RES = new Set(
-  'key ref ref_for ref_key class style is slot onVnodeBeforeMount onVnodeMounted onVnodeBeforeUpdate onVnodeUpdated onVnodeBeforeUnmount onVnodeUnmounted'.split(
-    ' '
-  )
-);
-const VUE2_RES = new Set([
-  'key',
-  'ref',
-  'slot',
-  'slot-scope',
-  'is',
-  'class',
-  'style',
-  'handle',
-  ...Object.getOwnPropertyNames(Object.prototype),
-]);
 const CAP_CTORS: readonly [CapabilityKind, string, string, string][] = [
   ['overlay', 'overlay', 'OverlaySurface', '$overlay'],
   ['material', 'material', 'MaterialSurface', '$material'],
@@ -117,7 +109,6 @@ interface VueCell {
   fields: readonly string[];
 }
 
-const vueProp = (name: string) => name.replace(/-(\w)/g, (_, ch: string) => ch.toUpperCase());
 const isComposite = (ir: ComponentIR, t: ValueType) =>
   t === 'tokens' || (lookupDataType(ir.types, t)?.kind ?? 'text-literal') !== 'text-literal';
 const isTrustedScalar = (ir: ComponentIR, t: ValueType) =>
@@ -181,26 +172,8 @@ function emitComponent(
       body.id,
     ]);
   }
-  const reserved = isVue3 ? VUE3_RES : VUE2_RES;
-  const spellings = new Map<string, string>();
-  const propBySpelling = new Map<string, InputBinding>();
-  for (const p of body.props) {
-    const camel = vueProp(p.name);
-    if (vueProp(camel) !== camel)
-      unsupportedHostName(target, p.name, p.source, 'Vue normalizes this prop name again.', [p.id]);
-    if (
-      (isVue3 && p.name.startsWith('$')) ||
-      (!isVue3 && /^[$_]/.test(camel)) ||
-      reserved.has(p.name) ||
-      reserved.has(camel)
-    ) {
-      unsupportedHostName(target, p.name, p.source, `${target} reserves prop ${q(p.name)}.`, [
-        p.id,
-      ]);
-    }
-    spellings.set(camel, p.id);
-    propBySpelling.set(camel, p);
-  }
+  const propBySpelling = validateVueProps(body.props, target);
+  const spellings = new Map([...propBySpelling].map(([name, prop]) => [name, prop.id]));
   const sigByEvent = new Map(body.signals.map((s) => [eventPropName(s.name, evStyle), s]));
   if (isVue3) checkSignalEventCollisions(target, body.signals, propBySpelling, vueProp);
   const controlled = new Map<string, { declared: string; update: string }>();
@@ -235,7 +208,6 @@ function emitComponent(
   }
 
   // Derive body capabilities, reactive storage layout, and hygienic names.
-  checkRootConnections(body, target);
   const behaviors = new Map(body.behaviors.map((b) => [b.binding.id, b]));
   const triggerBodies = triggerBodyIds([ctx.ir, ...ctx.ir.components]);
   const {
@@ -566,15 +538,18 @@ function emitComponent(
     });
   }
 
-  const readHostProp = (prop: InputBinding, raw: string): string => {
-    const orig = q(`${compName}.${prop.name}`),
-      { pres, inner, present, omitted } = propPresence(ctx.ir, prop, orig, (e) => sup('values', e));
-    const trusted = ctx.trustedHostTypes && !prop.options && isTrustedScalar(ctx.ir, inner);
-    const val = emitReadValue(ctx, inner, raw, orig, prop.options, trusted);
-    return trusted && !pres
-      ? val
-      : `(((${raw}) as unknown) === undefined ? ${omitted()} : ${present(val)})`;
-  };
+  const readHostProp = (prop: InputBinding, raw: string): string =>
+    printExpression(
+      lowerInputRead(
+        ctx.ir,
+        prop,
+        hostExpression(raw),
+        tsFactory.createStringLiteral(`${compName}.${prop.name}`),
+        (name) => identifier(sup('values', name)),
+        ctx.trustedHostTypes,
+        'defined-value'
+      )
+    );
 
   // Emit unified setup() (Vue 3) / data() (Vue 2) runtime closure.
   const emitBodyClosure = () => {
@@ -597,6 +572,18 @@ function emitComponent(
       isVue3
         ? `${emits.get(s.id)!}(${s.type === 'unit' ? '' : v})`
         : `$vm.$emit(${q(eventPropName(s.name, 'kebab-case'))}${s.type === 'unit' ? '' : `, ${v}`})`;
+
+    const commitBindings = {
+      expression: (value: import('../ir.ts').Expr) => emitExpr(ctx, value),
+      signal: (binding: Binding, value: () => string) => emitSig(binding, value()),
+      start: (id: string, args: readonly string[]) => {
+        const key = taskKeys.get(id)!;
+        return `$tasks.${key}.start(($e) => $e(), ($v, $t) => $run_${key}($v, $t${args.length ? `, ${args.join(', ')}` : ''}), ${sup('owned-tasks', 'observeNativeTask')})`;
+      },
+      cancel: (id: string) => `$tasks.${taskKeys.get(id)!}.cancel(($e) => $e())`,
+      anatomy: (op: string, args: readonly string[]) => `(${anatomyThunk(op, args)})()`,
+      host: 'Vue',
+    };
 
     if (hasInputs) {
       const app = body.projections.length
@@ -880,7 +867,7 @@ function emitComponent(
                   wSet.has(x.binding.id)
                     ? mem('$tv', fieldKeys.get(x.binding.id)!)
                     : readField(x.binding.id),
-                writeState: (id, val) => `${mem('$tv', fieldKeys.get(id)!)} = ${val}`,
+                writePlace: (id) => member(identifier('$tv'), fieldKeys.get(id)!),
               };
               const fnMap = emitStagedPures(fn.binding.id, wSet, tHooks, sc);
               withEnv(ctx, tHooks, fnMap, () =>
@@ -888,25 +875,12 @@ function emitComponent(
                   commit: (boundary, scope) => {
                     emitTaskCommitSelection(w, f.task!, boundary, '$tv');
                     if (!boundary.effects.length) return;
-                    const effects = boundary.effects.map((effect) =>
-                      emitEffectCallback(ctx, effect, scope, () => {
-                        if (effect.kind === 'emit')
-                          return `${emitSig(ctx.signalsById.get(effect.target)!, emitExpr(ctx, effect.value))}`;
-                        const args = effect.args.map((arg) => emitExpr(ctx, arg));
-                        if (effect.effect === 'start') {
-                          const key = taskKeys.get(effect.fn)!;
-                          return `$tasks.${key}.start(($e) => $e(), ($v, $t) => $run_${key}($v, $t${args.length ? `, ${args.join(', ')}` : ''}), ${sup('owned-tasks', 'observeNativeTask')})`;
-                        }
-                        if (effect.effect === 'cancel')
-                          return `$tasks.${taskKeys.get(effect.fn)!}.cancel(($e) => $e())`;
-                        if (effect.cap === 'anatomy')
-                          return `(${anatomyThunk(effect.op ?? effect.fn, args)})()`;
-                        reject(
-                          'host-lowering',
-                          effect.source,
-                          `Vue cannot deliver ${effect.cap}.${effect.op} from a task.`
-                        );
-                      })
+                    const effects = emitCommitEffects(
+                      ctx,
+                      boundary.effects,
+                      scope,
+                      commitBindings,
+                      true
                     );
                     w.line(
                       `$tv.$deliver = () => ${sup('actions', 'sendSignals')}($owner, ${effects.join(', ')});`
@@ -922,7 +896,7 @@ function emitComponent(
                     rebind: true,
                     discard: '_r',
                     done: `undefined as unknown as ${ret}`,
-                    joinSig: () => `($nv: ${vt}, $nt: ${TC}<${vt}, ${ret}>): ${TE}<${vt}, ${ret}>`,
+                    joinTypes: () => [vt, `${TC}<${vt}, ${ret}>`, `${TE}<${vt}, ${ret}>`],
                     command: (st, s) => {
                       const ext = ctx.externsById.get(st.extern)!;
                       const avs = st.args.map((arg) => {
@@ -1040,29 +1014,11 @@ function emitComponent(
                 }
               const actHooks: Partial<HostHooks> = {
                 readState: (field) => stage.get(field.binding.id) ?? readField(field.binding.id),
-                writeState: (id, value) => `${stage.get(id)!} = ${value}`,
+                writePlace: (id) => identifier(stage.get(id)!),
               };
               const fnMap = staged
                 ? emitStagedPures(fn.binding.id, new Set(stage.keys()), actHooks, sc)
                 : ctx.fnNames;
-              const effectCode = (effect: import('../ir.ts').CommitEffect): string => {
-                if (effect.kind === 'emit')
-                  return emitSig(ctx.signalsById.get(effect.target)!, emitExpr(ctx, effect.value));
-                const args = effect.args.map((arg) => emitExpr(ctx, arg));
-                if (effect.effect === 'start') {
-                  const key = taskKeys.get(effect.fn)!;
-                  return `$tasks.${key}.start(($e) => $e(), ($v, $t) => $run_${key}($v, $t${args.length ? `, ${args.join(', ')}` : ''}), ${sup('owned-tasks', 'observeNativeTask')})`;
-                }
-                if (effect.effect === 'cancel')
-                  return `$tasks.${taskKeys.get(effect.fn)!}.cancel(($e) => $e())`;
-                if (effect.cap === 'anatomy')
-                  return `(${anatomyThunk(effect.op ?? effect.fn, args)})()`;
-                reject(
-                  'host-lowering',
-                  effect.source,
-                  `Vue cannot deliver ${effect.cap}.${effect.op}.`
-                );
-              };
               withEnv(ctx, actHooks, fnMap, () =>
                 emitStmtList(ctx, w, fn.body, sc, {
                   ret: (value) => completion.ret(value && emitExpr(ctx, value)),
@@ -1072,7 +1028,7 @@ function emitComponent(
                         [{ field: statement.target, value: emitExpr(ctx, statement.value) }],
                         scope
                       );
-                    else emitStmt(ctx, statement, w, scope);
+                    else return lowerTsLeaf(ctx, statement, scope);
                   },
                   fail: (statement) =>
                     w.line(
@@ -1086,9 +1042,7 @@ function emitComponent(
                         boundary.fields.map((field) => ({ field, value: stage.get(field)! })),
                         scope
                       );
-                    const effects = boundary.effects.map((effect) =>
-                      emitEffectCallback(ctx, effect, scope, () => effectCode(effect))
-                    );
+                    const effects = emitCommitEffects(ctx, boundary.effects, scope, commitBindings);
                     if (localOnly && !isVue3 && boundary.fields.length)
                       w.line(
                         `if (${boundary.fields.map((field) => `!Object.is(${previous.get(field)!}, ${readField(field)})`).join(' || ')}) $vm.$forceUpdate();`
@@ -1439,8 +1393,9 @@ function emitComponent(
           nodes[i]!.kind === 'slot' || nodes[i]!.kind === 'geometry-choice' ? `...${c}` : c
         )
         .join(', ');
-    const renderHooks: Partial<HostHooks> = {
-      ...liveHooks,
+    const viewBindings: ViewBindings = {
+      read: (id) => `${fnName(id)}()`,
+      action: fnName,
       renderText: (expr) => expr,
       renderSlot: () => (isVue3 ? '($slots.default?.() ?? [])' : '($vm.$slots.default ?? [])'),
       renderChild: (node, key, props) => {
@@ -1457,15 +1412,15 @@ function emitComponent(
           ? `${h}(${comp}, { key: ${key}${ps ? `, ${ps}` : ''} }${win ? ', { item: $slots.item }' : ''})`
           : `${h}(${comp}, { key: ":" + ${key}, props: { ${ps} }${win ? ', scopedSlots: { item: $vm.$scopedSlots.item }' : ''} })`;
       },
-      renderGeometryChoice: (node, sel, cases) =>
-        `(() => { switch (${sel}) { ${cases.map((arm, i) => `case ${q(arm.key)}: return [${spread(node.cases[i]!.children, arm.children)}];`).join(' ')} } throw new RangeError("Unknown geometry key"); })()`,
       renderSvg: (node, attrs, kids) => {
         const at = attrs.map((x) => `${pk(svgAttributeName(x.name))}: ${x.value}`).join(', ');
         return isVue3
           ? `${h}(${q(node.tag)}, ${at ? `{ ${at} }` : 'null'}, [${spread(node.children, kids)}])`
           : `${h}(${q(node.tag)}, { ${at ? `attrs: { ${at} }` : ''} }, [${spread(node.children, kids)}])`;
       },
-      renderElement: (node, attrs, kids) => {
+      renderElement: (node, readAttrs, renderChildren) => {
+        const attrs = readAttrs(),
+          kids = renderChildren();
         const isRoot = node === body.view,
           at: [string, string][] = [];
         let sty: string | undefined, click: string | undefined, refAttr: string | undefined;
@@ -1512,8 +1467,7 @@ function emitComponent(
           );
           click = `() => { ${gs.join(' ')} }`;
         }
-        const tag =
-          node.tag === 'native-control' ? (capabilityTag(nativeCap!) ?? 'input') : node.tag;
+        const tag = node.tag === 'native-control' ? capabilityTag(nativeCap!) : node.tag;
         let kidExpr = `[${spread(node.children, kids)}]`;
         if (isRoot && hasPres) {
           if (cap('window')) {
@@ -1561,7 +1515,7 @@ function emitComponent(
         if (hasInputs) w.line('$inputs = $published();');
         if (rendTick) w.line('void $refreshTick.value;');
         if (cap('window')) w.line('const $req = $windowRequest = $window.request;');
-        let v = withEnv(ctx, renderHooks, ctx.fnNames, () => emitView(ctx, body.view));
+        let v = withEnv(ctx, liveHooks, ctx.fnNames, () => emitView(body.view, viewBindings));
         if (cap('overlay')) {
           v = isVue3
             ? `${vue('h')}("span", { ref: $portalOwner, style: { display: "contents" } }, $portalOwner.value ? [${vue('h')}(${vue('Teleport')}, { to: $overlay.target($portalOwner.value) }, [${v}])] : [])`
@@ -1670,7 +1624,7 @@ function emitComponent(
         for (const p of body.props) {
           const dt = lookupDataType(ctx.ir.types, p.type);
           const t = p.options
-            ? p.options.map(q).join(' | ')
+            ? emitTextOptions(p.options)
             : tsType(dt?.kind === 'presence' ? dt.value : p.type);
           const def =
             dt?.kind === 'presence'
@@ -1804,11 +1758,10 @@ function emitComponent(
 
 /** Emit a complete TypeScript module for Vue 3 or Vue 2.6 from Structured HIR v6. */
 export function emitVueModule(
-  authored: ComponentIR,
+  unit: LoweredUnit,
   target: VueTarget,
   options: EmitVueOptions = {}
 ): string {
-  const unit = analyzeComponent(authored, target);
   const names = new NameAllocator();
   const imports = new ImportBag(names);
   const dataUsage = allocDataUsage(unit.ir, names);

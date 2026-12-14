@@ -4,7 +4,7 @@ Action and task segment ordering is resolved in the middle end. A segment reache
 
 ## Scope & Limits
 
-The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) owns the accepted semantics. Its draft status tracks incomplete implementation and conformance. This page describes current source files and remaining target work. The checked pass pipeline and consumed target descriptions are implemented. An independent reference lowering covers the single-instance semantic slice described below. Complete host realization descriptions and broader reference coverage remain open.
+The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) owns the accepted semantics. Its draft status tracks incomplete implementation and conformance. This page describes the checked pass pipeline, target decisions and independent execution of logical component trees. Physical host behavior still requires native consumer checks.
 
 ## Pipeline and ownership
 
@@ -28,6 +28,20 @@ The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) 
 - Semantic, expanded and realized IR have distinct validation modes. Invalid output stops before a downstream pass or emitter.
 
 Host analysis is terminal because task splits, publication selections and native last-use facts refer to exact statement and expression objects. A later rewrite is rejected rather than leaving stale identity-bound facts. The returned unit records its executed pass trace for diagnostics and tests.
+
+Language mechanics and host bindings are separate responsibilities. One language entry supplies the source-file form and move/managed ownership analysis for all hosts using that language. `TargetDescription` selects native capabilities, publication, events and composed-root input routing. The checked host-selection pass admits composed root connections before any printer runs, preserving the verified trigger route, declared trigger route and isolated press distinctions. TypeScript host printers share ordinary expression/type lowering; language AST and host binding migration are still partial. This separation does not introduce a second semantic IR or a new runtime.
+
+`emit/flow.ts` is the common structural emission traversal for the TypeScript, local React AST, Rust and Dart paths. It consumes checked `TaskPlan` suspension/join partitions and routes lexical scopes, branches and terminal statements to language-specific operations. TypeScript pure/init emission uses the same entry as action/task emission. Rust still emits native continuation methods and Dart/TypeScript native closures; their spelling, captures and host publication remain language/host responsibilities. The obsolete Dart flow walker and separate Rust termination scan are removed. General host shells still use text generation.
+
+Web commit delivery now uses one ordered effect dispatcher over the resolved `commit.effects`: React, Vue and Web Components supply only signal, task and anatomy bindings (including the host's payload conventions). The dispatcher owns guarded effect callback construction. React and Vue also share structural view traversal and geometry choice construction; `ViewBindings` is separate from behavior/storage `HostHooks`, so a host that builds its own native DOM does not advertise fake render callbacks. These paths still use the existing text shells until native AST migration is complete.
+
+The TypeScript language backend now constructs declarations, lexical helper scopes, if/match branches, return/failure, and owned-task join/await continuations as official TypeScript statement nodes (`emit/typescript-flow.ts`). General Web emission and local React AST consume the same constructor and shared `emit/flow.ts` traversal. The former textual `emitBranch` and local React statement switch are retired. Remaining host-specific publication/effect callbacks may provide isolated statement fragments, and SDK types/host operations may use the narrow type/expression bridges; these are transitional, not a parser over generated source modules. Whole-module general Web shells and Rust/Dart AST emission are still incomplete. The native local React path never uses the fragment bridge.
+
+State assignment now consumes a native TypeScript storage-place expression instead of a rendered assignment string. Vue and Web Components bind the place; React constructs the assignment, optional held value and equality-guarded publication as native statements. Name allocation retains the first-free suffix per base within a scope, copying that cursor with the used names into child scopes. This removes repeated prefix scans without changing name or shadowing semantics. The remaining publication/effect fragment bridge is still transitional.
+
+**Orthogonal complete-module slice.** `emit/typescript-local.ts` now owns the complete TypeScript module for admitted `localOnly` units and independent stateless readonly-input units. It consumes checked HIR and facts, allocates behavior functions and captures, lowers values and statements, selects the checked commit and view operations, and assembles the module exports. `hosts/react.ts` and `hosts/vue.ts` receive only native storage places, AST expressions/statements, SDK names and local shell metadata. They do not receive ComponentIR, behavior bodies, or TaskPlan. The public React, Vue 2 and Vue 3 target entries select this path before calling their general legacy generators, with one checked analysis each. The former standalone React AST emitter is deleted. `emit/typescript-data.ts` owns native type declarations and equality helpers for both native modules and remaining text shells, so local pure record/presence/tagged values do not require a second emitter. Local-state scalar, activation and composition exclusions remain governed by checked admission. This is not yet whole-host replacement: nonlocal behavior, exported context keys, composed units, Web Components native DOM patching and native-language backends remain open. The native path is exercised by existing real host tests and a negative test that forbids CodeWriter, rather than a new architecture gate.
+
+The readonly-input slice validates and captures every declared input once per render. `emit/typescript-input.ts` constructs the shared native value reader and input absence/default/presence/enum policy. React and Vue general text shells consume this same constructor, and the Web Components text shell shares the value reader (its private input snapshot still owns the undefined check). Bindings receive only native input type/default metadata, the host storage expression and whether absence is defined by own-property or undefined-value semantics. Existing React and Vue prop-name admission is shared through `targets/host-props.ts`; Vue 2 delegate names avoid normalized public inputs. Fixed-instance or dynamic controlled input modes and retained state combined with public inputs still require the general realization. No new semantic representation or runtime is introduced.
 
 The validator supplies expression types to segment realization. Unknown references and operations produce diagnostics instead of an absent type that disables later checks. Sequential statements share their block scope; a branch receives a copy, and its declarations do not escape.
 
@@ -91,7 +105,7 @@ Vue 2 keeps these local scalars in its instance closure and requests a native re
 
 ### Host publication requirements
 
-`TARGET_DESCRIPTIONS` selects host mechanisms as data. Capability bindings are projected from `CAPABILITY_REGISTRY`, keeping portable declarations and host admission aligned.
+`TARGET_DESCRIPTIONS` declares one decision per portable capability for each host. A decision names a native mechanism, explains a translation or emulation, or gives a reason the capability is unavailable. `CAPABILITY_REGISTRY` indexes the supported decisions by kind. The middle end checks every occurrence and records only the implementations reached by each body.
 
 | Description field           | Consumer                                            |
 | --------------------------- | --------------------------------------------------- |
@@ -146,7 +160,7 @@ Shared TypeScript expression and import lowering uses official factory nodes. Sc
 | File | Responsibility |
 | --- | --- |
 | `test/reference/lower.mjs` | Compile semantic HIR into closures, keeping authored helper calls intact |
-| `test/reference/execute.mjs` | Schedule compiled closures with an independent write set and observer queue |
+| `test/reference/execute.mjs` | Schedule closures with independent write sets and an observer queue shared by logical owners |
 
 The reference imports no production passes, emitters or schedulers. Its executor receives no statement or expression IR. Ordinary generated applications import neither file.
 
@@ -157,8 +171,11 @@ The reference imports no production passes, emitters or schedulers. Its executor
 | Single-instance actions | Scalar and immutable values, initializers, pure derivations, branches, helper returns and typed outcomes |
 | Publication | Operand snapshots, failed-segment rollback, observer reservation and effect-triggered queued calls |
 | Owned tasks | Await boundaries, latest/parallel/serial policies, captured values, fresh Context reads, cancellation and owner retirement |
+| Logical tree | Keyed children, nominal Context keys, provider replacement, input publication and observer order |
+| Host input | Immutable local facts, synchronous default prevention and queued actions tied to a live view |
+| Lifetime | Creation, hiding, detach and reattach, zero-duration presence, cleanup, view and instance tasks |
 
-The reference declines multi-instance composition, host capabilities and handles, controlled or optional host inputs, authored lifecycle hooks, input-deadline responses and view-owned tasks. It rejects realized `commit` input, preserving independence from production segment lowering.
+The host supplies logical attachment and input events. Physical portals, rendering, timed transitions, global input, native widgets, handles and controlled or optional inputs remain outside this reference. It rejects realized `commit` input to preserve independence from production segment lowering.
 
 ### Differential evidence
 

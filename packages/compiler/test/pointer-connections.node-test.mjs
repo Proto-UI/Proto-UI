@@ -8,6 +8,7 @@ import { bundleInputConsumer, emitters } from './fixtures/input-consumer.mjs';
 import { DisposedInstanceError, observeNativeActions } from '@proto.ui/compiler/support/actions';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
+import { analyzeComponent } from '@proto.ui/compiler/middle';
 
 const fixture = new URL('./fixtures/authoring-pointer/pressable.proto.ts.txt', import.meta.url);
 const hosts = Object.keys(emitters);
@@ -119,13 +120,36 @@ test('a target refuses the connections it cannot deliver as the Adapter does', (
     'Panel'
   );
   assert.equal(panel.status, 'produced', JSON.stringify(panel.diagnostics));
-  for (const emit of Object.values(emitters)) {
-    assert.throws(
-      () => emit(panel.component),
-      (error) =>
-        error.code === 'host-lowering' &&
-        /pointer\.down on a root that composes a child component/.test(error.message)
-    );
+  for (const [host, emit] of Object.entries(emitters)) {
+    for (const run of [() => analyzeComponent(panel.component, host), () => emit(panel.component)])
+      assert.throws(
+        run,
+        (error) =>
+          error.code === 'host-lowering' &&
+          /pointer\.down on a root that composes a child component/.test(error.message)
+      );
+  }
+  // The same input is admitted by the isolated-press host, not the trigger-route hosts.
+  const press = {
+    ...panel.component,
+    connections: panel.component.connections.map((connection) => ({
+      ...connection,
+      event: 'press.commit',
+    })),
+  };
+  for (const [host, emit] of Object.entries(emitters)) {
+    if (host === 'web-components') {
+      assert.doesNotThrow(() => analyzeComponent(press, host));
+      assert.doesNotThrow(() => emit(press));
+    } else {
+      for (const run of [() => analyzeComponent(press, host), () => emit(press)])
+        assert.throws(
+          run,
+          (error) =>
+            error.code === 'host-lowering' &&
+            /press\.commit on a root that composes a child component/.test(error.message)
+        );
+    }
   }
   // Absence is the only spelling of no connections, so a receiver that reads none never sees the member.
   const pressable = authoredSource(fixture, 'Pressable').component;

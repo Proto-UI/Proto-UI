@@ -26,6 +26,7 @@ import {
 import type { BehaviorFacts, LoweredUnit } from '../middle.ts';
 import { ComponentIRDiagnostic, reject } from '../targets/validate.ts';
 import { CodeWriter } from './code-writer.ts';
+import { emitFlow } from './flow.ts';
 import { gpuiObservers } from './gpui-observers.ts';
 import { gpuiInputHandlers, validateGpuiConnections } from './gpui-events.ts';
 
@@ -163,16 +164,6 @@ function diffExpr(type: ValueType, a: string, b: string): string {
   if (type === 'number') return `p::diff_f64(${a}, ${b})`;
   const di = dataIdx(type);
   return di !== undefined ? `__pui_changed_${di}(&(${a}), &(${b}))` : `(${a} != ${b})`;
-}
-
-function endsAlways(stmts: readonly Stmt[]): boolean {
-  return stmts.some(
-    (s) =>
-      s.kind === 'return' ||
-      s.kind === 'fail' ||
-      (s.kind === 'if' && endsAlways(s.then) && endsAlways(s.else)) ||
-      (s.kind === 'match' && s.cases.length > 0 && s.cases.every((c) => endsAlways(c.body)))
-  );
 }
 
 // ---------------------------------------------------------------------------
@@ -585,7 +576,8 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
   const hasFixed = body.props.some((p) => p.controlMode === 'fixed-instance');
   const hasUnmounted = (body.unmounted?.length ?? 0) > 0;
   const inactive = hasUnmounted ? 'self.retired || self.ending' : 'self.retired';
-  const hasFocus = body.capabilities.some((c) => c.kind === 'focus' || c.kind === 'focusScope');
+  const focus = an.realizations.get('focus');
+  const hasFocus = focus !== undefined;
   const observed = new Set<string>();
   const obsFns = [
     ...body.projections.map((p) => p.fn),
@@ -885,321 +877,370 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
   const taskSegs: string[] = [];
   let segSeq = 0;
 
-  const emitStmts = (ss: readonly Stmt[], sw: CodeWriter, ctx: StmtCtx, tail = false): void => {
-    const locals = new Map(ctx.locals);
-    const narrowed = new Map(ctx.narrowed);
-    const env = (): EmitEnv => ({
-      facts: ctx.facts,
-      locals,
-      narrowed,
-      read: ctx.read,
-      prepared: ctx.prepared,
+  const emitStmts = (
+    ss: readonly Stmt[],
+    sw: CodeWriter,
+    initial: StmtCtx,
+    tail = false
+  ): boolean => {
+    const fork = (ctx: StmtCtx): StmtCtx => ({
+      ...ctx,
+      locals: new Map(ctx.locals),
+      narrowed: new Map(ctx.narrowed),
     });
-
-    for (let i = 0; i < ss.length; i++) {
-      const s = ss[i]!;
-      if (s.kind === 'let') {
-        const n = `local_${++ctx.seq.n}`;
-        sw.line(`let ${n}: ${ty(s.binding.type)} = ${own(emitExpr(s.value, env(), true))};`);
-        locals.set(s.binding.id, [n, s.binding.type, true]);
-      } else if (s.kind === 'effect-slot') {
-        const name = `effect_${++ctx.seq.n}`;
-        sw.line(`let mut ${name}: ${localTy(s)} = None;`);
-        locals.set(s.id, [name, s, true]);
-      } else if (s.kind === 'prepare') {
-        const slot = locals.get(s.slot);
-        if (!slot || typeof slot[1] === 'string')
-          reject('host-lowering', s.source, `Unknown effect slot ${s.slot}.`);
-        const values = s.values.map((value) => own(emitExpr(value, env(), true)));
-        sw.line(`${slot[0]} = Some(${tuple(values)});`);
-      } else if (s.kind === 'scope') {
-        const label = `scope_${++ctx.seq.n}`;
-        sw.block(`'${label}: {`, () =>
-          emitStmts(s.body, sw, {
-            ...ctx,
-            locals,
-            narrowed,
-            labels: new Map(ctx.labels).set(s.label, label),
-          })
-        );
-      } else if (s.kind === 'exit') {
-        const label = ctx.labels?.get(s.label);
-        if (!label) reject('host-lowering', s.source, `Unknown helper exit ${s.label}.`);
-        sw.line(`break '${label};`);
-      } else if (s.kind === 'set') {
-        const p = places.get(s.target)!;
-        const v = own(emitExpr(s.value, env(), true));
-        sw.line(
-          ctx.staged.has(s.target) ? `pending_${p[1]}.write(${v});` : `self.field_${p[1]} = ${v};`
-        );
-      } else if (s.kind === 'emit') {
-        reject(
-          'host-lowering',
-          s.source,
-          'A signal reached GPUI before middle-end commit resolution.',
-          [body.id]
-        );
-      } else if (s.kind === 'call') {
-        if (s.effect && s.effect !== 'invoke') {
-          reject(
-            'host-lowering',
-            s.source,
-            'A command reached GPUI before middle-end commit resolution.',
-            [body.id]
-          );
-        } else {
-          if (beh(s.fn).phase === 'pure' || beh(s.fn).phase === 'init') {
-            sw.line(`${emitExpr({ kind: 'call', fn: s.fn, args: s.args }, env())[0]};`);
-          } else {
+    return emitFlow<StmtCtx, TaskJoin>(
+      ss,
+      fork(initial),
+      {
+        leaf: (s, ctx) => {
+          const { locals } = ctx;
+          const env = () => ctx;
+          if (s.kind === 'let') {
+            const n = `local_${++ctx.seq.n}`;
+            sw.line(`let ${n}: ${ty(s.binding.type)} = ${own(emitExpr(s.value, env(), true))};`);
+            locals.set(s.binding.id, [n, s.binding.type, true]);
+          } else if (s.kind === 'effect-slot') {
+            const name = `effect_${++ctx.seq.n}`;
+            sw.line(`let mut ${name}: ${localTy(s)} = None;`);
+            locals.set(s.id, [name, s, true]);
+          } else if (s.kind === 'prepare') {
+            const slot = locals.get(s.slot);
+            if (!slot || typeof slot[1] === 'string')
+              reject('host-lowering', s.source, `Unknown effect slot ${s.slot}.`);
+            const values = s.values.map((value) => own(emitExpr(value, env(), true)));
+            sw.line(`${slot[0]} = Some(${tuple(values)});`);
+          } else if (s.kind === 'exit') {
+            const label = ctx.labels?.get(s.label);
+            if (!label) reject('host-lowering', s.source, `Unknown helper exit ${s.label}.`);
+            sw.line(`break '${label};`);
+          } else if (s.kind === 'set') {
+            const p = places.get(s.target)!;
+            const v = own(emitExpr(s.value, env(), true));
+            sw.line(
+              ctx.staged.has(s.target)
+                ? `pending_${p[1]}.write(${v});`
+                : `self.field_${p[1]} = ${v};`
+            );
+          } else if (s.kind === 'emit') {
             reject(
               'host-lowering',
               s.source,
-              'An action invocation reached GPUI before middle-end resolution.',
-              [body.id, s.fn]
+              'A signal reached GPUI before middle-end commit resolution.',
+              [body.id]
             );
-          }
-        }
-      } else if (s.kind === 'commit') {
-        const committed = s.fields.map((id) => places.get(id)!);
-        const observedWrites = committed.filter((place) => observed.has(place[2]));
-        if (observedWrites.length) sw.line('let mut changed = false;');
-        for (const place of committed) {
-          const field = `self.field_${place[1]}`;
-          if (ctx.staged.has(place[2])) {
-            sw.block(`if let Some(next) = pending_${place[1]}.finish() {`, () => {
-              if (observed.has(place[2]))
-                sw.line(`changed |= ${diffExpr(place[3], field, 'next')};`);
-              sw.line(`${field} = next;`);
-            });
-          } else if (observed.has(place[2])) {
-            sw.line(`changed |= ${diffExpr(place[3], `__prev_${place[1]}`, field)};`);
-          }
-        }
-        const observerChanges = observers.prepare(s.fields, sw);
-        const publish = () => {
-          if (needsQueue) sw.line('p::begin_delivery(cx);');
-          observerChanges.schedule();
-          if (observedWrites.length)
-            sw.line(
-              `if changed { ${scoped ? 'self.__pui_refresh(false, cx); ' : ''}cx.notify(); }`
-            );
-          for (const effect of s.effects) {
-            const deliver = (effectEnv: EmitEnv) => {
-              if (effect.kind === 'emit') {
-                const signalIndex = body.signals.findIndex((signal) => signal.id === effect.target);
-                sw.line(
-                  `cx.emit(${N}Signal::${sigIds[signalIndex]}(${own(emitExpr(effect.value, effectEnv, true))}));`
-                );
-              } else if (effect.effect === 'start') {
-                const taskIndex = body.tasks.findIndex((task) => task.fn === effect.fn);
-                const args = effect.args.map((arg) => {
-                  const name = `start_arg_${++ctx.seq.n}`;
-                  sw.line(`let ${name} = ${own(emitExpr(arg, effectEnv, true))};`);
-                  return name;
-                });
-                const fnIndex = behIdx.get(effect.fn)!;
-                const forwarded = args.length ? `, ${args.join(', ')}` : '';
-                sw.line(
-                  `self.owned_task_${taskIndex}.defer(cx, move |owner, cx| owner.__pui_task_${fnIndex}_entry(cx${forwarded}));`
-                );
-              } else if (effect.effect === 'cancel') {
-                const taskIndex = body.tasks.findIndex((task) => task.fn === effect.fn);
-                sw.line(`self.owned_task_${taskIndex}.defer_cancel(cx);`);
+          } else if (s.kind === 'call') {
+            if (s.effect && s.effect !== 'invoke') {
+              reject(
+                'host-lowering',
+                s.source,
+                'A command reached GPUI before middle-end commit resolution.',
+                [body.id]
+              );
+            } else {
+              if (beh(s.fn).phase === 'pure' || beh(s.fn).phase === 'init') {
+                sw.line(`${emitExpr({ kind: 'call', fn: s.fn, args: s.args }, env())[0]};`);
               } else {
                 reject(
                   'host-lowering',
-                  effect.source,
-                  `GPUI does not support capability statement ${effect.cap}.${effect.op}.`,
-                  [body.id]
+                  s.source,
+                  'An action invocation reached GPUI before middle-end resolution.',
+                  [body.id, s.fn]
                 );
               }
-            };
-            if (effect.guard) {
-              const slot = locals.get(effect.guard);
-              if (!slot || typeof slot[1] === 'string')
-                reject(
-                  'host-lowering',
-                  effect.source,
-                  `Unknown committed effect slot ${effect.guard}.`
+            }
+          } else if (s.kind === 'commit') {
+            const committed = s.fields.map((id) => places.get(id)!);
+            const observedWrites = committed.filter((place) => observed.has(place[2]));
+            if (observedWrites.length) sw.line('let mut changed = false;');
+            for (const place of committed) {
+              const field = `self.field_${place[1]}`;
+              if (ctx.staged.has(place[2])) {
+                sw.block(`if let Some(next) = pending_${place[1]}.finish() {`, () => {
+                  if (observed.has(place[2]))
+                    sw.line(`changed |= ${diffExpr(place[3], field, 'next')};`);
+                  sw.line(`${field} = next;`);
+                });
+              } else if (observed.has(place[2])) {
+                sw.line(`changed |= ${diffExpr(place[3], `__prev_${place[1]}`, field)};`);
+              }
+            }
+            const observerChanges = observers.prepare(s.fields, sw);
+            const publish = () => {
+              if (needsQueue) sw.line('p::begin_delivery(cx);');
+              observerChanges.schedule();
+              if (observedWrites.length)
+                sw.line(
+                  `if changed { ${scoped ? 'self.__pui_refresh(false, cx); ' : ''}cx.notify(); }`
                 );
-              const held = `prepared_${++ctx.seq.n}`;
-              sw.block(`if let Some(${held}) = ${slot[0]}.take() {`, () =>
-                deliver({
-                  ...env(),
-                  prepared: new Map(ctx.prepared).set(effect.guard!, held),
-                })
-              );
-            } else deliver(env());
-          }
-          if (needsQueue) sw.line('self.publication.mark(cx, true, Self::__pui_resume);');
-        };
-        if (s.effects.length) publish();
-        else {
-          const changes = [observedWrites.length ? 'changed' : '', observerChanges.changed].filter(
-            Boolean
-          );
-          if (changes.length) sw.block(`if ${changes.join(' || ')} {`, publish);
-        }
-      } else if (s.kind === 'fail') {
-        const fail = `p::SegmentFailure { reason: ${rStr(s.reason)}, file: ${rStr(s.source.file)}, start: ${s.source.start}, end: ${s.source.end} }`;
-        sw.line(
-          ctx.mode === 'task'
-            ? `return Err(${fail});`
-            : ctx.mode === 'value'
-              ? `return p::ValueCompletion::Failed(${fail});`
-              : `return ActionOutcome::Failed(${fail});`
-        );
-      } else if (s.kind === 'return') {
-        const v = s.value ? emitExpr(s.value, env(), true) : undefined;
-        if (ctx.mode === 'pure') sw.line(`return ${v ? own(v) : '()'};`);
-        else if (ctx.mode === 'task')
-          sw.line(`return Ok(ot::TaskStep::complete(${v ? own(v) : '()'}));`);
-        else if (ctx.mode === 'value')
-          sw.line(`return p::ValueCompletion::Committed(${v ? own(v) : '()'});`);
-        else sw.line('return Committed;');
-      } else if (s.kind === 'if' || s.kind === 'match') {
-        const next = ctx.mode === 'task' ? ctx.facts.task!.splits.get(s) : undefined;
-        const split = next !== undefined;
-        let join = ctx.join;
-        if (next) {
-          const name = `__pui_task_${ctx.taskFn!}_join_${++segSeq}`;
-          const captures = next.locals.flatMap((id) => {
-            const local = locals.get(id);
-            return local ? [[id, local[0], local[1]] as [string, string, LocalType]] : [];
-          });
-          join = { name, locals: captures.map(([id]) => id) };
-          emitTaskSeg(ctx.taskFn!, name, next.body, captures, undefined, ctx.join, true, narrowed);
-        }
-        const sub = (branch: readonly Stmt[], al = locals, an = narrowed) =>
-          emitStmts(
-            branch,
-            sw,
-            {
-              ...ctx,
-              locals: al,
-              narrowed: an,
-              join,
-            },
-            split
-          );
-
-        if (s.kind === 'if') {
-          const hasElse = split || s.else.length > 0;
-          sw.block(
-            `if ${emitExpr(s.test, env())[0]} {`,
-            () => sub(s.then, locals, narrow(s.test, true, env()).narrowed),
-            hasElse ? '} else {' : '}'
-          );
-          if (hasElse) {
-            sw.indent(() => sub(s.else, locals, narrow(s.test, false, env()).narrowed));
-            sw.line('}');
-          }
-        } else {
-          const subj = emitExpr(s.value, env());
-          const rid = s.value.kind === 'ref' ? s.value.id : undefined;
-          if (s.mode === 'presence') {
-            const dt = lookupDataType(ir.types, subj[1]) as Extract<DataType, { kind: 'presence' }>;
-            const pr = s.cases.find((c) => c.tag === 'present');
-            const om = s.cases.find((c) => c.tag === 'omitted');
-            const bn = pr?.binding ? `local_${++ctx.seq.n}` : '_';
-            sw.block(`match ${bor(subj)} {`, () => {
-              sw.block(`Some(${bn}) => {`, () => {
-                const al = new Map(locals);
-                const an = new Map(narrowed);
-                if (pr?.binding) {
-                  const name = cp(dt.value)
-                    ? `(*${bn})`
-                    : dt.value === 'text'
-                      ? `${bn}.as_str()`
-                      : bn;
-                  al.set(pr.binding.id, [name, dt.value, cp(dt.value)]);
-                }
-                if (rid) an.set(rid, ['present']);
-                sub(pr?.body ?? [], al, an);
-              });
-              sw.block('None => {', () => sub(om?.body ?? []));
-            });
+              for (const effect of s.effects) {
+                const deliver = (effectEnv: EmitEnv) => {
+                  if (effect.kind === 'emit') {
+                    const signalIndex = body.signals.findIndex(
+                      (signal) => signal.id === effect.target
+                    );
+                    sw.line(
+                      `cx.emit(${N}Signal::${sigIds[signalIndex]}(${own(emitExpr(effect.value, effectEnv, true))}));`
+                    );
+                  } else if (effect.effect === 'start') {
+                    const taskIndex = body.tasks.findIndex((task) => task.fn === effect.fn);
+                    const args = effect.args.map((arg) => {
+                      const name = `start_arg_${++ctx.seq.n}`;
+                      sw.line(`let ${name} = ${own(emitExpr(arg, effectEnv, true))};`);
+                      return name;
+                    });
+                    const fnIndex = behIdx.get(effect.fn)!;
+                    const forwarded = args.length ? `, ${args.join(', ')}` : '';
+                    sw.line(
+                      `self.owned_task_${taskIndex}.defer(cx, move |owner, cx| owner.__pui_task_${fnIndex}_entry(cx${forwarded}));`
+                    );
+                  } else if (effect.effect === 'cancel') {
+                    const taskIndex = body.tasks.findIndex((task) => task.fn === effect.fn);
+                    sw.line(`self.owned_task_${taskIndex}.defer_cancel(cx);`);
+                  } else {
+                    reject(
+                      'host-lowering',
+                      effect.source,
+                      `GPUI does not support capability statement ${effect.cap}.${effect.op}.`,
+                      [body.id]
+                    );
+                  }
+                };
+                if (effect.guard) {
+                  const slot = locals.get(effect.guard);
+                  if (!slot || typeof slot[1] === 'string')
+                    reject(
+                      'host-lowering',
+                      effect.source,
+                      `Unknown committed effect slot ${effect.guard}.`
+                    );
+                  const held = `prepared_${++ctx.seq.n}`;
+                  sw.block(`if let Some(${held}) = ${slot[0]}.take() {`, () =>
+                    deliver({
+                      ...env(),
+                      prepared: new Map(ctx.prepared).set(effect.guard!, held),
+                    })
+                  );
+                } else deliver(env());
+              }
+              if (needsQueue) sw.line('self.publication.mark(cx, true, Self::__pui_resume);');
+            };
+            if (s.effects.length) publish();
+            else {
+              const changes = [
+                observedWrites.length ? 'changed' : '',
+                observerChanges.changed,
+              ].filter(Boolean);
+              if (changes.length) sw.block(`if ${changes.join(' || ')} {`, publish);
+            }
+          } else if (s.kind === 'fail') {
+            const fail = `p::SegmentFailure { reason: ${rStr(s.reason)}, file: ${rStr(s.source.file)}, start: ${s.source.start}, end: ${s.source.end} }`;
+            sw.line(
+              ctx.mode === 'task'
+                ? `return Err(${fail});`
+                : ctx.mode === 'value'
+                  ? `return p::ValueCompletion::Failed(${fail});`
+                  : `return ActionOutcome::Failed(${fail});`
+            );
+          } else if (s.kind === 'return') {
+            const v = s.value ? emitExpr(s.value, env(), true) : undefined;
+            if (ctx.mode === 'pure') sw.line(`return ${v ? own(v) : '()'};`);
+            else if (ctx.mode === 'task')
+              sw.line(`return Ok(ot::TaskStep::complete(${v ? own(v) : '()'}));`);
+            else if (ctx.mode === 'value')
+              sw.line(`return p::ValueCompletion::Committed(${v ? own(v) : '()'});`);
+            else sw.line('return Committed;');
           } else {
-            const di = dataIdx(subj[1])!;
-            const dt = ir.types[di] as Extract<DataType, { kind: 'tagged' }>;
-            const surviving: string[] = [];
-            sw.block(`match ${bor(subj)} {`, () => {
-              for (const arm of s.cases) {
-                const ci = dt.cases.findIndex((c) => c.tag === arm.tag);
-                const pv = `arm_${++ctx.seq.n}`;
-                if (!endsAlways(arm.body)) surviving.push(arm.tag);
-                sw.block(`${dataNames[di]}::Case${ci}(${pv}) => {`, () => {
+            reject('host-lowering', s.source, 'Unresolved await reached Rust leaf emission.', [
+              body.id,
+            ]);
+          }
+        },
+        scope: (s, ctx, emitBody) => {
+          const label = `scope_${++ctx.seq.n}`;
+          sw.block(`'${label}: {`, () => {
+            emitBody(s.body, fork({ ...ctx, labels: new Map(ctx.labels).set(s.label, label) }));
+          });
+          return false;
+        },
+        branch: (s, ctx, split, _join, emitArm) => {
+          const { locals, narrowed } = ctx;
+          const env = () => ctx;
+          const sub = (branch: readonly Stmt[], al = locals, an = narrowed) =>
+            emitArm(branch, fork({ ...ctx, locals: al, narrowed: an }));
+          if (s.kind === 'if') {
+            const hasElse = split || s.else.length > 0;
+            let left = false,
+              right = false;
+            sw.block(
+              `if ${emitExpr(s.test, env())[0]} {`,
+              () => {
+                left = sub(s.then, locals, narrow(s.test, true, env()).narrowed);
+              },
+              hasElse ? '} else {' : '}'
+            );
+            if (hasElse) {
+              sw.indent(() => {
+                right = sub(s.else, locals, narrow(s.test, false, env()).narrowed);
+              });
+              sw.line('}');
+            }
+            return left && right;
+          } else {
+            const subj = emitExpr(s.value, env());
+            const rid = s.value.kind === 'ref' ? s.value.id : undefined;
+            if (s.mode === 'presence') {
+              const dt = lookupDataType(ir.types, subj[1]) as Extract<
+                DataType,
+                { kind: 'presence' }
+              >;
+              const pr = s.cases.find((c) => c.tag === 'present');
+              const om = s.cases.find((c) => c.tag === 'omitted');
+              const bn = pr?.binding ? `local_${++ctx.seq.n}` : '_';
+              let left = false,
+                right = false;
+              sw.block(`match ${bor(subj)} {`, () => {
+                sw.block(`Some(${bn}) => {`, () => {
                   const al = new Map(locals);
                   const an = new Map(narrowed);
-                  if (arm.binding) al.set(arm.binding.id, [pv, dt.cases[ci]!.payload, false]);
-                  if (rid) an.set(rid, [arm.tag, pv]);
-                  sub(arm.body, al, an);
+                  if (pr?.binding) {
+                    const name = cp(dt.value)
+                      ? `(*${bn})`
+                      : dt.value === 'text'
+                        ? `${bn}.as_str()`
+                        : bn;
+                    al.set(pr.binding.id, [name, dt.value, cp(dt.value)]);
+                  }
+                  if (rid) an.set(rid, ['present']);
+                  left = sub(pr?.body ?? [], al, an);
                 });
-              }
-              if (s.cases.length < dt.cases.length) sw.block('_ => {', () => sub([]));
-            });
-            if (rid && surviving.length === 1) narrowed.set(rid, [surviving[0]!]);
+                sw.block('None => {', () => {
+                  right = sub(om?.body ?? []);
+                });
+              });
+              return left && right;
+            } else {
+              const di = dataIdx(subj[1])!;
+              const dt = ir.types[di] as Extract<DataType, { kind: 'tagged' }>;
+              const surviving: string[] = [];
+              let allTerminate = true;
+              sw.block(`match ${bor(subj)} {`, () => {
+                for (const arm of s.cases) {
+                  const ci = dt.cases.findIndex((c) => c.tag === arm.tag);
+                  const pv = `arm_${++ctx.seq.n}`;
+                  sw.block(`${dataNames[di]}::Case${ci}(${pv}) => {`, () => {
+                    const al = new Map(locals);
+                    const an = new Map(narrowed);
+                    if (arm.binding) al.set(arm.binding.id, [pv, dt.cases[ci]!.payload, false]);
+                    if (rid) an.set(rid, [arm.tag, pv]);
+                    if (!sub(arm.body, al, an)) {
+                      surviving.push(arm.tag);
+                      allTerminate = false;
+                    }
+                  });
+                }
+                if (s.cases.length < dt.cases.length)
+                  sw.block('_ => {', () => {
+                    if (!sub([])) allTerminate = false;
+                  });
+              });
+              if (rid && surviving.length === 1 && s.cases.length === dt.cases.length)
+                narrowed.set(rid, [surviving[0]!]);
+              return allTerminate;
+            }
           }
-        }
-        if (split) return;
-      } else if (s.kind === 'await') {
-        const ei = extIdx.get(s.extern)!;
-        const ext = ir.externs[ei]!;
-        const args = s.args.map((a, k) => {
-          const n = `ext_arg_${++ctx.seq.n}_${k}`;
-          sw.line(`let ${n} = ${own(emitExpr(a, env(), true))};`);
-          return n;
-        });
-        const next = ctx.facts.task!.resumes.get(s)!;
-        const caps: [id: string, varName: string, type: LocalType][] = [];
-        for (const id of next.locals) {
-          const loc = locals.get(id);
-          if (!loc) continue;
-          // Continuation parameters use cap_N. A new carry must never shadow a
-          // parameter that a later carry in this same segment still reads.
-          const cv = `carry_${++ctx.seq.n}`;
-          sw.line(`let ${cv}: ${localTy(loc[1])} = ${ownLocal(loc)};`);
-          caps.push([id, cv, loc[1]]);
-        }
-        const sid = ++segSeq;
-        const sm = `__pui_task_${ctx.taskFn!}_seg_${sid}`;
-        const aw = s.binding
-          ? ([s.binding.id, `aw_${sid}`, s.binding.type] as [string, string, ValueType])
-          : undefined;
-        const start =
-          ext.intrinsic === 'delay'
-            ? `move |cx| { let ms = ${args[0]!}; ot::TaskOperation::cancellable(cx.background_executor().spawn(async move { cx.background_executor().timer(::std::time::Duration::from_secs_f64(ms.max(0.0) / 1000.0)).await; ${ty(ext.binding.type)}::ok(ms) })) }`
-            : `move |cx| __pui_ext_${ei}(${[...args, 'cx'].join(', ')})`;
-        const pass = [...caps.map((c) => c[1]), ...(aw ? [aw[1]] : [])];
-        const passPart = pass.length ? `, ${pass.join(', ')}` : '';
-        sw.line(
-          `return Ok(ot::TaskStep::awaiting(${start}, move |owner: &mut Self, cx, ${aw ? aw[1] : '_'}| owner.${sm}(cx${passPart})));`
-        );
-        emitTaskSeg(ctx.taskFn!, sm, next.body, caps, aw, ctx.join, false, narrowed);
-        return;
-      }
-    }
-    if (tail && !endsAlways(ss)) {
-      if (!ctx.join) sw.line('return Ok(ot::TaskStep::complete(()));');
-      else {
-        const args = ctx.join.locals.map((id) => ownLocal(locals.get(id)!));
-        const wr = writes(body.behaviors[ctx.taskFn!]!.binding.id);
-        if (ctx.staged.size) {
-          // Detach only the pending values before mutably borrowing self for the join.
-          // This neither publishes them nor extends a field borrow across a task await.
-          for (const place of wr) {
-            const name = `join_write_${++ctx.seq.n}`;
-            sw.line(`let ${name} = pending_${place[1]}.finish();`);
-            args.push(name);
-          }
-        } else {
-          args.push(
-            ...wr.filter((place) => observed.has(place[2])).map((place) => `__prev_${place[1]}`)
-          );
-        }
-        sw.line(`return self.${ctx.join.name}(cx${args.length ? `, ${args.join(', ')}` : ''});`);
-      }
-    }
+        },
+        ...(initial.mode === 'task'
+          ? {
+              task: {
+                plan: initial.facts.task!,
+                join: (next, ctx, outer) => {
+                  const { locals, narrowed } = ctx;
+                  const name = `__pui_task_${ctx.taskFn!}_join_${++segSeq}`;
+                  const captures = next.locals.flatMap((id) => {
+                    const local = locals.get(id);
+                    return local ? [[id, local[0], local[1]] as [string, string, LocalType]] : [];
+                  });
+                  emitTaskSeg(
+                    ctx.taskFn!,
+                    name,
+                    next.body,
+                    captures,
+                    undefined,
+                    outer,
+                    true,
+                    narrowed
+                  );
+                  return { name, locals: captures.map(([id]) => id) };
+                },
+                suspend: (s, next, ctx, join) => {
+                  const { locals, narrowed } = ctx;
+                  const env = () => ctx;
+                  const ei = extIdx.get(s.extern)!;
+                  const ext = ir.externs[ei]!;
+                  const args = s.args.map((a, k) => {
+                    const n = `ext_arg_${++ctx.seq.n}_${k}`;
+                    sw.line(`let ${n} = ${own(emitExpr(a, env(), true))};`);
+                    return n;
+                  });
+                  const caps: [id: string, varName: string, type: LocalType][] = [];
+                  for (const id of next.locals) {
+                    const loc = locals.get(id);
+                    if (!loc) continue;
+                    // Continuation parameters use cap_N. A new carry must never shadow a
+                    // parameter that a later carry in this same segment still reads.
+                    const cv = `carry_${++ctx.seq.n}`;
+                    sw.line(`let ${cv}: ${localTy(loc[1])} = ${ownLocal(loc)};`);
+                    caps.push([id, cv, loc[1]]);
+                  }
+                  const sid = ++segSeq;
+                  const sm = `__pui_task_${ctx.taskFn!}_seg_${sid}`;
+                  const aw = s.binding
+                    ? ([s.binding.id, `aw_${sid}`, s.binding.type] as [string, string, ValueType])
+                    : undefined;
+                  const start =
+                    ext.intrinsic === 'delay'
+                      ? `move |cx| { let ms = ${args[0]!}; ot::TaskOperation::cancellable(cx.background_executor().spawn(async move { cx.background_executor().timer(::std::time::Duration::from_secs_f64(ms.max(0.0) / 1000.0)).await; ${ty(ext.binding.type)}::ok(ms) })) }`
+                      : `move |cx| __pui_ext_${ei}(${[...args, 'cx'].join(', ')})`;
+                  const pass = [...caps.map((c) => c[1]), ...(aw ? [aw[1]] : [])];
+                  const passPart = pass.length ? `, ${pass.join(', ')}` : '';
+                  sw.line(
+                    `return Ok(ot::TaskStep::awaiting(${start}, move |owner: &mut Self, cx, ${aw ? aw[1] : '_'}| owner.${sm}(cx${passPart})));`
+                  );
+                  emitTaskSeg(ctx.taskFn!, sm, next.body, caps, aw, join, false, narrowed);
+                },
+                finish: (ctx, join) => {
+                  const { locals } = ctx;
+                  if (!join) sw.line('return Ok(ot::TaskStep::complete(()));');
+                  else {
+                    const args = join.locals.map((id) => ownLocal(locals.get(id)!));
+                    const wr = writes(body.behaviors[ctx.taskFn!]!.binding.id);
+                    if (ctx.staged.size) {
+                      // Detach only the pending values before mutably borrowing self for the join.
+                      // This neither publishes them nor extends a field borrow across a task await.
+                      for (const place of wr) {
+                        const name = `join_write_${++ctx.seq.n}`;
+                        sw.line(`let ${name} = pending_${place[1]}.finish();`);
+                        args.push(name);
+                      }
+                    } else {
+                      args.push(
+                        ...wr
+                          .filter((place) => observed.has(place[2]))
+                          .map((place) => `__prev_${place[1]}`)
+                      );
+                    }
+                    sw.line(
+                      `return self.${join.name}(cx${args.length ? `, ${args.join(', ')}` : ''});`
+                    );
+                  }
+                },
+              },
+            }
+          : {}),
+      },
+      tail,
+      initial.join
+    );
   };
 
   const emitTaskSeg = (
@@ -1291,7 +1332,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
         aw.line(`let __prev_${place[1]} = self.field_${place[1]}.clone();`)
       );
     }
-    emitStmts(fn.body, aw, {
+    const terminal = emitStmts(fn.body, aw, {
       mode,
       facts: f,
       locals,
@@ -1300,7 +1341,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
       staged,
       seq: { n: 0 },
     });
-    if (!endsAlways(fn.body)) aw.line('Committed');
+    if (!terminal) aw.line('Committed');
   };
 
   const dispatch = (fnId: string, owner: string, cx: string, args: readonly string[]) => {
@@ -1428,7 +1469,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     );
   }
   if (hasFocus) {
-    sFields.push('focus_handle: g::FocusHandle');
+    sFields.push(`focus_handle: g::${focus.mechanism}`);
     initF.push('focus_handle: cx.focus_handle()');
   }
   if (bodyStyled[idx] && !scoped) {

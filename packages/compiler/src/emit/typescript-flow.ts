@@ -1,0 +1,219 @@
+/** TypeScript statement construction over the single checked structural traversal.
+ * No CodeWriter, framework names or whole-source parsing in the language backend. */
+import ts from 'typescript';
+import type { Binding, Expr, Stmt } from '../ir.ts';
+import type { TaskPlan } from '../middle.ts';
+import { reject } from '../targets/validate.ts';
+import type { NameAllocator } from './code-writer.ts';
+import { emitFlow, type FlowAwait, type FlowLeaf } from './flow.ts';
+import { call, factory as f, identifier as id, member } from './typescript-ast.ts';
+
+export const tsBlock = (statements: readonly ts.Statement[]) => f.createBlock(statements, true);
+export const tsVariable = (
+  name: string | ts.BindingName,
+  value?: ts.Expression,
+  type?: ts.TypeNode,
+  mutable = false
+) =>
+  f.createVariableStatement(
+    undefined,
+    f.createVariableDeclarationList(
+      [f.createVariableDeclaration(name, undefined, type, value)],
+      mutable ? ts.NodeFlags.Let : ts.NodeFlags.Const
+    )
+  );
+export const tsParam = (name: string, type?: ts.TypeNode) =>
+  f.createParameterDeclaration(undefined, undefined, name, undefined, type);
+const statement = f.createExpressionStatement;
+const assign = (left: ts.Expression, right: ts.Expression) =>
+  statement(f.createAssignment(left, right));
+const arrow = (
+  parameters: readonly ts.ParameterDeclaration[],
+  body: readonly ts.Statement[],
+  type?: ts.TypeNode
+) => f.createArrowFunction(undefined, undefined, parameters, type, undefined, tsBlock(body));
+
+export interface TsTaskNodes {
+  readonly plan: TaskPlan;
+  readonly view: string;
+  readonly rebind?: boolean;
+  readonly discard: string;
+  readonly done?: ts.Expression;
+  readonly joinSignature: () => {
+    parameters: readonly ts.ParameterDeclaration[];
+    type?: ts.TypeNode;
+  };
+  readonly command: (
+    statement: FlowAwait,
+    scope: NameAllocator
+  ) => {
+    readonly before: readonly ts.Statement[];
+    readonly operation: ts.Expression;
+  };
+}
+interface TsFlowBindings {
+  readonly expression: (value: Expr) => ts.Expression;
+  readonly bind: (binding: Binding, name: string) => void;
+  readonly leaf: (statement: FlowLeaf, scope: NameAllocator) => readonly ts.Statement[];
+  readonly ret?: (value: Expr | undefined) => readonly ts.Statement[];
+  readonly labelHint?: (label: string) => string;
+  readonly task?: TsTaskNodes;
+}
+
+export function lowerTsStatements(
+  list: readonly Stmt[],
+  scope: NameAllocator,
+  bindings: TsFlowBindings
+): { nodes: ts.Statement[]; terminal: boolean } {
+  type Context = { nodes: ts.Statement[]; scope: NameAllocator };
+  const nodes: ts.Statement[] = [],
+    labels = new Map<string, string>();
+  const ex = bindings.expression,
+    task = bindings.task;
+  const child = (ctx: Context): Context => ({ nodes: [], scope: ctx.scope.scope() });
+  const bind = (ctx: Context, binding: Binding, value: ts.Expression) => {
+    const name = ctx.scope.take(binding.name);
+    bindings.bind(binding, name);
+    ctx.nodes.push(tsVariable(name, value));
+  };
+  const rebind = (ctx: Context) => {
+    if (task!.rebind)
+      ctx.nodes.push(assign(id(task!.view), id('$nv')), assign(id('$task'), id('$nt')));
+  };
+  const finish = (ctx: Context, join?: string) =>
+    ctx.nodes.push(
+      f.createReturnStatement(
+        join
+          ? call(id(join), [id(task!.view), id('$task')])
+          : call(member(id('$task'), 'complete'), [task!.done ?? id('undefined')])
+      )
+    );
+  const terminal = emitFlow<Context, string>(
+    list,
+    { nodes, scope },
+    {
+      leaf: (s, ctx) => {
+        if (s.kind === 'let') bind(ctx, s.binding, ex(s.value));
+        else if (s.kind === 'return') {
+          if (task)
+            ctx.nodes.push(
+              f.createReturnStatement(
+                call(member(id('$task'), 'complete'), [s.value ? ex(s.value) : id('undefined')])
+              )
+            );
+          else if (bindings.ret) ctx.nodes.push(...bindings.ret(s.value));
+          else ctx.nodes.push(f.createReturnStatement(s.value ? ex(s.value) : undefined));
+        } else if (s.kind === 'exit') {
+          const label = labels.get(s.label);
+          if (!label) reject('ir-shape', s.source, 'Helper exit has no local label.');
+          ctx.nodes.push(f.createBreakStatement(id(label)));
+        } else ctx.nodes.push(...bindings.leaf(s, ctx.scope));
+      },
+      scope: (s, ctx, body) => {
+        const label = ctx.scope.take(bindings.labelHint?.(s.label) ?? 'helper');
+        const inner = child(ctx);
+        labels.set(s.label, label);
+        try {
+          body(s.body, inner);
+        } finally {
+          labels.delete(s.label);
+        }
+        ctx.nodes.push(f.createLabeledStatement(id(label), tsBlock(inner.nodes)));
+        return false;
+      },
+      branch: (s, ctx, split, join, arm) => {
+        if (s.kind === 'if') {
+          const test = ex(s.test),
+            left = child(ctx),
+            right = child(ctx);
+          arm(s.then, left);
+          if (s.else.length || split) arm(s.else, right);
+          ctx.nodes.push(
+            f.createIfStatement(
+              test,
+              tsBlock(left.nodes),
+              s.else.length || split ? tsBlock(right.nodes) : undefined
+            )
+          );
+        } else {
+          const name = s.value.kind === 'ref' ? undefined : ctx.scope.take('matched');
+          const subject = name ? id(name) : ex(s.value);
+          if (name) ctx.nodes.push(tsVariable(name, ex(s.value)));
+          if (s.mode === 'presence') {
+            const present = s.cases.find((c) => c.tag === 'present'),
+              omitted = s.cases.find((c) => c.tag === 'omitted');
+            const left = child(ctx),
+              right = child(ctx);
+            if (present?.binding) bind(left, present.binding, member(subject, 'value'));
+            arm(present?.body ?? [], left);
+            if (omitted?.body.length || split) arm(omitted?.body ?? [], right);
+            ctx.nodes.push(
+              f.createIfStatement(
+                f.createBinaryExpression(
+                  member(subject, 'kind'),
+                  ts.SyntaxKind.EqualsEqualsEqualsToken,
+                  f.createStringLiteral('present')
+                ),
+                tsBlock(left.nodes),
+                omitted?.body.length || split ? tsBlock(right.nodes) : undefined
+              )
+            );
+          } else {
+            const cases = s.cases.map((entry) => {
+              const inner = child(ctx);
+              if (entry.binding) bind(inner, entry.binding, subject);
+              arm(entry.body, inner);
+              if (!split) inner.nodes.push(f.createBreakStatement());
+              return f.createCaseClause(f.createStringLiteral(entry.tag), [tsBlock(inner.nodes)]);
+            });
+            ctx.nodes.push(
+              f.createSwitchStatement(
+                member(subject, s.discriminant ?? 'kind'),
+                f.createCaseBlock(cases)
+              )
+            );
+            if (split) finish(ctx, join);
+          }
+        }
+        return false;
+      },
+      ...(task
+        ? {
+            task: {
+              plan: task.plan,
+              join: (_next, ctx, _outer, body) => {
+                const name = ctx.scope.take('cont');
+                const { parameters, type } = task.joinSignature();
+                const inner = child(ctx);
+                rebind(inner);
+                body(inner);
+                ctx.nodes.push(tsVariable(name, arrow(parameters, inner.nodes, type)));
+                return name;
+              },
+              suspend: (s, _next, ctx, _join, body) => {
+                const { before, operation } = task.command(s, ctx.scope);
+                ctx.nodes.push(...before);
+                const name = s.binding ? ctx.scope.take(s.binding.name) : task.discard;
+                if (s.binding) bindings.bind(s.binding, name);
+                const inner = { nodes: [], scope: ctx.scope };
+                rebind(inner);
+                body(inner);
+                const params = (
+                  task.rebind ? ['$nv', '$nt', name] : [task.view, '$task', name]
+                ).map((n) => tsParam(n));
+                ctx.nodes.push(
+                  f.createReturnStatement(
+                    call(member(id('$task'), 'await'), [operation, arrow(params, inner.nodes)])
+                  )
+                );
+              },
+              finish: (ctx, join) => {
+                finish(ctx, join);
+              },
+            },
+          }
+        : {}),
+    }
+  );
+  return { nodes, terminal };
+}

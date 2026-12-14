@@ -114,6 +114,10 @@ test('all real targets use the checked pipeline and registry-selected host mecha
         `${target}:${kind}`
       );
     assert.equal(unit.description.language === 'rust', unit.description.ownership === 'move');
+    assert.equal(
+      unit.description.fileExtension,
+      { typescript: '.ts', rust: '.rs', dart: '.dart' }[unit.description.language]
+    );
     assert.ok(unit.bodies.get(unit.ir.id).behaviors.get('run').usedLocals.has('amount'));
     if (target !== 'gpui')
       for (const facts of unit.bodies.get(unit.ir.id).behaviors.values())

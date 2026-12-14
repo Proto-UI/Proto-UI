@@ -40,25 +40,32 @@ function emitStage1TestModule(component) {
     readState: (f) => `state_${f.binding.name}`,
     readCapture: (f) => `cap_${f.binding.name}`,
     readContext: (c) => `ctx_${c.binding.name}`,
-    writeState: (id, v) =>
-      `(state_${body.fields.find((f) => f.binding.id === id)?.binding.name ?? id} = ${v})`,
+    writePlace: (id) =>
+      ts.factory.createIdentifier(
+        `state_${body.fields.find((f) => f.binding.id === id)?.binding.name ?? id}`
+      ),
     emitSignal: () => 'undefined',
     startTask: () => 'undefined',
     cancelTask: () => 'undefined',
     awaitExtern: () => 'Promise.resolve(undefined as never)',
-    renderElement: (n, _a, ch) => `\`<${n.tag}>\${[${ch.join(', ')}].join("")}</${n.tag}>\``,
+  });
+  const viewBindings = {
+    read: (id) => `${ctx.fnNames.get(id) ?? id}()`,
+    action: (id) => ctx.fnNames.get(id) ?? id,
+    renderElement: (n, _a, children) =>
+      `\`<${n.tag}>\${[${children().join(', ')}].join("")}</${n.tag}>\``,
     renderSvg: () => '""',
     renderText: (e) => `String(${e})`,
     renderSlot: () => '""',
     renderChild: () => '""',
-  });
+  };
   cw.block('export function Panel(props: Record<string, any> = {}): string {', () => {
     for (const f of body.fields) cw.line(`let state_${f.binding.name}: any;`);
     // This harness checks the initial render; action/task traces run through real host emitters.
     for (const b of body.behaviors)
       if (b.phase === 'init' || b.phase === 'pure') emitBehavior(ctx, b, cw);
     for (const f of body.fields) cw.line(`state_${f.binding.name} = ${ctx.fnNames.get(f.init)}();`);
-    cw.line(`return ${emitView(ctx, body.view)};`);
+    cw.line(`return ${emitView(body.view, viewBindings)};`);
   });
   emitDataDecls(ctx, cw);
   return cw.toString();
@@ -1911,26 +1918,6 @@ test('setup reaches only values of its own realm, and what depends on the machin
     } });`
   );
   assert.match(JSON.stringify(p.produce().diagnostics), /Setup threw: boom/);
-});
-
-test('authored view-lifetime tasks are represented in ComponentIR', async (t) => {
-  const p = await project(t);
-  await p.write(
-    'entry.ts',
-    `import { definePrototype } from '@proto.ui/core/authoring';
-    export default definePrototype({ name: 'view-task', setup(def) {
-      const work = def.task('work', { policy: 'latest', lifetime: 'view' }, async () => {});
-      const start = def.action('start', run => { run.start(work); });
-      def.expose.action('start', start);
-      return view => view.el('div', {}, []);
-    } });`
-  );
-  const result = p.produce();
-  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
-  assert.deepEqual(
-    result.component.tasks.map(({ policy, lifetime }) => ({ policy, lifetime })),
-    [{ policy: 'latest', lifetime: 'view' }]
-  );
 });
 
 test('authored view-lifetime tasks are represented in ComponentIR', async (t) => {

@@ -4,6 +4,7 @@
  * with pay-only-for-what-you-use runtime glue.
  */
 import ts from 'typescript';
+import { identifier, member } from './typescript-ast.ts';
 import { capabilityReservedProps, capabilityTag, svgAttributeName } from '../capabilities.ts';
 import {
   capabilityActionIds,
@@ -25,14 +26,15 @@ import { affectedObservers, analyzeComponent, propPublication } from '../middle.
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { CodeWriter, NameAllocator, memberAccessExpr, propKey, quoteStr } from './code-writer.ts';
 import {
+  TRAIT_PROP_TYPES,
   actionCompletion,
   anatomyThunk,
   buildAnatomyFamilies,
   capInputFn,
   capObjLiteral,
-  checkRootConnections,
   collectAnatomyClaims,
   collectPresViewVals,
+  collectTraitPropTypes,
   collectWindowRenderers,
   bodyTsContext,
   createTsEmitContext,
@@ -42,18 +44,18 @@ import {
   emitDispatchShell,
   emitDomEventConnection,
   emitEquality,
-  emitEffectCallback,
+  emitCommitEffects,
   emitExpr,
   emitExternImports,
   emitPartAliases,
   emitPresentationAttachments,
   emitProjectionInterface,
   emitReadValue,
-  emitStmt,
   emitStmtList,
   emitStmts,
   emitTaskCommitSelection,
   emitTaskPublication,
+  emitTextOptions,
   emitTraitAttachments,
   emitTsType,
   inlinePredicateExpr,
@@ -68,13 +70,13 @@ import {
   triggerBodyIds,
   viewReadFns,
   type HostHooks,
+  type TraitProp,
   type StmtOps,
   type TsEmitOptions,
 } from './ts-common.ts';
 
 const SUPPORT = '@proto.ui/compiler/support/';
 const SVG_NS = '"http://www.w3.org/2000/svg"';
-const NOOP = () => '';
 
 /** Declarative capability support-object fields initialized on custom element instances. */
 const CAP_FIELDS: readonly [CapabilityKind, string, string, string][] = [
@@ -173,7 +175,6 @@ export function emitWebComponentsModule(
 
   /** Validates custom element surface constraints (unique child parent & DOM member collisions). */
   function validateSurface(body: ComponentBody, byId: ReadonlyMap<string, Behavior>): void {
-    checkRootConnections(body, 'web-components');
     if (body.view.kind !== 'slot') {
       const seenParents = new Map<string, ElementView>();
       const walk = (el: ElementView) => {
@@ -196,7 +197,7 @@ export function emitWebComponentsModule(
       walk(body.view);
     }
     const dom = htmlElementMembers();
-    const reserved = new Set(capabilityReservedProps(body.capabilities, 'web-components'));
+    const reserved = new Set<string>(capabilityReservedProps(body.capabilities, 'web-components'));
     const propNames = new Set(body.props.map((p) => p.name));
     const projNames = new Set(body.projections.map((p) => p.name));
     const msg =
@@ -269,29 +270,26 @@ export function emitWebComponentsModule(
     // Capability-reserved host properties (traits, preferences, material, window renderer).
     const matUpdate =
       'this.#_mat.update(this.#_t_preferenceSource, this.#_t_materialProvider); this.#_pubView(); this.#_inv();';
-    const traitProps: [string, string, string?][] = [];
-    if (cap('control-label'))
-      traitProps.push([
-        'instanceAssociations',
-        useSupport('control-label', 'InstanceAssociations', true),
-        'this.#_lbl.update(value);',
-      ]);
-    if (cap('trigger'))
-      traitProps.push(['puiTriggerParent', useSupport('traits', 'TriggerRoute', true)]);
-    if (cap('preferences') || cap('material')) {
-      traitProps.push([
-        'preferenceSource',
-        useSupport('preferences', 'WebPreferenceSource', true),
-        `${cap('preferences') ? 'this.#_pref.update(value); ' : ''}${cap('material') ? matUpdate : ''}`,
-      ]);
-    }
-    if (cap('material'))
-      traitProps.push([
-        'materialProvider',
-        useSupport('material', 'MaterialHostProvider', true),
-        matUpdate,
-      ]);
-    if (cap('window') || windowRenderers.has(body.id)) {
+    // The shared capability description selects the properties and their types;
+    // this host supplies only the concrete setter effects.
+    const effects: Partial<Record<TraitProp, string>> = {
+      instanceAssociations: 'this.#_lbl.update(value);',
+      preferenceSource: `${cap('preferences') ? 'this.#_pref.update(value); ' : ''}${cap('material') ? matUpdate : ''}`,
+      materialProvider: matUpdate,
+    };
+    // Preserve this host's upgrade order: setters can run during upgradeProperties.
+    const upgradeOrder = Object.keys(TRAIT_PROP_TYPES);
+    const traitProps: [string, string, string?][] = collectTraitPropTypes(
+      caps,
+      'web-components',
+      useSupport
+    )
+      .sort(([left], [right]) => upgradeOrder.indexOf(left) - upgradeOrder.indexOf(right))
+      .map(([name, type]) => [name, type, effects[name]]);
+    if (
+      capabilityReservedProps(caps, 'web-components').includes('renderItem') ||
+      windowRenderers.has(body.id)
+    ) {
       traitProps.push([
         'renderItem',
         '((key: string) => HTMLElement)',
@@ -376,10 +374,11 @@ export function emitWebComponentsModule(
       readState: (f) => `this.#${idOf(f.binding.id, 's')}`,
       readCapture: (f) => `this.#${idOf(f.binding.id, 's')}`,
       readContext: (c) => `this.#${idOf(c.binding.id, 'c')}()`,
-      writeState: (id, valueExpr) => {
-        const assign = `this.#${idOf(id, 's')} = ${valueExpr}`;
-        return assign;
-      },
+      writePlace: (id) =>
+        ts.factory.createPropertyAccessExpression(
+          ts.factory.createThis(),
+          ts.factory.createPrivateIdentifier(`#${idOf(id, 's')}`)
+        ),
       emitSignal: (sig, valueExpr) => {
         const detail = sig.type === 'unit' ? 'null' : valueExpr;
         const dispatch = `this.dispatchEvent(new CustomEvent(${quoteStr(sig.name)}, { detail: ${detail}, bubbles: true, cancelable: true }))`;
@@ -409,14 +408,19 @@ export function emitWebComponentsModule(
             : c === 'preferences'
               ? `this.#_pref.get(${quoteStr(op)})`
               : 'undefined',
-      renderElement: NOOP,
-      renderSvg: NOOP,
-      renderText: NOOP,
-      renderSlot: NOOP,
-      renderChild: NOOP,
     };
 
     const ctx = Object.assign(bodyTsContext(shared, body), { hooks, fnNames });
+
+    const commitBindings = {
+      expression: (value: import('../ir.ts').Expr) => emitExpr(ctx, value),
+      signal: (signal: import('../ir.ts').Binding, value: () => string) =>
+        hooks.emitSignal(signal, signal.type === 'unit' ? 'null' : value()),
+      start: hooks.startTask,
+      cancel: hooks.cancelTask,
+      anatomy: (op: string, args: readonly string[]) => `(${anatomyThunk(op, args)})()`,
+      host: 'Web Components',
+    };
 
     const emitType = (t: ValueType) => emitTsType(ctx, t);
     const callFn = (id: string) => `${fnNames.get(id) ?? id}()`;
@@ -442,7 +446,7 @@ export function emitWebComponentsModule(
     const readExpr = needsLease ? 'this.#_owner.read()' : 'this.#_read()';
     const withIn = (e: string, use = hasSnap) => (use ? `this.#_with(${readExpr}, () => ${e})` : e);
     const hostPropType = (p: InputBinding) => {
-      if (p.options) return p.options.map(quoteStr).join(' | ');
+      if (p.options) return emitTextOptions(p.options);
       const dt = lookupDataType(ir.types, p.type);
       return emitType(dt?.kind === 'presence' ? dt.value : p.type);
     };
@@ -545,10 +549,7 @@ export function emitWebComponentsModule(
         const loc = isRoot ? '_root' : priv.take('n');
         const ref = `this.#${loc}!`;
         const patchStart = patch.length;
-        const tag =
-          !isSvg && node.tag === 'native-control'
-            ? (nativeCap && capabilityTag(nativeCap)) || 'input'
-            : node.tag;
+        const tag = !isSvg && node.tag === 'native-control' ? capabilityTag(nativeCap!) : node.tag;
         build.push(
           `const ${loc} = ${isSvg ? `document.createElementNS(${SVG_NS}, ${quoteStr(node.tag)})` : `document.createElement(${quoteStr(tag)})`};`
         );
@@ -947,7 +948,7 @@ export function emitWebComponentsModule(
                     facts.writes.has(field.binding.id)
                       ? memberAccessExpr('$tv', idOf(field.binding.id, 's'))
                       : previousHooks.readState(field),
-                  writeState: (id, value) => `${memberAccessExpr('$tv', idOf(id, 's'))} = ${value}`,
+                  writePlace: (id) => member(identifier('$tv'), idOf(id, 's')),
                 };
                 ctx.fnNames = stagedPures([t.fn], facts.writes, sc);
                 try {
@@ -959,27 +960,12 @@ export function emitWebComponentsModule(
                     commit: (boundary, scope) => {
                       emitTaskCommitSelection(out, facts.task!, boundary, '$tv');
                       if (!boundary.effects.length) return;
-                      const effects = boundary.effects.map((effect) =>
-                        emitEffectCallback(ctx, effect, scope, () => {
-                          if (effect.kind === 'emit') {
-                            const signal = ctx.signalsById.get(effect.target)!;
-                            const detail =
-                              signal.type === 'unit' ? 'null' : emitExpr(ctx, effect.value);
-                            return `this.dispatchEvent(new CustomEvent(${quoteStr(signal.name)}, { detail: ${detail}, bubbles: true, cancelable: true }))`;
-                          }
-                          const args = effect.args.map((arg) => emitExpr(ctx, arg));
-                          if (effect.effect === 'start')
-                            return `this.#_st_${idOf(effect.fn, 't')}(${args.join(', ')})`;
-                          if (effect.effect === 'cancel')
-                            return `this.#_tasks.${idOf(effect.fn, 't')}.cancel((cb) => cb())`;
-                          if (effect.cap === 'anatomy')
-                            return `(${anatomyThunk(effect.op ?? effect.fn, args)})()`;
-                          reject(
-                            'host-lowering',
-                            effect.source,
-                            `Web Components cannot deliver ${effect.cap}.${effect.op} from a task.`
-                          );
-                        })
+                      const effects = emitCommitEffects(
+                        ctx,
+                        boundary.effects,
+                        scope,
+                        commitBindings,
+                        true
                       );
                       out.line(
                         `$tv.$deliver = () => ${useActions('sendSignals')}(this.#_owner, ${effects.join(', ')});`
@@ -990,8 +976,10 @@ export function emitWebComponentsModule(
                       view: '$tv',
                       rebind: true,
                       discard: '$_',
-                      joinSig: () =>
-                        `($nv: ${taskViewTypes.get(t.fn)!}, $nt: ${useSupport('owned-tasks', 'TaskControl', true)}<${taskViewTypes.get(t.fn)!}, any>)`,
+                      joinTypes: () => [
+                        taskViewTypes.get(t.fn)!,
+                        `${useSupport('owned-tasks', 'TaskControl', true)}<${taskViewTypes.get(t.fn)!}, any>`,
+                      ],
                       command: (statement) => {
                         const external = ctx.externsById.get(statement.extern)!;
                         const raw = ctx.hooks.awaitExtern(
@@ -1393,33 +1381,12 @@ export function emitWebComponentsModule(
                 ...previousHooks,
                 readState: (field) =>
                   stageMap.get(field.binding.id) ?? previousHooks.readState(field),
-                writeState: (id, value) =>
-                  stageMap.has(id)
-                    ? `${stageMap.get(id)!} = ${value}`
-                    : previousHooks.writeState(id, value),
+                writePlace: (id) =>
+                  stageMap.has(id) ? identifier(stageMap.get(id)!) : previousHooks.writePlace(id),
               };
               ctx.fnNames = facts.execution.stageWrites
                 ? stagedPures([id], new Set(written), sc)
                 : previousFunctions;
-              const effectCode = (effect: import('../ir.ts').CommitEffect): string => {
-                if (effect.kind === 'emit') {
-                  const signal = ctx.signalsById.get(effect.target)!;
-                  const detail = signal.type === 'unit' ? 'null' : emitExpr(ctx, effect.value);
-                  return `this.dispatchEvent(new CustomEvent(${quoteStr(signal.name)}, { detail: ${detail}, bubbles: true, cancelable: true }))`;
-                }
-                const args = effect.args.map((arg) => emitExpr(ctx, arg));
-                if (effect.effect === 'start')
-                  return `this.#_st_${idOf(effect.fn, 't')}(${args.join(', ')})`;
-                if (effect.effect === 'cancel')
-                  return `this.#_tasks.${idOf(effect.fn, 't')}.cancel((cb) => cb())`;
-                if (effect.cap === 'anatomy')
-                  return `(${anatomyThunk(effect.op ?? effect.fn, args)})()`;
-                reject(
-                  'host-lowering',
-                  effect.source,
-                  `Web Components cannot deliver ${effect.cap}.${effect.op}.`
-                );
-              };
               try {
                 emitStmtList(ctx, out, fn.body, sc, {
                   ret: (value) => completion.ret(value && emitExpr(ctx, value)),
@@ -1439,9 +1406,7 @@ export function emitWebComponentsModule(
                         out.line(`this.#${idOf(field, 's')} = ${stageMap.get(field)!};`);
                     emitPublish(boundary.fields, '$previous', false);
                     notify();
-                    const effects = boundary.effects.map((effect) =>
-                      emitEffectCallback(ctx, effect, scope, () => effectCode(effect))
-                    );
+                    const effects = emitCommitEffects(ctx, boundary.effects, scope, commitBindings);
                     completion.commit(
                       effects.length
                         ? `${useActions('sendSignals')}(this.#_owner, ${effects.join(', ')})`
