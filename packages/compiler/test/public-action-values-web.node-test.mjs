@@ -15,6 +15,24 @@ import { supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { returnedValues, scalarPublicValues } from './fixtures/public-action-values.mjs';
 import { latchedVersion } from './fixtures/backend-programs.ts';
 
+function multiInputLatchedVersion() {
+  const ir = latchedVersion(),
+    source = ir.source;
+  ir.props = [...ir.props, { id: 'marker', name: 'marker', type: 'text', source }];
+  ir.projections = [...ir.projections, { name: 'marker', fn: 'currentMarker' }];
+  ir.behaviors = [
+    ...ir.behaviors,
+    {
+      binding: { id: 'currentMarker', name: 'currentMarker', type: 'text', source },
+      phase: 'pure',
+      params: [],
+      dependencies: ['marker'],
+      body: [{ kind: 'return', value: { kind: 'prop', id: 'marker' }, source }],
+    },
+  ];
+  return ir;
+}
+
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
 const targets = {
@@ -295,6 +313,39 @@ const latchedClient = `import { LatchedVersion } from 'generated:LatchedVersion'
   };
 `;
 
+const multiInputMount = {
+  react: `import { createElement, createRef } from 'react';
+    import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
+    function mount() { const host = document.body.appendChild(document.createElement('main')), ref = createRef();
+      const root = createRoot(host), appearance = projection => ({ color: projection.count === 2 ? 'red' : 'blue' });
+      const render = marker => flushSync(() => root.render(createElement(LatchedVersion, { ref, initial: 2, marker, appearance })));
+      render('first');
+      return { host, handle: ref.current, update: render, dispose() { flushSync(() => root.unmount()); host.remove(); } }; }`,
+  vue3: `import { createApp, h, nextTick, ref } from 'vue';
+    function mount() { const host = document.body.appendChild(document.createElement('main')), handle = ref(), marker = ref('first');
+      const appearance = projection => ({ color: projection.count === 2 ? 'red' : 'blue' });
+      const app = createApp({ setup: () => () => h(LatchedVersion, { ref: handle, initial: 2, marker: marker.value, appearance }) }); app.mount(host);
+      return { host, handle: handle.value, update(value) { marker.value = value; return nextTick(); }, dispose() { app.unmount(); host.remove(); } }; }`,
+  vue2: `import Vue from 'vue';
+    function mount() { const host = document.body.appendChild(document.createElement('main'));
+      const appearance = projection => ({ color: projection.count === 2 ? 'red' : 'blue' });
+      const vm = new Vue({ data: () => ({ marker: 'first' }), render(h) { return h(LatchedVersion, { ref: 'probe', props: { initial: 2, marker: this.marker, appearance } }); } }).$mount(); host.append(vm.$el);
+      return { host, handle: vm.$refs.probe.handle, update(value) { vm.marker = value; return vm.$nextTick(); }, dispose() { vm.$destroy(); host.remove(); } }; }`,
+};
+
+const multiInputClient = `import { LatchedVersion } from 'generated:LatchedVersion';
+  window.exerciseMultiInput = async () => {
+    const instance = mount(), handle = instance.handle;
+    try {
+      const before = handle.marker;
+      await instance.update('second');
+      const after = handle.marker, accepted = handle.verify(2);
+      instance.dispose();
+      return { before, after, accepted };
+    } finally { instance.dispose(); }
+  };
+`;
+
 async function bundleGenerated(target, generated, { mount, client, namespace }) {
   return build({
     stdin: { contents: mount[target] + client, resolveDir: compiler },
@@ -558,6 +609,44 @@ test('the shared native module compiler owns a readonly public verification tran
         } finally {
           await mutationPage.close();
         }
+      } finally {
+        await page.close();
+      }
+    });
+});
+
+test('native public transactions retain the newest accepted multi-input props', async (t) => {
+  const ir = multiInputLatchedVersion();
+  for (const method of ['line', 'raw', 'capture', 'toString'])
+    t.mock.method(CodeWriter.prototype, method, () => {
+      throw new Error('A retired complete emitter was reached by the multi-input native path');
+    });
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const [target, emit] of Object.entries(modernTargets))
+    await t.test(target, async () => {
+      const unit = analyzeComponent(ir, target);
+      assert.equal(unit.bodies.get(ir.id).localOnly, false);
+      assert.equal(supportsLocalModule(unit), true);
+      const generated = emit(ir);
+      assert.match(generated, /marker/);
+      typecheckLatched(generated, target);
+      const bundle = await bundleGenerated(target, generated, {
+          mount: multiInputMount,
+          client: multiInputClient,
+          namespace: 'multi-input-latched',
+        }),
+        page = await browser.newPage(),
+        errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      try {
+        await page.addScriptTag({ content: bundle.outputFiles[0].text });
+        assert.deepEqual(await page.evaluate(() => window.exerciseMultiInput()), {
+          before: 'first',
+          after: 'second',
+          accepted: { status: 'committed' },
+        });
+        assert.deepEqual(errors, []);
       } finally {
         await page.close();
       }

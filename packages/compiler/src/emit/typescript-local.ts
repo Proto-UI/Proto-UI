@@ -196,7 +196,6 @@ function publicTransactionModule(unit: LoweredUnit): boolean {
   if (
     unit.description.language !== 'typescript' ||
     info.localOnly ||
-    ir.props.length > 1 ||
     !ir.fields.length ||
     !ir.actions.length ||
     !ir.projections.length ||
@@ -270,7 +269,6 @@ function publicModule(unit: LoweredUnit): boolean {
   if (
     unit.description.language !== 'typescript' ||
     info.localOnly ||
-    ir.props.length > 1 ||
     ir.consumes.length ||
     ir.provides.length ||
     ir.created.length ||
@@ -287,8 +285,6 @@ function publicModule(unit: LoweredUnit): boolean {
     !field ||
     !action ||
     !projection ||
-    !['bool', 'number'].includes(field.binding.type) ||
-    (ir.props[0] && ir.props[0].type !== field.binding.type) ||
     ![...viewNodes(ir.view)].every(
       (node) =>
         node.kind === 'text' ||
@@ -302,6 +298,11 @@ function publicModule(unit: LoweredUnit): boolean {
   ) {
     return false;
   }
+  const scalarFastPath =
+    ir.props.length <= 1 &&
+    ['bool', 'number'].includes(field.binding.type) &&
+    (!ir.props[0] || ir.props[0].type === field.binding.type);
+  if (!scalarFastPath) return publicTransactionModule(unit);
   if (ir.fields.length !== 1 || ir.actions.length !== 1 || ir.projections.length !== 1)
     return publicTransactionModule(unit);
   const functions = new Map(ir.behaviors.map((fn) => [fn.binding.id, fn] as const)),
