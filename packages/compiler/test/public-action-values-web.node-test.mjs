@@ -18,6 +18,7 @@ import {
   contextReader,
   lifecycleCounter,
   nativeTaskCounter,
+  nativeTaskResult,
   latchedVersion,
   localCounter,
 } from './fixtures/backend-programs.ts';
@@ -533,6 +534,18 @@ const taskClient = `import { NativeTaskCounter } from 'generated:NativeTaskCount
     try { instance.start(); await new Promise(resolve => setTimeout(resolve, 25)); const done = instance.host.textContent;
       instance.dispose(); const retiredEvents = [], retired = mount(value => retiredEvents.push(value)); retired.start(); retired.dispose();
       await new Promise(resolve => setTimeout(resolve, 25)); return { done, events, retiredEvents }; }
+    finally { instance.dispose(); } };
+`;
+
+const typedTaskMount = {
+  react: taskMount.react.replaceAll('NativeTaskCounter', 'NativeTaskResult'),
+  vue3: taskMount.vue3.replaceAll('NativeTaskCounter', 'NativeTaskResult'),
+};
+
+const typedTaskClient = `import { NativeTaskResult } from 'generated:NativeTaskResult';
+  window.exerciseTypedNativeTask = async () => { const events = [], instance = mount(value => events.push(value));
+    try { instance.start(); await new Promise(resolve => setTimeout(resolve, 25)); return {
+      done: instance.host.textContent, events }; }
     finally { instance.dispose(); } };
 `;
 
@@ -1092,6 +1105,48 @@ test('native task continuation publishes and retires with its owner', async (t) 
           done: 'done',
           events: ['done'],
           retiredEvents: [],
+        });
+        assert.deepEqual(errors, []);
+      } finally {
+        await page.close();
+      }
+    });
+});
+
+test('native task continuations carry typed parameters and results', async (t) => {
+  const ir = nativeTaskResult(),
+    unsupported = nativeTaskResult(),
+    browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  unsupported.behaviors.find((fn) => fn.binding.id === 'load').body = [
+    {
+      kind: 'if',
+      test: { kind: 'lit', value: { kind: 'bool', value: true } },
+      then: [],
+      else: [],
+      source: unsupported.source,
+    },
+    ...unsupported.behaviors.find((fn) => fn.binding.id === 'load').body,
+  ];
+  t.after(() => browser.close());
+  for (const runtime of ['react', 'vue3'])
+    await t.test(runtime, async () => {
+      const generated = modernTargets[runtime](ir);
+      assert.equal(supportsLocalModule(analyzeComponent(ir, runtime)), true);
+      assert.equal(supportsLocalModule(analyzeComponent(unsupported, runtime)), false);
+      assert.match(generated, /TaskExit<[^>]+, number>/);
+      const bundle = await bundleGenerated(runtime, generated, {
+          mount: typedTaskMount,
+          client: typedTaskClient,
+          namespace: `native-task-result-${runtime}`,
+        }),
+        page = await browser.newPage(),
+        errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      try {
+        await page.addScriptTag({ content: bundle.outputFiles[0].text });
+        assert.deepEqual(await page.evaluate(() => window.exerciseTypedNativeTask()), {
+          done: 'done',
+          events: [7],
         });
         assert.deepEqual(errors, []);
       } finally {

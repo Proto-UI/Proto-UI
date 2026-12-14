@@ -545,6 +545,39 @@ export function nativeTaskCounter(): ComponentIR {
   };
 }
 
+export function nativeTaskResult(): ComponentIR {
+  const ir = nativeTaskCounter();
+  ir.id = 'native-task-result';
+  ir.name = 'NativeTaskResult';
+  ir.signals = [bind('finished', 'number')];
+  const begin = ir.behaviors.find((fn) => fn.binding.id === 'begin')!,
+    load = ir.behaviors.find((fn) => fn.binding.id === 'load')!;
+  begin.body = [
+    {
+      kind: 'call',
+      fn: 'load',
+      effect: 'start',
+      args: [num('401c000000000000')],
+      source,
+    },
+    ret(),
+  ];
+  load.binding = bind('load', 'number');
+  load.params = [bind('amount', 'number')];
+  load.body = [
+    {
+      kind: 'await',
+      extern: 'delay',
+      args: [num('0000000000000000')],
+      source,
+    },
+    set('status', text('done')),
+    emit('finished', ref('ref', 'amount')),
+    ret(ref('ref', 'amount')),
+  ];
+  return ir;
+}
+
 export function latchedVersion(): ComponentIR {
   const counter = localCounter();
   return {

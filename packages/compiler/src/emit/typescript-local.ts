@@ -379,6 +379,7 @@ function nativeTaskStatement(
   externs: ReadonlySet<string>,
   plan: TaskPlan
 ): boolean {
+  if (statement.kind === 'let') return true;
   if (statement.kind === 'await') return externs.has(statement.extern);
   if (statement.kind === 'set') return fields.has(statement.target);
   if (statement.kind === 'return') return true;
