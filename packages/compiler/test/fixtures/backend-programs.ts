@@ -438,6 +438,28 @@ export function contextProvider(): ComponentIR {
   };
 }
 
+export function lifecycleCounter(): ComponentIR {
+  return {
+    ...emptyBase,
+    id: 'lifecycle-counter',
+    name: 'LifecycleCounter',
+    props: [],
+    fields: [{ kind: 'state', binding: bind('count', 'text'), init: 'initialCount' }],
+    signals: [bind('ended', 'text')],
+    projections: [{ name: 'count', fn: 'currentCount' }],
+    actions: [],
+    created: ['created'],
+    unmounted: ['unmounted'],
+    view: textView('span', 'currentCount'),
+    behaviors: [
+      read('initialCount', 'text', [], text('initial'), 'init'),
+      read('currentCount', 'text', ['count'], ref('state', 'count')),
+      beh('created', 'unit', 'action', ['count'], [set('count', text('mounted')), ret()]),
+      beh('unmounted', 'unit', 'action', [], [emit('ended', text('ended')), ret()]),
+    ],
+  };
+}
+
 export function latchedVersion(): ComponentIR {
   const counter = localCounter();
   return {

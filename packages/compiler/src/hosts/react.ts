@@ -4,6 +4,7 @@ import type {
   LocalHostBinding,
   NativeContextRead,
   NativeContextProvider,
+  NativeLifecycle,
   NativeSignal,
 } from '../emit/typescript-local.ts';
 import { eventPropName } from '../emit/ts-common.ts';
@@ -184,6 +185,34 @@ export const reactLocalBinding: LocalHostBinding = ({
         return [variable(owner, call(usePublished, [inputs]))];
       },
     },
+    lifecycle(created, unmounted): NativeLifecycle {
+      const useEffect = react('useEffect'),
+        effect: ts.Statement[] = [];
+      if (created) effect.push(f.createExpressionStatement(created));
+      if (unmounted)
+        effect.push(
+          f.createReturnStatement(
+            f.createArrowFunction(
+              undefined,
+              undefined,
+              [],
+              undefined,
+              undefined,
+              block([f.createExpressionStatement(unmounted)])
+            )
+          )
+        );
+      return {
+        setup: [
+          f.createExpressionStatement(
+            call(useEffect, [
+              f.createArrowFunction(undefined, undefined, [], undefined, undefined, block(effect)),
+              f.createArrayLiteralExpression(),
+            ])
+          ),
+        ],
+      };
+    },
     element(tag, _svg, attributes, children) {
       return call(h, [
         f.createStringLiteral(tag),
@@ -220,7 +249,7 @@ export const reactLocalBinding: LocalHostBinding = ({
         ),
       ];
     },
-    module(body, view, _rootSlot, handle?: LocalPublicHandle) {
+    module(body, view, _rootSlot, handle?: LocalPublicHandle, _lifecycle?: NativeLifecycle) {
       if (handle) {
         const useRetained = id(
           imports.add('@proto.ui/compiler/support/react/retained', 'useRetainedHandle')

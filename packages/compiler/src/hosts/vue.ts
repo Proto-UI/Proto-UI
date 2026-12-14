@@ -8,6 +8,7 @@ import type {
   LocalPublicHandle,
   NativeContextRead,
   NativeContextProvider,
+  NativeLifecycle,
   NativeSignal,
 } from '../emit/typescript-local.ts';
 import {
@@ -316,6 +317,13 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
           return [variable(owner, f.createNewExpression(liveInputs, undefined, [reader]))];
         },
         release: releaseOwner,
+      },
+      lifecycle(created, unmounted): NativeLifecycle {
+        if (legacy) throw new TypeError('Vue 2 has no native local lifecycle realization.');
+        const setup: ts.Statement[] = [];
+        if (created) setup.push(stmt(call(vue('onMounted'), [arrow([], created)])));
+        if (unmounted) setup.push(stmt(call(vue('onBeforeUnmount'), [arrow([], unmounted)])));
+        return { setup };
       },
       ...(hasEvents
         ? { inactive: f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, active) }

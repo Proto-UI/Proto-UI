@@ -87,6 +87,9 @@ export interface NativeContextProvider {
   setup: readonly ts.Statement[];
   wrap(view: ts.Expression): ts.Expression;
 }
+export interface NativeLifecycle {
+  setup: readonly ts.Statement[];
+}
 export interface LocalHost {
   input(spec: NativeInput): ts.Expression;
   signal(spec: NativeSignal, origin: string): ts.Expression;
@@ -123,6 +126,10 @@ export interface LocalHost {
     initialize(inputs: ts.Expression, reader: ts.Expression): readonly ts.Statement[];
     release?: () => readonly ts.Statement[];
   };
+  lifecycle?: (
+    created: ts.Expression | undefined,
+    unmounted: ts.Expression | undefined
+  ) => NativeLifecycle;
   appearance(type: ts.TypeNode, origin: string): ts.Expression;
   declarations?: () => readonly ts.Statement[];
   /** Assemble only the native lifecycle/module shell around already compiled nodes. */
@@ -130,7 +137,8 @@ export interface LocalHost {
     body: readonly ts.Statement[],
     view: ts.Expression,
     rootSlot: boolean,
-    handle?: LocalPublicHandle
+    handle?: LocalPublicHandle,
+    lifecycle?: NativeLifecycle
   ): readonly ts.Statement[];
 }
 export type LocalHostBinding = (context: LocalHostContext) => LocalHost;
@@ -297,6 +305,62 @@ function publicTransactionCanFallThrough(statements: readonly Stmt[]): boolean {
   if (last.kind === 'if')
     return publicTransactionCanFallThrough(last.then) || publicTransactionCanFallThrough(last.else);
   return true;
+}
+
+function lifecycleModule(unit: LoweredUnit): boolean {
+  const ir = unit.ir,
+    info = unit.bodies.get(ir.id)!,
+    lifecycle = [...ir.created, ...(ir.unmounted ?? [])],
+    functions = new Map(ir.behaviors.map((fn) => [fn.binding.id, fn] as const));
+  if (
+    unit.description.language !== 'typescript' ||
+    unit.target === 'vue2' ||
+    !lifecycle.length ||
+    ir.props.length ||
+    ir.actions.length ||
+    ir.consumes.length ||
+    ir.provides.length ||
+    ir.created.length > 1 ||
+    (ir.unmounted?.length ?? 0) > 1 ||
+    ir.fields.length === 0 ||
+    ir.capabilities.length ||
+    ir.tasks.length ||
+    ir.observers?.length ||
+    ir.connections?.length ||
+    ir.controlled?.length ||
+    ir.keys.length ||
+    ir.families?.length ||
+    unit.reachedExterns.length ||
+    componentBodies(ir).length !== 1 ||
+    ![...viewNodes(ir.view)].every(
+      (node) =>
+        node.kind === 'text' ||
+        (node.kind === 'element' &&
+          !node.activate &&
+          !node.children.some((child) => child.kind === 'child' || child.kind === 'slot'))
+    )
+  )
+    return false;
+  const fields = new Set(ir.fields.map((field) => field.binding.id)),
+    signals = new Set(ir.signals.map((signal) => signal.id));
+  for (const id of lifecycle) {
+    const fn = functions.get(id),
+      facts = info.behaviors.get(id);
+    if (
+      !fn ||
+      !facts ||
+      !info.reachedBehaviors.has(id) ||
+      fn.phase !== 'action' ||
+      fn.params.length ||
+      !fn.body.every((statement) =>
+        publicTransactionStatement(statement, fields, signals, facts.writes)
+      ) ||
+      facts.capOps.size ||
+      facts.mayFail
+    )
+      return false;
+  }
+  return [...info.behaviors.values()].every((facts) => !facts.capOps.size && !facts.mayFail);
 }
 
 function publicTransactionModule(unit: LoweredUnit): boolean {
@@ -479,14 +543,16 @@ export function supportsLocalModule(unit: LoweredUnit): boolean {
   const ir = unit.ir,
     info = unit.bodies.get(ir.id)!,
     contextModule = contextConsumerModule(unit),
-    providerModule = contextProviderModule(unit);
+    providerModule = contextProviderModule(unit),
+    lifecycle = lifecycleModule(unit);
   return (
     unit.description.language === 'typescript' &&
     (info.localOnly ||
       readonlyInputModule(unit) ||
       publicModule(unit) ||
       contextModule ||
-      providerModule) &&
+      providerModule ||
+      lifecycle) &&
     componentBodies(ir).length === 1 &&
     !ir.types.some((type) => type.kind === 'part' || type.kind === 'parts') &&
     (contextModule || providerModule || !ir.keys.length) &&
@@ -546,6 +612,7 @@ export function lowerLocalModule(
     isPublicModule = publicModule(unit),
     isContextModule = contextConsumerModule(unit),
     isProviderModule = contextProviderModule(unit),
+    isLifecycleModule = lifecycleModule(unit),
     publicOwner = isPublicModule ? host.publicOwner : undefined;
   if (isPublicModule && !publicOwner)
     throw new TypeError('The selected host has no public owner realization.');
@@ -794,6 +861,21 @@ export function lowerLocalModule(
         if (stmt.kind === 'fail' && failure) return failure(stmt);
         if (stmt.kind === 'emit') {
           if (extensions.emit) return extensions.emit(stmt.target, ex(stmt.value), scope);
+          const callback = signalReads.get(stmt.target);
+          if (callback) {
+            const signal = ir.signals.find((item) => item.id === stmt.target);
+            if (!signal) throw new TypeError(`Unknown local signal ${stmt.target}.`);
+            return [
+              exprStmt(
+                f.createCallChain(
+                  callback,
+                  f.createToken(ts.SyntaxKind.QuestionDotToken),
+                  undefined,
+                  signal.type === 'unit' ? [] : [ex(stmt.value)]
+                )
+              ),
+            ];
+          }
           reject(
             'host-lowering',
             stmt.source,
@@ -818,6 +900,30 @@ export function lowerLocalModule(
             changed.shift()!
           );
           return [f.createIfStatement(condition, block([host.notify()]))];
+        }
+        if (stmt.kind === 'commit') {
+          return stmt.effects.map((effect) => {
+            if (effect.kind !== 'emit' || effect.guard)
+              reject(
+                'host-lowering',
+                effect.source,
+                'Local lifecycle has an unsupported committed effect.'
+              );
+            const callback = signalReads.get(effect.target),
+              signal = ir.signals.find((item) => item.id === effect.target);
+            if (!callback || !signal)
+              reject('ir-shape', effect.source, 'Local lifecycle signal has no host callback.', [
+                effect.target,
+              ]);
+            return exprStmt(
+              f.createCallChain(
+                callback!,
+                f.createToken(ts.SyntaxKind.QuestionDotToken),
+                undefined,
+                signal!.type === 'unit' ? [] : [ex(effect.value)]
+              )
+            );
+          });
         }
         reject(
           'host-lowering',
@@ -889,6 +995,16 @@ export function lowerLocalModule(
       )
     );
   }
+  const lifecycle =
+    isLifecycleModule && host.lifecycle
+      ? host.lifecycle(
+          ir.created[0] ? call(id(fnNames.get(ir.created[0])!), []) : undefined,
+          ir.unmounted?.[0] ? call(id(fnNames.get(ir.unmounted[0])!), []) : undefined
+        )
+      : undefined;
+  if (isLifecycleModule && !lifecycle)
+    throw new TypeError('The selected host has no native lifecycle realization.');
+  if (lifecycle) body.push(...lifecycle.setup);
   const read = (fn: string, environment = rendered) => invoke(fn, [], environment);
   const publicLive = new Map<string, ts.Expression>(live);
   if (publicOwner) {
@@ -1545,7 +1661,7 @@ export function lowerLocalModule(
     isReadonlyModule && inputs.length
       ? call(arrow(block([...inputs, f.createReturnStatement(wrappedView)])))
       : wrappedView;
-  const components = host.module(body, result, ir.view.kind === 'slot', publicHandle);
+  const components = host.module(body, result, ir.view.kind === 'slot', publicHandle, lifecycle);
   const exports = f.createExportDeclaration(
     undefined,
     false,
