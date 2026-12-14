@@ -164,6 +164,7 @@ type Vue2InternalState<Props extends PropsBaseType> = {
   rawPropsSource: RawPropsSource<Props> | null;
   controller: RuntimeController | null;
   eventGate: ReturnType<typeof createEventGate> | null;
+  revealedGate: ReturnType<typeof createEventGate> | null;
   exposes: Record<string, unknown>;
   invoke: ((fn: () => void) => void) | null;
   scopedExposesReader: ReturnType<typeof createScopedExposesReader>;
@@ -332,6 +333,7 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
         rawPropsSource: null,
         controller: null,
         eventGate: null,
+        revealedGate: null,
         exposes: {},
         invoke: null,
         scopedExposesReader: null as unknown as ReturnType<typeof createScopedExposesReader>,
@@ -909,6 +911,9 @@ function initSession<Props extends PropsBaseType>(
       () => unbindProtoInstance(state.instanceToken, rootEl),
       () => {
         if (state.boundRoot === rootEl) state.boundRoot = null;
+        if (state.revealedGate === eventGate) {
+          state.revealedGate = null;
+        }
         if (state.eventGate === eventGate) {
           state.eventGate = null;
           state.focusTargetRetryScheduled = false;
@@ -1299,7 +1304,6 @@ function finishPendingCommit(vm: any, commitVersion: number) {
   state.pendingCommit = false;
   const signal = state.pendingSignal;
   state.pendingSignal = null;
-  const wasReady = state.viewReady;
   state.viewReady = true;
   state.eventGate?.enable();
   signal?.done?.();
@@ -1308,24 +1312,26 @@ function finishPendingCommit(vm: any, commitVersion: number) {
   // explicitly. A lifecycle callback may replace, hide, or recommit the view.
   if (!isCurrentView() || state.pendingCommit || !state.viewReady) return;
   const revealedRoot = root!;
+  const firstReveal = state.revealedGate !== gate;
+  state.revealedGate = gate;
   // The first published frame must land at the final token value: an authored
   // transition would otherwise sample between the unpublished and final style.
   // finishPendingCommit applies the same reveal barrier as the other hosts, and
   // a presence-bound view carries the descendant suppression rule that an
   // unbound one does not.
-  if (!wasReady) {
+  if (firstReveal) {
     const presenceBound = state.owner.session?.caps
       .getPort<OverlayPort>('overlay')
       ?.hasPresenceBinding();
     revealedRoot.setAttribute(PUI_VIEW_REVEALING_ATTR, presenceBound ? 'presence' : '');
   }
   revealedRoot.removeAttribute(PUI_VIEW_PENDING_ATTR);
-  if (!wasReady)
+  if (firstReveal)
     scheduleAfterWebLayout(
       revealedRoot,
       () => {
         if (
-          commitVersion !== vm.__puiCommitVersion ||
+          state.eventGate !== gate ||
           getRootElement(vm) !== revealedRoot ||
           revealedRoot.hasAttribute(PUI_VIEW_PENDING_ATTR)
         )
@@ -1362,6 +1368,7 @@ function notifyFocusTargetReady(vm: any) {
 function setViewReady(vm: any, value: boolean) {
   const state = getState(vm);
   state.viewReady = value;
+  if (!value) state.revealedGate = null;
   setVmField(vm, '__puiViewReady', value);
   forceUpdate(vm);
 }
