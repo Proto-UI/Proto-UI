@@ -759,13 +759,17 @@ test('native public transactions preserve activation, disabled state, class toke
         await page.waitForTimeout(10);
         const blocked = await page.evaluate(() => window.nativeControlState());
         await page.evaluate(() => window.nativeControl.instance.dispose());
+        const retired = await page.evaluate(
+          () => window.nativeControl.instance.handle.increment().status
+        );
         assert.deepEqual(
-          { before, activated, disabled: disabled.disabled, blocked: blocked.count },
+          { before, activated, disabled: disabled.disabled, blocked: blocked.count, retired },
           {
             before: { count: 0, className: 'native-control', color: 'blue', disabled: false },
             activated: { count: 1, color: 'green', disabled: false },
             disabled: true,
             blocked: 1,
+            retired: 'disposed',
           }
         );
         assert.deepEqual(errors, []);
