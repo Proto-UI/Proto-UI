@@ -1405,22 +1405,20 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
           field: (id) => lFld.get(id)!,
           ctx: (id) => `${s}.${ctxs.get(id)!.snap ?? `${ctxs.get(id)!.src}.getSnapshot()`}`,
         });
-        const dyn = (body.controlled ?? []).filter(
-          (x) => x.local && info.observers.inputDependencies.includes(x.prop)
-        );
+        const { bindings, controlled } = info.inputPublication;
         w.block(
           `${useSup('useInputPublication')}(${inVal}, ($before, $after) => ${useSup('observeCallback')}(${useSup('dispatchAction')}($owner, () => {`,
           () => {
             const os = names.scope();
             emitObserve(
-              [...info.observers.inputDependencies, ...dyn.map((x) => x.local!)],
+              bindings,
               sH('$before'),
               sH('$after'),
               () => {
-                for (const pair of dyn) {
+                for (const pair of controlled) {
                   const inp = mem('$after', props.get(pair.prop)!.name);
                   w.block(`if (${inp}.kind === "present") {`, () =>
-                    emitWrite(pair.local!, `${inp}.value`, os)
+                    emitWrite(pair.local, `${inp}.value`, os)
                   );
                 }
               },

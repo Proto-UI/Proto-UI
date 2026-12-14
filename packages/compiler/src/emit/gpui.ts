@@ -598,7 +598,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
   for (const id of obsFns) {
     for (const r of an.behaviors.get(id)?.reads ?? []) observed.add(r);
   }
-  const dynamicInputs = (body.controlled ?? []).filter((pair) => pair.local);
+  const { controlled: dynamicInputs, bindings: inputPublications } = an.inputPublication;
   for (const pair of dynamicInputs) observed.add(pair.prop);
 
   const entries = new Set([
@@ -651,14 +651,10 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     differs: diffExpr,
     behaviorIndex: (id) => behIdx.get(id)!,
   });
-  const inputPublications = [
-    ...an.observers.inputDependencies,
-    ...dynamicInputs.map((pair) => pair.local!),
-  ];
   const acceptControlledInputs = (writer: CodeWriter) => {
     for (const pair of dynamicInputs) {
       const prop = places.get(pair.prop)!;
-      const field = places.get(pair.local!)!;
+      const field = places.get(pair.local)!;
       writer.line(
         `if let Some(value) = &self.props.${propIds[prop[1]]} { self.field_${field[1]} = ${cp(field[3]) ? '*value' : 'value.clone()'}; }`
       );
