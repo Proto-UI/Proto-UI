@@ -1000,6 +1000,36 @@ test('native context provider admission rejects extra props and keys', () => {
   }
 });
 
+test('React earlier floors preserve native Context provider updates', async (t) => {
+  const ir = contextProvider(),
+    browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const minimumReact of ['18.3', '19.1'])
+    await t.test(minimumReact, async () => {
+      const generated = emitReact(ir, { minimumReact });
+      assert.match(generated, /useProvidedContext/);
+      assert.equal(supportsLocalModule(analyzeComponent(ir, 'react')), true);
+      const bundle = await bundleGenerated('react', generated, {
+          mount: contextProviderMount,
+          client: contextProviderClient,
+          namespace: `context-provider-react-${minimumReact}`,
+        }),
+        page = await browser.newPage(),
+        errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      try {
+        await page.addScriptTag({ content: bundle.outputFiles[0].text });
+        assert.deepEqual(await page.evaluate(() => window.exerciseContextProvider()), {
+          before: 'first',
+          after: 'second',
+        });
+        assert.deepEqual(errors, []);
+      } finally {
+        await page.close();
+      }
+    });
+});
+
 test('React earlier floors retain the legacy lease and handle ABI', async (t) => {
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
