@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Layers",
   "name": "Layers",
-  "prototypeName": "overlay-example",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
     "start": 5122,
@@ -417,7 +416,6 @@
     {
       "id": "Trigger",
       "name": "Trigger",
-      "prototypeName": "opener",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
         "start": 475,
@@ -622,7 +620,6 @@
     {
       "id": "Group",
       "name": "Group",
-      "prototypeName": "group",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
         "start": 3686,
@@ -1135,7 +1132,6 @@
     {
       "id": "Label",
       "name": "Label",
-      "prototypeName": "caption",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
         "start": 907,
@@ -1222,7 +1218,6 @@
     {
       "id": "Panel",
       "name": "Panel",
-      "prototypeName": "floating-panel",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
         "start": 1090,
@@ -2186,7 +2181,6 @@
     {
       "id": "Dialog",
       "name": "Dialog",
-      "prototypeName": "dialog-surface",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
         "start": 2541,
@@ -2931,7 +2925,6 @@
     {
       "id": "Search",
       "name": "Search",
-      "prototypeName": "filter",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
         "start": 4644,

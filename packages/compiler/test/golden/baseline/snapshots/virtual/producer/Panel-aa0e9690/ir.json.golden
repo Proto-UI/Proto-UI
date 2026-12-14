@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Panel",
   "name": "Panel",
-  "prototypeName": "opts",
   "source": {
     "file": "entry.ts",
     "start": 2042,
@@ -179,8 +178,7 @@
           }
         }
       ],
-      "dependencies": [],
-      "hookOrigin": "a"
+      "dependencies": []
     },
     {
       "binding": {
@@ -207,8 +205,7 @@
           }
         }
       ],
-      "dependencies": [],
-      "hookOrigin": "b"
+      "dependencies": []
     },
     {
       "binding": {
@@ -235,8 +232,7 @@
           }
         }
       ],
-      "dependencies": [],
-      "hookOrigin": "c"
+      "dependencies": []
     },
     {
       "binding": {
@@ -316,8 +312,7 @@
           }
         }
       ],
-      "dependencies": [],
-      "hookOrigin": "bag"
+      "dependencies": []
     },
     {
       "binding": {
@@ -946,7 +941,6 @@
     {
       "id": "Kid",
       "name": "Kid",
-      "prototypeName": "kid",
       "source": {
         "file": "entry.ts",
         "start": 1652,

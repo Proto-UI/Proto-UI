@@ -2,7 +2,6 @@
   "version": 6,
   "id": "SharedReaders",
   "name": "SharedReaders",
-  "prototypeName": "shared-readers",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
     "start": 486,

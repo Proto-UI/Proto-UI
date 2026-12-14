@@ -2,7 +2,6 @@
   "version": 6,
   "id": "TaskBranches",
   "name": "TaskBranches",
-  "prototypeName": "task-branches",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
     "start": 94,

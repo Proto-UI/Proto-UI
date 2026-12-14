@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Picture",
   "name": "Picture",
-  "prototypeName": "picture",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
     "start": 1866,

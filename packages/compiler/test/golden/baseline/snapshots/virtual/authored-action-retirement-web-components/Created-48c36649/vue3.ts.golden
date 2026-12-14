@@ -23,7 +23,7 @@ interface CreatedInputs {
 const Created = defineComponent({
   name: "Created",
   props: {
-    seed: { type: null as unknown as PropType<string>, default: "unconfigured" },
+    seed: { type: String as unknown as PropType<string>, default: "unconfigured" },
     appearance: { type: Function as PropType<(p: CreatedProjection) => CSSProperties>, default: undefined },
   },
   emits: {

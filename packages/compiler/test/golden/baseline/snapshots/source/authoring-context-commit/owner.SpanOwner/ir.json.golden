@@ -2,7 +2,6 @@
   "version": 6,
   "id": "SpanOwner",
   "name": "SpanOwner",
-  "prototypeName": "span-owner",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
     "start": 473,
@@ -309,7 +308,6 @@
     {
       "id": "SpanReader",
       "name": "SpanReader",
-      "prototypeName": "span-reader",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
         "start": 160,

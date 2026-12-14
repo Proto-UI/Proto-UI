@@ -21,7 +21,7 @@ interface PropTaskPoliciesInputs {
 const PropTaskPolicies = defineComponent({
   name: "PropTaskPolicies",
   props: {
-    stamp: { type: null as unknown as PropType<string>, default: "one" },
+    stamp: { type: String as unknown as PropType<string>, default: "one" },
     appearance: { type: Function as PropType<(p: PropTaskPoliciesProjection) => CSSProperties>, default: undefined },
   },
   setup($props, { expose: $expose }) {

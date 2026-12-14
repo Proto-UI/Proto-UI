@@ -2,7 +2,6 @@
   "version": 6,
   "id": "DomainPanel",
   "name": "DomainPanel",
-  "prototypeName": "domains",
   "source": {
     "file": "packages/compiler/test/fixtures/domains.proto.ts",
     "start": 97,

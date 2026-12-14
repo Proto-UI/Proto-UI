@@ -16,8 +16,8 @@ interface CSSStyleDeclarationInputs {
 const CSSStyleDeclaration = Vue.extend({
   name: "CSSStyleDeclaration",
   props: {
-    label: { type: null as unknown as PropType<string>, default: "" },
-    tone: { type: null as unknown as PropType<string>, default: "offline" },
+    label: { type: String as unknown as PropType<string>, default: "" },
+    tone: { type: String as unknown as PropType<string>, default: "offline" },
     appearance: { type: Function as PropType<(p: CSSStyleDeclarationProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
   },
   data() {

@@ -2,7 +2,6 @@
   "version": 6,
   "id": "NestedTaggedProbe",
   "name": "NestedTaggedProbe",
-  "prototypeName": "nested-tagged-probe",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
     "start": 168,

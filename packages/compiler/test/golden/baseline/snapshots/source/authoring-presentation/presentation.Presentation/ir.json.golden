@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Presentation",
   "name": "Presentation",
-  "prototypeName": "presentation",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
     "start": 3718,
@@ -738,7 +737,6 @@
     {
       "id": "Exact",
       "name": "Exact",
-      "prototypeName": "frame",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
         "start": 225,
@@ -1112,7 +1110,6 @@
     {
       "id": "Later",
       "name": "Later",
-      "prototypeName": "frame",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
         "start": 225,
@@ -1486,7 +1483,6 @@
     {
       "id": "Axis",
       "name": "Axis",
-      "prototypeName": "axis",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
         "start": 1107,
@@ -1692,7 +1688,6 @@
     {
       "id": "Rows",
       "name": "Rows",
-      "prototypeName": "rows",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
         "start": 1635,
@@ -2133,7 +2128,6 @@
     {
       "id": "Anchored",
       "name": "Anchored",
-      "prototypeName": "anchored",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
         "start": 2485,
@@ -2227,7 +2221,6 @@
     {
       "id": "Fade",
       "name": "Fade",
-      "prototypeName": "fade",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
         "start": 2692,
@@ -2517,7 +2510,6 @@
     {
       "id": "Quiet",
       "name": "Quiet",
-      "prototypeName": "quiet",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
         "start": 3357,

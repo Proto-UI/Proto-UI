@@ -7,7 +7,7 @@ interface InputInputs {
 const Input = Vue.extend({
   name: "Input",
   props: {
-    label: { type: null as unknown as PropType<string>, default: "input" },
+    label: { type: String as unknown as PropType<string>, default: "input" },
   },
   data() {
     const $vm = this;

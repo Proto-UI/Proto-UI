@@ -2,7 +2,6 @@
   "version": 6,
   "id": "HostLabel",
   "name": "HostLabel",
-  "prototypeName": "host-label",
   "source": {
     "file": "label.proto.ts",
     "start": 88,

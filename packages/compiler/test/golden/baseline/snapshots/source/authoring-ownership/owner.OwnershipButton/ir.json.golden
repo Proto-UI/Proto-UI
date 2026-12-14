@@ -2,7 +2,6 @@
   "version": 6,
   "id": "OwnershipButton",
   "name": "OwnershipButton",
-  "prototypeName": "ownership-button",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
     "start": 151,

@@ -58,10 +58,10 @@ const ObserverProbe = (Vue as VueConstructor<Vue & { readonly ctx_level: () => n
   name: "ObserverProbe",
   model: { prop: "active", event: "request" },
   props: {
-    active: { type: null as unknown as PropType<boolean>, default: undefined },
-    initial: { type: null as unknown as PropType<boolean>, default: false },
-    disabled: { type: null as unknown as PropType<boolean>, default: false },
-    fixed: { type: null as unknown as PropType<boolean>, default: undefined },
+    active: { type: Boolean as unknown as PropType<boolean>, default: undefined },
+    initial: { type: Boolean as unknown as PropType<boolean>, default: false },
+    disabled: { type: Boolean as unknown as PropType<boolean>, default: false },
+    fixed: { type: Boolean as unknown as PropType<boolean>, default: undefined },
     appearance: { type: Function as PropType<(p: ObserverProbeProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
   },
   inject: {

@@ -40,7 +40,7 @@ interface TriggerInputs {
 const Trigger = defineComponent({
   name: "Trigger",
   props: {
-    label: { type: null as unknown as PropType<string>, default: "Open" },
+    label: { type: String as unknown as PropType<string>, default: "Open" },
     puiTriggerParent: { type: Object as PropType<TriggerRoute>, default: undefined },
   },
   setup($props) {
@@ -86,7 +86,7 @@ interface GroupInputs {
 const Group = defineComponent({
   name: "Group",
   props: {
-    label: { type: null as unknown as PropType<string>, default: "outer" },
+    label: { type: String as unknown as PropType<string>, default: "outer" },
   },
   setup($props, { slots: $slots, expose: $expose }) {
     const $read = (): GroupInputs => ({ label: ((($props.label) as unknown) === undefined ? "outer" : readText($props.label, "Group.label")) });
@@ -168,8 +168,8 @@ interface PanelInputs {
 const Panel = defineComponent({
   name: "Panel",
   props: {
-    destination: { type: null as unknown as PropType<string>, default: "" },
-    exitMs: { type: null as unknown as PropType<number>, default: 0 },
+    destination: { type: String as unknown as PropType<string>, default: "" },
+    exitMs: { type: Number as unknown as PropType<number>, default: 0 },
   },
   emits: {
     positioned: (_v: Data2) => true,
@@ -267,9 +267,9 @@ interface DialogInputs {
 const Dialog = defineComponent({
   name: "Dialog",
   props: {
-    destination: { type: null as unknown as PropType<string>, default: "" },
-    exitMs: { type: null as unknown as PropType<number>, default: 0 },
-    focusDismiss: { type: null as unknown as PropType<boolean>, default: false },
+    destination: { type: String as unknown as PropType<string>, default: "" },
+    exitMs: { type: Number as unknown as PropType<number>, default: 0 },
+    focusDismiss: { type: Boolean as unknown as PropType<boolean>, default: false },
   },
   setup($props, { slots: $slots }) {
     const $read = (): DialogInputs => ({ destination: ((($props.destination) as unknown) === undefined ? "" : readText($props.destination, "Dialog.destination")), exitMs: ((($props.exitMs) as unknown) === undefined ? 0 : readNumber($props.exitMs, "Dialog.exitMs")), focusDismiss: ((($props.focusDismiss) as unknown) === undefined ? false : readBool($props.focusDismiss, "Dialog.focusDismiss")) });
@@ -349,8 +349,8 @@ interface SearchInputs {
 const Search = defineComponent({
   name: "Search",
   props: {
-    item: { type: null as unknown as PropType<string>, default: "" },
-    query: { type: null as unknown as PropType<string>, default: "" },
+    item: { type: String as unknown as PropType<string>, default: "" },
+    query: { type: String as unknown as PropType<string>, default: "" },
   },
   setup($props) {
     const $read = (): SearchInputs => ({ item: ((($props.item) as unknown) === undefined ? "" : readText($props.item, "Search.item")), query: ((($props.query) as unknown) === undefined ? "" : readText($props.query, "Search.query")) });

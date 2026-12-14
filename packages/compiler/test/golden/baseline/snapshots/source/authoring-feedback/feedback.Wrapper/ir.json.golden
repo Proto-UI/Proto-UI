@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Wrapper",
   "name": "Wrapper",
-  "prototypeName": "content",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
     "start": 2285,

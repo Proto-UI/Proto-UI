@@ -2,7 +2,6 @@
   "version": 6,
   "id": "ActionArity",
   "name": "ActionArity",
-  "prototypeName": "widget",
   "source": {
     "file": "arity.proto.ts",
     "start": 75,

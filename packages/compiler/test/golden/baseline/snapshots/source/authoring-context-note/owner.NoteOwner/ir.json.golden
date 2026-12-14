@@ -2,7 +2,6 @@
   "version": 6,
   "id": "NoteOwner",
   "name": "NoteOwner",
-  "prototypeName": "note-owner",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
     "start": 647,
@@ -309,7 +308,6 @@
     {
       "id": "NoteReader",
       "name": "NoteReader",
-      "prototypeName": "note-reader",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
         "start": 238,

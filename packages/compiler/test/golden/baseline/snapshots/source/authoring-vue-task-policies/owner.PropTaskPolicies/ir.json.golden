@@ -2,7 +2,6 @@
   "version": 6,
   "id": "PropTaskPolicies",
   "name": "PropTaskPolicies",
-  "prototypeName": "prop-task-policies",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
     "start": 282,

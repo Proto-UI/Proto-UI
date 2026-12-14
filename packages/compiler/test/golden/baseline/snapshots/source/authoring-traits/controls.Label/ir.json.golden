@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Label",
   "name": "Label",
-  "prototypeName": "control-label",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
     "start": 4130,

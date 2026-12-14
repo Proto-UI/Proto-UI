@@ -15,7 +15,7 @@ interface LocalCounterInputs {
 const LocalCounter = Vue.extend({
   name: "LocalCounter",
   props: {
-    initial: { type: null as unknown as PropType<number>, default: 0 },
+    initial: { type: Number as unknown as PropType<number>, default: 0 },
     appearance: { type: Function as PropType<(p: LocalCounterProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
   },
   data() {

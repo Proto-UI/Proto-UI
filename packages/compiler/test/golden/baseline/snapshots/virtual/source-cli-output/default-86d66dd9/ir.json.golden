@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Entry",
   "name": "Entry",
-  "prototypeName": "authoring-readonly-badge",
   "source": {
     "file": "entry.ts",
     "start": 807,

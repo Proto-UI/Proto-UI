@@ -2,7 +2,6 @@
   "version": 6,
   "id": "CompositeProbe",
   "name": "CompositeProbe",
-  "prototypeName": "flutter-composite-probe",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
     "start": 515,

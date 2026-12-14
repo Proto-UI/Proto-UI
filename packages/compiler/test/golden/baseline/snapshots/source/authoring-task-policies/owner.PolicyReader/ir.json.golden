@@ -2,7 +2,6 @@
   "version": 6,
   "id": "PolicyReader",
   "name": "PolicyReader",
-  "prototypeName": "policy-reader",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
     "start": 530,

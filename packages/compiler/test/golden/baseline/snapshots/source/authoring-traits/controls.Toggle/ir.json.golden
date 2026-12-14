@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Toggle",
   "name": "Toggle",
-  "prototypeName": "styled-toggle",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
     "start": 1265,

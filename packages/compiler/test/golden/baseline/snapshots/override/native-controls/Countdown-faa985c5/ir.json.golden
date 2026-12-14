@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Countdown",
   "name": "Countdown",
-  "prototypeName": "countdown",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
     "start": 3433,

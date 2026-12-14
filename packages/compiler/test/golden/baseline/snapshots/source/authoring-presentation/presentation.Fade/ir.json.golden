@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Fade",
   "name": "Fade",
-  "prototypeName": "fade",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
     "start": 2692,

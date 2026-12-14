@@ -7,7 +7,7 @@ interface InputInputs {
 const Input = defineComponent({
   name: "Input",
   props: {
-    label: { type: null as unknown as PropType<string>, default: "input" },
+    label: { type: String as unknown as PropType<string>, default: "input" },
   },
   setup($props) {
     const $read = (): InputInputs => ({ label: ((($props.label) as unknown) === undefined ? "input" : readText($props.label, "Input.label")) });

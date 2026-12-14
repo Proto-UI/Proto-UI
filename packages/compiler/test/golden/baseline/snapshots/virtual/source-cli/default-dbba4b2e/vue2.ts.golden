@@ -16,8 +16,8 @@ interface ReadonlyBadgeInputs {
 const ReadonlyBadge = Vue.extend({
   name: "ReadonlyBadge",
   props: {
-    label: { type: null as unknown as PropType<string>, default: "" },
-    tone: { type: null as unknown as PropType<string>, default: "offline" },
+    label: { type: String as unknown as PropType<string>, default: "" },
+    tone: { type: String as unknown as PropType<string>, default: "offline" },
     appearance: { type: Function as PropType<(p: ReadonlyBadgeProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
   },
   data() {

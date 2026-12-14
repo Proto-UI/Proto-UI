@@ -2,7 +2,6 @@
   "version": 6,
   "id": "ReturnedValues",
   "name": "ReturnedValues",
-  "prototypeName": "returned-values",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
     "start": 156,

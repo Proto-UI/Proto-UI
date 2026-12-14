@@ -25,8 +25,8 @@ interface AxisInputs {
 const Axis = Vue.extend({
   name: "Axis",
   props: {
-    reverse: { type: null as unknown as PropType<boolean>, default: false },
-    disabled: { type: null as unknown as PropType<boolean>, default: false },
+    reverse: { type: Boolean as unknown as PropType<boolean>, default: false },
+    disabled: { type: Boolean as unknown as PropType<boolean>, default: false },
   },
   data() {
     const $vm = this;

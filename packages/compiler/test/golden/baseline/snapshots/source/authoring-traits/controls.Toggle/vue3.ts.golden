@@ -37,9 +37,9 @@ interface ToggleState {
 const Toggle = defineComponent({
   name: "Toggle",
   props: {
-    disabled: { type: null as unknown as PropType<boolean>, default: false },
-    focusDisabled: { type: null as unknown as PropType<boolean>, default: false },
-    active: { type: null as unknown as PropType<boolean>, default: undefined },
+    disabled: { type: Boolean as unknown as PropType<boolean>, default: false },
+    focusDisabled: { type: Boolean as unknown as PropType<boolean>, default: false },
+    active: { type: Boolean as unknown as PropType<boolean>, default: undefined },
     puiTriggerParent: { type: Object as PropType<TriggerRoute>, default: undefined },
     instanceAssociations: { type: Object as PropType<InstanceAssociations>, default: undefined },
     appearance: { type: Function as PropType<(p: ToggleProjection) => CSSProperties>, default: undefined },

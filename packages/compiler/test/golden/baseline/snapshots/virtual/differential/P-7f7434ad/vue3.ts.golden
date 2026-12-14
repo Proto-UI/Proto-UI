@@ -7,7 +7,7 @@ interface PInputs {
 const P = defineComponent({
   name: "P",
   props: {
-    n: { type: null as unknown as PropType<number>, default: 1 },
+    n: { type: Number as unknown as PropType<number>, default: 1 },
   },
   setup($props) {
     const $read = (): PInputs => ({ n: ((($props.n) as unknown) === undefined ? 1 : readNumber($props.n, "P.n")) });

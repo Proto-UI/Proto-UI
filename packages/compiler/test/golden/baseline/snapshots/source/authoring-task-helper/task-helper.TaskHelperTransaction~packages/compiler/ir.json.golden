@@ -2,7 +2,6 @@
   "version": 6,
   "id": "TaskHelperTransaction",
   "name": "TaskHelperTransaction",
-  "prototypeName": "task-helper-transaction",
   "source": {
     "file": "test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
     "start": 362,

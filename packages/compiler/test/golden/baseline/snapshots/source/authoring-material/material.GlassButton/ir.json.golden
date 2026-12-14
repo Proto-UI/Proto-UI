@@ -2,7 +2,6 @@
   "version": 6,
   "id": "GlassButton",
   "name": "GlassButton",
-  "prototypeName": "material-glass-button",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
     "start": 677,
@@ -557,8 +556,7 @@
       ],
       "dependencies": [
         "st_preference_reducedMotion:1"
-      ],
-      "hookOrigin": "as-motion-aware"
+      ]
     },
     {
       "binding": {

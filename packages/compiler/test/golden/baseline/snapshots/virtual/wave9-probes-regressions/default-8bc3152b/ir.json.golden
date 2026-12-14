@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Sample",
   "name": "Sample",
-  "prototypeName": "tabindex-box",
   "source": {
     "file": "sample.proto.ts",
     "start": 76,

@@ -31,9 +31,9 @@ interface RowsInputs {
 const Rows = defineComponent({
   name: "Rows",
   props: {
-    items: { type: null as unknown as PropType<Data0>, required: true },
-    extent: { type: null as unknown as PropType<number>, default: 20 },
-    position: { type: null as unknown as PropType<number>, default: 0 },
+    items: { type: Array as unknown as PropType<Data0>, required: true },
+    extent: { type: Number as unknown as PropType<number>, default: 20 },
+    position: { type: Number as unknown as PropType<number>, default: 0 },
   },
   emits: {
     windowed: (_v: Data1) => true,

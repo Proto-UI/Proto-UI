@@ -15,8 +15,8 @@ interface DeliveryBadgeInputs {
 const DeliveryBadge = defineComponent({
   name: "DeliveryBadge",
   props: {
-    connected: { type: null as unknown as PropType<boolean>, required: true },
-    caption: { type: null as unknown as PropType<string>, required: true },
+    connected: { type: Boolean as unknown as PropType<boolean>, required: true },
+    caption: { type: String as unknown as PropType<string>, required: true },
     appearance: { type: Function as PropType<(p: DeliveryBadgeProjection) => CSSProperties>, default: undefined },
   },
   setup($props, { expose: $expose }) {

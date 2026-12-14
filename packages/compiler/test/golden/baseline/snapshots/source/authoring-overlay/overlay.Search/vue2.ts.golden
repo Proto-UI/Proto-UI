@@ -12,8 +12,8 @@ interface SearchInputs {
 const Search = Vue.extend({
   name: "Search",
   props: {
-    item: { type: null as unknown as PropType<string>, default: "" },
-    query: { type: null as unknown as PropType<string>, default: "" },
+    item: { type: String as unknown as PropType<string>, default: "" },
+    query: { type: String as unknown as PropType<string>, default: "" },
   },
   data() {
     const $vm = this;

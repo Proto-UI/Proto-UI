@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Panel",
   "name": "Panel",
-  "prototypeName": "hook-host",
   "source": {
     "file": "entry.ts",
     "start": 623,
@@ -89,8 +88,7 @@
           }
         }
       ],
-      "dependencies": [],
-      "hookOrigin": "use-pair"
+      "dependencies": []
     },
     {
       "binding": {
@@ -122,8 +120,7 @@
           }
         }
       ],
-      "dependencies": [],
-      "hookOrigin": "use-pair"
+      "dependencies": []
     },
     {
       "binding": {
@@ -188,8 +185,7 @@
           }
         }
       ],
-      "dependencies": [],
-      "hookOrigin": "use-pair"
+      "dependencies": []
     },
     {
       "binding": {

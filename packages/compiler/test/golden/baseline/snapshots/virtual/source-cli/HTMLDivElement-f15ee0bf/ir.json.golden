@@ -2,7 +2,6 @@
   "version": 6,
   "id": "HTMLDivElement",
   "name": "HTMLDivElement",
-  "prototypeName": "synchronous-created",
   "source": {
     "file": "created.proto.ts.txt",
     "start": 76,

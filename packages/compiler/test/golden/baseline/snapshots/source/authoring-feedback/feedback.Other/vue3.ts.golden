@@ -10,10 +10,10 @@ interface OtherInputs {
 const Other = defineComponent({
   name: "Other",
   props: {
-    size: { type: null as unknown as PropType<number>, default: 24 },
-    strokeWidth: { type: null as unknown as PropType<number>, default: 2 },
-    stroke: { type: null as unknown as PropType<string>, default: "currentColor" },
-    fill: { type: null as unknown as PropType<string>, default: "none" },
+    size: { type: Number as unknown as PropType<number>, default: 24 },
+    strokeWidth: { type: Number as unknown as PropType<number>, default: 2 },
+    stroke: { type: String as unknown as PropType<string>, default: "currentColor" },
+    fill: { type: String as unknown as PropType<string>, default: "none" },
   },
   setup($props) {
     const $read = (): OtherInputs => ({ size: ((($props.size) as unknown) === undefined ? 24 : readNumber($props.size, "Other.size")), strokeWidth: ((($props.strokeWidth) as unknown) === undefined ? 2 : readNumber($props.strokeWidth, "Other.strokeWidth")), stroke: ((($props.stroke) as unknown) === undefined ? "currentColor" : readText($props.stroke, "Other.stroke")), fill: ((($props.fill) as unknown) === undefined ? "none" : readText($props.fill, "Other.fill")) });

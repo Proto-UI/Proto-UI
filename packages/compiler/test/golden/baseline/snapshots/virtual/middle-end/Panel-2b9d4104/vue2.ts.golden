@@ -20,7 +20,7 @@ interface PanelState {
 const Panel = Vue.extend({
   name: "Panel",
   props: {
-    base: { type: null as unknown as PropType<number>, default: 1 },
+    base: { type: Number as unknown as PropType<number>, default: 1 },
     appearance: { type: Function as PropType<(p: PanelProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
   },
   data() {

@@ -19,7 +19,7 @@ interface HTMLDivElementInputs {
 const HTMLDivElement = defineComponent({
   name: "HTMLDivElement",
   props: {
-    seed: { type: null as unknown as PropType<string>, default: "unconfigured" },
+    seed: { type: String as unknown as PropType<string>, default: "unconfigured" },
     appearance: { type: Function as PropType<(p: HTMLDivElementProjection) => CSSProperties>, default: undefined },
   },
   emits: {

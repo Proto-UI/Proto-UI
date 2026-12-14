@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Fixed",
   "name": "Fixed",
-  "prototypeName": "fixed-curve",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
     "start": 1396,

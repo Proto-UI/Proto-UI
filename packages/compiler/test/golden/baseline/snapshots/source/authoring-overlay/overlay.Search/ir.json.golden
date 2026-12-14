@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Search",
   "name": "Search",
-  "prototypeName": "filter",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
     "start": 4644,

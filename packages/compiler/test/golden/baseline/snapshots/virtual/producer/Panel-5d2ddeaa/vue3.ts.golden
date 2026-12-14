@@ -8,7 +8,7 @@ interface PanelInputs {
 const Panel = defineComponent({
   name: "Panel",
   props: {
-    locked: { type: null as unknown as PropType<boolean>, default: false },
+    locked: { type: Boolean as unknown as PropType<boolean>, default: false },
   },
   setup($props) {
     const $read = (): PanelInputs => ({ locked: ((($props.locked) as unknown) === undefined ? false : readBool($props.locked, "Panel.locked")) });

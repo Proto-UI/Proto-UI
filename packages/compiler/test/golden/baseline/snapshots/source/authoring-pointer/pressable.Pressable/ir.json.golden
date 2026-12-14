@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Pressable",
   "name": "Pressable",
-  "prototypeName": "authoring-pressable",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
     "start": 314,

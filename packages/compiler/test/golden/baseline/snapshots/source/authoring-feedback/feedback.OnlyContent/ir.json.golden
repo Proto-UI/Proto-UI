@@ -2,7 +2,6 @@
   "version": 6,
   "id": "OnlyContent",
   "name": "OnlyContent",
-  "prototypeName": "only-content",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
     "start": 2832,

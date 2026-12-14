@@ -48,7 +48,7 @@ interface GroupState {
 const Group = defineComponent({
   name: "Group",
   props: {
-    wrap: { type: null as unknown as PropType<boolean>, default: true },
+    wrap: { type: Boolean as unknown as PropType<boolean>, default: true },
     appearance: { type: Function as PropType<(p: GroupProjection) => CSSProperties>, default: undefined },
   },
   setup($props, { slots: $slots, expose: $expose }) {
@@ -186,8 +186,8 @@ interface ChoiceInputs {
 const Choice = defineComponent({
   name: "Choice",
   props: {
-    label: { type: null as unknown as PropType<string>, default: "" },
-    disabled: { type: null as unknown as PropType<boolean>, default: false },
+    label: { type: String as unknown as PropType<string>, default: "" },
+    disabled: { type: Boolean as unknown as PropType<boolean>, default: false },
     appearance: { type: Function as PropType<(p: ChoiceProjection) => CSSProperties>, default: undefined },
   },
   setup($props, { expose: $expose }) {

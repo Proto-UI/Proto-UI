@@ -31,7 +31,7 @@ interface PanelInputs {
 const Panel = defineComponent({
   name: "Panel",
   props: {
-    pick: { type: null as unknown as PropType<string>, default: "" },
+    pick: { type: String as unknown as PropType<string>, default: "" },
   },
   setup($props) {
     const $read = (): PanelInputs => ({ pick: ((($props.pick) as unknown) === undefined ? "" : readText($props.pick, "Panel.pick")) });

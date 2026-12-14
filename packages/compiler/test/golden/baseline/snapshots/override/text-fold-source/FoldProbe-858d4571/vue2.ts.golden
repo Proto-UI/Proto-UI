@@ -9,7 +9,7 @@ interface FoldProbeInputs {
 const FoldProbe = Vue.extend({
   name: "FoldProbe",
   props: {
-    value: { type: null as unknown as PropType<string>, default: "A\u093E|B\u20DD|\u00C9\u0130|\uFB03 \uFF21|\u039F\u03A3" },
+    value: { type: String as unknown as PropType<string>, default: "A\u093E|B\u20DD|\u00C9\u0130|\uFB03 \uFF21|\u039F\u03A3" },
   },
   data() {
     const $vm = this;

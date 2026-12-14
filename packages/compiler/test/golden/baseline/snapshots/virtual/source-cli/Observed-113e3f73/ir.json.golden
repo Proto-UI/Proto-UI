@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Observed",
   "name": "Observed",
-  "prototypeName": "observed-emit",
   "source": {
     "file": "observed.proto.ts",
     "start": 115,

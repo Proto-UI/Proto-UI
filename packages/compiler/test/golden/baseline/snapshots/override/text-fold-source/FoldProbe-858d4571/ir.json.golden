@@ -2,7 +2,6 @@
   "version": 6,
   "id": "FoldProbe",
   "name": "FoldProbe",
-  "prototypeName": "fold-source",
   "source": {
     "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
     "start": 85,

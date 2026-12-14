@@ -71,6 +71,7 @@ export { declareExtern, delay, type ExternHandle, type TaskContext, type TaskExt
 export { InputRejection } from './authoring-input.ts';
 export { tw, type StyleHandle as StyleTokens } from './spec/feedback/style.ts';
 export type { TemplateNode } from './spec/template';
+export type { SvgFactories, SvgTemplateNode as SvgNode } from './spec/template';
 export type { Prototype } from './prototype';
 
 export const text = Object.freeze({

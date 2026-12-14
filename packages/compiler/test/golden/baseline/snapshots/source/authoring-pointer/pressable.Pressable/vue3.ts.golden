@@ -28,7 +28,7 @@ interface PressableState {
 const Pressable = defineComponent({
   name: "Pressable",
   props: {
-    disabled: { type: null as unknown as PropType<boolean>, default: false },
+    disabled: { type: Boolean as unknown as PropType<boolean>, default: false },
     appearance: { type: Function as PropType<(p: PressableProjection) => CSSProperties>, default: undefined },
   },
   emits: {

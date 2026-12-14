@@ -13,10 +13,10 @@ interface PictureInputs {
 const Picture = Vue.extend({
   name: "Picture",
   props: {
-    uri: { type: null as unknown as PropType<string>, default: "" },
-    description: { type: null as unknown as PropType<string>, default: "" },
-    decorative: { type: null as unknown as PropType<boolean>, default: false },
-    fit: { type: null as unknown as PropType<"contain" | "cover" | "fill">, default: "contain" },
+    uri: { type: String as unknown as PropType<string>, default: "" },
+    description: { type: String as unknown as PropType<string>, default: "" },
+    decorative: { type: Boolean as unknown as PropType<boolean>, default: false },
+    fit: { type: String as unknown as PropType<"contain" | "cover" | "fill">, default: "contain" },
   },
   data() {
     const $vm = this;

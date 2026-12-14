@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Panel",
   "name": "Panel",
-  "prototypeName": "complete-domain",
   "source": {
     "file": "entry.ts",
     "start": 116,

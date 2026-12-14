@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Panel",
   "name": "Panel",
-  "prototypeName": "two",
   "source": {
     "file": "entry.ts",
     "start": 153,
@@ -40,8 +39,7 @@
           }
         }
       ],
-      "dependencies": [],
-      "hookOrigin": "hnumber"
+      "dependencies": []
     },
     {
       "binding": {
@@ -68,8 +66,7 @@
           }
         }
       ],
-      "dependencies": [],
-      "hookOrigin": "hstring"
+      "dependencies": []
     },
     {
       "binding": {

@@ -22,9 +22,9 @@ interface PickerInputs {
 const Picker = Vue.extend({
   name: "Picker",
   props: {
-    accept: { type: null as unknown as PropType<string>, default: "" },
-    multiple: { type: null as unknown as PropType<boolean>, default: false },
-    disabled: { type: null as unknown as PropType<boolean>, default: false },
+    accept: { type: String as unknown as PropType<string>, default: "" },
+    multiple: { type: Boolean as unknown as PropType<boolean>, default: false },
+    disabled: { type: Boolean as unknown as PropType<boolean>, default: false },
   },
   data() {
     const $vm = this;

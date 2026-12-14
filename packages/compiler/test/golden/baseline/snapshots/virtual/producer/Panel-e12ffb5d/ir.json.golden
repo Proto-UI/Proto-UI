@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Panel",
   "name": "Panel",
-  "prototypeName": "pair-equality",
   "source": {
     "file": "entry.ts",
     "start": 237,

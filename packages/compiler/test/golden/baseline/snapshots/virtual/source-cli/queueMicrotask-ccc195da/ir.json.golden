@@ -2,7 +2,6 @@
   "version": 6,
   "id": "queueMicrotask",
   "name": "queueMicrotask",
-  "prototypeName": "authoring-controlled-toggle",
   "source": {
     "file": "controlled-toggle.proto.ts.txt",
     "start": 235,

@@ -7,7 +7,7 @@ interface SampleInputs {
 const Sample = defineComponent({
   name: "Sample",
   props: {
-    label: { type: null as unknown as PropType<string>, default: "hi" },
+    label: { type: String as unknown as PropType<string>, default: "hi" },
   },
   setup($props) {
     const $read = (): SampleInputs => ({ label: ((($props.label) as unknown) === undefined ? "hi" : readText($props.label, "Sample.label")) });

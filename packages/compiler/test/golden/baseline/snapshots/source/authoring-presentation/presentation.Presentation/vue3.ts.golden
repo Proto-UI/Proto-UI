@@ -204,8 +204,8 @@ interface AxisInputs {
 const Axis = defineComponent({
   name: "Axis",
   props: {
-    reverse: { type: null as unknown as PropType<boolean>, default: false },
-    disabled: { type: null as unknown as PropType<boolean>, default: false },
+    reverse: { type: Boolean as unknown as PropType<boolean>, default: false },
+    disabled: { type: Boolean as unknown as PropType<boolean>, default: false },
   },
   emits: {
     dragged: (_v: Data2) => true,
@@ -266,9 +266,9 @@ interface RowsInputs {
 const Rows = defineComponent({
   name: "Rows",
   props: {
-    items: { type: null as unknown as PropType<Data0>, required: true },
-    extent: { type: null as unknown as PropType<number>, default: 20 },
-    position: { type: null as unknown as PropType<number>, default: 0 },
+    items: { type: Array as unknown as PropType<Data0>, required: true },
+    extent: { type: Number as unknown as PropType<number>, default: 20 },
+    position: { type: Number as unknown as PropType<number>, default: 0 },
   },
   emits: {
     windowed: (_v: Data3) => true,
@@ -386,9 +386,9 @@ interface FadeInputs {
 const Fade = defineComponent({
   name: "Fade",
   props: {
-    shown: { type: null as unknown as PropType<boolean>, default: true },
-    ms: { type: null as unknown as PropType<number>, default: 80 },
-    noise: { type: null as unknown as PropType<number>, default: 0 },
+    shown: { type: Boolean as unknown as PropType<boolean>, default: true },
+    ms: { type: Number as unknown as PropType<number>, default: 80 },
+    noise: { type: Number as unknown as PropType<number>, default: 0 },
   },
   emits: {
     changed: (_v: Data5) => true,
@@ -452,8 +452,8 @@ interface QuietInputs {
 const Quiet = defineComponent({
   name: "Quiet",
   props: {
-    shown: { type: null as unknown as PropType<boolean>, default: true },
-    ms: { type: null as unknown as PropType<number>, default: 80 },
+    shown: { type: Boolean as unknown as PropType<boolean>, default: true },
+    ms: { type: Number as unknown as PropType<number>, default: 80 },
   },
   setup($props) {
     const $read = (): QuietInputs => ({ shown: ((($props.shown) as unknown) === undefined ? true : readBool($props.shown, "Quiet.shown")), ms: ((($props.ms) as unknown) === undefined ? 80 : readNumber($props.ms, "Quiet.ms")) });
@@ -502,7 +502,7 @@ interface PresentationInputs {
 const Presentation = defineComponent({
   name: "Presentation",
   props: {
-    items: { type: null as unknown as PropType<Data0>, required: true },
+    items: { type: Array as unknown as PropType<Data0>, required: true },
   },
   setup($props, { slots: $slots }) {
     const $read = (): PresentationInputs => ({ items: ((($props.items) as unknown) === undefined ? missingInput("Presentation.items") : readTextList($props.items, "Presentation.items")) });

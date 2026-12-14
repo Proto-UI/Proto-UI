@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Picker",
   "name": "Picker",
-  "prototypeName": "picker",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
     "start": 2627,

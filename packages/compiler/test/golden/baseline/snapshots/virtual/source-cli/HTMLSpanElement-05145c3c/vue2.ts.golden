@@ -16,8 +16,8 @@ interface HTMLSpanElementInputs {
 const HTMLSpanElement = Vue.extend({
   name: "HTMLSpanElement",
   props: {
-    label: { type: null as unknown as PropType<string>, default: "" },
-    tone: { type: null as unknown as PropType<string>, default: "offline" },
+    label: { type: String as unknown as PropType<string>, default: "" },
+    tone: { type: String as unknown as PropType<string>, default: "offline" },
     appearance: { type: Function as PropType<(p: HTMLSpanElementProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
   },
   data() {

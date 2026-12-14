@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Selector",
   "name": "Selector",
-  "prototypeName": "selector-fixture",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
     "start": 5340,
@@ -400,7 +399,6 @@
     {
       "id": "Group",
       "name": "Group",
-      "prototypeName": "selection-owner",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
         "start": 504,
@@ -1924,7 +1922,6 @@
     {
       "id": "Choice",
       "name": "Choice",
-      "prototypeName": "selectable-row",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
         "start": 3186,
@@ -2912,7 +2909,6 @@
     {
       "id": "Indicator",
       "name": "Indicator",
-      "prototypeName": "current-indicator",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
         "start": 5087,

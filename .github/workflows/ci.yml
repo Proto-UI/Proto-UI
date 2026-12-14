@@ -197,6 +197,9 @@ jobs:
           corepack pnpm@10.32.1 -s check:types:workspace
 
       # The producer imports built workspace exports even in source tests.
+      - name: Check the emit architecture boundary
+        run: corepack pnpm@10.32.1 -s check:architecture-boundary
+
       - name: Prepare compiler dependencies and run the compiler review gates
         run: corepack pnpm@10.32.1 -s check:compiler-gates
 

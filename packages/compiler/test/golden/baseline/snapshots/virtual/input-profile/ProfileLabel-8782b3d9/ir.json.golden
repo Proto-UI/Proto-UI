@@ -2,7 +2,6 @@
   "version": 6,
   "id": "ProfileLabel",
   "name": "ProfileLabel",
-  "prototypeName": "profile-label",
   "source": {
     "file": "app/views/label.proto.ts.txt",
     "start": 119,
