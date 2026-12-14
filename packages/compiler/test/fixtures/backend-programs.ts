@@ -21,6 +21,7 @@ const text = (value: string): Expr => ({ kind: 'lit', value: { kind: 'text', val
 const num = (bits: string): Expr => ({ kind: 'lit', value: { kind: 'number', bits } });
 const tokens = (...values: string[]): Expr => ({ kind: 'lit', value: { kind: 'tokens', values } });
 const ref = (kind: 'prop' | 'state' | 'capture' | 'ref', id: string): Expr => ({ kind, id });
+const context = (id: string): Expr => ({ kind: 'context', id });
 const call = (fn: string, ...args: Expr[]): Expr => ({ kind: 'call', fn, args });
 const bin = (
   op: 'add' | 'mul' | 'concat' | 'eq',
@@ -396,6 +397,25 @@ export function localCounter(): ComponentIR {
         [set('count', bin('add', ref('state', 'count'), num('3ff0000000000000'))), ret()]
       ),
     ],
+  };
+}
+
+export function contextReader(): ComponentIR {
+  const key = bind('levelKey', 'text', 'LEVEL'),
+    level = bind('level', 'text');
+  return {
+    ...emptyBase,
+    id: 'context-reader',
+    name: 'ContextReader',
+    props: [],
+    fields: [],
+    signals: [],
+    projections: [],
+    actions: [],
+    keys: [{ binding: key, debugName: 'level', exportName: 'LEVEL' }],
+    consumes: [{ key: key.id, binding: level }],
+    behaviors: [read('visibleLevel', 'text', [level.id], context(level.id))],
+    view: textView('span', 'visibleLevel'),
   };
 }
 

@@ -6,6 +6,7 @@ import { vueProp } from '../targets/host-props.ts';
 import type {
   LocalHostBinding,
   LocalPublicHandle,
+  NativeContextRead,
   NativeSignal,
 } from '../emit/typescript-local.ts';
 import {
@@ -14,6 +15,7 @@ import {
   identifier as id,
   member,
   property,
+  propertyName,
   scalarType,
 } from '../emit/typescript-ast.ts';
 import {
@@ -70,6 +72,13 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
       activityName = names.take('puiActivity'),
       disposeName: string | undefined;
     const inputNames = new Set<string>();
+    const contextDeclarations: ts.Statement[] = [];
+    const contextInjections: {
+      name: string;
+      key: ts.Expression;
+      debugName: string;
+      origin: string;
+    }[] = [];
     const assignActive = (on: ts.Expression) => stmt(f.createAssignment(active, on));
     const children = (value: ts.Expression) =>
       f.createBinaryExpression(
@@ -155,6 +164,84 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
         );
         const readCallback = id(imports.add('@proto.ui/compiler/support/values', 'readCallback'));
         return call(readCallback, [member(id(props), name), f.createStringLiteral(origin)]);
+      },
+      contextKey(key, type, _check, _same) {
+        const local = names.take(key.binding.name),
+          valueType = f.createFunctionTypeNode(undefined, [], type),
+          keyType = !legacy
+            ? f.createTypeReferenceNode(vue('InjectionKey', true), [valueType])
+            : undefined;
+        contextDeclarations.push(
+          variable(
+            local,
+            f.createCallExpression(id('Symbol'), undefined, [f.createStringLiteral(key.debugName)]),
+            keyType
+          )
+        );
+        if (key.exportName)
+          contextDeclarations.push(
+            f.createExportDeclaration(
+              undefined,
+              false,
+              f.createNamedExports([f.createExportSpecifier(false, id(local), id(key.exportName))])
+            )
+          );
+        return id(local);
+      },
+      contextRead(key, _type, debugName, origin): NativeContextRead {
+        if (legacy) {
+          const name = names.take(`context_${debugName}`);
+          contextInjections.push({ name, key, debugName, origin });
+          return {
+            initialize: member(vm, name),
+            value: (reference) => call(reference, []),
+          };
+        }
+        const inject = vue('inject'),
+          requireProvider = id(
+            imports.add('@proto.ui/compiler/support/context', 'requireProvider')
+          ),
+          provider = call(requireProvider, [
+            call(inject, [key, id('undefined')]),
+            f.createStringLiteral(debugName),
+            f.createStringLiteral(origin),
+          ]);
+        if (legacy)
+          return {
+            initialize: provider,
+            value: (reference) => call(reference, []),
+          };
+        const providerName = names.take(`context_${debugName}_provider`),
+          computed = vue('computed'),
+          value = call(
+            f.createArrowFunction(
+              undefined,
+              undefined,
+              [],
+              undefined,
+              undefined,
+              block([
+                variable(providerName, provider),
+                ret(
+                  f.createCallExpression(computed, undefined, [
+                    f.createArrowFunction(
+                      undefined,
+                      undefined,
+                      [],
+                      undefined,
+                      undefined,
+                      call(id(providerName), [])
+                    ),
+                  ])
+                ),
+              ])
+            ),
+            []
+          );
+        return {
+          initialize: value,
+          value: (reference) => member(reference, 'value'),
+        };
       },
       appearance(type, origin) {
         const styleType = legacy
@@ -254,6 +341,36 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
           property('name', f.createStringLiteral(authoredName)),
         ];
         if (inputProperties.length) entries.push(property('props', object(inputProperties)));
+        if (legacy && contextInjections.length) {
+          const missingProvider = id(
+            imports.add('@proto.ui/compiler/support/context', 'missingProvider')
+          );
+          entries.push(
+            property(
+              'inject',
+              object(
+                contextInjections.map(({ name, key, debugName, origin }) =>
+                  property(
+                    name,
+                    object([
+                      property('from', key),
+                      property(
+                        'default',
+                        arrow(
+                          [],
+                          call(missingProvider, [
+                            f.createStringLiteral(debugName),
+                            f.createStringLiteral(origin),
+                          ])
+                        )
+                      ),
+                    ])
+                  )
+                )
+              )
+            )
+          );
+        }
         const activity = hasEvents ? [variable(active.text, f.createTrue(), undefined, true)] : [];
         if (!legacy) {
           const expose = handle ? names.take('$expose') : undefined;
@@ -388,6 +505,9 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
             call(member(id(imports.addDefault('vue', 'Vue')), 'extend'), [object(entries)])
           ),
         ];
+      },
+      declarations() {
+        return contextDeclarations;
       },
     };
   };

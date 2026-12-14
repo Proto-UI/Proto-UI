@@ -1,6 +1,10 @@
 /** React bindings for an already compiled local TypeScript module. */
 import ts from 'typescript';
-import type { LocalHostBinding, NativeSignal } from '../emit/typescript-local.ts';
+import type {
+  LocalHostBinding,
+  NativeContextRead,
+  NativeSignal,
+} from '../emit/typescript-local.ts';
 import { eventPropName } from '../emit/ts-common.ts';
 import {
   call,
@@ -31,6 +35,7 @@ export const reactLocalBinding: LocalHostBinding = ({
   const owner = names.take('$owner');
   const ownerExpr = id(owner);
   const inputProperties: ts.PropertySignature[] = [];
+  const contextDeclarations: ts.Statement[] = [];
   return {
     inputAbsence: 'own-property',
     hasOwnInput(name) {
@@ -63,6 +68,39 @@ export const reactLocalBinding: LocalHostBinding = ({
       );
       const readCallback = id(imports.add('@proto.ui/compiler/support/values', 'readCallback'));
       return call(readCallback, [member(id(props), name), f.createStringLiteral(origin)]);
+    },
+    contextKey(key, type, check, same) {
+      const local = names.take(key.binding.name),
+        identity = names.take(`${local}Id`),
+        native = id(imports.add('@proto.ui/compiler/support/react', 'createNativeContext'));
+      contextDeclarations.push(
+        variable(identity, f.createCallExpression(id('Symbol'), undefined, [])),
+        variable(
+          local,
+          f.createCallExpression(
+            native,
+            [type, f.createTypeQueryNode(id(identity))],
+            [id(identity), f.createStringLiteral(key.debugName), check, same]
+          )
+        )
+      );
+      if (key.exportName)
+        contextDeclarations.push(
+          f.createExportDeclaration(
+            undefined,
+            false,
+            f.createNamedExports([f.createExportSpecifier(false, id(local), id(key.exportName))])
+          )
+        );
+      return id(local);
+    },
+    contextRead(key, _type, _debugName, origin): NativeContextRead {
+      const required = id(imports.add('@proto.ui/compiler/support/react', 'useRequiredContext')),
+        snapshot = id(imports.add('@proto.ui/compiler/support/react', 'useContextSnapshot'));
+      return {
+        initialize: call(snapshot, [call(required, [key, f.createStringLiteral(origin)])]),
+        value: (reference) => reference,
+      };
     },
     appearance(type, origin) {
       inputProperties.push(
@@ -136,6 +174,7 @@ export const reactLocalBinding: LocalHostBinding = ({
     },
     declarations() {
       return [
+        ...contextDeclarations,
         f.createInterfaceDeclaration(
           [f.createModifier(ts.SyntaxKind.ExportKeyword)],
           propsName,

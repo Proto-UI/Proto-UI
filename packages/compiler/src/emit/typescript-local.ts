@@ -8,6 +8,7 @@ import {
   type Expr,
   type Binding,
   type CommitEffect,
+  type ContextKeyIR,
   type Stmt,
   type ViewNode,
   type ValueType,
@@ -78,9 +79,25 @@ export interface NativeSignal {
   type: ts.TypeNode;
   unit: boolean;
 }
+export interface NativeContextRead {
+  initialize: ts.Expression;
+  value(reference: ts.Expression): ts.Expression;
+}
 export interface LocalHost {
   input(spec: NativeInput): ts.Expression;
   signal(spec: NativeSignal, origin: string): ts.Expression;
+  contextKey(
+    key: ContextKeyIR,
+    type: ts.TypeNode,
+    check: ts.Expression,
+    same: ts.Expression
+  ): ts.Expression;
+  contextRead(
+    key: ts.Expression,
+    type: ts.TypeNode,
+    debugName: string,
+    origin: string
+  ): NativeContextRead;
   inputAbsence: 'own-property' | 'defined-value';
   hasOwnInput?: (name: string) => ts.Expression;
   storage(name: string, type: ts.TypeNode, writable: boolean, hint: string): LocalStorage;
@@ -145,6 +162,43 @@ function readonlyInputModule(unit: LoweredUnit): boolean {
     ) &&
     ir.behaviors.every((fn) => !facts.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure') &&
     ![...facts.behaviors.values()].some((f) => f.mayFail || f.hasEffects || f.writes.size)
+  );
+}
+
+function contextConsumerModule(unit: LoweredUnit): boolean {
+  const ir = unit.ir,
+    info = unit.bodies.get(ir.id)!;
+  return (
+    unit.description.language === 'typescript' &&
+    !info.localOnly &&
+    ir.props.length === 0 &&
+    ir.fields.length === 0 &&
+    ir.signals.length === 0 &&
+    ir.actions.length === 0 &&
+    ir.projections.length === 0 &&
+    ir.consumes.length > 0 &&
+    ir.provides.length === 0 &&
+    ir.created.length === 0 &&
+    !ir.unmounted?.length &&
+    ir.tasks.length === 0 &&
+    ir.capabilities.length === 0 &&
+    !ir.observers?.length &&
+    !ir.connections?.length &&
+    !ir.controlled?.length &&
+    componentBodies(ir).length === 1 &&
+    ir.keys.length > 0 &&
+    !unit.reachedExterns.length &&
+    [...viewNodes(ir.view)].every(
+      (node) =>
+        node.kind === 'text' ||
+        (node.kind === 'element' &&
+          !node.activate &&
+          !node.children.some((child) => child.kind === 'child' || child.kind === 'slot'))
+    ) &&
+    [...info.behaviors.values()].every(
+      (facts) => !facts.mayFail && !facts.hasEffects && !facts.writes.size
+    ) &&
+    ir.behaviors.every((fn) => !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure')
   );
 }
 
@@ -368,13 +422,14 @@ function publicModule(unit: LoweredUnit): boolean {
 /** Admission belongs to the shared language path, not a host binding. */
 export function supportsLocalModule(unit: LoweredUnit): boolean {
   const ir = unit.ir,
-    info = unit.bodies.get(ir.id)!;
+    info = unit.bodies.get(ir.id)!,
+    contextModule = contextConsumerModule(unit);
   return (
     unit.description.language === 'typescript' &&
-    (info.localOnly || readonlyInputModule(unit) || publicModule(unit)) &&
+    (info.localOnly || readonlyInputModule(unit) || publicModule(unit) || contextModule) &&
     componentBodies(ir).length === 1 &&
     !ir.types.some((type) => type.kind === 'part' || type.kind === 'parts') &&
-    !ir.keys.length &&
+    (contextModule || !ir.keys.length) &&
     !ir.families?.length &&
     !unit.reachedExterns.length &&
     ![...info.behaviors.values()].some((facts) => facts.capOps.size)
@@ -429,6 +484,7 @@ export function lowerLocalModule(
   });
   const isReadonlyModule = readonlyInputModule(unit),
     isPublicModule = publicModule(unit),
+    isContextModule = contextConsumerModule(unit),
     publicOwner = isPublicModule ? host.publicOwner : undefined;
   if (isPublicModule && !publicOwner)
     throw new TypeError('The selected host has no public owner realization.');
@@ -441,6 +497,32 @@ export function lowerLocalModule(
     sameTokensName: names.take('sameTokens'),
   };
   const typeOf = (type: ValueType) => tsTypeNode(data, type);
+  const contextSupport = (name: string) =>
+    id(imports.add('@proto.ui/compiler/support/values', name, name));
+  const contextKeys = new Map<string, ts.Expression>();
+  for (const key of ir.keys) {
+    const raw = id('$contextValue'),
+      left = id('$contextLeft'),
+      right = id('$contextRight'),
+      origin = f.createStringLiteral(`Context ${JSON.stringify(key.debugName)}`),
+      check = f.createArrowFunction(
+        undefined,
+        undefined,
+        [param('$contextValue')],
+        undefined,
+        undefined,
+        lowerReadValue(ir, contextSupport, key.binding.type, raw, origin, undefined, false)
+      ),
+      same = f.createArrowFunction(
+        undefined,
+        undefined,
+        [param('$contextLeft'), param('$contextRight')],
+        undefined,
+        undefined,
+        lowerEquality(data, key.binding.type, left, right, true)
+      );
+    contextKeys.set(key.binding.id, host.contextKey(key, typeOf(key.binding.type), check, same));
+  }
   const functions = new Map(
     ir.behaviors
       .filter((fn) => info.reachedBehaviors.has(fn.binding.id))
@@ -510,10 +592,14 @@ export function lowerLocalModule(
     );
     signalKeys.set(signal.id, names.take(`$signal_${signal.name}`));
   }
-  const bindings: readonly Binding[] = [...ir.props, ...ir.fields.map((field) => field.binding)];
+  const bindings: readonly Binding[] = [
+    ...ir.props,
+    ...ir.fields.map((field) => field.binding),
+    ...ir.consumes.map((context) => context.binding),
+  ];
   const captured = (fn: string) =>
     bindings.filter((binding) => info.behaviors.get(fn)!.reads.has(binding.id));
-  type Environment = ReadonlyMap<string, ts.Expression>;
+  type Environment = Map<string, ts.Expression>;
   const live: Environment = new Map([
     ...inputPlaces,
     ...signalReads,
@@ -524,6 +610,25 @@ export function lowerLocalModule(
     ...signalReads,
     ...[...fields].map(([key, field]) => [key, field.storage.rendered] as const),
   ]);
+  const contextReads: ts.Statement[] = [];
+  for (const context of ir.consumes) {
+    const key = contextKeys.get(context.key),
+      keyInfo = ir.keys.find((item) => item.binding.id === context.key);
+    if (!key || !keyInfo)
+      throw new TypeError(`Unknown Context key ${context.key} for ${context.binding.id}.`);
+    const name = names.take(`context_${context.binding.name}`),
+      read = host.contextRead(
+        key,
+        typeOf(context.binding.type),
+        keyInfo.debugName,
+        `${publicName}.${context.binding.name}`
+      ),
+      reference = id(name),
+      value = read.value(reference);
+    contextReads.push(variable(name, read.initialize));
+    live.set(context.binding.id, value);
+    rendered.set(context.binding.id, value);
+  }
   const inputObject = (values: ReadonlyMap<string, ts.Expression>) =>
     f.createObjectLiteralExpression(
       [
@@ -692,6 +797,7 @@ export function lowerLocalModule(
   }
   const body: ts.Statement[] = isReadonlyModule ? [] : [...inputs];
   if (publicOwner) body.push(...publicOwner.initialize(inputSnapshot, inputReader));
+  if (isContextModule) body.push(...contextReads);
   for (const field of fields.values())
     body.push(...field.storage.initialize(invoke(field.field.init, [], live)));
   const publicActions = isPublicModule

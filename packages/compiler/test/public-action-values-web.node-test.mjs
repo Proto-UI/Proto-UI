@@ -13,7 +13,7 @@ import { analyzeComponent } from '../src/middle.ts';
 import { CodeWriter } from '../src/emit/code-writer.ts';
 import { supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { returnedValues, scalarPublicValues } from './fixtures/public-action-values.mjs';
-import { latchedVersion, localCounter } from './fixtures/backend-programs.ts';
+import { contextReader, latchedVersion, localCounter } from './fixtures/backend-programs.ts';
 
 function multiInputLatchedVersion() {
   const ir = latchedVersion(),
@@ -445,6 +445,28 @@ const scalarActivationClient = `import { ScalarActivationCounter } from 'generat
     finally { instance.dispose(); } };
 `;
 
+const contextReaderMount = {
+  react: `import { createElement } from 'react';
+    import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
+    function mount() { const host = document.body.appendChild(document.createElement('main')), provider = LEVEL.createProvider('first');
+      const root = createRoot(host), render = () => flushSync(() => root.render(createElement(LEVEL.Provider, { value: provider }, createElement(ContextReader))));
+      render(); return { host, update(value) { provider.publish(value); return new Promise(resolve => setTimeout(resolve, 0)); }, dispose() { flushSync(() => root.unmount()); host.remove(); } }; }`,
+  vue3: `import { createApp, h, nextTick, provide, ref } from 'vue';
+    function mount() { const host = document.body.appendChild(document.createElement('main')), value = ref('first');
+      const app = createApp({ setup() { provide(LEVEL, () => value.value); return () => h(ContextReader); } }); app.mount(host);
+      return { host, update(next) { value.value = next; return nextTick(); }, dispose() { app.unmount(); host.remove(); } }; }`,
+  vue2: `import Vue from 'vue';
+    function mount() { const host = document.body.appendChild(document.createElement('main'));
+      const vm = new Vue({ data: () => ({ value: 'first' }), provide() { return { [LEVEL]: () => this.value }; }, render: h => h(ContextReader) }).$mount(); host.append(vm.$el);
+      return { host, update(next) { vm.value = next; return vm.$nextTick(); }, dispose() { vm.$destroy(); host.remove(); } }; }`,
+};
+
+const contextReaderClient = `import { ContextReader, LEVEL } from 'generated:ContextReader';
+  window.exerciseContextReader = async () => { const instance = mount();
+    try { const before = instance.host.textContent; await instance.update('second'); return { before, after: instance.host.textContent }; }
+    finally { instance.dispose(); } };
+`;
+
 async function bundleGenerated(target, generated, { mount, client, namespace }) {
   return build({
     stdin: { contents: mount[target] + client, resolveDir: compiler },
@@ -837,6 +859,50 @@ test('scalar public modules route view activation through the transaction owner'
         assert.deepEqual(await page.evaluate(() => window.exerciseScalarActivation()), {
           before: 0,
           after: 1,
+        });
+        assert.deepEqual(errors, []);
+      } finally {
+        await page.close();
+      }
+    });
+});
+
+test('native context consumers read and refresh an external provider', async (t) => {
+  const ir = contextReader();
+  for (const method of ['line', 'raw', 'capture', 'toString'])
+    t.mock.method(CodeWriter.prototype, method, () => {
+      throw new Error('A retired complete emitter was reached by the native context path');
+    });
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const [target, emit] of Object.entries(modernTargets))
+    await t.test(target, async () => {
+      const unit = analyzeComponent(ir, target);
+      assert.equal(unit.bodies.get(ir.id).localOnly, false);
+      assert.equal(supportsLocalModule(unit), true);
+      const generated = emit(ir);
+      assert.match(generated, /LEVEL/);
+      assert.match(
+        generated,
+        target === 'react'
+          ? /useRequiredContext/
+          : target === 'vue3'
+            ? /requireProvider/
+            : /missingProvider/
+      );
+      const bundle = await bundleGenerated(target, generated, {
+          mount: contextReaderMount,
+          client: contextReaderClient,
+          namespace: 'context-reader',
+        }),
+        page = await browser.newPage(),
+        errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      try {
+        await page.addScriptTag({ content: bundle.outputFiles[0].text });
+        assert.deepEqual(await page.evaluate(() => window.exerciseContextReader()), {
+          before: 'first',
+          after: 'second',
         });
         assert.deepEqual(errors, []);
       } finally {
