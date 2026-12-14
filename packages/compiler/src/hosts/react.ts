@@ -3,6 +3,7 @@ import ts from 'typescript';
 import type {
   LocalHostBinding,
   NativeContextRead,
+  NativeContextProvider,
   NativeSignal,
 } from '../emit/typescript-local.ts';
 import { eventPropName } from '../emit/ts-common.ts';
@@ -100,6 +101,29 @@ export const reactLocalBinding: LocalHostBinding = ({
       return {
         initialize: call(snapshot, [call(required, [key, f.createStringLiteral(origin)])]),
         value: (reference) => reference,
+      };
+    },
+    contextProvide(key, value, _origin): NativeContextProvider {
+      const provided = names.take('contextValue'),
+        useProvided = id(imports.add('@proto.ui/compiler/support/react', 'useProvidedContext'));
+      return {
+        setup: [
+          variable(
+            provided,
+            call(useProvided, [
+              key,
+              value,
+              f.createArrowFunction(undefined, undefined, [], undefined, undefined, value),
+            ])
+          ),
+        ],
+        wrap(view) {
+          return call(h, [
+            member(key, 'Provider'),
+            f.createObjectLiteralExpression([property('value', id(provided))], true),
+            view,
+          ]);
+        },
       };
     },
     appearance(type, origin) {

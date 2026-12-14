@@ -83,6 +83,10 @@ export interface NativeContextRead {
   initialize: ts.Expression;
   value(reference: ts.Expression): ts.Expression;
 }
+export interface NativeContextProvider {
+  setup: readonly ts.Statement[];
+  wrap(view: ts.Expression): ts.Expression;
+}
 export interface LocalHost {
   input(spec: NativeInput): ts.Expression;
   signal(spec: NativeSignal, origin: string): ts.Expression;
@@ -98,6 +102,7 @@ export interface LocalHost {
     debugName: string,
     origin: string
   ): NativeContextRead;
+  contextProvide(key: ts.Expression, value: ts.Expression, origin: string): NativeContextProvider;
   inputAbsence: 'own-property' | 'defined-value';
   hasOwnInput?: (name: string) => ts.Expression;
   storage(name: string, type: ts.TypeNode, writable: boolean, hint: string): LocalStorage;
@@ -197,6 +202,56 @@ function contextConsumerModule(unit: LoweredUnit): boolean {
     ) &&
     [...info.behaviors.values()].every(
       (facts) => !facts.mayFail && !facts.hasEffects && !facts.writes.size
+    ) &&
+    ir.behaviors.every((fn) => !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure')
+  );
+}
+
+function contextProviderModule(unit: LoweredUnit): boolean {
+  const ir = unit.ir,
+    info = unit.bodies.get(ir.id)!,
+    provide = ir.provides[0],
+    provider = provide && ir.behaviors.find((fn) => fn.binding.id === provide.fn),
+    facts = provider && info.behaviors.get(provider.binding.id),
+    key = provide && ir.keys.find((item) => item.binding.id === provide.key);
+  return (
+    unit.description.language === 'typescript' &&
+    !info.localOnly &&
+    ir.props.length === 1 &&
+    ir.fields.length === 0 &&
+    ir.signals.length === 0 &&
+    ir.actions.length === 0 &&
+    ir.projections.length === 0 &&
+    ir.consumes.length === 0 &&
+    ir.provides.length === 1 &&
+    ir.created.length === 0 &&
+    !ir.unmounted?.length &&
+    ir.tasks.length === 0 &&
+    ir.capabilities.length === 0 &&
+    !ir.observers?.length &&
+    !ir.connections?.length &&
+    !ir.controlled?.length &&
+    componentBodies(ir).length === 1 &&
+    ir.keys.length > 0 &&
+    Boolean(key && provider && facts) &&
+    ir.props[0]!.type === key!.binding.type &&
+    provider!.phase === 'pure' &&
+    facts!.reads.has(ir.props[0]!.id) &&
+    !facts!.mayFail &&
+    !facts!.hasEffects &&
+    !facts!.writes.size &&
+    !unit.reachedExterns.length &&
+    hasSlot(ir.view) &&
+    [...viewNodes(ir.view)].every(
+      (node) =>
+        node.kind === 'text' ||
+        node.kind === 'slot' ||
+        (node.kind === 'element' &&
+          !node.activate &&
+          !node.children.some((child) => child.kind === 'child'))
+    ) &&
+    [...info.behaviors.values()].every(
+      (behavior) => !behavior.mayFail && !behavior.hasEffects && !behavior.writes.size
     ) &&
     ir.behaviors.every((fn) => !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure')
   );
@@ -423,13 +478,18 @@ function publicModule(unit: LoweredUnit): boolean {
 export function supportsLocalModule(unit: LoweredUnit): boolean {
   const ir = unit.ir,
     info = unit.bodies.get(ir.id)!,
-    contextModule = contextConsumerModule(unit);
+    contextModule = contextConsumerModule(unit),
+    providerModule = contextProviderModule(unit);
   return (
     unit.description.language === 'typescript' &&
-    (info.localOnly || readonlyInputModule(unit) || publicModule(unit) || contextModule) &&
+    (info.localOnly ||
+      readonlyInputModule(unit) ||
+      publicModule(unit) ||
+      contextModule ||
+      providerModule) &&
     componentBodies(ir).length === 1 &&
     !ir.types.some((type) => type.kind === 'part' || type.kind === 'parts') &&
-    (contextModule || !ir.keys.length) &&
+    (contextModule || providerModule || !ir.keys.length) &&
     !ir.families?.length &&
     !unit.reachedExterns.length &&
     ![...info.behaviors.values()].some((facts) => facts.capOps.size)
@@ -485,6 +545,7 @@ export function lowerLocalModule(
   const isReadonlyModule = readonlyInputModule(unit),
     isPublicModule = publicModule(unit),
     isContextModule = contextConsumerModule(unit),
+    isProviderModule = contextProviderModule(unit),
     publicOwner = isPublicModule ? host.publicOwner : undefined;
   if (isPublicModule && !publicOwner)
     throw new TypeError('The selected host has no public owner realization.');
@@ -1466,10 +1527,24 @@ export function lowerLocalModule(
     );
   };
   const renderedView = view(ir.view);
+  let wrappedView = renderedView;
+  if (isProviderModule) {
+    const provide = ir.provides[0]!,
+      key = contextKeys.get(provide.key),
+      keyInfo = ir.keys.find((item) => item.binding.id === provide.key);
+    if (!key || !keyInfo) throw new TypeError(`Unknown Context key ${provide.key}.`);
+    const provider = host.contextProvide(
+      key,
+      read(provide.fn),
+      `${publicName}.${keyInfo.binding.name}`
+    );
+    body.push(...provider.setup);
+    wrappedView = provider.wrap(renderedView);
+  }
   const result =
     isReadonlyModule && inputs.length
-      ? call(arrow(block([...inputs, f.createReturnStatement(renderedView)])))
-      : renderedView;
+      ? call(arrow(block([...inputs, f.createReturnStatement(wrappedView)])))
+      : wrappedView;
   const components = host.module(body, result, ir.view.kind === 'slot', publicHandle);
   const exports = f.createExportDeclaration(
     undefined,

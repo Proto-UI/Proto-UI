@@ -419,6 +419,25 @@ export function contextReader(): ComponentIR {
   };
 }
 
+export function contextProvider(): ComponentIR {
+  const key = bind('levelKey', 'text', 'LEVEL'),
+    value = bind('value', 'text');
+  return {
+    ...emptyBase,
+    id: 'context-provider',
+    name: 'ContextProvider',
+    props: [value],
+    fields: [],
+    signals: [],
+    projections: [],
+    actions: [],
+    keys: [{ binding: key, debugName: 'level', exportName: 'LEVEL' }],
+    provides: [{ key: key.id, fn: 'providedLevel', source }],
+    behaviors: [read('providedLevel', 'text', [value.id], ref('prop', value.id))],
+    view: { kind: 'slot', source },
+  };
+}
+
 export function latchedVersion(): ComponentIR {
   const counter = localCounter();
   return {

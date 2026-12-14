@@ -7,6 +7,7 @@ import type {
   LocalHostBinding,
   LocalPublicHandle,
   NativeContextRead,
+  NativeContextProvider,
   NativeSignal,
 } from '../emit/typescript-local.ts';
 import {
@@ -79,6 +80,7 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
       debugName: string;
       origin: string;
     }[] = [];
+    const contextProviders: { key: ts.Expression; value: ts.Expression }[] = [];
     const assignActive = (on: ts.Expression) => stmt(f.createAssignment(active, on));
     const children = (value: ts.Expression) =>
       f.createBinaryExpression(
@@ -243,6 +245,16 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
           value: (reference) => member(reference, 'value'),
         };
       },
+      contextProvide(key, value, _origin): NativeContextProvider {
+        if (legacy) {
+          contextProviders.push({ key, value });
+          return { setup: [], wrap: (view) => view };
+        }
+        return {
+          setup: [stmt(call(vue('provide'), [key, arrow([], value)]))],
+          wrap: (view) => view,
+        };
+      },
       appearance(type, origin) {
         const styleType = legacy
           ? f.createTypeReferenceNode(id('Partial'), [
@@ -371,6 +383,26 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
             )
           );
         }
+        if (legacy && contextProviders.length)
+          entries.push(
+            method(
+              'provide',
+              [],
+              [
+                variable(vm, f.createThis()),
+                ret(
+                  object(
+                    contextProviders.map(({ key, value }) =>
+                      f.createPropertyAssignment(
+                        f.createComputedPropertyName(key),
+                        arrow([], value)
+                      )
+                    )
+                  )
+                ),
+              ]
+            )
+          );
         const activity = hasEvents ? [variable(active.text, f.createTrue(), undefined, true)] : [];
         if (!legacy) {
           const expose = handle ? names.take('$expose') : undefined;
