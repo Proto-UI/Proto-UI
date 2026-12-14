@@ -40,6 +40,8 @@ import {
   type LoweredUnit,
 } from '../middle.ts';
 import { requireExternBinding, type ReactExternBindings } from '../targets/extern-bindings.ts';
+import { validateReactProps } from '../targets/host-props.ts';
+import { lowerInputRead, lowerReadValue } from './typescript-input.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import {
   CodeWriter,
@@ -90,7 +92,6 @@ import {
   moduleTsContext,
   observeDiff,
   overlayKeepsExpr,
-  propPresence,
   rootA11yEntries,
   spanLit,
   emitStmtList,
@@ -107,7 +108,6 @@ export interface ReactEmitOptions {
   readonly minimumReact?: string;
 }
 
-const RESERVED = new Set(['key', 'ref', '__self', '__source', '__proto__']);
 const VERSIONED = /^use(?:PublishedInputs|ProvidedContext|Retained|TaskLifetime)/;
 const SUP = '@proto.ui/compiler/support/';
 const PRES_CTRLS = [
@@ -235,10 +235,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
   const compNames = new Map(
     bodies.map((b) => {
       const pub = b === ir && options.componentName ? options.componentName : b.name;
-      for (const p of b.props)
-        if (RESERVED.has(p.name))
-          unsupportedHostName('react', p.name, p.source, 'Reserved React prop name.', [p.id]);
-      const propMap = new Map(b.props.map((p) => [p.name, p]));
+      const propMap = validateReactProps(b.props);
       checkSignalEventCollisions('react', b.signals, propMap);
       const hasHandle =
         b.projections.length > 0 ||
@@ -553,23 +550,34 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
     };
 
     const readProp = (p: InputBinding): string => {
-      const raw = mem('$props', p.name),
-        orig = q(`${pub}.${p.name}`),
-        { pres, inner, missing, present, omitted } = propPresence(ir, p, orig, useSup);
-      const trustS =
-        trusted &&
-        (inner === 'bool' ||
-          inner === 'number' ||
-          (isData(inner) && lookupDataType(ir.types, inner)?.kind === 'text-literal'));
-      let val = p.options
-        ? `${useSup('readEnum')}(${raw}, [${p.options.map(q).join(', ')}], ${orig})`
-        : readVal(inner, raw, orig, trustS);
-      const own = p.controlMode === 'dynamic' ? undefined : `Object.hasOwn($props, ${q(p.name)})`;
-      if (trusted && !pres && (!own || p.default === undefined)) return val;
-      if (own && trustS) val = `(${raw} ?? ${missing()})`;
-      return own
-        ? `(${own} ? ${present(val)} : ${omitted()})`
-        : `(${raw} === undefined ? ${omitted()} : ${present(val)})`;
+      const props = identifier('$props');
+      const raw = member(props, p.name);
+      const own =
+        p.controlMode === 'dynamic'
+          ? undefined
+          : call(member(identifier('Object'), 'hasOwn'), [
+              props,
+              tsFactory.createStringLiteral(p.name),
+            ]);
+      const support = (name: string) => identifier(useSup(name));
+      return printExpression(
+        lowerInputRead(
+          ir,
+          p,
+          raw,
+          tsFactory.createStringLiteral(`${pub}.${p.name}`),
+          support,
+          trusted,
+          'own-property',
+          own,
+          (type, value, origin, choices, trust) =>
+            choices
+              ? lowerReadValue(ir, support, type, value, origin, choices, trust)
+              : hostExpression(
+                  readVal(type, printExpression(value), printExpression(origin), trust)
+                )
+        )
+      );
     };
 
     // Emit component public TypeScript interfaces and input reader.

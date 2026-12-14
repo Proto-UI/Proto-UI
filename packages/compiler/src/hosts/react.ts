@@ -1,7 +1,14 @@
 /** React bindings for an already compiled local TypeScript module. */
 import ts from 'typescript';
 import type { LocalHostBinding } from '../emit/typescript-local.ts';
-import { call, factory as f, identifier as id, member, property } from '../emit/typescript-ast.ts';
+import {
+  call,
+  factory as f,
+  identifier as id,
+  member,
+  property,
+  propertyName,
+} from '../emit/typescript-ast.ts';
 import {
   tsVariable as variable,
   tsParam as param,
@@ -18,7 +25,23 @@ export const reactLocalBinding: LocalHostBinding = ({
 }) => {
   const react = (name: string, typeOnly = false) => id(imports.add('react', name, name, typeOnly));
   const h = react('createElement');
+  const inputProperties: ts.PropertySignature[] = [];
   return {
+    inputAbsence: 'own-property',
+    hasOwnInput(name) {
+      return call(member(id('Object'), 'hasOwn'), [id(props), f.createStringLiteral(name)]);
+    },
+    input(spec) {
+      inputProperties.push(
+        f.createPropertySignature(
+          [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
+          propertyName(spec.name),
+          spec.optional ? f.createToken(ts.SyntaxKind.QuestionToken) : undefined,
+          spec.type
+        )
+      );
+      return member(id(props), spec.name);
+    },
     storage(name, type, writable, hint) {
       const setter = writable ? names.take(`set_${hint}`) : undefined;
       const ref = writable ? names.take(`${hint}Ref`) : undefined;
@@ -68,16 +91,19 @@ export const reactLocalBinding: LocalHostBinding = ({
           propsName,
           undefined,
           undefined,
-          hasChildren
-            ? [
-                f.createPropertySignature(
-                  [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
-                  'children',
-                  f.createToken(ts.SyntaxKind.QuestionToken),
-                  f.createTypeReferenceNode(react('ReactNode', true))
-                ),
-              ]
-            : []
+          [
+            ...inputProperties,
+            ...(hasChildren
+              ? [
+                  f.createPropertySignature(
+                    [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
+                    'children',
+                    f.createToken(ts.SyntaxKind.QuestionToken),
+                    f.createTypeReferenceNode(react('ReactNode', true))
+                  ),
+                ]
+              : []),
+          ]
         ),
       ];
     },

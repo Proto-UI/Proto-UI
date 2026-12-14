@@ -20,7 +20,15 @@ import {
 } from '../ir.ts';
 import { affectedObservers, runReadsInputs, type TaskPlan, type LoweredUnit } from '../middle.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
-import { identifier, member } from './typescript-ast.ts';
+import {
+  factory as tsFactory,
+  identifier,
+  member,
+  hostExpression,
+  printExpression,
+} from './typescript-ast.ts';
+import { lowerInputRead } from './typescript-input.ts';
+import { vueProp, VUE2_RES, validateVueProps } from '../targets/host-props.ts';
 import {
   CodeWriter,
   ImportBag,
@@ -73,7 +81,6 @@ import {
   mergeStyleRulesExpr,
   observeDiff,
   overlayKeepsExpr,
-  propPresence,
   rootA11yEntries,
   spanLit,
   triggerBodyIds,
@@ -88,22 +95,6 @@ export type VueTarget = 'vue3' | 'vue2';
 export type EmitVueOptions = TsEmitOptions;
 
 const SUP = '@proto.ui/compiler/support/';
-const VUE3_RES = new Set(
-  'key ref ref_for ref_key class style is slot onVnodeBeforeMount onVnodeMounted onVnodeBeforeUpdate onVnodeUpdated onVnodeBeforeUnmount onVnodeUnmounted'.split(
-    ' '
-  )
-);
-const VUE2_RES = new Set([
-  'key',
-  'ref',
-  'slot',
-  'slot-scope',
-  'is',
-  'class',
-  'style',
-  'handle',
-  ...Object.getOwnPropertyNames(Object.prototype),
-]);
 const CAP_CTORS: readonly [CapabilityKind, string, string, string][] = [
   ['overlay', 'overlay', 'OverlaySurface', '$overlay'],
   ['material', 'material', 'MaterialSurface', '$material'],
@@ -118,7 +109,6 @@ interface VueCell {
   fields: readonly string[];
 }
 
-const vueProp = (name: string) => name.replace(/-(\w)/g, (_, ch: string) => ch.toUpperCase());
 const isComposite = (ir: ComponentIR, t: ValueType) =>
   t === 'tokens' || (lookupDataType(ir.types, t)?.kind ?? 'text-literal') !== 'text-literal';
 const isTrustedScalar = (ir: ComponentIR, t: ValueType) =>
@@ -182,26 +172,8 @@ function emitComponent(
       body.id,
     ]);
   }
-  const reserved = isVue3 ? VUE3_RES : VUE2_RES;
-  const spellings = new Map<string, string>();
-  const propBySpelling = new Map<string, InputBinding>();
-  for (const p of body.props) {
-    const camel = vueProp(p.name);
-    if (vueProp(camel) !== camel)
-      unsupportedHostName(target, p.name, p.source, 'Vue normalizes this prop name again.', [p.id]);
-    if (
-      (isVue3 && p.name.startsWith('$')) ||
-      (!isVue3 && /^[$_]/.test(camel)) ||
-      reserved.has(p.name) ||
-      reserved.has(camel)
-    ) {
-      unsupportedHostName(target, p.name, p.source, `${target} reserves prop ${q(p.name)}.`, [
-        p.id,
-      ]);
-    }
-    spellings.set(camel, p.id);
-    propBySpelling.set(camel, p);
-  }
+  const propBySpelling = validateVueProps(body.props, target);
+  const spellings = new Map([...propBySpelling].map(([name, prop]) => [name, prop.id]));
   const sigByEvent = new Map(body.signals.map((s) => [eventPropName(s.name, evStyle), s]));
   if (isVue3) checkSignalEventCollisions(target, body.signals, propBySpelling, vueProp);
   const controlled = new Map<string, { declared: string; update: string }>();
@@ -566,15 +538,18 @@ function emitComponent(
     });
   }
 
-  const readHostProp = (prop: InputBinding, raw: string): string => {
-    const orig = q(`${compName}.${prop.name}`),
-      { pres, inner, present, omitted } = propPresence(ctx.ir, prop, orig, (e) => sup('values', e));
-    const trusted = ctx.trustedHostTypes && !prop.options && isTrustedScalar(ctx.ir, inner);
-    const val = emitReadValue(ctx, inner, raw, orig, prop.options, trusted);
-    return trusted && !pres
-      ? val
-      : `(((${raw}) as unknown) === undefined ? ${omitted()} : ${present(val)})`;
-  };
+  const readHostProp = (prop: InputBinding, raw: string): string =>
+    printExpression(
+      lowerInputRead(
+        ctx.ir,
+        prop,
+        hostExpression(raw),
+        tsFactory.createStringLiteral(`${compName}.${prop.name}`),
+        (name) => identifier(sup('values', name)),
+        ctx.trustedHostTypes,
+        'defined-value'
+      )
+    );
 
   // Emit unified setup() (Vue 3) / data() (Vue 2) runtime closure.
   const emitBodyClosure = () => {

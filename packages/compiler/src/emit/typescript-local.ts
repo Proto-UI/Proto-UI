@@ -6,6 +6,7 @@ import {
   viewNodes,
   lookupDataType,
   type Expr,
+  type Binding,
   type Stmt,
   type ViewNode,
   type ValueType,
@@ -26,6 +27,8 @@ import {
   lowerExpression,
   member,
   sourceFile,
+  literalNode,
+  textType,
 } from './typescript-ast.ts';
 import {
   allocDataUsage,
@@ -34,6 +37,7 @@ import {
   lowerDataDeclarations,
   type DataContext,
 } from './typescript-data.ts';
+import { inputShape, lowerInputRead } from './typescript-input.ts';
 
 const exprStmt = (value: ts.Expression) => f.createExpressionStatement(value);
 const arrow = (value: ts.Expression | ts.Block) =>
@@ -57,7 +61,18 @@ export interface LocalHostContext {
   hasChildren: boolean;
   hasEvents: boolean;
 }
+/** Public input declaration already resolved by the language compiler. */
+export interface NativeInput {
+  name: string;
+  type: ts.TypeNode;
+  optional: boolean;
+  defaultValue?: ts.Expression;
+  defaultFactory?: boolean;
+}
 export interface LocalHost {
+  input(spec: NativeInput): ts.Expression;
+  inputAbsence: 'own-property' | 'defined-value';
+  hasOwnInput?: (name: string) => ts.Expression;
   storage(name: string, type: ts.TypeNode, writable: boolean, hint: string): LocalStorage;
   slot(): ts.Expression;
   element(
@@ -80,17 +95,47 @@ export interface LocalHost {
 }
 export type LocalHostBinding = (context: LocalHostContext) => LocalHost;
 
+/** A read-only host module has no owner, events or retained state. Its inputs
+ * are validated and captured once per render before the common view runs. */
+function readonlyInputModule(unit: LoweredUnit): boolean {
+  const ir = unit.ir,
+    facts = unit.bodies.get(ir.id)!;
+  return (
+    ir.props.length > 0 &&
+    !ir.fields.length &&
+    !ir.signals.length &&
+    !ir.actions.length &&
+    !ir.projections.length &&
+    !ir.consumes.length &&
+    !ir.provides.length &&
+    !ir.created.length &&
+    !ir.unmounted?.length &&
+    !ir.tasks.length &&
+    !ir.capabilities.length &&
+    !ir.observers?.length &&
+    !ir.connections?.length &&
+    !ir.controlled?.length &&
+    !ir.props.some((p) => p.controlMode) &&
+    ![...viewNodes(ir.view)].some(
+      (n) => n.kind === 'child' || (n.kind === 'element' && n.activate)
+    ) &&
+    ir.behaviors.every((fn) => !facts.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure') &&
+    ![...facts.behaviors.values()].some((f) => f.mayFail || f.hasEffects || f.writes.size)
+  );
+}
+
 /** Admission belongs to the shared language path, not a host binding. */
 export function supportsLocalModule(unit: LoweredUnit): boolean {
   const ir = unit.ir,
     info = unit.bodies.get(ir.id)!;
   return (
     unit.description.language === 'typescript' &&
-    info.localOnly &&
+    (info.localOnly || readonlyInputModule(unit)) &&
     componentBodies(ir).length === 1 &&
     !ir.types.some((type) => type.kind === 'part' || type.kind === 'parts') &&
     !ir.keys.length &&
     !ir.families?.length &&
+    !unit.reachedExterns.length &&
     ![...info.behaviors.values()].some((facts) => facts.capOps.size)
   );
 }
@@ -98,7 +143,7 @@ export function supportsLocalModule(unit: LoweredUnit): boolean {
 export function lowerLocalModule(
   unit: LoweredUnit,
   bindHost: LocalHostBinding,
-  options: { publicName?: string; localName?: string } = {}
+  options: { publicName?: string; localName?: string; trustedHostTypes?: boolean } = {}
 ): ts.SourceFile | undefined {
   if (!supportsLocalModule(unit)) return undefined;
   const ir = unit.ir,
@@ -119,7 +164,7 @@ export function lowerLocalModule(
     propsName = names.take(`${publicName}Props`);
   const imports = new ImportBag(names);
   const hasChildren = hasSlot(ir.view);
-  const props = names.take(hasChildren ? 'props' : '_props');
+  const props = names.take(hasChildren || ir.props.length ? 'props' : '_props');
   const hasEvents = Boolean(
     ir.connections?.length ||
     [...viewNodes(ir.view)].some((node) => node.kind === 'element' && node.activate)
@@ -167,13 +212,50 @@ export function lowerLocalModule(
       ] as const;
     })
   );
+  const inputs: ts.Statement[] = [];
+  const inputPlaces = new Map<string, ts.Expression>();
+  for (const input of ir.props) {
+    const { inner, presence } = inputShape(ir, input);
+    const type = input.options ? f.createUnionTypeNode(input.options.map(textType)) : typeOf(inner);
+    const raw = host.input({
+      name: input.name,
+      type,
+      optional: presence || input.default !== undefined,
+      ...(input.default
+        ? {
+            defaultValue: literalNode(input.default),
+            defaultFactory: input.default.kind === 'tokens',
+          }
+        : {}),
+    });
+    const name = names.take(input.name);
+    const value = lowerInputRead(
+      ir,
+      input,
+      raw,
+      f.createStringLiteral(
+        `${host.inputAbsence === 'own-property' ? publicName : localName}.${input.name}`
+      ),
+      (symbol) => id(imports.add('@proto.ui/compiler/support/values', symbol)),
+      options.trustedHostTypes ?? false,
+      host.inputAbsence,
+      host.hasOwnInput?.(input.name)
+    );
+    inputs.push(variable(name, value));
+    inputPlaces.set(input.id, id(name));
+  }
+  const bindings: readonly Binding[] = [...ir.props, ...ir.fields.map((field) => field.binding)];
   const captured = (fn: string) =>
-    ir.fields.filter((field) => info.behaviors.get(fn)!.reads.has(field.binding.id));
+    bindings.filter((binding) => info.behaviors.get(fn)!.reads.has(binding.id));
   type Environment = ReadonlyMap<string, ts.Expression>;
-  const live: Environment = new Map([...fields].map(([key, field]) => [key, field.storage.live]));
-  const rendered: Environment = new Map(
-    [...fields].map(([key, field]) => [key, field.storage.rendered])
-  );
+  const live: Environment = new Map([
+    ...inputPlaces,
+    ...[...fields].map(([key, field]) => [key, field.storage.live] as const),
+  ]);
+  const rendered: Environment = new Map([
+    ...inputPlaces,
+    ...[...fields].map(([key, field]) => [key, field.storage.rendered] as const),
+  ]);
   const invoke = (
     fn: string,
     values: readonly ts.Expression[],
@@ -186,7 +268,7 @@ export function lowerLocalModule(
     const closure =
       behavior.phase === 'action'
         ? []
-        : captured(fn).map((field) => environment.get(field.binding.id)!);
+        : captured(fn).map((binding) => environment.get(binding.id)!);
     return call(id(fnNames.get(fn)!), [...closure, ...values]);
   };
   const expression = (
@@ -268,10 +350,10 @@ export function lowerLocalModule(
     const scope = names.scope(),
       environment = new Map<string, ts.Expression>(),
       locals = new Map<string, string>();
-    const parameters = captured(fn.binding.id).map((field) => {
-      const name = scope.take(field.binding.name);
-      environment.set(field.binding.id, id(name));
-      return param(name, typeOf(field.binding.type));
+    const parameters = captured(fn.binding.id).map((binding) => {
+      const name = scope.take(binding.name);
+      environment.set(binding.id, id(name));
+      return param(name, typeOf(binding.type));
     });
     for (const binding of fn.params) {
       const name = scope.take(binding.name);
@@ -380,7 +462,11 @@ export function lowerLocalModule(
       )
     );
   };
-  const components = host.module(body, view(ir.view), ir.view.kind === 'slot');
+  const renderedView = view(ir.view);
+  const result = inputs.length
+    ? call(arrow(block([...inputs, f.createReturnStatement(renderedView)])))
+    : renderedView;
+  const components = host.module(body, result, ir.view.kind === 'slot');
   const exports = f.createExportDeclaration(
     undefined,
     false,

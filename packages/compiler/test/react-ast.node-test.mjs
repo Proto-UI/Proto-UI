@@ -300,7 +300,7 @@ test('native AST modules type-check and preserve state, captures, slots and butt
   assert.deepEqual(errors, []);
 });
 
-test('host inputs, readonly Context and lifecycle declarations retain the general realization', async (t) => {
+test('readonly inputs use native modules while Context and lifecycle retain the general realization', async (t) => {
   const directory = await mkdtemp(path.join(tmpdir(), 'proto-react-ast-boundaries-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   for (const [name, source] of [
@@ -335,7 +335,9 @@ test('host inputs, readonly Context and lifecycle declarations retain the genera
     const ir = await authored(t, source, name);
     const unit = analyzeComponent(ir, 'react');
     assert.equal(unit.bodies.get(ir.id).localOnly, false);
-    assert.equal(lowerLocalReact(unit), undefined);
+    if (name === 'Input')
+      assert.ok(lowerLocalReact(unit), 'readonly input uses the native module backend');
+    else assert.equal(lowerLocalReact(unit), undefined);
     await writeFile(path.join(directory, `${name}.ts`), emitReact(ir, { minimumReact: '19.2' }));
   }
   const entry = path.join(directory, 'client.tsx');

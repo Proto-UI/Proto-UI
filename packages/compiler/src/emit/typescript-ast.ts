@@ -38,7 +38,7 @@ export const member = (object: ts.Expression, name: string): ts.Expression =>
   /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name)
     ? f.createPropertyAccessExpression(object, name)
     : f.createElementAccessExpression(object, f.createStringLiteral(name));
-const propertyName = (name: string): ts.PropertyName =>
+export const propertyName = (name: string): ts.PropertyName =>
   name === '__proto__'
     ? f.createComputedPropertyName(f.createStringLiteral(name))
     : /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name)

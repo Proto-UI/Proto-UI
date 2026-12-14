@@ -1,6 +1,7 @@
 /** Vue native storage, VNode construction and lifecycle. No Proto IR or behavior traversal. */
 import ts from 'typescript';
 import { svgAttributeName } from '../capabilities.ts';
+import { vueProp } from '../targets/host-props.ts';
 import type { LocalHostBinding } from '../emit/typescript-local.ts';
 import {
   call,
@@ -48,8 +49,9 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
       vm = id(names.take('$vm')),
       slots = id(names.take('$slots'));
     const active = id(names.take('$viewActive'));
-    const renderName = names.take('puiRender'),
+    let renderName = names.take('puiRender'),
       activityName = names.take('puiActivity');
+    const inputNames = new Set<string>();
     const assignActive = (on: ts.Expression) => stmt(f.createAssignment(active, on));
     const children = (value: ts.Expression) =>
       f.createBinaryExpression(
@@ -68,7 +70,32 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
               []
             )
       );
+    const inputProperties: ts.PropertyAssignment[] = [];
     return {
+      inputAbsence: 'defined-value',
+      input(spec) {
+        inputNames.add(vueProp(spec.name));
+        const type = f.createAsExpression(
+          f.createAsExpression(
+            f.createNull(),
+            f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)
+          ),
+          f.createTypeReferenceNode(vue('PropType', true), [spec.type])
+        );
+        const defaultValue = spec.defaultValue ?? id('undefined');
+        inputProperties.push(
+          property(
+            vueProp(spec.name),
+            object([
+              property('type', type),
+              spec.optional
+                ? property('default', spec.defaultFactory ? arrow([], defaultValue) : defaultValue)
+                : property('required', f.createTrue()),
+            ])
+          )
+        );
+        return member(legacy ? vm : id(props), vueProp(spec.name));
+      },
       storage(name, type, writable) {
         const value = id(name),
           place = !legacy && writable ? member(value, 'value') : value;
@@ -120,6 +147,7 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
         const entries: ts.ObjectLiteralElementLike[] = [
           property('name', f.createStringLiteral(authoredName)),
         ];
+        if (inputProperties.length) entries.push(property('props', object(inputProperties)));
         const activity = hasEvents ? [variable(active.text, f.createTrue(), undefined, true)] : [];
         if (!legacy) {
           const lifecycle = hasEvents
@@ -152,6 +180,10 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
           );
           return [variable(localName, call(vue('defineComponent'), [object(entries)]))];
         }
+        // Vue 2 proxies data and props onto the same instance. Delegate
+        // member names may not shadow a normalized public input.
+        while (inputNames.has(renderName)) renderName = names.take('puiRender');
+        while (inputNames.has(activityName)) activityName = names.take('puiActivity');
         const createElementType = f.createTypeReferenceNode(vue('CreateElement', true));
         const vnodeType = f.createTypeReferenceNode(vue('VNode', true));
         let renderBody: ts.Expression | ts.Block = view;

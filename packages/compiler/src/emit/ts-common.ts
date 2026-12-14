@@ -50,6 +50,8 @@ import {
   lowerDataDeclarations,
   type DataUsage,
 } from './typescript-data.ts';
+import { lowerReadValue, inputShape } from './typescript-input.ts';
+export { SCALAR_READ } from './typescript-input.ts';
 export { allocDataUsage, emitTsType, lowerEquality } from './typescript-data.ts';
 import {
   requireExternBinding,
@@ -818,14 +820,6 @@ export function emitHandleInterface(
   );
 }
 
-export const SCALAR_READ: Readonly<Record<string, string>> = {
-  bool: 'readBool',
-  number: 'readNumber',
-  unit: 'readUnit',
-  text: 'readText',
-  tokens: 'readTokens',
-};
-
 export interface AnatomyClaimEmit {
   readonly family: FamilyEmit;
   readonly role: string;
@@ -893,48 +887,23 @@ export function emitReadValue(
   trusted = false,
   readNested?: (type: ValueType, raw: string, origin: string) => string
 ): string {
-  const val = (name: string) => ctx.imports.add('@proto.ui/compiler/support/values', name);
-  const readEnum = (v: string, choices: readonly string[], o = qOrigin) =>
-    `${val('readEnum')}(${v}, [${choices.map(quoteStr).join(', ')}], ${o})`;
-  if (opts) return readEnum(raw, opts);
-  if (SCALAR_READ[type])
-    return trusted && (type === 'bool' || type === 'number')
-      ? raw
-      : `${val(SCALAR_READ[type]!)}(${raw}, ${qOrigin})`;
-  const dt = lookupDataType(ctx.ir.types, type);
-  if (!dt) return raw;
-  if (dt.kind === 'text-list') return `${val('readTextList')}(${raw}, ${qOrigin})`;
-  if (dt.kind === 'text-literal') return trusted ? raw : readEnum(raw, [dt.value]);
-  const own = (name: string) => `${val('ownMember')}(o, ${quoteStr(name)}, ${qOrigin})`;
-  const wrapObj = (expr: string) => `((o) => ${expr})(${val('readObject')}(${raw}, ${qOrigin}))`;
-  const childOrig = (name: string) => `(${qOrigin}) + ${quoteStr(`.${name}`)}`;
-  const read = readNested ?? ((t: ValueType, v: string, o: string) => emitReadValue(ctx, t, v, o));
-  const fields = (fs: readonly { name: string; type: ValueType }[]) =>
-    fs.map((f) => `${propKey(f.name)}: ${read(f.type, own(f.name), childOrig(f.name))}`).join(', ');
-  if (dt.kind === 'presence') {
-    const k = readEnum(own('kind'), ['omitted', 'present'], qOrigin);
-    return wrapObj(
-      `${k} === "omitted" ? ${val('omittedInput')} : ${val('presentInput')}(${read(dt.value, own('value'), childOrig('value'))})`
-    );
-  }
-  if (dt.kind === 'record') return wrapObj(`Object.freeze({ ${fields(dt.fields)} })`);
-  if (dt.kind !== 'tagged') return raw;
-  const arms = dt.cases
-    .map((arm) => {
-      const rec = lookupDataType(ctx.ir.types, arm.payload);
-      const entries = [
-        `${propKey(dt.discriminant)}: ${quoteStr(arm.tag)} as const`,
-        ...(rec?.kind === 'record' ? [fields(rec.fields)] : []),
-      ];
-      return `case ${quoteStr(arm.tag)}: return Object.freeze({ ${entries.join(', ')} });`;
-    })
-    .join(' ');
-  const disc = readEnum(
-    own(dt.discriminant),
-    dt.cases.map((c) => c.tag),
-    qOrigin
+  const support = (name: string) =>
+    identifier(ctx.imports.add('@proto.ui/compiler/support/values', name));
+  return printExpression(
+    lowerReadValue(
+      ctx.ir,
+      support,
+      type,
+      hostExpression(raw),
+      hostExpression(qOrigin),
+      opts,
+      trusted,
+      readNested
+        ? (t, value, origin) =>
+            hostExpression(readNested(t, printExpression(value), printExpression(origin)))
+        : undefined
+    )
   );
-  return wrapObj(`{ switch (${disc}) { ${arms} } }`);
 }
 
 /**
@@ -949,12 +918,11 @@ export function propPresence(
   orig: string,
   sup: (exp: string) => string
 ) {
-  const dt = lookupDataType(ir.types, p.type),
-    pres = dt?.kind === 'presence',
-    missing = () => `${sup('missingInput')}(${orig})`;
+  const { presence: pres, inner } = inputShape(ir, p);
+  const missing = () => `${sup('missingInput')}(${orig})`;
   return {
     pres,
-    inner: pres ? dt.value : p.type,
+    inner,
     missing,
     present: (val: string) => (pres ? `${sup('presentInput')}(${val})` : val),
     omitted: () => (pres ? sup('omittedInput') : p.default ? emitLiteral(p.default) : missing()),

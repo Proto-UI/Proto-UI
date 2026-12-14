@@ -98,6 +98,32 @@ function localCounter() {
   return result.component;
 }
 
+function readonlyInputs() {
+  const source = `import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'native-readonly', setup(def) {
+      const props = def.props.define({
+        label: { type: 'string', default: 'fallback' },
+        enabled: { type: 'boolean' },
+        mode: { type: 'enum', options: ['a', 'b'], default: 'a' },
+        sample: { type: 'string', optional: true },
+        puiRender: { type: 'string', default: 'public' },
+      });
+      const label = def.derive('label', read => {
+        const sample = read.get(props.sample);
+        return read.get(props.label) + ':' + (read.get(props.enabled) ? 'on' : 'off') + ':' + read.get(props.mode) + ':' + (sample.kind === 'present' ? sample.value : 'omitted') + ':' + read.get(props.puiRender);
+      });
+      return view => view.el('span', {}, [view.get(label)]);
+    } });`;
+  const program = createProtoProgram({
+    rootNames: [entry],
+    project,
+    sourceOverrides: { [entry]: source },
+  });
+  const result = produceComponentIR(program, { fileName: entry, publicName: 'NativeReadonly' });
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  return result.component;
+}
+
 const mount = {
   react: `import { createElement } from 'react';
     import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
@@ -255,39 +281,122 @@ test('the shared local-only proof emits framework-native state with numeric and 
 });
 
 test('a single native module compiler accepts interchangeable React and Vue host bindings', (t) => {
-  const ir = localCounter();
+  const programs = [localCounter(), readonlyInputs()];
   for (const method of ['line', 'raw', 'capture', 'toString'])
     t.mock.method(CodeWriter.prototype, method, () => {
       throw new Error('A retired text generator was reached by the native module path');
     });
-  for (const [target, binding] of Object.entries({
-    react: reactLocalBinding,
-    vue2: vue2LocalBinding,
-    vue3: vue3LocalBinding,
-  })) {
-    const unit = analyzeComponent(ir, target);
-    const file = lowerLocalModule(unit, binding);
-    assert.ok(file, target);
-    const visit = (node) => {
+  for (const ir of programs)
+    for (const [target, binding] of Object.entries({
+      react: reactLocalBinding,
+      vue2: vue2LocalBinding,
+      vue3: vue3LocalBinding,
+    })) {
+      const unit = analyzeComponent(ir, target);
+      const file = lowerLocalModule(unit, binding);
+      assert.ok(file, target);
+      const visit = (node) => {
+        assert.equal(
+          node.pos,
+          -1,
+          `${target}: ${ts.SyntaxKind[node.kind]} retains a parsed position`
+        );
+        assert.equal(node.end, -1, target);
+        assert.ok(
+          node.flags & ts.NodeFlags.Synthesized,
+          `${target}: ${ts.SyntaxKind[node.kind]} is not synthetic`
+        );
+        ts.forEachChild(node, visit);
+      };
+      visit(file);
       assert.equal(
-        node.pos,
-        -1,
-        `${target}: ${ts.SyntaxKind[node.kind]} retains a parsed position`
+        targets[target](ir),
+        printFile(file),
+        `${target}: the public entrypoint must use the same native module path`
       );
-      assert.equal(node.end, -1, target);
-      assert.ok(
-        node.flags & ts.NodeFlags.Synthesized,
-        `${target}: ${ts.SyntaxKind[node.kind]} is not synthetic`
-      );
-      ts.forEachChild(node, visit);
-    };
-    visit(file);
-    assert.equal(
-      targets[target](ir),
-      printFile(file),
-      `${target}: the public entrypoint must use the same native module path`
-    );
-  }
+    }
+});
+
+test('native readonly modules retain host-specific missing-input rules and live props', async (t) => {
+  const ir = readonlyInputs();
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const setup = {
+    react: `import {createElement as h} from 'react'; import {createRoot} from 'react-dom/client'; import {flushSync} from 'react-dom';
+      function mount(){ const host=document.body.appendChild(document.createElement('main')); let error;
+        const root=createRoot(host,{onUncaughtError:e=>error=e});
+        return {async set(props){error=undefined;flushSync(()=>root.render(h(NativeReadonly,props)));return error?.code??host.textContent;},dispose(){flushSync(()=>root.unmount());host.remove();}}; }`,
+    vue2: `import Vue from 'vue'; function mount(){ const host=document.body.appendChild(document.createElement('main')); let error;Vue.config.errorHandler=e=>error=e;
+      const vm=new Vue({data:()=>({current:{enabled:false}}),render(h){return h('div',[h(NativeReadonly,{props:this.current})]);}}).$mount();host.append(vm.$el);
+      return {async set(props){error=undefined;vm.current=props;await Vue.nextTick();return error?.code??host.textContent;},dispose(){vm.$destroy();host.remove();}}; }`,
+    vue3: `import {createApp,h,shallowRef,nextTick} from 'vue'; function mount(){const host=document.body.appendChild(document.createElement('main'));let error;
+      const current=shallowRef({enabled:false});const app=createApp({render:()=>h(NativeReadonly,current.value)});app.config.errorHandler=e=>error=e;app.mount(host);
+      return {async set(props){error=undefined;current.value=props;await nextTick();return error?.code??host.textContent;},dispose(){app.unmount();host.remove();}}; }`,
+  };
+  for (const [target, preamble] of Object.entries(setup))
+    await t.test(target, async () => {
+      const generated = targets[target](ir);
+      typecheckNativeModule(generated, target);
+      const client =
+        preamble +
+        `
+import {NativeReadonly} from 'generated:NativeReadonly';
+      window.readonlyTrace=async()=>{
+        const instance=mount(); const trace=[];
+        try {trace.push(await instance.set({enabled:false}));trace.push(await instance.set({enabled:true,label:'updated',mode:'b',sample:'seen'}));trace.push(await instance.set({enabled:false}));} finally {instance.dispose();}
+        for(const props of [{enabled:false,label:undefined},{enabled:false,sample:undefined},{enabled:false,label:null},{enabled:false,mode:'wrong'},{},{enabled:false,label:'\\uD800'}]){
+          const probe=mount();try{trace.push(await probe.set(props));}finally{probe.dispose();}
+        }return trace;
+      };`;
+      const bundle = await build({
+        stdin: { contents: client, resolveDir: compiler },
+        bundle: true,
+        write: false,
+        define: {
+          'process.env.NODE_ENV': '"production"',
+          __VUE_OPTIONS_API__: 'true',
+          __VUE_PROD_DEVTOOLS__: 'false',
+        },
+        ...(target === 'vue2' ? { alias: { vue: require.resolve('vue2') } } : {}),
+        plugins: [
+          {
+            name: 'native-input',
+            setup(builder) {
+              builder.onResolve({ filter: /^generated:/ }, ({ path }) => ({
+                path,
+                namespace: 'native-input',
+              }));
+              builder.onLoad({ filter: /.*/, namespace: 'native-input' }, () => ({
+                contents: generated,
+                loader: 'ts',
+                resolveDir: compiler,
+              }));
+            },
+          },
+        ],
+      });
+      const page = await browser.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      try {
+        await page.addScriptTag({ content: bundle.outputFiles[0].text });
+        const absent = 'fallback:off:a:omitted:public',
+          bad = 'invalid-host-value';
+        assert.deepEqual(await page.evaluate(() => window.readonlyTrace()), [
+          absent,
+          'updated:on:b:seen:public',
+          absent,
+          ...(target === 'react' ? [bad, bad] : [absent, absent]),
+          bad,
+          bad,
+          bad,
+          bad,
+        ]);
+        assert.deepEqual(errors, []);
+      } finally {
+        await page.close();
+      }
+    });
 });
 
 test('public handles, inputs, observations, tasks and Context escape the local-only proof', () => {

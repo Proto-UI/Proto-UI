@@ -1,0 +1,165 @@
+/** Native input and host value admission shared by the TypeScript language paths. */
+import ts from 'typescript';
+import { lookupDataType, type ComponentIR, type InputBinding, type ValueType } from '../ir.ts';
+import {
+  call,
+  factory as f,
+  identifier as id,
+  literalNode,
+  member,
+  property,
+} from './typescript-ast.ts';
+import { tsBlock, tsParam } from './typescript-flow.ts';
+
+export const SCALAR_READ: Readonly<Record<string, string>> = {
+  bool: 'readBool',
+  number: 'readNumber',
+  unit: 'readUnit',
+  text: 'readText',
+  tokens: 'readTokens',
+};
+type Support = (name: string) => ts.Expression;
+type ReadNested = (type: ValueType, raw: ts.Expression, origin: ts.Expression) => ts.Expression;
+const str = f.createStringLiteral;
+const array = (values: readonly string[]) =>
+  f.createArrayLiteralExpression(values.map((value) => str(value)));
+const arrow = (parameter: string, body: ts.Expression | ts.Block) =>
+  f.createArrowFunction(undefined, undefined, [tsParam(parameter)], undefined, undefined, body);
+const eq = (a: ts.Expression, b: ts.Expression) => f.createStrictEquality(a, b);
+const freeze = (value: ts.Expression) => call(member(id('Object'), 'freeze'), [value]);
+const record = (fields: readonly ts.ObjectLiteralElementLike[]) =>
+  f.createObjectLiteralExpression(fields);
+const cond = (test: ts.Expression, yes: ts.Expression, no: ts.Expression) =>
+  f.createConditionalExpression(test, undefined, yes, undefined, no);
+
+export function inputShape(ir: Pick<ComponentIR, 'types'>, input: InputBinding) {
+  const type = lookupDataType(ir.types, input.type);
+  const presence = type?.kind === 'presence';
+  return { inner: presence ? type.value : input.type, presence };
+}
+
+/** Read and validate a value, not a framework-specific declaration. */
+export function lowerReadValue(
+  ir: Pick<ComponentIR, 'types'>,
+  support: Support,
+  type: ValueType,
+  raw: ts.Expression,
+  origin: ts.Expression,
+  options?: readonly string[],
+  trusted = false,
+  readNested?: ReadNested
+): ts.Expression {
+  const invoke = (name: string, args: readonly ts.Expression[]) => call(support(name), args);
+  const readEnum = (value: ts.Expression, choices: readonly string[]) =>
+    invoke('readEnum', [value, array(choices), origin]);
+  if (options) return readEnum(raw, options);
+  if (SCALAR_READ[type])
+    return trusted && (type === 'bool' || type === 'number')
+      ? raw
+      : invoke(SCALAR_READ[type]!, [raw, origin]);
+  const data = lookupDataType(ir.types, type);
+  if (!data) return raw;
+  if (data.kind === 'text-list') return invoke('readTextList', [raw, origin]);
+  if (data.kind === 'text-literal') return trusted ? raw : readEnum(raw, [data.value]);
+  const own = (name: string) => invoke('ownMember', [id('o'), str(name), origin]);
+  const wrap = (body: ts.Expression | ts.Block) =>
+    call(arrow('o', body), [invoke('readObject', [raw, origin])]);
+  const childOrigin = (name: string) =>
+    f.createBinaryExpression(origin, ts.SyntaxKind.PlusToken, str(`.${name}`));
+  const read = readNested ?? ((t, v, o) => lowerReadValue(ir, support, t, v, o));
+  const fields = (items: readonly { name: string; type: ValueType }[]) =>
+    items.map((item) =>
+      property(item.name, read(item.type, own(item.name), childOrigin(item.name)))
+    );
+  if (data.kind === 'presence')
+    return wrap(
+      cond(
+        eq(readEnum(own('kind'), ['omitted', 'present']), str('omitted')),
+        support('omittedInput'),
+        invoke('presentInput', [read(data.value, own('value'), childOrigin('value'))])
+      )
+    );
+  if (data.kind === 'record') return wrap(freeze(record(fields(data.fields))));
+  if (data.kind !== 'tagged') return raw;
+  const arms = data.cases.map((arm) => {
+    const payload = lookupDataType(ir.types, arm.payload);
+    return f.createCaseClause(str(arm.tag), [
+      f.createReturnStatement(
+        freeze(
+          record([
+            property(
+              data.discriminant,
+              f.createAsExpression(str(arm.tag), f.createTypeReferenceNode('const'))
+            ),
+            ...(payload?.kind === 'record' ? fields(payload.fields) : []),
+          ])
+        )
+      ),
+    ]);
+  });
+  return wrap(
+    tsBlock([
+      f.createSwitchStatement(
+        readEnum(
+          own(data.discriminant),
+          data.cases.map((arm) => arm.tag)
+        ),
+        f.createCaseBlock(arms)
+      ),
+    ])
+  );
+}
+
+/** The checked input contract decides missing/default/presence/enum behavior.
+ * A host declares whether absence is observable as a missing own property. */
+export function lowerInputRead(
+  ir: Pick<ComponentIR, 'types'>,
+  input: InputBinding,
+  raw: ts.Expression,
+  origin: ts.Expression,
+  support: Support,
+  trusted: boolean,
+  absence: 'own-property' | 'defined-value',
+  own?: ts.Expression,
+  readInner: (
+    type: ValueType,
+    value: ts.Expression,
+    origin: ts.Expression,
+    options: readonly string[] | undefined,
+    trusted: boolean
+  ) => ts.Expression = (type, value, label, options, trust) =>
+    lowerReadValue(ir, support, type, value, label, options, trust)
+): ts.Expression {
+  const { inner, presence } = inputShape(ir, input);
+  const trustScalar =
+    trusted &&
+    (inner === 'bool' ||
+      inner === 'number' ||
+      lookupDataType(ir.types, inner)?.kind === 'text-literal');
+  const valid = trustScalar && !input.options;
+  const value = readInner(inner, raw, origin, input.options, valid);
+  // Own-property hosts keep their existing trusted ABI; defined-value hosts only
+  // bypass scalar validation when a trusted scalar was actually declared.
+  if (
+    !presence &&
+    (absence === 'own-property' ? trusted && (!own || input.default === undefined) : valid)
+  )
+    return value;
+  const missing = () => call(support('missingInput'), [origin]);
+  const presentValue =
+    own && valid
+      ? f.createBinaryExpression(raw, ts.SyntaxKind.QuestionQuestionToken, missing())
+      : value;
+  const present = presence ? call(support('presentInput'), [presentValue]) : presentValue;
+  const omitted = presence
+    ? support('omittedInput')
+    : input.default
+      ? literalNode(input.default)
+      : missing();
+  if (own) return cond(own, present, omitted);
+  const check =
+    absence === 'defined-value'
+      ? f.createAsExpression(raw, f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword))
+      : raw;
+  return cond(eq(check, id('undefined')), omitted, present);
+}
