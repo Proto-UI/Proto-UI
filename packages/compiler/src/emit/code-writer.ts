@@ -75,6 +75,19 @@ export class CodeWriter {
     if (footer) this.line(footer);
     return this;
   }
+  capture(fn: () => void): string {
+    const start = this.#lines.length,
+      depth = this.#depth;
+    this.#depth = 0;
+    try {
+      fn();
+      return this.#lines.slice(start).join('\n');
+    } finally {
+      this.#lines.length = start;
+      this.#depth = depth;
+    }
+  }
+
   blank(): this {
     if (this.#lines.length > 0 && this.#lines.at(-1)) this.#lines.push('');
     return this;

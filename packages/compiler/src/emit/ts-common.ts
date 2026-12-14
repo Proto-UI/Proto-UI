@@ -43,7 +43,7 @@ import {
 } from '../ir.ts';
 import type { BodyAnalysis, LoweredUnit, TaskPlan } from '../middle.ts';
 import type { ReservedHostProp } from '../target-description.ts';
-import { emitFlow } from './flow.ts';
+import { lowerTsStatements, tsVariable, tsParam } from './typescript-flow.ts';
 import {
   requireExternBinding,
   type EsmExternBindings,
@@ -54,6 +54,8 @@ import {
   call,
   factory as tsFactory,
   hostExpression,
+  hostStatements,
+  hostType,
   identifier,
   literalNode,
   lowerExpression,
@@ -276,6 +278,11 @@ function dataAlias(ctx: TsEmitContext, type: DataRef): string {
 }
 export function emitTsType(ctx: TsEmitContext, type: ValueType): string {
   return isScalar(type) ? SCALAR_TS[type] : dataAlias(ctx, type);
+}
+function tsTypeNode(ctx: TsEmitContext, type: ValueType): ts.TypeNode {
+  return isScalar(type)
+    ? scalarType(type)
+    : tsFactory.createTypeReferenceNode(dataAlias(ctx, type));
 }
 
 export const emitTextOptions = (options: readonly string[]): string =>
@@ -561,137 +568,137 @@ export function actionCompletion(
   };
 }
 
-export function emitExpr(ctx: TsEmitContext, expr: Expr): string {
-  return printExpression(
-    lowerExpression(expr, {
-      prepared(value) {
-        const slot = ctx.localNames.get(value.slot);
-        if (!slot) reject('ir-shape', ctx.body.source, 'Prepared operand has no local slot.');
-        return tsFactory.createElementAccessExpression(hostExpression(slot), value.index);
-      },
-      reference(value) {
-        switch (value.kind) {
-          case 'ref':
-            return hostExpression(ctx.localNames.get(value.id) ?? value.id);
-          case 'prop':
-            return hostExpression(ctx.hooks.readProp(ctx.propsById.get(value.id)!));
-          case 'state':
-            return hostExpression(ctx.hooks.readState(ctx.fieldsById.get(value.id)!));
-          case 'capture':
-            return hostExpression(ctx.hooks.readCapture(ctx.fieldsById.get(value.id)!));
-          case 'context':
-            return hostExpression(ctx.hooks.readContext(ctx.contextsById.get(value.id)!));
-          case 'derived':
-            return call(identifier(ctx.fnNames.get(value.id) ?? value.id));
+export function emitExprNode(ctx: TsEmitContext, expr: Expr): ts.Expression {
+  return lowerExpression(expr, {
+    prepared(value) {
+      const slot = ctx.localNames.get(value.slot);
+      if (!slot) reject('ir-shape', ctx.body.source, 'Prepared operand has no local slot.');
+      return tsFactory.createElementAccessExpression(hostExpression(slot), value.index);
+    },
+    reference(value) {
+      switch (value.kind) {
+        case 'ref':
+          return hostExpression(ctx.localNames.get(value.id) ?? value.id);
+        case 'prop':
+          return hostExpression(ctx.hooks.readProp(ctx.propsById.get(value.id)!));
+        case 'state':
+          return hostExpression(ctx.hooks.readState(ctx.fieldsById.get(value.id)!));
+        case 'capture':
+          return hostExpression(ctx.hooks.readCapture(ctx.fieldsById.get(value.id)!));
+        case 'context':
+          return hostExpression(ctx.hooks.readContext(ctx.contextsById.get(value.id)!));
+        case 'derived':
+          return call(hostExpression(ctx.fnNames.get(value.id) ?? value.id));
+      }
+    },
+    invoke(fn, args) {
+      return call(hostExpression(ctx.fnNames.get(fn) ?? fn), args);
+    },
+    equal(value, left, right) {
+      return lowerEquality(ctx, value.operandType, left, right);
+    },
+    tagged(value) {
+      const type = lookupDataType(ctx.ir.types, value.type);
+      return {
+        discriminant: type?.kind === 'tagged' ? type.discriminant : 'kind',
+        presence: type?.kind === 'presence',
+      };
+    },
+    capability(expr, nodes) {
+      const spelling = (): string => {
+        const args = nodes.map(printExpression);
+        if (expr.cap === 'clock' && expr.op === 'now') return 'performance.now()';
+        if (expr.cap === 'text' && expr.op === 'fold') {
+          ctx.needTextFold = true;
+          return `protoTextFold(${args[0]!})`;
         }
-      },
-      invoke(fn, args) {
-        return call(identifier(ctx.fnNames.get(fn) ?? fn), args);
-      },
-      equal(value, left, right) {
-        return lowerEquality(ctx, value.operandType, left, right);
-      },
-      tagged(value) {
-        const type = lookupDataType(ctx.ir.types, value.type);
-        return {
-          discriminant: type?.kind === 'tagged' ? type.discriminant : 'kind',
-          presence: type?.kind === 'presence',
-        };
-      },
-      capability(expr, nodes) {
-        const spelling = (): string => {
-          const args = nodes.map(printExpression);
-          if (expr.cap === 'clock' && expr.op === 'now') return 'performance.now()';
-          if (expr.cap === 'text' && expr.op === 'fold') {
-            ctx.needTextFold = true;
-            return `protoTextFold(${args[0]!})`;
-          }
-          if (expr.cap === 'text' && expr.op === 'contains') {
-            ctx.needTextContains = true;
-            return `protoTextContains(${args[0]!}, ${args[1]!})`;
-          }
-          if (expr.cap === 'anatomy' && ctx.hooks.anatomyPart) {
-            const partVar = ctx.hooks.anatomyPart;
-            if (expr.op === 'partsOf')
-              return `${partVar(litText(expr.args[0]))}.partsOf(${args[1]!})`;
-            if (expr.op === 'indexOfSelf') return `${partVar(litText(expr.args[0]))}.indexOfSelf()`;
-            if (expr.op === 'length') return `${args[0]!}.length`;
-            if (expr.op === 'at') return `${args[0]!}[${args[1]!}]!`;
-            if (expr.op === 'get')
-              return `${memberAccessExpr(`${args[0]!}()`, litText(expr.args[1]))}()`;
-            if (expr.op === 'where' || expr.op === 'indexOfState') {
-              const stName = litText(expr.args[1]);
-              const cmp = emitEquality(
-                ctx,
-                inferAnatomyStateType(ctx, expr.args[0], stName),
-                `${memberAccessExpr('$p()', stName)}()`,
-                args[2]!,
-                true
-              );
-              return `${args[0]!}.${expr.op === 'where' ? 'filter' : 'findIndex'}(($p) => ${cmp})`;
-            }
-          }
-          if (!ctx.hooks.callCapOp)
-            reject(
-              'host-lowering',
-              expr.source ?? ctx.body.source,
-              `No TypeScript realization for ${expr.cap}.${expr.op}.`
+        if (expr.cap === 'text' && expr.op === 'contains') {
+          ctx.needTextContains = true;
+          return `protoTextContains(${args[0]!}, ${args[1]!})`;
+        }
+        if (expr.cap === 'anatomy' && ctx.hooks.anatomyPart) {
+          const partVar = ctx.hooks.anatomyPart;
+          if (expr.op === 'partsOf')
+            return `${partVar(litText(expr.args[0]))}.partsOf(${args[1]!})`;
+          if (expr.op === 'indexOfSelf') return `${partVar(litText(expr.args[0]))}.indexOfSelf()`;
+          if (expr.op === 'length') return `${args[0]!}.length`;
+          if (expr.op === 'at') return `${args[0]!}[${args[1]!}]!`;
+          if (expr.op === 'get')
+            return `${memberAccessExpr(`${args[0]!}()`, litText(expr.args[1]))}()`;
+          if (expr.op === 'where' || expr.op === 'indexOfState') {
+            const stName = litText(expr.args[1]);
+            const cmp = emitEquality(
+              ctx,
+              inferAnatomyStateType(ctx, expr.args[0], stName),
+              `${memberAccessExpr('$p()', stName)}()`,
+              args[2]!,
+              true
             );
-          return ctx.hooks.callCapOp(expr.cap, expr.op, args, false);
-        };
-        return hostExpression(spelling());
-      },
-    })
-  );
+            return `${args[0]!}.${expr.op === 'where' ? 'filter' : 'findIndex'}(($p) => ${cmp})`;
+          }
+        }
+        if (!ctx.hooks.callCapOp)
+          reject(
+            'host-lowering',
+            expr.source ?? ctx.body.source,
+            `No TypeScript realization for ${expr.cap}.${expr.op}.`
+          );
+        return ctx.hooks.callCapOp(expr.cap, expr.op, args, false);
+      };
+      return hostExpression(spelling());
+    },
+  });
 }
 
-/** Language leaf operations; all statement lists use emitFlow. */
-export function emitStmt(
+export const emitExpr = (ctx: TsEmitContext, expr: Expr): string =>
+  printExpression(emitExprNode(ctx, expr));
+
+/** Native leaf syntax. Only host-specific operation spellings use the expression bridge. */
+export function lowerTsLeaf(
   ctx: TsEmitContext,
   stmt: LeafStmt,
-  writer: CodeWriter,
   scope: NameAllocator
-): void {
+): readonly ts.Statement[] {
+  const host = (text: string) => {
+    if (!text.trim()) reject('host-lowering', stmt.source, 'A statement has no host realization.');
+    return hostExpression(text);
+  };
+  const effect = (value: ts.Expression) => [tsFactory.createExpressionStatement(value)];
   if (stmt.kind === 'set')
-    writer.line(`${ctx.hooks.writeState(stmt.target, emitExpr(ctx, stmt.value))};`);
-  else if (stmt.kind === 'emit')
-    writer.line(
-      `${ctx.hooks.emitSignal(ctx.signalsById.get(stmt.target)!, emitExpr(ctx, stmt.value))};`
+    return effect(host(ctx.hooks.writeState(stmt.target, emitExpr(ctx, stmt.value))));
+  if (stmt.kind === 'emit')
+    return effect(
+      host(ctx.hooks.emitSignal(ctx.signalsById.get(stmt.target)!, emitExpr(ctx, stmt.value)))
     );
-  else if (stmt.kind === 'call') {
-    const args = stmt.args.map((arg) => emitExpr(ctx, arg));
-    const capabilityCall = () => {
-      if (!ctx.hooks.callCapOp)
-        reject(
-          'host-lowering',
-          stmt.source,
-          `No TypeScript realization for ${stmt.cap}.${stmt.op ?? stmt.fn}.`
-        );
-      const code = ctx.hooks.callCapOp(stmt.cap ?? 'cap', stmt.op ?? stmt.fn, args, true);
-      if (!code.trim())
-        reject('host-lowering', stmt.source, 'A capability statement has no host realization.');
-      return code;
-    };
-    const callCode =
-      stmt.effect === 'start'
-        ? ctx.hooks.startTask(stmt.fn, args)
-        : stmt.effect === 'cancel'
-          ? ctx.hooks.cancelTask(stmt.fn)
-          : stmt.effect === 'cap'
-            ? capabilityCall()
-            : `${ctx.fnNames.get(stmt.fn) ?? stmt.fn}(${args.join(', ')})`;
-    writer.line(`${callCode};`);
-  } else if (stmt.kind === 'await') {
-    const callCode = ctx.hooks.awaitExtern(
-      ctx.externsById.get(stmt.extern)!,
-      stmt.args.map((arg) => emitExpr(ctx, arg))
+  if (stmt.kind !== 'call' && stmt.kind !== 'await')
+    reject('ir-shape', stmt.source, 'Unexpected statement at TypeScript leaf boundary.');
+  const args = stmt.args.map((value) => emitExprNode(ctx, value));
+  if (stmt.kind === 'await') {
+    const awaitValue = tsFactory.createAwaitExpression(
+      host(ctx.hooks.awaitExtern(ctx.externsById.get(stmt.extern)!, args.map(printExpression)))
     );
-    if (stmt.binding) {
-      const localName = scope.take(stmt.binding.name);
-      ctx.localNames.set(stmt.binding.id, localName);
-      writer.line(`const ${localName} = await ${callCode};`);
-    } else writer.line(`await ${callCode};`);
+    if (!stmt.binding) return effect(awaitValue);
+    const name = scope.take(stmt.binding.name);
+    ctx.localNames.set(stmt.binding.id, name);
+    return [tsVariable(name, awaitValue)];
   }
+  if (stmt.effect === 'start')
+    return effect(host(ctx.hooks.startTask(stmt.fn, args.map(printExpression))));
+  if (stmt.effect === 'cancel') return effect(host(ctx.hooks.cancelTask(stmt.fn)));
+  if (stmt.effect === 'cap') {
+    if (!ctx.hooks.callCapOp)
+      reject(
+        'host-lowering',
+        stmt.source,
+        `No TypeScript realization for ${stmt.cap}.${stmt.op ?? stmt.fn}.`
+      );
+    return effect(
+      host(
+        ctx.hooks.callCapOp(stmt.cap ?? 'cap', stmt.op ?? stmt.fn, args.map(printExpression), true)
+      )
+    );
+  }
+  return effect(call(hostExpression(ctx.fnNames.get(stmt.fn) ?? stmt.fn), args));
 }
 
 export const emitStmts = (
@@ -1706,78 +1713,6 @@ export function checkChildParentTopology(
   }
 }
 
-export interface BranchHooks {
-  evalExpr?: (e: Expr) => string;
-  bindLocal?: (b: Binding, varName: string) => void;
-}
-
-export function emitBranch(
-  ctx: TsEmitContext | undefined,
-  st: Extract<Stmt, { kind: 'if' | 'match' }>,
-  w: CodeWriter,
-  sc: NameAllocator,
-  onBody: (stmts: readonly Stmt[], scope: NameAllocator) => void,
-  forceElse = false,
-  addBreak = true,
-  hooks?: BranchHooks
-): void {
-  const expr = hooks?.evalExpr ?? ((e: Expr) => emitExpr(ctx!, e));
-  const bindLocal =
-    hooks?.bindLocal ?? ((b: Binding, varName: string) => ctx!.localNames.set(b.id, varName));
-  if (st.kind === 'if') {
-    const hasElse = st.else.length > 0 || forceElse;
-    w.block(
-      `if (${expr(st.test)}) {`,
-      () => onBody(st.then, sc.scope()),
-      hasElse ? '} else {' : '}'
-    );
-    if (hasElse) {
-      w.indent(() => onBody(st.else, sc.scope()));
-      w.line('}');
-    }
-    return;
-  }
-  const subj = st.value.kind === 'ref' ? expr(st.value) : sc.take('matched');
-  if (st.value.kind !== 'ref') w.line(`const ${subj} = ${expr(st.value)};`);
-  if (st.mode === 'presence') {
-    const present = st.cases.find((c) => c.tag === 'present'),
-      omitted = st.cases.find((c) => c.tag === 'omitted');
-    const hasElse = Boolean(omitted?.body.length) || forceElse;
-    w.block(
-      `if (${subj}.kind === "present") {`,
-      () => {
-        const armScope = sc.scope();
-        if (present?.binding) {
-          const bind = armScope.take(present.binding.name);
-          bindLocal(present.binding, bind);
-          w.line(`const ${bind} = ${subj}.value;`);
-        }
-        onBody(present?.body ?? [], armScope);
-      },
-      hasElse ? '} else {' : '}'
-    );
-    if (hasElse) {
-      w.indent(() => onBody(omitted?.body ?? [], sc.scope()));
-      w.line('}');
-    }
-  } else {
-    w.block(`switch (${memberAccessExpr(subj, st.discriminant ?? 'kind')}) {`, () => {
-      for (const arm of st.cases) {
-        w.block(`case ${quoteStr(arm.tag)}: {`, () => {
-          const armScope = sc.scope();
-          if (arm.binding) {
-            const bind = armScope.take(arm.binding.name);
-            bindLocal(arm.binding, bind);
-            w.line(`const ${bind} = ${subj};`);
-          }
-          onBody(arm.body, armScope);
-          if (addBreak) w.line('break;');
-        });
-      }
-    });
-  }
-}
-
 type AwaitStmt = Extract<Stmt, { kind: 'await' }>;
 /** Statements a printer prints itself in {@link emitStmtList}; `await` only outside a task. */
 export type LeafStmt = Extract<Stmt, { kind: 'set' | 'emit' | 'call' | 'await' }>;
@@ -1794,18 +1729,20 @@ export interface TaskCps {
   readonly discard: string;
   /** The value a tail list completes with when it falls off its end, `undefined` by default. */
   readonly done?: string;
-  /** `(<params>)[: <exit>]` of a join, called only when one is printed. */
-  readonly joinSig: () => string;
+  /** SDK type spellings for a join, requested only when one is emitted. */
+  readonly joinTypes: () => readonly [view: string, control: string, result?: string];
   /** `(<signal>) => <operation>` for `$task.await`; it may print hoisted operands first. */
   readonly command: (st: AwaitStmt, sc: NameAllocator) => string;
 }
 
 /** What a printer prints itself in {@link emitStmtList}. */
-export interface StmtOps extends BranchHooks {
+export interface StmtOps {
+  evalNode?: (value: Expr) => ts.Expression;
+  bindLocal?: (binding: Binding, name: string) => void;
   /** The middle end's explicit publication and ordered-effect boundary. */
   readonly commit?: (st: Extract<Stmt, { kind: 'commit' }>, sc: NameAllocator) => void;
-  /** A set, emit or call, or an await outside a task; {@link emitStmt} by default. */
-  readonly leaf?: (st: LeafStmt, sc: NameAllocator) => void;
+  /** A set, emit or call, or an await outside a task; {@link lowerTsLeaf} by default. */
+  readonly leaf?: (st: LeafStmt, sc: NameAllocator) => readonly ts.Statement[] | void;
   /** A return outside a task; inside one the walker completes the task. */
   readonly ret?: (value: Expr | undefined) => void;
   /** A fail; nothing is printed without it. */
@@ -1884,106 +1821,114 @@ export function emitCommitEffects(
   );
 }
 
-/**
- * Print a statement list: `let`, `return`, `fail` and branches here, the rest through `ops.leaf`.
- * With `ops.task` each await and split branch consumes the continuation planned by the middle end.
- * A branch with no local join forwards its enclosing tail. A tail list that falls off its end
- * resumes the enclosing join or completes the task. True when the list ends in a return, fail,
- * await or split branch, and always with a task.
- */
+/** Emit actual TypeScript statements into a remaining host shell. Only host-local
+ * effect/publish callbacks use the transitional statement-fragment bridge. */
 export function emitStmtList(
-  ctx: TsEmitContext | undefined,
+  ctx: TsEmitContext,
   w: CodeWriter,
   stmts: readonly Stmt[],
   scope: NameAllocator,
   ops: StmtOps
 ): boolean {
-  const ex = ops.evalExpr ?? ((e: Expr) => emitExpr(ctx!, e));
-  const bind = ops.bindLocal ?? ((b: Binding, v: string) => ctx!.localNames.set(b.id, v));
-  const leaf = ops.leaf ?? ((st: LeafStmt, sc: NameAllocator) => emitStmt(ctx!, st, w, sc));
+  const ex = ops.evalNode ?? ((value: Expr) => emitExprNode(ctx, value));
+  const bind =
+    ops.bindLocal ?? ((binding: Binding, name: string) => ctx.localNames.set(binding.id, name));
+  const capture = (fn: () => readonly ts.Statement[] | void): readonly ts.Statement[] => {
+    let native: readonly ts.Statement[] | void = undefined;
+    const text = w.capture(() => {
+      native = fn();
+    });
+    return text ? [...hostStatements(text), ...(native ?? [])] : (native ?? []);
+  };
   const t = ops.task;
-  const labels = new Map<string, string>();
-  const finish = (join?: string) =>
-    w.line(
-      join
-        ? `return ${join}(${t!.view}, $task);`
-        : `return $task.complete(${t!.done ?? 'undefined'});`
-    );
-  const enter = (head: string, body: () => void, foot: string) =>
-    w.block(
-      head,
-      () => {
-        if (t!.rebind) w.line(`${t!.view} = $nv; $task = $nt;`);
-        body();
-      },
-      foot
-    );
-  return emitFlow<NameAllocator, string>(stmts, scope, {
+  const { nodes, terminal } = lowerTsStatements(stmts, scope, {
+    expression: ex,
+    bind,
     leaf: (s, sc) => {
-      if (s.kind === 'let') {
-        const value = ex(s.value),
-          v = sc.take(s.binding.name);
-        bind(s.binding, v);
-        w.line(`const ${v} = ${value};`);
-      } else if (s.kind === 'effect-slot') {
+      if (s.kind === 'effect-slot') {
         const name = sc.take(s.name);
-        ctx!.localNames.set(s.id, name);
-        w.line(
-          `let ${name}: [${s.operands.map((type) => emitTsType(ctx!, type)).join(', ')}] | undefined;`
-        );
-      } else if (s.kind === 'prepare') {
-        w.line(`${ctx!.localNames.get(s.slot)!} = [${s.values.map(ex).join(', ')}];`);
-      } else if (s.kind === 'exit') {
-        const label = labels.get(s.label);
-        if (!label) reject('ir-shape', s.source, 'Helper exit has no local label.');
-        w.line(`break ${label};`);
-      } else if (s.kind === 'commit') {
+        ctx.localNames.set(s.id, name);
+        return [
+          tsVariable(
+            name,
+            undefined,
+            tsFactory.createUnionTypeNode([
+              tsFactory.createTupleTypeNode(s.operands.map((type) => tsTypeNode(ctx, type))),
+              tsFactory.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),
+            ]),
+            true
+          ),
+        ];
+      }
+      if (s.kind === 'prepare')
+        return [
+          tsFactory.createExpressionStatement(
+            tsFactory.createAssignment(
+              identifier(ctx.localNames.get(s.slot)!),
+              tsFactory.createArrayLiteralExpression(s.values.map(ex))
+            )
+          ),
+        ];
+      if (s.kind === 'commit') {
         if (!ops.commit)
           reject('host-lowering', s.source, 'This printer does not implement resolved commits.');
-        ops.commit(s, sc);
-      } else if (s.kind === 'return') {
-        if (t) w.line(`return $task.complete(${s.value ? ex(s.value) : 'undefined'});`);
-        else if (ops.ret) ops.ret(s.value);
-        else w.line(s.value ? `return ${ex(s.value)};` : 'return;');
-      } else if (s.kind === 'fail') {
-        if (ops.fail) ops.fail(s);
-        else w.line(`throw new Error(${quoteStr(s.reason)});`);
-      } else leaf(s, sc);
+        return capture(() => {
+          ops.commit!(s, sc);
+        });
+      }
+      if (s.kind === 'fail')
+        return ops.fail
+          ? capture(() => {
+              ops.fail!(s);
+            })
+          : [
+              tsFactory.createThrowStatement(
+                tsFactory.createNewExpression(identifier('Error'), undefined, [
+                  tsFactory.createStringLiteral(s.reason),
+                ])
+              ),
+            ];
+      if (s.kind === 'set' || s.kind === 'emit' || s.kind === 'call' || s.kind === 'await')
+        return ops.leaf ? capture(() => ops.leaf!(s, sc)) : lowerTsLeaf(ctx, s, sc);
+      reject('ir-shape', s.source, `Unexpected ${s.kind} in TypeScript leaf emission.`);
     },
-    scope: (s, sc, body) => {
-      const label = sc.take('helper');
-      labels.set(s.label, label);
-      w.block(`${label}: {`, () => {
-        body(s.body, sc.scope());
-      });
-      labels.delete(s.label);
-      return false;
-    },
-    branch: (s, sc, split, join, arm) => {
-      emitBranch(ctx, s, w, sc, (b, as) => void arm(b, as), split, !split, ops);
-      // A partial tagged switch has an implicit fall-through arm.
-      if (split && s.kind === 'match' && s.mode !== 'presence') finish(join);
-      return false;
-    },
+    ...(ops.ret
+      ? {
+          ret: (value: Expr | undefined) =>
+            capture(() => {
+              ops.ret!(value);
+            }),
+        }
+      : {}),
     ...(t
       ? {
           task: {
             plan: t.plan,
-            join: (_continuation, sc, _outer, body) => {
-              const name = sc.take('cont');
-              enter(`const ${name} = ${t.joinSig()} => {`, () => body(sc.scope()), '};');
-              return name;
+            view: t.view,
+            rebind: t.rebind,
+            discard: t.discard,
+            ...(t.done ? { done: hostExpression(t.done) } : {}),
+            joinSignature: () => {
+              const [view, control, type] = t.joinTypes();
+              return {
+                parameters: [
+                  tsParam(t.rebind ? '$nv' : t.view, hostType(view)),
+                  tsParam(t.rebind ? '$nt' : '$task', hostType(control)),
+                ],
+                ...(type ? { type: hostType(type) } : {}),
+              };
             },
-            suspend: (s, _continuation, sc, _join, body) => {
-              const cmd = t.command(s, sc),
-                bn = s.binding ? sc.take(s.binding.name) : t.discard;
-              if (s.binding) bind(s.binding, bn);
-              const ps = t.rebind ? '$nv, $nt' : `${t.view}, $task`;
-              enter(`return $task.await(${cmd}, (${ps}, ${bn}) => {`, () => body(sc), '});');
+            command: (s, sc) => {
+              let raw = '';
+              const before = capture(() => {
+                raw = t.command(s, sc);
+              });
+              return { before, operation: hostExpression(raw) };
             },
-            finish: (_sc, join) => finish(join),
           },
         }
       : {}),
   });
+  for (const node of nodes) for (const line of printNode(node).split('\n')) w.line(line);
+  return terminal;
 }

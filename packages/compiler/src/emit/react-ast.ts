@@ -4,7 +4,12 @@ import { componentBodies, hasSlot, type Expr, type Stmt, type ViewNode } from '.
 import { trivialPureValue, type LoweredUnit } from '../middle.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { ImportBag, NameAllocator, IDENT_RE } from './code-writer.ts';
-import { emitFlow } from './flow.ts';
+import {
+  lowerTsStatements,
+  tsVariable as variable,
+  tsParam as param,
+  tsBlock as block,
+} from './typescript-flow.ts';
 import {
   call,
   factory as f,
@@ -16,18 +21,7 @@ import {
   sourceFile,
 } from './typescript-ast.ts';
 
-const block = (statements: readonly ts.Statement[]) => f.createBlock(statements, true);
 const exprStmt = (value: ts.Expression) => f.createExpressionStatement(value);
-const param = (name: string, type: ts.TypeNode) =>
-  f.createParameterDeclaration(undefined, undefined, name, undefined, type);
-const variable = (name: string | ts.BindingName, value: ts.Expression) =>
-  f.createVariableStatement(
-    undefined,
-    f.createVariableDeclarationList(
-      [f.createVariableDeclaration(name, undefined, undefined, value)],
-      ts.NodeFlags.Const
-    )
-  );
 const arrow = (value: ts.Expression | ts.Block) =>
   f.createArrowFunction(undefined, undefined, [], undefined, undefined, value);
 const exported = [f.createModifier(ts.SyntaxKind.ExportKeyword)];
@@ -197,112 +191,25 @@ export function lowerLocalReact(
     list: readonly Stmt[],
     environment: Environment,
     locals: Map<string, string>,
-    scope: NameAllocator,
-    labels: ReadonlyMap<string, string> = new Map()
+    scope: NameAllocator
   ): ts.Statement[] => {
-    type Context = {
-      output: ts.Statement[];
-      locals: Map<string, string>;
-      scope: NameAllocator;
-      labels: ReadonlyMap<string, string>;
-    };
-    const output: ts.Statement[] = [];
-    const child = (ctx: Context): Context => ({
-      ...ctx,
-      output: [],
-      locals: new Map(ctx.locals),
-      scope: ctx.scope.scope(),
-    });
-    emitFlow<Context, never>(
-      list,
-      { output, locals, scope, labels },
-      {
-        leaf: (stmt, { output, locals, scope, labels }) => {
-          const ex = (value: Expr) => expression(value, environment, locals);
-          switch (stmt.kind) {
-            case 'let': {
-              const value = ex(stmt.value),
-                name = scope.take(stmt.binding.name);
-              locals.set(stmt.binding.id, name);
-              output.push(variable(name, value));
-              break;
-            }
-            case 'return':
-              output.push(f.createReturnStatement(stmt.value && ex(stmt.value)));
-              break;
-            case 'exit': {
-              const label = labels.get(stmt.label);
-              if (!label)
-                reject('host-lowering', stmt.source, `Unknown helper exit ${stmt.label}.`);
-              output.push(f.createBreakStatement(id(label)));
-              break;
-            }
-            case 'set': {
-              const field = fields.get(stmt.target)!;
-              const assign = f.createBinaryExpression(
-                member(id(field.ref!), 'current'),
-                ts.SyntaxKind.EqualsToken,
-                ex(stmt.value)
-              );
-              output.push(exprStmt(call(id(field.setter!), [assign])));
-              break;
-            }
-            case 'call':
-              if (stmt.effect)
-                reject(
-                  'host-lowering',
-                  stmt.source,
-                  'Local React AST cannot retain unresolved action effects.'
-                );
-              output.push(exprStmt(invoke(stmt.fn, stmt.args.map(ex), environment)));
-              break;
-            case 'commit':
-              if (stmt.effects.length)
-                reject(
-                  'host-lowering',
-                  stmt.source,
-                  'Local React AST cannot discard segment effects.'
-                );
-              break;
-            default:
-              reject(
-                'host-lowering',
-                stmt.source,
-                `Local React AST has no ${stmt.kind} realization.`
-              );
-          }
-        },
-        scope: (stmt, ctx, body) => {
-          const label = ctx.scope.take(stmt.label);
-          const inner = { ...child(ctx), labels: new Map(ctx.labels).set(stmt.label, label) };
-          body(stmt.body, inner);
-          ctx.output.push(f.createLabeledStatement(id(label), block(inner.output)));
-          return false;
-        },
-        branch: (stmt, ctx, _split, _join, arm) => {
-          if (stmt.kind !== 'if')
-            reject(
-              'host-lowering',
-              stmt.source,
-              `Local React AST has no ${stmt.kind} realization.`
-            );
-          const test = expression(stmt.test, environment, ctx.locals);
-          const left = child(ctx),
-            right = child(ctx);
-          arm(stmt.then, left);
-          if (stmt.else.length) arm(stmt.else, right);
-          ctx.output.push(
-            f.createIfStatement(
-              test,
-              block(left.output),
-              stmt.else.length ? block(right.output) : undefined
-            )
-          );
-          return false;
-        },
-      }
-    );
-    return output;
+    const ex = (value: Expr) => expression(value, environment, locals);
+    return lowerTsStatements(list, scope, {
+      expression: ex,
+      bind: (binding, name) => locals.set(binding.id, name),
+      labelHint: (label) => label,
+      leaf: (stmt) => {
+        if (stmt.kind === 'set') {
+          const field = fields.get(stmt.target)!;
+          const assign = f.createAssignment(member(id(field.ref!), 'current'), ex(stmt.value));
+          return [exprStmt(call(id(field.setter!), [assign]))];
+        }
+        if (stmt.kind === 'call' && !stmt.effect)
+          return [exprStmt(invoke(stmt.fn, stmt.args.map(ex), environment))];
+        if (stmt.kind === 'commit' && !stmt.effects.length) return [];
+        reject('host-lowering', stmt.source, `Local React AST has no ${stmt.kind} realization.`);
+      },
+    }).nodes;
   };
   const declarations: ts.Statement[] = [];
   for (const fn of functions.values()) {

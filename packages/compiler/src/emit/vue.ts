@@ -45,7 +45,6 @@ import {
   collectWindowRenderers,
   emitAnatomyClaimAttachments,
   emitAnatomyInterfaces,
-  emitBranch,
   emitDataDecls,
   emitDispatchShell,
   emitDomEventConnection,
@@ -59,7 +58,7 @@ import {
   emitPresentationAttachments,
   emitProjectionInterface,
   emitReadValue,
-  emitStmt,
+  lowerTsLeaf,
   emitStmts,
   emitStmtList,
   emitTaskCommitSelection,
@@ -921,7 +920,7 @@ function emitComponent(
                     rebind: true,
                     discard: '_r',
                     done: `undefined as unknown as ${ret}`,
-                    joinSig: () => `($nv: ${vt}, $nt: ${TC}<${vt}, ${ret}>): ${TE}<${vt}, ${ret}>`,
+                    joinTypes: () => [vt, `${TC}<${vt}, ${ret}>`, `${TE}<${vt}, ${ret}>`],
                     command: (st, s) => {
                       const ext = ctx.externsById.get(st.extern)!;
                       const avs = st.args.map((arg) => {
@@ -1053,7 +1052,7 @@ function emitComponent(
                         [{ field: statement.target, value: emitExpr(ctx, statement.value) }],
                         scope
                       );
-                    else emitStmt(ctx, statement, w, scope);
+                    else return lowerTsLeaf(ctx, statement, scope);
                   },
                   fail: (statement) =>
                     w.line(

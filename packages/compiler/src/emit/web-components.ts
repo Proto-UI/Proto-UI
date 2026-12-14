@@ -50,7 +50,6 @@ import {
   emitPresentationAttachments,
   emitProjectionInterface,
   emitReadValue,
-  emitStmt,
   emitStmtList,
   emitStmts,
   emitTaskCommitSelection,
@@ -975,8 +974,10 @@ export function emitWebComponentsModule(
                       view: '$tv',
                       rebind: true,
                       discard: '$_',
-                      joinSig: () =>
-                        `($nv: ${taskViewTypes.get(t.fn)!}, $nt: ${useSupport('owned-tasks', 'TaskControl', true)}<${taskViewTypes.get(t.fn)!}, any>)`,
+                      joinTypes: () => [
+                        taskViewTypes.get(t.fn)!,
+                        `${useSupport('owned-tasks', 'TaskControl', true)}<${taskViewTypes.get(t.fn)!}, any>`,
+                      ],
                       command: (statement) => {
                         const external = ctx.externsById.get(statement.extern)!;
                         const raw = ctx.hooks.awaitExtern(

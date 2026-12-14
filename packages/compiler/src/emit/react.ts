@@ -21,7 +21,7 @@ import {
   type ValueType,
 } from '../ir.ts';
 import { lowerLocalReact } from './react-ast.ts';
-import { printFile } from './typescript-ast.ts';
+import { printFile, printExpression } from './typescript-ast.ts';
 import { capabilityTag, PREFERENCE_KEYS } from '../capabilities.ts';
 import {
   affectedObservers,
@@ -64,7 +64,7 @@ import {
   emitEquality,
   emitCommitEffects,
   emitView,
-  emitExpr as emitTsExpr,
+  emitExprNode as emitTsExprNode,
   emitHandleInterface,
   emitPartAliases,
   emitPresentationAttachments,
@@ -474,7 +474,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       ctx: (id) =>
         mode === 'render' ? ctxs.get(id)!.val : `${inE}.${ctxs.get(id)!.src}.getSnapshot()`,
     });
-    const emitExpr = (e: Expr, h: ExprHooks): string => {
+    const emitNode = (e: Expr, h: ExprHooks) => {
       curPart = h.part;
       tsCtx.localNames = h.locals;
       tsCtx.hooks = {
@@ -484,8 +484,9 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         readContext: (c) => h.ctx(c.binding.id),
         anatomyPart: (famId) => h.part?.(famId) ?? `$${families.get(famId)!.slot}`,
       } as HostHooks;
-      return emitTsExpr(tsCtx, bindExpr(e));
+      return emitTsExprNode(tsCtx, bindExpr(e));
     };
+    const emitExpr = (e: Expr, h: ExprHooks): string => printExpression(emitNode(e, h));
     const callPure = (id: string, h: ExprHooks, args: readonly Expr[] = []) =>
       emitExpr(args.length ? { kind: 'call', fn: id, args } : { kind: 'derived', id }, h);
     /** {@link StmtOps} over `h`; shared structured flow retains these local bindings. */
@@ -493,7 +494,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       tsCtx.localNames = h.locals;
       return {
         ...o,
-        evalExpr: (e) => emitExpr(e, h),
+        evalNode: (e) => emitNode(e, h),
         bindLocal: (b, v) => h.locals.set(b.id, v),
         ret: (v) => o.ret?.(v && emitExpr(v, h)),
         leaf: (s, sc) => {
@@ -502,7 +503,10 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
           else if (s.kind === 'call') {
             const args = s.args.map((a) => emitExpr(a, h));
             const callee = (s.effect ?? 'invoke') === 'invoke' ? fns.get(s.fn) : undefined;
-            if (!callee) return o.call?.(s, args, sc);
+            if (!callee) {
+              o.call?.(s, args, sc);
+              return;
+            }
             reject(
               'host-lowering',
               s.source,
@@ -792,7 +796,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
           plan: info.behaviors.get(t.fn)!.task!,
           view: '$view',
           discard: '_',
-          joinSig: () => `($view: ${tk.viewT}, $task: ${ctrlT}): ${exitT}`,
+          joinTypes: () => [tk.viewT, ctrlT, exitT],
           command: (st) => {
             const args = () => [...st.args.map((a) => emitExpr(a, tH)), '$signal'].join(', ');
             if (ir.externs.find((e) => e.binding.id === st.extern)!.intrinsic === 'delay')

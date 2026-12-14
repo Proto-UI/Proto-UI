@@ -275,13 +275,46 @@ export function hostExpression(text: string): ts.Expression {
   const value = declaration.declarationList.declarations[0]?.initializer;
   if (!value || !ts.isParenthesizedExpression(value))
     throw new TypeError('Missing target expression.');
-  // Parsed leaves can be composed into a synthetic tree without retaining positions from another file.
-  const synthesize = (node: ts.Node): void => {
-    ts.setTextRange(node, { pos: -1, end: -1 });
-    ts.forEachChild(node, synthesize);
+  return detachedNode(value.expression);
+}
+
+function detachedNode<T extends ts.Node>(node: T): T {
+  const visit = (child: ts.Node): void => {
+    ts.setTextRange(child, { pos: -1, end: -1 });
+    ts.forEachChild(child, visit);
   };
-  synthesize(value.expression);
-  return value.expression;
+  visit(node);
+  return node;
+}
+
+/** Transitional bridge for isolated host-local statements, not authored control flow or modules. */
+export function hostStatements(text: string): readonly ts.Statement[] {
+  const file = ts.createSourceFile('host-statements.ts', text, ts.ScriptTarget.Latest, true);
+  const diagnostics = (file as ts.SourceFile & { parseDiagnostics: readonly ts.Diagnostic[] })
+    .parseDiagnostics;
+  if (diagnostics.length) throw new TypeError(`Invalid host statements: ${text}`);
+  return file.statements.map(detachedNode);
+}
+
+/** Host-declared type spelling (generic SDK types, not Proto behavior). */
+export function hostType(text: string): ts.TypeNode {
+  const file = ts.createSourceFile(
+    'host-type.ts',
+    `type T = ${text};`,
+    ts.ScriptTarget.Latest,
+    true
+  );
+  const diagnostics = (file as ts.SourceFile & { parseDiagnostics: readonly ts.Diagnostic[] })
+    .parseDiagnostics;
+  const decl = file.statements[0];
+  if (
+    diagnostics.length ||
+    file.statements.length !== 1 ||
+    !decl ||
+    !ts.isTypeAliasDeclaration(decl)
+  )
+    throw new TypeError(`Invalid host type: ${text}`);
+  return detachedNode(decl.type);
 }
 
 /** Shells interpolate an atomic expression until they too own TypeScript nodes. */
