@@ -33,8 +33,8 @@ interface PanelInputs {
 const Panel = Vue.extend({
   name: "Panel",
   props: {
-    label: { type: null as unknown as PropType<string>, default: "a" },
-    size: { type: null as unknown as PropType<number>, default: 2 },
+    label: { type: String as unknown as PropType<string>, default: "a" },
+    size: { type: Number as unknown as PropType<number>, default: 2 },
     appearance: { type: Function as PropType<(p: PanelProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
   },
   data() {

@@ -2,7 +2,6 @@
   "version": 6,
   "id": "RelayOwner",
   "name": "RelayOwner",
-  "prototypeName": "relay-owner",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
     "start": 765,
@@ -244,7 +243,6 @@
     {
       "id": "LabelReader",
       "name": "LabelReader",
-      "prototypeName": "label-reader",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
         "start": 219,
@@ -331,7 +329,6 @@
     {
       "id": "LevelRelay",
       "name": "LevelRelay",
-      "prototypeName": "level-relay",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
         "start": 469,

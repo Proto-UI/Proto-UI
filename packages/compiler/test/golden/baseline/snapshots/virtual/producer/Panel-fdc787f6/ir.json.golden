@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Panel",
   "name": "Panel",
-  "prototypeName": "brand-data-parity",
   "source": {
     "file": "entry.ts",
     "start": 230,

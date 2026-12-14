@@ -12,7 +12,7 @@ interface PanelInputs {
 const Panel = defineComponent({
   name: "Panel",
   props: {
-    a: { type: null as unknown as PropType<string>, default: "x" },
+    a: { type: String as unknown as PropType<string>, default: "x" },
     instanceAssociations: { type: Object as PropType<InstanceAssociations>, default: undefined },
   },
   setup($props) {

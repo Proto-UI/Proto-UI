@@ -2,7 +2,6 @@
   "version": 6,
   "id": "ListenerErrors",
   "name": "ListenerErrors",
-  "prototypeName": "listener-errors",
   "source": {
     "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
     "start": 77,

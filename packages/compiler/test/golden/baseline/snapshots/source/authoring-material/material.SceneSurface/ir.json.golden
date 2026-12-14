@@ -2,7 +2,6 @@
   "version": 6,
   "id": "SceneSurface",
   "name": "SceneSurface",
-  "prototypeName": "material-scene-surface",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
     "start": 4956,

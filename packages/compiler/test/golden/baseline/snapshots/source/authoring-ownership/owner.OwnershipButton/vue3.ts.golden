@@ -61,10 +61,10 @@ function checkOwnershipButtonFixed($b: OwnershipButtonInputs, $a: OwnershipButto
 const OwnershipButton = defineComponent({
   name: "OwnershipButton",
   props: {
-    active: { type: null as unknown as PropType<boolean>, default: undefined },
-    initial: { type: null as unknown as PropType<boolean>, default: false },
-    disabled: { type: null as unknown as PropType<boolean>, default: false },
-    fixed: { type: null as unknown as PropType<boolean>, default: undefined },
+    active: { type: Boolean as unknown as PropType<boolean>, default: undefined },
+    initial: { type: Boolean as unknown as PropType<boolean>, default: false },
+    disabled: { type: Boolean as unknown as PropType<boolean>, default: false },
+    fixed: { type: Boolean as unknown as PropType<boolean>, default: undefined },
     appearance: { type: Function as PropType<(p: OwnershipButtonProjection) => CSSProperties>, default: undefined },
   },
   emits: {

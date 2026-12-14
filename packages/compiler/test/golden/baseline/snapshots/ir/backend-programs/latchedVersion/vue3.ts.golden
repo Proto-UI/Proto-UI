@@ -15,7 +15,7 @@ interface LatchedVersionInputs {
 const LatchedVersion = defineComponent({
   name: "LatchedVersion",
   props: {
-    initial: { type: null as unknown as PropType<number>, default: 0 },
+    initial: { type: Number as unknown as PropType<number>, default: 0 },
     appearance: { type: Function as PropType<(p: LatchedVersionProjection) => CSSProperties>, default: undefined },
   },
   setup($props, { expose: $expose }) {

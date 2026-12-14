@@ -17,8 +17,8 @@ const Panel = Vue.extend({
   name: "Panel",
   model: { prop: "value", event: "change" },
   props: {
-    value: { type: null as unknown as PropType<string>, default: undefined },
-    fallback: { type: null as unknown as PropType<string>, default: "init" },
+    value: { type: String as unknown as PropType<string>, default: undefined },
+    fallback: { type: String as unknown as PropType<string>, default: "init" },
   },
   data() {
     const $vm = this;

@@ -2,7 +2,6 @@
   "version": 6,
   "id": "HookProbe",
   "name": "HookProbe",
-  "prototypeName": "hook-identity",
   "source": {
     "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
     "start": 194,
@@ -71,8 +70,7 @@
           }
         }
       ],
-      "dependencies": [],
-      "hookOrigin": "shared"
+      "dependencies": []
     },
     {
       "binding": {
@@ -127,8 +125,7 @@
       ],
       "dependencies": [
         "st_count:1"
-      ],
-      "hookOrigin": "shared"
+      ]
     },
     {
       "binding": {

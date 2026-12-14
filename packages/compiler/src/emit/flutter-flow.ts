@@ -2,6 +2,7 @@
 import type { Binding, Expr, Stmt } from '../ir.ts';
 import type { TaskPlan } from '../middle.ts';
 import { CodeWriter, NameAllocator } from './code-writer.ts';
+import { emitFlow } from './shared-flow.ts';
 
 type Branch = Extract<Stmt, { kind: 'if' | 'match' }>;
 type Await = Extract<Stmt, { kind: 'await' }>;
@@ -54,63 +55,55 @@ export function emitDartFlow<Env>(
   join?: string
 ): boolean {
   const task = operations.task;
-  const finish = (current: Env) => {
-    writer.line(join ? task!.callJoin(join, current) : task!.complete(undefined, current));
-    writer.line('return;');
-  };
-  for (let index = 0; index < statements.length; index++) {
-    const statement = statements[index]!;
-    if (statement.kind === 'let') {
-      // Evaluate the initializer in the old environment before introducing its binding.
-      const value = operations.expression(statement.value, env);
-      const name = operations.bind(statement.binding, env, scope);
-      // Isolated `_` declarations also work for consumers whose Dart language version predates wildcards.
-      writer.line(name === '_' ? `{ final _ = ${value}; }` : `final ${name} = ${value};`);
-    } else if (statement.kind === 'return') {
-      if (task) {
-        writer.line(task.complete(statement.value, env));
-        writer.line('return;');
-      } else {
-        writer.line(
-          statement.value ? `return ${operations.expression(statement.value, env)};` : 'return;'
-        );
-      }
-      return true;
-    } else if (statement.kind === 'scope') {
-      if (
-        operations.scope(statement, env, scope, (body, bodyEnv, bodyScope) =>
-          emitDartFlow(body, writer, bodyScope, bodyEnv, operations, false, join)
-        )
-      )
-        return true;
-    } else if (statement.kind === 'await' && task) {
-      const rest = task.plan.resumes.get(statement)!.body;
-      task.await(statement, rest, env, scope, writer, (nextEnv, nextScope) => {
-        emitDartFlow(rest, writer, nextScope, nextEnv, operations, true, join);
-      });
-      writer.line('return;');
-      return true;
-    } else if (statement.kind === 'if' || statement.kind === 'match') {
-      const next = task?.plan.splits.get(statement);
-      const split = next !== undefined;
-      const armJoin = next ? scope.take('continueTask') : join;
-      if (next) {
-        const joinScope = scope.scope();
-        const continuation = task!.join(armJoin!, env, joinScope);
+  return emitFlow<Env, NameAllocator>(
+    statements,
+    writer,
+    scope,
+    env,
+    {
+      expression: operations.expression,
+      bind: operations.bind,
+      declare: (_statement, value, name) => {
+        // Isolated `_` declarations also work for consumers whose Dart language version predates wildcards.
+        writer.line(name === '_' ? `{ final _ = ${value}; }` : `final ${name} = ${value};`);
+      },
+      ret: (statement, current) => {
+        if (task) {
+          writer.line(task.complete(statement.value, current));
+          writer.line('return;');
+        } else {
+          writer.line(
+            statement.value
+              ? `return ${operations.expression(statement.value, current)};`
+              : 'return;'
+          );
+        }
+      },
+      leaf: operations.leaf,
+      scope: operations.scope,
+      splitOf: (statement) => task?.plan.splits.get(statement),
+      beginSplit: (next, current, localScope, _writer, body) => {
+        const name = localScope.take('continueTask');
+        const joinScope = localScope.scope();
+        const continuation = task!.join(name, current, joinScope);
         writer.block(continuation.header, () => {
           const joinEnv = task!.helpers(continuation.env, joinScope, writer);
-          emitDartFlow(next.body, writer, joinScope, joinEnv, operations, true, join);
+          body(next.body, joinEnv, joinScope);
         });
-      }
-      const terminal = operations.branch(statement, env, scope, split, (arm, armEnv, armScope) =>
-        emitDartFlow(arm, writer, armScope, armEnv, operations, split, armJoin)
-      );
-      if (split || terminal) return true;
-    } else {
-      operations.leaf(statement, env, scope);
-      if (statement.kind === 'fail' || statement.kind === 'exit') return true;
-    }
-  }
-  if (tail) finish(env);
-  return tail;
+        return name;
+      },
+      branch: operations.branch,
+      finish: (current, _writer, armJoin) => {
+        writer.line(
+          armJoin ? task!.callJoin(armJoin, current) : task!.complete(undefined, current)
+        );
+        writer.line('return;');
+      },
+      terminal: (statement) =>
+        statement.kind === 'return' || statement.kind === 'fail' || statement.kind === 'exit',
+      task: task ? { plan: task.plan, await: task.await } : undefined,
+    },
+    tail,
+    join
+  );
 }

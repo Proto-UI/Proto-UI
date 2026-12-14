@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Other",
   "name": "Other",
-  "prototypeName": "fixed-ring",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
     "start": 1354,

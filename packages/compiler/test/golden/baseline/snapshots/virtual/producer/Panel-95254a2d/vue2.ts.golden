@@ -8,8 +8,8 @@ interface PanelInputs {
 const Panel = Vue.extend({
   name: "Panel",
   props: {
-    value: { type: null as unknown as PropType<string>, default: "" },
-    second: { type: null as unknown as PropType<string>, default: "right" },
+    value: { type: String as unknown as PropType<string>, default: "" },
+    second: { type: String as unknown as PropType<string>, default: "right" },
   },
   data() {
     const $vm = this;

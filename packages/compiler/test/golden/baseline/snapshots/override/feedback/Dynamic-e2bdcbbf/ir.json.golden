@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Dynamic",
   "name": "Dynamic",
-  "prototypeName": "selection",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
     "start": 2039,

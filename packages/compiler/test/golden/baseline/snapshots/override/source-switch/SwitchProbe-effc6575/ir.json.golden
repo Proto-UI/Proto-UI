@@ -2,7 +2,6 @@
   "version": 6,
   "id": "SwitchProbe",
   "name": "SwitchProbe",
-  "prototypeName": "switch-probe",
   "source": {
     "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
     "start": 245,

@@ -31,9 +31,9 @@ function checkAbortControllerFixed($b: AbortControllerInputs, $a: AbortControlle
 const AbortController = Vue.extend({
   name: "AbortController",
   props: {
-    active: { type: null as unknown as PropType<boolean>, default: undefined },
-    defaultActive: { type: null as unknown as PropType<boolean>, default: false },
-    disabled: { type: null as unknown as PropType<boolean>, default: false },
+    active: { type: Boolean as unknown as PropType<boolean>, default: undefined },
+    defaultActive: { type: Boolean as unknown as PropType<boolean>, default: false },
+    disabled: { type: Boolean as unknown as PropType<boolean>, default: false },
     appearance: { type: Function as PropType<(p: AbortControllerProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
   },
   data() {

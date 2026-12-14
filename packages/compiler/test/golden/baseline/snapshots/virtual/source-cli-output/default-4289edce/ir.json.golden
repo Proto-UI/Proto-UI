@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Badge",
   "name": "Badge",
-  "prototypeName": "authoring-readonly-badge",
   "source": {
     "file": "badge.proto.ts",
     "start": 845,

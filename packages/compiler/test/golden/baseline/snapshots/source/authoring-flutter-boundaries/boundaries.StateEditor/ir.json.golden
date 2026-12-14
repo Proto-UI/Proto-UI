@@ -2,7 +2,6 @@
   "version": 6,
   "id": "StateEditor",
   "name": "StateEditor",
-  "prototypeName": "state-editor",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
     "start": 2916,

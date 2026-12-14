@@ -25,10 +25,10 @@ interface PanelInputs {
 const Panel = Vue.extend({
   name: "Panel",
   props: {
-    leftBrand: { type: null as unknown as PropType<string>, default: "ContextKey" },
-    rightBrand: { type: null as unknown as PropType<string>, default: "ContextKey" },
-    leftName: { type: null as unknown as PropType<string>, default: "same" },
-    rightName: { type: null as unknown as PropType<string>, default: "same" },
+    leftBrand: { type: String as unknown as PropType<string>, default: "ContextKey" },
+    rightBrand: { type: String as unknown as PropType<string>, default: "ContextKey" },
+    leftName: { type: String as unknown as PropType<string>, default: "same" },
+    rightName: { type: String as unknown as PropType<string>, default: "same" },
   },
   data() {
     const $vm = this;

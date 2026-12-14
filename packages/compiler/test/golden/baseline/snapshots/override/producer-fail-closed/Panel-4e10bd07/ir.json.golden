@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Panel",
   "name": "Panel",
-  "prototypeName": "fail-closed",
   "source": {
     "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
     "start": 195,

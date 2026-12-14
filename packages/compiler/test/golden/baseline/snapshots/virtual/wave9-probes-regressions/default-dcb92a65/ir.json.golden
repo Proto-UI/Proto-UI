@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Sample",
   "name": "Sample",
-  "prototypeName": "simple",
   "source": {
     "file": "sample.proto.ts",
     "start": 76,

@@ -15,7 +15,7 @@ interface LatchedVersionInputs {
 const LatchedVersion = Vue.extend({
   name: "LatchedVersion",
   props: {
-    initial: { type: null as unknown as PropType<number>, default: 0 },
+    initial: { type: Number as unknown as PropType<number>, default: 0 },
     appearance: { type: Function as PropType<(p: LatchedVersionProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
   },
   data() {

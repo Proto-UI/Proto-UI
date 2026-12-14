@@ -2,7 +2,6 @@
   "version": 6,
   "id": "P",
   "name": "P",
-  "prototypeName": "p",
   "source": {
     "file": "main.ts",
     "start": 338,
@@ -102,8 +101,7 @@
           }
         }
       ],
-      "dependencies": [],
-      "hookOrigin": "a"
+      "dependencies": []
     },
     {
       "binding": {
@@ -192,8 +190,7 @@
           }
         }
       ],
-      "dependencies": [],
-      "hookOrigin": "b"
+      "dependencies": []
     },
     {
       "binding": {

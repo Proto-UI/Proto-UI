@@ -22,7 +22,7 @@ interface ControlledNumberInputs {
 const ControlledNumber = defineComponent({
   name: "ControlledNumber",
   props: {
-    value: { type: null as unknown as PropType<number>, default: undefined },
+    value: { type: Number as unknown as PropType<number>, default: undefined },
     appearance: { type: Function as PropType<(p: ControlledNumberProjection) => CSSProperties>, default: undefined },
   },
   emits: {

@@ -11,11 +11,11 @@ interface ParityInputs {
 const Parity = Vue.extend({
   name: "Parity",
   props: {
-    same_true: { type: null as unknown as PropType<boolean>, required: true },
-    equal_true: { type: null as unknown as PropType<boolean>, required: true },
-    different_false: { type: null as unknown as PropType<boolean>, required: true },
-    nested_true: { type: null as unknown as PropType<boolean>, required: true },
-    nested_different_false: { type: null as unknown as PropType<boolean>, required: true },
+    same_true: { type: Boolean as unknown as PropType<boolean>, required: true },
+    equal_true: { type: Boolean as unknown as PropType<boolean>, required: true },
+    different_false: { type: Boolean as unknown as PropType<boolean>, required: true },
+    nested_true: { type: Boolean as unknown as PropType<boolean>, required: true },
+    nested_different_false: { type: Boolean as unknown as PropType<boolean>, required: true },
   },
   data() {
     const $vm = this;

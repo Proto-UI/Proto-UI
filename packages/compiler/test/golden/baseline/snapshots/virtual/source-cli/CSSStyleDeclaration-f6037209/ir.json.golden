@@ -2,7 +2,6 @@
   "version": 6,
   "id": "CSSStyleDeclaration",
   "name": "CSSStyleDeclaration",
-  "prototypeName": "authoring-readonly-badge",
   "source": {
     "file": "readonly-badge.proto.ts.txt",
     "start": 807,

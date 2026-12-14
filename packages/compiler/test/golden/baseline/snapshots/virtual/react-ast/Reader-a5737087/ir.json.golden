@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Reader",
   "name": "Reader",
-  "prototypeName": "ast-context-boundary",
   "source": {
     "file": "entry.ts",
     "start": 155,

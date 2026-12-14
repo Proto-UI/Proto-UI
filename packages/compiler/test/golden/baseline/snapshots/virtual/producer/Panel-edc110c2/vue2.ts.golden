@@ -11,7 +11,7 @@ interface PanelInputs {
 const Panel = Vue.extend({
   name: "Panel",
   props: {
-    flag: { type: null as unknown as PropType<boolean>, default: false },
+    flag: { type: Boolean as unknown as PropType<boolean>, default: false },
   },
   data() {
     const $vm = this;

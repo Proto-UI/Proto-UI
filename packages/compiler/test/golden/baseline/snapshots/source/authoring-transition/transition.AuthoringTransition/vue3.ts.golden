@@ -31,7 +31,7 @@ interface AuthoringTransitionState {
 const AuthoringTransition = defineComponent({
   name: "AuthoringTransition",
   props: {
-    appear: { type: null as unknown as PropType<boolean>, default: false },
+    appear: { type: Boolean as unknown as PropType<boolean>, default: false },
     appearance: { type: Function as PropType<(p: AuthoringTransitionProjection) => CSSProperties>, default: undefined },
   },
   emits: {

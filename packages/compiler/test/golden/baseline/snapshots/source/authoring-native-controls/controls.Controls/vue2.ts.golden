@@ -67,13 +67,13 @@ interface SingleInputs {
 const Single = Vue.extend({
   name: "Single",
   props: {
-    value: { type: null as unknown as PropType<string>, default: undefined },
-    defaultValue: { type: null as unknown as PropType<string>, default: "initial" },
-    disabled: { type: null as unknown as PropType<boolean>, default: false },
-    readOnly: { type: null as unknown as PropType<boolean>, default: false },
-    placeholder: { type: null as unknown as PropType<string>, default: "" },
-    maxLength: { type: null as unknown as PropType<number>, default: 64 },
-    fieldName: { type: null as unknown as PropType<string>, default: "" },
+    value: { type: String as unknown as PropType<string>, default: undefined },
+    defaultValue: { type: String as unknown as PropType<string>, default: "initial" },
+    disabled: { type: Boolean as unknown as PropType<boolean>, default: false },
+    readOnly: { type: Boolean as unknown as PropType<boolean>, default: false },
+    placeholder: { type: String as unknown as PropType<string>, default: "" },
+    maxLength: { type: Number as unknown as PropType<number>, default: 64 },
+    fieldName: { type: String as unknown as PropType<string>, default: "" },
   },
   data() {
     const $vm = this;
@@ -179,13 +179,13 @@ interface MultiInputs {
 const Multi = Vue.extend({
   name: "Multi",
   props: {
-    value: { type: null as unknown as PropType<string>, default: undefined },
-    defaultValue: { type: null as unknown as PropType<string>, default: "initial" },
-    disabled: { type: null as unknown as PropType<boolean>, default: false },
-    readOnly: { type: null as unknown as PropType<boolean>, default: false },
-    placeholder: { type: null as unknown as PropType<string>, default: "" },
-    maxLength: { type: null as unknown as PropType<number>, default: 64 },
-    fieldName: { type: null as unknown as PropType<string>, default: "" },
+    value: { type: String as unknown as PropType<string>, default: undefined },
+    defaultValue: { type: String as unknown as PropType<string>, default: "initial" },
+    disabled: { type: Boolean as unknown as PropType<boolean>, default: false },
+    readOnly: { type: Boolean as unknown as PropType<boolean>, default: false },
+    placeholder: { type: String as unknown as PropType<string>, default: "" },
+    maxLength: { type: Number as unknown as PropType<number>, default: 64 },
+    fieldName: { type: String as unknown as PropType<string>, default: "" },
   },
   data() {
     const $vm = this;
@@ -284,10 +284,10 @@ interface PictureInputs {
 const Picture = Vue.extend({
   name: "Picture",
   props: {
-    uri: { type: null as unknown as PropType<string>, default: "" },
-    description: { type: null as unknown as PropType<string>, default: "" },
-    decorative: { type: null as unknown as PropType<boolean>, default: false },
-    fit: { type: null as unknown as PropType<"contain" | "cover" | "fill">, default: "contain" },
+    uri: { type: String as unknown as PropType<string>, default: "" },
+    description: { type: String as unknown as PropType<string>, default: "" },
+    decorative: { type: Boolean as unknown as PropType<boolean>, default: false },
+    fit: { type: String as unknown as PropType<"contain" | "cover" | "fill">, default: "contain" },
   },
   data() {
     const $vm = this;
@@ -341,9 +341,9 @@ interface PickerInputs {
 const Picker = Vue.extend({
   name: "Picker",
   props: {
-    accept: { type: null as unknown as PropType<string>, default: "" },
-    multiple: { type: null as unknown as PropType<boolean>, default: false },
-    disabled: { type: null as unknown as PropType<boolean>, default: false },
+    accept: { type: String as unknown as PropType<string>, default: "" },
+    multiple: { type: Boolean as unknown as PropType<boolean>, default: false },
+    disabled: { type: Boolean as unknown as PropType<boolean>, default: false },
   },
   data() {
     const $vm = this;

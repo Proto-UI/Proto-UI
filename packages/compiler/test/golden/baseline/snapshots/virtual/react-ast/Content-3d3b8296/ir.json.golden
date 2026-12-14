@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Content",
   "name": "Content",
-  "prototypeName": "ast-content",
   "source": {
     "file": "entry.ts",
     "start": 97,

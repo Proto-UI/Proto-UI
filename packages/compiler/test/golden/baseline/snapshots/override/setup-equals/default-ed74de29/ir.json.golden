@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Parity",
   "name": "Parity",
-  "prototypeName": "setup-equals",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
     "start": 434,

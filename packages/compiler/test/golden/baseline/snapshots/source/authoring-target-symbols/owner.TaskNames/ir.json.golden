@@ -2,7 +2,6 @@
   "version": 6,
   "id": "TaskNames",
   "name": "TaskNames",
-  "prototypeName": "task-names",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
     "start": 1341,

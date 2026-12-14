@@ -2,7 +2,6 @@
   "version": 6,
   "id": "NativeTrigger",
   "name": "NativeTrigger",
-  "prototypeName": "native-trigger",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
     "start": 117,

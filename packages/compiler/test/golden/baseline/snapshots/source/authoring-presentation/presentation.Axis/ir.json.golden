@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Axis",
   "name": "Axis",
-  "prototypeName": "axis",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
     "start": 1107,

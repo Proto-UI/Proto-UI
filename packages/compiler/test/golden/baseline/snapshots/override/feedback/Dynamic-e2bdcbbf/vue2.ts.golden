@@ -7,7 +7,7 @@ interface DynamicInputs {
 const Dynamic = Vue.extend({
   name: "Dynamic",
   props: {
-    name: { type: null as unknown as PropType<"curve" | "ring">, default: "curve" },
+    name: { type: String as unknown as PropType<"curve" | "ring">, default: "curve" },
   },
   data() {
     const $vm = this;

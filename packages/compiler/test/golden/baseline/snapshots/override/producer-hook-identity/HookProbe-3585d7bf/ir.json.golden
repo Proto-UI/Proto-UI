@@ -2,7 +2,6 @@
   "version": 6,
   "id": "HookProbe",
   "name": "HookProbe",
-  "prototypeName": "hook-identity",
   "source": {
     "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
     "start": 288,

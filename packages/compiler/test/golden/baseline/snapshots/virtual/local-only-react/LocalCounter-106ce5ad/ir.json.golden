@@ -2,7 +2,6 @@
   "version": 6,
   "id": "LocalCounter",
   "name": "LocalCounter",
-  "prototypeName": "local-counter",
   "source": {
     "file": "entry.ts",
     "start": 84,

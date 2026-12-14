@@ -2,7 +2,6 @@
   "version": 6,
   "id": "StaticSvg",
   "name": "StaticSvg",
-  "prototypeName": "static-svg",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
     "start": 223,

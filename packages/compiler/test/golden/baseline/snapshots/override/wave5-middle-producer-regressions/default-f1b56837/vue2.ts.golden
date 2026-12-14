@@ -15,7 +15,7 @@ interface InputInputs {
 const Input = Vue.extend({
   name: "Input",
   props: {
-    disabled: { type: null as unknown as PropType<boolean>, default: false },
+    disabled: { type: Boolean as unknown as PropType<boolean>, default: false },
     appearance: { type: Function as PropType<(p: InputProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
   },
   data() {

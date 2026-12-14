@@ -56,13 +56,13 @@ interface PanelInputs {
 const Panel = Vue.extend({
   name: "Panel",
   props: {
-    leftNum: { type: null as unknown as PropType<number>, default: 0 },
-    rightNum: { type: null as unknown as PropType<number>, default: 0 },
-    leftText: { type: null as unknown as PropType<string>, default: "a" },
-    rightText: { type: null as unknown as PropType<string>, default: "a" },
-    optA: { type: null as unknown as PropType<string>, default: undefined },
-    optB: { type: null as unknown as PropType<string>, default: undefined },
-    ok: { type: null as unknown as PropType<boolean>, default: true },
+    leftNum: { type: Number as unknown as PropType<number>, default: 0 },
+    rightNum: { type: Number as unknown as PropType<number>, default: 0 },
+    leftText: { type: String as unknown as PropType<string>, default: "a" },
+    rightText: { type: String as unknown as PropType<string>, default: "a" },
+    optA: { type: String as unknown as PropType<string>, default: undefined },
+    optB: { type: String as unknown as PropType<string>, default: undefined },
+    ok: { type: Boolean as unknown as PropType<boolean>, default: true },
   },
   data() {
     const $vm = this;

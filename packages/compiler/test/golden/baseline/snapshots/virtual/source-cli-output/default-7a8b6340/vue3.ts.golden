@@ -16,8 +16,8 @@ interface LinkedInputs {
 const Linked = defineComponent({
   name: "Linked",
   props: {
-    label: { type: null as unknown as PropType<string>, default: "" },
-    tone: { type: null as unknown as PropType<string>, default: "offline" },
+    label: { type: String as unknown as PropType<string>, default: "" },
+    tone: { type: String as unknown as PropType<string>, default: "offline" },
     appearance: { type: Function as PropType<(p: LinkedProjection) => CSSProperties>, default: undefined },
   },
   setup($props, { expose: $expose }) {

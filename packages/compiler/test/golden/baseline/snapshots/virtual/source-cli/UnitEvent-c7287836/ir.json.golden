@@ -2,7 +2,6 @@
   "version": 6,
   "id": "UnitEvent",
   "name": "UnitEvent",
-  "prototypeName": "unit-event",
   "source": {
     "file": "unit.proto.ts",
     "start": 84,

@@ -8,8 +8,8 @@ interface PInputs {
 const P = defineComponent({
   name: "P",
   props: {
-    label: { type: null as unknown as PropType<string>, default: "hi" },
-    size: { type: null as unknown as PropType<number>, default: 1 },
+    label: { type: String as unknown as PropType<string>, default: "hi" },
+    size: { type: Number as unknown as PropType<number>, default: 1 },
   },
   setup($props) {
     const $read = (): PInputs => ({ label: ((($props.label) as unknown) === undefined ? "hi" : readText($props.label, "P.label")), size: ((($props.size) as unknown) === undefined ? 1 : readNumber($props.size, "P.size")) });

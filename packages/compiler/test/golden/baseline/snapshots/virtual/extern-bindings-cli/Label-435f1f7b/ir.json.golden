@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Label",
   "name": "Label",
-  "prototypeName": "label",
   "source": {
     "file": "app/label.proto.ts",
     "start": 275,

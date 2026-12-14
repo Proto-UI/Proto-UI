@@ -2,7 +2,6 @@
   "version": 6,
   "id": "LevelOwner",
   "name": "LevelOwner",
-  "prototypeName": "level-owner",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-context/owner.proto.ts.txt",
     "start": 849,
@@ -367,7 +366,6 @@
     {
       "id": "LevelReader",
       "name": "LevelReader",
-      "prototypeName": "level-reader",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-context/owner.proto.ts.txt",
         "start": 359,

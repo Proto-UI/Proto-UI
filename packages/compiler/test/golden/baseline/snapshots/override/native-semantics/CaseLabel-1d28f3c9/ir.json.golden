@@ -2,7 +2,6 @@
   "version": 6,
   "id": "CaseLabel",
   "name": "CaseLabel",
-  "prototypeName": "case-label",
   "source": {
     "file": "packages/compiler/test/fixtures/native-lowercase.proto.ts",
     "start": 94,

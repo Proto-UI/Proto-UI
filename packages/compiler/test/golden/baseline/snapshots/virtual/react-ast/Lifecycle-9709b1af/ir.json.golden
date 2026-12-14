@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Lifecycle",
   "name": "Lifecycle",
-  "prototypeName": "ast-lifetime-boundary",
   "source": {
     "file": "entry.ts",
     "start": 93,

@@ -29,9 +29,9 @@ const ControlledSwitch = Vue.extend({
   name: "ControlledSwitch",
   model: { prop: "active", event: "active-change" },
   props: {
-    active: { type: null as unknown as PropType<boolean>, default: undefined },
-    defaultActive: { type: null as unknown as PropType<boolean>, default: false },
-    disabled: { type: null as unknown as PropType<boolean>, default: false },
+    active: { type: Boolean as unknown as PropType<boolean>, default: undefined },
+    defaultActive: { type: Boolean as unknown as PropType<boolean>, default: false },
+    disabled: { type: Boolean as unknown as PropType<boolean>, default: false },
     appearance: { type: Function as PropType<(p: ControlledSwitchProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
   },
   data() {

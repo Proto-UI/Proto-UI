@@ -16,8 +16,8 @@ interface ReflectInputs {
 const Reflect = defineComponent({
   name: "Reflect",
   props: {
-    label: { type: null as unknown as PropType<string>, default: "" },
-    tone: { type: null as unknown as PropType<string>, default: "offline" },
+    label: { type: String as unknown as PropType<string>, default: "" },
+    tone: { type: String as unknown as PropType<string>, default: "offline" },
     appearance: { type: Function as PropType<(p: ReflectProjection) => CSSProperties>, default: undefined },
   },
   setup($props, { expose: $expose }) {

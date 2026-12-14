@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Badge",
   "name": "Badge",
-  "prototypeName": "badge",
   "source": {
     "file": "entry.proto.ts",
     "start": 81,

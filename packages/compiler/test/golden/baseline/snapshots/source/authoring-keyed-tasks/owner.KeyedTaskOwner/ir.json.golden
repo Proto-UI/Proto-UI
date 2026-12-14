@@ -2,7 +2,6 @@
   "version": 6,
   "id": "KeyedTaskOwner",
   "name": "KeyedTaskOwner",
-  "prototypeName": "keyed-task-owner",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
     "start": 1535,
@@ -281,7 +280,6 @@
     {
       "id": "KeyedTaskItem",
       "name": "KeyedTaskItem",
-      "prototypeName": "keyed-task-item",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
         "start": 390,

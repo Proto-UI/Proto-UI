@@ -46,8 +46,8 @@ interface GlassButtonInputs {
 const GlassButton = Vue.extend({
   name: "GlassButton",
   props: {
-    material: { type: null as unknown as PropType<"auto" | "opaque">, default: "auto" },
-    variant: { type: null as unknown as PropType<"regular" | "prominent" | "conflict" | "clear">, default: "regular" },
+    material: { type: String as unknown as PropType<"auto" | "opaque">, default: "auto" },
+    variant: { type: String as unknown as PropType<"regular" | "prominent" | "conflict" | "clear">, default: "regular" },
     preferenceSource: { type: Object as PropType<WebPreferenceSource>, default: undefined },
     materialProvider: { type: Object as PropType<MaterialHostProvider>, default: undefined },
     appearance: { type: Function as PropType<(p: GlassButtonProjection) => Partial<CSSStyleDeclaration>>, default: undefined },

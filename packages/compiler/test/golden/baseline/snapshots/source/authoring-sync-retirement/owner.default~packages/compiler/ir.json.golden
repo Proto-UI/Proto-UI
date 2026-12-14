@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Owner",
   "name": "Owner",
-  "prototypeName": "sync-tree",
   "source": {
     "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
     "start": 1516,
@@ -262,7 +261,6 @@
     {
       "id": "SyncLeaf",
       "name": "SyncLeaf",
-      "prototypeName": "sync-leaf",
       "source": {
         "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
         "start": 239,
@@ -680,7 +678,6 @@
     {
       "id": "SyncBranch",
       "name": "SyncBranch",
-      "prototypeName": "sync-branch",
       "source": {
         "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
         "start": 767,

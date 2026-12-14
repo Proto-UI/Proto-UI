@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Feedback",
   "name": "Feedback",
-  "prototypeName": "feedback",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
     "start": 2931,
@@ -210,7 +209,6 @@
     {
       "id": "Wrapper",
       "name": "Wrapper",
-      "prototypeName": "content",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
         "start": 2285,
@@ -540,7 +538,6 @@
     {
       "id": "Fixed",
       "name": "Fixed",
-      "prototypeName": "fixed-curve",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
         "start": 1354,
@@ -1008,7 +1005,6 @@
     {
       "id": "Dynamic",
       "name": "Dynamic",
-      "prototypeName": "selection",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
         "start": 2039,
@@ -1737,7 +1733,6 @@
     {
       "id": "OnlyContent",
       "name": "OnlyContent",
-      "prototypeName": "only-content",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
         "start": 2832,

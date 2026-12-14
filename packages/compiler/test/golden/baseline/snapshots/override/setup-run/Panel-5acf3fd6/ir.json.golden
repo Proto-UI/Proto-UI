@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Panel",
   "name": "Panel",
-  "prototypeName": "native-member-call",
   "source": {
     "file": "packages/compiler/test/fixtures/setup-call.proto.ts",
     "start": 342,

@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Controls",
   "name": "Controls",
-  "prototypeName": "controls",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
     "start": 5271,
@@ -628,7 +627,6 @@
     {
       "id": "Single",
       "name": "Single",
-      "prototypeName": "editor",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
         "start": 229,
@@ -1317,7 +1315,6 @@
     {
       "id": "Multi",
       "name": "Multi",
-      "prototypeName": "editor",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
         "start": 229,
@@ -2006,7 +2003,6 @@
     {
       "id": "Picture",
       "name": "Picture",
-      "prototypeName": "picture",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
         "start": 1866,
@@ -2324,7 +2320,6 @@
     {
       "id": "Picker",
       "name": "Picker",
-      "prototypeName": "picker",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
         "start": 2627,
@@ -2586,7 +2581,6 @@
     {
       "id": "Countdown",
       "name": "Countdown",
-      "prototypeName": "countdown",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
         "start": 3374,

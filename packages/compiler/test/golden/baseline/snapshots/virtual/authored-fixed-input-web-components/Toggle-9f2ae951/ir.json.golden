@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Toggle",
   "name": "Toggle",
-  "prototypeName": "request-toggle",
   "source": {
     "file": "toggle.proto.ts",
     "start": 84,
