@@ -318,19 +318,19 @@ const multiInputMount = {
     import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
     function mount() { const host = document.body.appendChild(document.createElement('main')), ref = createRef();
       const root = createRoot(host), appearance = projection => ({ color: projection.count === 2 ? 'red' : 'blue' });
-      const render = marker => flushSync(() => root.render(createElement(LatchedVersion, { ref, initial: 2, marker, appearance })));
-      render('first');
-      return { host, handle: ref.current, update: render, dispose() { flushSync(() => root.unmount()); host.remove(); } }; }`,
+      const render = (marker, initial) => flushSync(() => root.render(createElement(LatchedVersion, { ref, initial, marker, appearance })));
+      render('first', 2);
+      return { host, handle: ref.current, update(value) { render(value, 99); }, dispose() { flushSync(() => root.unmount()); host.remove(); } }; }`,
   vue3: `import { createApp, h, nextTick, ref } from 'vue';
-    function mount() { const host = document.body.appendChild(document.createElement('main')), handle = ref(), marker = ref('first');
+    function mount() { const host = document.body.appendChild(document.createElement('main')), handle = ref(), marker = ref('first'), initial = ref(2);
       const appearance = projection => ({ color: projection.count === 2 ? 'red' : 'blue' });
-      const app = createApp({ setup: () => () => h(LatchedVersion, { ref: handle, initial: 2, marker: marker.value, appearance }) }); app.mount(host);
-      return { host, handle: handle.value, update(value) { marker.value = value; return nextTick(); }, dispose() { app.unmount(); host.remove(); } }; }`,
+      const app = createApp({ setup: () => () => h(LatchedVersion, { ref: handle, initial: initial.value, marker: marker.value, appearance }) }); app.mount(host);
+      return { host, handle: handle.value, update(value) { marker.value = value; initial.value = 99; return nextTick(); }, dispose() { app.unmount(); host.remove(); } }; }`,
   vue2: `import Vue from 'vue';
     function mount() { const host = document.body.appendChild(document.createElement('main'));
       const appearance = projection => ({ color: projection.count === 2 ? 'red' : 'blue' });
-      const vm = new Vue({ data: () => ({ marker: 'first' }), render(h) { return h(LatchedVersion, { ref: 'probe', props: { initial: 2, marker: this.marker, appearance } }); } }).$mount(); host.append(vm.$el);
-      return { host, handle: vm.$refs.probe.handle, update(value) { vm.marker = value; return vm.$nextTick(); }, dispose() { vm.$destroy(); host.remove(); } }; }`,
+      const vm = new Vue({ data: () => ({ marker: 'first', initial: 2 }), render(h) { return h(LatchedVersion, { ref: 'probe', props: { initial: this.initial, marker: this.marker, appearance } }); } }).$mount(); host.append(vm.$el);
+      return { host, handle: vm.$refs.probe.handle, update(value) { vm.marker = value; vm.initial = 99; return vm.$nextTick(); }, dispose() { vm.$destroy(); host.remove(); } }; }`,
 };
 
 const multiInputClient = `import { LatchedVersion } from 'generated:LatchedVersion';
@@ -339,9 +339,9 @@ const multiInputClient = `import { LatchedVersion } from 'generated:LatchedVersi
     try {
       const before = handle.marker;
       await instance.update('second');
-      const after = handle.marker, accepted = handle.verify(2);
+      const after = handle.marker, count = handle.count, accepted = handle.verify(2);
       instance.dispose();
-      return { before, after, accepted };
+      return { before, after, count, accepted };
     } finally { instance.dispose(); }
   };
 `;
@@ -644,6 +644,7 @@ test('native public transactions retain the newest accepted multi-input props', 
         assert.deepEqual(await page.evaluate(() => window.exerciseMultiInput()), {
           before: 'first',
           after: 'second',
+          count: 2,
           accepted: { status: 'committed' },
         });
         assert.deepEqual(errors, []);
