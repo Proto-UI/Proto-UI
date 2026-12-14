@@ -64,7 +64,7 @@ export interface BehaviorFacts {
   execution: ExecutionPlan;
   task?: TaskPlan; // owned tasks only
 }
-interface TaskContinuation {
+export interface TaskContinuation {
   /** Local ids read from here through enclosing continuations, in first-use order. */
   readonly locals: readonly string[];
   /** Statements through the next transfer, preserving occurrence identity. */

@@ -44,6 +44,7 @@ import {
 } from '../ir.ts';
 import type { BodyAnalysis, LoweredUnit, TaskPlan } from '../middle.ts';
 import type { ReservedHostProp } from '../target-description.ts';
+import { emitFlow } from './flow.ts';
 import {
   requireExternBinding,
   type EsmExternBindings,
@@ -673,25 +674,19 @@ export function emitExpr(ctx: TsEmitContext, expr: Expr): string {
   );
 }
 
+/** Language leaf operations; all statement lists use emitFlow. */
 export function emitStmt(
   ctx: TsEmitContext,
-  stmt: Stmt,
+  stmt: LeafStmt,
   writer: CodeWriter,
   scope: NameAllocator
 ): void {
-  if (stmt.kind === 'let') {
-    const localName = scope.take(stmt.binding.name);
-    ctx.localNames.set(stmt.binding.id, localName);
-    writer.line(`const ${localName} = ${emitExpr(ctx, stmt.value)};`);
-  } else if (stmt.kind === 'return')
-    writer.line(stmt.value ? `return ${emitExpr(ctx, stmt.value)};` : 'return;');
-  else if (stmt.kind === 'set')
+  if (stmt.kind === 'set')
     writer.line(`${ctx.hooks.writeState(stmt.target, emitExpr(ctx, stmt.value))};`);
   else if (stmt.kind === 'emit')
     writer.line(
       `${ctx.hooks.emitSignal(ctx.signalsById.get(stmt.target)!, emitExpr(ctx, stmt.value))};`
     );
-  else if (stmt.kind === 'fail') writer.line(`throw new Error(${quoteStr(stmt.reason)});`);
   else if (stmt.kind === 'call') {
     const args = stmt.args.map((arg) => emitExpr(ctx, arg));
     const callCode =
@@ -713,12 +708,7 @@ export function emitStmt(
       ctx.localNames.set(stmt.binding.id, localName);
       writer.line(`const ${localName} = await ${callCode};`);
     } else writer.line(`await ${callCode};`);
-  } else if (stmt.kind === 'if' || stmt.kind === 'match')
-    emitBranch(ctx, stmt, writer, scope, (body, bodyScope) =>
-      emitStmts(ctx, body, writer, bodyScope)
-    );
-  else if (stmt.kind === 'commit')
-    reject('host-lowering', stmt.source, 'This printer entry does not consume resolved commits.');
+  }
 }
 
 export const emitStmts = (
@@ -726,7 +716,7 @@ export const emitStmts = (
   stmts: readonly Stmt[],
   writer: CodeWriter,
   scope: NameAllocator
-) => stmts.forEach((stmt) => emitStmt(ctx, stmt, writer, scope));
+) => emitStmtList(ctx, writer, stmts, scope, {});
 
 export function emitView(ctx: TsEmitContext, node: ViewNode): string {
   const callFn = (id: string) => `${ctx.fnNames.get(id) ?? id}()`;
@@ -1866,33 +1856,22 @@ export function emitStmtList(
         ? `return ${join}(${t!.view}, $task);`
         : `return $task.complete(${t!.done ?? 'undefined'});`
     );
-  const enter = (
-    head: string,
-    list: readonly Stmt[],
-    sc: NameAllocator,
-    join: string | undefined,
-    foot: string
-  ) =>
+  const enter = (head: string, body: () => void, foot: string) =>
     w.block(
       head,
       () => {
         if (t!.rebind) w.line(`${t!.view} = $nv; $task = $nt;`);
-        walk(list, sc, true, join);
+        body();
       },
       foot
     );
-  const walk = (
-    list: readonly Stmt[],
-    sc: NameAllocator,
-    tail: boolean,
-    join?: string
-  ): boolean => {
-    for (let i = 0; i < list.length; i++) {
-      const s = list[i]!;
+  return emitFlow<NameAllocator, string>(stmts, scope, {
+    leaf: (s, sc) => {
       if (s.kind === 'let') {
-        const v = sc.take(s.binding.name);
+        const value = ex(s.value),
+          v = sc.take(s.binding.name);
         bind(s.binding, v);
-        w.line(`const ${v} = ${ex(s.value)};`);
+        w.line(`const ${v} = ${value};`);
       } else if (s.kind === 'effect-slot') {
         const name = sc.take(s.name);
         ctx!.localNames.set(s.id, name);
@@ -1901,52 +1880,57 @@ export function emitStmtList(
         );
       } else if (s.kind === 'prepare') {
         w.line(`${ctx!.localNames.get(s.slot)!} = [${s.values.map(ex).join(', ')}];`);
-      } else if (s.kind === 'scope') {
-        const label = sc.take('helper');
-        labels.set(s.label, label);
-        w.block(`${label}: {`, () => {
-          walk(s.body, sc.scope(), false);
-        });
-        labels.delete(s.label);
       } else if (s.kind === 'exit') {
         const label = labels.get(s.label);
         if (!label) reject('ir-shape', s.source, 'Helper exit has no local label.');
         w.line(`break ${label};`);
-        return true;
       } else if (s.kind === 'commit') {
         if (!ops.commit)
           reject('host-lowering', s.source, 'This printer does not implement resolved commits.');
         ops.commit(s, sc);
       } else if (s.kind === 'return') {
         if (t) w.line(`return $task.complete(${s.value ? ex(s.value) : 'undefined'});`);
-        else ops.ret?.(s.value);
-        return true;
+        else if (ops.ret) ops.ret(s.value);
+        else w.line(s.value ? `return ${ex(s.value)};` : 'return;');
       } else if (s.kind === 'fail') {
-        ops.fail?.(s);
-        return true;
-      } else if (s.kind === 'await' && t) {
-        const rest = t.plan.resumes.get(s)!.body;
-        const cmd = t.command(s, sc),
-          bn = s.binding ? sc.take(s.binding.name) : t.discard;
-        if (s.binding) bind(s.binding, bn);
-        const ps = t.rebind ? '$nv, $nt' : `${t.view}, $task`;
-        enter(`return $task.await(${cmd}, (${ps}, ${bn}) => {`, rest, sc, join, '});');
-        return true;
-      } else if (s.kind === 'if' || s.kind === 'match') {
-        const next = t?.plan.splits.get(s);
-        const split = next !== undefined,
-          armJoin = next ? sc.take('cont') : join;
-        if (next)
-          enter(`const ${armJoin} = ${t!.joinSig()} => {`, next.body, sc.scope(), join, '};');
-        emitBranch(ctx, s, w, sc, (b, as) => void walk(b, as, split, armJoin), split, !split, ops);
-        if (split) {
-          if (s.kind === 'match' && s.mode !== 'presence') finish(armJoin);
-          return true;
-        }
+        if (ops.fail) ops.fail(s);
+        else w.line(`throw new Error(${quoteStr(s.reason)});`);
       } else leaf(s, sc);
-    }
-    if (tail) finish(join);
-    return tail;
-  };
-  return walk(stmts, scope, Boolean(t));
+    },
+    scope: (s, sc, body) => {
+      const label = sc.take('helper');
+      labels.set(s.label, label);
+      w.block(`${label}: {`, () => {
+        body(s.body, sc.scope());
+      });
+      labels.delete(s.label);
+      return false;
+    },
+    branch: (s, sc, split, join, arm) => {
+      emitBranch(ctx, s, w, sc, (b, as) => void arm(b, as), split, !split, ops);
+      // A partial tagged switch has an implicit fall-through arm.
+      if (split && s.kind === 'match' && s.mode !== 'presence') finish(join);
+      return false;
+    },
+    ...(t
+      ? {
+          task: {
+            plan: t.plan,
+            join: (_continuation, sc, _outer, body) => {
+              const name = sc.take('cont');
+              enter(`const ${name} = ${t.joinSig()} => {`, () => body(sc.scope()), '};');
+              return name;
+            },
+            suspend: (s, _continuation, sc, _join, body) => {
+              const cmd = t.command(s, sc),
+                bn = s.binding ? sc.take(s.binding.name) : t.discard;
+              if (s.binding) bind(s.binding, bn);
+              const ps = t.rebind ? '$nv, $nt' : `${t.view}, $task`;
+              enter(`return $task.await(${cmd}, (${ps}, ${bn}) => {`, () => body(sc), '});');
+            },
+            finish: (_sc, join) => finish(join),
+          },
+        }
+      : {}),
+  });
 }

@@ -17,7 +17,7 @@ import {
 import { requireExternBinding, type FlutterExternBindings } from '../targets/extern-bindings.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { CodeWriter, IDENT_RE, NameAllocator } from './code-writer.ts';
-import { emitDartFlow } from './flutter-flow.ts';
+import { emitFlow } from './flow.ts';
 import { eventPropName } from './ts-common.ts';
 
 export type { FlutterExternBindings };
@@ -975,231 +975,268 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
       // Fresh segments may enumerate the same storage in a different order.
       // A continuation always accepts fields in its declaration's binding-ID order.
       const joinFields = new Map<string, readonly string[]>();
-      emitDartFlow(statements, writer, scope, env, {
-        expression: (value, current) => emitExpr(value, current, body.source),
-        bind: (binding, current, localScope) =>
-          usedBindings.has(binding.id) ? bindLocal(localScope, current, binding) : '_',
-        scope: (statement, current, localScope, emitBody) => {
-          const referenced = exitedScopes.has(statement.label);
-          const label = localScope.take('helperExit');
-          const inner = {
-            ...forkEnv(current),
-            exits: new Map([...current.exits, [statement.label, label]]),
-          };
-          let terminal = false;
-          writer.block(referenced ? `${label}: {` : '{', () => {
-            terminal = emitBody(statement.body, inner, localScope.scope());
-          });
-          return terminal && !referenced;
-        },
-        leaf: (statement, current, localScope) => {
-          const expr = (value: IR.Expr) => emitExpr(value, current, statement.source);
-          if (statement.kind === 'effect-slot') {
-            const name = usedBindings.has(statement.id)
-              ? localScope.take(statement.name)
-              : undefined;
-            current.slots.set(statement.id, { name, operands: statement.operands });
-            if (name)
-              writer.line(
-                `${dartRecord(statement.operands.map((type) => dartType(type, statement.source, true)))}? ${name};`
-              );
-          } else if (statement.kind === 'prepare') {
-            const slot = current.slots.get(statement.slot);
-            if (!slot)
-              reject('ir-shape', statement.source, 'Prepared effect has no Flutter operand slot.', [
-                body.id,
-                statement.slot,
-              ]);
-            const values = statement.values.map(expr);
-            if (slot.name) writer.line(`${slot.name} = ${dartRecord(values)};`);
-            else values.forEach((value) => writer.line(`{ final _ = ${value}; }`));
-          } else if (statement.kind === 'exit') {
-            const label = current.exits.get(statement.label);
-            if (!label)
-              reject('ir-shape', statement.source, 'Flutter exit has no enclosing helper scope.', [
-                body.id,
-                statement.label,
-              ]);
-            writer.line(`break ${label};`);
-          } else if (statement.kind === 'set') {
-            writer.line(
-              current.discarded?.has(statement.target)
-                ? `{ final _ = ${expr(statement.value)}; }`
-                : `${current.pending?.get(statement.target) ?? memberOf.get(statement.target)!} = ${expr(statement.value)};`
-            );
-          } else if (statement.kind === 'commit') {
-            emitCommit(statement, writer, localScope, current, Boolean(task));
-          } else if (statement.kind === 'fail') {
-            writer.line(
-              `throw const ${useSupport('ProtoActionFailure')}(${dartString(statement.reason)});`
-            );
-          } else {
-            reject(
-              'ir-shape',
-              statement.source,
-              `Unresolved ${statement.kind} in Flutter behavior.`,
-              [body.id]
-            );
-          }
-        },
-        branch: (statement, current, localScope, split, arm) => {
-          const expr = (value: IR.Expr) => emitExpr(value, current, statement.source);
-          if (statement.kind === 'if') {
-            const check = presenceTagTest(statement.test, current);
-            const thenEnv = forkEnv(check?.isPresent ? withNonNull(current, check.value) : current);
-            const elseEnv = forkEnv(
-              check && !check.isPresent ? withNonNull(current, check.value) : current
-            );
-            let left = false,
-              right = false;
-            emitIf(
-              writer,
-              expr(statement.test),
-              () => {
-                left = arm(statement.then, thenEnv, localScope.scope());
-              },
-              statement.else.length || split
-                ? () => {
-                    right = arm(statement.else, elseEnv, localScope.scope());
-                  }
-                : undefined
-            );
-            return left && right;
-          }
-          const subject =
-            statement.value.kind === 'ref' ? expr(statement.value) : localScope.take('matched');
-          if (statement.value.kind !== 'ref')
-            writer.line(`final ${subject} = ${expr(statement.value)};`);
-          if (statement.mode === 'presence') {
-            const present = statement.cases.find((entry) => entry.tag === 'present');
-            const omitted = statement.cases.find((entry) => entry.tag === 'omitted');
-            let left = false,
-              right = false;
-            emitIf(
-              writer,
-              `${subject} != null`,
-              () => {
-                const armScope = localScope.scope();
-                const armEnv = forkEnv(withNonNull(current, statement.value));
-                if (present?.binding && usedBindings.has(present.binding.id))
-                  writer.line(
-                    `final ${bindLocal(armScope, armEnv, present.binding)} = ${subject};`
-                  );
-                left = arm(present?.body ?? [], armEnv, armScope);
-              },
-              () => {
-                right = arm(omitted?.body ?? [], forkEnv(current), localScope.scope());
-              }
-            );
-            return left && right;
-          } else {
-            const type = inferType(statement.value, current)!;
-            const schema = dataTypeOf(type) as Extract<IR.DataType, { kind: 'tagged' }>;
-            const payloadField = schema.discriminant === 'payload' ? 'data' : 'payload';
-            let allTerminate = true;
-            writer.block(`switch (${subject}) {`, () => {
-              for (const variant of schema.cases) {
-                const selected = statement.cases.find((entry) => entry.tag === variant.tag);
-                writer
-                  .line(`case ${variantClassOf(type, variant.tag, statement.source)}():`)
-                  .indent(() => {
-                    const armScope = localScope.scope();
-                    const armEnv = forkEnv(current);
-                    if (statement.value.kind === 'ref')
-                      armEnv.promoted.set(statement.value.id, variant.tag);
-                    if (selected?.binding && usedBindings.has(selected.binding.id)) {
-                      const value =
-                        selected.binding.type === variant.payload
-                          ? `${subject}.${payloadField}`
-                          : subject;
-                      writer.line(
-                        `final ${bindLocal(armScope, armEnv, selected.binding)} = ${value};`
-                      );
-                    }
-                    if (!arm(selected?.body ?? [], armEnv, armScope)) {
-                      allTerminate = false;
-                      writer.line('break;');
-                    }
-                  });
-              }
+      type FlowContext = { env: StmtEnv; scope: NameAllocator };
+      emitFlow<FlowContext, string>(
+        statements,
+        { env, scope },
+        {
+          scope: (statement, { env: current, scope: localScope }, emitBody) => {
+            const referenced = exitedScopes.has(statement.label);
+            const label = localScope.take('helperExit');
+            const inner = {
+              ...forkEnv(current),
+              exits: new Map([...current.exits, [statement.label, label]]),
+            };
+            let terminal = false;
+            writer.block(referenced ? `${label}: {` : '{', () => {
+              terminal = emitBody(statement.body, { env: inner, scope: localScope.scope() });
             });
-            return allTerminate;
-          }
-        },
-        ...(task
-          ? {
-              task: {
-                plan: task.plan,
-                complete: (value: IR.Expr | undefined, current: StmtEnv) =>
-                  `${task.invocation}.complete(${value ? emitExpr(value, current, body.source) : ''});`,
-                join: (name: string, current: StmtEnv, joinScope: NameAllocator) => {
-                  const pending = new Map<string, string>();
-                  const fields = [...(current.pending?.keys() ?? [])];
-                  joinFields.set(name, fields);
-                  const params = fields.map((id) => {
-                    const name = joinScope.take(
-                      `pending_${body.fields.find((field) => field.binding.id === id)!.binding.name}`
-                    );
-                    pending.set(id, name);
-                    return `${dartType(typeOfId.get(id)!, body.source)} ${name}`;
-                  });
-                  return {
-                    header: `void ${name}(${params.join(', ')}) {`,
-                    env: { ...forkEnv(current), pending },
-                  };
-                },
-                callJoin: (name: string, current: StmtEnv) => {
-                  const fields = joinFields.get(name);
-                  if (!fields)
-                    reject(
-                      'ir-shape',
-                      body.source,
-                      'Flutter continuation has no parameter layout.',
-                      [body.id, name]
-                    );
-                  return `${name}(${fields.map((id) => current.pending?.get(id) ?? memberOf.get(id)!).join(', ')});`;
-                },
-                helpers: (current: StmtEnv, localScope: NameAllocator, out: CodeWriter) =>
-                  emitPendingHelpers(task.facts, out, localScope, current),
-                await: (
-                  statement: Extract<IR.Stmt, { kind: 'await' }>,
-                  continuation: readonly IR.Stmt[],
-                  current: StmtEnv,
-                  localScope: NameAllocator,
-                  out: CodeWriter,
-                  resume: (next: StmtEnv, nextScope: NameAllocator) => void
-                ) => {
-                  const operation = awaitOperation(statement, current);
-                  const nextScope = localScope.scope();
-                  const nextEnv = forkEnv(current);
-                  const value = statement.binding
-                    ? bindLocal(nextScope, nextEnv, statement.binding)
-                    : '_';
-                  const external = ir.externs.find(
-                    (entry) => entry.binding.id === statement.extern
-                  )!;
-                  out.block(
-                    `${task.invocation}.wait<${dartType(external.binding.type, statement.source)}>(() => ${operation}, (${value}) {`,
-                    () => {
-                      if (statement.binding && listKindOf(statement.binding.type)) {
-                        const snapshot = nextScope.take(`${value}Snapshot`);
-                        out.line(
-                          `final ${snapshot} = ${snapshotList(value, statement.binding.type)};`
-                        );
-                        nextEnv.locals.set(statement.binding.id, snapshot);
-                      }
-                      resume(
-                        enterSegment(task.facts, out, nextScope, nextEnv, continuation),
-                        nextScope
-                      );
-                    },
-                    '});'
-                  );
-                },
-              },
+            return terminal && !referenced;
+          },
+          leaf: (statement, { env: current, scope: localScope }) => {
+            const expr = (value: IR.Expr) => emitExpr(value, current, statement.source);
+            if (statement.kind === 'let') {
+              const value = expr(statement.value);
+              const name = usedBindings.has(statement.binding.id)
+                ? bindLocal(localScope, current, statement.binding)
+                : '_';
+              writer.line(name === '_' ? `{ final _ = ${value}; }` : `final ${name} = ${value};`);
+            } else if (statement.kind === 'return') {
+              if (task) {
+                writer.line(
+                  `${task.invocation}.complete(${statement.value ? emitExpr(statement.value, current, body.source) : ''});`
+                );
+                writer.line('return;');
+              } else
+                writer.line(
+                  statement.value
+                    ? `return ${emitExpr(statement.value, current, body.source)};`
+                    : 'return;'
+                );
+            } else if (statement.kind === 'effect-slot') {
+              const name = usedBindings.has(statement.id)
+                ? localScope.take(statement.name)
+                : undefined;
+              current.slots.set(statement.id, { name, operands: statement.operands });
+              if (name)
+                writer.line(
+                  `${dartRecord(statement.operands.map((type) => dartType(type, statement.source, true)))}? ${name};`
+                );
+            } else if (statement.kind === 'prepare') {
+              const slot = current.slots.get(statement.slot);
+              if (!slot)
+                reject(
+                  'ir-shape',
+                  statement.source,
+                  'Prepared effect has no Flutter operand slot.',
+                  [body.id, statement.slot]
+                );
+              const values = statement.values.map(expr);
+              if (slot.name) writer.line(`${slot.name} = ${dartRecord(values)};`);
+              else values.forEach((value) => writer.line(`{ final _ = ${value}; }`));
+            } else if (statement.kind === 'exit') {
+              const label = current.exits.get(statement.label);
+              if (!label)
+                reject(
+                  'ir-shape',
+                  statement.source,
+                  'Flutter exit has no enclosing helper scope.',
+                  [body.id, statement.label]
+                );
+              writer.line(`break ${label};`);
+            } else if (statement.kind === 'set') {
+              writer.line(
+                current.discarded?.has(statement.target)
+                  ? `{ final _ = ${expr(statement.value)}; }`
+                  : `${current.pending?.get(statement.target) ?? memberOf.get(statement.target)!} = ${expr(statement.value)};`
+              );
+            } else if (statement.kind === 'commit') {
+              emitCommit(statement, writer, localScope, current, Boolean(task));
+            } else if (statement.kind === 'fail') {
+              writer.line(
+                `throw const ${useSupport('ProtoActionFailure')}(${dartString(statement.reason)});`
+              );
+            } else {
+              reject(
+                'ir-shape',
+                statement.source,
+                `Unresolved ${statement.kind} in Flutter behavior.`,
+                [body.id]
+              );
             }
-          : {}),
-      });
+          },
+          branch: (statement, { env: current, scope: localScope }, split, _join, arm) => {
+            const expr = (value: IR.Expr) => emitExpr(value, current, statement.source);
+            if (statement.kind === 'if') {
+              const check = presenceTagTest(statement.test, current);
+              const thenEnv = forkEnv(
+                check?.isPresent ? withNonNull(current, check.value) : current
+              );
+              const elseEnv = forkEnv(
+                check && !check.isPresent ? withNonNull(current, check.value) : current
+              );
+              let left = false,
+                right = false;
+              emitIf(
+                writer,
+                expr(statement.test),
+                () => {
+                  left = arm(statement.then, { env: thenEnv, scope: localScope.scope() });
+                },
+                statement.else.length || split
+                  ? () => {
+                      right = arm(statement.else, { env: elseEnv, scope: localScope.scope() });
+                    }
+                  : undefined
+              );
+              return left && right;
+            }
+            const subject =
+              statement.value.kind === 'ref' ? expr(statement.value) : localScope.take('matched');
+            if (statement.value.kind !== 'ref')
+              writer.line(`final ${subject} = ${expr(statement.value)};`);
+            if (statement.mode === 'presence') {
+              const present = statement.cases.find((entry) => entry.tag === 'present');
+              const omitted = statement.cases.find((entry) => entry.tag === 'omitted');
+              let left = false,
+                right = false;
+              emitIf(
+                writer,
+                `${subject} != null`,
+                () => {
+                  const armScope = localScope.scope();
+                  const armEnv = forkEnv(withNonNull(current, statement.value));
+                  if (present?.binding && usedBindings.has(present.binding.id))
+                    writer.line(
+                      `final ${bindLocal(armScope, armEnv, present.binding)} = ${subject};`
+                    );
+                  left = arm(present?.body ?? [], { env: armEnv, scope: armScope });
+                },
+                () => {
+                  right = arm(omitted?.body ?? [], {
+                    env: forkEnv(current),
+                    scope: localScope.scope(),
+                  });
+                }
+              );
+              return left && right;
+            } else {
+              const type = inferType(statement.value, current)!;
+              const schema = dataTypeOf(type) as Extract<IR.DataType, { kind: 'tagged' }>;
+              const payloadField = schema.discriminant === 'payload' ? 'data' : 'payload';
+              let allTerminate = true;
+              writer.block(`switch (${subject}) {`, () => {
+                for (const variant of schema.cases) {
+                  const selected = statement.cases.find((entry) => entry.tag === variant.tag);
+                  writer
+                    .line(`case ${variantClassOf(type, variant.tag, statement.source)}():`)
+                    .indent(() => {
+                      const armScope = localScope.scope();
+                      const armEnv = forkEnv(current);
+                      if (statement.value.kind === 'ref')
+                        armEnv.promoted.set(statement.value.id, variant.tag);
+                      if (selected?.binding && usedBindings.has(selected.binding.id)) {
+                        const value =
+                          selected.binding.type === variant.payload
+                            ? `${subject}.${payloadField}`
+                            : subject;
+                        writer.line(
+                          `final ${bindLocal(armScope, armEnv, selected.binding)} = ${value};`
+                        );
+                      }
+                      if (!arm(selected?.body ?? [], { env: armEnv, scope: armScope })) {
+                        allTerminate = false;
+                        writer.line('break;');
+                      }
+                    });
+                }
+              });
+              return allTerminate;
+            }
+          },
+          ...(task
+            ? {
+                task: {
+                  plan: task.plan,
+                  join: (_continuation, { env: current, scope: localScope }, _outer, emitBody) => {
+                    const name = localScope.take('continueTask');
+                    const joinScope = localScope.scope();
+                    const pending = new Map<string, string>();
+                    const fields = [...(current.pending?.keys() ?? [])];
+                    joinFields.set(name, fields);
+                    const params = fields.map((id) => {
+                      const name = joinScope.take(
+                        `pending_${body.fields.find((field) => field.binding.id === id)!.binding.name}`
+                      );
+                      pending.set(id, name);
+                      return `${dartType(typeOfId.get(id)!, body.source)} ${name}`;
+                    });
+                    writer.block(`void ${name}(${params.join(', ')}) {`, () => {
+                      const joinEnv = emitPendingHelpers(task.facts, writer, joinScope, {
+                        ...forkEnv(current),
+                        pending,
+                      });
+                      emitBody({ env: joinEnv, scope: joinScope });
+                    });
+                    return name;
+                  },
+                  finish: ({ env: current }, name) => {
+                    if (name) {
+                      const fields = joinFields.get(name);
+                      if (!fields)
+                        reject(
+                          'ir-shape',
+                          body.source,
+                          'Flutter continuation has no parameter layout.',
+                          [body.id, name]
+                        );
+                      writer.line(
+                        `${name}(${fields.map((id) => current.pending?.get(id) ?? memberOf.get(id)!).join(', ')});`
+                      );
+                    } else writer.line(`${task.invocation}.complete();`);
+                    writer.line('return;');
+                  },
+                  suspend: (
+                    statement,
+                    continuation,
+                    { env: current, scope: localScope },
+                    _join,
+                    resume
+                  ) => {
+                    const out = writer;
+                    const operation = awaitOperation(statement, current);
+                    const nextScope = localScope.scope();
+                    const nextEnv = forkEnv(current);
+                    const value = statement.binding
+                      ? bindLocal(nextScope, nextEnv, statement.binding)
+                      : '_';
+                    const external = ir.externs.find(
+                      (entry) => entry.binding.id === statement.extern
+                    )!;
+                    out.block(
+                      `${task.invocation}.wait<${dartType(external.binding.type, statement.source)}>(() => ${operation}, (${value}) {`,
+                      () => {
+                        if (statement.binding && listKindOf(statement.binding.type)) {
+                          const snapshot = nextScope.take(`${value}Snapshot`);
+                          out.line(
+                            `final ${snapshot} = ${snapshotList(value, statement.binding.type)};`
+                          );
+                          nextEnv.locals.set(statement.binding.id, snapshot);
+                        }
+                        resume({
+                          env: enterSegment(task.facts, out, nextScope, nextEnv, continuation.body),
+                          scope: nextScope,
+                        });
+                      },
+                      '});'
+                    );
+                    writer.line('return;');
+                  },
+                },
+              }
+            : {}),
+        }
+      );
     };
 
     // Lower view nodes and native controls (`TextField`, `Image.network`, `TokenStyle`, `ValueKey`).
@@ -1248,7 +1285,9 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
           });
           return `Image.network(${capInput(imageCap, 'src') ?? "''"}${rest ? `, ${rest}` : ''})`;
         }
-        reject('host-lowering', node.source, 'Flutter has no widget for this native control.', [body.id]);
+        reject('host-lowering', node.source, 'Flutter has no widget for this native control.', [
+          body.id,
+        ]);
       }
 
       const children = node.children.map((child) => renderView(child, false));
