@@ -119,7 +119,7 @@ export interface HostHooks {
   readState: (field: InitialField) => string;
   readCapture: (field: InitialField) => string;
   readContext: (ctx: ContextRead) => string;
-  writeState: (id: string, valueExpr: string) => string;
+  writePlace: (id: string) => ts.Expression;
   emitSignal: (signal: Binding, valueExpr: string) => string;
   startTask: (id: string, args: readonly string[]) => string;
   cancelTask: (id: string) => string;
@@ -415,7 +415,7 @@ function inferAnatomyStateType(
     .find((s) => s.name === stName)?.type;
 }
 
-function lowerEquality(
+export function lowerEquality(
   ctx: TsEmitContext,
   type: ValueType | undefined,
   left: ts.Expression,
@@ -665,7 +665,9 @@ export function lowerTsLeaf(
   };
   const effect = (value: ts.Expression) => [tsFactory.createExpressionStatement(value)];
   if (stmt.kind === 'set')
-    return effect(host(ctx.hooks.writeState(stmt.target, emitExpr(ctx, stmt.value))));
+    return effect(
+      tsFactory.createAssignment(ctx.hooks.writePlace(stmt.target), emitExprNode(ctx, stmt.value))
+    );
   if (stmt.kind === 'emit')
     return effect(
       host(ctx.hooks.emitSignal(ctx.signalsById.get(stmt.target)!, emitExpr(ctx, stmt.value)))

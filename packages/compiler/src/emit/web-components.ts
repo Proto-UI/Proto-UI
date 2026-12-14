@@ -4,6 +4,7 @@
  * with pay-only-for-what-you-use runtime glue.
  */
 import ts from 'typescript';
+import { identifier, member } from './typescript-ast.ts';
 import { capabilityReservedProps, capabilityTag, svgAttributeName } from '../capabilities.ts';
 import {
   capabilityActionIds,
@@ -373,10 +374,11 @@ export function emitWebComponentsModule(
       readState: (f) => `this.#${idOf(f.binding.id, 's')}`,
       readCapture: (f) => `this.#${idOf(f.binding.id, 's')}`,
       readContext: (c) => `this.#${idOf(c.binding.id, 'c')}()`,
-      writeState: (id, valueExpr) => {
-        const assign = `this.#${idOf(id, 's')} = ${valueExpr}`;
-        return assign;
-      },
+      writePlace: (id) =>
+        ts.factory.createPropertyAccessExpression(
+          ts.factory.createThis(),
+          ts.factory.createPrivateIdentifier(`#${idOf(id, 's')}`)
+        ),
       emitSignal: (sig, valueExpr) => {
         const detail = sig.type === 'unit' ? 'null' : valueExpr;
         const dispatch = `this.dispatchEvent(new CustomEvent(${quoteStr(sig.name)}, { detail: ${detail}, bubbles: true, cancelable: true }))`;
@@ -946,7 +948,7 @@ export function emitWebComponentsModule(
                     facts.writes.has(field.binding.id)
                       ? memberAccessExpr('$tv', idOf(field.binding.id, 's'))
                       : previousHooks.readState(field),
-                  writeState: (id, value) => `${memberAccessExpr('$tv', idOf(id, 's'))} = ${value}`,
+                  writePlace: (id) => member(identifier('$tv'), idOf(id, 's')),
                 };
                 ctx.fnNames = stagedPures([t.fn], facts.writes, sc);
                 try {
@@ -1379,10 +1381,8 @@ export function emitWebComponentsModule(
                 ...previousHooks,
                 readState: (field) =>
                   stageMap.get(field.binding.id) ?? previousHooks.readState(field),
-                writeState: (id, value) =>
-                  stageMap.has(id)
-                    ? `${stageMap.get(id)!} = ${value}`
-                    : previousHooks.writeState(id, value),
+                writePlace: (id) =>
+                  stageMap.has(id) ? identifier(stageMap.get(id)!) : previousHooks.writePlace(id),
               };
               ctx.fnNames = facts.execution.stageWrites
                 ? stagedPures([id], new Set(written), sc)

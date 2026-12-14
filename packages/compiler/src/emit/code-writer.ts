@@ -17,6 +17,7 @@ export const memberAccessExpr = (obj: string, prop: string) =>
 
 export class NameAllocator {
   readonly #used: Set<string>;
+  #nextSuffix = new Map<string, number>();
   constructor(reserved: Iterable<string> = RESERVED_WORDS) {
     this.#used = new Set(reserved);
   }
@@ -24,7 +25,13 @@ export class NameAllocator {
   take(hint: string): string {
     const base = hint.replace(/[^A-Za-z0-9_$]+/g, '_').replace(/^(\d)/, '_$1') || '_v';
     let name = base;
-    for (let suffix = 2; this.#used.has(name); suffix++) name = `${base}_${suffix}`;
+    if (this.#used.has(base)) {
+      // Used names never leave this scope. Earlier suffixes cannot become free.
+      let suffix = this.#nextSuffix.get(base) ?? 2;
+      do name = `${base}_${suffix++}`;
+      while (this.#used.has(name));
+      this.#nextSuffix.set(base, suffix);
+    }
     this.#used.add(name);
     return name;
   }
@@ -33,7 +40,9 @@ export class NameAllocator {
     return this.#used.has(name);
   }
   scope(): NameAllocator {
-    return new NameAllocator(this.#used);
+    const child = new NameAllocator(this.#used);
+    child.#nextSuffix = new Map(this.#nextSuffix);
+    return child;
   }
 }
 

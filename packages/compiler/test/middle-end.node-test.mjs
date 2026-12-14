@@ -480,7 +480,11 @@ test('emitted TypeScript from ts-common executes analyzed behaviors and tagged m
     readState: (f) => `state[${JSON.stringify(f.binding.id)}]`,
     readCapture: (f) => `state[${JSON.stringify(f.binding.id)}]`,
     readContext: () => 'undefined',
-    writeState: (id, v) => `(state[${JSON.stringify(id)}] = ${v})`,
+    writePlace: (id) =>
+      ts.factory.createElementAccessExpression(
+        ts.factory.createIdentifier('state'),
+        ts.factory.createStringLiteral(id)
+      ),
     emitSignal: () => '',
     startTask: () => '',
     cancelTask: () => '',

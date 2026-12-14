@@ -40,8 +40,10 @@ function emitStage1TestModule(component) {
     readState: (f) => `state_${f.binding.name}`,
     readCapture: (f) => `cap_${f.binding.name}`,
     readContext: (c) => `ctx_${c.binding.name}`,
-    writeState: (id, v) =>
-      `(state_${body.fields.find((f) => f.binding.id === id)?.binding.name ?? id} = ${v})`,
+    writePlace: (id) =>
+      ts.factory.createIdentifier(
+        `state_${body.fields.find((f) => f.binding.id === id)?.binding.name ?? id}`
+      ),
     emitSignal: () => 'undefined',
     startTask: () => 'undefined',
     cancelTask: () => 'undefined',

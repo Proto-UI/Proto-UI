@@ -130,7 +130,6 @@ test('selectExternBindings and requireExternBinding support all 6 targets includ
       readState: () => '',
       readCapture: () => '',
       readContext: () => '',
-      writeState: () => '',
       emitSignal: () => '',
       startTask: () => '',
       cancelTask: () => '',

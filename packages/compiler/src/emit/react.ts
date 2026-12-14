@@ -1,4 +1,5 @@
 /** React host realization with a direct TypeScript AST path for proven local components. */
+import ts from 'typescript';
 import {
   bitsToNumber,
   capabilityActionIds,
@@ -21,7 +22,17 @@ import {
   type ValueType,
 } from '../ir.ts';
 import { lowerLocalReact } from './react-ast.ts';
-import { printFile, printExpression } from './typescript-ast.ts';
+import {
+  printFile,
+  printExpression,
+  printNode,
+  factory as tsFactory,
+  identifier,
+  member,
+  call,
+  hostExpression,
+} from './typescript-ast.ts';
+import { tsVariable, tsBlock } from './typescript-flow.ts';
 import { capabilityTag, PREFERENCE_KEYS } from '../capabilities.ts';
 import {
   affectedObservers,
@@ -62,6 +73,7 @@ import {
   emitDispatchShell,
   emitDomEventConnection,
   emitEquality,
+  lowerEquality,
   emitCommitEffects,
   emitView,
   emitExprNode as emitTsExprNode,
@@ -137,7 +149,7 @@ interface ExprHooks {
 }
 /** React's statement printing: leaves receive printed values; a return its printed value. */
 type ReactOps = Pick<StmtOps, 'fail' | 'task' | 'commit'> & {
-  set?: (t: string, v: string, sc: NameAllocator) => void;
+  set?: (t: string, v: ts.Expression, sc: NameAllocator) => readonly ts.Statement[];
   emit?: (t: string, v: string, sc: NameAllocator) => void;
   call?: (st: Extract<Stmt, { kind: 'call' }>, args: string[], sc: NameAllocator) => void;
   ret?: (v?: string) => void;
@@ -498,8 +510,10 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         bindLocal: (b, v) => h.locals.set(b.id, v),
         ret: (v) => o.ret?.(v && emitExpr(v, h)),
         leaf: (s, sc) => {
-          if (s.kind === 'set') o.set?.(s.target, emitExpr(s.value, h), sc);
-          else if (s.kind === 'emit') o.emit?.(s.target, emitExpr(s.value, h), sc);
+          if (s.kind === 'set') {
+            if (!o.set) reject('host-lowering', s.source, 'React write has no host realization.');
+            return o.set(s.target, emitNode(s.value, h), sc);
+          } else if (s.kind === 'emit') o.emit?.(s.target, emitExpr(s.value, h), sc);
           else if (s.kind === 'call') {
             const args = s.args.map((a) => emitExpr(a, h));
             const callee = (s.effect ?? 'invoke') === 'invoke' ? fns.get(s.fn) : undefined;
@@ -789,7 +803,11 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
             `$view.$deliver = () => ${useSup('sendSignals')}($view.$owner, ${effects.join(', ')});`
           );
         },
-        set: (tgt, val) => w.line(`${mem('$view', taskFieldKeys.get(tgt)!)} = ${val};`),
+        set: (tgt, val) => [
+          tsFactory.createExpressionStatement(
+            tsFactory.createAssignment(member(identifier('$view'), taskFieldKeys.get(tgt)!), val)
+          ),
+        ],
         fail: (st) =>
           w.line(`throw new ${useSup('ActionFailure')}(${q(st.reason)}, ${spanLit(st.source)});`),
         task: {
@@ -1112,21 +1130,47 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
           w.line(`$nativeControl.update(${nativeObj(lH)});`);
         });
 
-      const emitWrite = (id: string, val: string, s: NameAllocator, cmp = false) => {
-        const t = fields.get(id)!.binding.type,
+      const writeNodes = (
+        id: string,
+        value: ts.Expression,
+        scope: NameAllocator,
+        compare = false
+      ): ts.Statement[] => {
+        const type = fields.get(id)!.binding.type,
           setter = sets.get(id),
-          cur = lFld.get(id)!;
-        const held = (setter || cmp) && !IDENT_RE.test(val) ? s.take('next') : val;
-        if (held !== val) w.line(`const ${held} = ${val};`);
-        if (cmp || (setter && (t === 'tokens' || isData(t))))
-          w.block(`if (!${eqExpr(t, cur, held, true)}) {`, () => {
-            w.line(`${cur} = ${held};`);
-            if (setter) w.line(`${setter}(${held});`);
-          });
-        else {
-          w.line(`${cur} = ${held};`);
-          if (setter) w.line(`${setter}(${held});`);
+          current = hostExpression(lFld.get(id)!);
+        const nodes: ts.Statement[] = [];
+        const simple =
+          ts.isIdentifier(value) ||
+          value.kind === ts.SyntaxKind.TrueKeyword ||
+          value.kind === ts.SyntaxKind.FalseKeyword;
+        let held = value;
+        if ((setter || compare) && !simple) {
+          const name = scope.take('next');
+          nodes.push(tsVariable(name, value));
+          held = identifier(name);
         }
+        const writes = [
+          tsFactory.createExpressionStatement(tsFactory.createAssignment(current, held)),
+        ];
+        if (setter)
+          writes.push(tsFactory.createExpressionStatement(call(identifier(setter), [held])));
+        if (compare || (setter && (type === 'tokens' || isData(type))))
+          nodes.push(
+            tsFactory.createIfStatement(
+              tsFactory.createPrefixUnaryExpression(
+                ts.SyntaxKind.ExclamationToken,
+                lowerEquality(tsCtx, type, current, held, true)
+              ),
+              tsBlock(writes)
+            )
+          );
+        else nodes.push(...writes);
+        return nodes;
+      };
+      const emitWrite = (id: string, value: string, scope: NameAllocator, compare = false) => {
+        for (const node of writeNodes(id, hostExpression(value), scope, compare))
+          for (const line of printNode(node).split('\n')) w.line(line);
       };
       const emitObserve = (
         written: readonly string[],
@@ -1247,10 +1291,14 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
             pH: ExprHooks = { ...lH, locals };
           const completion = actionCompletion(w, carriesValue, useSup);
           const ops = stmtOps(aH, {
-            set: (target, value, scope) => {
-              if (stage) w.line(`${staged.get(target)!} = ${value};`);
-              else emitWrite(target, value, scope);
-            },
+            set: (target, value, scope) =>
+              stage
+                ? [
+                    tsFactory.createExpressionStatement(
+                      tsFactory.createAssignment(identifier(staged.get(target)!), value)
+                    ),
+                  ]
+                : writeNodes(target, value, scope),
             commit: (boundary, scope) => {
               if (stage && boundary.fields.length)
                 emitObserve(

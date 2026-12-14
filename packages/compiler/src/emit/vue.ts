@@ -20,6 +20,7 @@ import {
 } from '../ir.ts';
 import { affectedObservers, analyzeComponent, runReadsInputs, type TaskPlan } from '../middle.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
+import { identifier, member } from './typescript-ast.ts';
 import {
   CodeWriter,
   ImportBag,
@@ -891,7 +892,7 @@ function emitComponent(
                   wSet.has(x.binding.id)
                     ? mem('$tv', fieldKeys.get(x.binding.id)!)
                     : readField(x.binding.id),
-                writeState: (id, val) => `${mem('$tv', fieldKeys.get(id)!)} = ${val}`,
+                writePlace: (id) => member(identifier('$tv'), fieldKeys.get(id)!),
               };
               const fnMap = emitStagedPures(fn.binding.id, wSet, tHooks, sc);
               withEnv(ctx, tHooks, fnMap, () =>
@@ -1038,7 +1039,7 @@ function emitComponent(
                 }
               const actHooks: Partial<HostHooks> = {
                 readState: (field) => stage.get(field.binding.id) ?? readField(field.binding.id),
-                writeState: (id, value) => `${stage.get(id)!} = ${value}`,
+                writePlace: (id) => identifier(stage.get(id)!),
               };
               const fnMap = staged
                 ? emitStagedPures(fn.binding.id, new Set(stage.keys()), actHooks, sc)
