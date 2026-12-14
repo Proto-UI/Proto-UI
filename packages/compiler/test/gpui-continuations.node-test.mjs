@@ -12,7 +12,7 @@ test('GPUI optional awaits have shared linear continuations, including nested pe
       const ir = conditionalTaskFlow(count, nested);
       const unit = analyzeComponent(ir, 'gpui');
       const plan = unit.bodies.get(ir.id).behaviors.get('capture').task;
-      assert.equal(plan.joined.size, count * (nested ? 2 : 1) + Number(nested));
+      assert.equal(plan.splits.size, count * (nested ? 2 : 1) + Number(nested));
       const source = emitGpui(ir, { bindings });
       const resumes = [...source.matchAll(/fn __pui_task_\d+_seg_\d+\(/g)].length;
       const joins = [...source.matchAll(/fn __pui_task_\d+_join_\d+\(/g)].length;
