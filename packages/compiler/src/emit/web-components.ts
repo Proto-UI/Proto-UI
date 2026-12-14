@@ -43,7 +43,7 @@ import {
   emitDispatchShell,
   emitDomEventConnection,
   emitEquality,
-  emitEffectCallback,
+  emitCommitEffects,
   emitExpr,
   emitExternImports,
   emitPartAliases,
@@ -77,7 +77,6 @@ import {
 
 const SUPPORT = '@proto.ui/compiler/support/';
 const SVG_NS = '"http://www.w3.org/2000/svg"';
-const NOOP = () => '';
 
 /** Declarative capability support-object fields initialized on custom element instances. */
 const CAP_FIELDS: readonly [CapabilityKind, string, string, string][] = [
@@ -408,14 +407,19 @@ export function emitWebComponentsModule(
             : c === 'preferences'
               ? `this.#_pref.get(${quoteStr(op)})`
               : 'undefined',
-      renderElement: NOOP,
-      renderSvg: NOOP,
-      renderText: NOOP,
-      renderSlot: NOOP,
-      renderChild: NOOP,
     };
 
     const ctx = Object.assign(bodyTsContext(shared, body), { hooks, fnNames });
+
+    const commitBindings = {
+      expression: (value: import('../ir.ts').Expr) => emitExpr(ctx, value),
+      signal: (signal: import('../ir.ts').Binding, value: () => string) =>
+        hooks.emitSignal(signal, signal.type === 'unit' ? 'null' : value()),
+      start: hooks.startTask,
+      cancel: hooks.cancelTask,
+      anatomy: (op: string, args: readonly string[]) => `(${anatomyThunk(op, args)})()`,
+      host: 'Web Components',
+    };
 
     const emitType = (t: ValueType) => emitTsType(ctx, t);
     const callFn = (id: string) => `${fnNames.get(id) ?? id}()`;
@@ -955,27 +959,12 @@ export function emitWebComponentsModule(
                     commit: (boundary, scope) => {
                       emitTaskCommitSelection(out, facts.task!, boundary, '$tv');
                       if (!boundary.effects.length) return;
-                      const effects = boundary.effects.map((effect) =>
-                        emitEffectCallback(ctx, effect, scope, () => {
-                          if (effect.kind === 'emit') {
-                            const signal = ctx.signalsById.get(effect.target)!;
-                            const detail =
-                              signal.type === 'unit' ? 'null' : emitExpr(ctx, effect.value);
-                            return `this.dispatchEvent(new CustomEvent(${quoteStr(signal.name)}, { detail: ${detail}, bubbles: true, cancelable: true }))`;
-                          }
-                          const args = effect.args.map((arg) => emitExpr(ctx, arg));
-                          if (effect.effect === 'start')
-                            return `this.#_st_${idOf(effect.fn, 't')}(${args.join(', ')})`;
-                          if (effect.effect === 'cancel')
-                            return `this.#_tasks.${idOf(effect.fn, 't')}.cancel((cb) => cb())`;
-                          if (effect.cap === 'anatomy')
-                            return `(${anatomyThunk(effect.op ?? effect.fn, args)})()`;
-                          reject(
-                            'host-lowering',
-                            effect.source,
-                            `Web Components cannot deliver ${effect.cap}.${effect.op} from a task.`
-                          );
-                        })
+                      const effects = emitCommitEffects(
+                        ctx,
+                        boundary.effects,
+                        scope,
+                        commitBindings,
+                        true
                       );
                       out.line(
                         `$tv.$deliver = () => ${useActions('sendSignals')}(this.#_owner, ${effects.join(', ')});`
@@ -1397,25 +1386,6 @@ export function emitWebComponentsModule(
               ctx.fnNames = facts.execution.stageWrites
                 ? stagedPures([id], new Set(written), sc)
                 : previousFunctions;
-              const effectCode = (effect: import('../ir.ts').CommitEffect): string => {
-                if (effect.kind === 'emit') {
-                  const signal = ctx.signalsById.get(effect.target)!;
-                  const detail = signal.type === 'unit' ? 'null' : emitExpr(ctx, effect.value);
-                  return `this.dispatchEvent(new CustomEvent(${quoteStr(signal.name)}, { detail: ${detail}, bubbles: true, cancelable: true }))`;
-                }
-                const args = effect.args.map((arg) => emitExpr(ctx, arg));
-                if (effect.effect === 'start')
-                  return `this.#_st_${idOf(effect.fn, 't')}(${args.join(', ')})`;
-                if (effect.effect === 'cancel')
-                  return `this.#_tasks.${idOf(effect.fn, 't')}.cancel((cb) => cb())`;
-                if (effect.cap === 'anatomy')
-                  return `(${anatomyThunk(effect.op ?? effect.fn, args)})()`;
-                reject(
-                  'host-lowering',
-                  effect.source,
-                  `Web Components cannot deliver ${effect.cap}.${effect.op}.`
-                );
-              };
               try {
                 emitStmtList(ctx, out, fn.body, sc, {
                   ret: (value) => completion.ret(value && emitExpr(ctx, value)),
@@ -1435,9 +1405,7 @@ export function emitWebComponentsModule(
                         out.line(`this.#${idOf(field, 's')} = ${stageMap.get(field)!};`);
                     emitPublish(boundary.fields, '$previous', false);
                     notify();
-                    const effects = boundary.effects.map((effect) =>
-                      emitEffectCallback(ctx, effect, scope, () => effectCode(effect))
-                    );
+                    const effects = emitCommitEffects(ctx, boundary.effects, scope, commitBindings);
                     completion.commit(
                       effects.length
                         ? `${useActions('sendSignals')}(this.#_owner, ${effects.join(', ')})`

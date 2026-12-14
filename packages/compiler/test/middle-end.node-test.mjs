@@ -485,16 +485,20 @@ test('emitted TypeScript from ts-common executes analyzed behaviors and tagged m
     startTask: () => '',
     cancelTask: () => '',
     awaitExtern: () => '',
-    renderElement: (n, a, ch) =>
-      `({ tag: ${JSON.stringify(n.tag)}, style: ${a.style ?? '[]'}, children: [${ch.join(', ')}] })`,
+  });
+  const viewBindings = {
+    read: (id) => `${ctx.fnNames.get(id) ?? id}()`,
+    action: (id) => ctx.fnNames.get(id) ?? id,
+    renderElement: (n, attrs, children) =>
+      `({ tag: ${JSON.stringify(n.tag)}, style: ${attrs().style ?? '[]'}, children: [${children().join(', ')}] })`,
     renderSvg: () => 'null',
     renderText: (e) => e,
     renderSlot: () => 'null',
     renderChild: () => 'null',
-  });
+  };
   const cw = new CodeWriter();
   for (const fn of unit.ir.behaviors) emitBehavior(ctx, fn, cw);
-  const viewExpr = emitView(ctx, unit.ir.view);
+  const viewExpr = emitView(unit.ir.view, viewBindings);
   const decls = new CodeWriter();
   emitDataDecls(ctx, decls);
   const js = ts.transpileModule(

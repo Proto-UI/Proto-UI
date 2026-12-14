@@ -15,12 +15,10 @@ import {
   type DataRef,
   type ElementView,
   type Expr,
-  type Geometry,
   type InputBinding,
   type SourceSpan,
   type Stmt,
   type ValueType,
-  type ViewNode,
 } from '../ir.ts';
 import { lowerLocalReact } from './react-ast.ts';
 import { printFile } from './typescript-ast.ts';
@@ -64,7 +62,8 @@ import {
   emitDispatchShell,
   emitDomEventConnection,
   emitEquality,
-  emitEffectCallback,
+  emitCommitEffects,
+  emitView,
   emitExpr as emitTsExpr,
   emitHandleInterface,
   emitPartAliases,
@@ -514,18 +513,35 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         },
       };
     };
-    const effectClosure = (
-      effect: CommitEffect,
+    const commitEffects = (
+      effects: readonly CommitEffect[],
       h: ExprHooks,
       scope: NameAllocator,
-      code: (context: ExprHooks) => string
-    ): string => {
+      task = false
+    ): string[] => {
       tsCtx.localNames = h.locals;
-      return emitEffectCallback(
+      return emitCommitEffects(
         tsCtx,
-        effect,
+        effects,
         scope,
-        () => code(h),
+        {
+          expression: (value) => emitExpr(value, h),
+          signal: (signal, value) =>
+            `${mem('$i', eventPropName(signal.name, 'onCamelCase'))}?.(${value()})`,
+          start: (id, args) => {
+            const target = tasks.get(id)!;
+            return task
+              ? `${mem('$view', `$start_${target.key}`)}(${args.join(', ')})`
+              : `${mem('$tasks', target.key)}.start(($e) => $e(), ($view, $task) => ${target.fnName}(${['$view', '$task', ...args].join(', ')}), ${useSup('observeNativeTask')})`;
+          },
+          cancel: (id) =>
+            task
+              ? `${mem('$view', `$cancel_${tasks.get(id)!.key}`)}()`
+              : `${mem('$tasks', tasks.get(id)!.key)}.cancel(($e) => $e())`,
+          anatomy: anatomyCallCode,
+          host: 'React',
+        },
+        task,
         `$i: ${hasIn ? inputsT : 'undefined'}`
       );
     };
@@ -764,23 +780,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         commit: (boundary, scope) => {
           emitTaskCommitSelection(w, plan, boundary, '$view');
           if (!boundary.effects.length) return;
-          const effects = boundary.effects.map((effect) =>
-            effectClosure(effect, tH, scope, (snapshot) => {
-              if (effect.kind === 'emit')
-                return `${mem('$i', eventPropName(sigs.get(effect.target)!.name, 'onCamelCase'))}?.(${emitExpr(effect.value, snapshot)})`;
-              const args = effect.args.map((arg) => emitExpr(arg, snapshot));
-              if (effect.effect === 'start')
-                return `${mem('$view', `$start_${tasks.get(effect.fn)!.key}`)}(${args.join(', ')})`;
-              if (effect.effect === 'cancel')
-                return `${mem('$view', `$cancel_${tasks.get(effect.fn)!.key}`)}()`;
-              if (effect.cap === 'anatomy') return anatomyCallCode(effect.op ?? effect.fn, args);
-              reject(
-                'host-lowering',
-                effect.source,
-                `React cannot deliver ${effect.cap}.${effect.op} from a task.`
-              );
-            })
-          );
+          const effects = commitEffects(boundary.effects, tH, scope, true);
           w.line(
             `$view.$deliver = () => ${useSup('sendSignals')}($view.$owner, ${effects.join(', ')});`
           );
@@ -1242,23 +1242,6 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
           const aH: ExprHooks = { ...makeHooks('pub', '$inputs', fMap), locals },
             pH: ExprHooks = { ...lH, locals };
           const completion = actionCompletion(w, carriesValue, useSup);
-          const effectCode = (effect: CommitEffect, snapshot: ExprHooks): string => {
-            if (effect.kind === 'emit')
-              return `${mem('$i', eventPropName(sigs.get(effect.target)!.name, 'onCamelCase'))}?.(${emitExpr(effect.value, snapshot)})`;
-            const args = effect.args.map((arg) => emitExpr(arg, snapshot));
-            if (effect.effect === 'start') {
-              const task = tasks.get(effect.fn)!;
-              return `${mem('$tasks', task.key)}.start(($e) => $e(), ($view, $task) => ${task.fnName}(${['$view', '$task', ...args].join(', ')}), ${useSup('observeNativeTask')})`;
-            }
-            if (effect.effect === 'cancel')
-              return `${mem('$tasks', tasks.get(effect.fn)!.key)}.cancel(($e) => $e())`;
-            if (effect.cap === 'anatomy') return anatomyCallCode(effect.op ?? effect.fn, args);
-            reject(
-              'host-lowering',
-              effect.source,
-              `React cannot deliver ${effect.cap}.${effect.op}.`
-            );
-          };
           const ops = stmtOps(aH, {
             set: (target, value, scope) => {
               if (stage) w.line(`${staged.get(target)!} = ${value};`);
@@ -1282,9 +1265,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
                 if (hasPres) w.line('$publishView();');
                 if (nativeCap) w.line('$updateNativeControl();');
               }
-              const effects = boundary.effects.map((effect) =>
-                effectClosure(effect, aH, scope, (snapshot) => effectCode(effect, snapshot))
-              );
+              const effects = commitEffects(boundary.effects, aH, scope);
               completion.commit(
                 effects.length
                   ? `${useSup('sendSignals')}($owner, ${effects.join(', ')})`
@@ -1396,120 +1377,118 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
 
       // 9. Render view tree directly to React.createElement calls.
       const h = useR('createElement');
-      const renderGeo = (node: Geometry): string => {
-        if (node.kind === 'geometry-choice') {
-          const arms = node.cases
-            .map(
-              (arm) =>
-                `case ${q(arm.key)}: return [${arm.children.map((ch) => (ch.kind === 'geometry-choice' ? `...${renderGeo(ch)}` : renderGeo(ch))).join(', ')}];`
-            )
-            .join(' ');
-          return `(() => { switch (${callPure(node.selector, rH)}) { ${arms} } throw new RangeError("Unknown geometry key"); })()`;
-        }
-        const as = node.attributes.map((a) => `${pk(a.name)}: ${callPure(a.fn, rH)}`),
-          ks = node.children.map((ch) =>
-            ch.kind === 'geometry-choice' ? `...${renderGeo(ch)}` : renderGeo(ch)
-          );
-        return `${h}(${q(node.tag)}, ${as.length ? `{ ${as.join(', ')} }` : 'null'}${ks.length ? `, ${ks.join(', ')}` : ''})`;
-      };
-      const renderView = (node: ViewNode): string => {
-        if (node.kind === 'slot')
-          return node === body.view
+      const view = emitView(body.view, {
+        read: (id) => callPure(id, rH),
+        action: (id) => actNames.get(id)!,
+        renderText: (value) => value,
+        renderSlot: (node) =>
+          node === body.view
             ? `${h}(${useR('Fragment')}, null, $props.children)`
-            : '$props.children';
-        if (node.kind === 'text') return callPure(node.value, rH);
-        if (node.kind === 'child') {
+            : '$props.children',
+        renderChild: (node, key, props) => {
           const ps = [
-            `key: ${callPure(node.key, rH)}`,
-            ...node.props.map((p) => `${pk(p.name)}: ${callPure(p.fn, rH)}`),
+            `key: ${key}`,
+            ...props.map((p) => `${pk(p.name)}: ${p.value}`),
             ...(windowRenderers.has(node.component) ? ['renderItem: $props.renderItem'] : []),
             ...(trigCap && triggerBodies.has(node.component)
               ? ['puiTriggerParent: $triggerRoute']
               : []),
           ];
           return `${h}(${compNames.get(node.component)!.local}, { ${ps.join(', ')} })`;
-        }
-        if (node.kind === 'svg' || node.kind === 'geometry-choice') return renderGeo(node);
-        const isRoot = node === body.view,
-          a: string[] = [],
-          tag = node.tag === 'native-control' ? capabilityTag(nativeCap!) : node.tag;
-        if (node.tag === 'button') a.push('type: "button"');
-        if (node.tag === 'native-control' && nativeCap?.kind === 'file-picker')
-          a.push('type: "file"');
-        if (node.tabIndex) a.push(`tabIndex: Number(${callPure(node.tabIndex, rH)})`);
-        else if (
-          isRoot &&
-          !hasTriggerChild &&
-          focusCap &&
-          (node.tag !== 'button' || capInputFn(focusCap, 'disabled'))
-        ) {
-          const fd = capInputFn(focusCap, 'disabled');
-          a.push(fd ? `tabIndex: ${callPure(fd, rH)} ? -1 : 0` : 'tabIndex: 0');
-        }
-        if (isRoot && !hasTriggerChild)
-          for (const { name, value } of rootA11yEntries(accCap, (id) => callPure(id, rH)))
-            a.push(`${pk(name)}: ${value}`);
-        const cls = styleExpr(node, rH);
-        if (cls) {
-          const sFn = node.style ? fns.get(node.style) : undefined,
-            rv =
-              !styleRules.length && sFn?.body.length === 1 && sFn.body[0]!.kind === 'return'
-                ? sFn.body[0]!.value
+        },
+        renderSvg: (node, attrs, children) => {
+          const as = attrs.map((a) => `${pk(a.name)}: ${a.value}`),
+            ks = children.map((code, i) =>
+              node.children[i]!.kind === 'geometry-choice' ? `...${code}` : code
+            );
+          return `${h}(${q(node.tag)}, ${as.length ? `{ ${as.join(', ')} }` : 'null'}${ks.length ? `, ${ks.join(', ')}` : ''})`;
+        },
+        renderElement: (node, _attrs, renderChildren) => {
+          const isRoot = node === body.view,
+            a: string[] = [],
+            tag = node.tag === 'native-control' ? capabilityTag(nativeCap!) : node.tag;
+          if (node.tag === 'button') a.push('type: "button"');
+          if (node.tag === 'native-control' && nativeCap?.kind === 'file-picker')
+            a.push('type: "file"');
+          if (node.tabIndex) a.push(`tabIndex: Number(${callPure(node.tabIndex, rH)})`);
+          else if (
+            isRoot &&
+            !hasTriggerChild &&
+            focusCap &&
+            (node.tag !== 'button' || capInputFn(focusCap, 'disabled'))
+          ) {
+            const fd = capInputFn(focusCap, 'disabled');
+            a.push(fd ? `tabIndex: ${callPure(fd, rH)} ? -1 : 0` : 'tabIndex: 0');
+          }
+          if (isRoot && !hasTriggerChild)
+            for (const { name, value } of rootA11yEntries(accCap, (id) => callPure(id, rH)))
+              a.push(`${pk(name)}: ${value}`);
+          const cls = styleExpr(node, rH);
+          if (cls) {
+            const sFn = node.style ? fns.get(node.style) : undefined,
+              rv =
+                !styleRules.length && sFn?.body.length === 1 && sFn.body[0]!.kind === 'return'
+                  ? sFn.body[0]!.value
+                  : undefined;
+            a.push(
+              rv?.kind === 'lit' && rv.value.kind === 'tokens'
+                ? `className: ${q(rv.value.values.join(' '))}`
+                : `className: ${cls}.join(" ")`
+            );
+          }
+          if (node.disabled) a.push(`disabled: ${callPure(node.disabled, rH)}`);
+          const clickFn =
+            node.activate && (!isRoot || !trigCap)
+              ? node.activate
+              : isRoot
+                ? loneBtn?.fn
                 : undefined;
-          a.push(
-            rv?.kind === 'lit' && rv.value.kind === 'tokens'
-              ? `className: ${q(rv.value.values.join(' '))}`
-              : `className: ${cls}.join(" ")`
+          if (clickFn) {
+            const ls = node.disabled
+              ? [
+                  ...(info.behaviors.get(node.disabled)?.readsInputs && hasIn
+                    ? ['const $inputs = $owner.read();']
+                    : []),
+                  `if (${callPure(node.disabled, lH)}) return;`,
+                ]
+              : [];
+            a.push(
+              `onClick: () => { ${[...ls, info.localOnly ? `${actNames.get(clickFn)!}();` : `${useSup('observeNativeAction')}(${actNames.get(clickFn)!}());`].join(' ')} }`
+            );
+          }
+          if (isRoot && needsInputView) a.push('ref: $bindInputs');
+          if (isRoot && body.projections.length) {
+            const cb = fixedProps.length
+              ? '$inputs.appearance'
+              : trusted
+                ? '$props.appearance'
+                : `${useSup('readCallback')}($props.appearance, ${q(`${pub}.appearance`)})`;
+            a.push(
+              `style: ${cb}?.(Object.freeze({ ${body.projections.map(({ name, fn }) => `${pk(name)}: ${callPure(fn, rH)}`).join(', ')} }))`
+            );
+          }
+          let ks = renderChildren().map((code, i) =>
+            node.children[i]!.kind === 'geometry-choice' ? `...${code}` : code
           );
-        }
-        if (node.disabled) a.push(`disabled: ${callPure(node.disabled, rH)}`);
-        const clickFn =
-          node.activate && (!isRoot || !trigCap) ? node.activate : isRoot ? loneBtn?.fn : undefined;
-        if (clickFn) {
-          const ls = node.disabled
-            ? [
-                ...(info.behaviors.get(node.disabled)?.readsInputs && hasIn
-                  ? ['const $inputs = $owner.read();']
-                  : []),
-                `if (${callPure(node.disabled, lH)}) return;`,
-              ]
-            : [];
-          a.push(
-            `onClick: () => { ${[...ls, info.localOnly ? `${actNames.get(clickFn)!}();` : `${useSup('observeNativeAction')}(${actNames.get(clickFn)!}());`].join(' ')} }`
-          );
-        }
-        if (isRoot && needsInputView) a.push('ref: $bindInputs');
-        if (isRoot && body.projections.length) {
-          const cb = fixedProps.length
-            ? '$inputs.appearance'
-            : trusted
-              ? '$props.appearance'
-              : `${useSup('readCallback')}($props.appearance, ${q(`${pub}.appearance`)})`;
-          a.push(
-            `style: ${cb}?.(Object.freeze({ ${body.projections.map(({ name, fn }) => `${pk(name)}: ${callPure(fn, rH)}`).join(', ')} }))`
-          );
-        }
-        let ks = node.children.map((ch) =>
-          ch.kind === 'geometry-choice' ? `...${renderGeo(ch)}` : renderView(ch)
-        );
-        if (isRoot && winCap) {
-          const row = `${h}("div", { key: $k, "data-window-key": $k, style: $window.rowStyle($windowRequest.start + $i) }, $props.renderItem?.($k))`;
-          ks = [
-            `${h}("div", { style: $window.trackStyle }, $windowRequest ? $windowRequest.keys.map(($k, $i) => ${row}) : [])`,
-          ];
-        }
-        const kArg =
-          isRoot && (presCap || ovCap)
-            ? `...(${keepsExpr(rH)} ? [${ks.join(', ')}] : [])`
-            : ks.join(', ');
-        const el = `${h}(${q(tag)}, ${a.length ? `{ ${a.join(', ')} }` : 'null'}${kArg ? `, ${kArg}` : ''})`;
-        return isRoot && ovCap
-          ? `${h}(${useR('Fragment')}, null, ${h}("span", { ref: $setPortalOwner, style: { display: "contents" } }), $portalOwner ? ${useDom('createPortal')}(${el}, $overlay.target($portalOwner)) : null)`
-          : el;
-      };
+          if (isRoot && winCap) {
+            const row = `${h}("div", { key: $k, "data-window-key": $k, style: $window.rowStyle($windowRequest.start + $i) }, $props.renderItem?.($k))`;
+            ks = [
+              `${h}("div", { style: $window.trackStyle }, $windowRequest ? $windowRequest.keys.map(($k, $i) => ${row}) : [])`,
+            ];
+          }
+          const kArg =
+            isRoot && (presCap || ovCap)
+              ? `...(${keepsExpr(rH)} ? [${ks.join(', ')}] : [])`
+              : ks.join(', ');
+          const el = `${h}(${q(tag)}, ${a.length ? `{ ${a.join(', ')} }` : 'null'}${kArg ? `, ${kArg}` : ''})`;
+          return isRoot && ovCap
+            ? `${h}(${useR('Fragment')}, null, ${h}("span", { ref: $setPortalOwner, style: { display: "contents" } }), $portalOwner ? ${useDom('createPortal')}(${el}, $overlay.target($portalOwner)) : null)`
+            : el;
+        },
+      });
 
       // 10. Wrap context/anatomy providers and return view or retained handle.
-      let view = renderView(body.view);
+      let wrapped = view;
       const provs: [string, string][] = [];
       for (const pr of body.provides) {
         const kn = keys.get(pr.key)!.name,
@@ -1523,13 +1502,13 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         provs.push([kn, vn]);
       }
       for (const [kn, vn] of provs.reverse())
-        view = `${h}(${kn}.Provider, { value: ${vn} }, ${view})`;
+        wrapped = `${h}(${kn}.Provider, { value: ${vn} }, ${wrapped})`;
       for (const c of claims)
         if (c.role === 'root')
-          view = `${h}(${c.family.channel}.Provider, { value: $${c.family.slot}.domain }, ${view})`;
+          wrapped = `${h}(${c.family.channel}.Provider, { value: $${c.family.slot}.domain }, ${wrapped})`;
 
       if (hasHandle) {
-        w.line(`const $view = ${view};`);
+        w.line(`const $view = ${wrapped};`);
         w.line(`const $handle = ${useR('useRef')}<${handleT} | null>(null);`);
         w.block(
           `return ${useSup('useRetainedHandle')}($owner, $ref, () => ($handle.current ??= Object.freeze({`,
@@ -1556,8 +1535,8 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       } else
         w.line(
           body.tasks.length
-            ? `return ${useSup('useRetainedView')}($owner, ${view});`
-            : `return ${view};`
+            ? `return ${useSup('useRetainedView')}($owner, ${wrapped});`
+            : `return ${wrapped};`
         );
     };
 

@@ -46,19 +46,24 @@ function emitStage1TestModule(component) {
     startTask: () => 'undefined',
     cancelTask: () => 'undefined',
     awaitExtern: () => 'Promise.resolve(undefined as never)',
-    renderElement: (n, _a, ch) => `\`<${n.tag}>\${[${ch.join(', ')}].join("")}</${n.tag}>\``,
+  });
+  const viewBindings = {
+    read: (id) => `${ctx.fnNames.get(id) ?? id}()`,
+    action: (id) => ctx.fnNames.get(id) ?? id,
+    renderElement: (n, _a, children) =>
+      `\`<${n.tag}>\${[${children().join(', ')}].join("")}</${n.tag}>\``,
     renderSvg: () => '""',
     renderText: (e) => `String(${e})`,
     renderSlot: () => '""',
     renderChild: () => '""',
-  });
+  };
   cw.block('export function Panel(props: Record<string, any> = {}): string {', () => {
     for (const f of body.fields) cw.line(`let state_${f.binding.name}: any;`);
     // This harness checks the initial render; action/task traces run through real host emitters.
     for (const b of body.behaviors)
       if (b.phase === 'init' || b.phase === 'pure') emitBehavior(ctx, b, cw);
     for (const f of body.fields) cw.line(`state_${f.binding.name} = ${ctx.fnNames.get(f.init)}();`);
-    cw.line(`return ${emitView(ctx, body.view)};`);
+    cw.line(`return ${emitView(body.view, viewBindings)};`);
   });
   emitDataDecls(ctx, cw);
   return cw.toString();

@@ -135,11 +135,6 @@ test('selectExternBindings and requireExternBinding support all 6 targets includ
       startTask: () => '',
       cancelTask: () => '',
       awaitExtern: () => '',
-      renderElement: () => '',
-      renderSvg: () => '',
-      renderText: () => '',
-      renderSlot: () => '',
-      renderChild: () => '',
     },
     { bindings: selectExternBindings(doc, 'react', '--bindings') }
   );

@@ -50,7 +50,7 @@ import {
   emitDispatchShell,
   emitDomEventConnection,
   emitEquality,
-  emitEffectCallback,
+  emitCommitEffects,
   emitExpr,
   emitExternImports,
   emitHandleInterface,
@@ -79,6 +79,7 @@ import {
   triggerBodyIds,
   type FamilyEmit,
   type HostHooks,
+  type ViewBindings,
   type TsEmitContext,
   type TsEmitOptions,
 } from './ts-common.ts';
@@ -597,6 +598,18 @@ function emitComponent(
         ? `${emits.get(s.id)!}(${s.type === 'unit' ? '' : v})`
         : `$vm.$emit(${q(eventPropName(s.name, 'kebab-case'))}${s.type === 'unit' ? '' : `, ${v}`})`;
 
+    const commitBindings = {
+      expression: (value: import('../ir.ts').Expr) => emitExpr(ctx, value),
+      signal: (binding: Binding, value: () => string) => emitSig(binding, value()),
+      start: (id: string, args: readonly string[]) => {
+        const key = taskKeys.get(id)!;
+        return `$tasks.${key}.start(($e) => $e(), ($v, $t) => $run_${key}($v, $t${args.length ? `, ${args.join(', ')}` : ''}), ${sup('owned-tasks', 'observeNativeTask')})`;
+      },
+      cancel: (id: string) => `$tasks.${taskKeys.get(id)!}.cancel(($e) => $e())`,
+      anatomy: (op: string, args: readonly string[]) => `(${anatomyThunk(op, args)})()`,
+      host: 'Vue',
+    };
+
     if (hasInputs) {
       const app = body.projections.length
         ? [
@@ -887,25 +900,12 @@ function emitComponent(
                   commit: (boundary, scope) => {
                     emitTaskCommitSelection(w, f.task!, boundary, '$tv');
                     if (!boundary.effects.length) return;
-                    const effects = boundary.effects.map((effect) =>
-                      emitEffectCallback(ctx, effect, scope, () => {
-                        if (effect.kind === 'emit')
-                          return `${emitSig(ctx.signalsById.get(effect.target)!, emitExpr(ctx, effect.value))}`;
-                        const args = effect.args.map((arg) => emitExpr(ctx, arg));
-                        if (effect.effect === 'start') {
-                          const key = taskKeys.get(effect.fn)!;
-                          return `$tasks.${key}.start(($e) => $e(), ($v, $t) => $run_${key}($v, $t${args.length ? `, ${args.join(', ')}` : ''}), ${sup('owned-tasks', 'observeNativeTask')})`;
-                        }
-                        if (effect.effect === 'cancel')
-                          return `$tasks.${taskKeys.get(effect.fn)!}.cancel(($e) => $e())`;
-                        if (effect.cap === 'anatomy')
-                          return `(${anatomyThunk(effect.op ?? effect.fn, args)})()`;
-                        reject(
-                          'host-lowering',
-                          effect.source,
-                          `Vue cannot deliver ${effect.cap}.${effect.op} from a task.`
-                        );
-                      })
+                    const effects = emitCommitEffects(
+                      ctx,
+                      boundary.effects,
+                      scope,
+                      commitBindings,
+                      true
                     );
                     w.line(
                       `$tv.$deliver = () => ${sup('actions', 'sendSignals')}($owner, ${effects.join(', ')});`
@@ -1044,24 +1044,6 @@ function emitComponent(
               const fnMap = staged
                 ? emitStagedPures(fn.binding.id, new Set(stage.keys()), actHooks, sc)
                 : ctx.fnNames;
-              const effectCode = (effect: import('../ir.ts').CommitEffect): string => {
-                if (effect.kind === 'emit')
-                  return emitSig(ctx.signalsById.get(effect.target)!, emitExpr(ctx, effect.value));
-                const args = effect.args.map((arg) => emitExpr(ctx, arg));
-                if (effect.effect === 'start') {
-                  const key = taskKeys.get(effect.fn)!;
-                  return `$tasks.${key}.start(($e) => $e(), ($v, $t) => $run_${key}($v, $t${args.length ? `, ${args.join(', ')}` : ''}), ${sup('owned-tasks', 'observeNativeTask')})`;
-                }
-                if (effect.effect === 'cancel')
-                  return `$tasks.${taskKeys.get(effect.fn)!}.cancel(($e) => $e())`;
-                if (effect.cap === 'anatomy')
-                  return `(${anatomyThunk(effect.op ?? effect.fn, args)})()`;
-                reject(
-                  'host-lowering',
-                  effect.source,
-                  `Vue cannot deliver ${effect.cap}.${effect.op}.`
-                );
-              };
               withEnv(ctx, actHooks, fnMap, () =>
                 emitStmtList(ctx, w, fn.body, sc, {
                   ret: (value) => completion.ret(value && emitExpr(ctx, value)),
@@ -1085,9 +1067,7 @@ function emitComponent(
                         boundary.fields.map((field) => ({ field, value: stage.get(field)! })),
                         scope
                       );
-                    const effects = boundary.effects.map((effect) =>
-                      emitEffectCallback(ctx, effect, scope, () => effectCode(effect))
-                    );
+                    const effects = emitCommitEffects(ctx, boundary.effects, scope, commitBindings);
                     if (localOnly && !isVue3 && boundary.fields.length)
                       w.line(
                         `if (${boundary.fields.map((field) => `!Object.is(${previous.get(field)!}, ${readField(field)})`).join(' || ')}) $vm.$forceUpdate();`
@@ -1438,8 +1418,9 @@ function emitComponent(
           nodes[i]!.kind === 'slot' || nodes[i]!.kind === 'geometry-choice' ? `...${c}` : c
         )
         .join(', ');
-    const renderHooks: Partial<HostHooks> = {
-      ...liveHooks,
+    const viewBindings: ViewBindings = {
+      read: (id) => `${fnName(id)}()`,
+      action: fnName,
       renderText: (expr) => expr,
       renderSlot: () => (isVue3 ? '($slots.default?.() ?? [])' : '($vm.$slots.default ?? [])'),
       renderChild: (node, key, props) => {
@@ -1456,15 +1437,15 @@ function emitComponent(
           ? `${h}(${comp}, { key: ${key}${ps ? `, ${ps}` : ''} }${win ? ', { item: $slots.item }' : ''})`
           : `${h}(${comp}, { key: ":" + ${key}, props: { ${ps} }${win ? ', scopedSlots: { item: $vm.$scopedSlots.item }' : ''} })`;
       },
-      renderGeometryChoice: (node, sel, cases) =>
-        `(() => { switch (${sel}) { ${cases.map((arm, i) => `case ${q(arm.key)}: return [${spread(node.cases[i]!.children, arm.children)}];`).join(' ')} } throw new RangeError("Unknown geometry key"); })()`,
       renderSvg: (node, attrs, kids) => {
         const at = attrs.map((x) => `${pk(svgAttributeName(x.name))}: ${x.value}`).join(', ');
         return isVue3
           ? `${h}(${q(node.tag)}, ${at ? `{ ${at} }` : 'null'}, [${spread(node.children, kids)}])`
           : `${h}(${q(node.tag)}, { ${at ? `attrs: { ${at} }` : ''} }, [${spread(node.children, kids)}])`;
       },
-      renderElement: (node, attrs, kids) => {
+      renderElement: (node, readAttrs, renderChildren) => {
+        const attrs = readAttrs(),
+          kids = renderChildren();
         const isRoot = node === body.view,
           at: [string, string][] = [];
         let sty: string | undefined, click: string | undefined, refAttr: string | undefined;
@@ -1559,7 +1540,7 @@ function emitComponent(
         if (hasInputs) w.line('$inputs = $published();');
         if (rendTick) w.line('void $refreshTick.value;');
         if (cap('window')) w.line('const $req = $windowRequest = $window.request;');
-        let v = withEnv(ctx, renderHooks, ctx.fnNames, () => emitView(ctx, body.view));
+        let v = withEnv(ctx, liveHooks, ctx.fnNames, () => emitView(body.view, viewBindings));
         if (cap('overlay')) {
           v = isVue3
             ? `${vue('h')}("span", { ref: $portalOwner, style: { display: "contents" } }, $portalOwner.value ? [${vue('h')}(${vue('Teleport')}, { to: $overlay.target($portalOwner.value) }, [${v}])] : [])`

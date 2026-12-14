@@ -29,7 +29,6 @@ import {
   type EventConnection,
   type Expr,
   type ExternIR,
-  type GeometryChoice,
   type HtmlView,
   type InitialField,
   type InputBinding,
@@ -125,28 +124,6 @@ export interface HostHooks {
   awaitExtern: (extern: ExternIR, args: readonly string[]) => string;
   callCapOp?: (cap: string, op: string, args: readonly string[], isStmt: boolean) => string;
   anatomyPart?: (familyId: string) => string;
-  renderElement: (
-    node: HtmlView,
-    attrs: { style?: string; disabled?: string; tabIndex?: string; activate?: string },
-    children: readonly string[]
-  ) => string;
-  renderSvg: (
-    node: SvgView,
-    attrs: readonly { name: string; value: string }[],
-    children: readonly string[]
-  ) => string;
-  renderText: (expr: string) => string;
-  renderSlot: (node: SlotView) => string;
-  renderChild: (
-    node: ChildView,
-    keyExpr: string,
-    props: readonly { name: string; value: string }[]
-  ) => string;
-  renderGeometryChoice?: (
-    node: GeometryChoice,
-    selectorExpr: string,
-    cases: readonly { key: string; children: readonly string[] }[]
-  ) => string;
 }
 
 export interface TsEmitOptions {
@@ -395,13 +372,7 @@ export function anatomyCallCode(
 }
 
 export function anatomyThunk(op: string, args: readonly string[]): string {
-  const act =
-    op === 'focusSelf'
-      ? `$p().focusSelf(${args[1] ? JSON.stringify(JSON.parse(JSON.parse(args[1]))) : ''})`
-      : `${memberAccessExpr('$p()', JSON.parse(args[1]!) as string)}(${args
-          .slice(2)
-          .map((_, i) => `$a${i}`)
-          .join(', ')})`;
+  const act = anatomyCallCode(op, args, (name) => (name === 'part' ? '$p' : `$a${name.slice(2)}`));
   const ps = ['$p', ...(op === 'call' ? args.slice(2).map((_, i) => `$a${i}`) : [])];
   const vals = [args[0]!, ...(op === 'call' ? args.slice(2) : [])];
   return `((${ps.join(', ')}) => () => { ${act}; })(${vals.join(', ')})`;
@@ -689,13 +660,25 @@ export function emitStmt(
     );
   else if (stmt.kind === 'call') {
     const args = stmt.args.map((arg) => emitExpr(ctx, arg));
+    const capabilityCall = () => {
+      if (!ctx.hooks.callCapOp)
+        reject(
+          'host-lowering',
+          stmt.source,
+          `No TypeScript realization for ${stmt.cap}.${stmt.op ?? stmt.fn}.`
+        );
+      const code = ctx.hooks.callCapOp(stmt.cap ?? 'cap', stmt.op ?? stmt.fn, args, true);
+      if (!code.trim())
+        reject('host-lowering', stmt.source, 'A capability statement has no host realization.');
+      return code;
+    };
     const callCode =
       stmt.effect === 'start'
         ? ctx.hooks.startTask(stmt.fn, args)
         : stmt.effect === 'cancel'
           ? ctx.hooks.cancelTask(stmt.fn)
           : stmt.effect === 'cap'
-            ? (ctx.hooks.callCapOp?.(stmt.cap ?? 'cap', stmt.op ?? stmt.fn, args, true) ?? '')
+            ? capabilityCall()
             : `${ctx.fnNames.get(stmt.fn) ?? stmt.fn}(${args.join(', ')})`;
     writer.line(`${callCode};`);
   } else if (stmt.kind === 'await') {
@@ -718,43 +701,69 @@ export const emitStmts = (
   scope: NameAllocator
 ) => emitStmtList(ctx, writer, stmts, scope, {});
 
-export function emitView(ctx: TsEmitContext, node: ViewNode): string {
-  const callFn = (id: string) => `${ctx.fnNames.get(id) ?? id}()`;
-  if (node.kind === 'text') return ctx.hooks.renderText(callFn(node.value));
-  if (node.kind === 'slot') return ctx.hooks.renderSlot(node);
-  if (node.kind === 'child')
-    return ctx.hooks.renderChild(
-      node,
-      callFn(node.key),
-      node.props.map((prop) => ({ name: prop.name, value: callFn(prop.fn) }))
-    );
-  if (node.kind === 'svg')
-    return ctx.hooks.renderSvg(
-      node,
-      node.attributes.map((attr) => ({ name: attr.name, value: callFn(attr.fn) })),
-      node.children.map((child) => emitView(ctx, child))
-    );
-  if (node.kind === 'geometry-choice')
-    return (
-      ctx.hooks.renderGeometryChoice?.(
+/** A Web host's view construction, independent of behavior/storage hooks. */
+type ViewAttributes = { style?: string; disabled?: string; tabIndex?: string; activate?: string };
+export interface ViewBindings {
+  read(id: string): string;
+  action(id: string): string;
+  renderText(expr: string): string;
+  renderSlot(node: SlotView): string;
+  renderChild(
+    node: ChildView,
+    key: string,
+    props: readonly { name: string; value: string }[]
+  ): string;
+  renderSvg(
+    node: SvgView,
+    attrs: readonly { name: string; value: string }[],
+    children: readonly string[]
+  ): string;
+  renderElement(node: HtmlView, attrs: () => ViewAttributes, children: () => string[]): string;
+}
+
+/** Shared structural view traversal. A host supplies node construction, not a second walker. */
+export function emitView(node: ViewNode, binding: ViewBindings): string {
+  const read = binding.read;
+  const render = (child: ViewNode) => emitView(child, binding);
+  switch (node.kind) {
+    case 'text':
+      return binding.renderText(read(node.value));
+    case 'slot':
+      return binding.renderSlot(node);
+    case 'child':
+      return binding.renderChild(
         node,
-        callFn(node.selector),
-        node.cases.map((arm) => ({
-          key: arm.key,
-          children: arm.children.map((child) => emitView(ctx, child)),
-        }))
-      ) ?? 'null'
-    );
-  return ctx.hooks.renderElement(
-    node,
-    {
-      ...(node.style ? { style: callFn(node.style) } : {}),
-      ...(node.disabled ? { disabled: callFn(node.disabled) } : {}),
-      ...(node.tabIndex ? { tabIndex: callFn(node.tabIndex) } : {}),
-      ...(node.activate ? { activate: ctx.fnNames.get(node.activate) ?? node.activate } : {}),
-    },
-    node.children.map((child) => emitView(ctx, child))
-  );
+        read(node.key),
+        node.props.map((prop) => ({ name: prop.name, value: read(prop.fn) }))
+      );
+    case 'svg':
+      return binding.renderSvg(
+        node,
+        node.attributes.map((attr) => ({ name: attr.name, value: read(attr.fn) })),
+        node.children.map(render)
+      );
+    case 'geometry-choice': {
+      const selector = read(node.selector);
+      const arms = node.cases
+        .map(
+          (arm) =>
+            `case ${quoteStr(arm.key)}: return [${arm.children.map((child) => (child.kind === 'geometry-choice' ? `...${render(child)}` : render(child))).join(', ')}];`
+        )
+        .join(' ');
+      return `(() => { switch (${selector}) { ${arms} } throw new RangeError("Unknown geometry key"); })()`;
+    }
+    case 'element':
+      return binding.renderElement(
+        node,
+        () => ({
+          ...(node.style ? { style: read(node.style) } : {}),
+          ...(node.disabled ? { disabled: read(node.disabled) } : {}),
+          ...(node.tabIndex ? { tabIndex: read(node.tabIndex) } : {}),
+          ...(node.activate ? { activate: binding.action(node.activate) } : {}),
+        }),
+        () => node.children.map(render)
+      );
+  }
 }
 
 function writeAlias(writer: CodeWriter, name: string, type: ts.TypeNode): void {
@@ -1806,7 +1815,7 @@ export interface StmtOps extends BranchHooks {
 }
 
 /** Consume one statically prepared effect site before invoking its existing host delivery. */
-export function emitEffectCallback(
+function emitEffectCallback(
   ctx: TsEmitContext,
   effect: CommitEffect,
   scope: NameAllocator,
@@ -1829,6 +1838,50 @@ export function emitEffectCallback(
   } finally {
     ctx.localNames.set(effect.guard, slot);
   }
+}
+
+/** Host calls for the already resolved, ordered commit effects. The expression
+ * is rendered lazily for hosts whose unit signals carry no native payload. */
+interface CommitBindings {
+  readonly expression: (value: Expr) => string;
+  readonly signal: (binding: Binding, value: () => string) => string;
+  readonly start: HostHooks['startTask'];
+  readonly cancel: HostHooks['cancelTask'];
+  readonly anatomy: (op: string, args: readonly string[]) => string;
+  readonly host: string;
+}
+
+export function emitCommitEffects(
+  ctx: TsEmitContext,
+  effects: readonly CommitEffect[],
+  scope: NameAllocator,
+  binding: CommitBindings,
+  task = false,
+  params = ''
+): string[] {
+  return effects.map((effect) =>
+    emitEffectCallback(
+      ctx,
+      effect,
+      scope,
+      () => {
+        if (effect.kind === 'emit')
+          return binding.signal(ctx.signalsById.get(effect.target)!, () =>
+            binding.expression(effect.value)
+          );
+        const args = effect.args.map(binding.expression);
+        if (effect.effect === 'start') return binding.start(effect.fn, args);
+        if (effect.effect === 'cancel') return binding.cancel(effect.fn);
+        if (effect.cap === 'anatomy') return binding.anatomy(effect.op ?? effect.fn, args);
+        reject(
+          'host-lowering',
+          effect.source,
+          `${binding.host} cannot deliver ${effect.cap}.${effect.op}${task ? ' from a task' : ''}.`
+        );
+      },
+      params
+    )
+  );
 }
 
 /**
