@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { PROTO_TARGETS } from '../../src/ir.ts';
 import type {
   Behavior,
   Binding,
@@ -456,6 +457,90 @@ export function lifecycleCounter(): ComponentIR {
       read('currentCount', 'text', ['count'], ref('state', 'count')),
       beh('created', 'unit', 'action', ['count'], [set('count', text('mounted')), ret()]),
       beh('unmounted', 'unit', 'action', [], [emit('ended', text('ended')), ret()]),
+    ],
+  };
+}
+
+export function nativeTaskCounter(): ComponentIR {
+  return {
+    ...emptyBase,
+    id: 'native-task-counter',
+    name: 'NativeTaskCounter',
+    types: [
+      { kind: 'text-literal', value: 'invalid-duration', source },
+      { kind: 'record', fields: [{ name: 'value', type: 'number', source }], source },
+      { kind: 'record', fields: [{ name: 'error', type: 'data:0', source }], source },
+      {
+        kind: 'tagged',
+        discriminant: 'kind',
+        cases: [
+          { tag: 'ok', payload: 'data:1', source },
+          { tag: 'err', payload: 'data:2', source },
+        ],
+        source,
+      },
+    ],
+    props: [],
+    fields: [{ kind: 'state', binding: bind('status', 'text'), init: 'initialStatus' }],
+    signals: [bind('finished', 'text')],
+    projections: [{ name: 'status', fn: 'currentStatus' }],
+    actions: [{ name: 'begin', fn: 'begin' }],
+    tasks: [{ fn: 'load', policy: 'latest', lifetime: 'view', source }],
+    externs: [
+      {
+        intrinsic: 'delay',
+        binding: bind('delay', 'data:3'),
+        name: 'native.delay',
+        params: [bind('milliseconds', 'number')],
+        effect: 'after-state-commit',
+        lifetime: 'task',
+        async: true,
+        targets: PROTO_TARGETS,
+      },
+    ],
+    view: {
+      kind: 'element',
+      tag: 'button',
+      activate: 'begin',
+      children: [{ kind: 'text', value: 'currentStatus', source }],
+      source,
+    },
+    behaviors: [
+      read('initialStatus', 'text', [], text('idle'), 'init'),
+      read('currentStatus', 'text', ['status'], ref('state', 'status')),
+      beh(
+        'begin',
+        'unit',
+        'action',
+        [],
+        [
+          {
+            kind: 'call',
+            fn: 'load',
+            effect: 'start',
+            args: [],
+            source,
+          },
+          ret(),
+        ]
+      ),
+      beh(
+        'load',
+        'unit',
+        'task',
+        ['status'],
+        [
+          {
+            kind: 'await',
+            extern: 'delay',
+            args: [num('0000000000000000')],
+            source,
+          },
+          set('status', text('done')),
+          emit('finished', text('done')),
+          ret(),
+        ]
+      ),
     ],
   };
 }

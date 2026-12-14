@@ -10,6 +10,7 @@ import type {
   NativeContextProvider,
   NativeLifecycle,
   NativeSignal,
+  NativeTaskGroup,
 } from '../emit/typescript-local.ts';
 import {
   call,
@@ -324,6 +325,21 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
         if (created) setup.push(stmt(call(vue('onMounted'), [arrow([], created)])));
         if (unmounted) setup.push(stmt(call(vue('onBeforeUnmount'), [arrow([], unmounted)])));
         return { setup };
+      },
+      taskGroup(name, initializer): NativeTaskGroup {
+        if (legacy) throw new TypeError('Vue 2 has no native local task realization.');
+        const group = id(name);
+        return {
+          expression: group,
+          setup: [
+            variable(name, initializer),
+            stmt(
+              call(vue('onBeforeUnmount'), [
+                arrow([], block([stmt(call(member(group, 'dispose')))])),
+              ])
+            ),
+          ],
+        };
       },
       ...(hasEvents
         ? { inactive: f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, active) }

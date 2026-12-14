@@ -6,6 +6,7 @@ import type {
   NativeContextProvider,
   NativeLifecycle,
   NativeSignal,
+  NativeTaskGroup,
 } from '../emit/typescript-local.ts';
 import { eventPropName } from '../emit/ts-common.ts';
 import {
@@ -210,6 +211,40 @@ export const reactLocalBinding: LocalHostBinding = ({
               f.createArrayLiteralExpression(),
             ])
           ),
+        ],
+      };
+    },
+    taskGroup(name, initializer): NativeTaskGroup {
+      const group = id(name),
+        retire = names.take(`${name}Retire`),
+        useState = react('useState'),
+        useTaskLifetime = id(
+          imports.add('@proto.ui/compiler/support/react/retained', 'useTaskLifetime')
+        ),
+        dispose = f.createArrowFunction(
+          undefined,
+          undefined,
+          [],
+          undefined,
+          undefined,
+          block([f.createExpressionStatement(call(member(group, 'dispose')))])
+        );
+      return {
+        expression: group,
+        setup: [
+          variable(
+            f.createArrayBindingPattern([f.createBindingElement(undefined, undefined, name)]),
+            call(useState, [
+              f.createArrowFunction(undefined, undefined, [], undefined, undefined, initializer),
+            ])
+          ),
+          variable(
+            f.createArrayBindingPattern([f.createBindingElement(undefined, undefined, retire)]),
+            call(useState, [
+              f.createArrowFunction(undefined, undefined, [], undefined, undefined, dispose),
+            ])
+          ),
+          f.createExpressionStatement(call(useTaskLifetime, [id(retire)])),
         ],
       };
     },

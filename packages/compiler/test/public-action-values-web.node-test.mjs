@@ -17,6 +17,7 @@ import {
   contextProvider,
   contextReader,
   lifecycleCounter,
+  nativeTaskCounter,
   latchedVersion,
   localCounter,
 } from './fixtures/backend-programs.ts';
@@ -514,6 +515,25 @@ const lifecycleClient = `import { LifecycleCounter } from 'generated:LifecycleCo
   window.exerciseLifecycle = async () => { const events = [], instance = mount(value => events.push(value));
     try { await new Promise(resolve => setTimeout(resolve, 0)); const before = instance.host.textContent; await instance.dispose(); return { before, events }; }
     finally { await instance.dispose(); } };
+`;
+
+const taskMount = {
+  react: `import { createElement } from 'react';
+    import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
+    function mount(onFinished) { const host = document.body.appendChild(document.createElement('main')), root = createRoot(host);
+      flushSync(() => root.render(createElement(NativeTaskCounter, { onFinished }))); return { host, start() { host.querySelector('button').click(); }, dispose() { flushSync(() => root.unmount()); host.remove(); } }; }`,
+  vue3: `import { createApp, h } from 'vue';
+    function mount(onFinished) { const host = document.body.appendChild(document.createElement('main'));
+      const app = createApp({ render: () => h(NativeTaskCounter, { onFinished }) }); app.mount(host);
+      return { host, start() { host.querySelector('button').click(); }, dispose() { app.unmount(); host.remove(); } }; }`,
+};
+
+const taskClient = `import { NativeTaskCounter } from 'generated:NativeTaskCounter';
+  window.exerciseNativeTask = async () => { const events = [], instance = mount(value => events.push(value));
+    try { instance.start(); await new Promise(resolve => setTimeout(resolve, 25)); const done = instance.host.textContent;
+      instance.dispose(); const retiredEvents = [], retired = mount(value => retiredEvents.push(value)); retired.start(); retired.dispose();
+      await new Promise(resolve => setTimeout(resolve, 25)); return { done, events, retiredEvents }; }
+    finally { instance.dispose(); } };
 `;
 
 async function bundleGenerated(target, generated, { mount, client, namespace }) {
@@ -1040,6 +1060,38 @@ test('native lifecycle actions run on mount and dispose', async (t) => {
         assert.deepEqual(await page.evaluate(() => window.exerciseLifecycle()), {
           before: 'mounted',
           events: ['ended'],
+        });
+        assert.deepEqual(errors, []);
+      } finally {
+        await page.close();
+      }
+    });
+});
+
+test('native task continuation publishes and retires with its owner', async (t) => {
+  const ir = nativeTaskCounter(),
+    browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const runtime of ['react', 'vue3'])
+    await t.test(runtime, async () => {
+      const generated = modernTargets[runtime](ir);
+      assert.equal(supportsLocalModule(analyzeComponent(ir, runtime)), true);
+      assert.match(generated, /OwnedTaskGroup/);
+      assert.match(generated, /ownedDelay/);
+      const bundle = await bundleGenerated(runtime, generated, {
+          mount: taskMount,
+          client: taskClient,
+          namespace: `native-task-${runtime}`,
+        }),
+        page = await browser.newPage(),
+        errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      try {
+        await page.addScriptTag({ content: bundle.outputFiles[0].text });
+        assert.deepEqual(await page.evaluate(() => window.exerciseNativeTask()), {
+          done: 'done',
+          events: ['done'],
+          retiredEvents: [],
         });
         assert.deepEqual(errors, []);
       } finally {

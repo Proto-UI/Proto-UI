@@ -13,7 +13,7 @@ import {
   type ViewNode,
   type ValueType,
 } from '../ir.ts';
-import { trivialPureValue, type LoweredUnit } from '../middle.ts';
+import { trivialPureValue, type LoweredUnit, type TaskPlan } from '../middle.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { ImportBag, NameAllocator, IDENT_RE } from './code-writer.ts';
 import {
@@ -47,6 +47,10 @@ import { SCALAR_READ, inputShape, lowerInputRead, lowerReadValue } from './types
 const exprStmt = (value: ts.Expression) => f.createExpressionStatement(value);
 const arrow = (value: ts.Expression | ts.Block) =>
   f.createArrowFunction(undefined, undefined, [], undefined, undefined, value);
+const functionArrow = (
+  parameters: readonly ts.ParameterDeclaration[],
+  value: ts.Expression | ts.Block
+) => f.createArrowFunction(undefined, undefined, parameters, undefined, undefined, value);
 
 /** Bind a storage place once; the language backend owns the initializer and action. */
 export interface LocalStorage {
@@ -90,6 +94,10 @@ export interface NativeContextProvider {
 export interface NativeLifecycle {
   setup: readonly ts.Statement[];
 }
+export interface NativeTaskGroup {
+  expression: ts.Expression;
+  setup: readonly ts.Statement[];
+}
 export interface LocalHost {
   input(spec: NativeInput): ts.Expression;
   signal(spec: NativeSignal, origin: string): ts.Expression;
@@ -130,6 +138,7 @@ export interface LocalHost {
     created: ts.Expression | undefined,
     unmounted: ts.Expression | undefined
   ) => NativeLifecycle;
+  taskGroup?: (name: string, initializer: ts.Expression) => NativeTaskGroup;
   appearance(type: ts.TypeNode, origin: string): ts.Expression;
   declarations?: () => readonly ts.Statement[];
   /** Assemble only the native lifecycle/module shell around already compiled nodes. */
@@ -363,6 +372,110 @@ function lifecycleModule(unit: LoweredUnit): boolean {
   return [...info.behaviors.values()].every((facts) => !facts.capOps.size && !facts.mayFail);
 }
 
+function nativeTaskStatement(
+  statement: Stmt,
+  fields: ReadonlySet<string>,
+  signals: ReadonlySet<string>,
+  externs: ReadonlySet<string>,
+  plan: TaskPlan
+): boolean {
+  if (statement.kind === 'await') return externs.has(statement.extern);
+  if (statement.kind === 'set') return fields.has(statement.target);
+  if (statement.kind === 'return') return true;
+  if (statement.kind === 'commit') {
+    const index = plan.publicationIndex.get(statement),
+      publication = index === undefined ? undefined : plan.publications[index];
+    return (
+      publication !== undefined &&
+      statement.fields.length === publication.length &&
+      statement.fields.every((field, i) => field === publication[i]) &&
+      statement.effects.every(
+        (effect) => effect.kind === 'emit' && !effect.guard && signals.has(effect.target)
+      )
+    );
+  }
+  return false;
+}
+
+function taskModule(unit: LoweredUnit): boolean {
+  const ir = unit.ir,
+    info = unit.bodies.get(ir.id)!,
+    task = ir.tasks[0],
+    action = ir.actions[0],
+    taskFn = task && ir.behaviors.find((fn) => fn.binding.id === task.fn),
+    actionFn = action && ir.behaviors.find((fn) => fn.binding.id === action.fn),
+    taskFacts = task && info.behaviors.get(task.fn),
+    actionFacts = action && info.behaviors.get(action.fn),
+    plan = taskFacts?.task,
+    externs = new Set(ir.externs.map((extern) => extern.binding.id));
+  if (
+    unit.description.language !== 'typescript' ||
+    unit.target === 'vue2' ||
+    !task ||
+    !action ||
+    !taskFn ||
+    !actionFn ||
+    !taskFacts ||
+    !actionFacts ||
+    !plan ||
+    ir.tasks.length !== 1 ||
+    ir.props.length ||
+    ir.fields.length === 0 ||
+    ir.consumes.length ||
+    ir.provides.length ||
+    ir.created.length ||
+    ir.unmounted?.length ||
+    ir.actions.length !== 1 ||
+    ir.capabilities.length ||
+    ir.observers?.length ||
+    ir.connections?.length ||
+    ir.controlled?.length ||
+    ir.keys.length ||
+    ir.families?.length ||
+    ir.components.length ||
+    ir.externs.length !== 1 ||
+    ir.externs[0]?.intrinsic !== 'delay' ||
+    !ir.externs[0].targets.includes(unit.target) ||
+    componentBodies(ir).length !== 1 ||
+    !plan.resumes.size ||
+    plan.splits.size ||
+    ![...viewNodes(ir.view)].every(
+      (node) =>
+        node.kind === 'text' ||
+        (node.kind === 'element' &&
+          !node.children.some((child) => child.kind === 'child' || child.kind === 'slot'))
+    ) ||
+    ir.view.kind !== 'element' ||
+    ir.view.activate !== action.fn
+  )
+    return false;
+  const fields = new Set(ir.fields.map((field) => field.binding.id)),
+    signals = new Set(ir.signals.map((signal) => signal.id));
+  if (
+    taskFn.phase !== 'task' ||
+    actionFn.phase !== 'action' ||
+    actionFn.params.length ||
+    actionFacts.capOps.size ||
+    actionFacts.mayFail ||
+    !actionFn.body.every((statement) => {
+      if (statement.kind === 'let' || statement.kind === 'return') return true;
+      return (
+        statement.kind === 'commit' &&
+        statement.fields.length === 0 &&
+        statement.effects.length === 1 &&
+        statement.effects[0]?.kind === 'call' &&
+        statement.effects[0].effect === 'start' &&
+        statement.effects[0].fn === task.fn
+      );
+    }) ||
+    !taskFn.body.every((statement) =>
+      nativeTaskStatement(statement, fields, signals, externs, plan)
+    )
+  )
+    return false;
+  return [...info.behaviors.values()].every((facts) => !facts.capOps.size && !facts.mayFail);
+}
+
 function publicTransactionModule(unit: LoweredUnit): boolean {
   const ir = unit.ir,
     info = unit.bodies.get(ir.id)!;
@@ -544,7 +657,8 @@ export function supportsLocalModule(unit: LoweredUnit): boolean {
     info = unit.bodies.get(ir.id)!,
     contextModule = contextConsumerModule(unit),
     providerModule = contextProviderModule(unit),
-    lifecycle = lifecycleModule(unit);
+    lifecycle = lifecycleModule(unit),
+    task = taskModule(unit);
   return (
     unit.description.language === 'typescript' &&
     (info.localOnly ||
@@ -552,12 +666,13 @@ export function supportsLocalModule(unit: LoweredUnit): boolean {
       publicModule(unit) ||
       contextModule ||
       providerModule ||
-      lifecycle) &&
+      lifecycle ||
+      task) &&
     componentBodies(ir).length === 1 &&
     !ir.types.some((type) => type.kind === 'part' || type.kind === 'parts') &&
     (contextModule || providerModule || !ir.keys.length) &&
     !ir.families?.length &&
-    !unit.reachedExterns.length &&
+    (task || !unit.reachedExterns.length) &&
     ![...info.behaviors.values()].some((facts) => facts.capOps.size)
   );
 }
@@ -613,6 +728,7 @@ export function lowerLocalModule(
     isContextModule = contextConsumerModule(unit),
     isProviderModule = contextProviderModule(unit),
     isLifecycleModule = lifecycleModule(unit),
+    isTaskModule = taskModule(unit),
     publicOwner = isPublicModule ? host.publicOwner : undefined;
   if (isPublicModule && !publicOwner)
     throw new TypeError('The selected host has no public owner realization.');
@@ -835,6 +951,11 @@ export function lowerLocalModule(
     failure?: (statement: Extract<Stmt, { kind: 'fail' }>) => readonly ts.Statement[],
     extensions: {
       set?: (target: string, value: ts.Expression, scope: NameAllocator) => readonly ts.Statement[];
+      call?: (
+        statement: Extract<Stmt, { kind: 'call' }>,
+        args: readonly ts.Expression[],
+        scope: NameAllocator
+      ) => readonly ts.Statement[];
       emit?: (
         target: string,
         value: ts.Expression,
@@ -844,6 +965,19 @@ export function lowerLocalModule(
         statement: Extract<Stmt, { kind: 'commit' }>,
         scope: NameAllocator
       ) => readonly ts.Statement[];
+      task?: {
+        plan: TaskPlan;
+        view: string;
+        discard: string;
+        joinSignature: () => {
+          parameters: readonly ts.ParameterDeclaration[];
+          type?: ts.TypeNode;
+        };
+        command: (
+          statement: Extract<Stmt, { kind: 'await' }>,
+          scope: NameAllocator
+        ) => { before: readonly ts.Statement[]; operation: ts.Expression };
+      };
     } = {}
   ): ts.Statement[] => {
     const ex = (value: Expr) => expression(value, environment, locals);
@@ -856,8 +990,11 @@ export function lowerLocalModule(
           return extensions.set
             ? extensions.set(stmt.target, ex(stmt.value), scope)
             : fields.get(stmt.target)!.storage.write(ex(stmt.value));
-        if (stmt.kind === 'call' && !stmt.effect)
-          return [exprStmt(invoke(stmt.fn, stmt.args.map(ex), environment))];
+        if (stmt.kind === 'call') {
+          const args = stmt.args.map(ex);
+          if (stmt.effect && extensions.call) return extensions.call(stmt, args, scope);
+          if (!stmt.effect) return [exprStmt(invoke(stmt.fn, args, environment))];
+        }
         if (stmt.kind === 'fail' && failure) return failure(stmt);
         if (stmt.kind === 'emit') {
           if (extensions.emit) return extensions.emit(stmt.target, ex(stmt.value), scope);
@@ -932,11 +1069,13 @@ export function lowerLocalModule(
         );
       },
       ret: returnValue,
+      ...(extensions.task ? { task: extensions.task } : {}),
     }).nodes;
   };
+  const taskStarts = new Map<string, (args: readonly ts.Expression[]) => ts.Expression>();
   const declarations: ts.Statement[] = [];
   for (const fn of functions.values()) {
-    if (fn.phase === 'action' || trivialPureValue(fn)) continue;
+    if (fn.phase === 'action' || fn.phase === 'task' || trivialPureValue(fn)) continue;
     const scope = names.scope(),
       environment = new Map<string, ts.Expression>(),
       locals = new Map<string, string>();
@@ -967,6 +1106,206 @@ export function lowerLocalModule(
   if (isContextModule) body.push(...contextReads);
   for (const field of fields.values())
     body.push(...field.storage.initialize(invoke(field.field.init, [], live)));
+  if (isTaskModule) {
+    const task = ir.tasks[0]!,
+      taskFn = functions.get(task.fn)!,
+      taskFacts = info.behaviors.get(task.fn)!,
+      plan = taskFacts.task!,
+      taskSupport = (name: string, typeOnly = false) =>
+        id(imports.add('@proto.ui/compiler/support/owned-tasks', name, name, typeOnly)),
+      taskViewName = names.take(`${taskFn.binding.name}View`),
+      taskViewType = f.createTypeReferenceNode(id(taskViewName)),
+      taskResultType = typeOf(taskFn.binding.type),
+      taskControlType = f.createTypeReferenceNode(taskSupport('TaskControl', true), [
+        taskViewType,
+        taskResultType,
+      ]),
+      taskExitType = f.createTypeReferenceNode(taskSupport('TaskExit', true), [
+        taskViewType,
+        taskResultType,
+      ]),
+      taskSlots = new Map<string, string>();
+    const taskMembers = [...fields.values()].map(({ field }) => {
+      const slot = names.take(`$task_${field.binding.name}`);
+      taskSlots.set(field.binding.id, slot);
+      return f.createPropertySignature(
+        [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
+        propertyName(slot),
+        undefined,
+        typeOf(field.binding.type)
+      );
+    });
+    declarations.push(
+      f.createTypeAliasDeclaration(
+        undefined,
+        taskViewName,
+        undefined,
+        f.createTypeLiteralNode(taskMembers)
+      )
+    );
+
+    const taskScope = names.scope(),
+      taskViewParam = taskScope.take('$view'),
+      taskControlParam = taskScope.take('$task'),
+      taskEnvironment: Environment = new Map([
+        ...[...fields].map(
+          ([field, item]) => [field, member(id(taskViewParam), taskSlots.get(field)!)] as const
+        ),
+        ...signalReads,
+      ]),
+      taskLocals = new Map<string, string>(),
+      taskParams = [param(taskViewParam, taskViewType), param(taskControlParam, taskControlType)];
+    for (const binding of taskFn.params) {
+      const name = taskScope.take(binding.name);
+      taskLocals.set(binding.id, name);
+      taskParams.push(param(name, typeOf(binding.type)));
+    }
+    const ownedDelay = taskSupport('ownedDelay'),
+      taskBody = statements(
+        taskFn.body,
+        taskEnvironment,
+        taskLocals,
+        taskScope,
+        new Map(),
+        undefined,
+        undefined,
+        {
+          set(target, value) {
+            return [
+              f.createExpressionStatement(
+                f.createAssignment(
+                  member(id(taskViewParam), taskSlots.get(target)! as string),
+                  value
+                )
+              ),
+            ];
+          },
+          commit(statement) {
+            const result = statement.fields.flatMap((field) =>
+              fields.get(field)!.storage.write(member(id(taskViewParam), taskSlots.get(field)!))
+            );
+            for (const effect of statement.effects) {
+              if (effect.kind !== 'emit' || effect.guard)
+                throw new TypeError('Native task received an unsupported committed effect.');
+              const callback = signalReads.get(effect.target),
+                signal = ir.signals.find((item) => item.id === effect.target);
+              if (!callback || !signal)
+                throw new TypeError(`Native task has no host callback for ${effect.target}.`);
+              result.push(
+                exprStmt(
+                  f.createCallChain(
+                    callback,
+                    f.createToken(ts.SyntaxKind.QuestionDotToken),
+                    undefined,
+                    signal.type === 'unit'
+                      ? []
+                      : [expression(effect.value, taskEnvironment, taskLocals)]
+                  )
+                )
+              );
+            }
+            return result;
+          },
+          task: {
+            plan,
+            view: taskViewParam,
+            discard: taskScope.take('$discard'),
+            joinSignature: () => ({
+              parameters: [
+                param(taskViewParam, taskViewType),
+                param(taskControlParam, taskControlType),
+              ],
+              type: taskExitType,
+            }),
+            command(statement) {
+              const extern = ir.externs.find((item) => item.binding.id === statement.extern);
+              if (!extern?.intrinsic || extern.intrinsic !== 'delay')
+                throw new TypeError(`Native task received unsupported extern ${statement.extern}.`);
+              const signal = taskScope.take('$signal');
+              return {
+                before: [],
+                operation: functionArrow(
+                  [param(signal, f.createTypeReferenceNode(id('AbortSignal')))],
+                  call(ownedDelay, [
+                    ...statement.args.map((argument) =>
+                      expression(argument, taskEnvironment, taskLocals)
+                    ),
+                    id(signal),
+                  ])
+                ),
+              };
+            },
+          },
+        }
+      );
+    body.push(
+      f.createFunctionDeclaration(
+        undefined,
+        undefined,
+        fnNames.get(task.fn)!,
+        undefined,
+        taskParams,
+        taskExitType,
+        block(taskBody)
+      )
+    );
+
+    const groupName = names.take(`$${taskFn.binding.name}Tasks`),
+      enterName = names.take('$enter'),
+      bodyName = names.take('$taskBody'),
+      viewName = names.take('$taskView'),
+      committed = id(imports.add('@proto.ui/compiler/support/actions', 'committed')),
+      groupDispatch = functionArrow(
+        [param(enterName)],
+        block([
+          f.createReturnStatement(
+            call(id(enterName), [
+              functionArrow(
+                [param(bodyName)],
+                block([
+                  variable(
+                    viewName,
+                    f.createObjectLiteralExpression(
+                      [...fields].map(([field, item]) =>
+                        property(taskSlots.get(field)!, item.storage.live)
+                      ),
+                      true
+                    ),
+                    taskViewType
+                  ),
+                  exprStmt(call(id(bodyName), [id(viewName)])),
+                  f.createReturnStatement(committed),
+                ])
+              ),
+            ])
+          ),
+        ])
+      ),
+      initializer = f.createNewExpression(
+        taskSupport('OwnedTaskGroup'),
+        [taskViewType, taskResultType],
+        [f.createStringLiteral(task.policy), groupDispatch]
+      );
+    if (!host.taskGroup)
+      throw new TypeError('The selected host has no native task group realization.');
+    const group = host.taskGroup(groupName, initializer);
+    body.push(...group.setup);
+    taskStarts.set(task.fn, (args) => {
+      const startScope = names.scope(),
+        afterName = startScope.take('$afterCommit'),
+        startView = startScope.take('$view'),
+        startTask = startScope.take('$task'),
+        observe = taskSupport('observeNativeTask');
+      return call(member(group.expression, 'start'), [
+        functionArrow([param(afterName)], call(id(afterName), [])),
+        functionArrow(
+          [param(startView, taskViewType), param(startTask, taskControlType)],
+          call(id(fnNames.get(task.fn)!), [id(startView), id(startTask), ...args])
+        ),
+        observe,
+      ]);
+    });
+  }
   const publicActions = isPublicModule
     ? publicTransactionModule(unit)
       ? new Set(ir.actions.map((action) => action.fn))
@@ -976,13 +1315,41 @@ export function lowerLocalModule(
     if (fn.phase !== 'action' || publicActions.has(fn.binding.id)) continue;
     const scope = names.scope(),
       previous = new Map<string, ts.Expression>(),
-      captures: ts.Statement[] = [];
+      captures: ts.Statement[] = [],
+      locals = new Map<string, string>();
     if (host.notify)
       for (const field of info.behaviors.get(fn.binding.id)!.writes) {
         const name = scope.take('before');
         captures.push(variable(name, fields.get(field)!.storage.live));
         previous.set(field, id(name));
       }
+    const taskExtensions =
+      isTaskModule && fn.binding.id === ir.actions[0]?.fn
+        ? {
+            commit(statement: Extract<Stmt, { kind: 'commit' }>) {
+              if (
+                statement.fields.length ||
+                statement.effects.length !== 1 ||
+                statement.effects[0]?.kind !== 'call' ||
+                statement.effects[0].effect !== 'start'
+              )
+                reject(
+                  'host-lowering',
+                  statement.source,
+                  'Native task starter has an unsupported commit.'
+                );
+              const effect = statement.effects[0]!,
+                start = taskStarts.get(effect.fn);
+              if (!start)
+                reject('ir-shape', statement.source, 'Native task starter has no task group.', [
+                  effect.fn,
+                ]);
+              return [
+                exprStmt(start!(effect.args.map((argument) => expression(argument, live, locals)))),
+              ];
+            },
+          }
+        : {};
     body.push(
       f.createFunctionDeclaration(
         undefined,
@@ -991,7 +1358,19 @@ export function lowerLocalModule(
         undefined,
         [],
         typeOf(fn.binding.type),
-        block([...captures, ...statements(fn.body, live, new Map(), scope, previous)])
+        block([
+          ...captures,
+          ...statements(
+            fn.body,
+            live,
+            locals,
+            scope,
+            previous,
+            undefined,
+            undefined,
+            taskExtensions
+          ),
+        ])
       )
     );
   }
