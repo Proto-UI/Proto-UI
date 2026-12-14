@@ -73,6 +73,14 @@ function nativeControlCounter() {
   return ir;
 }
 
+function scalarActivationCounter() {
+  const ir = localCounter();
+  ir.id = 'scalar-activation-counter';
+  ir.name = 'ScalarActivationCounter';
+  ir.view = { ...ir.view, tag: 'button', activate: 'increment', children: [] };
+  return ir;
+}
+
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
 const targets = {
@@ -413,6 +421,28 @@ const controlClient = `import { NativeControlCounter } from 'generated:NativeCon
     return { count: instance.handle.count, className: button.className, color: button.style.color, disabled: button.disabled };
   };
   window.nativeControlState = () => ({ count: nativeControl.instance.handle.count, color: nativeControl.button.style.color, disabled: nativeControl.button.disabled });
+`;
+
+const scalarActivationMount = {
+  react: `import { createElement, createRef } from 'react';
+    import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
+    function mount() { const host = document.body.appendChild(document.createElement('main')), ref = createRef();
+      const root = createRoot(host); flushSync(() => root.render(createElement(ScalarActivationCounter, { ref, initial: 0 })));
+      return { host, handle: ref.current, dispose() { flushSync(() => root.unmount()); host.remove(); } }; }`,
+  vue3: `import { createApp, h, ref } from 'vue';
+    function mount() { const host = document.body.appendChild(document.createElement('main')), handle = ref();
+      const app = createApp({ render: () => h(ScalarActivationCounter, { ref: handle, initial: 0 }) }); app.mount(host);
+      return { host, handle: handle.value, dispose() { app.unmount(); host.remove(); } }; }`,
+  vue2: `import Vue from 'vue';
+    function mount() { const host = document.body.appendChild(document.createElement('main'));
+      const vm = new Vue({ render: h => h(ScalarActivationCounter, { ref: 'probe', props: { initial: 0 } }) }).$mount(); host.append(vm.$el);
+      return { host, handle: vm.$refs.probe.handle, dispose() { vm.$destroy(); host.remove(); } }; }`,
+};
+
+const scalarActivationClient = `import { ScalarActivationCounter } from 'generated:ScalarActivationCounter';
+  window.exerciseScalarActivation = () => { const instance = mount(), button = instance.host.querySelector('button');
+    try { const before = instance.handle.count; button.click(); return { before, after: instance.handle.count }; }
+    finally { instance.dispose(); } };
 `;
 
 async function bundleGenerated(target, generated, { mount, client, namespace }) {
@@ -772,6 +802,42 @@ test('native public transactions preserve activation, disabled state, class toke
             retired: 'disposed',
           }
         );
+        assert.deepEqual(errors, []);
+      } finally {
+        await page.close();
+      }
+    });
+});
+
+test('scalar public modules route view activation through the transaction owner', async (t) => {
+  const ir = scalarActivationCounter();
+  for (const method of ['line', 'raw', 'capture', 'toString'])
+    t.mock.method(CodeWriter.prototype, method, () => {
+      throw new Error('A retired complete emitter was reached by the scalar activation path');
+    });
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const [target, emit] of Object.entries(modernTargets))
+    await t.test(target, async () => {
+      const unit = analyzeComponent(ir, target);
+      assert.equal(unit.bodies.get(ir.id).localOnly, false);
+      assert.equal(supportsLocalModule(unit), true);
+      const generated = emit(ir);
+      assert.match(generated, /dispatchAction/);
+      const bundle = await bundleGenerated(target, generated, {
+          mount: scalarActivationMount,
+          client: scalarActivationClient,
+          namespace: 'scalar-activation',
+        }),
+        page = await browser.newPage(),
+        errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      try {
+        await page.addScriptTag({ content: bundle.outputFiles[0].text });
+        assert.deepEqual(await page.evaluate(() => window.exerciseScalarActivation()), {
+          before: 0,
+          after: 1,
+        });
         assert.deepEqual(errors, []);
       } finally {
         await page.close();

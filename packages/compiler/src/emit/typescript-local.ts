@@ -294,7 +294,10 @@ function publicModule(unit: LoweredUnit): boolean {
     ir.props.length <= 1 &&
     ['bool', 'number'].includes(field.binding.type) &&
     (!ir.props[0] || ir.props[0].type === field.binding.type);
-  if (!scalarFastPath) return publicTransactionModule(unit);
+  const hasViewActivation = [...viewNodes(ir.view)].some(
+    (node) => node.kind === 'element' && node.activate
+  );
+  if (!scalarFastPath || hasViewActivation) return publicTransactionModule(unit);
   if (ir.fields.length !== 1 || ir.actions.length !== 1 || ir.projections.length !== 1)
     return publicTransactionModule(unit);
   const functions = new Map(ir.behaviors.map((fn) => [fn.binding.id, fn] as const)),
