@@ -1,100 +1,167 @@
---- a/packages/compiler/src/emit/gpui.ts
-+++ b/packages/compiler/src/emit/gpui.ts
-@@ -29,7 +29,7 @@
- import { emitFlow } from './flow.ts';
- import { gpuiObservers } from './gpui-observers.ts';
- import { gpuiInputHandlers, validateGpuiConnections } from './gpui-events.ts';
--import { argument, memberName, publicIdent } from './rust-names.ts';
-+import { argument, memberName, parameterSuffix, publicIdent } from './rust-names.ts';
- 
- const BIN_OPS: Record<string, string> = {
-   add: '+',
-@@ -1776,16 +1776,16 @@
-       body.actions.forEach((a, i) => {
-         const fn = beh(a.fn);
-         const fm = fn.params.map((_, j) => argument(j));
--        const ps = fn.params.map((p, j) => `${fm[j]}: ${ty(p.type)}`).join(', ');
-+        const ps = parameterSuffix(fn.params, ty);
-         if (fn.binding.type === 'unit') {
-           w.line(
--            `pub fn ${actIds[i]}(&mut self${ps ? `, ${ps}` : ''}) -> ActionOutcome { ${dispatch(a.fn, 'self.owner', 'self.cx', fm)} }`
-+            `pub fn ${actIds[i]}(&mut self${ps}) -> ActionOutcome { ${dispatch(a.fn, 'self.owner', 'self.cx', fm)} }`
-           );
-         } else {
-           const index = behIdx.get(a.fn)!;
-           const args = fm.length ? `, ${fm.join(', ')}` : '';
-           w.block(
--            `pub fn ${actIds[i]}(&mut self${ps ? `, ${ps}` : ''}) -> p::ValueOutcome<${ty(fn.binding.type)}> {`,
-+            `pub fn ${actIds[i]}(&mut self${ps}) -> p::ValueOutcome<${ty(fn.binding.type)}> {`,
+--- a/packages/compiler/src/emit/web-components.ts
++++ b/packages/compiler/src/emit/web-components.ts
+@@ -847,7 +847,7 @@
+           `#${cf}: () => ${emitType(c.binding.type)} = ${missing}; #u_${cf}: (() => void) | undefined;`
+         );
+         if (affectedObservers(analysis.observers, [c.binding.id]).length) {
+-          out.line(`#cv_${cf}: ${emitType(c.binding.type)} | undefined; #ci_${cf} = false;`);
++          out.line(`#cv_${cf}: ${emitType(c.binding.type)} | undefined;`);
+         }
+       }
+       for (const c of claims) {
+@@ -1476,9 +1476,11 @@
+             .join('');
+           const ctxObs = affectedObservers(analysis.observers, [c.binding.id]);
+           out.line(`this.#u_${cf}?.();`);
+-          if (ctxObs.length) out.line(`this.#ci_${cf} = false;`);
++          const request = `${useElements('requestContext')}(this, ${keyNames.get(c.key)!}, `;
+           out.block(
+-            `this.#u_${cf} = ${useElements('requestContext')}(this, ${keyNames.get(c.key)!}, (read) => {`,
++            ctxObs.length
++              ? `if (!${request}(read, off) => {`
++              : `this.#u_${cf} = ${request}(read) => {`,
              () => {
-               if (scoped)
-                 w.line(
-@@ -1811,16 +1811,11 @@
-   if (!needsQueue) {
-     for (const id of unitEntries) {
-       const i = behIdx.get(id)!;
--      const ps = beh(id)
--        .params.map((p, j) => `${argument(j)}: ${ty(p.type)}`)
--        .join(', ');
--      m.block(
--        `fn __pui_action_${i}(&mut self, cx: &mut Cx<Self>${ps ? `, ${ps}` : ''}) -> ActionOutcome {`,
--        () => {
--          if (scoped) m.line(`if ${inactive} { return Disposed; }`);
--          emitActionBody(id, m);
--        }
--      );
-+      const ps = parameterSuffix(beh(id).params, ty);
-+      m.block(`fn __pui_action_${i}(&mut self, cx: &mut Cx<Self>${ps}) -> ActionOutcome {`, () => {
-+        if (scoped) m.line(`if ${inactive} { return Disposed; }`);
-+        emitActionBody(id, m);
-+      });
-     }
-   } else {
-     const vars = [
-@@ -1915,17 +1910,14 @@
-     const fn = beh(id),
-       i = behIdx.get(id)!,
-       result = `p::ValueCompletion<${ty(fn.binding.type)}>`;
--    const params = fn.params.map((p, j) => `${argument(j)}: ${ty(p.type)}`);
-+    const params = parameterSuffix(fn.params, ty);
-     const args = fn.params.map((_, j) => argument(j));
-+    m.block(`fn __pui_value_${i}(&mut self, cx: &mut Cx<Self>${params}) -> ${result} {`, () => {
-+      if (scoped) m.line(`if ${inactive} { return p::ValueCompletion::Disposed; }`);
-+      emitActionBody(id, m, 'value');
-+    });
-     m.block(
--      `fn __pui_value_${i}(&mut self, cx: &mut Cx<Self>${params.length ? `, ${params.join(', ')}` : ''}) -> ${result} {`,
--      () => {
--        if (scoped) m.line(`if ${inactive} { return p::ValueCompletion::Disposed; }`);
--        emitActionBody(id, m, 'value');
--      }
--    );
--    m.block(
--      `fn __pui_submit_value_${i}(&mut self, cx: &mut Cx<Self>${params.length ? `, ${params.join(', ')}` : ''}, reply: p::ValueReply<${ty(fn.binding.type)}>) {`,
-+      `fn __pui_submit_value_${i}(&mut self, cx: &mut Cx<Self>${params}, reply: p::ValueReply<${ty(fn.binding.type)}>) {`,
-       () => {
-         if (scoped)
-           m.line(`if ${inactive} { reply.complete(p::ValueCompletion::Disposed); return; }`);
---- a/packages/compiler/src/emit/rust-names.ts
-+++ b/packages/compiler/src/emit/rust-names.ts
-@@ -1,4 +1,4 @@
--import type { SourceSpan } from '../ir.ts';
-+import type { Binding, SourceSpan, ValueType } from '../ir.ts';
- import { reject } from '../targets/validate.ts';
- 
- const RAW_KW = new Set(
-@@ -41,6 +41,14 @@
-  * Keep public fields/methods verbatim but bind their positional inputs independently. */
- export const argument = (index: number) => `arg_${index}`;
- 
-+/** Positional declarations after the receiver and any host parameters. */
-+export function parameterSuffix(params: readonly Binding[], type: (value: ValueType) => string) {
-+  let suffix = '';
-+  for (const [index, param] of params.entries())
-+    suffix += `, ${argument(index)}: ${type(param.type)}`;
-+  return suffix;
+               if (!ctxObs.length) {
+                 out.line(
+@@ -1488,8 +1490,10 @@
+               }
+               const cWatched = [...new Set(ctxObs.flatMap((o) => o.watched))];
+               const cSc = names.scope();
+-              out.line(`const $init = this.#ci_${cf}; this.#ci_${cf} = true;`);
+-              out.line(`const $pv = this.#cv_${cf}; this.#cv_${cf} = read();`);
++              // The previous subscription survives a move, but not owner retirement. Install the
++              // new release before publication: an observer can move this element again inline.
++              out.line(`const $init = this.#u_${cf} !== undefined; this.#u_${cf} = off;`);
++              out.line(`const $pv = this.#cv_${cf}, $value = read(); this.#cv_${cf} = $value;`);
+               out.line(
+                 `this.#${cf} = read;${hasPres ? ' this.#_pubView();' : ''} this.#_inv();${pubNotify}`
+               );
+@@ -1515,14 +1519,15 @@
+                     }
+                   };
+                   runObsEval('$pv!', '$prev');
+-                  runObsEval('read()', '$next');
++                  runObsEval('$value', '$next');
+                   tupleDiff(ctxObs);
+                 },
+                 '}));'
+               );
+             },
+-            '});'
++            ctxObs.length ? `})) this.#u_${cf} = undefined;` : '});'
+           );
++          if (ctxObs.length) out.line('if (!this.isConnected) return;');
+           out.line(
+             `if (this.#u_${cf} === undefined) this.#${cf} = ${useSupport('context', 'missingProvider')}(${quoteStr(key.debugName)}, ${quoteStr(`${body.name}.${c.binding.name}`)});`
+           );
+--- a/packages/compiler/src/support/elements.ts
++++ b/packages/compiler/src/support/elements.ts
+@@ -166,8 +166,8 @@
+     };
+   }
+ }
+-export function requestContext<T>(el: Element, ctx: Ctx<T>, recv: (r: () => T) => void) {
++export function requestContext<T>(el: Element, ctx: Ctx<T>, recv: (r: () => T, off: Fn) => void) {
+   let off: Fn | undefined;
+-  el.dispatchEvent(new ContextRequestEvent(ctx, el, (r, u) => { off ??= u ?? (() => {}); recv(r); }));
++  el.dispatchEvent(new ContextRequestEvent(ctx, el, (r, u) => { off ??= u ?? (() => {}); recv(r, off); }));
+   return off;
+ }
+--- a/packages/compiler/test/ownership-hosts.node-test.mjs
++++ b/packages/compiler/test/ownership-hosts.node-test.mjs
+@@ -75,6 +75,53 @@
+     events.push(handle.publish(0).status);
+   };
+   return { first, unchanged, equalShape, failed, afterFailure, nested: publish(3) };
 +}
 +
- export function memberName(used: Set<string>, preferred: string, fallback: string): string {
-   let name = rustIdent(preferred);
-   if (!name || used.has(name)) {
++async function moveContextReader() {
++  const { levelParent, events, setLevel, dispose, handle } = window.ownership;
++  const take = () => events.splice(0);
++  const zero = levelParent(0);
++  const busy = levelParent(1);
++  const replacement = levelParent(2);
++  const initial = take();
++  busy.move();
++  const changed = take();
++  replacement.move();
++  busy.publish(0);
++  await setLevel(1);
++  const equalAndDetached = take();
++  replacement.publish(0);
++  const current = take();
++  window.ownership.onEntry = (value) => {
++    if (value === 'busy') zero.move();
++  };
++  busy.publish(1);
++  busy.move();
++  delete window.ownership.onEntry;
++  const nested = take();
++  busy.publish(2);
++  const stale = take();
++  zero.publish(3);
++  const live = take();
++  dispose();
++  await Promise.resolve();
++  const retired = [take(), handle.activate().status];
++  replacement.move();
++  zero.publish(4);
++  const remounted = take();
++  replacement.publish(1);
++  return {
++    initial,
++    changed,
++    equalAndDetached,
++    current,
++    nested,
++    stale,
++    live,
++    retired,
++    remounted,
++    next: take(),
++  };
+ }
+ 
+ async function ownership() {
+@@ -169,6 +216,23 @@
+         });
+         await page.setContent('<main id="app"></main>');
+         await page.addScriptTag({ content });
++        if (host === 'web-components') {
++          assert.deepEqual(await page.evaluate(moveContextReader), {
++            initial: [],
++            changed: ['busy'],
++            equalAndDetached: [],
++            current: ['quiet'],
++            nested: ['busy', 'quiet'],
++            stale: [],
++            live: ['busy'],
++            retired: [['clean', 'after clean'], 'disposed'],
++            remounted: [],
++            next: ['busy'],
++          });
++          await page.goto('about:blank');
++          await page.setContent('<main id="app"></main>');
++          await page.addScriptTag({ content });
++        }
+         assert.deepEqual(await page.evaluate(commits), {
+           first: ['committed', ['first', 'second', [1, 2], 'shape']],
+           unchanged: ['committed', ['first', 'second']],
+--- a/packages/compiler/test/consumers/web-components/ownership-client.ts.in
++++ b/packages/compiler/test/consumers/web-components/ownership-client.ts.in
+@@ -16,3 +16,15 @@
+   owner.active = props.active;
+   owner.disabled = props.disabled;
+ }, value => { level = value; provider.publish(); }, () => owner.remove());
++
++Object.assign(window.ownership, {
++  levelParent(value: number) {
++    const parent = document.createElement('section');
++    app.append(parent);
++    const local = new ElementProvider(parent, LEVEL, () => value);
++    return {
++      move() { parent.append(owner); },
++      publish(next: number) { value = next; local.publish(); },
++    };
++  },
++});
