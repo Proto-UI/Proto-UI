@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createWebControlLabelHost, isTrustedNonPointerLabelActivation } from '../src/web';
+import { createControlLabelRef } from '@proto.ui/core';
+import {
+  createWebControlLabelHost,
+  createWebControlLabelParticipant,
+  isTrustedNonPointerLabelActivation,
+} from '../src/web';
 const cleanups: Array<() => void> = [];
 afterEach(() => {
   while (cleanups.length) cleanups.pop()!();
@@ -74,6 +79,97 @@ async function gesture(
   await new Promise<void>((resolve) => setTimeout(resolve, 0));
 }
 const mutations = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+describe('Control Label participant replacement', () => {
+  function pair() {
+    const controlLabel = createControlLabelRef();
+    const label = createWebControlLabelParticipant();
+    const target = createWebControlLabelParticipant();
+    const caption = document.createElement('span');
+    caption.textContent = 'Name';
+    const first = document.createElement('button');
+    const second = document.createElement('button');
+    document.body.append(caption, first, second);
+    const a = new AbortController();
+    const b = new AbortController();
+    const lifetime = new AbortController();
+    cleanups.push(() => {
+      a.abort();
+      b.abort();
+      lifetime.abort();
+    });
+    const options = { naming: true, activation: true };
+    label.update({ controlLabel });
+    label.attach(caption, lifetime.signal, options);
+    target.update({ controlLabel });
+    return { target, caption, first, second, a, b, options };
+  }
+
+  it('keeps the replacement named and active when the previous attachment aborts', async () => {
+    const { target, caption, first, second, a, b, options } = pair();
+    const previous = vi.fn(),
+      current = vi.fn();
+    target.attach(first, a.signal, options, previous);
+    expect(caption.id).toBeTruthy();
+    expect(first.getAttribute('aria-labelledby')).toBe(caption.id);
+    target.attach(second, b.signal, options, current);
+    a.abort();
+    expect(first.getAttribute('aria-labelledby')).toBeNull();
+    expect(second.getAttribute('aria-labelledby')).toBe(caption.id);
+    await gesture(caption);
+    expect(previous).not.toHaveBeenCalled();
+    expect(current).toHaveBeenCalledOnce();
+    b.abort();
+    expect(second.getAttribute('aria-labelledby')).toBeNull();
+    await gesture(caption);
+    expect(current).toHaveBeenCalledOnce();
+  });
+
+  it('withdraws the current target even when its replacement is already aborted', async () => {
+    const { target, caption, first, second, a, b, options } = pair();
+    const activate = vi.fn();
+    target.attach(first, a.signal, options, activate);
+    await gesture(caption);
+    expect(activate).toHaveBeenCalledOnce();
+    b.abort();
+    target.attach(second, b.signal, options, activate);
+    expect(first.getAttribute('aria-labelledby')).toBeNull();
+    expect(second.getAttribute('aria-labelledby')).toBeNull();
+    await gesture(caption);
+    expect(activate).toHaveBeenCalledOnce();
+  });
+
+  it('retires a routed subscription and ignores a late surface notification on the same signal', async () => {
+    const { target, caption, first, second, a, options } = pair();
+    const previous = vi.fn(),
+      current = vi.fn();
+    let notify!: () => void;
+    let subscribed!: AbortSignal;
+    const route = {
+      surface: first as HTMLElement | null,
+      subscribe(change: () => void, signal: AbortSignal) {
+        notify = change;
+        subscribed = signal;
+        change();
+      },
+    };
+    target.attach(first, a.signal, options, previous, route);
+    expect(first.getAttribute('aria-labelledby')).toBe(caption.id);
+    route.surface = null;
+    notify();
+    expect(first.getAttribute('aria-labelledby')).toBeNull();
+    target.attach(second, a.signal, options, current);
+    expect(subscribed.aborted).toBe(true);
+    expect(a.signal.aborted).toBe(false);
+    route.surface = first;
+    notify();
+    expect(first.getAttribute('aria-labelledby')).toBeNull();
+    expect(second.getAttribute('aria-labelledby')).toBe(caption.id);
+    await gesture(caption);
+    expect(previous).not.toHaveBeenCalled();
+    expect(current).toHaveBeenCalledOnce();
+  });
+});
+
 describe('Control Label Web intent bridge', () => {
   it('accepts only the current Module-declared activation and cannot revive a retired lease', async () => {
     const f = fixture();

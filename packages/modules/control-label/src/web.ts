@@ -473,6 +473,7 @@ export function createWebControlLabelParticipant() {
   let ref: ControlLabelRef | null = null;
   let connect: ((ref: ControlLabelRef) => () => void) | undefined;
   let release: (() => void) | undefined;
+  let detach: (() => void) | undefined;
   const owner = {};
   const semanticRef = createA11ySemanticObjectRef();
   const replace = () => {
@@ -559,17 +560,35 @@ export function createWebControlLabelParticipant() {
           }
         };
       }
+      detach?.();
+      if (signal.aborted) return;
       let surface: HTMLElement | null = null;
+      let subscription: AbortController | undefined;
+      const retire = () => {
+        detach = undefined;
+        signal.removeEventListener('abort', retire);
+        connect = undefined;
+        try {
+          replace();
+        } finally {
+          subscription?.abort();
+        }
+      };
       const refresh = () => {
-        const next = signal.aborted ? null : route ? route.surface : member;
+        // A route can deliver a callback it captured before being unsubscribed.
+        if (detach !== retire) return;
+        const next = route ? route.surface : member;
         if (next === surface) return;
         surface = next;
         connect = next ? (r) => bind(next, r) : undefined;
         replace();
       };
-      signal.addEventListener('abort', refresh, { once: true });
-      if (route) route.subscribe(refresh, signal);
-      else refresh();
+      detach = retire;
+      signal.addEventListener('abort', retire, { once: true });
+      if (route) {
+        subscription = new AbortController();
+        route.subscribe(refresh, subscription.signal);
+      } else refresh();
     },
   };
 }
