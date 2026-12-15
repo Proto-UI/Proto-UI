@@ -785,68 +785,16 @@ function selectBody(
       }
   }
 
-  const reachedBehaviors = new Set<string>();
-  const queue: string[] = [];
-  const enqueue = (id?: string) => {
-    if (id && byId.has(id) && !reachedBehaviors.has(id)) {
-      reachedBehaviors.add(id);
-      queue.push(id);
-    }
-  };
-  rootBehaviorIds(body).forEach(enqueue);
-  for (let i = 0; i < queue.length; i++) {
-    const facts = rawMap.get(queue[i]!);
-    if (facts) {
-      facts.calls.forEach(enqueue);
-      facts.starts.forEach(enqueue);
-      facts.cancels.forEach(enqueue);
-    }
-  }
-
-  const behaviors = new Map<string, BehaviorFacts>(),
-    writtenFields = new Set<string>(),
-    emittedSignals = new Set<string>();
-  for (const id of reachedBehaviors) {
-    const raw = rawMap.get(id)!;
-    behaviors.set(id, {
-      ...raw,
-      execution: {
-        resolved: byId.get(id)!.phase === 'action' || byId.get(id)!.phase === 'task',
-        stageWrites: raw.writes.size > 0,
-        effects: raw.emits.size + raw.starts.size + raw.cancels.size + raw.capOps.size > 0,
-        reenter:
-          raw.emits.size + raw.starts.size + raw.cancels.size + raw.capOps.size > 0 ||
-          (body.observers?.length ?? 0) > 0 ||
-          body.provides.length > 0 ||
-          body.tasks.length > 0 ||
-          (body.unmounted?.length ?? 0) > 0,
-      },
-      ...(byId.get(id)!.phase === 'task' ? { task: planTask(byId.get(id)!.body) } : {}),
-      hasEffects:
-        raw.emits.size + raw.starts.size + raw.cancels.size + raw.awaits.size + raw.capOps.size > 0,
-      readsInputs:
-        [...raw.reads].some((item) => inputIds.has(item)) ||
-        [...raw.capOps].some((operation) => ANATOMY_INPUT_OPS.has(operation)),
-    });
-    raw.writes.forEach((fieldId) => writtenFields.add(fieldId));
-    raw.emits.forEach((sigId) => emittedSignals.add(sigId));
-  }
-
+  // Observers, projections, providers and response predicates are all behavior roots.
   const obsList = body.observers ?? [];
   const obsReads = new Map(
     obsList.flatMap((obs) =>
-      obs.watched.map((fnId) => [fnId, behaviors.get(fnId)?.reads ?? new Set<string>()] as const)
+      obs.watched.map((fnId) => [fnId, rawMap.get(fnId)?.reads ?? new Set<string>()] as const)
     )
   );
   const obsDeps = new Set([...obsReads.values()].flatMap((set) => [...set]));
   const controlled = dynamicPairs(body);
-  // Input acceptance is its own publication, even when no action writes the local.
-  // Keep behavior write sets specific to their actual segments.
-  const dynamicProps = new Set<string>();
-  for (const pair of controlled) {
-    dynamicProps.add(pair.prop);
-    writtenFields.add(pair.local);
-  }
+  const dynamicProps = new Set(controlled.map((pair) => pair.prop));
   const observers: ObserverPlan = {
     observers: obsList,
     reads: obsReads,
@@ -864,42 +812,72 @@ function selectBody(
     ...body.provides.map((p) => p.fn),
     ...(body.connections?.flatMap((c) => (c.response ? [c.response.when] : [])) ?? []),
   ]) {
-    for (const id of behaviors.get(fnId)?.reads ?? []) if (fieldIds.has(id)) observedFields.add(id);
+    for (const id of rawMap.get(fnId)?.reads ?? []) if (fieldIds.has(id)) observedFields.add(id);
   }
-  const reachedTasks = body.tasks.filter((task) => reachedBehaviors.has(task.fn));
-  for (const [id, facts] of behaviors) {
+
+  const reachedBehaviors = new Set<string>();
+  const reach = (id: string) => {
+    if (id && rawMap.has(id)) reachedBehaviors.add(id);
+  };
+  rootBehaviorIds(body).forEach(reach);
+  const behaviors = new Map<string, BehaviorFacts>(),
+    writtenFields = new Set<string>(),
+    emittedSignals = new Set<string>();
+  const mayReenter =
+    hasChildren ||
+    obsList.length > 0 ||
+    body.provides.length > 0 ||
+    body.tasks.length > 0 ||
+    (body.unmounted?.length ?? 0) > 0;
+  // Set iteration visits newly reached behaviors once, in discovery order.
+  for (const id of reachedBehaviors) {
+    const raw = rawMap.get(id)!;
+    raw.calls.forEach(reach);
+    raw.starts.forEach(reach);
+    raw.cancels.forEach(reach);
+    raw.writes.forEach((fieldId) => writtenFields.add(fieldId));
+    raw.emits.forEach((sigId) => emittedSignals.add(sigId));
+
     const behavior = byId.get(id)!;
+    const effects = raw.emits.size + raw.starts.size + raw.cancels.size + raw.capOps.size > 0;
+    const synchronousWrite =
+      description.publication === 'synchronous' &&
+      [...raw.writes].some((field) => observedFields.has(field));
     let writes = 0;
-    walkStmts(behavior.body, (statement) => {
-      if (statement.kind === 'set') writes++;
-    });
+    if (synchronousWrite)
+      walkStmts(behavior.body, (statement) => {
+        if (statement.kind === 'set') writes++;
+      });
     // A proven local, infallible write can use native storage directly. Synchronous host
     // observers still require staging when more than one write may be visible in a segment.
     const stageWrites =
-      facts.writes.size > 0 &&
+      raw.writes.size > 0 &&
       (behavior.phase === 'task' ||
-        facts.mayFail ||
-        facts.execution.effects ||
+        raw.mayFail ||
+        effects ||
         obsList.length > 0 ||
-        [...facts.reads].some((id) => body.consumes.some((context) => context.binding.id === id)) ||
-        (description.publication === 'synchronous' &&
-          writes > 1 &&
-          [...facts.writes].some((field) => observedFields.has(field))));
+        [...raw.reads].some((id) => body.consumes.some((context) => context.binding.id === id)) ||
+        writes > 1);
     behaviors.set(id, {
-      ...facts,
+      ...raw,
       execution: {
-        ...facts.execution,
+        resolved: behavior.phase === 'action' || behavior.phase === 'task',
         stageWrites,
-        reenter:
-          facts.execution.reenter ||
-          hasChildren ||
-          (description.publication === 'synchronous' &&
-            [...facts.writes].some((field) => observedFields.has(field))),
+        effects,
+        reenter: effects || mayReenter || synchronousWrite,
       },
+      ...(behavior.phase === 'task' ? { task: planTask(behavior.body) } : {}),
+      hasEffects: effects || raw.awaits.size > 0,
+      readsInputs:
+        [...raw.reads].some((item) => inputIds.has(item)) ||
+        [...raw.capOps].some((operation) => ANATOMY_INPUT_OPS.has(operation)),
     });
   }
+  // Input acceptance is its own publication, even when no action writes the local.
+  // Keep behavior write sets specific to their actual segments.
+  for (const pair of controlled) writtenFields.add(pair.local);
   const needsSyncRecord =
-    reachedTasks.length > 0 ||
+    body.tasks.some((task) => reachedBehaviors.has(task.fn)) ||
     obsList.length > 0 ||
     body.provides.length > 0 ||
     dynamicProps.size > 0 ||
