@@ -227,7 +227,7 @@ export function supportsLocalModule(unit: LoweredUnit): boolean {
   if (
     ir.capabilities.length ||
     ir.observers?.length ||
-    (!buttonCommit(ir) && ir.connections?.some(({ event }) => !event.startsWith('key.'))) ||
+    (ir.connections?.some(({ event }) => event.startsWith('press.')) && !buttonCommit(ir)) ||
     ir.props.some((input) => input.controlMode && !inputShape(ir, input).presence) ||
     (pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length)
   )

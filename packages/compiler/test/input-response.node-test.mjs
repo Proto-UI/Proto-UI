@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { createProtoProgram, PROTO_TARGETS } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
@@ -12,10 +10,9 @@ import { analyzeComponent } from '@proto.ui/compiler/middle';
 import { CodeWriter } from '../src/emit/code-writer.ts';
 import { call, factory as f, identifier, member, printNode } from '../src/emit/typescript-ast.ts';
 import { authoredSource } from './fixtures/authoring-source.mjs';
-import { emitters } from './fixtures/input-consumer.mjs';
+import { emitters, inputTraces, nativeInputTargets } from './fixtures/input-consumer.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
-const require = createRequire(import.meta.url);
 const fixture = new URL('./fixtures/authoring-input/input.proto.ts.txt', import.meta.url);
 const checked = authoredSource(fixture, 'InputOwner');
 assert.equal(checked.status, 'produced', JSON.stringify(checked.diagnostics));
@@ -106,75 +103,6 @@ function traceInput({ target, name }) {
   return result;
 }
 
-const sdk = {
-  react: [
-    ['react', 'createElement'],
-    ['react-dom/client', 'createRoot'],
-    ['react-dom', 'flushSync'],
-  ],
-  vue2: [['vue', 'default', 'Vue']],
-  vue3: [['vue', 'createApp']],
-};
-
-async function browserTraces(browser, target, modules) {
-  const resolveDir = fileURLToPath(new URL('../', import.meta.url));
-  const exports = [
-    ...sdk[target],
-    ...Object.keys(modules).map((name) => [`generated:${name}`, 'InputTest', name]),
-  ].map(([module, name, alias]) =>
-    printNode(
-      f.createExportDeclaration(
-        undefined,
-        false,
-        f.createNamedExports([f.createExportSpecifier(false, alias && name, alias ?? name)]),
-        f.createStringLiteral(module)
-      )
-    )
-  );
-  const bundle = await build({
-    stdin: { contents: exports.join('\n'), loader: 'ts', resolveDir },
-    bundle: true,
-    write: false,
-    globalName: 'consumer',
-    define: {
-      'process.env.NODE_ENV': '"production"',
-      __VUE_OPTIONS_API__: 'false',
-      __VUE_PROD_DEVTOOLS__: 'false',
-      __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
-    },
-    ...(target === 'vue2' && { alias: { vue: require.resolve('vue2') } }),
-    plugins: [
-      {
-        name: 'input-responses',
-        setup(builder) {
-          builder.onResolve({ filter: /^generated:/ }, ({ path }) => ({
-            path: path.slice('generated:'.length),
-            namespace: 'generated',
-          }));
-          builder.onLoad({ filter: /.*/, namespace: 'generated' }, ({ path }) => ({
-            contents: modules[path],
-            loader: 'ts',
-            resolveDir,
-          }));
-        },
-      },
-    ],
-  });
-  const page = await browser.newPage();
-  const errors = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  try {
-    await page.addScriptTag({ content: bundle.outputFiles[0].text });
-    const result = {};
-    for (const name of Object.keys(modules))
-      result[name] = await page.evaluate(traceInput, { target, name });
-    assert.deepEqual(errors, []);
-    return result;
-  } finally {
-    await page.close();
-  }
-}
-
 test('an input response can use a pure helper and receives only its own facts and committed state', async (t) => {
   const result = fromSource(
     '(read, facts) => isSpace(facts) && read.get(enabled)',
@@ -223,7 +151,7 @@ test('an input response can use a pure helper and receives only its own facts an
   const live = { space: canceled, passive: allowed, duringDisposal: allowed, retired };
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  for (const target of Object.keys(sdk))
+  for (const target of nativeInputTargets)
     await t.test(target, async (t) => {
       for (const method of ['line', 'raw', 'capture', 'toString'])
         t.mock.method(CodeWriter.prototype, method, () => {
@@ -240,7 +168,7 @@ test('an input response can use a pure helper and receives only its own facts an
         printNode(f.createStringLiteral('NFD'))
       );
       assert.notEqual(modules.canonical, modules.folded);
-      assert.deepEqual(await browserTraces(browser, target, modules), {
+      assert.deepEqual(await inputTraces(browser, target, 'InputTest', modules, traceInput), {
         helper: { ...live, ordinary: allowed, embedded: allowed, nonbreaking: allowed },
         always: { ...live, ordinary: canceled, embedded: canceled, nonbreaking: canceled },
         contains: { ...live, ordinary: allowed, embedded: canceled, nonbreaking: allowed },

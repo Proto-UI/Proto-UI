@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { factory as f, printNode } from '../../src/emit/typescript-ast.ts';
 import ts from 'typescript';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { emitVue2 } from '@proto.ui/compiler/targets/vue2';
@@ -83,3 +84,77 @@ export async function bundleInputConsumer(directory, host, ir, client, shared) {
   });
   return bundle.outputFiles[0].text;
 }
+
+const sdk = {
+  react: [
+    ['react', 'createElement'],
+    ['react-dom/client', 'createRoot'],
+    ['react-dom', 'flushSync'],
+  ],
+  vue2: [['vue', 'default', 'Vue']],
+  vue3: [
+    ['vue', 'createApp'],
+    ['vue', 'nextTick'],
+  ],
+};
+
+export async function inputTraces(browser, target, component, modules, trace) {
+  const resolveDir = fileURLToPath(new URL('../../', import.meta.url));
+  const exports = [
+    ...sdk[target],
+    ...Object.keys(modules).map((name) => [`generated:${name}`, component, name]),
+  ].map(([module, name, alias]) =>
+    printNode(
+      f.createExportDeclaration(
+        undefined,
+        false,
+        f.createNamedExports([f.createExportSpecifier(false, alias && name, alias ?? name)]),
+        f.createStringLiteral(module)
+      )
+    )
+  );
+  const bundle = await build({
+    stdin: { contents: exports.join('\n'), loader: 'ts', resolveDir },
+    bundle: true,
+    write: false,
+    globalName: 'consumer',
+    define: {
+      'process.env.NODE_ENV': '"production"',
+      __VUE_OPTIONS_API__: 'false',
+      __VUE_PROD_DEVTOOLS__: 'false',
+      __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
+    },
+    ...(target === 'vue2' && { alias: { vue: require.resolve('vue2') } }),
+    plugins: [
+      {
+        name: 'input-traces',
+        setup(builder) {
+          builder.onResolve({ filter: /^generated:/ }, ({ path }) => ({
+            path: path.slice('generated:'.length),
+            namespace: 'generated',
+          }));
+          builder.onLoad({ filter: /.*/, namespace: 'generated' }, ({ path }) => ({
+            contents: modules[path],
+            loader: 'ts',
+            resolveDir,
+          }));
+        },
+      },
+    ],
+  });
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  try {
+    await page.addScriptTag({ content: bundle.outputFiles[0].text });
+    const result = {};
+    for (const name of Object.keys(modules))
+      result[name] = await page.evaluate(trace, { target, name });
+    assert.deepEqual(errors, []);
+    return result;
+  } finally {
+    await page.close();
+  }
+}
+
+export const nativeInputTargets = Object.keys(sdk);
