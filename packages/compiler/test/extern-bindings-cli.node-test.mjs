@@ -54,6 +54,50 @@ function fixture(t, source = labelSource) {
   return { cwd, bindingsPath: path.join(cwd, bindingsFile), compile };
 }
 
+test('binding entries require their declared fields to be own properties', (t) => {
+  const { cwd } = fixture(t);
+  const program = createProtoProgram({ currentDirectory: cwd, rootNames: [entry] });
+  const produced = produceComponentIR(program, {
+    fileName: entry,
+    exportName: 'Label',
+    publicName: 'Label',
+  });
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  const [reached] = validateComponent(produced.component);
+  const examples = {
+    react: { module: './browser-labels', export: 'readLabel' },
+    vue2: { module: './vue-labels', export: 'readLabel' },
+    vue3: { module: './vue-labels', export: 'readLabel' },
+    'web-components': { module: './wc-labels', export: 'readLabel' },
+    gpui: { path: 'crate::labels::read_label' },
+    flutter: { import: 'package:app/labels.dart', name: 'readLabel' },
+  };
+  for (const [target, entry] of Object.entries(examples)) {
+    const [field, ...rest] = Object.keys(entry);
+    const invalid = Object.assign(
+      Object.create({ [field]: entry[field] }),
+      Object.fromEntries(rest.map((key) => [key, entry[key]])),
+      { unrelated: 'value' }
+    );
+    const bindings = { [loader]: invalid };
+    const extern = { ...reached.extern, targets: [target] };
+    assert.throws(
+      () => selectExternBindings({ [target]: bindings }, target, '--bindings'),
+      /must declare/
+    );
+    assert.throws(
+      () => requireExternBinding(extern, target, bindings, reached.source, reached.callPath),
+      (error) => error instanceof ComponentIRDiagnostic && error.code === 'extern-unbound'
+    );
+    const own = { [loader]: entry };
+    assert.equal(selectExternBindings({ [target]: own }, target, '--bindings'), own);
+    assert.equal(
+      requireExternBinding(extern, target, own, reached.source, reached.callPath),
+      entry
+    );
+  }
+});
+
 test('selectExternBindings and requireExternBinding support all 6 targets including flutter { import, name }', (t) => {
   const { cwd } = fixture(t);
   const program = createProtoProgram({ currentDirectory: cwd, rootNames: [entry] });
