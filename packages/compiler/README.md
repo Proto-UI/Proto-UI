@@ -91,7 +91,7 @@ Public Web actions return `ActionDispatch<T>` for their declared result type. A 
 
 These functions are exported from `@proto.ui/compiler/targets/<target>`. `ComponentIR` is available from `@proto.ui/compiler/ir` and `/targets/ir`; `validateComponent` and `ComponentIRDiagnostic` are exported from `/targets/validate`.
 
-`CAPABILITY_REGISTRY` defines portable capability kinds, declaration keys and the option slice implemented by each target. The middle end checks these declarations before source printing. Unknown portable keys report invalid IR; a valid declaration outside the selected host's slice reports a located backend-missing diagnostic.
+`CAPABILITY_REGISTRY` defines portable capability kinds and declaration keys. Each target in `TARGET_DESCRIPTIONS` declares the native, translated or emulated mechanism it uses for every supported kind and explains each unsupported kind. The registry exposes the supported bindings by target. The middle end checks every supplied option before printing. Unknown portable keys report invalid IR. A valid declaration outside a host's slice reports a located backend-missing diagnostic.
 
 GPUI implements committed observers, dynamic controlled inputs and mounted view epochs. Root input covers `press.commit`, nullary keys and pointer down/up/move/enter/leave; window-global pointer down/move/up also runs on the pinned SDK. Mouse callbacks supply known device facts, while incomplete chord state remains unknown. Global keys, complete keyboard payloads, pointer cancel, press start/end/cancel and Unicode `text.fold` still diagnose. [Native consumers](test/consumers/gpui/tests/native.rs)
 

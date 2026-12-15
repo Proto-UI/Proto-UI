@@ -9,6 +9,7 @@ import {
   isSvgAttribute,
   isSvgTag,
   materialError,
+  nativeControlIssue,
   PREFERENCE_KEYS,
   SVG_REQUIRED,
 } from '../capabilities.ts';
@@ -694,26 +695,9 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     );
     if (firstPres && body.view.kind === 'slot')
       fail('ir-shape', firstPres.source, 'Presentation capability requires element root.');
-    const hasNativeCap = body.capabilities.some(
-      (c) => CAPABILITY_REGISTRY[c.kind]?.category === 'native'
-    );
-    const activeNativeCap = body.capabilities.some(
-      (c) =>
-        CAPABILITY_REGISTRY[c.kind]?.category === 'native' && (c.inputs.length > 0 || c.callback)
-    );
     const nodes = [...viewNodes(body.view)];
-    const hasNativeNode = nodes.some(
-      (n) => n.kind === 'element' && n.tag === 'native-control'
-    );
-    const badNativeRoot =
-      body.view.kind === 'element' &&
-      body.view.tag === 'native-control' &&
-      body.view.children.length > 0;
-    if ((activeNativeCap && !hasNativeNode) || badNativeRoot)
-      fail('ir-shape', body.view.source, 'Native control requires native-control view root.');
-    if (!hasNativeCap && hasNativeNode) {
-      fail('ir-shape', body.view.source, 'native-control view requires native capability.');
-    }
+    const controlIssue = nativeControlIssue(body.capabilities, body.view, nodes);
+    if (controlIssue) fail('ir-shape', body.view.source, controlIssue);
     validateBehaviors(ir, body, {
       ...options,
       functions: fns,

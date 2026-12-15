@@ -5,7 +5,11 @@
  */
 import { capabilityTargetIssue } from './capabilities.ts';
 import { runComponentPasses, type PassTrace } from './passes.ts';
-import { TARGET_DESCRIPTIONS, type TargetDescription } from './target-description.ts';
+import {
+  TARGET_DESCRIPTIONS,
+  type CapabilityImplementation,
+  type TargetDescription,
+} from './target-description.ts';
 import { lowerDomains } from './domains.ts';
 import { expandActionHelpers, ownExpressionOccurrences, resolveSegments } from './segments.ts';
 import {
@@ -13,6 +17,7 @@ import {
   viewNodes,
   walkStmts,
   type Behavior,
+  type CapabilityKind,
   type ChangeObserver,
   type ComponentBody,
   type ComponentIR,
@@ -92,6 +97,8 @@ export interface InputPublication {
 }
 export interface BodyAnalysis {
   bodyId: string;
+  /** One implementation per reached kind. The IR retains every individual rule and claim. */
+  realizations: ReadonlyMap<CapabilityKind, CapabilityImplementation>;
   behaviors: ReadonlyMap<string, BehaviorFacts>;
   reachedBehaviors: ReadonlySet<string>;
   /** All mutable storage, including locals written only by accepted host inputs. */
@@ -524,6 +531,17 @@ const ANATOMY_INPUT_OPS = new Set([
 export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'): BodyAnalysis {
   const description = TARGET_DESCRIPTIONS[target];
   const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
+  const realizations = new Map<CapabilityKind, CapabilityImplementation>();
+  let needsCapabilityRecord = false;
+  for (const cap of body.capabilities) {
+    const callbackArity = cap.callback ? byId.get(cap.callback)!.params.length : 0;
+    const issue = capabilityTargetIssue(cap, target, callbackArity);
+    if (issue)
+      reject('host-lowering', cap.source, issue, [body.id, ...(cap.callback ? [cap.callback] : [])]);
+    const binding = description.capabilities[cap.kind]!;
+    realizations.set(cap.kind, binding);
+    needsCapabilityRecord ||= binding.needsSyncRecord === true;
+  }
   const fieldIds = new Set(body.fields.map((field) => field.binding.id));
   const inputIds = new Set([
     ...body.props.map((prop) => prop.id),
@@ -785,7 +803,7 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
     obsList.length > 0 ||
     body.provides.length > 0 ||
     dynamicProps.size > 0 ||
-    body.capabilities.some((cap) => description.capabilities[cap.kind]?.needsSyncRecord === true) ||
+    needsCapabilityRecord ||
     [...behaviors.values()].some(
       (facts) =>
         [...facts.writes].filter((id) => observedFields.has(id)).length > 1 ||
@@ -825,6 +843,7 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
 
   return {
     bodyId: body.id,
+    realizations,
     behaviors,
     reachedBehaviors,
     writtenFields,
@@ -846,16 +865,6 @@ export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react')
   const description = TARGET_DESCRIPTIONS[target];
   const bodies = new Map<string, BodyAnalysis>();
   const select = <T extends ComponentBody>(body: T): T => {
-    const behaviors = new Map(body.behaviors.map((behavior) => [behavior.binding.id, behavior]));
-    for (const cap of body.capabilities) {
-      const callbackArity = cap.callback ? behaviors.get(cap.callback)!.params.length : 0;
-      const issue = capabilityTargetIssue(cap, target, callbackArity);
-      if (issue)
-        reject('host-lowering', cap.source, issue, [
-          body.id,
-          ...(cap.callback ? [cap.callback] : []),
-        ]);
-    }
     const analysis = analyzeBody(body, target);
     bodies.set(body.id, analysis);
     const tasks = body.tasks.filter((task) => analysis.reachedBehaviors.has(task.fn));
