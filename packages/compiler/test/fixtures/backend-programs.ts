@@ -578,6 +578,24 @@ export function nativeTaskResult(): ComponentIR {
   return ir;
 }
 
+export function nativeTaskMultiAwait(): ComponentIR {
+  const ir = nativeTaskResult();
+  ir.id = 'native-task-multi-await';
+  ir.name = 'NativeTaskMultiAwait';
+  const load = ir.behaviors.find((fn) => fn.binding.id === 'load')!,
+    firstAwait = load.body[0]!;
+  load.body = [
+    firstAwait,
+    set('status', text('first')),
+    emit('finished', num('401c000000000000')),
+    { ...firstAwait },
+    set('status', text('done')),
+    emit('finished', num('4020000000000000')),
+    ret(num('4020000000000000')),
+  ];
+  return ir;
+}
+
 export function latchedVersion(): ComponentIR {
   const counter = localCounter();
   return {

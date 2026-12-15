@@ -18,6 +18,7 @@ import {
   contextReader,
   lifecycleCounter,
   nativeTaskCounter,
+  nativeTaskMultiAwait,
   nativeTaskResult,
   latchedVersion,
   localCounter,
@@ -546,6 +547,20 @@ const typedTaskClient = `import { NativeTaskResult } from 'generated:NativeTaskR
   window.exerciseTypedNativeTask = async () => { const events = [], instance = mount(value => events.push(value));
     try { instance.start(); await new Promise(resolve => setTimeout(resolve, 25)); return {
       done: instance.host.textContent, events }; }
+    finally { instance.dispose(); } };
+`;
+
+const multiTaskMount = {
+  react: typedTaskMount.react.replaceAll('NativeTaskResult', 'NativeTaskMultiAwait'),
+  vue3: typedTaskMount.vue3.replaceAll('NativeTaskResult', 'NativeTaskMultiAwait'),
+};
+
+const multiTaskClient = `import { NativeTaskMultiAwait } from 'generated:NativeTaskMultiAwait';
+  window.exerciseMultiNativeTask = async () => { const events = [], instance = mount(value => events.push(value));
+    try { instance.start(); instance.start(); await new Promise(resolve => setTimeout(resolve, 25));
+      const done = instance.host.textContent; instance.dispose();
+      const retiredEvents = [], retired = mount(value => retiredEvents.push(value)); retired.start(); retired.dispose();
+      await new Promise(resolve => setTimeout(resolve, 25)); return { done, events, retiredEvents }; }
     finally { instance.dispose(); } };
 `;
 
@@ -1147,6 +1162,37 @@ test('native task continuations carry typed parameters and results', async (t) =
         assert.deepEqual(await page.evaluate(() => window.exerciseTypedNativeTask()), {
           done: 'done',
           events: [7],
+        });
+        assert.deepEqual(errors, []);
+      } finally {
+        await page.close();
+      }
+    });
+});
+
+test('native tasks resume across sequential awaits and supersede stale work', async (t) => {
+  const ir = nativeTaskMultiAwait(),
+    browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const runtime of ['react', 'vue3'])
+    await t.test(runtime, async () => {
+      const generated = modernTargets[runtime](ir);
+      assert.equal(supportsLocalModule(analyzeComponent(ir, runtime)), true);
+      assert.ok((generated.match(/\.await\(/g) ?? []).length >= 2);
+      const bundle = await bundleGenerated(runtime, generated, {
+          mount: multiTaskMount,
+          client: multiTaskClient,
+          namespace: `native-task-multi-${runtime}`,
+        }),
+        page = await browser.newPage(),
+        errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      try {
+        await page.addScriptTag({ content: bundle.outputFiles[0].text });
+        assert.deepEqual(await page.evaluate(() => window.exerciseMultiNativeTask()), {
+          done: 'done',
+          events: [7, 8],
+          retiredEvents: [],
         });
         assert.deepEqual(errors, []);
       } finally {
