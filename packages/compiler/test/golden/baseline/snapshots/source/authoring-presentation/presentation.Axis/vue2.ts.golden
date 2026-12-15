@@ -60,7 +60,9 @@ const Axis = Vue.extend({
       }
       return dispatchAction($owner, () => {
         const operand = s;
-        return sendSignals($owner, () => { $vm.$emit("dragged", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("dragged", operand);
+        });
       });
     };
     const $bindInputs = bindInputView(($root, $signal) => {

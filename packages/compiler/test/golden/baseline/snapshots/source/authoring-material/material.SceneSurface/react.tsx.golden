@@ -71,7 +71,9 @@ function SceneSurface($props: SceneSurfaceProps) {
     }
     return dispatchAction($owner, ($inputs) => {
       const operand = value;
-      return sendSignals($owner, ($i: SceneSurfaceInputs) => { $i.onSample?.(operand); });
+      return sendSignals($owner, ($i: SceneSurfaceInputs) => {
+          $i.onSample?.(operand);
+      });
     });
   }
   const $revision = $geometry.revisionFor(true, Object.freeze(["surface-regular"]).join(" "), $inputs.preferenceSource, $inputs.materialProvider);

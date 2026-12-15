@@ -79,7 +79,9 @@ const Toggle = defineComponent({
         }
         pendingEffect = [Object.freeze({ active: next })];
         st_constructor.value = s_constructor;
-        return sendSignals($owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; emit_activeChange(prepared[0]); });
+        return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+            emit_activeChange(pendingEffect![0]);
+        });
       });
     };
     const $handle: ToggleHandle = {

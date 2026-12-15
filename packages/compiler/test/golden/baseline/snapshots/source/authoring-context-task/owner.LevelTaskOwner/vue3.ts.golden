@@ -62,7 +62,9 @@ const LevelTask = defineComponent({
     };
     const act_start = (): ActionDispatch => {
       return dispatchAction($owner, () => {
-        return sendSignals($owner, () => { $tasks.check.start($e => $e(), ($v, $t) => $run_check($v, $t), observeNativeTask); });
+        return sendSignals($owner, () => {
+            $tasks.check.start($afterCommit => $afterCommit(), ($view_2, $task_2) => $run_check($view_2, $task_2), observeNativeTask);
+        });
       });
     };
     const $handle: LevelTaskHandle = {

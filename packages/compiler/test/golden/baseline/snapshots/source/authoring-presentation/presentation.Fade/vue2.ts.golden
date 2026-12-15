@@ -57,7 +57,9 @@ const Fade = Vue.extend({
       }
       return dispatchAction($owner, () => {
         const operand = s;
-        return sendSignals($owner, () => { $vm.$emit("changed", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("changed", operand);
+        });
       });
     };
     const $bindInputs = bindInputView(($root, $signal) => {

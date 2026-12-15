@@ -46,8 +46,9 @@ const Probe = Vue.extend({
       return dispatchAction($owner, (): ActionResult<number> => {
         const operand = fn_focusValue($part_fam_0.partsOf("root")[0]!, fn_objectValue(fn_reason(performance.now())));
         const operand_2 = performance.now();
-        const outcome = sendSignals($owner, () => { (($p => () => { $p().focusSelf({}); })(operand))(); });
-        return actionValue(outcome, operand_2);
+        return actionValue(sendSignals($owner, () => {
+            operand().focusSelf({});
+        }), operand_2);
       });
     };
     const act_publishFocus = (value0: boolean, value1: boolean): ActionDispatch => {

@@ -52,8 +52,9 @@ const Probe = forwardRef<ProbeHandle, ProbeProps>(function Probe($props, $ref) {
       const options = Object.freeze({ reason: reason(performance.now()), preventScroll: false });
       const operand = focusValue($part_fam_0.partsOf("root")[0]!, options);
       const operand_2 = performance.now();
-      const outcome = sendSignals($owner, ($i: ProbeInputs) => { operand().focusSelf({ "reason": "keyboard", "preventScroll": false }); });
-      return actionValue(outcome, operand_2);
+      return actionValue(sendSignals($owner, () => {
+          operand().focusSelf({ reason: "keyboard", preventScroll: false });
+      }), operand_2);
     });
   }
   function publishFocus(value0: boolean, value1: boolean): ActionDispatch {

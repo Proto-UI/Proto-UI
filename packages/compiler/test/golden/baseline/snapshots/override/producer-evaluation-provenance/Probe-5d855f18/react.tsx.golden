@@ -39,7 +39,9 @@ const Probe = forwardRef<ProbeHandle, ProbeProps>((_props, ref) => {
     }))));
     function begin(): ActionDispatch<void> {
         return dispatchAction($owner, (): ActionResult<void> => {
-            return sendSignals($owner, () => $workTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => work($view_2, $task_2), observeNativeTask));
+            return sendSignals($owner, () => {
+                $workTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => work($view_2, $task_2), observeNativeTask);
+            });
         });
     }
     const [$retireTasks] = useState(() => () => {

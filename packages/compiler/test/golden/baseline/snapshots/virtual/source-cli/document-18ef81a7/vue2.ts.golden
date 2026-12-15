@@ -83,7 +83,9 @@ const document = Vue.extend({
         }
         pendingEffect = [Object.freeze({ active: next })];
         $st.st_localActive = s_localActive;
-        return sendSignals($owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; $vm.$emit("active-change", prepared[0]); });
+        return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+            $vm.$emit("active-change", pendingEffect![0]);
+        });
       });
     };
     const $handle: documentHandle = {

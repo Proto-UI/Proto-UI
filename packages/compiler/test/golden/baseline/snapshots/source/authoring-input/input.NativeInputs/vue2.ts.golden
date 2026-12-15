@@ -76,7 +76,9 @@ const NativeInputs = (Vue as VueConstructor<Vue & { readonly ctx_sample: () => s
       }
       return dispatchAction($owner, () => {
         const operand = facts;
-        return sendSignals($owner, () => { $vm.$emit("point", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("point", operand);
+        });
       });
     };
     const act_keyDown = (facts: Data1): ActionDispatch => {
@@ -87,7 +89,11 @@ const NativeInputs = (Vue as VueConstructor<Vue & { readonly ctx_sample: () => s
         const label = $st.stateCell.eligible ? "key-enabled" : "key-disabled";
         const operand = facts;
         const operand_2 = label;
-        return sendSignals($owner, () => { $vm.$emit("keys", operand); }, () => { $vm.$emit("entry", operand_2); });
+        return sendSignals($owner, () => {
+            $vm.$emit("keys", operand);
+        }, () => {
+            $vm.$emit("entry", operand_2);
+        });
       });
     };
     const act_keyUp = (facts: Data1): ActionDispatch => {
@@ -96,37 +102,51 @@ const NativeInputs = (Vue as VueConstructor<Vue & { readonly ctx_sample: () => s
       }
       return dispatchAction($owner, () => {
         const operand = facts;
-        return sendSignals($owner, () => { $vm.$emit("keys", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("keys", operand);
+        });
       });
     };
     const act_rootUp = (): ActionDispatch => {
       return dispatchAction($owner, () => {
-        return sendSignals($owner, () => { $vm.$emit("entry", "root-up"); });
+        return sendSignals($owner, () => {
+            $vm.$emit("entry", "root-up");
+        });
       });
     };
     const act_rootDown = (): ActionDispatch => {
       return dispatchAction($owner, () => {
-        return sendSignals($owner, () => { $vm.$emit("entry", "root-down"); });
+        return sendSignals($owner, () => {
+            $vm.$emit("entry", "root-down");
+        });
       });
     };
     const act_start = (): ActionDispatch => {
       return dispatchAction($owner, () => {
-        return sendSignals($owner, () => { $vm.$emit("entry", "start"); });
+        return sendSignals($owner, () => {
+            $vm.$emit("entry", "start");
+        });
       });
     };
     const act_end = (): ActionDispatch => {
       return dispatchAction($owner, () => {
-        return sendSignals($owner, () => { $vm.$emit("entry", "end"); });
+        return sendSignals($owner, () => {
+            $vm.$emit("entry", "end");
+        });
       });
     };
     const act_cancel = (): ActionDispatch => {
       return dispatchAction($owner, () => {
-        return sendSignals($owner, () => { $vm.$emit("entry", "cancel"); });
+        return sendSignals($owner, () => {
+            $vm.$emit("entry", "cancel");
+        });
       });
     };
     const act_commit = (): ActionDispatch => {
       return dispatchAction($owner, () => {
-        return sendSignals($owner, () => { $vm.$emit("entry", "commit"); });
+        return sendSignals($owner, () => {
+            $vm.$emit("entry", "commit");
+        });
       });
     };
     const act_enable = (): ActionDispatch => {
@@ -159,7 +179,11 @@ const NativeInputs = (Vue as VueConstructor<Vue & { readonly ctx_sample: () => s
         const operand = $vm.ctx_sample();
         if (!($st.stateCell.eligible === s_eligible))
             $st.stateCell = Object.freeze({ ...$st.stateCell, eligible: s_eligible });
-        return sendSignals($owner, () => { $vm.$emit("entry", operand); }, () => { $vm.$emit("entry", "tail"); });
+        return sendSignals($owner, () => {
+            $vm.$emit("entry", operand);
+        }, () => {
+            $vm.$emit("entry", "tail");
+        });
       });
     };
     const act_sampleOnce = (): ActionDispatch => {
@@ -170,7 +194,9 @@ const NativeInputs = (Vue as VueConstructor<Vue & { readonly ctx_sample: () => s
         const operand = $vm.ctx_sample();
         if (!($st.stateCell.eligible === s_eligible))
             $st.stateCell = Object.freeze({ ...$st.stateCell, eligible: s_eligible });
-        return sendSignals($owner, () => { $vm.$emit("entry", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("entry", operand);
+        });
       });
     };
     const $bindInputs = bindInputView(($root, $signal) => {

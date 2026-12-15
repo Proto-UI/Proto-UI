@@ -77,7 +77,9 @@ function Panel($props: PanelProps) {
     return dispatchAction($owner, ($inputs) => {
       const operand = $part_fam_0.partsOf("root")[0]!;
       const operand_2 = reason;
-      return sendSignals($owner, ($i: PanelInputs) => { operand().close(operand_2); });
+      return sendSignals($owner, () => {
+          operand().close(operand_2);
+      });
     });
   }
   function measure(s: Data2): ActionDispatch {
@@ -86,7 +88,9 @@ function Panel($props: PanelProps) {
     }
     return dispatchAction($owner, ($inputs) => {
       const operand = s;
-      return sendSignals($owner, ($i: PanelInputs) => { $i.onPositioned?.(operand); });
+      return sendSignals($owner, ($i: PanelInputs) => {
+          $i.onPositioned?.(operand);
+      });
     });
   }
   const $revision = $geometry.revisionFor($v0, true, $inputs.destination, $v0, $inputs.exitMs, true, true, true, false, true, 5, 2, 8, true);

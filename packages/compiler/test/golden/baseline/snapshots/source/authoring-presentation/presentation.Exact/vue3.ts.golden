@@ -47,7 +47,9 @@ const Exact = defineComponent({
         const operand = sample;
         st_measured.value = s_measured;
         $pubView();
-        return sendSignals($owner, () => { emit_sampled(operand); });
+        return sendSignals($owner, () => {
+            emit_sampled(operand);
+        });
       });
     };
     const act_advance = (): ActionDispatch => {

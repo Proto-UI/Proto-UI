@@ -18,7 +18,9 @@ export class Badge extends HTMLElement {
       const $previous0 = before;
       this.#s = pending;
       const $c0 = !Object.is($previous0, this.#s);
-      return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: 1, bubbles: true, cancelable: true })); });
+      return sendSignals(this.#_owner, () => {
+          this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: 1, bubbles: true, cancelable: true }));
+      });
     });
   }
   #_create(): void {

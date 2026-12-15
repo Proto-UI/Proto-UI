@@ -27,7 +27,7 @@ function readControlledNumberInputs($props: ControlledNumberProps) {
 }
 type ControlledNumberInputs = ReturnType<typeof readControlledNumberInputs>;
 function text(local: number): string {
-  return (local === 0 ? "zero" : "nonzero");
+  return local === 0 ? "zero" : "nonzero";
 }
 function initialize_local(value: Data0): number {
   const matched = value;
@@ -61,13 +61,17 @@ const ControlledNumber = forwardRef<ControlledNumberHandle, ControlledNumberProp
       const chg_obs_0 = !Object.is(prev_obs_0, localCell.current);
       if (chg_obs_0)
           observeCallback(changed());
-      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: ControlledNumberInputs) => { const prepared = pendingEffect!; pendingEffect = undefined; $i.onRequest?.(prepared[0]); });
+      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: ControlledNumberInputs) => {
+          $i.onRequest?.(pendingEffect![0]);
+      });
     });
   }
   function changed(): ActionDispatch {
     return dispatchAction($owner, ($inputs) => {
       const operand = localCell.current;
-      return sendSignals($owner, ($i: ControlledNumberInputs) => { $i.onObserved?.(operand); });
+      return sendSignals($owner, ($i: ControlledNumberInputs) => {
+          $i.onObserved?.(operand);
+      });
     });
   }
   useInputPublication($inputs, ($before, $after) => observeCallback(dispatchAction($owner, () => {

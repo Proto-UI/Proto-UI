@@ -20,7 +20,9 @@ const Badge = defineComponent({
                 let count_2: number = count.value;
                 count_2 = 1;
                 count.value = count_2;
-                return sendSignals($owner, $inputs => $inputs.$signal_changed?.(1));
+                return sendSignals($owner, $inputs => {
+                    $inputs.$signal_changed?.(1);
+                });
             });
         }
         onBeforeUnmount(() => {

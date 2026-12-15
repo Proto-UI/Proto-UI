@@ -37,7 +37,9 @@ const Observed = forwardRef<ObservedHandle, ObservedProps>((_props, ref) => {
     const activeRef = useRef(active);
     function boot(): ActionDispatch<void> {
         return dispatchAction($owner, (): ActionResult<void> => {
-            return sendSignals($owner, $inputs => $inputs.$signal_ready?.("settled"));
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_ready?.("settled");
+            });
         });
     }
     function toggle(): ActionDispatch<void> {
@@ -45,7 +47,9 @@ const Observed = forwardRef<ObservedHandle, ObservedProps>((_props, ref) => {
             let active_2: boolean = activeRef.current;
             active_2 = true;
             set_active(activeRef.current = active_2);
-            return sendSignals($owner, $inputs => $inputs.$signal_changed?.(true));
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_changed?.(true);
+            });
         });
     }
     const contextValue = useProvidedContext(ACTIVE, provide_active(active), () => provide_active(activeRef.current));

@@ -48,7 +48,9 @@ function Fade($props: FadeProps) {
     }
     return dispatchAction($owner, ($inputs) => {
       const operand = s;
-      return sendSignals($owner, ($i: FadeInputs) => { $i.onChanged?.(operand); });
+      return sendSignals($owner, ($i: FadeInputs) => {
+          $i.onChanged?.(operand);
+      });
     });
   }
   const $revision = $inputs.noise;

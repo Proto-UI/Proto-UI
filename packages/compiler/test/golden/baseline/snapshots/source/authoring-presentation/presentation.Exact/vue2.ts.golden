@@ -58,7 +58,9 @@ const Exact = Vue.extend({
         if (!Object.is($st.st_measured.value, nextNum))
             $st.st_measured = Object.freeze({ value: nextNum });
         $pubView();
-        return sendSignals($owner, () => { $vm.$emit("sampled", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("sampled", operand);
+        });
       });
     };
     const act_advance = (): ActionDispatch => {

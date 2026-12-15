@@ -59,7 +59,9 @@ export class Picker extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         const operand = factsV;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("selected", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("selected", { detail: operand, bubbles: true, cancelable: true }));
+        });
       });
     });
   }

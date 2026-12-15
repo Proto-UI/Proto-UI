@@ -72,7 +72,9 @@ const Rows = Vue.extend({
       }
       return dispatchAction($owner, () => {
         const operand = s;
-        return sendSignals($owner, () => { $vm.$emit("scrolled", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("scrolled", operand);
+        });
       });
     };
     const act_window = (s: Data1): ActionDispatch => {
@@ -81,7 +83,9 @@ const Rows = Vue.extend({
       }
       return dispatchAction($owner, () => {
         const operand = s;
-        return sendSignals($owner, () => { $vm.$emit("windowed", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("windowed", operand);
+        });
       });
     };
     let $windowRequest: WindowRequest | null = null;

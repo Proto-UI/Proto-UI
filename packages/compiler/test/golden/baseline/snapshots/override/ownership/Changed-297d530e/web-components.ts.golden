@@ -214,7 +214,11 @@ export class Changed extends HTMLElement {
             observeCallback(this.#a_4());
         if ($oc2)
             observeCallback(this.#a_5());
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "first", bubbles: true, cancelable: true })); }, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "second", bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "first", bubbles: true, cancelable: true }));
+        }, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "second", bubbles: true, cancelable: true }));
+        });
       });
     });
   }
@@ -267,7 +271,9 @@ export class Changed extends HTMLElement {
         const $n0 = this.#m_10(), $oc0 = !($o0 === $n0);
         if ($oc0)
             observeCallback(this.#a_6());
-        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("request", { detail: prepared[0], bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("request", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+        });
       });
     });
   }
@@ -285,7 +291,9 @@ export class Changed extends HTMLElement {
         const $c0 = !($previous0 === this.#s_2);
         if ($c0)
             this.#_inv();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: operand, bubbles: true, cancelable: true }));
+        });
       });
     });
   }
@@ -294,7 +302,9 @@ export class Changed extends HTMLElement {
     return dispatchViewCleanup(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         this.#_create();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "after clean", bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "after clean", bubbles: true, cancelable: true }));
+        });
       });
     });
   }
@@ -321,7 +331,9 @@ export class Changed extends HTMLElement {
       return this.#_with($inputs, () => {
         this.#_create();
         const operand = Object.freeze({ left: this.#s_3, right: this.#s_4 });
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("sample", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("sample", { detail: operand, bubbles: true, cancelable: true }));
+        });
       });
     });
   }
@@ -330,7 +342,9 @@ export class Changed extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         this.#_create();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "shape", bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "shape", bubbles: true, cancelable: true }));
+        });
       });
     });
   }
@@ -340,7 +354,9 @@ export class Changed extends HTMLElement {
       return this.#_with($inputs, () => {
         this.#_create();
         const operand = this.#s ? "active" : "inactive";
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: operand, bubbles: true, cancelable: true }));
+        });
       });
     });
   }
@@ -362,7 +378,9 @@ export class Changed extends HTMLElement {
         const $c0 = !($previous0 === this.#s_2);
         if ($c0)
             this.#_inv();
-        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => { pendingEffect = undefined; this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "disabled", bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "disabled", bubbles: true, cancelable: true }));
+        });
       });
     });
   }
@@ -372,7 +390,9 @@ export class Changed extends HTMLElement {
       return this.#_with($inputs, () => {
         this.#_create();
         const operand = this.#m_12().quiet ? "quiet" : "busy";
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: operand, bubbles: true, cancelable: true }));
+        });
       });
     });
   }

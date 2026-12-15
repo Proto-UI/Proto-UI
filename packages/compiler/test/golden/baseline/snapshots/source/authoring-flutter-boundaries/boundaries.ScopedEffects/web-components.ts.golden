@@ -95,8 +95,17 @@ export class ScopedEffects extends HTMLElement {
         const $n0 = this.#m_2(), $oc0 = !Object.is($o0, $n0);
         if ($oc0)
             observeCallback(this.#a());
-        const outcome = sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => { pendingEffect = undefined; this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("notice", { detail: (-1), bubbles: true, cancelable: true })); }, pendingEffect_2 === undefined ? undefined : () => { const prepared = pendingEffect_2!; pendingEffect_2 = undefined; this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("notice", { detail: prepared[0], bubbles: true, cancelable: true })); }, pendingEffect_3 === undefined ? undefined : () => { const prepared_2 = pendingEffect_3!; pendingEffect_3 = undefined; this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("notice", { detail: prepared_2[0], bubbles: true, cancelable: true })); }, pendingEffect_4 === undefined ? undefined : () => { const prepared_3 = pendingEffect_4!; pendingEffect_4 = undefined; this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("notice", { detail: prepared_3[0], bubbles: true, cancelable: true })); }, pendingEffect_5 === undefined ? undefined : () => { const prepared_4 = pendingEffect_5!; pendingEffect_5 = undefined; this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("notice", { detail: prepared_4[0], bubbles: true, cancelable: true })); });
-        return actionValue(outcome, operand);
+        return actionValue(sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("notice", { detail: -1, bubbles: true, cancelable: true }));
+        }, pendingEffect_2 === undefined ? undefined : () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("notice", { detail: pendingEffect_2![0], bubbles: true, cancelable: true }));
+        }, pendingEffect_3 === undefined ? undefined : () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("notice", { detail: pendingEffect_3![0], bubbles: true, cancelable: true }));
+        }, pendingEffect_4 === undefined ? undefined : () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("notice", { detail: pendingEffect_4![0], bubbles: true, cancelable: true }));
+        }, pendingEffect_5 === undefined ? undefined : () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("notice", { detail: pendingEffect_5![0], bubbles: true, cancelable: true }));
+        }), operand);
       });
     });
   }
@@ -106,7 +115,9 @@ export class ScopedEffects extends HTMLElement {
       return this.#_with($inputs, () => {
         this.#_create();
         const operand = this.#s;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("observed", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("observed", { detail: operand, bubbles: true, cancelable: true }));
+        });
       });
     });
   }

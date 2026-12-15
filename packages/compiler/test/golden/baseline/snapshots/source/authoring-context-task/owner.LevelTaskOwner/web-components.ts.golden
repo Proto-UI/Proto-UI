@@ -95,7 +95,9 @@ export class LevelTask extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         this.#_create();
-        return sendSignals(this.#_owner, () => { this.#_st_t_2(); });
+        return sendSignals(this.#_owner, () => {
+            this.#_st_t_2();
+        });
       });
     });
   }

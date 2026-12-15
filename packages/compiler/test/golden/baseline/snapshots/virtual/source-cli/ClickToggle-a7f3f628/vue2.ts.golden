@@ -83,7 +83,9 @@ const ClickToggle = Vue.extend({
         }
         pendingEffect = [Object.freeze({ active: next })];
         $st.st_localActive = s_localActive;
-        return sendSignals($owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; $vm.$emit("click", prepared[0]); });
+        return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+            $vm.$emit("click", pendingEffect![0]);
+        });
       });
     };
     const $handle: ClickToggleHandle = {

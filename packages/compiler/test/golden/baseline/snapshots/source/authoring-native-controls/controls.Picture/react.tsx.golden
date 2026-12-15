@@ -32,7 +32,9 @@ function Picture($props: PictureProps) {
     }
     return dispatchAction($owner, ($inputs) => {
       const operand = status;
-      return sendSignals($owner, ($i: PictureInputs) => { $i.onStatus?.(operand); });
+      return sendSignals($owner, ($i: PictureInputs) => {
+          $i.onStatus?.(operand);
+      });
     });
   }
   useLayoutEffect(() => { $nativeControl.update({ src: $inputs.uri, alt: $inputs.description, decorative: $inputs.decorative, fit: $inputs.fit }); });

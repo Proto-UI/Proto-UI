@@ -51,7 +51,9 @@ const Axis = defineComponent({
       }
       return dispatchAction($owner, () => {
         const operand = s;
-        return sendSignals($owner, () => { emit_dragged(operand); });
+        return sendSignals($owner, () => {
+            emit_dragged(operand);
+        });
       });
     };
     const $inputRoot = shallowRef<HTMLElement | null>(null);

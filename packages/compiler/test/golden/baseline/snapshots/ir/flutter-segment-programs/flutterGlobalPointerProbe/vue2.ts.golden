@@ -52,7 +52,9 @@ const FlutterGlobalPointerProbe = Vue.extend({
         const nextNum = s_count;
         if (!Object.is($st.st_count.value, nextNum))
             $st.st_count = Object.freeze({ value: nextNum });
-        return sendSignals($owner, () => { $vm.$emit("seen", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("seen", operand);
+        });
       });
     };
     const act_input1 = (facts: Data0): ActionDispatch => {
@@ -66,7 +68,9 @@ const FlutterGlobalPointerProbe = Vue.extend({
         const nextNum = s_count;
         if (!Object.is($st.st_count.value, nextNum))
             $st.st_count = Object.freeze({ value: nextNum });
-        return sendSignals($owner, () => { $vm.$emit("seen", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("seen", operand);
+        });
       });
     };
     const act_input2 = (facts: Data0): ActionDispatch => {
@@ -80,7 +84,9 @@ const FlutterGlobalPointerProbe = Vue.extend({
         const nextNum = s_count;
         if (!Object.is($st.st_count.value, nextNum))
             $st.st_count = Object.freeze({ value: nextNum });
-        return sendSignals($owner, () => { $vm.$emit("seen", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("seen", operand);
+        });
       });
     };
     const act_input3 = (facts: Data0): ActionDispatch => {
@@ -94,7 +100,9 @@ const FlutterGlobalPointerProbe = Vue.extend({
         const nextNum = s_count;
         if (!Object.is($st.st_count.value, nextNum))
             $st.st_count = Object.freeze({ value: nextNum });
-        return sendSignals($owner, () => { $vm.$emit("seen", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("seen", operand);
+        });
       });
     };
     const $bindInputs = bindInputView(($root, $signal) => {

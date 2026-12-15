@@ -38,14 +38,18 @@ export class Observed extends HTMLElement {
       const $c0 = !($previous0 === this.#s);
       if ($c0)
           this.#pv.publish();
-      return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: true, bubbles: true, cancelable: true })); });
+      return sendSignals(this.#_owner, () => {
+          this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: true, bubbles: true, cancelable: true }));
+      });
     });
   }
   #a(): ActionDispatch {
     if (!this.#_owner.active()) return disposed;
     return dispatchAction(this.#_owner, ($inputs) => {
       this.#_create();
-      return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("ready", { detail: "settled", bubbles: true, cancelable: true })); });
+      return sendSignals(this.#_owner, () => {
+          this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("ready", { detail: "settled", bubbles: true, cancelable: true }));
+      });
     });
   }
   #_create(): void {

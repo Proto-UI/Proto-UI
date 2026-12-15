@@ -50,7 +50,7 @@ function readBlurPanelInputs($props: BlurPanelProps) {
 }
 type BlurPanelInputs = ReturnType<typeof readBlurPanelInputs>;
 function when(mode: string): boolean {
-  return (mode === "auto");
+  return mode === "auto";
 }
 function BlurPanel($props: BlurPanelProps) {
   const [$geometry] = useState(() => new (ViewGeometry)());
@@ -75,7 +75,9 @@ function BlurPanel($props: BlurPanelProps) {
     }
     return dispatchAction($owner, ($inputs) => {
       const operand = value;
-      return sendSignals($owner, ($i: BlurPanelInputs) => { $i.onSample?.(operand); });
+      return sendSignals($owner, ($i: BlurPanelInputs) => {
+          $i.onSample?.(operand);
+      });
     });
   }
   const $revision = $geometry.revisionFor(when($inputs.mode), Object.freeze(["blur-panel"]).join(" "), $inputs.preferenceSource, $inputs.materialProvider);

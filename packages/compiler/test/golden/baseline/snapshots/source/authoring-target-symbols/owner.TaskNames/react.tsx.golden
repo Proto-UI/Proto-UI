@@ -71,7 +71,9 @@ const TaskNames = forwardRef<TaskNamesHandle, TaskNamesProps>((_props, ref) => {
         readText(request, "TaskNames.begin-load.request");
         return dispatchAction($owner, (): ActionResult<void> => {
             const operand = request;
-            return sendSignals($owner, () => $load_valueTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => load_value($view_3, $task_3, operand), observeNativeTask));
+            return sendSignals($owner, () => {
+                $load_valueTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => load_value($view_3, $task_3, operand), observeNativeTask);
+            });
         });
     }
     function begin_other(request: string): ActionDispatch<void> {
@@ -80,12 +82,16 @@ const TaskNames = forwardRef<TaskNamesHandle, TaskNamesProps>((_props, ref) => {
         readText(request, "TaskNames.begin-other.request");
         return dispatchAction($owner, (): ActionResult<void> => {
             const operand = request;
-            return sendSignals($owner, () => $load_valueTasks_2.start($afterCommit => $afterCommit(), ($view_3, $task_3) => load_value_2($view_3, $task_3, operand), observeNativeTask));
+            return sendSignals($owner, () => {
+                $load_valueTasks_2.start($afterCommit => $afterCommit(), ($view_3, $task_3) => load_value_2($view_3, $task_3, operand), observeNativeTask);
+            });
         });
     }
     function cancel_load(): ActionDispatch<void> {
         return dispatchAction($owner, (): ActionResult<void> => {
-            return sendSignals($owner, () => $load_valueTasks.cancel($afterCommit => $afterCommit()));
+            return sendSignals($owner, () => {
+                $load_valueTasks.cancel($afterCommit => $afterCommit());
+            });
         });
     }
     const [$retireTasks] = useState(() => () => {

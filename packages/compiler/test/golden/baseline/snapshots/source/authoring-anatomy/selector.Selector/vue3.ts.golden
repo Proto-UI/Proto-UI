@@ -102,7 +102,9 @@ const Group = defineComponent({
         }
         if (!(stateCell.value.active === s_active) || !Object.is(stateCell.value.orderChanges, s_orderChanges))
             stateCell.value = Object.freeze({ active: s_active, orderChanges: s_orderChanges });
-        return sendSignals($owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; (($p => () => { $p().reconcile(); })(prepared[0]))(); });
+        return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+            pendingEffect![0]().reconcile();
+        });
       });
     };
     const act_navigate = (key: string): ActionDispatch => {
@@ -131,7 +133,11 @@ const Group = defineComponent({
         pendingEffect_2 = [fn_focusValue(target, Object.freeze({}))];
         if (!(stateCell.value.active === s_active))
             stateCell.value = Object.freeze({ ...stateCell.value, active: s_active });
-        return sendSignals($owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; (($p => () => { $p().mark(); })(prepared[0]))(); }, pendingEffect_2 === undefined ? undefined : () => { const prepared_2 = pendingEffect_2!; pendingEffect_2 = undefined; (($p => () => { $p().focusSelf({ "reason": "keyboard", "preventScroll": true }); })(prepared_2[0]))(); });
+        return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+            pendingEffect![0]().mark();
+        }, pendingEffect_2 === undefined ? undefined : () => {
+            pendingEffect_2![0]().focusSelf({ reason: "keyboard", preventScroll: true });
+        });
       });
     };
     const act_discard = (): ActionDispatch => {
@@ -144,7 +150,11 @@ const Group = defineComponent({
         const operand_2 = target;
         if (!(stateCell.value.active === s_active))
             stateCell.value = Object.freeze({ ...stateCell.value, active: s_active });
-        return sendSignals($owner, () => { (($p => () => { $p().mark(); })(operand))(); }, () => { (($p => () => { $p().focusSelf(); })(operand_2))(); });
+        return sendSignals($owner, () => {
+            operand().mark();
+        }, () => {
+            operand_2().focusSelf();
+        });
       });
     };
     const $inputRoot = shallowRef<HTMLElement | null>(null);
@@ -252,7 +262,9 @@ const Choice = defineComponent({
       return dispatchAction($owner, ($in: ChoiceInputs) => {
         $inputs = $in;
         const operand = $part_fam_0.partsOf("root")[0]!;
-        return sendSignals($owner, () => { (($p => () => { $p().reconcile(); })(operand))(); });
+        return sendSignals($owner, () => {
+            operand().reconcile();
+        });
       });
     };
     const act_keydown = (event: Data5): ActionDispatch => {
@@ -268,7 +280,9 @@ const Choice = defineComponent({
         if (event.key === "ArrowLeft" || event.key === "ArrowRight" || event.key === "Home" || event.key === "End") {
             pendingEffect = [$part_fam_0.partsOf("root")[0]!, event.key];
         }
-        return sendSignals($owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; ((($p, $a0) => () => { $p().navigate($a0); })(prepared[0], prepared[1]))(); });
+        return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+            pendingEffect![0]().navigate(pendingEffect![1]);
+        });
       });
     };
     const act_publishFocus = (value0: boolean, value1: boolean): ActionDispatch => {

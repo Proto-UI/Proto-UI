@@ -51,7 +51,7 @@ export interface LevelRelayProps {
 }
 type LevelRelayInputs = { readonly $c0: ContextValue<string> };
 function LABEL_2(level: string): string {
-  return ("[" + level + "]");
+  return "[" + level + "]";
 }
 function LevelRelay($props: LevelRelayProps) {
   const $c0 = useRequiredContext(LEVEL, "LevelRelay.level");

@@ -106,7 +106,9 @@ export class ControlledNumber extends HTMLElement {
         const $n0 = this.#m_2(), $oc0 = !Object.is($o0, $n0);
         if ($oc0)
             observeCallback(this.#a());
-        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("request", { detail: prepared[0], bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("request", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+        });
       });
     });
   }
@@ -116,7 +118,9 @@ export class ControlledNumber extends HTMLElement {
       return this.#_with($inputs, () => {
         this.#_create();
         const operand = this.#s;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("observed", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("observed", { detail: operand, bubbles: true, cancelable: true }));
+        });
       });
     });
   }

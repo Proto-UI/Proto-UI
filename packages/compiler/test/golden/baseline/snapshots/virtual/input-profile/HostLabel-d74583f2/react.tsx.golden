@@ -9,7 +9,7 @@ function readHostLabelInputs($props: HostLabelProps) {
 }
 type HostLabelInputs = ReturnType<typeof readHostLabelInputs>;
 function text_2(on: boolean): string {
-  return (on ? "On" : "Off");
+  return on ? "On" : "Off";
 }
 function HostLabel($props: HostLabelProps) {
   const $inputs = readHostLabelInputs($props);

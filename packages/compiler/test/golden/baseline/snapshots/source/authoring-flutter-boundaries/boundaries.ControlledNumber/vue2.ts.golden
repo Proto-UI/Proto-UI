@@ -64,7 +64,9 @@ const ControlledNumber = Vue.extend({
     const act_changed = (): ActionDispatch => {
       return dispatchAction($owner, () => {
         const operand = $st.stateCell.local;
-        return sendSignals($owner, () => { $vm.$emit("observed", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("observed", operand);
+        });
       });
     };
     const act_change = (next: number): ActionDispatch => {
@@ -87,7 +89,9 @@ const ControlledNumber = Vue.extend({
         const chgObs = !Object.is(prevObs, fn_obs_0());
         if (chgObs)
             observeCallback(act_changed());
-        return sendSignals($owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; $vm.$emit("request", prepared[0]); });
+        return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+            $vm.$emit("request", pendingEffect![0]);
+        });
       });
     };
     const $init = () => {

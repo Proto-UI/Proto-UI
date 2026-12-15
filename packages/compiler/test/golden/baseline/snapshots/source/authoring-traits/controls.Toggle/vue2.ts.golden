@@ -122,7 +122,9 @@ const Toggle = Vue.extend({
         pendingEffect = [next];
         if (!($st.stateCell_2.active === s_active))
             $st.stateCell_2 = Object.freeze({ ...$st.stateCell_2, active: s_active });
-        return sendSignals($owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; $vm.$emit("request", prepared[0]); });
+        return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+            $vm.$emit("request", pendingEffect![0]);
+        });
       });
     };
     const act_clear = ($dispatch = dispatchAction): ActionDispatch => {

@@ -65,7 +65,11 @@ const ListenerErrors = Vue.extend({
                 count.value = Object.freeze({
                     value: count_2
                 });
-                return actionValue(sendSignals($owner, $inputs => $inputs.$signal_first?.(operand), $inputs => $inputs.$signal_second?.(operand_2)), operand_3);
+                return actionValue(sendSignals($owner, $inputs => {
+                    $inputs.$signal_first?.(operand);
+                }, $inputs => {
+                    $inputs.$signal_second?.(operand_2);
+                }), operand_3);
             });
         }
         Object.defineProperty($vm, ListenerErrorsKey, {

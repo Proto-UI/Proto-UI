@@ -10,7 +10,6 @@ import {
   viewNodes,
   type CapabilityKind,
   type CapabilityUse,
-  type CommitEffect,
   type ComponentBody,
   type ComponentIR,
   type DataRef,
@@ -28,7 +27,7 @@ import {
   call,
   hostExpression,
 } from './typescript-ast.ts';
-import { tsVariable, tsBlock } from './typescript-flow.ts';
+import { tsVariable, tsBlock, tsParam, tsTaskCall, type TsDelivery } from './typescript-flow.ts';
 import { PREFERENCE_KEYS } from '../capabilities.ts';
 import {
   affectedObservers,
@@ -53,9 +52,7 @@ import {
   quoteStr as q,
 } from './code-writer.ts';
 import {
-  actionCompletion,
   allocDataUsage,
-  anatomyCallCode,
   bodyFacts,
   buildAnatomyFamilies,
   capInputFn,
@@ -70,7 +67,6 @@ import {
   emitDomEventConnection,
   emitEquality,
   lowerEquality,
-  emitCommitEffects,
   emitView,
   emitExprNode as emitTsExprNode,
   emitHandleInterface,
@@ -78,7 +74,6 @@ import {
   emitPresentationAttachments,
   emitProjectionInterface,
   emitPropsInterface,
-  emitTaskCommitSelection,
   emitTaskPublication,
   emitTraitAttachments,
   emitTsType,
@@ -140,10 +135,8 @@ interface ExprHooks {
   part?: (famId: string) => string;
   locals: Map<string, string>;
 }
-/** React's statement printing: leaves receive printed values; a return its printed value. */
-type ReactOps = Pick<StmtOps, 'fail' | 'task' | 'commit'> & {
+type ReactOps = Pick<StmtOps, 'fail' | 'task' | 'publish' | 'result' | 'delivery'> & {
   set?: (t: string, v: ts.Expression, sc: NameAllocator) => readonly ts.Statement[];
-  ret?: (v?: string) => void;
 };
 
 /** Emit a complete TypeScript/TSX React module for a Structured HIR v6 component unit. */
@@ -456,7 +449,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         ...o,
         evalNode: (e) => emitNode(e, h),
         bindLocal: (b, v) => h.locals.set(b.id, v),
-        ret: (v) => o.ret?.(v && emitExpr(v, h)),
         leaf: (s, sc) => {
           if (s.kind === 'set') {
             if (!o.set) reject('host-lowering', s.source, 'React write has no host realization.');
@@ -472,38 +464,38 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         },
       };
     };
-    const commitEffects = (
-      effects: readonly CommitEffect[],
-      h: ExprHooks,
-      scope: NameAllocator,
-      task = false
-    ): string[] => {
-      tsCtx.localNames = h.locals;
-      return emitCommitEffects(
-        tsCtx,
-        effects,
-        scope,
-        {
-          expression: (value) => emitExpr(value, h),
-          signal: (signal, value) =>
-            `${mem('$i', eventPropName(signal.name, 'onCamelCase'))}?.(${value()})`,
-          start: (id, args) => {
-            const target = tasks.get(id)!;
-            return task
-              ? `${mem('$view', `$start_${target.key}`)}(${args.join(', ')})`
-              : `${mem('$tasks', target.key)}.start(($e) => $e(), ($view, $task) => ${target.fnName}(${['$view', '$task', ...args].join(', ')}), ${useSup('observeNativeTask')})`;
-          },
-          cancel: (id) =>
-            task
-              ? `${mem('$view', `$cancel_${tasks.get(id)!.key}`)}()`
-              : `${mem('$tasks', tasks.get(id)!.key)}.cancel(($e) => $e())`,
-          anatomy: anatomyCallCode,
-          host: 'React',
-        },
-        task,
-        `$i: ${hasIn ? inputsT : 'undefined'}`
-      );
-    };
+    const delivery = (task: boolean): TsDelivery => ({
+      owner: task ? member(identifier('$view'), '$owner') : identifier('$owner'),
+      support: (name) => identifier(useSup(name)),
+      input: tsParam(
+        '$i',
+        hasIn
+          ? tsFactory.createTypeReferenceNode(inputsT)
+          : tsFactory.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)
+      ),
+      signal: (target, value) =>
+        tsFactory.createCallChain(
+          member(identifier('$i'), eventPropName(sigs.get(target)!.name, 'onCamelCase')),
+          tsFactory.createToken(ts.SyntaxKind.QuestionDotToken),
+          undefined,
+          [value()]
+        ),
+      task(kind, id, args, scope) {
+        const target = tasks.get(id)!;
+        if (task) return call(member(identifier('$view'), `$${kind}_${target.key}`), args);
+        return tsTaskCall(
+          member(identifier('$tasks'), target.key),
+          scope,
+          kind === 'start'
+            ? {
+                run: identifier(target.fnName),
+                args,
+                observe: identifier(useSup('observeNativeTask')),
+              }
+            : undefined
+        );
+      },
+    });
 
     const readProp = (p: InputBinding): string => {
       const props = identifier('$props');
@@ -636,7 +628,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
                 ctx: (id) => capN.get(id)!,
                 part: (famId) => capP.get(famId)!,
               },
-              { ret: (v) => w.line(v ? `return ${v};` : 'return;') }
+              {}
             )
           );
         }
@@ -711,7 +703,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
       const fn = fns.get(t.fn)!,
         tk = tasks.get(t.fn)!,
         retT = tsType(fn.binding.type);
-      const plan = info.behaviors.get(t.fn)!.task!;
       w.line(
         `type ${tk.viewT} = { ${taskSlots(t.fn)
           .map(([k, ty]) => `${pk(k)}: ${ty}`)
@@ -738,14 +729,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         part: (famId) => mem('$view', families.get(famId)!.slot),
       };
       const tOps = stmtOps(tH, {
-        commit: (boundary, scope) => {
-          emitTaskCommitSelection(w, plan, boundary, '$view');
-          if (!boundary.effects.length) return;
-          const effects = commitEffects(boundary.effects, tH, scope, true);
-          w.line(
-            `$view.$deliver = () => ${useSup('sendSignals')}($view.$owner, ${effects.join(', ')});`
-          );
-        },
+        delivery: delivery(true),
         set: (tgt, val) => [
           tsFactory.createExpressionStatement(
             tsFactory.createAssignment(member(identifier('$view'), taskFieldKeys.get(tgt)!), val)
@@ -1243,7 +1227,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
             }
           const pH: ExprHooks = { ...lH, locals },
             aH: ExprHooks = stage ? { ...pH, field: (id) => staged.get(id) ?? lH.field(id) } : pH;
-          const completion = actionCompletion(w, carriesValue, useSup);
           const ops = stmtOps(aH, {
             set: (target, value, scope) =>
               stage
@@ -1253,34 +1236,18 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
                     ),
                   ]
                 : writeNodes(target, value, scope),
-            commit: (boundary, scope) => {
-              if (boundary.fields.length) {
-                const publish = () => {
-                  if (stage)
-                    for (const field of boundary.fields)
-                      emitWrite(field, staged.get(field)!, scope);
-                  if (hasPres) w.line('$publishView();');
-                  if (nativeCap) w.line('$updateNativeControl();');
-                };
-                if (stage)
-                  emitObserve(
-                    affectedObservers(info.observers, boundary.fields),
-                    pH,
-                    pH,
-                    publish,
-                    scope
-                  );
-                else publish();
-              }
-              const effects = commitEffects(boundary.effects, aH, scope);
-              completion.commit(
-                effects.length
-                  ? `${useSup('sendSignals')}($owner, ${effects.join(', ')})`
-                  : undefined,
-                scope
-              );
+            delivery: delivery(false),
+            result: carriesValue ? 'value' : 'void',
+            publish(fields, scope) {
+              const publish = () => {
+                if (stage) for (const field of fields) emitWrite(field, staged.get(field)!, scope);
+                if (hasPres) w.line('$publishView();');
+                if (nativeCap) w.line('$updateNativeControl();');
+              };
+              if (stage)
+                emitObserve(affectedObservers(info.observers, fields), pH, pH, publish, scope);
+              else publish();
             },
-            ret: completion.ret,
             fail: ({ reason, source }) =>
               w.line(
                 reenter

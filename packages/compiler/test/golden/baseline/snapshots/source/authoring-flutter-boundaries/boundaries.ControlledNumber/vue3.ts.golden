@@ -59,7 +59,9 @@ const ControlledNumber = defineComponent({
     const act_changed = (): ActionDispatch => {
       return dispatchAction($owner, () => {
         const operand = stateCell.value.local;
-        return sendSignals($owner, () => { emit_observed(operand); });
+        return sendSignals($owner, () => {
+            emit_observed(operand);
+        });
       });
     };
     const act_change = (next: number): ActionDispatch => {
@@ -82,7 +84,9 @@ const ControlledNumber = defineComponent({
         const chgObs = !Object.is(prevObs, fn_obs_0());
         if (chgObs)
             observeCallback(act_changed());
-        return sendSignals($owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; emit_request(prepared[0]); });
+        return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+            emit_request(pendingEffect![0]);
+        });
       });
     };
     let $prevIn = $owner.read();

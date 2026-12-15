@@ -92,7 +92,7 @@ function readExactInputs($props: ExactProps) {
 }
 type ExactInputs = ReturnType<typeof readExactInputs>;
 function text(revision: number): string {
-  return (revision === 1 ? "one" : "other");
+  return revision === 1 ? "one" : "other";
 }
 const Exact = forwardRef<ExactHandle, ExactProps>(function Exact($props, $ref) {
   const [$geometry] = useState(() => new (ViewGeometry)("exact"));
@@ -135,7 +135,9 @@ const Exact = forwardRef<ExactHandle, ExactProps>(function Exact($props, $ref) {
       measuredRef.current = w_measured;
       setMeasured(w_measured);
       $publishView();
-      return sendSignals($owner, ($i: ExactInputs) => { $i.onSampled?.(operand); });
+      return sendSignals($owner, ($i: ExactInputs) => {
+          $i.onSampled?.(operand);
+      });
     });
   }
   const $revision = revision;
@@ -161,7 +163,7 @@ function readLaterInputs($props: LaterProps) {
 }
 type LaterInputs = ReturnType<typeof readLaterInputs>;
 function text_2(revision: number): string {
-  return (revision === 1 ? "one" : "other");
+  return revision === 1 ? "one" : "other";
 }
 const Later = forwardRef<LaterHandle, LaterProps>(function Later($props, $ref) {
   const [$geometry] = useState(() => new (ViewGeometry)("at-least"));
@@ -204,7 +206,9 @@ const Later = forwardRef<LaterHandle, LaterProps>(function Later($props, $ref) {
       measuredRef.current = w_measured;
       setMeasured(w_measured);
       $publishView();
-      return sendSignals($owner, ($i: LaterInputs) => { $i.onSampled?.(operand); });
+      return sendSignals($owner, ($i: LaterInputs) => {
+          $i.onSampled?.(operand);
+      });
     });
   }
   const $revision = revision;
@@ -248,7 +252,9 @@ function Axis($props: AxisProps) {
     }
     return dispatchAction($owner, ($inputs) => {
       const operand = s;
-      return sendSignals($owner, ($i: AxisInputs) => { $i.onDragged?.(operand); });
+      return sendSignals($owner, ($i: AxisInputs) => {
+          $i.onDragged?.(operand);
+      });
     });
   }
   const $revision = $geometry.revisionFor($inputs.reverse, $inputs.disabled);
@@ -294,7 +300,9 @@ function Rows($props: RowsProps) {
     }
     return dispatchAction($owner, ($inputs) => {
       const operand = s;
-      return sendSignals($owner, ($i: RowsInputs) => { $i.onScrolled?.(operand); });
+      return sendSignals($owner, ($i: RowsInputs) => {
+          $i.onScrolled?.(operand);
+      });
     });
   }
   function window(s: Data3): ActionDispatch {
@@ -303,7 +311,9 @@ function Rows($props: RowsProps) {
     }
     return dispatchAction($owner, ($inputs) => {
       const operand = s;
-      return sendSignals($owner, ($i: RowsInputs) => { $i.onWindowed?.(operand); });
+      return sendSignals($owner, ($i: RowsInputs) => {
+          $i.onWindowed?.(operand);
+      });
     });
   }
   const $revision = $geometry.revisionFor(true, $inputs.position, $inputs.items, $inputs.extent, 1, 12);
@@ -370,7 +380,9 @@ function Fade($props: FadeProps) {
     }
     return dispatchAction($owner, ($inputs) => {
       const operand = s;
-      return sendSignals($owner, ($i: FadeInputs) => { $i.onChanged?.(operand); });
+      return sendSignals($owner, ($i: FadeInputs) => {
+          $i.onChanged?.(operand);
+      });
     });
   }
   const $revision = $inputs.noise;

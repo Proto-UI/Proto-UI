@@ -62,40 +62,40 @@ function readGlassButtonInputs($props: GlassButtonProps) {
 }
 type GlassButtonInputs = ReturnType<typeof readGlassButtonInputs>;
 function when(preference_reducedMotion: string): boolean {
-  return (preference_reducedMotion === "reduce");
+  return preference_reducedMotion === "reduce";
 }
 function when_2(variant: string): boolean {
-  return (variant === "regular" || variant === "conflict");
+  return variant === "regular" || variant === "conflict";
 }
 function when_3(variant: string): boolean {
-  return (variant === "prominent");
+  return variant === "prominent";
 }
 function when_4(variant: string): boolean {
-  return (variant === "clear");
+  return variant === "clear";
 }
 function when_5(preference_reducedMotion: string, pressed: boolean): boolean {
-  return (pressed && preference_reducedMotion === "no-preference");
+  return pressed && preference_reducedMotion === "no-preference";
 }
 function when_6(material: string, variant: string, pressed: boolean): boolean {
-  return (material === "auto" && variant === "regular" && !pressed);
+  return material === "auto" && variant === "regular" && !pressed;
 }
 function when_7(material: string, variant: string, pressed: boolean): boolean {
-  return (material === "auto" && variant === "regular" && pressed);
+  return material === "auto" && variant === "regular" && pressed;
 }
 function when_8(material: string, variant: string): boolean {
-  return (material === "auto" && variant === "prominent");
+  return material === "auto" && variant === "prominent";
 }
 function when_9(material: string, variant: string): boolean {
-  return (material === "auto" && variant === "clear");
+  return material === "auto" && variant === "clear";
 }
 function when_10(material: string, variant: string): boolean {
-  return (material === "auto" && variant === "conflict");
+  return material === "auto" && variant === "conflict";
 }
 function when_11(material: string, variant: string): boolean {
-  return (material === "auto" && variant === "conflict");
+  return material === "auto" && variant === "conflict";
 }
 function text(preference_reducedMotion: string): string {
-  return (preference_reducedMotion === "reduce" ? "Glass(Reduced)" : "Glass");
+  return preference_reducedMotion === "reduce" ? "Glass(Reduced)" : "Glass";
 }
 const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>(function GlassButton($props, $ref) {
   const [$geometry] = useState(() => new (ViewGeometry)());
@@ -128,7 +128,9 @@ const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>(function Gla
   function emitMotion(): ActionDispatch {
     return dispatchAction($owner, ($inputs) => {
       const operand = $self.preference_reducedMotion;
-      return sendSignals($owner, ($i: GlassButtonInputs) => { $i.onMotion?.(operand); });
+      return sendSignals($owner, ($i: GlassButtonInputs) => {
+          $i.onMotion?.(operand);
+      });
     });
   }
   function pressStart(): ActionDispatch {
@@ -191,7 +193,9 @@ const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>(function Gla
       $self.decision = w_decision;
       setDecision(w_decision);
       $publishView();
-      return sendSignals($owner, ($i: GlassButtonInputs) => { $i.onSample?.(operand); });
+      return sendSignals($owner, ($i: GlassButtonInputs) => {
+          $i.onSample?.(operand);
+      });
     });
   }
   const $revision = $geometry.revisionFor(when_6($inputs.material, $inputs.variant, pressed), when_7($inputs.material, $inputs.variant, pressed), when_8($inputs.material, $inputs.variant), when_9($inputs.material, $inputs.variant), when_10($inputs.material, $inputs.variant), when_11($inputs.material, $inputs.variant), mergeTwTokensV0([...Object.freeze(["glass-root"]), ...(when(preference_reducedMotion) ? Object.freeze(["reduced-motion"]) : []), ...(when_2($inputs.variant) ? Object.freeze(["surface-regular"]) : []), ...(when_3($inputs.variant) ? Object.freeze(["surface-prominent"]) : []), ...(when_4($inputs.variant) ? Object.freeze(["surface-clear"]) : []), ...(when_5(preference_reducedMotion, pressed) ? Object.freeze(["is-pressed"]) : [])]).tokens.join(" "), $inputs.preferenceSource, $inputs.materialProvider);

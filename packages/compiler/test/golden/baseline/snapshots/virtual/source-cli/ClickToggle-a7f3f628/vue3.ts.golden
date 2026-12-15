@@ -79,7 +79,9 @@ const ClickToggle = defineComponent({
         }
         pendingEffect = [Object.freeze({ active: next })];
         st_localActive.value = s_localActive;
-        return sendSignals($owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; emit_click(prepared[0]); });
+        return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+            emit_click(pendingEffect![0]);
+        });
       });
     };
     const $handle: ClickToggleHandle = {

@@ -140,7 +140,9 @@ const Single = Vue.extend({
       }
       return dispatchAction($owner, () => {
         const operand = facts;
-        return sendSignals($owner, () => { $vm.$emit("edited", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("edited", operand);
+        });
       });
     };
     const act_publishFocus = (value0: boolean, value1: boolean): ActionDispatch => {

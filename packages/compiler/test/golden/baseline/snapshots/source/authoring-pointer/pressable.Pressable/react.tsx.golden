@@ -85,7 +85,9 @@ const Pressable = forwardRef<PressableHandle, PressableProps>(function Pressable
       setHovered(w_hovered);
       $self.pressed = w_pressed;
       setPressed(w_pressed);
-      return sendSignals($owner, ($i: PressableInputs) => { $i.onLeft?.(operand); });
+      return sendSignals($owner, ($i: PressableInputs) => {
+          $i.onLeft?.(operand);
+      });
     });
   }
   function countLeave(): ActionDispatch {

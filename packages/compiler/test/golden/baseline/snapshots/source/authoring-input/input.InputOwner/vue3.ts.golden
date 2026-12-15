@@ -69,7 +69,9 @@ const InputOwner = defineComponent({
       }
       return dispatchAction($owner, () => {
         const operand = facts;
-        return sendSignals($owner, () => { emit_point(operand); });
+        return sendSignals($owner, () => {
+            emit_point(operand);
+        });
       });
     };
     const act_keyDown = (facts: Data1): ActionDispatch => {
@@ -80,7 +82,11 @@ const InputOwner = defineComponent({
         const label = stateCell.value.eligible ? "key-enabled" : "key-disabled";
         const operand = facts;
         const operand_2 = label;
-        return sendSignals($owner, () => { emit_keys(operand); }, () => { emit_entry(operand_2); });
+        return sendSignals($owner, () => {
+            emit_keys(operand);
+        }, () => {
+            emit_entry(operand_2);
+        });
       });
     };
     const act_keyUp = (facts: Data1): ActionDispatch => {
@@ -89,37 +95,51 @@ const InputOwner = defineComponent({
       }
       return dispatchAction($owner, () => {
         const operand = facts;
-        return sendSignals($owner, () => { emit_keys(operand); });
+        return sendSignals($owner, () => {
+            emit_keys(operand);
+        });
       });
     };
     const act_rootUp = (): ActionDispatch => {
       return dispatchAction($owner, () => {
-        return sendSignals($owner, () => { emit_entry("root-up"); });
+        return sendSignals($owner, () => {
+            emit_entry("root-up");
+        });
       });
     };
     const act_rootDown = (): ActionDispatch => {
       return dispatchAction($owner, () => {
-        return sendSignals($owner, () => { emit_entry("root-down"); });
+        return sendSignals($owner, () => {
+            emit_entry("root-down");
+        });
       });
     };
     const act_start = (): ActionDispatch => {
       return dispatchAction($owner, () => {
-        return sendSignals($owner, () => { emit_entry("start"); });
+        return sendSignals($owner, () => {
+            emit_entry("start");
+        });
       });
     };
     const act_end = (): ActionDispatch => {
       return dispatchAction($owner, () => {
-        return sendSignals($owner, () => { emit_entry("end"); });
+        return sendSignals($owner, () => {
+            emit_entry("end");
+        });
       });
     };
     const act_cancel = (): ActionDispatch => {
       return dispatchAction($owner, () => {
-        return sendSignals($owner, () => { emit_entry("cancel"); });
+        return sendSignals($owner, () => {
+            emit_entry("cancel");
+        });
       });
     };
     const act_commit = (): ActionDispatch => {
       return dispatchAction($owner, () => {
-        return sendSignals($owner, () => { emit_entry("commit"); });
+        return sendSignals($owner, () => {
+            emit_entry("commit");
+        });
       });
     };
     const act_enable = (): ActionDispatch => {
@@ -152,7 +172,11 @@ const InputOwner = defineComponent({
         const operand = ctx_sample();
         if (!(stateCell.value.eligible === s_eligible))
             stateCell.value = Object.freeze({ ...stateCell.value, eligible: s_eligible });
-        return sendSignals($owner, () => { emit_entry(operand); }, () => { emit_entry("tail"); });
+        return sendSignals($owner, () => {
+            emit_entry(operand);
+        }, () => {
+            emit_entry("tail");
+        });
       });
     };
     const act_sampleOnce = (): ActionDispatch => {
@@ -163,7 +187,9 @@ const InputOwner = defineComponent({
         const operand = ctx_sample();
         if (!(stateCell.value.eligible === s_eligible))
             stateCell.value = Object.freeze({ ...stateCell.value, eligible: s_eligible });
-        return sendSignals($owner, () => { emit_entry(operand); });
+        return sendSignals($owner, () => {
+            emit_entry(operand);
+        });
       });
     };
     const $inputRoot = shallowRef<HTMLElement | null>(null);

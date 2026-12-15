@@ -136,7 +136,13 @@ const TaskBranches = forwardRef<TaskBranchesHandle, TaskBranchesProps>((_props, 
             const operand = d;
             const operand_2 = d;
             const operand_3 = d;
-            return sendSignals($owner, () => $guardedTasks.start($afterCommit => $afterCommit(), ($view_4, $task_4) => guarded($view_4, $task_4, operand), observeNativeTask), () => $retriedTasks.start($afterCommit_2 => $afterCommit_2(), ($view_5, $task_5) => retried($view_5, $task_5, operand_2), observeNativeTask), () => $nestedTasks.start($afterCommit_3 => $afterCommit_3(), ($view_6, $task_6) => nested($view_6, $task_6, operand_3), observeNativeTask));
+            return sendSignals($owner, () => {
+                $guardedTasks.start($afterCommit => $afterCommit(), ($view_4, $task_4) => guarded($view_4, $task_4, operand), observeNativeTask);
+            }, () => {
+                $retriedTasks.start($afterCommit_2 => $afterCommit_2(), ($view_5, $task_5) => retried($view_5, $task_5, operand_2), observeNativeTask);
+            }, () => {
+                $nestedTasks.start($afterCommit_3 => $afterCommit_3(), ($view_6, $task_6) => nested($view_6, $task_6, operand_3), observeNativeTask);
+            });
         });
     }
     const [$retireTasks] = useState(() => () => {

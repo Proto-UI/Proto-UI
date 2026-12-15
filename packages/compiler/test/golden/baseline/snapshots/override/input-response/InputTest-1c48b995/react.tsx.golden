@@ -16,10 +16,10 @@ type Data0 = {
 export interface InputTestProps {
 }
 function isSpace(facts: Data0): boolean {
-  return (facts.key === " ");
+  return facts.key === " ";
 }
 function preventDefault(enabled: boolean, facts: Data0): boolean {
-  return (isSpace(facts) && enabled);
+  return isSpace(facts) && enabled;
 }
 function InputTest($props: InputTestProps) {
   const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {

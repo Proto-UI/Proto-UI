@@ -48,7 +48,9 @@ const NativeTaskCounter = Vue.extend({
             return $task.await($signal_2 => ownedDelay(arg, $signal_2), ($view, $task) => {
                 $view.status = "done";
                 status.value = $view.status;
-                $view.$outcome = sendSignals($owner, $inputs => $inputs.$signal_finished?.("done"));
+                $view.$outcome = sendSignals($owner, $inputs => {
+                    $inputs.$signal_finished?.("done");
+                });
                 return $task.complete(undefined);
             });
         }
@@ -62,7 +64,9 @@ const NativeTaskCounter = Vue.extend({
         })), true);
         function begin(): ActionDispatch<void> {
             return dispatchAction($owner, (): ActionResult<void> => {
-                return sendSignals($owner, () => $loadTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => load($view_2, $task_2), observeNativeTask));
+                return sendSignals($owner, () => {
+                    $loadTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => load($view_2, $task_2), observeNativeTask);
+                });
             });
         }
         const $viewEpoch = bindViewEpoch((_root, $signal) => {

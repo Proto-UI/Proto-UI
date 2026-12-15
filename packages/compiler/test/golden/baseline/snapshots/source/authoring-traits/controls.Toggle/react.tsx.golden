@@ -37,7 +37,7 @@ function readToggleInputs($props: ToggleProps) {
 }
 type ToggleInputs = ReturnType<typeof readToggleInputs>;
 function text(active: boolean): string {
-  return (active ? "On" : "Off");
+  return active ? "On" : "Off";
 }
 function initialize_active(active: Data0): boolean {
   const matched = active;
@@ -110,7 +110,9 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>(function Toggle($props, $re
       }
       pendingEffect = [next];
       activeCell.current = w_active;
-      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: ToggleInputs) => { const prepared = pendingEffect!; pendingEffect = undefined; $i.onRequest?.(prepared[0]); });
+      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: ToggleInputs) => {
+          $i.onRequest?.(pendingEffect![0]);
+      });
     });
   }
   function publishFocus(value0: boolean, value1: boolean): ActionDispatch {

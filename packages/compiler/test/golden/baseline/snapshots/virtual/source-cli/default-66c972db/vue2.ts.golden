@@ -53,7 +53,9 @@ const Created = Vue.extend({
                 phase_2 = "ready";
                 const operand = Object.freeze({ before: before, after: phase_2 });
                 phase.value = phase_2;
-                return sendSignals($owner, $inputs => $inputs.$signal_ready?.(operand));
+                return sendSignals($owner, $inputs => {
+                    $inputs.$signal_ready?.(operand);
+                });
             });
         }
         function settle(): ActionDispatch<void> {
@@ -63,7 +65,9 @@ const Created = Vue.extend({
                 phase_2 = "settled";
                 const operand = Object.freeze({ before: before, after: phase_2 });
                 phase.value = phase_2;
-                return sendSignals($owner, $inputs => $inputs.$signal_Ready?.(operand));
+                return sendSignals($owner, $inputs => {
+                    $inputs.$signal_Ready?.(operand);
+                });
             });
         }
         Object.defineProperty($vm, CreatedKey, {

@@ -38,8 +38,9 @@ const Probe = defineComponent({
         const options = Object.freeze({ reason: fn_reason(performance.now()), preventScroll: false });
         const operand = fn_focusValue($part_fam_0.partsOf("root")[0]!, options);
         const operand_2 = performance.now();
-        const outcome = sendSignals($owner, () => { (($p => () => { $p().focusSelf({ "reason": "keyboard", "preventScroll": false }); })(operand))(); });
-        return actionValue(outcome, operand_2);
+        return actionValue(sendSignals($owner, () => {
+            operand().focusSelf({ reason: "keyboard", preventScroll: false });
+        }), operand_2);
       });
     };
     const act_publishFocus = (value0: boolean, value1: boolean): ActionDispatch => {

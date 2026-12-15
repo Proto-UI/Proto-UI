@@ -40,7 +40,9 @@ const Created = forwardRef<CreatedHandle, CreatedProps>((props, ref) => {
             phase_2 = "ready";
             const operand = Object.freeze({ before: before, after: phase_2 });
             set_phase(phaseRef.current = phase_2);
-            return sendSignals($owner, $inputs => $inputs.$signal_ready?.(operand));
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_ready?.(operand);
+            });
         });
     }
     function settle(): ActionDispatch<void> {
@@ -50,7 +52,9 @@ const Created = forwardRef<CreatedHandle, CreatedProps>((props, ref) => {
             phase_2 = "settled";
             const operand = Object.freeze({ before: before, after: phase_2 });
             set_phase(phaseRef.current = phase_2);
-            return sendSignals($owner, $inputs => $inputs.$signal_ready?.(operand));
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_ready?.(operand);
+            });
         });
     }
     function rename(input: Data1): ActionDispatch<void> {

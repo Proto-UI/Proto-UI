@@ -8,7 +8,6 @@ import {
   type Binding,
   type ContextKeyIR,
   type Stmt,
-  type CommitEffect,
   type ViewNode,
   type ValueType,
 } from '../ir.ts';
@@ -20,6 +19,9 @@ import { ImportBag, NameAllocator, IDENT_RE } from './code-writer.ts';
 import {
   lowerTsStatements,
   type TsTaskNodes,
+  type TsCommit,
+  type TsDelivery,
+  tsTaskCall,
   tsVariable as variable,
   tsParam as param,
   tsBlock as block,
@@ -601,14 +603,10 @@ export function lowerLocalModule(
     locals: Map<string, string>,
     scope: NameAllocator,
     previous: ReadonlyMap<string, ts.Expression> = new Map(),
-    returnValue?: (value: Expr | undefined) => readonly ts.Statement[],
     failure?: (statement: Extract<Stmt, { kind: 'fail' }>) => readonly ts.Statement[],
     extensions: {
       set?: (target: string, value: ts.Expression, scope: NameAllocator) => readonly ts.Statement[];
-      commit?: (
-        statement: Extract<Stmt, { kind: 'commit' }>,
-        scope: NameAllocator
-      ) => readonly ts.Statement[];
+      commit?: TsCommit;
       task?: TsTaskNodes;
     } = {}
   ): ts.Statement[] => {
@@ -616,7 +614,8 @@ export function lowerLocalModule(
     return lowerTsStatements(list, scope, {
       expression: ex,
       typeOf,
-      localName: (key) => locals.get(key),
+      locals,
+      commit: extensions.commit,
       bind: (binding, name) => locals.set(binding.id, name),
       labelHint: (label) => label,
       leaf: (stmt, inner) => {
@@ -624,12 +623,9 @@ export function lowerLocalModule(
           return extensions.set
             ? extensions.set(stmt.target, ex(stmt.value), inner)
             : fields.get(stmt.target)!.storage.write(ex(stmt.value));
-        if (stmt.kind === 'call') {
-          const args = stmt.args.map(ex);
-          if (!stmt.effect) return [exprStmt(invoke(stmt.fn, args, environment))];
-        }
+        if (stmt.kind === 'call' && (!stmt.effect || stmt.effect === 'invoke'))
+          return [exprStmt(invoke(stmt.fn, stmt.args.map(ex), environment))];
         if (stmt.kind === 'fail' && failure) return failure(stmt);
-        if (stmt.kind === 'commit' && extensions.commit) return extensions.commit(stmt, inner);
         if (stmt.kind === 'commit' && !stmt.effects.length) {
           if (!host.notify || !stmt.fields.length) return [];
           const changed = stmt.fields.map((field) => {
@@ -653,7 +649,6 @@ export function lowerLocalModule(
           `Local TypeScript backend has no ${stmt.kind} realization.`
         );
       },
-      ret: returnValue,
       ...(extensions.task ? { task: extensions.task } : {}),
     }).nodes;
   };
@@ -827,80 +822,27 @@ export function lowerLocalModule(
     const groups = new Map(
       ir.tasks.map(({ fn }) => [fn, id(names.take(`$${functions.get(fn)!.binding.name}Tasks`))])
     );
-    const deliver = (
-      effects: readonly CommitEffect[],
-      environment: Environment,
-      locals: Map<string, string>,
-      scope: NameAllocator
-    ) => {
-      if (!effects.length) return actions('committed');
-      return call(actions('sendSignals'), [
-        owner,
-        ...effects.map((effect) => {
-          const slot = effect.guard === undefined ? undefined : locals.get(effect.guard),
-            prepared = slot && scope.take('prepared'),
-            bindings = prepared ? new Map(locals).set(effect.guard!, prepared) : locals,
-            ex = (value: Expr) => expression(value, environment, bindings);
-          let operation: ts.Expression;
-          if (effect.kind === 'emit') {
-            const { key, unit } = signals.get(effect.target)!;
-            operation = f.createCallChain(
-              member(id(current), key),
-              f.createToken(ts.SyntaxKind.QuestionDotToken),
-              undefined,
-              unit ? [] : [ex(effect.value)]
-            );
-          } else {
-            if (effect.effect === 'cap')
-              reject(
-                'host-lowering',
-                effect.source,
-                'A capability requires a native host binding.'
-              );
-            const group = groups.get(effect.fn)!,
-              after = scope.take('$afterCommit'),
-              issue = functionArrow([param(after)], call(id(after))),
-              view = scope.take('$view'),
-              control = scope.take('$task');
-            operation = call(
-              member(group, effect.effect),
-              effect.effect === 'cancel'
-                ? [issue]
-                : [
-                    issue,
-                    functionArrow(
-                      [param(view), param(control)],
-                      call(id(fnNames.get(effect.fn)!), [
-                        id(view),
-                        id(control),
-                        ...effect.args.map(ex),
-                      ])
-                    ),
-                    taskSupport('observeNativeTask'),
-                  ]
-            );
-          }
-          const callback = functionArrow(
-            effect.kind === 'emit' ? [param(current)] : [],
-            prepared
-              ? block([
-                  variable(prepared, f.createNonNullExpression(id(slot!))),
-                  exprStmt(f.createAssignment(id(slot!), id('undefined'))),
-                  exprStmt(operation),
-                ])
-              : operation
-          );
-          return slot
-            ? f.createConditionalExpression(
-                f.createStrictEquality(id(slot), id('undefined')),
-                undefined,
-                id('undefined'),
-                undefined,
-                callback
-              )
-            : callback;
-        }),
-      ]);
+    const delivery: TsDelivery = {
+      owner,
+      support: actions,
+      input: param(current),
+      signal(target, value) {
+        const { key, unit } = signals.get(target)!;
+        return f.createCallChain(
+          member(id(current), key),
+          f.createToken(ts.SyntaxKind.QuestionDotToken),
+          undefined,
+          unit ? [] : [value()]
+        );
+      },
+      task: (kind, target, args, scope) =>
+        tsTaskCall(
+          groups.get(target)!,
+          scope,
+          kind === 'start'
+            ? { run: id(fnNames.get(target)!), args, observe: taskSupport('observeNativeTask') }
+            : undefined
+        ),
     };
     const viewGroups: ts.Statement[] = [],
       retire: ts.Statement[] = [],
@@ -968,7 +910,6 @@ export function lowerLocalModule(
         locals,
         scope,
         new Map(),
-        undefined,
         (failure) => [
           f.createThrowStatement(
             f.createNewExpression(actions('ActionFailure'), undefined, [
@@ -981,22 +922,10 @@ export function lowerLocalModule(
           set(target, value) {
             return [exprStmt(f.createAssignment(environment.get(target)!, value))];
           },
-          commit(boundary, inner) {
-            const index = plan.publicationIndex.get(boundary);
-            if (index === undefined)
-              reject(
-                'ir-shape',
-                boundary.source,
-                'Task commit has no middle-end publication plan.'
-              );
-            const result = publish(plan.publications[index]!, environment);
-            if (boundary.effects.length)
-              result.push(
-                exprStmt(
-                  f.createAssignment(output!, deliver(boundary.effects, environment, locals, inner))
-                )
-              );
-            return result;
+          commit: {
+            delivery,
+            result: { outcome: output },
+            publish: (fields) => publish(fields, environment),
           },
           task: {
             plan,
@@ -1096,8 +1025,7 @@ export function lowerLocalModule(
         resultType = f.createTypeReferenceNode(actions('ActionResult', true), [result]),
         dispatchType = f.createTypeReferenceNode(actions('ActionDispatch', true), [result]),
         prefix: ts.Statement[] = [],
-        actionBody: ts.Statement[] = [],
-        stages = new Map<string, ts.Expression>();
+        actionBody: ts.Statement[] = [];
       if (!reenter || fn.params.length)
         prefix.push(
           f.createIfStatement(
@@ -1157,12 +1085,8 @@ export function lowerLocalModule(
           const binding = fields.get(field)!.field.binding,
             name = scope.take(binding.name);
           actionBody.push(variable(name, live.get(field)!, typeOf(binding.type), true));
-          stages.set(field, id(name));
           environment.set(field, id(name));
         }
-      // resolveSegments captures return/effect operands at their source sites and
-      // places a commit immediately before each successful return, including fallthrough.
-      let outcome: ts.Expression;
       actionBody.push(
         ...statements(
           fn.body,
@@ -1170,13 +1094,6 @@ export function lowerLocalModule(
           locals,
           scope,
           new Map(),
-          (value) => [
-            f.createReturnStatement(
-              value
-                ? call(actions('actionValue'), [outcome, expression(value, environment, locals)])
-                : outcome
-            ),
-          ],
           (failure) => [
             f.createReturnStatement(
               plainNode({ status: 'failed', reason: failure.reason, source: failure.source })
@@ -1184,16 +1101,16 @@ export function lowerLocalModule(
           ],
           {
             set(target, value) {
-              const stage = stages.get(target);
-              return stage
-                ? [exprStmt(f.createAssignment(stage, value))]
+              return stageWrites
+                ? [exprStmt(f.createAssignment(environment.get(target)!, value))]
                 : cells.has(target)
                   ? publish([target], new Map([[target, value]]))
                   : fields.get(target)!.storage.write(value);
             },
-            commit(boundary, inner) {
-              outcome = deliver(boundary.effects, environment, locals, inner);
-              return stageWrites ? publish(boundary.fields, stages) : [];
+            commit: {
+              delivery,
+              result: fn.binding.type === 'unit' ? 'unit' : 'value',
+              ...(stageWrites && { publish: (fields) => publish(fields, environment) }),
             },
           }
         )

@@ -217,15 +217,15 @@ function banner(leftNum: number, leftText: string, current: Data5, lastOutcome: 
   const phase = currentSummary.phase;
   switch (phase.status) {
       case "failed": {
-          return (prefix + ":failed:" + phase.reason);
+          return prefix + ":failed:" + phase.reason;
           break;
       }
       case "idle": {
-          return (prefix + ":idle:" + currentSummary.chip.label);
+          return prefix + ":idle:" + currentSummary.chip.label;
           break;
       }
       case "ready": {
-          return (prefix + ":ready:" + currentSummary.chip.label);
+          return prefix + ":ready:" + currentSummary.chip.label;
           break;
       }
   }
@@ -276,7 +276,9 @@ const CompositeProbe = forwardRef<CompositeProbeHandle, CompositeProbeProps>(fun
           $self.lastOutcome = w_lastOutcome;
           setLastOutcome(w_lastOutcome);
       }
-      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: CompositeProbeInputs) => { const prepared = pendingEffect!; pendingEffect = undefined; $i.onChanged?.(prepared[0]); });
+      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: CompositeProbeInputs) => {
+          $i.onChanged?.(pendingEffect![0]);
+      });
     });
   }
   const $view = createElement("span", { style: $inputs.appearance?.(Object.freeze({ summary: summary($inputs.leftNum, $inputs.leftText, current, lastOutcome), banner: banner($inputs.leftNum, $inputs.leftText, current, lastOutcome), sameChip: sameChip($inputs.leftNum, $inputs.rightNum, $inputs.leftText, $inputs.rightText), sameSelf: sameSelf($inputs.leftNum, $inputs.leftText, current, lastOutcome), samePresence: samePresence($inputs.optA, $inputs.optB), sameOutcome: sameOutcome($inputs.leftNum, $inputs.rightNum, $inputs.leftText, $inputs.ok) })) }, text($inputs.leftNum, $inputs.leftText, current, lastOutcome));

@@ -50,7 +50,9 @@ const TaskHelperTransaction = forwardRef<TaskHelperTransactionHandle, TaskHelper
     }))));
     function created(): ActionDispatch<void> {
         return dispatchAction($owner, (): ActionResult<void> => {
-            return sendSignals($owner, () => $copyTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => copy($view_2, $task_2, "created", "unreached", true), observeNativeTask));
+            return sendSignals($owner, () => {
+                $copyTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => copy($view_2, $task_2, "created", "unreached", true), observeNativeTask);
+            });
         });
     }
     function submit(first: string, last: string, early: boolean): ActionDispatch<void> {
@@ -63,7 +65,9 @@ const TaskHelperTransaction = forwardRef<TaskHelperTransactionHandle, TaskHelper
             const operand = first;
             const operand_2 = last;
             const operand_3 = early;
-            return sendSignals($owner, () => $copyTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => copy($view_2, $task_2, operand, operand_2, operand_3), observeNativeTask));
+            return sendSignals($owner, () => {
+                $copyTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => copy($view_2, $task_2, operand, operand_2, operand_3), observeNativeTask);
+            });
         });
     }
     const [$retireTasks] = useState(() => () => {

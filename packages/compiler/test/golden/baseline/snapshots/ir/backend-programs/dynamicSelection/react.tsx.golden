@@ -47,7 +47,9 @@ const DynamicSelection = forwardRef<DynamicSelectionHandle, DynamicSelectionProp
         return dispatchAction($owner, (): ActionResult<string> => {
             const operand = candidate;
             const operand_2 = acceptedCell.current;
-            return actionValue(sendSignals($owner, $inputs => $inputs.$signal_request?.(operand)), operand_2);
+            return actionValue(sendSignals($owner, $inputs => {
+                $inputs.$signal_request?.(operand);
+            }), operand_2);
         });
     }
     function discard(): ActionDispatch<void> {

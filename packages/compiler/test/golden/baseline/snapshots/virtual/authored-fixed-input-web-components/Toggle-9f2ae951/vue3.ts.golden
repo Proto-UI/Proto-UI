@@ -41,7 +41,9 @@ const Toggle = defineComponent({
         $inputs = $in;
         const active = $inputs.active;
         const operand = Object.freeze({ active: active.kind === "present" ? !active.value : true });
-        return sendSignals($owner, () => { emit_activeChange(operand); });
+        return sendSignals($owner, () => {
+            emit_activeChange(operand);
+        });
       });
     };
     const $handle: ToggleHandle = {

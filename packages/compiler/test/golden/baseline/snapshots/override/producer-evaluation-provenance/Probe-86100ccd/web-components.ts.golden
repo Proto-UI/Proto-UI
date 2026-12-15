@@ -46,8 +46,9 @@ export class Probe extends HTMLElement {
       this.#_create();
       const operand = this.#m_3(this.#part_fam_0.partsOf("root")[0]!, this.#m_2(this.#m(performance.now()), "reason", "keyboard", false));
       const operand_2 = performance.now();
-      const outcome = sendSignals(this.#_owner, () => { (($p => () => { $p().focusSelf({ "reason": "keyboard", "preventScroll": false }); })(operand))(); });
-      return actionValue(outcome, operand_2);
+      return actionValue(sendSignals(this.#_owner, () => {
+          operand().focusSelf({ reason: "keyboard", preventScroll: false });
+      }), operand_2);
     });
   }
   #a(value0: boolean, value1: boolean): ActionDispatch {

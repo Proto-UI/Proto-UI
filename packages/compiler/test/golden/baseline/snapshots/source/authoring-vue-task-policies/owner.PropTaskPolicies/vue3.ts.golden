@@ -90,7 +90,9 @@ const PropTaskPolicies = defineComponent({
             readText(id, "PropTaskPolicies.queue.id");
             return dispatchAction($owner, (): ActionResult<void> => {
                 const operand = id;
-                return sendSignals($owner, () => $serialTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => serial($view_3, $task_3, operand), observeNativeTask));
+                return sendSignals($owner, () => {
+                    $serialTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => serial($view_3, $task_3, operand), observeNativeTask);
+                });
             });
         }
         function submit(id: string): ActionDispatch<void> {
@@ -99,7 +101,9 @@ const PropTaskPolicies = defineComponent({
             readText(id, "PropTaskPolicies.submit.id");
             return dispatchAction($owner, (): ActionResult<void> => {
                 const operand = id;
-                return sendSignals($owner, () => $parallelTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => parallel($view_3, $task_3, operand), observeNativeTask));
+                return sendSignals($owner, () => {
+                    $parallelTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => parallel($view_3, $task_3, operand), observeNativeTask);
+                });
             });
         }
         onBeforeUnmount(() => {

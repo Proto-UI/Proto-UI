@@ -112,7 +112,9 @@ const GlassButton = Vue.extend({
     const act_emitMotion = (): ActionDispatch => {
       return dispatchAction($owner, () => {
         const operand = $st.st_preference_reducedMotion;
-        return sendSignals($owner, () => { $vm.$emit("motion", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("motion", operand);
+        });
       });
     };
     const act_pressStart = (): ActionDispatch => {
@@ -163,7 +165,9 @@ const GlassButton = Vue.extend({
         const operand = value;
         $st.st_decision = s_decision;
         $pubView();
-        return sendSignals($owner, () => { $vm.$emit("sample", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("sample", operand);
+        });
       });
     };
     const act_publishPreferences = (value0: string, value1: string, value2: string, value3: string): ActionDispatch => {

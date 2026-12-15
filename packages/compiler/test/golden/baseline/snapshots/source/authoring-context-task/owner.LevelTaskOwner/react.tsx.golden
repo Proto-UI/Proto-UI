@@ -89,7 +89,9 @@ const LevelTask = forwardRef<LevelTaskHandle, LevelTaskProps>(function LevelTask
   useTaskLifetime($retireTasks);
   function start(): ActionDispatch {
     return dispatchAction($owner, () => {
-      return sendSignals($owner, ($i: LevelTaskInputs) => { $tasks.$task_check.start($e => $e(), ($view, $task) => task_check($view, $task), observeNativeTask); });
+      return sendSignals($owner, () => {
+          $tasks.$task_check.start($afterCommit => $afterCommit(), ($view_2, $task_2) => task_check($view_2, $task_2), observeNativeTask);
+      });
     });
   }
   const $view = createElement("button", { type: "button", onClick: () => { if (!$owner.active()) return; observeNativeAction(start()); }, style: readCallback($props.appearance, "LevelTask.appearance")?.(Object.freeze({ log: log })) }, log);

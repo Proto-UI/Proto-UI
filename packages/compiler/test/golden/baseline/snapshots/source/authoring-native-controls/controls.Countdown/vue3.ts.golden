@@ -100,7 +100,9 @@ const Countdown = defineComponent({
     const act_report = (): ActionDispatch => {
       return dispatchAction($owner, () => {
         const operand = stateCell.value.fired;
-        return sendSignals($owner, () => { emit_elapsed(operand); });
+        return sendSignals($owner, () => {
+            emit_elapsed(operand);
+        });
       });
     };
     const act_start = (duration: number): ActionDispatch => {
@@ -109,7 +111,9 @@ const Countdown = defineComponent({
       }
       return dispatchAction($owner, () => {
         const operand = duration;
-        return sendSignals($owner, () => { $tasks.timer.start($e => $e(), ($v, $t) => $run_timer($v, $t, operand), observeNativeTask); });
+        return sendSignals($owner, () => {
+            $tasks.timer.start($afterCommit => $afterCommit(), ($view_2, $task_2) => $run_timer($view_2, $task_2, operand), observeNativeTask);
+        });
       });
     };
     const act_pause = (): ActionDispatch => {
@@ -120,13 +124,17 @@ const Countdown = defineComponent({
         s_status = "paused";
         if (!Object.is(stateCell.value.remaining, s_remaining) || !(stateCell.value.status === s_status))
             stateCell.value = Object.freeze({ ...stateCell.value, remaining: s_remaining, status: s_status });
-        return sendSignals($owner, () => { $tasks.timer.cancel($e => $e()); });
+        return sendSignals($owner, () => {
+            $tasks.timer.cancel($afterCommit => $afterCommit());
+        });
       });
     };
     const act_resume = (): ActionDispatch => {
       return dispatchAction($owner, () => {
         const operand = stateCell.value.remaining;
-        return sendSignals($owner, () => { $tasks.timer.start($e => $e(), ($v, $t) => $run_timer($v, $t, operand), observeNativeTask); });
+        return sendSignals($owner, () => {
+            $tasks.timer.start($afterCommit => $afterCommit(), ($view_2, $task_2) => $run_timer($view_2, $task_2, operand), observeNativeTask);
+        });
       });
     };
     const act_stop = (): ActionDispatch => {
@@ -135,7 +143,9 @@ const Countdown = defineComponent({
         s_status = "stopped";
         if (!(stateCell.value.status === s_status))
             stateCell.value = Object.freeze({ ...stateCell.value, status: s_status });
-        return sendSignals($owner, () => { $tasks.timer.cancel($e => $e()); });
+        return sendSignals($owner, () => {
+            $tasks.timer.cancel($afterCommit => $afterCommit());
+        });
       });
     };
     const $handle: CountdownHandle = {

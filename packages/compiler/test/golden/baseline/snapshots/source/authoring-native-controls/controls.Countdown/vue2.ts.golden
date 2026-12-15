@@ -105,7 +105,9 @@ const Countdown = Vue.extend({
     const act_report = (): ActionDispatch => {
       return dispatchAction($owner, () => {
         const operand = $st.stateCell.fired;
-        return sendSignals($owner, () => { $vm.$emit("elapsed", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("elapsed", operand);
+        });
       });
     };
     const act_start = (duration: number): ActionDispatch => {
@@ -114,7 +116,9 @@ const Countdown = Vue.extend({
       }
       return dispatchAction($owner, () => {
         const operand = duration;
-        return sendSignals($owner, () => { $tasks.timer.start($e => $e(), ($v, $t) => $run_timer($v, $t, operand), observeNativeTask); });
+        return sendSignals($owner, () => {
+            $tasks.timer.start($afterCommit => $afterCommit(), ($view_2, $task_2) => $run_timer($view_2, $task_2, operand), observeNativeTask);
+        });
       });
     };
     const act_pause = (): ActionDispatch => {
@@ -125,13 +129,17 @@ const Countdown = Vue.extend({
         s_status = "paused";
         if (!Object.is($st.stateCell.remaining, s_remaining) || !($st.stateCell.status === s_status))
             $st.stateCell = Object.freeze({ ...$st.stateCell, remaining: s_remaining, status: s_status });
-        return sendSignals($owner, () => { $tasks.timer.cancel($e => $e()); });
+        return sendSignals($owner, () => {
+            $tasks.timer.cancel($afterCommit => $afterCommit());
+        });
       });
     };
     const act_resume = (): ActionDispatch => {
       return dispatchAction($owner, () => {
         const operand = $st.stateCell.remaining;
-        return sendSignals($owner, () => { $tasks.timer.start($e => $e(), ($v, $t) => $run_timer($v, $t, operand), observeNativeTask); });
+        return sendSignals($owner, () => {
+            $tasks.timer.start($afterCommit => $afterCommit(), ($view_2, $task_2) => $run_timer($view_2, $task_2, operand), observeNativeTask);
+        });
       });
     };
     const act_stop = (): ActionDispatch => {
@@ -140,7 +148,9 @@ const Countdown = Vue.extend({
         s_status = "stopped";
         if (!($st.stateCell.status === s_status))
             $st.stateCell = Object.freeze({ ...$st.stateCell, status: s_status });
-        return sendSignals($owner, () => { $tasks.timer.cancel($e => $e()); });
+        return sendSignals($owner, () => {
+            $tasks.timer.cancel($afterCommit => $afterCommit());
+        });
       });
     };
     const $handle: CountdownHandle = {

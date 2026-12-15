@@ -200,7 +200,9 @@ const AsyncTabPanel = (Vue as VueConstructor<Vue & {
         })));
         function reload(): ActionDispatch<void> {
             return dispatchAction($owner, (): ActionResult<void> => {
-                return sendSignals($owner, () => $loadTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => load($view_2, $task_2), observeNativeTask));
+                return sendSignals($owner, () => {
+                    $loadTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => load($view_2, $task_2), observeNativeTask);
+                });
             });
         }
         function cancel(): ActionDispatch<void> {
@@ -208,7 +210,9 @@ const AsyncTabPanel = (Vue as VueConstructor<Vue & {
                 let panel_2: Data8 = panel.value;
                 panel_2 = Object.freeze({ kind: "cancelled" as const });
                 panel.value = panel_2;
-                return sendSignals($owner, () => $loadTasks.cancel($afterCommit => $afterCommit()));
+                return sendSignals($owner, () => {
+                    $loadTasks.cancel($afterCommit => $afterCommit());
+                });
             });
         }
         Object.defineProperty($vm, AsyncTabPanelKey, {

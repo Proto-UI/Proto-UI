@@ -121,7 +121,9 @@ const Panel = (Vue as VueConstructor<Vue & { readonly ctx_open: () => boolean; r
         $inputs = $in;
         const operand = $part_fam_0.partsOf("root")[0]!;
         const operand_2 = reason;
-        return sendSignals($owner, () => { ((($p, $a0) => () => { $p().close($a0); })(operand, operand_2))(); });
+        return sendSignals($owner, () => {
+            operand().close(operand_2);
+        });
       });
     };
     const act_measure = (s: Data2): ActionDispatch => {
@@ -130,7 +132,9 @@ const Panel = (Vue as VueConstructor<Vue & { readonly ctx_open: () => boolean; r
       }
       return dispatchAction($owner, () => {
         const operand = s;
-        return sendSignals($owner, () => { $vm.$emit("positioned", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("positioned", operand);
+        });
       });
     };
     const $bindInputs = bindInputView(($root, $signal) => {

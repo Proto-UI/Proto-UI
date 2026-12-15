@@ -41,12 +41,16 @@ const CleanupOwner = Vue.extend({
         });
         function cleanupFirst($dispatch = dispatchAction): ActionDispatch<void> {
             return $dispatch($owner, (): ActionResult<void> => {
-                return sendSignals($owner, $inputs => $inputs.$signal_notice?.("first"));
+                return sendSignals($owner, $inputs => {
+                    $inputs.$signal_notice?.("first");
+                });
             });
         }
         function cleanupSecond($dispatch = dispatchAction): ActionDispatch<void> {
             return $dispatch($owner, (): ActionResult<void> => {
-                return sendSignals($owner, $inputs => $inputs.$signal_notice?.("second"));
+                return sendSignals($owner, $inputs => {
+                    $inputs.$signal_notice?.("second");
+                });
             });
         }
         function increment(): ActionDispatch<void> {

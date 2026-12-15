@@ -43,9 +43,6 @@ function emitStage1TestModule(component) {
       ts.factory.createIdentifier(
         `state_${body.fields.find((f) => f.binding.id === id)?.binding.name ?? id}`
       ),
-    emitSignal: () => 'undefined',
-    startTask: () => 'undefined',
-    cancelTask: () => 'undefined',
   });
   const viewBindings = {
     read: (id) => `${ctx.fnNames.get(id) ?? id}()`,

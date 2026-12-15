@@ -97,7 +97,7 @@ function readSingleInputs($props: SingleProps) {
 }
 type SingleInputs = ReturnType<typeof readSingleInputs>;
 function name(fieldName: string, suffix: string): string {
-  return (fieldName + suffix);
+  return fieldName + suffix;
 }
 function text_control_name(fieldName: string, suffix: string): string {
   return name(fieldName, suffix);
@@ -155,7 +155,9 @@ const Single = forwardRef<SingleHandle, SingleProps>(function Single($props, $re
     }
     return dispatchAction($owner, ($inputs) => {
       const operand = facts;
-      return sendSignals($owner, ($i: SingleInputs) => { $i.onEdited?.(operand); });
+      return sendSignals($owner, ($i: SingleInputs) => {
+          $i.onEdited?.(operand);
+      });
     });
   }
   useLayoutEffect(() => { $nativeControl.update({ value: $inputs.value, defaultValue: $inputs.defaultValue, disabled: $inputs.disabled, readOnly: $inputs.readOnly, placeholder: $inputs.placeholder, maxLength: $inputs.maxLength, name: text_control_name($inputs.fieldName, suffix) }); });
@@ -188,7 +190,7 @@ function readMultiInputs($props: MultiProps) {
 }
 type MultiInputs = ReturnType<typeof readMultiInputs>;
 function name_2(fieldName: string, suffix: string): string {
-  return (fieldName + suffix);
+  return fieldName + suffix;
 }
 function text_control_name_2(fieldName: string, suffix: string): string {
   return name_2(fieldName, suffix);
@@ -246,7 +248,9 @@ const Multi = forwardRef<MultiHandle, MultiProps>(function Multi($props, $ref) {
     }
     return dispatchAction($owner, ($inputs) => {
       const operand = facts;
-      return sendSignals($owner, ($i: MultiInputs) => { $i.onEdited?.(operand); });
+      return sendSignals($owner, ($i: MultiInputs) => {
+          $i.onEdited?.(operand);
+      });
     });
   }
   useLayoutEffect(() => { $nativeControl.update({ value: $inputs.value, defaultValue: $inputs.defaultValue, disabled: $inputs.disabled, readOnly: $inputs.readOnly, placeholder: $inputs.placeholder, maxLength: $inputs.maxLength, name: text_control_name_2($inputs.fieldName, suffix) }); });
@@ -287,7 +291,9 @@ function Picture($props: PictureProps) {
     }
     return dispatchAction($owner, ($inputs) => {
       const operand = status;
-      return sendSignals($owner, ($i: PictureInputs) => { $i.onStatus?.(operand); });
+      return sendSignals($owner, ($i: PictureInputs) => {
+          $i.onStatus?.(operand);
+      });
     });
   }
   useLayoutEffect(() => { $nativeControl.update({ src: $inputs.uri, alt: $inputs.description, decorative: $inputs.decorative, fit: $inputs.fit }); });
@@ -326,7 +332,9 @@ const Picker = forwardRef<PickerHandle, PickerProps>(function Picker($props, $re
     }
     return dispatchAction($owner, ($inputs) => {
       const operand = facts;
-      return sendSignals($owner, ($i: PickerInputs) => { $i.onSelected?.(operand); });
+      return sendSignals($owner, ($i: PickerInputs) => {
+          $i.onSelected?.(operand);
+      });
     });
   }
   useLayoutEffect(() => { $nativeControl.update({ accept: $inputs.accept, multiple: $inputs.multiple, disabled: $inputs.disabled }); });
@@ -443,7 +451,9 @@ const Countdown = forwardRef<CountdownHandle, CountdownProps>(function Countdown
     }
     return dispatchAction($owner, () => {
       const operand = duration;
-      return sendSignals($owner, ($i: CountdownInputs) => { $tasks.$task_timer.start($e => $e(), ($view, $task) => task_timer($view, $task, operand), observeNativeTask); });
+      return sendSignals($owner, () => {
+          $tasks.$task_timer.start($afterCommit => $afterCommit(), ($view_2, $task_2) => task_timer($view_2, $task_2, operand), observeNativeTask);
+      });
     });
   }
   function pause(): ActionDispatch {
@@ -456,13 +466,17 @@ const Countdown = forwardRef<CountdownHandle, CountdownProps>(function Countdown
       setRemaining(w_remaining);
       $self.status = w_status;
       setStatus(w_status);
-      return sendSignals($owner, ($i: CountdownInputs) => { $tasks.$task_timer.cancel($e => $e()); });
+      return sendSignals($owner, () => {
+          $tasks.$task_timer.cancel($afterCommit => $afterCommit());
+      });
     });
   }
   function resume(): ActionDispatch {
     return dispatchAction($owner, () => {
       const operand = $self.remaining;
-      return sendSignals($owner, ($i: CountdownInputs) => { $tasks.$task_timer.start($e => $e(), ($view, $task) => task_timer($view, $task, operand), observeNativeTask); });
+      return sendSignals($owner, () => {
+          $tasks.$task_timer.start($afterCommit => $afterCommit(), ($view_2, $task_2) => task_timer($view_2, $task_2, operand), observeNativeTask);
+      });
     });
   }
   function stop(): ActionDispatch {
@@ -471,13 +485,17 @@ const Countdown = forwardRef<CountdownHandle, CountdownProps>(function Countdown
       w_status = "stopped";
       $self.status = w_status;
       setStatus(w_status);
-      return sendSignals($owner, ($i: CountdownInputs) => { $tasks.$task_timer.cancel($e => $e()); });
+      return sendSignals($owner, () => {
+          $tasks.$task_timer.cancel($afterCommit => $afterCommit());
+      });
     });
   }
   function report(): ActionDispatch {
     return dispatchAction($owner, ($inputs) => {
       const operand = $self.fired;
-      return sendSignals($owner, ($i: CountdownInputs) => { $i.onElapsed?.(operand); });
+      return sendSignals($owner, ($i: CountdownInputs) => {
+          $i.onElapsed?.(operand);
+      });
     });
   }
   const $view = createElement("span", { style: readCallback($props.appearance, "Countdown.appearance")?.(Object.freeze({ remaining: remaining, fired: fired, status: status })) }, status);

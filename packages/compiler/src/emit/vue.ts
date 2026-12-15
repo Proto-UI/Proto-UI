@@ -9,7 +9,6 @@ import {
   lookupDataType,
   viewNodes,
   type Behavior,
-  type Binding,
   type CapabilityKind,
   type CapabilityUse,
   type ComponentBody,
@@ -19,8 +18,10 @@ import {
 } from '../ir.ts';
 import { affectedObservers, runReadsInputs, type TaskPlan, type LoweredUnit } from '../middle.ts';
 import { vue2Instance, vueInputFrame, vuePropConstructor, type VueApi } from '../hosts/vue.ts';
+import { tsTaskCall, type TsDelivery } from './typescript-flow.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import {
+  call,
   factory as tsFactory,
   identifier,
   member,
@@ -46,12 +47,10 @@ import {
   quoteStr as q,
 } from './code-writer.ts';
 import {
-  actionCompletion,
   allocDataUsage,
   bodyFacts,
   bodyTsContext,
   moduleTsContext,
-  anatomyThunk,
   buildAnatomyFamilies,
   capInputFn,
   capObjLiteral,
@@ -65,7 +64,6 @@ import {
   emitDomEventConnection,
   emitEquality,
   lowerEquality,
-  emitCommitEffects,
   emitExpr,
   emitHandleInterface,
   emitLiteral,
@@ -76,7 +74,6 @@ import {
   lowerTsLeaf,
   emitStmts,
   emitStmtList,
-  emitTaskCommitSelection,
   emitTaskPublication,
   emitTextOptions,
   emitTraitAttachments,
@@ -533,21 +530,32 @@ function emitComponent(
         );
       }
     }
-    const emitSig = (s: Binding, v: string) =>
-      isVue3
-        ? `${emits.get(s.id)!}(${s.type === 'unit' ? '' : v})`
-        : `$vm.$emit(${q(events.get(s.id)![0]!)}${s.type === 'unit' ? '' : `, ${v}`})`;
-
-    const commitBindings = {
-      expression: (value: import('../ir.ts').Expr) => emitExpr(ctx, value),
-      signal: (binding: Binding, value: () => string) => emitSig(binding, value()),
-      start: (id: string, args: readonly string[]) => {
-        const key = taskKeys.get(id)!;
-        return `$tasks.${key}.start(($e) => $e(), ($v, $t) => $run_${key}($v, $t${args.length ? `, ${args.join(', ')}` : ''}), ${sup('owned-tasks', 'observeNativeTask')})`;
+    const delivery: TsDelivery = {
+      owner: identifier('$owner'),
+      support: (name) => identifier(sup('actions', name)),
+      signal(target, value) {
+        const args = ctx.signalsById.get(target)!.type === 'unit' ? [] : [value()];
+        return isVue3
+          ? call(identifier(emits.get(target)!), args)
+          : call(member(identifier('$vm'), '$emit'), [
+              tsFactory.createStringLiteral(events.get(target)![0]!),
+              ...args,
+            ]);
       },
-      cancel: (id: string) => `$tasks.${taskKeys.get(id)!}.cancel(($e) => $e())`,
-      anatomy: (op: string, args: readonly string[]) => `(${anatomyThunk(op, args)})()`,
-      host: 'Vue',
+      task(kind, target, args, scope) {
+        const key = taskKeys.get(target)!;
+        return tsTaskCall(
+          member(identifier('$tasks'), key),
+          scope,
+          kind === 'start'
+            ? {
+                run: identifier(`$run_${key}`),
+                args,
+                observe: identifier(sup('owned-tasks', 'observeNativeTask')),
+              }
+            : undefined
+        );
+      },
     };
 
     if (hasInputs) {
@@ -821,20 +829,7 @@ function emitComponent(
               const fnMap = emitStagedPures(fn.binding.id, wSet, tHooks, sc);
               withEnv(ctx, tHooks, fnMap, () =>
                 emitStmtList(ctx, w, fn.body, sc.scope(), {
-                  commit: (boundary, scope) => {
-                    emitTaskCommitSelection(w, f.task!, boundary, '$tv');
-                    if (!boundary.effects.length) return;
-                    const effects = emitCommitEffects(
-                      ctx,
-                      boundary.effects,
-                      scope,
-                      commitBindings,
-                      true
-                    );
-                    w.line(
-                      `$tv.$deliver = () => ${sup('actions', 'sendSignals')}($owner, ${effects.join(', ')});`
-                    );
-                  },
+                  delivery,
                   fail: (st) =>
                     w.line(
                       `throw new (${sup('actions', 'ActionFailure')})(${q(st.reason)}, ${spanLit(st.source)});`
@@ -925,12 +920,6 @@ function emitComponent(
             }
             const needsIn = hasInputs && runReadsInputs(analysis, facts, written);
             const emitBody = () => {
-              const completion = actionCompletion(
-                w,
-                carriesValue,
-                (name) => sup('actions', name),
-                localOnly ? undefined : () => sup('actions', 'committed')
-              );
               if (needsIn) w.line('$inputs = $in;');
               const stage = new Map<string, string>();
               const previous = new Map<string, string>();
@@ -957,7 +946,6 @@ function emitComponent(
                 : ctx.fnNames;
               withEnv(ctx, actHooks, fnMap, () =>
                 emitStmtList(ctx, w, fn.body, sc, {
-                  ret: (value) => completion.ret(value && emitExpr(ctx, value)),
                   leaf: (statement, scope) => {
                     if (statement.kind === 'set' && !staged)
                       emitPublish(
@@ -972,23 +960,18 @@ function emitComponent(
                         ? `throw new (${sup('actions', 'ActionFailure')})(${q(statement.reason)}, ${spanLit(statement.source)});`
                         : `return { status: "failed", reason: ${q(statement.reason)}, source: ${spanLit(statement.source)} } as const;`
                     ),
-                  commit: (boundary, scope) => {
+                  delivery,
+                  result: carriesValue ? 'value' : localOnly ? 'void' : 'unit',
+                  publish(fields, scope) {
                     if (staged)
                       emitPublish(
-                        boundary.fields.map((field) => ({ field, value: stage.get(field)! })),
+                        fields.map((field) => ({ field, value: stage.get(field)! })),
                         scope
                       );
-                    const effects = emitCommitEffects(ctx, boundary.effects, scope, commitBindings);
-                    if (localVue2 && boundary.fields.length)
+                    if (localVue2)
                       w.line(
-                        `if (${boundary.fields.map((field) => `!Object.is(${previous.get(field)!}, ${readField(field)})`).join(' || ')}) $vm.$forceUpdate();`
+                        `if (${fields.map((field) => `!Object.is(${previous.get(field)!}, ${readField(field)})`).join(' || ')}) $vm.$forceUpdate();`
                       );
-                    completion.commit(
-                      effects.length
-                        ? `${sup('actions', 'sendSignals')}($owner, ${effects.join(', ')})`
-                        : undefined,
-                      scope
-                    );
                   },
                 })
               );

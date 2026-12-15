@@ -66,7 +66,9 @@ const ReturnedValues = forwardRef<ReturnedValuesHandle, ReturnedValuesProps>((_p
             count_2 = count_2 + delta;
             const operand_2 = count_2;
             set_count(countRef.current = count_2);
-            return actionValue(sendSignals($owner, $inputs => $inputs.$signal_changed?.(operand)), operand_2);
+            return actionValue(sendSignals($owner, $inputs => {
+                $inputs.$signal_changed?.(operand);
+            }), operand_2);
         });
     }
     function echo(value: string): ActionDispatch<string> {

@@ -33,7 +33,9 @@ const Observed = defineComponent({
         const active = shallowRef<boolean>(false);
         function boot(): ActionDispatch<void> {
             return dispatchAction($owner, (): ActionResult<void> => {
-                return sendSignals($owner, $inputs => $inputs.$signal_ready?.("settled"));
+                return sendSignals($owner, $inputs => {
+                    $inputs.$signal_ready?.("settled");
+                });
             });
         }
         function toggle(): ActionDispatch<void> {
@@ -41,7 +43,9 @@ const Observed = defineComponent({
                 let active_2: boolean = active.value;
                 active_2 = true;
                 active.value = active_2;
-                return sendSignals($owner, $inputs => $inputs.$signal_changed?.(true));
+                return sendSignals($owner, $inputs => {
+                    $inputs.$signal_changed?.(true);
+                });
             });
         }
         provide(ACTIVE, () => provide_active(active.value));

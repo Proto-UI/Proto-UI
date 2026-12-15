@@ -28,20 +28,20 @@ function readPanelInputs($props: PanelProps, $part_fam_0: PartParticipant<FParts
 }
 type PanelInputs = ReturnType<typeof readPanelInputs>;
 function m(a: number): number {
-  return (a * 2);
+  return a * 2;
 }
 function depth(n: number): number {
   if (n <= 0) {
       return 0;
   }
   const rest = depth(n - 1);
-  return (rest + 1);
+  return rest + 1;
 }
 function depthOf(n: number): number {
   return depth(n);
 }
 function text(): string {
-  return (depthOf(3) > 2 ? "deep" : "shallow");
+  return depthOf(3) > 2 ? "deep" : "shallow";
 }
 const Panel = forwardRef<PanelHandle, PanelProps>(function Panel($props, $ref) {
   const [$part_fam_0] = useState(() => new (PartParticipant)<FParts, "root">("root", true));

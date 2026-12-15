@@ -201,7 +201,9 @@ const AsyncTabPanel = defineComponent({
     };
     const act_reload = (): ActionDispatch => {
       return dispatchAction($owner, () => {
-        return sendSignals($owner, () => { $tasks.load.start($e => $e(), ($v, $t) => $run_load($v, $t), observeNativeTask); });
+        return sendSignals($owner, () => {
+            $tasks.load.start($afterCommit => $afterCommit(), ($view_2, $task_2) => $run_load($view_2, $task_2), observeNativeTask);
+        });
       });
     };
     const act_cancel = (): ActionDispatch => {
@@ -212,7 +214,9 @@ const AsyncTabPanel = defineComponent({
         if (!sameData8(st_panel.value, next)) {
             st_panel.value = next;
         }
-        return sendSignals($owner, () => { $tasks.load.cancel($e => $e()); });
+        return sendSignals($owner, () => {
+            $tasks.load.cancel($afterCommit => $afterCommit());
+        });
       });
     };
     const $handle: AsyncTabPanelHandle = {

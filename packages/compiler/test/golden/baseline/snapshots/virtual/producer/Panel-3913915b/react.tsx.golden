@@ -9,7 +9,7 @@ function readPanelInputs($props: PanelProps) {
 }
 type PanelInputs = ReturnType<typeof readPanelInputs>;
 function decorate(text_2: string): string {
-  return ("first " + text_2);
+  return "first " + text_2;
 }
 function text(value: string): string {
   return decorate(value);

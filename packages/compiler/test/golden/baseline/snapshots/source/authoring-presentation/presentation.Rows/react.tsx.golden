@@ -65,7 +65,9 @@ function Rows($props: RowsProps) {
     }
     return dispatchAction($owner, ($inputs) => {
       const operand = s;
-      return sendSignals($owner, ($i: RowsInputs) => { $i.onScrolled?.(operand); });
+      return sendSignals($owner, ($i: RowsInputs) => {
+          $i.onScrolled?.(operand);
+      });
     });
   }
   function window(s: Data1): ActionDispatch {
@@ -74,7 +76,9 @@ function Rows($props: RowsProps) {
     }
     return dispatchAction($owner, ($inputs) => {
       const operand = s;
-      return sendSignals($owner, ($i: RowsInputs) => { $i.onWindowed?.(operand); });
+      return sendSignals($owner, ($i: RowsInputs) => {
+          $i.onWindowed?.(operand);
+      });
     });
   }
   const $revision = $geometry.revisionFor(true, $inputs.position, $inputs.items, $inputs.extent, 1, 12);

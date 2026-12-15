@@ -105,13 +105,9 @@ const AuthoringTransition = forwardRef<AuthoringTransitionHandle, AuthoringTrans
             pendingEffect = [Object.freeze({ generation: gen })];
             pendingEffect_2 = [gen];
             return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                const prepared = pendingEffect!;
-                pendingEffect = undefined;
-                $inputs.$signal_beforeEnter?.(prepared![0]);
+                $inputs.$signal_beforeEnter?.(pendingEffect![0]);
             }, pendingEffect_2 === undefined ? undefined : () => {
-                const prepared_2 = pendingEffect_2!;
-                pendingEffect_2 = undefined;
-                $timerTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => timer($view_2, $task_2, prepared_2![0], "enter"), observeNativeTask);
+                $timerTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => timer($view_2, $task_2, pendingEffect_2![0], "enter"), observeNativeTask);
             });
         });
     }
@@ -126,7 +122,11 @@ const AuthoringTransition = forwardRef<AuthoringTransitionHandle, AuthoringTrans
             const operand_2 = next;
             set_generation(generationRef.current = generation_2);
             set_phase(phaseRef.current = phase_2);
-            return sendSignals($owner, $inputs => $inputs.$signal_beforeEnter?.(operand), () => $timerTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => timer($view_2, $task_2, operand_2, "enter"), observeNativeTask));
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_beforeEnter?.(operand);
+            }, () => {
+                $timerTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => timer($view_2, $task_2, operand_2, "enter"), observeNativeTask);
+            });
         });
     }
     function leave(): ActionDispatch<void> {
@@ -150,13 +150,9 @@ const AuthoringTransition = forwardRef<AuthoringTransitionHandle, AuthoringTrans
             set_generation(generationRef.current = generation_2);
             set_phase(phaseRef.current = phase_2);
             return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                const prepared = pendingEffect!;
-                pendingEffect = undefined;
-                $inputs.$signal_beforeLeave?.(prepared![0]);
+                $inputs.$signal_beforeLeave?.(pendingEffect![0]);
             }, pendingEffect_2 === undefined ? undefined : () => {
-                const prepared_2 = pendingEffect_2!;
-                pendingEffect_2 = undefined;
-                $timerTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => timer($view_2, $task_2, prepared_2![0], "leave"), observeNativeTask);
+                $timerTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => timer($view_2, $task_2, pendingEffect_2![0], "leave"), observeNativeTask);
             });
         });
     }
@@ -186,13 +182,9 @@ const AuthoringTransition = forwardRef<AuthoringTransitionHandle, AuthoringTrans
                 pendingEffect_2 = [Object.freeze({ generation: token })];
                 set_phase(phaseRef.current = phase_2);
                 return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    const prepared = pendingEffect!;
-                    pendingEffect = undefined;
                     $timerTasks.cancel($afterCommit => $afterCommit());
                 }, pendingEffect_2 === undefined ? undefined : $inputs => {
-                    const prepared_2 = pendingEffect_2!;
-                    pendingEffect_2 = undefined;
-                    $inputs.$signal_afterEnter?.(prepared_2![0]);
+                    $inputs.$signal_afterEnter?.(pendingEffect_2![0]);
                 });
             }
             if (current === "leaving") {
@@ -202,13 +194,9 @@ const AuthoringTransition = forwardRef<AuthoringTransitionHandle, AuthoringTrans
             }
             set_phase(phaseRef.current = phase_2);
             return sendSignals($owner, pendingEffect_3 === undefined ? undefined : () => {
-                const prepared = pendingEffect_3!;
-                pendingEffect_3 = undefined;
                 $timerTasks.cancel($afterCommit => $afterCommit());
             }, pendingEffect_4 === undefined ? undefined : $inputs => {
-                const prepared_2 = pendingEffect_4!;
-                pendingEffect_4 = undefined;
-                $inputs.$signal_afterLeave?.(prepared_2![0]);
+                $inputs.$signal_afterLeave?.(pendingEffect_4![0]);
             });
         });
     }

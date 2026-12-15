@@ -4,7 +4,8 @@
  * with pay-only-for-what-you-use runtime glue.
  */
 import ts from 'typescript';
-import { call, identifier, member, printNode } from './typescript-ast.ts';
+import { tsParam, type TsDelivery } from './typescript-flow.ts';
+import { call, identifier, member, printNode, property } from './typescript-ast.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import { svgAttributeName } from '../capabilities.ts';
 import {
@@ -35,8 +36,6 @@ import {
 } from './code-writer.ts';
 import {
   TRAIT_PROP_TYPES,
-  actionCompletion,
-  anatomyThunk,
   buildAnatomyFamilies,
   capInputFn,
   capObjLiteral,
@@ -52,15 +51,12 @@ import {
   emitDispatchShell,
   emitDomEventConnection,
   emitEquality,
-  emitCommitEffects,
-  emitExpr,
   emitPartAliases,
   emitPresentationAttachments,
   emitProjectionInterface,
   emitReadValue,
   emitStmtList,
   emitStmts,
-  emitTaskCommitSelection,
   emitTaskPublication,
   emitTextOptions,
   emitTraitAttachments,
@@ -78,7 +74,6 @@ import {
   viewReadFns,
   type HostHooks,
   type TraitProp,
-  type StmtOps,
   type TsEmitOptions,
 } from './ts-common.ts';
 
@@ -402,42 +397,69 @@ export function emitWebComponentsModule(
           ts.factory.createThis(),
           ts.factory.createPrivateIdentifier(`#${idOf(id, 's')}`)
         ),
-      emitSignal: (sig, valueExpr) => {
-        const detail = sig.type === 'unit' ? 'null' : valueExpr;
-        return `this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)(${quoteStr(sig.name)}, { detail: ${detail}, bubbles: true, cancelable: true }))`;
-      },
-      startTask: (id, args) => {
-        const call = `this.#_st_${idOf(id, 't')}(${args.join(', ')})`;
-        return call;
-      },
-      cancelTask: (id) => {
-        const call = `this.#_tasks.${idOf(id, 't')}.cancel((cb) => cb())`;
-        return call;
-      },
       anatomyPart: (famId) => `this.#${families.get(famId)!.slot}`,
-      callCapOp: (c, op, cArgs, isStmt) =>
-        isStmt && c === 'anatomy'
-          ? (() => {
-              const th = anatomyThunk(op, cArgs);
-              return `(${th})()`;
-            })()
-          : c === 'focus'
-            ? `this.#_foc.${op === 'focused' ? 'focused' : 'focusVisible'}`
-            : c === 'preferences'
-              ? `this.#_pref.get(${quoteStr(op)})`
-              : 'undefined',
+      callCapOp: (c, op) =>
+        c === 'focus'
+          ? `this.#_foc.${op === 'focused' ? 'focused' : 'focusVisible'}`
+          : c === 'preferences'
+            ? `this.#_pref.get(${quoteStr(op)})`
+            : 'undefined',
     };
 
     const ctx = Object.assign(bodyTsContext(shared, body), { hooks, fnNames });
 
-    const commitBindings = {
-      expression: (value: import('../ir.ts').Expr) => emitExpr(ctx, value),
-      signal: (signal: import('../ir.ts').Binding, value: () => string) =>
-        hooks.emitSignal(signal, signal.type === 'unit' ? 'null' : value()),
-      start: hooks.startTask,
-      cancel: hooks.cancelTask,
-      anatomy: (op: string, args: readonly string[]) => `(${anatomyThunk(op, args)})()`,
-      host: 'Web Components',
+    const self = ts.factory.createThis();
+    const privateField = (name: string) =>
+      ts.factory.createPropertyAccessExpression(
+        self,
+        ts.factory.createPrivateIdentifier(`#${name}`)
+      );
+    const delivery: TsDelivery = {
+      owner: privateField('_owner'),
+      support: (name) => identifier(useActions(name)),
+      signal(target, value) {
+        const signal = ctx.signalsById.get(target)!;
+        const win = member(member(self, 'ownerDocument'), 'defaultView');
+        const event = ts.factory.createPropertyAccessChain(
+          win,
+          ts.factory.createToken(ts.SyntaxKind.QuestionDotToken),
+          'CustomEvent'
+        );
+        return call(member(self, 'dispatchEvent'), [
+          ts.factory.createNewExpression(
+            ts.factory.createParenthesizedExpression(
+              ts.factory.createBinaryExpression(
+                event,
+                ts.SyntaxKind.QuestionQuestionToken,
+                identifier('CustomEvent')
+              )
+            ),
+            undefined,
+            [
+              ts.factory.createStringLiteral(signal.name),
+              ts.factory.createObjectLiteralExpression([
+                property('detail', signal.type === 'unit' ? ts.factory.createNull() : value()),
+                property('bubbles', ts.factory.createTrue()),
+                property('cancelable', ts.factory.createTrue()),
+              ]),
+            ]
+          ),
+        ]);
+      },
+      task(kind, target, args) {
+        const key = idOf(target, 't');
+        if (kind === 'start') return call(privateField(`_st_${key}`), args);
+        return call(member(member(privateField('_tasks'), key), 'cancel'), [
+          ts.factory.createArrowFunction(
+            undefined,
+            undefined,
+            [tsParam('cb')],
+            undefined,
+            undefined,
+            call(identifier('cb'))
+          ),
+        ]);
+      },
     };
 
     const emitType = (t: ValueType) => emitTsType(ctx, t);
@@ -969,20 +991,7 @@ export function emitWebComponentsModule(
                       out.line(
                         `throw new ${useActions('ActionFailure')}(${quoteStr(statement.reason)}, ${spanLit(statement.source)});`
                       ),
-                    commit: (boundary, scope) => {
-                      emitTaskCommitSelection(out, facts.task!, boundary, '$tv');
-                      if (!boundary.effects.length) return;
-                      const effects = emitCommitEffects(
-                        ctx,
-                        boundary.effects,
-                        scope,
-                        commitBindings,
-                        true
-                      );
-                      out.line(
-                        `$tv.$deliver = () => ${useActions('sendSignals')}(this.#_owner, ${effects.join(', ')});`
-                      );
-                    },
+                    delivery,
                     task: {
                       plan: facts.task!,
                       view: '$tv',
@@ -1352,12 +1361,6 @@ export function emitWebComponentsModule(
               );
             }
             const emitBody = () => {
-              const completion = actionCompletion(
-                out,
-                carriesValue,
-                useActions,
-                analysis.localOnly ? undefined : () => useActions('committed')
-              );
               if (fields.length) out.line('this.#_create();');
               const stageMap = new Map<string, string>(),
                 beforeMap = new Map<string, string>();
@@ -1385,30 +1388,24 @@ export function emitWebComponentsModule(
                 : previousFunctions;
               try {
                 emitStmtList(ctx, out, fn.body, sc, {
-                  ret: (value) => completion.ret(value && emitExpr(ctx, value)),
                   fail: (statement) =>
                     out.line(
                       reenter
                         ? `throw new ${useActions('ActionFailure')}(${quoteStr(statement.reason)}, ${spanLit(statement.source)});`
                         : `return { status: "failed", reason: ${quoteStr(statement.reason)}, source: ${spanLit(statement.source)} } as const;`
                     ),
-                  commit: (boundary, scope) => {
-                    const notify = obsDiff(affectedObservers(analysis.observers, boundary.fields));
-                    boundary.fields.forEach((field, index) =>
+                  delivery,
+                  result: carriesValue ? 'value' : analysis.localOnly ? 'void' : 'unit',
+                  publish(fields) {
+                    const notify = obsDiff(affectedObservers(analysis.observers, fields));
+                    fields.forEach((field, index) =>
                       out.line(`const $previous${index} = ${beforeMap.get(field)!};`)
                     );
                     if (facts.execution.stageWrites)
-                      for (const field of boundary.fields)
+                      for (const field of fields)
                         out.line(`this.#${idOf(field, 's')} = ${stageMap.get(field)!};`);
-                    emitPublish(boundary.fields, '$previous', false);
+                    emitPublish(fields, '$previous', false);
                     notify();
-                    const effects = emitCommitEffects(ctx, boundary.effects, scope, commitBindings);
-                    completion.commit(
-                      effects.length
-                        ? `${useActions('sendSignals')}(this.#_owner, ${effects.join(', ')})`
-                        : undefined,
-                      scope
-                    );
                   },
                 });
               } finally {

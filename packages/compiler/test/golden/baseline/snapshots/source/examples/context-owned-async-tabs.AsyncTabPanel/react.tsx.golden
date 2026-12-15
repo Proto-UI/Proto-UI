@@ -181,7 +181,9 @@ const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((_prop
     }))));
     function reload(): ActionDispatch<void> {
         return dispatchAction($owner, (): ActionResult<void> => {
-            return sendSignals($owner, () => $loadTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => load($view_2, $task_2), observeNativeTask));
+            return sendSignals($owner, () => {
+                $loadTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => load($view_2, $task_2), observeNativeTask);
+            });
         });
     }
     function cancel(): ActionDispatch<void> {
@@ -189,7 +191,9 @@ const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((_prop
             let panel_2: Data8 = panelRef.current;
             panel_2 = Object.freeze({ kind: "cancelled" as const });
             set_panel(panelRef.current = panel_2);
-            return sendSignals($owner, () => $loadTasks.cancel($afterCommit => $afterCommit()));
+            return sendSignals($owner, () => {
+                $loadTasks.cancel($afterCommit => $afterCommit());
+            });
         });
     }
     const [$retireTasks] = useState(() => () => {

@@ -155,7 +155,11 @@ export class AuthoringTransition extends HTMLElement {
         const $c1 = !($previous1 === this.#s);
         if ($c0 || $c1)
             this.#_inv();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("beforeEnter", { detail: operand, bubbles: true, cancelable: true })); }, () => { this.#_st_t_2(operand_2, "enter"); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("beforeEnter", { detail: operand, bubbles: true, cancelable: true }));
+        }, () => {
+            this.#_st_t_2(operand_2, "enter");
+        });
       });
     });
   }
@@ -190,7 +194,11 @@ export class AuthoringTransition extends HTMLElement {
         const $c1 = !($previous1 === this.#s);
         if ($c0 || $c1)
             this.#_inv();
-        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("beforeLeave", { detail: prepared[0], bubbles: true, cancelable: true })); }, pendingEffect_2 === undefined ? undefined : () => { const prepared_2 = pendingEffect_2!; pendingEffect_2 = undefined; this.#_st_t_2(prepared_2[0], "leave"); });
+        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("beforeLeave", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+        }, pendingEffect_2 === undefined ? undefined : () => {
+            this.#_st_t_2(pendingEffect_2![0], "leave");
+        });
       });
     });
   }
@@ -225,7 +233,11 @@ export class AuthoringTransition extends HTMLElement {
             const $c0 = !($previous0 === this.#s);
             if ($c0)
                 this.#_inv();
-            return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => { pendingEffect = undefined; this.#_tasks.t_2.cancel(cb => cb()); }, pendingEffect_2 === undefined ? undefined : () => { const prepared = pendingEffect_2!; pendingEffect_2 = undefined; this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("afterEnter", { detail: prepared[0], bubbles: true, cancelable: true })); });
+            return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => {
+                this.#_tasks.t_2.cancel(cb => cb());
+            }, pendingEffect_2 === undefined ? undefined : () => {
+                this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("afterEnter", { detail: pendingEffect_2![0], bubbles: true, cancelable: true }));
+            });
         }
         if (current === "leaving") {
             pendingEffect_3 = [];
@@ -237,7 +249,11 @@ export class AuthoringTransition extends HTMLElement {
         const $c0 = !($previous0 === this.#s);
         if ($c0)
             this.#_inv();
-        return sendSignals(this.#_owner, pendingEffect_3 === undefined ? undefined : () => { pendingEffect_3 = undefined; this.#_tasks.t_2.cancel(cb => cb()); }, pendingEffect_4 === undefined ? undefined : () => { const prepared = pendingEffect_4!; pendingEffect_4 = undefined; this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("afterLeave", { detail: prepared[0], bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, pendingEffect_3 === undefined ? undefined : () => {
+            this.#_tasks.t_2.cancel(cb => cb());
+        }, pendingEffect_4 === undefined ? undefined : () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("afterLeave", { detail: pendingEffect_4![0], bubbles: true, cancelable: true }));
+        });
       });
     });
   }
@@ -258,7 +274,11 @@ export class AuthoringTransition extends HTMLElement {
         const gen = this.#s_2;
         pendingEffect = [Object.freeze({ generation: gen })];
         pendingEffect_2 = [gen];
-        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("beforeEnter", { detail: prepared[0], bubbles: true, cancelable: true })); }, pendingEffect_2 === undefined ? undefined : () => { const prepared_2 = pendingEffect_2!; pendingEffect_2 = undefined; this.#_st_t_2(prepared_2[0], "enter"); });
+        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("beforeEnter", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+        }, pendingEffect_2 === undefined ? undefined : () => {
+            this.#_st_t_2(pendingEffect_2![0], "enter");
+        });
       });
     });
   }

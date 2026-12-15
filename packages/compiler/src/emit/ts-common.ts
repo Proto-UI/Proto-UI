@@ -21,7 +21,6 @@ import {
   type ChildView,
   type ComponentBody,
   type ComponentIR,
-  type CommitEffect,
   type ContextRead,
   type DataRef,
   type EventConnection,
@@ -39,7 +38,12 @@ import {
 } from '../ir.ts';
 import type { BodyAnalysis, LoweredUnit, TaskPlan } from '../middle.ts';
 import { DOM_CONTROLS, type ReservedHostProp } from '../target-description.ts';
-import { lowerTsStatements, tsParam, type TsTaskNodes } from './typescript-flow.ts';
+import {
+  lowerTsStatements,
+  tsParam,
+  type TsTaskNodes,
+  type TsDelivery,
+} from './typescript-flow.ts';
 import {
   allocDataUsage,
   emitTsType,
@@ -79,19 +83,6 @@ import {
   quoteStr,
 } from './code-writer.ts';
 
-/** Select an already resolved task publication; this does not discover writes at runtime. */
-export function emitTaskCommitSelection(
-  writer: CodeWriter,
-  plan: TaskPlan,
-  boundary: Extract<Stmt, { kind: 'commit' }>,
-  view: string
-): void {
-  const index = plan.publicationIndex.get(boundary);
-  if (index === undefined)
-    reject('ir-shape', boundary.source, 'Task commit has no middle-end publication plan.');
-  if (plan.publications.length > 1) writer.line(`${view}.$publication = ${index};`);
-}
-
 /** Print the exact field group selected by a successful task segment. */
 export function emitTaskPublication(
   writer: CodeWriter,
@@ -121,10 +112,7 @@ export interface HostHooks {
   readCapture: (field: InitialField) => string;
   readContext: (ctx: ContextRead) => string;
   writePlace: (id: string) => ts.Expression;
-  emitSignal: (signal: Binding, valueExpr: string) => string;
-  startTask: (id: string, args: readonly string[]) => string;
-  cancelTask: (id: string) => string;
-  callCapOp?: (cap: string, op: string, args: readonly string[], isStmt: boolean) => string;
+  callCapOp?: (cap: string, op: string, args: readonly string[]) => string;
   anatomyPart?: (familyId: string) => string;
 }
 
@@ -309,28 +297,6 @@ export function emitPartAliases(
   });
 }
 
-export function anatomyCallCode(
-  op: string,
-  args: readonly string[],
-  bindTemp: (name: string, val: string) => string = (_n, v) => v
-): string {
-  const pt = bindTemp('part', args[0]!);
-  if (op === 'focusSelf') {
-    const cfg = args[1] ? JSON.stringify(JSON.parse(JSON.parse(args[1]))) : '';
-    return `${pt}().focusSelf(${cfg})`;
-  }
-  const act = JSON.parse(args[1]!) as string;
-  const cArgs = args.slice(2).map((a, i) => bindTemp(`pa${i}`, a));
-  return `${memberAccessExpr(`${pt}()`, act)}(${cArgs.join(', ')})`;
-}
-
-export function anatomyThunk(op: string, args: readonly string[]): string {
-  const act = anatomyCallCode(op, args, (name) => (name === 'part' ? '$p' : `$a${name.slice(2)}`));
-  const ps = ['$p', ...(op === 'call' ? args.slice(2).map((_, i) => `$a${i}`) : [])];
-  const vals = [args[0]!, ...(op === 'call' ? args.slice(2) : [])];
-  return `((${ps.join(', ')}) => () => { ${act}; })(${vals.join(', ')})`;
-}
-
 const litText = (e?: Expr): string =>
   e?.kind === 'lit' && e.value.kind === 'text' ? e.value.value : '';
 
@@ -461,40 +427,15 @@ export function emitDispatchShell(w: CodeWriter, s: DispatchShell, body: () => v
   }
 }
 
-/** Preserve a resolved action's captured return after publication and ordered effects. */
-export function actionCompletion(
-  w: CodeWriter,
-  carriesValue: boolean,
-  sup: (name: string) => string,
-  unitOutcome?: () => string
-): {
-  commit: (outcome: string | undefined, scope: NameAllocator) => void;
-  ret: (value: string | undefined) => void;
-} {
-  // resolveSegments emits a commit immediately before every successful return.
-  let committedOutcome: string;
-  return {
-    commit(outcome, scope) {
-      if (!carriesValue) {
-        const value = outcome ?? unitOutcome?.();
-        w.line(value ? `return ${value};` : 'return;');
-      } else if (outcome) {
-        committedOutcome = scope.take('outcome');
-        w.line(`const ${committedOutcome} = ${outcome};`);
-      } else committedOutcome = sup('committed');
-    },
-    ret(value) {
-      if (carriesValue) w.line(`return ${sup('actionValue')}(${committedOutcome}, ${value});`);
-    },
-  };
-}
-
 export function emitExprNode(ctx: TsEmitContext, expr: Expr): ts.Expression {
   return lowerExpression(expr, {
     prepared(value) {
       const slot = ctx.localNames.get(value.slot);
       if (!slot) reject('ir-shape', ctx.body.source, 'Prepared operand has no local slot.');
-      return tsFactory.createElementAccessExpression(hostExpression(slot), value.index);
+      return tsFactory.createElementAccessExpression(
+        tsFactory.createNonNullExpression(identifier(slot)),
+        value.index
+      );
     },
     reference(value) {
       switch (value.kind) {
@@ -564,7 +505,7 @@ export function emitExprNode(ctx: TsEmitContext, expr: Expr): ts.Expression {
             expr.source ?? ctx.body.source,
             `No TypeScript realization for ${expr.cap}.${expr.op}.`
           );
-        return ctx.hooks.callCapOp(expr.cap, expr.op, args, false);
+        return ctx.hooks.callCapOp(expr.cap, expr.op, args);
       };
       return hostExpression(spelling());
     },
@@ -574,41 +515,24 @@ export function emitExprNode(ctx: TsEmitContext, expr: Expr): ts.Expression {
 export const emitExpr = (ctx: TsEmitContext, expr: Expr): string =>
   printExpression(emitExprNode(ctx, expr));
 
-/** Native leaf syntax. Only host-specific operation spellings use the expression bridge. */
+/** Effectful operations have already been moved into checked commits. */
 export function lowerTsLeaf(ctx: TsEmitContext, stmt: LeafStmt): readonly ts.Statement[] {
-  const host = (text: string) => {
-    if (!text.trim()) reject('host-lowering', stmt.source, 'A statement has no host realization.');
-    return hostExpression(text);
-  };
-  const effect = (value: ts.Expression) => [tsFactory.createExpressionStatement(value)];
   if (stmt.kind === 'set')
-    return effect(
-      tsFactory.createAssignment(ctx.hooks.writePlace(stmt.target), emitExprNode(ctx, stmt.value))
-    );
-  if (stmt.kind === 'emit')
-    return effect(
-      host(ctx.hooks.emitSignal(ctx.signalsById.get(stmt.target)!, emitExpr(ctx, stmt.value)))
-    );
-  if (stmt.kind !== 'call')
-    reject('ir-shape', stmt.source, 'Unexpected statement at TypeScript leaf boundary.');
-  const args = stmt.args.map((value) => emitExprNode(ctx, value));
-  if (stmt.effect === 'start')
-    return effect(host(ctx.hooks.startTask(stmt.fn, args.map(printExpression))));
-  if (stmt.effect === 'cancel') return effect(host(ctx.hooks.cancelTask(stmt.fn)));
-  if (stmt.effect === 'cap') {
-    if (!ctx.hooks.callCapOp)
-      reject(
-        'host-lowering',
-        stmt.source,
-        `No TypeScript realization for ${stmt.cap}.${stmt.op ?? stmt.fn}.`
-      );
-    return effect(
-      host(
-        ctx.hooks.callCapOp(stmt.cap ?? 'cap', stmt.op ?? stmt.fn, args.map(printExpression), true)
-      )
-    );
-  }
-  return effect(call(hostExpression(ctx.fnNames.get(stmt.fn) ?? stmt.fn), args));
+    return [
+      tsFactory.createExpressionStatement(
+        tsFactory.createAssignment(ctx.hooks.writePlace(stmt.target), emitExprNode(ctx, stmt.value))
+      ),
+    ];
+  if (stmt.kind === 'call' && (!stmt.effect || stmt.effect === 'invoke'))
+    return [
+      tsFactory.createExpressionStatement(
+        call(
+          hostExpression(ctx.fnNames.get(stmt.fn) ?? stmt.fn),
+          stmt.args.map((value) => emitExprNode(ctx, value))
+        )
+      ),
+    ];
+  reject('ir-shape', stmt.source, 'Realized effects must occur inside a commit.');
 }
 
 export const emitStmts = (
@@ -1469,86 +1393,15 @@ export interface TaskCps {
 export interface StmtOps {
   evalNode?: (value: Expr) => ts.Expression;
   bindLocal?: (binding: Binding, name: string) => void;
-  /** The middle end's explicit publication and ordered-effect boundary. */
-  readonly commit?: (st: Extract<Stmt, { kind: 'commit' }>, sc: NameAllocator) => void;
-  /** A set, emit or call; {@link lowerTsLeaf} by default. */
+  readonly delivery?: TsDelivery;
+  readonly publish?: (fields: readonly string[], scope: NameAllocator) => void;
+  readonly result?: 'unit' | 'value' | 'void';
+  /** A field write or ordinary invocation. */
   readonly leaf?: (st: LeafStmt, sc: NameAllocator) => readonly ts.Statement[] | void;
-  /** A return outside a task; inside one the walker completes the task. */
-  readonly ret?: (value: Expr | undefined) => void;
   /** A fail; nothing is printed without it. */
   readonly fail?: (st: Extract<Stmt, { kind: 'fail' }>) => void;
   /** Present for an owned task body, which suspends at each await. */
   readonly task?: TaskCps;
-}
-
-/** Consume one statically prepared effect site before invoking its existing host delivery. */
-function emitEffectCallback(
-  ctx: TsEmitContext,
-  effect: CommitEffect,
-  scope: NameAllocator,
-  code: () => string,
-  params = ''
-): string {
-  if (!effect.guard) return `(${params}) => { ${code()}; }`;
-  const slot = ctx.localNames.get(effect.guard);
-  if (!slot) reject('ir-shape', effect.source, 'Committed effect has no local slot.');
-  const hasOperands =
-    effect.kind === 'emit'
-      ? effect.value.kind === 'prepared'
-      : effect.args.some((arg) => arg.kind === 'prepared');
-  const prepared = hasOperands ? scope.take('prepared') : undefined;
-  if (prepared) ctx.localNames.set(effect.guard, prepared);
-  try {
-    // Decide membership before delivery. An absent branch needs neither a live owner nor inputs.
-    const capture = prepared ? `const ${prepared} = ${slot}!; ` : '';
-    return `${slot} === undefined ? undefined : (${params}) => { ${capture}${slot} = undefined; ${code()}; }`;
-  } finally {
-    ctx.localNames.set(effect.guard, slot);
-  }
-}
-
-/** Host calls for the already resolved, ordered commit effects. The expression
- * is rendered lazily for hosts whose unit signals carry no native payload. */
-interface CommitBindings {
-  readonly expression: (value: Expr) => string;
-  readonly signal: (binding: Binding, value: () => string) => string;
-  readonly start: HostHooks['startTask'];
-  readonly cancel: HostHooks['cancelTask'];
-  readonly anatomy: (op: string, args: readonly string[]) => string;
-  readonly host: string;
-}
-
-export function emitCommitEffects(
-  ctx: TsEmitContext,
-  effects: readonly CommitEffect[],
-  scope: NameAllocator,
-  binding: CommitBindings,
-  task = false,
-  params = ''
-): string[] {
-  return effects.map((effect) =>
-    emitEffectCallback(
-      ctx,
-      effect,
-      scope,
-      () => {
-        if (effect.kind === 'emit')
-          return binding.signal(ctx.signalsById.get(effect.target)!, () =>
-            binding.expression(effect.value)
-          );
-        const args = effect.args.map(binding.expression);
-        if (effect.effect === 'start') return binding.start(effect.fn, args);
-        if (effect.effect === 'cancel') return binding.cancel(effect.fn);
-        if (effect.cap === 'anatomy') return binding.anatomy(effect.op ?? effect.fn, args);
-        reject(
-          'host-lowering',
-          effect.source,
-          `${binding.host} cannot deliver ${effect.cap}.${effect.op}${task ? ' from a task' : ''}.`
-        );
-      },
-      params
-    )
-  );
 }
 
 /** Emit actual TypeScript statements into a remaining host shell. Only host-local
@@ -1576,15 +1429,20 @@ export function emitStmtList(
       if (ops.bindLocal && !('kind' in binding)) ops.bindLocal(binding, name);
       else ctx.localNames.set(binding.id, name);
     },
-    localName: (id) => ctx.localNames.get(id),
+    locals: ctx.localNames,
+    ...(ops.delivery && {
+      commit: {
+        delivery: ops.delivery,
+        result: t ? 'deferred' : (ops.result ?? 'unit'),
+        ...(ops.publish && {
+          publish: (fields, inner) =>
+            capture(() => {
+              ops.publish!(fields, inner);
+            }),
+        }),
+      },
+    }),
     leaf: (s, sc) => {
-      if (s.kind === 'commit') {
-        if (!ops.commit)
-          reject('host-lowering', s.source, 'This printer does not implement resolved commits.');
-        return capture(() => {
-          ops.commit!(s, sc);
-        });
-      }
       if (s.kind === 'fail')
         return ops.fail
           ? capture(() => {
@@ -1601,14 +1459,6 @@ export function emitStmtList(
         return ops.leaf ? capture(() => ops.leaf!(s, sc)) : lowerTsLeaf(ctx, s);
       reject('ir-shape', s.source, `Unexpected ${s.kind} in TypeScript leaf emission.`);
     },
-    ...(ops.ret
-      ? {
-          ret: (value: Expr | undefined) =>
-            capture(() => {
-              ops.ret!(value);
-            }),
-        }
-      : {}),
     ...(t
       ? {
           task: {

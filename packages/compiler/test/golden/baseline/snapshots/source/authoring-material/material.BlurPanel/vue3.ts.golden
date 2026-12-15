@@ -86,7 +86,9 @@ const BlurPanel = defineComponent({
       }
       return dispatchAction($owner, () => {
         const operand = value;
-        return sendSignals($owner, () => { emit_sample(operand); });
+        return sendSignals($owner, () => {
+            emit_sample(operand);
+        });
       });
     };
     const $inputRoot = shallowRef<HTMLElement | null>(null);

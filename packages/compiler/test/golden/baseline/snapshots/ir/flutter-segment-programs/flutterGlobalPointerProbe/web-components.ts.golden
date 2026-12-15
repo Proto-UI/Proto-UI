@@ -65,7 +65,9 @@ export class FlutterGlobalPointerProbe extends HTMLElement {
         const $c0 = !Object.is($previous0, this.#s);
         if ($c0)
             this.#_inv();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("seen", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("seen", { detail: operand, bubbles: true, cancelable: true }));
+        });
       });
     });
   }
@@ -84,7 +86,9 @@ export class FlutterGlobalPointerProbe extends HTMLElement {
         const $c0 = !Object.is($previous0, this.#s);
         if ($c0)
             this.#_inv();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("seen", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("seen", { detail: operand, bubbles: true, cancelable: true }));
+        });
       });
     });
   }
@@ -103,7 +107,9 @@ export class FlutterGlobalPointerProbe extends HTMLElement {
         const $c0 = !Object.is($previous0, this.#s);
         if ($c0)
             this.#_inv();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("seen", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("seen", { detail: operand, bubbles: true, cancelable: true }));
+        });
       });
     });
   }
@@ -122,7 +128,9 @@ export class FlutterGlobalPointerProbe extends HTMLElement {
         const $c0 = !Object.is($previous0, this.#s);
         if ($c0)
             this.#_inv();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("seen", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("seen", { detail: operand, bubbles: true, cancelable: true }));
+        });
       });
     });
   }

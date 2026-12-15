@@ -41,7 +41,9 @@ const Picture = defineComponent({
       }
       return dispatchAction($owner, () => {
         const operand = status;
-        return sendSignals($owner, () => { emit_status(operand); });
+        return sendSignals($owner, () => {
+            emit_status(operand);
+        });
       });
     };
     const $inputRoot = shallowRef<HTMLElement | null>(null);

@@ -103,7 +103,9 @@ export class OrdinaryToggle extends HTMLElement {
         const $c0 = !($previous0 === this.#s);
         if ($c0)
             this.#_inv();
-        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("activeChange", { detail: prepared[0], bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("activeChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+        });
       });
     });
   }

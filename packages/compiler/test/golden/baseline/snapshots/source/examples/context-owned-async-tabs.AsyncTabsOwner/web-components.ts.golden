@@ -239,7 +239,9 @@ export class AsyncTabPanel extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         this.#_create();
-        return sendSignals(this.#_owner, () => { this.#_st_t_2(); });
+        return sendSignals(this.#_owner, () => {
+            this.#_st_t_2();
+        });
       });
     });
   }
@@ -256,7 +258,9 @@ export class AsyncTabPanel extends HTMLElement {
         const $c0 = !sameData8($previous0, this.#s);
         if ($c0)
             this.#_inv();
-        return sendSignals(this.#_owner, () => { this.#_tasks.t_2.cancel(cb => cb()); });
+        return sendSignals(this.#_owner, () => {
+            this.#_tasks.t_2.cancel(cb => cb());
+        });
       });
     });
   }

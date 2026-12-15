@@ -80,7 +80,11 @@ const Group = forwardRef<GroupHandle, GroupProps>(function Group($props, $ref) {
       const operand_2 = target;
       $self.active = w_active;
       setActive(w_active);
-      return sendSignals($owner, ($i: GroupInputs) => { operand().mark(); }, ($i: GroupInputs) => { operand_2().focusSelf(); });
+      return sendSignals($owner, () => {
+          operand().mark();
+      }, () => {
+          operand_2().focusSelf();
+      });
     });
   }
   function navigate(key: string): ActionDispatch {
@@ -108,7 +112,11 @@ const Group = forwardRef<GroupHandle, GroupProps>(function Group($props, $ref) {
       pendingEffect_2 = [focusValue(target, Object.freeze({}))];
       $self.active = w_active;
       setActive(w_active);
-      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: GroupInputs) => { const prepared = pendingEffect!; pendingEffect = undefined; prepared[0]().mark(); }, pendingEffect_2 === undefined ? undefined : ($i: GroupInputs) => { const prepared_2 = pendingEffect_2!; pendingEffect_2 = undefined; prepared_2[0]().focusSelf({ "reason": "keyboard", "preventScroll": true }); });
+      return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+          pendingEffect![0]().mark();
+      }, pendingEffect_2 === undefined ? undefined : () => {
+          pendingEffect_2![0]().focusSelf({ reason: "keyboard", preventScroll: true });
+      });
     });
   }
   function reconcile(): ActionDispatch {
@@ -150,7 +158,9 @@ const Group = forwardRef<GroupHandle, GroupProps>(function Group($props, $ref) {
       setOrderChanges(w_orderChanges);
       $self.active = w_active;
       setActive(w_active);
-      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: GroupInputs) => { const prepared = pendingEffect!; pendingEffect = undefined; prepared[0]().reconcile(); });
+      return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+          pendingEffect![0]().reconcile();
+      });
     });
   }
   useCreatedActions($owner, () => { observeNativeAction(reconcile()); });
@@ -188,7 +198,7 @@ function readChoiceInputs($props: ChoiceProps, $part_fam_0: PartParticipant<Sele
 }
 type ChoiceInputs = ReturnType<typeof readChoiceInputs> & { readonly $c0: ContextValue<string> };
 function tabIndex(label: string, current_choice: string): number {
-  return (current_choice === label ? 0 : -1);
+  return current_choice === label ? 0 : -1;
 }
 const Choice = forwardRef<ChoiceHandle, ChoiceProps>(function Choice($props, $ref) {
   const [$part_fam_0] = useState(() => new (PartParticipant)<SelectorParts, "choice">("choice", false));
@@ -231,7 +241,9 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>(function Choice($props, $re
   function update(): ActionDispatch {
     return dispatchAction($owner, ($inputs) => {
       const operand = $part_fam_0.partsOf("root")[0]!;
-      return sendSignals($owner, ($i: ChoiceInputs) => { operand().reconcile(); });
+      return sendSignals($owner, () => {
+          operand().reconcile();
+      });
     });
   }
   function keydown(event: Data5): ActionDispatch {
@@ -246,7 +258,9 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>(function Choice($props, $re
       if (event.key === "ArrowLeft" || event.key === "ArrowRight" || event.key === "Home" || event.key === "End") {
           pendingEffect = [$part_fam_0.partsOf("root")[0]!, event.key];
       }
-      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: ChoiceInputs) => { const prepared = pendingEffect!; pendingEffect = undefined; prepared[0]().navigate(prepared[1]); });
+      return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+          pendingEffect![0]().navigate(pendingEffect![1]);
+      });
     });
   }
   function publishFocus(value0: boolean, value1: boolean): ActionDispatch {

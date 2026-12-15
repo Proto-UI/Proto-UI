@@ -48,8 +48,9 @@ const Probe = forwardRef<ProbeHandle, ProbeProps>(function Probe($props, $ref) {
           pendingEffect = [parts[0]!];
       }
       const operand = performance.now();
-      const outcome = sendSignals($owner, pendingEffect === undefined ? undefined : ($i: ProbeInputs) => { const prepared = pendingEffect!; pendingEffect = undefined; prepared[0]().activate(); });
-      return actionValue(outcome, operand);
+      return actionValue(sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+          pendingEffect![0]().activate();
+      }), operand);
     });
   }
   const $view = createElement(Evaluation_familyDomain.Provider, { value: $part_fam_0.domain }, createElement("span", { ref: $bindInputs }));

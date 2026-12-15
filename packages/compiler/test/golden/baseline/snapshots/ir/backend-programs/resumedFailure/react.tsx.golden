@@ -72,7 +72,9 @@ const FailureReader = forwardRef<FailureReaderHandle, FailureReaderProps>((_prop
         readText(document, "FailureReader.begin.document");
         return dispatchAction($owner, (): ActionResult<void> => {
             const operand = document;
-            return sendSignals($owner, () => $readItemTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => readItem($view_2, $task_2, operand), observeNativeTask));
+            return sendSignals($owner, () => {
+                $readItemTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => readItem($view_2, $task_2, operand), observeNativeTask);
+            });
         });
     }
     function cancelAndFail(): ActionDispatch<void> {

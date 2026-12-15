@@ -80,8 +80,9 @@ export class DynamicSelection extends HTMLElement {
         this.#_create();
         const operand = candidateV;
         const operand_2 = this.#m_2();
-        const outcome = sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("request", { detail: operand, bubbles: true, cancelable: true })); });
-        return actionValue(outcome, operand_2);
+        return actionValue(sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("request", { detail: operand, bubbles: true, cancelable: true }));
+        }), operand_2);
       });
     });
   }

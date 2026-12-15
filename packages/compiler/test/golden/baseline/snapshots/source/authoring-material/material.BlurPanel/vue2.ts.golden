@@ -95,7 +95,9 @@ const BlurPanel = Vue.extend({
       }
       return dispatchAction($owner, () => {
         const operand = value;
-        return sendSignals($owner, () => { $vm.$emit("sample", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("sample", operand);
+        });
       });
     };
     const $init = () => {

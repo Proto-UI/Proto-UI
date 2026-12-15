@@ -10,10 +10,10 @@ function readPInputs($props: PProps) {
 }
 type PInputs = ReturnType<typeof readPInputs>;
 function init_n(size: number): number {
-  return (size + 1);
+  return size + 1;
 }
 function d(label: string, n: number): string {
-  return (label + ":" + (n > 2 ? "big" : "small"));
+  return label + ":" + (n > 2 ? "big" : "small");
 }
 function text(label: string, n: number): string {
   return d(label, n);

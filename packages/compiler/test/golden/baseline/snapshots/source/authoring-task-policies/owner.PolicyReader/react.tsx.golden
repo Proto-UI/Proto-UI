@@ -92,12 +92,16 @@ const PolicyReader = forwardRef<PolicyReaderHandle, PolicyReaderProps>((_props, 
         readText(id, "PolicyReader.queue.id");
         return dispatchAction($owner, (): ActionResult<void> => {
             const operand = id;
-            return sendSignals($owner, () => $orderedTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => ordered($view_3, $task_3, operand), observeNativeTask));
+            return sendSignals($owner, () => {
+                $orderedTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => ordered($view_3, $task_3, operand), observeNativeTask);
+            });
         });
     }
     function cancelOrdered(): ActionDispatch<void> {
         return dispatchAction($owner, (): ActionResult<void> => {
-            return sendSignals($owner, () => $orderedTasks.cancel($afterCommit => $afterCommit()));
+            return sendSignals($owner, () => {
+                $orderedTasks.cancel($afterCommit => $afterCommit());
+            });
         });
     }
     function restartOrdered(id: string): ActionDispatch<void> {
@@ -106,7 +110,11 @@ const PolicyReader = forwardRef<PolicyReaderHandle, PolicyReaderProps>((_props, 
         readText(id, "PolicyReader.restartOrdered.id");
         return dispatchAction($owner, (): ActionResult<void> => {
             const operand = id;
-            return sendSignals($owner, () => $orderedTasks.cancel($afterCommit => $afterCommit()), () => $orderedTasks.start($afterCommit_2 => $afterCommit_2(), ($view_4, $task_4) => ordered($view_4, $task_4, operand), observeNativeTask));
+            return sendSignals($owner, () => {
+                $orderedTasks.cancel($afterCommit => $afterCommit());
+            }, () => {
+                $orderedTasks.start($afterCommit_2 => $afterCommit_2(), ($view_3, $task_3) => ordered($view_3, $task_3, operand), observeNativeTask);
+            });
         });
     }
     function submit(id: string): ActionDispatch<void> {
@@ -115,7 +123,9 @@ const PolicyReader = forwardRef<PolicyReaderHandle, PolicyReaderProps>((_props, 
         readText(id, "PolicyReader.submit.id");
         return dispatchAction($owner, (): ActionResult<void> => {
             const operand = id;
-            return sendSignals($owner, () => $concurrentTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => concurrent($view_3, $task_3, operand), observeNativeTask));
+            return sendSignals($owner, () => {
+                $concurrentTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => concurrent($view_3, $task_3, operand), observeNativeTask);
+            });
         });
     }
     const [$retireTasks] = useState(() => () => {

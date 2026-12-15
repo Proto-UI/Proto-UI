@@ -202,7 +202,9 @@ export class Single extends HTMLElement {
       return this.#_with($inputs, () => {
         this.#_create();
         const operand = factsV;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("edited", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("edited", { detail: operand, bubbles: true, cancelable: true }));
+        });
       });
     });
   }
@@ -419,7 +421,9 @@ export class Multi extends HTMLElement {
       return this.#_with($inputs, () => {
         this.#_create();
         const operand = factsV;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("edited", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("edited", { detail: operand, bubbles: true, cancelable: true }));
+        });
       });
     });
   }
@@ -540,7 +544,9 @@ export class Picture extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         const operand = statusV;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("status", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("status", { detail: operand, bubbles: true, cancelable: true }));
+        });
       });
     });
   }
@@ -640,7 +646,9 @@ export class Picker extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         const operand = factsV;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("selected", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("selected", { detail: operand, bubbles: true, cancelable: true }));
+        });
       });
     });
   }
@@ -847,7 +855,9 @@ export class Countdown extends HTMLElement {
       return this.#_with($inputs, () => {
         this.#_create();
         const operand = durationV;
-        return sendSignals(this.#_owner, () => { this.#_st_t_2(operand); });
+        return sendSignals(this.#_owner, () => {
+            this.#_st_t_2(operand);
+        });
       });
     });
   }
@@ -870,7 +880,9 @@ export class Countdown extends HTMLElement {
         const $c1 = !($previous1 === this.#s_2);
         if ($c0 || $c1)
             this.#_inv();
-        return sendSignals(this.#_owner, () => { this.#_tasks.t_2.cancel(cb => cb()); });
+        return sendSignals(this.#_owner, () => {
+            this.#_tasks.t_2.cancel(cb => cb());
+        });
       });
     });
   }
@@ -880,7 +892,9 @@ export class Countdown extends HTMLElement {
       return this.#_with($inputs, () => {
         this.#_create();
         const operand = this.#s_4;
-        return sendSignals(this.#_owner, () => { this.#_st_t_2(operand); });
+        return sendSignals(this.#_owner, () => {
+            this.#_st_t_2(operand);
+        });
       });
     });
   }
@@ -897,7 +911,9 @@ export class Countdown extends HTMLElement {
         const $c0 = !($previous0 === this.#s_2);
         if ($c0)
             this.#_inv();
-        return sendSignals(this.#_owner, () => { this.#_tasks.t_2.cancel(cb => cb()); });
+        return sendSignals(this.#_owner, () => {
+            this.#_tasks.t_2.cancel(cb => cb());
+        });
       });
     });
   }
@@ -907,7 +923,9 @@ export class Countdown extends HTMLElement {
       return this.#_with($inputs, () => {
         this.#_create();
         const operand = this.#s_3;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("elapsed", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("elapsed", { detail: operand, bubbles: true, cancelable: true }));
+        });
       });
     });
   }

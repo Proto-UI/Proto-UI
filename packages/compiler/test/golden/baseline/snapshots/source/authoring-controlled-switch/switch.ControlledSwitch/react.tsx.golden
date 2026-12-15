@@ -30,10 +30,10 @@ function readControlledSwitchInputs($props: ControlledSwitchProps) {
 type ControlledSwitchInputs = ReturnType<typeof readControlledSwitchInputs>;
 function active(active_2: Data0, localActive: boolean): boolean {
   const input = active_2;
-  return (input.kind === "present" ? input.value : localActive);
+  return input.kind === "present" ? input.value : localActive;
 }
 function text(active_2: Data0, localActive: boolean): string {
-  return (active(active_2, localActive) ? "On" : "Off");
+  return active(active_2, localActive) ? "On" : "Off";
 }
 const ControlledSwitch = forwardRef<ControlledSwitchHandle, ControlledSwitchProps>(function ControlledSwitch($props, $ref) {
   const $inputs = useFixedInputs($props, readControlledSwitchInputs, ($a, $b) => { if ($a.active.kind !== $b.active.kind) throw new HostValueError("the same input presence for this instance", "ControlledSwitch.active"); });
@@ -56,7 +56,9 @@ const ControlledSwitch = forwardRef<ControlledSwitchHandle, ControlledSwitchProp
       pendingEffect = [next];
       localActiveRef.current = w_localActive;
       setLocalActive(w_localActive);
-      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: ControlledSwitchInputs) => { const prepared = pendingEffect!; pendingEffect = undefined; $i.onActiveChange?.(prepared[0]); });
+      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: ControlledSwitchInputs) => {
+          $i.onActiveChange?.(pendingEffect![0]);
+      });
     });
   }
   const $view = createElement("button", { type: "button", className: "controlled-switch", disabled: $inputs.disabled, onClick: () => { if (!$owner.active()) return; const $inputs = $owner.read(); if ($inputs.disabled) return; observeNativeAction(activate()); }, style: $inputs.appearance?.(Object.freeze({ active: active($inputs.active, localActive), disabled: $inputs.disabled })) }, text($inputs.active, localActive));

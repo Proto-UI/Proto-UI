@@ -116,7 +116,9 @@ const Toggle = defineComponent({
         pendingEffect = [next];
         if (!(stateCell_2.value.active === s_active))
             stateCell_2.value = Object.freeze({ ...stateCell_2.value, active: s_active });
-        return sendSignals($owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; emit_request(prepared[0]); });
+        return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+            emit_request(pendingEffect![0]);
+        });
       });
     };
     const act_clear = ($dispatch = dispatchAction): ActionDispatch => {

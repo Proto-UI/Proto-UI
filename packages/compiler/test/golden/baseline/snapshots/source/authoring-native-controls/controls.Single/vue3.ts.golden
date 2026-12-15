@@ -132,7 +132,9 @@ const Single = defineComponent({
       }
       return dispatchAction($owner, () => {
         const operand = facts;
-        return sendSignals($owner, () => { emit_edited(operand); });
+        return sendSignals($owner, () => {
+            emit_edited(operand);
+        });
       });
     };
     const act_publishFocus = (value0: boolean, value1: boolean): ActionDispatch => {

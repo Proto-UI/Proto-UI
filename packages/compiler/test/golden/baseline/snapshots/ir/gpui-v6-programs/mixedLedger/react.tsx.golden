@@ -78,9 +78,7 @@ const Ledger = forwardRef<LedgerHandle, LedgerProps>((props, ref) => {
             set_value(valueRef.current = value_2);
             set_count(countRef.current = count_2);
             return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                const prepared = pendingEffect!;
-                pendingEffect = undefined;
-                $inputs.$signal_changed?.(prepared![0]);
+                $inputs.$signal_changed?.(pendingEffect![0]);
             });
         });
     }
@@ -93,7 +91,9 @@ const Ledger = forwardRef<LedgerHandle, LedgerProps>((props, ref) => {
             const operand = shadow_2;
             set_shadow(shadowRef.current = shadow_2);
             set_count(countRef.current = count_2);
-            return sendSignals($owner, $inputs => $inputs.$signal_changed?.(operand));
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_changed?.(operand);
+            });
         });
     }
     function reset(): ActionDispatch<void> {
@@ -134,9 +134,7 @@ const Ledger = forwardRef<LedgerHandle, LedgerProps>((props, ref) => {
             }
             set_value(valueRef.current = value_2);
             return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                const prepared = pendingEffect!;
-                pendingEffect = undefined;
-                $inputs.$signal_changed?.(prepared![0]);
+                $inputs.$signal_changed?.(pendingEffect![0]);
             });
         });
     }
@@ -162,13 +160,9 @@ const Ledger = forwardRef<LedgerHandle, LedgerProps>((props, ref) => {
             set_value(valueRef.current = value_2);
             set_count(countRef.current = count_2);
             return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                const prepared = pendingEffect!;
-                pendingEffect = undefined;
-                $inputs.$signal_changed?.(prepared![0]);
+                $inputs.$signal_changed?.(pendingEffect![0]);
             }, pendingEffect_2 === undefined ? undefined : $inputs => {
-                const prepared_2 = pendingEffect_2!;
-                pendingEffect_2 = undefined;
-                $inputs.$signal_audit?.(prepared_2![0]);
+                $inputs.$signal_audit?.(pendingEffect_2![0]);
             });
         });
     }
@@ -194,13 +188,9 @@ const Ledger = forwardRef<LedgerHandle, LedgerProps>((props, ref) => {
             set_value(valueRef.current = value_2);
             set_count(countRef.current = count_2);
             return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                const prepared = pendingEffect!;
-                pendingEffect = undefined;
                 $inputs.$signal_changed?.("first");
             }, pendingEffect_2 === undefined ? undefined : $inputs => {
-                const prepared_2 = pendingEffect_2!;
-                pendingEffect_2 = undefined;
-                $inputs.$signal_changed?.(prepared_2![0]);
+                $inputs.$signal_changed?.(pendingEffect_2![0]);
             });
         });
     }

@@ -16,13 +16,13 @@ function depth(n: number): number {
       return 0;
   }
   const rest = depth(n - 1);
-  return (rest + 1);
+  return rest + 1;
 }
 function depthOf(n: number): number {
   return depth(n);
 }
 function text(): string {
-  return (depthOf(3) > 2 ? "deep" : "shallow");
+  return depthOf(3) > 2 ? "deep" : "shallow";
 }
 function Panel($props: PanelProps) {
   const [$preferences] = useState(() => new (PreferenceObserver)(["preference.contrast"]));

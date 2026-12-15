@@ -67,7 +67,9 @@ export class Exact extends HTMLElement {
       const $c0 = !Object.is($previous0, this.#s_2);
       if ($c0)
           this.#_pubView();
-      return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("sampled", { detail: operand, bubbles: true, cancelable: true })); });
+      return sendSignals(this.#_owner, () => {
+          this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("sampled", { detail: operand, bubbles: true, cancelable: true }));
+      });
     });
   }
   #_create(): void {

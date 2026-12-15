@@ -1,12 +1,12 @@
 /** TypeScript statement construction over the single checked structural traversal.
  * No CodeWriter, framework names or whole-source parsing in the language backend. */
 import ts from 'typescript';
-import type { Binding, Expr, Stmt, ValueType } from '../ir.ts';
+import type { Binding, CommitEffect, Expr, Stmt, ValueType } from '../ir.ts';
 import type { TaskPlan } from '../middle.ts';
 import { reject } from '../targets/validate.ts';
 import type { NameAllocator } from './code-writer.ts';
 import { emitFlow, type FlowAwait, type FlowLeaf } from './flow.ts';
-import { call, factory as f, identifier as id, member } from './typescript-ast.ts';
+import { call, factory as f, identifier as id, member, plainNode } from './typescript-ast.ts';
 
 export const tsBlock = (statements: readonly ts.Statement[]) => f.createBlock(statements, true);
 export const tsVariable = (
@@ -33,6 +33,120 @@ const arrow = (
   type?: ts.TypeNode
 ) => f.createArrowFunction(undefined, undefined, parameters, type, undefined, tsBlock(body));
 
+/** Delivery binding for the current owner. Prepared operands belong to the
+ * checked segment, including across conditional suspension and joins. */
+export interface TsDelivery {
+  owner: ts.Expression;
+  support(name: string): ts.Expression;
+  input?: ts.ParameterDeclaration;
+  signal(target: string, value: () => ts.Expression): ts.Expression;
+  task(
+    kind: 'start' | 'cancel',
+    target: string,
+    args: readonly ts.Expression[],
+    scope: NameAllocator
+  ): ts.Expression;
+}
+
+export function tsTaskCall(
+  group: ts.Expression,
+  scope: NameAllocator,
+  start?: { run: ts.Expression; args: readonly ts.Expression[]; observe: ts.Expression }
+): ts.Expression {
+  const issue = scope.take('$afterCommit');
+  const args: ts.Expression[] = [
+    f.createArrowFunction(
+      undefined,
+      undefined,
+      [tsParam(issue)],
+      undefined,
+      undefined,
+      call(id(issue))
+    ),
+  ];
+  if (start) {
+    const view = scope.take('$view'),
+      control = scope.take('$task');
+    args.push(
+      f.createArrowFunction(
+        undefined,
+        undefined,
+        [tsParam(view), tsParam(control)],
+        undefined,
+        undefined,
+        call(start.run, [id(view), id(control), ...start.args])
+      ),
+      start.observe
+    );
+  }
+  return call(member(group, start ? 'start' : 'cancel'), args);
+}
+
+export interface TsCommit {
+  delivery: TsDelivery;
+  publish?(fields: readonly string[], scope: NameAllocator): readonly ts.Statement[];
+  result: 'value' | 'unit' | 'void' | 'deferred' | { outcome: ts.Expression | undefined };
+}
+
+/** Every successful action returns after its commit. Only a task can
+ * resume and reach another publication with the same guarded slot. */
+function lowerTsDelivery(
+  effects: readonly CommitEffect[],
+  binding: TsDelivery,
+  scope: NameAllocator,
+  locals: Map<string, string>,
+  ex: (value: Expr) => ts.Expression,
+  resumable: boolean
+): ts.Expression {
+  const operation = (effect: CommitEffect): ts.Expression => {
+    if (effect.kind === 'emit') return binding.signal(effect.target, () => ex(effect.value));
+    if (effect.effect !== 'cap')
+      return binding.task(effect.effect, effect.fn, effect.args.map(ex), scope);
+    if (effect.cap !== 'anatomy')
+      reject('host-lowering', effect.source, `Cannot deliver ${effect.cap}.${effect.op}.`);
+    const [receiver, name, ...args] = effect.args;
+    const part = call(ex(receiver!));
+    if (!name) return call(member(part, 'focusSelf'));
+    if (name.kind !== 'lit' || name.value.kind !== 'text')
+      reject('host-lowering', effect.source, 'Expected static anatomy operation metadata.');
+    return effect.op === 'focusSelf'
+      ? call(member(part, 'focusSelf'), [plainNode(JSON.parse(name.value.value))])
+      : call(member(part, name.value.value), args.map(ex));
+  };
+  const callbacks = effects.map((effect) => {
+    const params = effect.kind === 'emit' && binding.input ? [binding.input] : [];
+    const guard = effect.guard;
+    if (guard === undefined) return arrow(params, [statement(operation(effect))]);
+    const slot = locals.get(guard);
+    if (!slot) reject('ir-shape', effect.source, 'Committed effect has no local slot.');
+    const capture =
+      resumable &&
+      (effect.kind === 'emit'
+        ? effect.value.kind === 'prepared'
+        : effect.args.some((arg) => arg.kind === 'prepared'));
+    const body: ts.Statement[] = [];
+    if (capture) {
+      const prepared = scope.take('prepared');
+      body.push(tsVariable(prepared, f.createNonNullExpression(id(slot))));
+      locals.set(guard, prepared);
+    }
+    try {
+      if (resumable) body.push(assign(id(slot), id('undefined')));
+      body.push(statement(operation(effect)));
+    } finally {
+      if (capture) locals.set(guard, slot);
+    }
+    return f.createConditionalExpression(
+      f.createStrictEquality(id(slot), id('undefined')),
+      undefined,
+      id('undefined'),
+      undefined,
+      arrow(params, body)
+    );
+  });
+  return call(binding.support('sendSignals'), [binding.owner, ...callbacks]);
+}
+
 export interface TsTaskNodes {
   readonly plan: TaskPlan;
   readonly view: string;
@@ -56,9 +170,9 @@ interface TsFlowBindings {
   readonly expression: (value: Expr) => ts.Expression;
   readonly typeOf: (type: ValueType) => ts.TypeNode;
   readonly bind: (binding: Binding | Extract<Stmt, { kind: 'effect-slot' }>, name: string) => void;
-  readonly localName: (id: string) => string | undefined;
+  readonly locals: Map<string, string>;
+  readonly commit?: TsCommit;
   readonly leaf: (statement: FlowLeaf, scope: NameAllocator) => readonly ts.Statement[];
-  readonly ret?: (value: Expr | undefined) => readonly ts.Statement[];
   readonly labelHint?: (label: string) => string;
   readonly task?: TsTaskNodes;
 }
@@ -68,7 +182,7 @@ export function lowerTsStatements(
   scope: NameAllocator,
   bindings: TsFlowBindings
 ): { nodes: ts.Statement[]; terminal: boolean } {
-  type Context = { nodes: ts.Statement[]; scope: NameAllocator };
+  type Context = { nodes: ts.Statement[]; scope: NameAllocator; outcome?: ts.Expression };
   const nodes: ts.Statement[] = [],
     labels = new Map<string, string>();
   const ex = bindings.expression,
@@ -121,10 +235,35 @@ export function lowerTsStatements(
         } else if (s.kind === 'prepare') {
           ctx.nodes.push(
             assign(
-              id(bindings.localName(s.slot)!),
+              id(bindings.locals.get(s.slot)!),
               f.createArrayLiteralExpression(s.values.map(ex))
             )
           );
+        } else if (s.kind === 'commit' && bindings.commit) {
+          const { delivery, publish, result } = bindings.commit;
+          const view = task && id(task.view);
+          if (task) {
+            const index = task.plan.publicationIndex.get(s);
+            if (index === undefined)
+              reject('ir-shape', s.source, 'Task commit has no middle-end publication plan.');
+            if (result === 'deferred' && task.plan.publications.length > 1)
+              ctx.nodes.push(assign(member(view!, '$publication'), f.createNumericLiteral(index)));
+          }
+          if (publish && s.fields.length) ctx.nodes.push(...publish(s.fields, ctx.scope));
+          const outcome = s.effects.length
+            ? lowerTsDelivery(s.effects, delivery, ctx.scope, bindings.locals, ex, !!task)
+            : undefined;
+          if (result === 'deferred') {
+            if (outcome)
+              ctx.nodes.push(
+                assign(
+                  member(view!, '$deliver'),
+                  f.createArrowFunction(undefined, undefined, [], undefined, undefined, outcome)
+                )
+              );
+          } else if (typeof result === 'object') {
+            if (outcome) ctx.nodes.push(assign(result.outcome!, outcome));
+          } else ctx.outcome = outcome;
         } else if (s.kind === 'return') {
           if (task)
             ctx.nodes.push(
@@ -134,8 +273,19 @@ export function lowerTsStatements(
                 ])
               )
             );
-          else if (bindings.ret) ctx.nodes.push(...bindings.ret(s.value));
-          else ctx.nodes.push(f.createReturnStatement(s.value ? ex(s.value) : undefined));
+          else if (bindings.commit) {
+            // resolveSegments puts a commit immediately before every successful action return.
+            const { result, delivery } = bindings.commit;
+            const outcome =
+              ctx.outcome ?? (result === 'void' ? undefined : delivery.support('committed'));
+            ctx.nodes.push(
+              f.createReturnStatement(
+                result === 'value'
+                  ? call(delivery.support('actionValue'), [outcome!, ex(s.value!)])
+                  : outcome
+              )
+            );
+          } else ctx.nodes.push(f.createReturnStatement(s.value ? ex(s.value) : undefined));
         } else if (s.kind === 'exit') {
           const label = labels.get(s.label);
           if (!label) reject('ir-shape', s.source, 'Helper exit has no local label.');

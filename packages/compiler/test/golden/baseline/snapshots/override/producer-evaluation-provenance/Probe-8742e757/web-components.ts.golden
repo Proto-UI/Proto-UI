@@ -39,8 +39,9 @@ export class Probe extends HTMLElement {
           pendingEffect = [parts[0]!];
       }
       const operand = performance.now();
-      const outcome = sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; (($p => () => { $p().activate(); })(prepared[0]))(); });
-      return actionValue(outcome, operand);
+      return actionValue(sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => {
+          pendingEffect![0]().activate();
+      }), operand);
     });
   }
   connectedCallback(): void {

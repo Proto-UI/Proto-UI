@@ -287,7 +287,9 @@ const CompositeProbe = defineComponent({
         pendingEffect = [summary()];
         if (!sameData5(stateCell.value.current, s_current) || !sameData8(stateCell.value.lastOutcome, s_lastOutcome))
             stateCell.value = Object.freeze({ current: s_current, lastOutcome: s_lastOutcome });
-        return sendSignals($owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; emit_changed(prepared[0]); });
+        return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+            emit_changed(pendingEffect![0]);
+        });
       });
     };
     const $handle: CompositeProbeHandle = {

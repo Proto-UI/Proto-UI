@@ -48,7 +48,9 @@ const Fade = defineComponent({
       }
       return dispatchAction($owner, () => {
         const operand = s;
-        return sendSignals($owner, () => { emit_changed(operand); });
+        return sendSignals($owner, () => {
+            emit_changed(operand);
+        });
       });
     };
     const $refreshTick = shallowRef(0), $refresh = () => { $refreshTick.value++; };

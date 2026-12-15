@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import { Window } from 'happy-dom';
 import ts from 'typescript';
+import { CodeWriter } from '../src/emit/code-writer.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
@@ -248,6 +249,24 @@ function program(depth = 20) {
   };
 }
 
+function joinProgram() {
+  const ir = program();
+  const actions = ir.actions.filter(({ fn }) => fn === 'reset' || fn === 'beginJoin');
+  const tasks = ir.tasks.filter(({ fn }) => fn === 'workerJoin');
+  const functions = new Set([
+    ...ir.fields.map(({ init }) => init),
+    ...ir.projections.map(({ fn }) => fn),
+    ...actions.map(({ fn }) => fn),
+    ...tasks.map(({ fn }) => fn),
+  ]);
+  return {
+    ...ir,
+    actions,
+    tasks,
+    behaviors: ir.behaviors.filter(({ binding }) => functions.has(binding.id)),
+  };
+}
+
 const emitters = {
   reference: null,
   react: emitReact,
@@ -388,7 +407,7 @@ test('the web targets execute shared helper, failure, publication and task trace
       await t.test(`${target} accepts and retains input without an authored writer`, (t) =>
         checkPassiveSelection(t, target, emitter, window)
       );
-    await t.test(target, async (t) => {
+    const checkSegments = async (t, joinOnly) => {
       const pending = [],
         events = [],
         errors = [],
@@ -403,7 +422,14 @@ test('the web targets execute shared helper, failure, publication and task trace
           return 123;
         },
       };
-      const output = emitter?.(program(), {
+      const ir = joinOnly ? joinProgram() : program();
+      if (joinOnly && emitter) {
+        for (const method of ['line', 'raw', 'capture', 'toString'])
+          t.mock.method(CodeWriter.prototype, method, () => {
+            throw new Error('Legacy emitter reached for the checked task join');
+          });
+      }
+      const output = emitter?.(ir, {
         bindings: { 'fixture.segment-load': { module: './task-loader', export: 'load' } },
       });
       const Framework =
@@ -438,7 +464,7 @@ test('the web targets execute shared helper, failure, publication and task trace
       const onChanged = (value) =>
         events.push({ value, current: handle.current, copied: handle.copied });
       if (target === 'reference') {
-        const instance = lowerReference(program())({
+        const instance = lowerReference(ir)({
           listeners: { changed: onChanged },
           clock,
           externs: { load: () => new Promise((resolve) => pending.push(resolve)) },
@@ -523,72 +549,76 @@ test('the web targets execute shared helper, failure, publication and task trace
       const observation = () => ({ current: handle.current, copied: handle.copied });
       assert.deepEqual(observation(), { current: 'initial', copied: 'untouched' });
 
-      // Twenty inversions preserve the argument. The early return exits only the leaf.
-      for (const [flag, value] of [
-        [true, 'helper'],
-        [false, 'helper-tail'],
-      ]) {
-        assert.equal((await run('choose', flag)).status, 'committed');
-        assert.deepEqual(observation(), { current: value, copied: value });
-      }
-      await run('reset');
-      assert.equal((await run('duplicate')).status, 'committed');
-      assert.deepEqual(events.splice(0), [
-        { value: 'first', current: 'initial', copied: 'untouched' },
-        { value: 'second', current: 'initial', copied: 'untouched' },
-      ]);
-
-      assert.equal((await run('abort')).status, 'failed');
-      assert.deepEqual(observation(), { current: 'initial', copied: 'untouched' });
-      assert.deepEqual(events, []);
-
-      // A discarded helper result still evaluates before the caller continues, and failure rolls back.
-      assert.equal((await run('observeReturn')).status, 'committed');
-      assert.equal(clockReads, 1);
-      assert.deepEqual(observation(), { current: 'uncommitted', copied: 'continued' });
-      await run('reset');
-      clockFails = true;
-      const clockFailure = await run('observeReturn');
-      assert.equal(clockFailure.status, 'failed');
-      assert.equal(clockFailure.reason, 'clock-failed');
-      assert.equal(clockReads, 2);
-      assert.deepEqual(observation(), { current: 'initial', copied: 'untouched' });
-      assert.deepEqual(events, []);
-
-      assert.equal((await run('early')).status, 'committed');
-      assert.deepEqual(observation(), { current: 'final', copied: 'helper' });
-      assert.deepEqual(events.splice(0), [{ value: 'helper', current: 'final', copied: 'helper' }]);
-
-      await run('reset');
-      assert.equal((await run('snapshots')).status, 'committed');
-      assert.deepEqual(events.splice(0), [
-        { value: 'initial', current: 'final', copied: 'untouched' },
-        { value: 'middle', current: 'final', copied: 'untouched' },
-      ]);
-
-      await run('reset');
-      assert.equal((await run('begin')).status, 'committed');
-      assert.equal(pending.length, 1);
-      assert.deepEqual(observation(), { current: 'stage-one', copied: 'untouched' });
-      assert.deepEqual(events.splice(0), [
-        { value: 'before-await', current: 'stage-one', copied: 'untouched' },
-      ]);
-      await update(() => pending.shift()('after-await'));
-      assert.deepEqual(observation(), { current: 'stage-two', copied: 'stage-two' });
-      assert.deepEqual(events.splice(0), [
-        { value: 'after-await', current: 'stage-two', copied: 'stage-two' },
-      ]);
-      for (const stop of [true, false]) {
+      if (!joinOnly) {
+        // Twenty inversions preserve the argument. The early return exits only the leaf.
+        for (const [flag, value] of [
+          [true, 'helper'],
+          [false, 'helper-tail'],
+        ]) {
+          assert.equal((await run('choose', flag)).status, 'committed');
+          assert.deepEqual(observation(), { current: value, copied: value });
+        }
         await run('reset');
-        assert.equal((await run('conditional', stop, false)).status, 'committed');
+        assert.equal((await run('duplicate')).status, 'committed');
         assert.deepEqual(events.splice(0), [
-          { value: 'initial', current: 'final', copied: 'untouched' },
-          { value: stop ? 'helper' : 'helper-tail', current: 'final', copied: 'untouched' },
+          { value: 'first', current: 'initial', copied: 'untouched' },
+          { value: 'second', current: 'initial', copied: 'untouched' },
         ]);
-        await run('reset');
-        assert.equal((await run('conditional', stop, true)).status, 'failed');
+
+        assert.equal((await run('abort')).status, 'failed');
         assert.deepEqual(observation(), { current: 'initial', copied: 'untouched' });
         assert.deepEqual(events, []);
+
+        // A discarded helper result still evaluates before the caller continues, and failure rolls back.
+        assert.equal((await run('observeReturn')).status, 'committed');
+        assert.equal(clockReads, 1);
+        assert.deepEqual(observation(), { current: 'uncommitted', copied: 'continued' });
+        await run('reset');
+        clockFails = true;
+        const clockFailure = await run('observeReturn');
+        assert.equal(clockFailure.status, 'failed');
+        assert.equal(clockFailure.reason, 'clock-failed');
+        assert.equal(clockReads, 2);
+        assert.deepEqual(observation(), { current: 'initial', copied: 'untouched' });
+        assert.deepEqual(events, []);
+
+        assert.equal((await run('early')).status, 'committed');
+        assert.deepEqual(observation(), { current: 'final', copied: 'helper' });
+        assert.deepEqual(events.splice(0), [
+          { value: 'helper', current: 'final', copied: 'helper' },
+        ]);
+
+        await run('reset');
+        assert.equal((await run('snapshots')).status, 'committed');
+        assert.deepEqual(events.splice(0), [
+          { value: 'initial', current: 'final', copied: 'untouched' },
+          { value: 'middle', current: 'final', copied: 'untouched' },
+        ]);
+
+        await run('reset');
+        assert.equal((await run('begin')).status, 'committed');
+        assert.equal(pending.length, 1);
+        assert.deepEqual(observation(), { current: 'stage-one', copied: 'untouched' });
+        assert.deepEqual(events.splice(0), [
+          { value: 'before-await', current: 'stage-one', copied: 'untouched' },
+        ]);
+        await update(() => pending.shift()('after-await'));
+        assert.deepEqual(observation(), { current: 'stage-two', copied: 'stage-two' });
+        assert.deepEqual(events.splice(0), [
+          { value: 'after-await', current: 'stage-two', copied: 'stage-two' },
+        ]);
+        for (const stop of [true, false]) {
+          await run('reset');
+          assert.equal((await run('conditional', stop, false)).status, 'committed');
+          assert.deepEqual(events.splice(0), [
+            { value: 'initial', current: 'final', copied: 'untouched' },
+            { value: stop ? 'helper' : 'helper-tail', current: 'final', copied: 'untouched' },
+          ]);
+          await run('reset');
+          assert.equal((await run('conditional', stop, true)).status, 'failed');
+          assert.deepEqual(observation(), { current: 'initial', copied: 'untouched' });
+          assert.deepEqual(events, []);
+        }
       }
       for (const bad of [false, true]) {
         await run('reset');
@@ -631,9 +661,14 @@ test('the web targets execute shared helper, failure, publication and task trace
       if (target !== 'reference')
         assert.deepEqual(
           taskOutcomes.map((o) => o.status),
-          ['completed', 'completed', 'completed', 'failed', 'failed']
+          joinOnly
+            ? ['completed', 'completed', 'failed', 'failed']
+            : ['completed', 'completed', 'completed', 'failed', 'failed']
         );
       assert.deepEqual(errors, []);
-    });
+    };
+    await t.test(target, (t) => checkSegments(t, false));
+    if (target !== 'web-components')
+      await t.test(`${target} checked task join`, (t) => checkSegments(t, true));
   }
 });

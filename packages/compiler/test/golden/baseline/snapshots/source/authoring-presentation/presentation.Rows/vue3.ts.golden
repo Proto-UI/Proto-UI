@@ -65,7 +65,9 @@ const Rows = defineComponent({
       }
       return dispatchAction($owner, () => {
         const operand = s;
-        return sendSignals($owner, () => { emit_scrolled(operand); });
+        return sendSignals($owner, () => {
+            emit_scrolled(operand);
+        });
       });
     };
     const act_window = (s: Data1): ActionDispatch => {
@@ -74,7 +76,9 @@ const Rows = defineComponent({
       }
       return dispatchAction($owner, () => {
         const operand = s;
-        return sendSignals($owner, () => { emit_windowed(operand); });
+        return sendSignals($owner, () => {
+            emit_windowed(operand);
+        });
       });
     };
     const $refreshTick = shallowRef(0), $refresh = () => { $refreshTick.value++; };

@@ -78,9 +78,7 @@ const SelectionControl = forwardRef<SelectionControlHandle, SelectionControlProp
             set_editCount(editCountRef.current = editCount_2);
             set_chosen(chosenRef.current = chosen_2);
             return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                const prepared = pendingEffect!;
-                pendingEffect = undefined;
-                $inputs.$signal_requested?.(prepared![0]);
+                $inputs.$signal_requested?.(pendingEffect![0]);
             });
         });
     }

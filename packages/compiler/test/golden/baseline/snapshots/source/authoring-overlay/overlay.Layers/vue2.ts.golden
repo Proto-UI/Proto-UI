@@ -125,7 +125,9 @@ const Trigger = (Vue as VueConstructor<Vue & { readonly puiInj_part_fam_0?: Part
       return dispatchAction($owner, ($in: TriggerInputs) => {
         $inputs = $in;
         const operand = $part_fam_0.partsOf("root")[0]!;
-        return sendSignals($owner, () => { (($p => () => { $p().open(); })(operand))(); });
+        return sendSignals($owner, () => {
+            operand().open();
+        });
       });
     };
     const $bindInputs = bindInputView(($root, $signal) => {
@@ -318,7 +320,9 @@ const Panel = (Vue as VueConstructor<Vue & { readonly ctx_open: () => boolean; r
         $inputs = $in;
         const operand = $part_fam_0.partsOf("root")[0]!;
         const operand_2 = reason;
-        return sendSignals($owner, () => { ((($p, $a0) => () => { $p().close($a0); })(operand, operand_2))(); });
+        return sendSignals($owner, () => {
+            operand().close(operand_2);
+        });
       });
     };
     const act_measure = (s: Data2): ActionDispatch => {
@@ -327,7 +331,9 @@ const Panel = (Vue as VueConstructor<Vue & { readonly ctx_open: () => boolean; r
       }
       return dispatchAction($owner, () => {
         const operand = s;
-        return sendSignals($owner, () => { $vm.$emit("positioned", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("positioned", operand);
+        });
       });
     };
     const $bindInputs = bindInputView(($root, $signal) => {
@@ -423,7 +429,9 @@ const Dialog = (Vue as VueConstructor<Vue & { readonly ctx_open: () => boolean; 
         $inputs = $in;
         const operand = $part_fam_0.partsOf("root")[0]!;
         const operand_2 = reason;
-        return sendSignals($owner, () => { ((($p, $a0) => () => { $p().close($a0); })(operand, operand_2))(); });
+        return sendSignals($owner, () => {
+            operand().close(operand_2);
+        });
       });
     };
     const $bindInputs = bindInputView(($root, $signal) => {

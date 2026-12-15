@@ -29,7 +29,7 @@ function readExactInputs($props: ExactProps) {
 }
 type ExactInputs = ReturnType<typeof readExactInputs>;
 function text(revision: number): string {
-  return (revision === 1 ? "one" : "other");
+  return revision === 1 ? "one" : "other";
 }
 const Exact = forwardRef<ExactHandle, ExactProps>(function Exact($props, $ref) {
   const [$geometry] = useState(() => new (ViewGeometry)("exact"));
@@ -72,7 +72,9 @@ const Exact = forwardRef<ExactHandle, ExactProps>(function Exact($props, $ref) {
       measuredRef.current = w_measured;
       setMeasured(w_measured);
       $publishView();
-      return sendSignals($owner, ($i: ExactInputs) => { $i.onSampled?.(operand); });
+      return sendSignals($owner, ($i: ExactInputs) => {
+          $i.onSampled?.(operand);
+      });
     });
   }
   const $revision = revision;

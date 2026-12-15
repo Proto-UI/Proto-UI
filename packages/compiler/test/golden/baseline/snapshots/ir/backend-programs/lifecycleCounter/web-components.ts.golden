@@ -63,7 +63,9 @@ export class LifecycleCounter extends HTMLElement {
     return dispatchViewCleanup(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         this.#_create();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("ended", { detail: "ended", bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("ended", { detail: "ended", bubbles: true, cancelable: true }));
+        });
       });
     });
   }

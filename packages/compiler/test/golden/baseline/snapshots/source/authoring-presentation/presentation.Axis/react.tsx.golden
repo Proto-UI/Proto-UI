@@ -51,7 +51,9 @@ function Axis($props: AxisProps) {
     }
     return dispatchAction($owner, ($inputs) => {
       const operand = s;
-      return sendSignals($owner, ($i: AxisInputs) => { $i.onDragged?.(operand); });
+      return sendSignals($owner, ($i: AxisInputs) => {
+          $i.onDragged?.(operand);
+      });
     });
   }
   const $revision = $geometry.revisionFor($inputs.reverse, $inputs.disabled);

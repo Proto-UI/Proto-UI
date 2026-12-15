@@ -109,9 +109,7 @@ const SelectionControl = Vue.extend({
                     pendingEffect = [$inputs.candidate];
                     stateCell.value = Object.freeze({ chosen: chosen_2, editCount: editCount_2 });
                     return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                        const prepared = pendingEffect!;
-                        pendingEffect = undefined;
-                        $inputs.$signal_requested?.(prepared![0]);
+                        $inputs.$signal_requested?.(pendingEffect![0]);
                     });
                 }
             });

@@ -484,9 +484,6 @@ test('emitted TypeScript from ts-common executes analyzed behaviors and tagged m
         ts.factory.createIdentifier('state'),
         ts.factory.createStringLiteral(id)
       ),
-    emitSignal: () => '',
-    startTask: () => '',
-    cancelTask: () => '',
   });
   const viewBindings = {
     read: (id) => `${ctx.fnNames.get(id) ?? id}()`,

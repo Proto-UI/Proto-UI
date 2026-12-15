@@ -88,7 +88,9 @@ const Pressable = Vue.extend({
         const operand = Object.freeze({ pressed: abandoned });
         if (!($st.stateCell.hovered === s_hovered) || !($st.stateCell.pressed === s_pressed))
             $st.stateCell = Object.freeze({ ...$st.stateCell, hovered: s_hovered, pressed: s_pressed });
-        return sendSignals($owner, () => { $vm.$emit("left", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("left", operand);
+        });
       });
     };
     const act_countLeave = (): ActionDispatch => {

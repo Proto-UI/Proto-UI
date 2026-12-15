@@ -169,7 +169,9 @@ export class Pressable extends HTMLElement {
         const $c1 = !($previous1 === this.#s_2);
         if ($c0 || $c1)
             this.#_inv();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("left", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("left", { detail: operand, bubbles: true, cancelable: true }));
+        });
       });
     });
   }

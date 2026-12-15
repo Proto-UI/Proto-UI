@@ -168,7 +168,9 @@ const Exact = Vue.extend({
         if (!Object.is($st.st_measured.value, nextNum))
             $st.st_measured = Object.freeze({ value: nextNum });
         $pubView();
-        return sendSignals($owner, () => { $vm.$emit("sampled", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("sampled", operand);
+        });
       });
     };
     const act_advance = (): ActionDispatch => {
@@ -258,7 +260,9 @@ const Later = Vue.extend({
         if (!Object.is($st.st_measured_2.value, nextNum))
             $st.st_measured_2 = Object.freeze({ value: nextNum });
         $pubView();
-        return sendSignals($owner, () => { $vm.$emit("sampled", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("sampled", operand);
+        });
       });
     };
     const act_advance_2 = (): ActionDispatch => {
@@ -347,7 +351,9 @@ const Axis = Vue.extend({
       }
       return dispatchAction($owner, () => {
         const operand = s;
-        return sendSignals($owner, () => { $vm.$emit("dragged", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("dragged", operand);
+        });
       });
     };
     const $bindInputs = bindInputView(($root, $signal) => {
@@ -425,7 +431,9 @@ const Rows = Vue.extend({
       }
       return dispatchAction($owner, () => {
         const operand = s;
-        return sendSignals($owner, () => { $vm.$emit("scrolled", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("scrolled", operand);
+        });
       });
     };
     const act_window = (s: Data3): ActionDispatch => {
@@ -434,7 +442,9 @@ const Rows = Vue.extend({
       }
       return dispatchAction($owner, () => {
         const operand = s;
-        return sendSignals($owner, () => { $vm.$emit("windowed", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("windowed", operand);
+        });
       });
     };
     let $windowRequest: WindowRequest | null = null;
@@ -562,7 +572,9 @@ const Fade = Vue.extend({
       }
       return dispatchAction($owner, () => {
         const operand = s;
-        return sendSignals($owner, () => { $vm.$emit("changed", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("changed", operand);
+        });
       });
     };
     const $bindInputs = bindInputView(($root, $signal) => {

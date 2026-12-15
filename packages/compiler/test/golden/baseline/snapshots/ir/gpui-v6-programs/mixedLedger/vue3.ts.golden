@@ -93,9 +93,7 @@ const Ledger = defineComponent({
                 }
                 stateCell.value = Object.freeze({ value: value_2, count: count_2 });
                 return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                    const prepared = pendingEffect!;
-                    pendingEffect = undefined;
-                    $inputs.$signal_changed?.(prepared![0]);
+                    $inputs.$signal_changed?.(pendingEffect![0]);
                 });
             });
         }
@@ -108,7 +106,9 @@ const Ledger = defineComponent({
                 const operand = shadow_2;
                 shadow.value = shadow_2;
                 stateCell.value = Object.freeze({ value: stateCell.value.value, count: count_2 });
-                return sendSignals($owner, $inputs => $inputs.$signal_changed?.(operand));
+                return sendSignals($owner, $inputs => {
+                    $inputs.$signal_changed?.(operand);
+                });
             });
         }
         function reset(): ActionDispatch<void> {
@@ -139,9 +139,7 @@ const Ledger = defineComponent({
                 }
                 stateCell.value = Object.freeze({ value: value_2, count: stateCell.value.count });
                 return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                    const prepared = pendingEffect!;
-                    pendingEffect = undefined;
-                    $inputs.$signal_changed?.(prepared![0]);
+                    $inputs.$signal_changed?.(pendingEffect![0]);
                 });
             });
         }
@@ -166,13 +164,9 @@ const Ledger = defineComponent({
                 }
                 stateCell.value = Object.freeze({ value: value_2, count: count_2 });
                 return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                    const prepared = pendingEffect!;
-                    pendingEffect = undefined;
-                    $inputs.$signal_changed?.(prepared![0]);
+                    $inputs.$signal_changed?.(pendingEffect![0]);
                 }, pendingEffect_2 === undefined ? undefined : $inputs => {
-                    const prepared_2 = pendingEffect_2!;
-                    pendingEffect_2 = undefined;
-                    $inputs.$signal_audit?.(prepared_2![0]);
+                    $inputs.$signal_audit?.(pendingEffect_2![0]);
                 });
             });
         }
@@ -197,13 +191,9 @@ const Ledger = defineComponent({
                 count_2 = count_2 + 1;
                 stateCell.value = Object.freeze({ value: value_2, count: count_2 });
                 return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                    const prepared = pendingEffect!;
-                    pendingEffect = undefined;
                     $inputs.$signal_changed?.("first");
                 }, pendingEffect_2 === undefined ? undefined : $inputs => {
-                    const prepared_2 = pendingEffect_2!;
-                    pendingEffect_2 = undefined;
-                    $inputs.$signal_changed?.(prepared_2![0]);
+                    $inputs.$signal_changed?.(pendingEffect_2![0]);
                 });
             });
         }

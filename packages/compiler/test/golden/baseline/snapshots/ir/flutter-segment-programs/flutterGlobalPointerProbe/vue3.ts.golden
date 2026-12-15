@@ -41,7 +41,9 @@ const FlutterGlobalPointerProbe = defineComponent({
         s_count = s_count + 1;
         const operand = "pointer.down:" + facts.pointerType + ":" + facts.pointerButtons;
         st_count.value = s_count;
-        return sendSignals($owner, () => { emit_seen(operand); });
+        return sendSignals($owner, () => {
+            emit_seen(operand);
+        });
       });
     };
     const act_input1 = (facts: Data0): ActionDispatch => {
@@ -53,7 +55,9 @@ const FlutterGlobalPointerProbe = defineComponent({
         s_count = s_count + 1;
         const operand = "pointer.move:" + facts.pointerType + ":" + facts.pointerButtons;
         st_count.value = s_count;
-        return sendSignals($owner, () => { emit_seen(operand); });
+        return sendSignals($owner, () => {
+            emit_seen(operand);
+        });
       });
     };
     const act_input2 = (facts: Data0): ActionDispatch => {
@@ -65,7 +69,9 @@ const FlutterGlobalPointerProbe = defineComponent({
         s_count = s_count + 1;
         const operand = "pointer.up:" + facts.pointerType + ":" + facts.pointerButtons;
         st_count.value = s_count;
-        return sendSignals($owner, () => { emit_seen(operand); });
+        return sendSignals($owner, () => {
+            emit_seen(operand);
+        });
       });
     };
     const act_input3 = (facts: Data0): ActionDispatch => {
@@ -77,7 +83,9 @@ const FlutterGlobalPointerProbe = defineComponent({
         s_count = s_count + 1;
         const operand = "pointer.cancel:" + facts.pointerType + ":" + facts.pointerButtons;
         st_count.value = s_count;
-        return sendSignals($owner, () => { emit_seen(operand); });
+        return sendSignals($owner, () => {
+            emit_seen(operand);
+        });
       });
     };
     const $inputRoot = shallowRef<HTMLElement | null>(null);

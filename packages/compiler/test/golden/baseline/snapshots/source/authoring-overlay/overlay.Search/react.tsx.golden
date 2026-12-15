@@ -24,7 +24,7 @@ function when(item: string, query: string): boolean {
   return matches(item, query);
 }
 function text(item: string, query: string): string {
-  return (matches(item, query) ? item : "");
+  return matches(item, query) ? item : "";
 }
 function Search($props: SearchProps) {
   const $inputs = readSearchInputs($props);

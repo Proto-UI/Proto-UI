@@ -71,7 +71,7 @@ function obs_0_5(level: number): Data3 {
   return levelShape(level);
 }
 function text(active: boolean): string {
-  return (active ? "On" : "Off");
+  return active ? "On" : "Off";
 }
 function initialize_active(active: Data0, initial: boolean): boolean {
   const matched = active;
@@ -120,7 +120,11 @@ const ObserverProbe = forwardRef<ObserverProbeHandle, ObserverProbeProps>(functi
           observeCallback(observePair());
       if (chg_obs_0_2)
           observeCallback(observeShape());
-      return sendSignals($owner, ($i: ObserverProbeInputs) => { $i.onEntry?.("first"); }, ($i: ObserverProbeInputs) => { $i.onEntry?.("second"); });
+      return sendSignals($owner, ($i: ObserverProbeInputs) => {
+          $i.onEntry?.("first");
+      }, ($i: ObserverProbeInputs) => {
+          $i.onEntry?.("second");
+      });
     });
   }
   function discard(): ActionDispatch {
@@ -156,7 +160,9 @@ const ObserverProbe = forwardRef<ObserverProbeHandle, ObserverProbeProps>(functi
       const chg_obs_1 = !(prev_obs_1 === activeCell.current);
       if (chg_obs_1)
           observeCallback(observeActive());
-      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: ObserverProbeInputs) => { const prepared = pendingEffect!; pendingEffect = undefined; $i.onRequest?.(prepared[0]); });
+      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: ObserverProbeInputs) => {
+          $i.onRequest?.(pendingEffect![0]);
+      });
     });
   }
   function clearPress(dispatch = dispatchAction): ActionDispatch {
@@ -166,29 +172,39 @@ const ObserverProbe = forwardRef<ObserverProbeHandle, ObserverProbeProps>(functi
       const operand = w_pressed ? "still pressed" : "clean";
       $self.pressed = w_pressed;
       setPressed(w_pressed);
-      return sendSignals($owner, ($i: ObserverProbeInputs) => { $i.onEntry?.(operand); });
+      return sendSignals($owner, ($i: ObserverProbeInputs) => {
+          $i.onEntry?.(operand);
+      });
     });
   }
   function afterClear(dispatch = dispatchAction): ActionDispatch {
     return dispatch($owner, ($inputs) => {
-      return sendSignals($owner, ($i: ObserverProbeInputs) => { $i.onEntry?.("after clean"); });
+      return sendSignals($owner, ($i: ObserverProbeInputs) => {
+          $i.onEntry?.("after clean");
+      });
     });
   }
   function observePair(): ActionDispatch {
     return dispatchAction($owner, ($inputs) => {
       const operand = Object.freeze({ left: $self.left, right: $self.right });
-      return sendSignals($owner, ($i: ObserverProbeInputs) => { $i.onSample?.(operand); });
+      return sendSignals($owner, ($i: ObserverProbeInputs) => {
+          $i.onSample?.(operand);
+      });
     });
   }
   function observeShape(): ActionDispatch {
     return dispatchAction($owner, ($inputs) => {
-      return sendSignals($owner, ($i: ObserverProbeInputs) => { $i.onEntry?.("shape"); });
+      return sendSignals($owner, ($i: ObserverProbeInputs) => {
+          $i.onEntry?.("shape");
+      });
     });
   }
   function observeActive(): ActionDispatch {
     return dispatchAction($owner, ($inputs) => {
       const operand = activeCell.current ? "active" : "inactive";
-      return sendSignals($owner, ($i: ObserverProbeInputs) => { $i.onEntry?.(operand); });
+      return sendSignals($owner, ($i: ObserverProbeInputs) => {
+          $i.onEntry?.(operand);
+      });
     });
   }
   function disabledChanged(): ActionDispatch {
@@ -202,13 +218,17 @@ const ObserverProbe = forwardRef<ObserverProbeHandle, ObserverProbeProps>(functi
       pendingEffect = [];
       $self.pressed = w_pressed;
       setPressed(w_pressed);
-      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: ObserverProbeInputs) => { pendingEffect = undefined; $i.onEntry?.("disabled"); });
+      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: ObserverProbeInputs) => {
+          $i.onEntry?.("disabled");
+      });
     });
   }
   function levelChanged(): ActionDispatch {
     return dispatchAction($owner, ($inputs) => {
       const operand = levelShape($inputs.$c0.getSnapshot()).quiet ? "quiet" : "busy";
-      return sendSignals($owner, ($i: ObserverProbeInputs) => { $i.onEntry?.(operand); });
+      return sendSignals($owner, ($i: ObserverProbeInputs) => {
+          $i.onEntry?.(operand);
+      });
     });
   }
   function press(): ActionDispatch {

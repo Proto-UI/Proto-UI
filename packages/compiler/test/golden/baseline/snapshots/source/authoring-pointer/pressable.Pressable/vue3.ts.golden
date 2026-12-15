@@ -85,7 +85,9 @@ const Pressable = defineComponent({
         const operand = Object.freeze({ pressed: abandoned });
         if (!(stateCell.value.hovered === s_hovered) || !(stateCell.value.pressed === s_pressed))
             stateCell.value = Object.freeze({ ...stateCell.value, hovered: s_hovered, pressed: s_pressed });
-        return sendSignals($owner, () => { emit_left(operand); });
+        return sendSignals($owner, () => {
+            emit_left(operand);
+        });
       });
     };
     const act_countLeave = (): ActionDispatch => {

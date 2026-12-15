@@ -41,7 +41,7 @@ function readKeyedTaskItemInputs($props: KeyedTaskItemProps) {
 }
 type KeyedTaskItemInputs = ReturnType<typeof readKeyedTaskItemInputs> & { readonly $c0: ContextValue<string> };
 function label(id: string, keyed_item_zone: string, initialZone: string, answer: string): string {
-  return (id + ":" + initialZone + "/" + keyed_item_zone + "/" + answer);
+  return id + ":" + initialZone + "/" + keyed_item_zone + "/" + answer;
 }
 function text(id: string, keyed_item_zone: string, initialZone: string, answer: string): string {
   return label(id, keyed_item_zone, initialZone, answer);
@@ -87,7 +87,9 @@ const KeyedTaskItem = forwardRef<KeyedTaskItemHandle, KeyedTaskItemProps>(functi
   useTaskLifetime($retireTasks);
   function start(): ActionDispatch {
     return dispatchAction($owner, () => {
-      return sendSignals($owner, ($i: KeyedTaskItemInputs) => { $tasks.$task_load.start($e => $e(), ($view, $task) => task_load($view, $task), observeNativeTask); });
+      return sendSignals($owner, () => {
+          $tasks.$task_load.start($afterCommit => $afterCommit(), ($view_2, $task_2) => task_load($view_2, $task_2), observeNativeTask);
+      });
     });
   }
   useCreatedActions($owner, () => { observeNativeAction(start()); });

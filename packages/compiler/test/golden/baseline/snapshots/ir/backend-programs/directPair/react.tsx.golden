@@ -57,7 +57,9 @@ const PairReader = forwardRef<PairReaderHandle, PairReaderProps>((_props, ref) =
         return dispatchAction($owner, (): ActionResult<void> => {
             const operand = firstId;
             const operand_2 = secondId;
-            return sendSignals($owner, () => $readPairTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => readPair($view_2, $task_2, operand, operand_2), observeNativeTask));
+            return sendSignals($owner, () => {
+                $readPairTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => readPair($view_2, $task_2, operand, operand_2), observeNativeTask);
+            });
         });
     }
     const [$retireTasks] = useState(() => () => {

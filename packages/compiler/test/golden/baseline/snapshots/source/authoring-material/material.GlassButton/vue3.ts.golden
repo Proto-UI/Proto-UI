@@ -110,7 +110,9 @@ const GlassButton = defineComponent({
     const act_emitMotion = (): ActionDispatch => {
       return dispatchAction($owner, () => {
         const operand = st_preference_reducedMotion.value;
-        return sendSignals($owner, () => { emit_motion(operand); });
+        return sendSignals($owner, () => {
+            emit_motion(operand);
+        });
       });
     };
     const act_pressStart = (): ActionDispatch => {
@@ -161,7 +163,9 @@ const GlassButton = defineComponent({
         const operand = value;
         st_decision.value = s_decision;
         $pubView();
-        return sendSignals($owner, () => { emit_sample(operand); });
+        return sendSignals($owner, () => {
+            emit_sample(operand);
+        });
       });
     };
     const act_publishPreferences = (value0: string, value1: string, value2: string, value3: string): ActionDispatch => {

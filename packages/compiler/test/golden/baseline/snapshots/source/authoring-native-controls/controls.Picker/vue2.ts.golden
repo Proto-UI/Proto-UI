@@ -58,7 +58,9 @@ const Picker = Vue.extend({
       }
       return dispatchAction($owner, () => {
         const operand = facts;
-        return sendSignals($owner, () => { $vm.$emit("selected", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("selected", operand);
+        });
       });
     };
     const $bindInputs = bindInputView(($root, $signal) => {

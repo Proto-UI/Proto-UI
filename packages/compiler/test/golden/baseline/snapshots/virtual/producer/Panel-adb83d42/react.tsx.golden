@@ -14,7 +14,7 @@ function readPanelInputs($props: PanelProps) {
 }
 type PanelInputs = ReturnType<typeof readPanelInputs>;
 function same(n: number): string {
-  return (n === 0 ? "own" : "n");
+  return n === 0 ? "own" : "n";
 }
 function text(n: number): string {
   return same(n);

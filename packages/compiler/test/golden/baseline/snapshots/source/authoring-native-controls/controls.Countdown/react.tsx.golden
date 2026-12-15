@@ -108,7 +108,9 @@ const Countdown = forwardRef<CountdownHandle, CountdownProps>(function Countdown
     }
     return dispatchAction($owner, () => {
       const operand = duration;
-      return sendSignals($owner, ($i: CountdownInputs) => { $tasks.$task_timer.start($e => $e(), ($view, $task) => task_timer($view, $task, operand), observeNativeTask); });
+      return sendSignals($owner, () => {
+          $tasks.$task_timer.start($afterCommit => $afterCommit(), ($view_2, $task_2) => task_timer($view_2, $task_2, operand), observeNativeTask);
+      });
     });
   }
   function pause(): ActionDispatch {
@@ -121,13 +123,17 @@ const Countdown = forwardRef<CountdownHandle, CountdownProps>(function Countdown
       setRemaining(w_remaining);
       $self.status = w_status;
       setStatus(w_status);
-      return sendSignals($owner, ($i: CountdownInputs) => { $tasks.$task_timer.cancel($e => $e()); });
+      return sendSignals($owner, () => {
+          $tasks.$task_timer.cancel($afterCommit => $afterCommit());
+      });
     });
   }
   function resume(): ActionDispatch {
     return dispatchAction($owner, () => {
       const operand = $self.remaining;
-      return sendSignals($owner, ($i: CountdownInputs) => { $tasks.$task_timer.start($e => $e(), ($view, $task) => task_timer($view, $task, operand), observeNativeTask); });
+      return sendSignals($owner, () => {
+          $tasks.$task_timer.start($afterCommit => $afterCommit(), ($view_2, $task_2) => task_timer($view_2, $task_2, operand), observeNativeTask);
+      });
     });
   }
   function stop(): ActionDispatch {
@@ -136,13 +142,17 @@ const Countdown = forwardRef<CountdownHandle, CountdownProps>(function Countdown
       w_status = "stopped";
       $self.status = w_status;
       setStatus(w_status);
-      return sendSignals($owner, ($i: CountdownInputs) => { $tasks.$task_timer.cancel($e => $e()); });
+      return sendSignals($owner, () => {
+          $tasks.$task_timer.cancel($afterCommit => $afterCommit());
+      });
     });
   }
   function report(): ActionDispatch {
     return dispatchAction($owner, ($inputs) => {
       const operand = $self.fired;
-      return sendSignals($owner, ($i: CountdownInputs) => { $i.onElapsed?.(operand); });
+      return sendSignals($owner, ($i: CountdownInputs) => {
+          $i.onElapsed?.(operand);
+      });
     });
   }
   const $view = createElement("span", { style: readCallback($props.appearance, "Countdown.appearance")?.(Object.freeze({ remaining: remaining, fired: fired, status: status })) }, status);

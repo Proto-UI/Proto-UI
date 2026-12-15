@@ -136,7 +136,9 @@ const OwnershipButton = (Vue as VueConstructor<Vue & { readonly ctx_level: () =>
         const chgObs = !(prevObs === fn_obs_1_2());
         if (chgObs)
             observeCallback(act_observeActive());
-        return sendSignals($owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; $vm.$emit("request", prepared[0]); });
+        return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+            $vm.$emit("request", pendingEffect![0]);
+        });
       });
     };
     const act_publish = (value: number): ActionDispatch => {
@@ -160,7 +162,11 @@ const OwnershipButton = (Vue as VueConstructor<Vue & { readonly ctx_level: () =>
             observeCallback(act_observePair());
         if (chgObs_3)
             observeCallback(act_observeShape());
-        return sendSignals($owner, () => { $vm.$emit("entry", "first"); }, () => { $vm.$emit("entry", "second"); });
+        return sendSignals($owner, () => {
+            $vm.$emit("entry", "first");
+        }, () => {
+            $vm.$emit("entry", "second");
+        });
       });
     };
     const act_discard = (): ActionDispatch => {
@@ -183,18 +189,24 @@ const OwnershipButton = (Vue as VueConstructor<Vue & { readonly ctx_level: () =>
     const act_observePair = (): ActionDispatch => {
       return dispatchAction($owner, () => {
         const operand = Object.freeze({ left: $st.stateCell_2.left, right: $st.stateCell_2.right });
-        return sendSignals($owner, () => { $vm.$emit("sample", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("sample", operand);
+        });
       });
     };
     const act_observeShape = (): ActionDispatch => {
       return dispatchAction($owner, () => {
-        return sendSignals($owner, () => { $vm.$emit("entry", "shape"); });
+        return sendSignals($owner, () => {
+            $vm.$emit("entry", "shape");
+        });
       });
     };
     const act_observeActive = (): ActionDispatch => {
       return dispatchAction($owner, () => {
         const operand = $st.stateCell.active ? "active" : "inactive";
-        return sendSignals($owner, () => { $vm.$emit("entry", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("entry", operand);
+        });
       });
     };
     const act_disabledChanged = (): ActionDispatch => {
@@ -208,14 +220,18 @@ const OwnershipButton = (Vue as VueConstructor<Vue & { readonly ctx_level: () =>
         }
         pendingEffect = [];
         $st.st_pressed = s_pressed;
-        return sendSignals($owner, pendingEffect === undefined ? undefined : () => { pendingEffect = undefined; $vm.$emit("entry", "disabled"); });
+        return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+            $vm.$emit("entry", "disabled");
+        });
       });
     };
     const act_levelChanged = (): ActionDispatch => {
       return dispatchAction($owner, ($in: OwnershipButtonInputs) => {
         $inputs = $in;
         const operand = fn_levelShape().quiet ? "quiet" : "busy";
-        return sendSignals($owner, () => { $vm.$emit("entry", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("entry", operand);
+        });
       });
     };
     const act_press = (): ActionDispatch => {
@@ -232,12 +248,16 @@ const OwnershipButton = (Vue as VueConstructor<Vue & { readonly ctx_level: () =>
         s_pressed = false;
         const operand = s_pressed ? "still pressed" : "clean";
         $st.st_pressed = s_pressed;
-        return sendSignals($owner, () => { $vm.$emit("entry", operand); });
+        return sendSignals($owner, () => {
+            $vm.$emit("entry", operand);
+        });
       });
     };
     const act_afterClear = ($dispatch = dispatchAction): ActionDispatch => {
       return $dispatch($owner, () => {
-        return sendSignals($owner, () => { $vm.$emit("entry", "after clean"); });
+        return sendSignals($owner, () => {
+            $vm.$emit("entry", "after clean");
+        });
       });
     };
     const $init = () => {

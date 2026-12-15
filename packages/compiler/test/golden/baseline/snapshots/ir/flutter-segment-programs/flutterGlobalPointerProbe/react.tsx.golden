@@ -46,7 +46,9 @@ const FlutterGlobalPointerProbe = forwardRef<FlutterGlobalPointerProbeHandle, Fl
       const operand = "pointer.down:" + facts.pointerType + ":" + facts.pointerButtons;
       countRef.current = w_count;
       setCount(w_count);
-      return sendSignals($owner, ($i: FlutterGlobalPointerProbeInputs) => { $i.onSeen?.(operand); });
+      return sendSignals($owner, ($i: FlutterGlobalPointerProbeInputs) => {
+          $i.onSeen?.(operand);
+      });
     });
   }
   function input1(facts: Data0): ActionDispatch {
@@ -59,7 +61,9 @@ const FlutterGlobalPointerProbe = forwardRef<FlutterGlobalPointerProbeHandle, Fl
       const operand = "pointer.move:" + facts.pointerType + ":" + facts.pointerButtons;
       countRef.current = w_count;
       setCount(w_count);
-      return sendSignals($owner, ($i: FlutterGlobalPointerProbeInputs) => { $i.onSeen?.(operand); });
+      return sendSignals($owner, ($i: FlutterGlobalPointerProbeInputs) => {
+          $i.onSeen?.(operand);
+      });
     });
   }
   function input2(facts: Data0): ActionDispatch {
@@ -72,7 +76,9 @@ const FlutterGlobalPointerProbe = forwardRef<FlutterGlobalPointerProbeHandle, Fl
       const operand = "pointer.up:" + facts.pointerType + ":" + facts.pointerButtons;
       countRef.current = w_count;
       setCount(w_count);
-      return sendSignals($owner, ($i: FlutterGlobalPointerProbeInputs) => { $i.onSeen?.(operand); });
+      return sendSignals($owner, ($i: FlutterGlobalPointerProbeInputs) => {
+          $i.onSeen?.(operand);
+      });
     });
   }
   function input3(facts: Data0): ActionDispatch {
@@ -85,7 +91,9 @@ const FlutterGlobalPointerProbe = forwardRef<FlutterGlobalPointerProbeHandle, Fl
       const operand = "pointer.cancel:" + facts.pointerType + ":" + facts.pointerButtons;
       countRef.current = w_count;
       setCount(w_count);
-      return sendSignals($owner, ($i: FlutterGlobalPointerProbeInputs) => { $i.onSeen?.(operand); });
+      return sendSignals($owner, ($i: FlutterGlobalPointerProbeInputs) => {
+          $i.onSeen?.(operand);
+      });
     });
   }
   const $view = createElement("div", { ref: $bindInputs, style: readCallback($props.appearance, "FlutterGlobalPointerProbe.appearance")?.(Object.freeze({ count: count })) });

@@ -253,7 +253,9 @@ const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>(functi
   useTaskLifetime($retireTasks);
   function reload(): ActionDispatch {
     return dispatchAction($owner, () => {
-      return sendSignals($owner, ($i: AsyncTabPanelInputs) => { $tasks.$task_load.start($e => $e(), ($view, $task) => task_load($view, $task), observeNativeTask); });
+      return sendSignals($owner, () => {
+          $tasks.$task_load.start($afterCommit => $afterCommit(), ($view_2, $task_2) => task_load($view_2, $task_2), observeNativeTask);
+      });
     });
   }
   function cancel(): ActionDispatch {
@@ -264,7 +266,9 @@ const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>(functi
           $self.panel = w_panel;
           setPanel(w_panel);
       }
-      return sendSignals($owner, ($i: AsyncTabPanelInputs) => { $tasks.$task_load.cancel($e => $e()); });
+      return sendSignals($owner, () => {
+          $tasks.$task_load.cancel($afterCommit => $afterCommit());
+      });
     });
   }
   useCreatedActions($owner, () => { observeNativeAction(reload()); });

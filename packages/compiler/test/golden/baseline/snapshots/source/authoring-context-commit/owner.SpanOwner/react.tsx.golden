@@ -12,7 +12,7 @@ export interface SpanOwnerHandle {
   readonly move: (next: string) => ActionDispatch;
 }
 function SPAN_2(from: string, to: string): string {
-  return (from + ".." + to);
+  return from + ".." + to;
 }
 const SpanOwner = forwardRef<SpanOwnerHandle, SpanOwnerProps>(function SpanOwner($props, $ref) {
   const $owner = useRetainedInputs(undefined);

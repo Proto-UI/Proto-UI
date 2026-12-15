@@ -225,7 +225,13 @@ export class TaskBranches extends HTMLElement {
         const operand = dV;
         const operand_2 = dV;
         const operand_3 = dV;
-        return sendSignals(this.#_owner, () => { this.#_st_t_2(operand); }, () => { this.#_st_t_3(operand_2); }, () => { this.#_st_t_4(operand_3); });
+        return sendSignals(this.#_owner, () => {
+            this.#_st_t_2(operand);
+        }, () => {
+            this.#_st_t_3(operand_2);
+        }, () => {
+            this.#_st_t_4(operand_3);
+        });
       });
     });
   }

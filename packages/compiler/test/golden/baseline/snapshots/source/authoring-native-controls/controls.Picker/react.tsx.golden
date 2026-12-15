@@ -45,7 +45,9 @@ const Picker = forwardRef<PickerHandle, PickerProps>(function Picker($props, $re
     }
     return dispatchAction($owner, ($inputs) => {
       const operand = facts;
-      return sendSignals($owner, ($i: PickerInputs) => { $i.onSelected?.(operand); });
+      return sendSignals($owner, ($i: PickerInputs) => {
+          $i.onSelected?.(operand);
+      });
     });
   }
   useLayoutEffect(() => { $nativeControl.update({ accept: $inputs.accept, multiple: $inputs.multiple, disabled: $inputs.disabled }); });

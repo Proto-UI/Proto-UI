@@ -289,7 +289,9 @@ const CompositeProbe = Vue.extend({
         pendingEffect = [summary()];
         if (!sameData5($st.stateCell.current, s_current) || !sameData8($st.stateCell.lastOutcome, s_lastOutcome))
             $st.stateCell = Object.freeze({ current: s_current, lastOutcome: s_lastOutcome });
-        return sendSignals($owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; $vm.$emit("changed", prepared[0]); });
+        return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+            $vm.$emit("changed", pendingEffect![0]);
+        });
       });
     };
     const $handle: CompositeProbeHandle = {

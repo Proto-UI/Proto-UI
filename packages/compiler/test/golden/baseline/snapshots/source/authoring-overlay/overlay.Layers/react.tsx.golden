@@ -70,7 +70,9 @@ function Trigger($props: TriggerProps) {
   function activate(): ActionDispatch {
     return dispatchAction($owner, ($inputs) => {
       const operand = $part_fam_0.partsOf("root")[0]!;
-      return sendSignals($owner, ($i: TriggerInputs) => { operand().open(); });
+      return sendSignals($owner, () => {
+          operand().open();
+      });
     });
   }
   return createElement("button", { type: "button", ref: $bindInputs }, $inputs.label);
@@ -184,7 +186,9 @@ function Panel($props: PanelProps) {
     return dispatchAction($owner, ($inputs) => {
       const operand = $part_fam_0.partsOf("root")[0]!;
       const operand_2 = reason;
-      return sendSignals($owner, ($i: PanelInputs) => { operand().close(operand_2); });
+      return sendSignals($owner, () => {
+          operand().close(operand_2);
+      });
     });
   }
   function measure(s: Data2): ActionDispatch {
@@ -193,7 +197,9 @@ function Panel($props: PanelProps) {
     }
     return dispatchAction($owner, ($inputs) => {
       const operand = s;
-      return sendSignals($owner, ($i: PanelInputs) => { $i.onPositioned?.(operand); });
+      return sendSignals($owner, ($i: PanelInputs) => {
+          $i.onPositioned?.(operand);
+      });
     });
   }
   const $revision = $geometry.revisionFor($v0, true, $inputs.destination, $v0, $inputs.exitMs, true, true, true, false, true, 5, 2, 8, true);
@@ -246,7 +252,9 @@ function Dialog($props: DialogProps) {
     return dispatchAction($owner, ($inputs) => {
       const operand = $part_fam_0.partsOf("root")[0]!;
       const operand_2 = reason;
-      return sendSignals($owner, ($i: DialogInputs) => { operand().close(operand_2); });
+      return sendSignals($owner, () => {
+          operand().close(operand_2);
+      });
     });
   }
   const $revision = $geometry.revisionFor($v0, true, $inputs.destination, $v0, $inputs.exitMs, true, true, $inputs.focusDismiss, true, true);
@@ -271,7 +279,7 @@ function when(item: string, query: string): boolean {
   return matches(item, query);
 }
 function text_4(item: string, query: string): string {
-  return (matches(item, query) ? item : "");
+  return matches(item, query) ? item : "";
 }
 function Search($props: SearchProps) {
   const $inputs = readSearchInputs($props);

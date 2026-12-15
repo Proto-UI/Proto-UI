@@ -60,7 +60,9 @@ export class NativeTaskCounter extends HTMLElement {
           $task = $nt;
           $tv.s = "done";
           $tv.$publication = 1;
-          $tv.$deliver = () => sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("finished", { detail: "done", bubbles: true, cancelable: true })); });
+          $tv.$deliver = () => sendSignals(this.#_owner, () => {
+              this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("finished", { detail: "done", bubbles: true, cancelable: true }));
+          });
           return $task.complete(undefined);
       });
     }, observeNativeTask);
@@ -88,7 +90,9 @@ export class NativeTaskCounter extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         this.#_create();
-        return sendSignals(this.#_owner, () => { this.#_st_t_2(); });
+        return sendSignals(this.#_owner, () => {
+            this.#_st_t_2();
+        });
       });
     });
   }

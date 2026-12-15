@@ -49,7 +49,7 @@ function readNativeInputsInputs($props: NativeInputsProps) {
 }
 type NativeInputsInputs = ReturnType<typeof readNativeInputsInputs> & { readonly $c0: ContextValue<string> };
 function preventDefault(eligible: boolean, peer: boolean, facts: Data1): boolean {
-  return (facts.key === " " ? eligible : facts.key === "Pair" && !(eligible === peer));
+  return facts.key === " " ? eligible : facts.key === "Pair" && !(eligible === peer);
 }
 const NativeInputs = forwardRef<NativeInputsHandle, NativeInputsProps>(function NativeInputs($props, $ref) {
   const $c0 = useRequiredContext(SAMPLE, "NativeInputs.sample");
@@ -96,7 +96,11 @@ const NativeInputs = forwardRef<NativeInputsHandle, NativeInputsProps>(function 
       const operand = $inputs.$c0.getSnapshot();
       $self.eligible = w_eligible;
       setEligible(w_eligible);
-      return sendSignals($owner, ($i: NativeInputsInputs) => { $i.onEntry?.(operand); }, ($i: NativeInputsInputs) => { $i.onEntry?.("tail"); });
+      return sendSignals($owner, ($i: NativeInputsInputs) => {
+          $i.onEntry?.(operand);
+      }, ($i: NativeInputsInputs) => {
+          $i.onEntry?.("tail");
+      });
     });
   }
   function sampleOnce(): ActionDispatch {
@@ -106,7 +110,9 @@ const NativeInputs = forwardRef<NativeInputsHandle, NativeInputsProps>(function 
       const operand = $inputs.$c0.getSnapshot();
       $self.eligible = w_eligible;
       setEligible(w_eligible);
-      return sendSignals($owner, ($i: NativeInputsInputs) => { $i.onEntry?.(operand); });
+      return sendSignals($owner, ($i: NativeInputsInputs) => {
+          $i.onEntry?.(operand);
+      });
     });
   }
   function keyDown(facts: Data1): ActionDispatch {
@@ -117,7 +123,11 @@ const NativeInputs = forwardRef<NativeInputsHandle, NativeInputsProps>(function 
       const label = $self.eligible ? "key-enabled" : "key-disabled";
       const operand = facts;
       const operand_2 = label;
-      return sendSignals($owner, ($i: NativeInputsInputs) => { $i.onKeys?.(operand); }, ($i: NativeInputsInputs) => { $i.onEntry?.(operand_2); });
+      return sendSignals($owner, ($i: NativeInputsInputs) => {
+          $i.onKeys?.(operand);
+      }, ($i: NativeInputsInputs) => {
+          $i.onEntry?.(operand_2);
+      });
     });
   }
   function keyUp(facts: Data1): ActionDispatch {
@@ -126,17 +136,23 @@ const NativeInputs = forwardRef<NativeInputsHandle, NativeInputsProps>(function 
     }
     return dispatchAction($owner, ($inputs) => {
       const operand = facts;
-      return sendSignals($owner, ($i: NativeInputsInputs) => { $i.onKeys?.(operand); });
+      return sendSignals($owner, ($i: NativeInputsInputs) => {
+          $i.onKeys?.(operand);
+      });
     });
   }
   function rootUp(): ActionDispatch {
     return dispatchAction($owner, ($inputs) => {
-      return sendSignals($owner, ($i: NativeInputsInputs) => { $i.onEntry?.("root-up"); });
+      return sendSignals($owner, ($i: NativeInputsInputs) => {
+          $i.onEntry?.("root-up");
+      });
     });
   }
   function rootDown(): ActionDispatch {
     return dispatchAction($owner, ($inputs) => {
-      return sendSignals($owner, ($i: NativeInputsInputs) => { $i.onEntry?.("root-down"); });
+      return sendSignals($owner, ($i: NativeInputsInputs) => {
+          $i.onEntry?.("root-down");
+      });
     });
   }
   function pointer(facts: Data0): ActionDispatch {
@@ -145,27 +161,37 @@ const NativeInputs = forwardRef<NativeInputsHandle, NativeInputsProps>(function 
     }
     return dispatchAction($owner, ($inputs) => {
       const operand = facts;
-      return sendSignals($owner, ($i: NativeInputsInputs) => { $i.onPoint?.(operand); });
+      return sendSignals($owner, ($i: NativeInputsInputs) => {
+          $i.onPoint?.(operand);
+      });
     });
   }
   function start(): ActionDispatch {
     return dispatchAction($owner, ($inputs) => {
-      return sendSignals($owner, ($i: NativeInputsInputs) => { $i.onEntry?.("start"); });
+      return sendSignals($owner, ($i: NativeInputsInputs) => {
+          $i.onEntry?.("start");
+      });
     });
   }
   function end(): ActionDispatch {
     return dispatchAction($owner, ($inputs) => {
-      return sendSignals($owner, ($i: NativeInputsInputs) => { $i.onEntry?.("end"); });
+      return sendSignals($owner, ($i: NativeInputsInputs) => {
+          $i.onEntry?.("end");
+      });
     });
   }
   function cancel(): ActionDispatch {
     return dispatchAction($owner, ($inputs) => {
-      return sendSignals($owner, ($i: NativeInputsInputs) => { $i.onEntry?.("cancel"); });
+      return sendSignals($owner, ($i: NativeInputsInputs) => {
+          $i.onEntry?.("cancel");
+      });
     });
   }
   function commit(): ActionDispatch {
     return dispatchAction($owner, ($inputs) => {
-      return sendSignals($owner, ($i: NativeInputsInputs) => { $i.onEntry?.("commit"); });
+      return sendSignals($owner, ($i: NativeInputsInputs) => {
+          $i.onEntry?.("commit");
+      });
     });
   }
   const prov_ELIGIBLE = useProvidedContext(ELIGIBLE, eligible, () => $self.eligible);

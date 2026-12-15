@@ -171,7 +171,9 @@ export class Panel extends HTMLElement {
       return this.#_with($inputs, () => {
         const operand = this.#part_fam_0.partsOf("root")[0]!;
         const operand_2 = reasonV;
-        return sendSignals(this.#_owner, () => { ((($p, $a0) => () => { $p().close($a0); })(operand, operand_2))(); });
+        return sendSignals(this.#_owner, () => {
+            operand().close(operand_2);
+        });
       });
     });
   }
@@ -181,7 +183,9 @@ export class Panel extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         const operand = sV;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("positioned", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("positioned", { detail: operand, bubbles: true, cancelable: true }));
+        });
       });
     });
   }

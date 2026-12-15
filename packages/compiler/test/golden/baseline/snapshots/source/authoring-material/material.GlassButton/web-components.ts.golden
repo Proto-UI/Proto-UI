@@ -230,7 +230,9 @@ export class GlassButton extends HTMLElement {
       return this.#_with($inputs, () => {
         this.#_create();
         const operand = this.#s;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("motion", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("motion", { detail: operand, bubbles: true, cancelable: true }));
+        });
       });
     });
   }
@@ -316,7 +318,9 @@ export class GlassButton extends HTMLElement {
             this.#_inv();
         if ($c0)
             this.#_pubView();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("sample", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("sample", { detail: operand, bubbles: true, cancelable: true }));
+        });
       });
     });
   }
