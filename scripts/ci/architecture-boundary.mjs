@@ -4,7 +4,8 @@
 // target name or a component-library name. One lint, one place; there is no
 // second check for this boundary.
 //
-// Scope
+// 名称分派规则沿用下面的公开边界。断言规则覆盖整个 compiler/src，
+// 包括隐藏目录、验证逻辑和未导出函数，避免把断言移入辅助函数后漏检。
 //   packages/compiler/src/emit/*.ts
 //     The public emission surface. The emit module has no `index` entry at
 //     this base; its public surface is the exported declarations plus every
@@ -23,19 +24,23 @@
 // the entry is deleted.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
-const EMIT_DIR = 'packages/compiler/src/emit';
-const TARGETS_DIR = 'packages/compiler/src/targets';
-const STATUS_FILE = 'packages/compiler/src/index.ts';
+const SOURCE_DIR = 'packages/compiler/src';
+const EMIT_DIR = `${SOURCE_DIR}/emit`;
+const TARGETS_DIR = `${SOURCE_DIR}/targets`;
+const STATUS_FILE = `${SOURCE_DIR}/index.ts`;
 const FAMILY_DIR = 'packages/prototypes';
 const ALLOWLIST = 'internal/compiler/boundary-allowlist.json';
 
-const ENTRY_FIELDS = ['path', 'pattern', 'reason', 'owner', 'expires'];
+const ENTRY_FIELDS = ['path', 'pattern', 'reason', 'owner', 'removal', 'expires'];
+const MAX_DAYS = 60;
 const CODE_RULES = new Set([
+  'unsafe-assertion',
   'target-name-equality',
   'component-library-equality',
   'target-name-switch',
@@ -369,164 +374,179 @@ function detect({ lines, scan }, { path, targetIds, familyIds }) {
   return findings;
 }
 
-// ---------------------------------------------------------------------------
-// Allowlist: [{ path, pattern, reason, owner, expires }]. `pattern` is the
-// exact target/component-library literal. An entry may not name an unscanned
-// file, may not carry fields outside the schema, and may not outlive `expires`.
-
-function todayUtc() {
-  return new Date().toISOString().slice(0, 10);
-}
-
-// Start line of each top-level array element, for `path:line` findings.
-function arrayElementLines(text) {
-  const lines = [];
-  let line = 1;
-  let inString = false;
-  let escape = false;
-  let arrayDepth = 0;
-  let objectDepth = 0;
-  for (let index = 0; index < text.length; index += 1) {
-    const ch = text[index];
-    if (ch === '\n') {
-      line += 1;
-      continue;
-    }
-    if (inString) {
-      if (escape) escape = false;
-      else if (ch === '\\') escape = true;
-      else if (ch === '"') inString = false;
-      continue;
-    }
-    if (ch === '"') inString = true;
-    else if (ch === '[') arrayDepth += 1;
-    else if (ch === ']') arrayDepth -= 1;
-    else if (arrayDepth === 1 && ch === '{') {
-      if (objectDepth === 0) lines.push(line);
-      objectDepth += 1;
-    } else if (arrayDepth === 1 && ch === '}') objectDepth -= 1;
+// 只沿透明包装检查断言目标。对象属性和 Promise<unknown> 等类型参数
+// 有自己的语义，不能把其中的 unknown 当作整个值的断言。
+function unsafeType(type) {
+  switch (type.kind) {
+    case ts.SyntaxKind.AnyKeyword:
+    case ts.SyntaxKind.NeverKeyword:
+    case ts.SyntaxKind.UnknownKeyword:
+      return true;
   }
-  return lines;
+  if (ts.isArrayTypeNode(type)) return unsafeType(type.elementType);
+  if (ts.isUnionTypeNode(type) || ts.isIntersectionTypeNode(type))
+    return type.types.some(unsafeType);
+  if (ts.isTupleTypeNode(type)) return type.elements.some(unsafeType);
+  if (
+    ts.isParenthesizedTypeNode(type) ||
+    ts.isTypeOperatorNode(type) ||
+    ts.isNamedTupleMember(type) ||
+    ts.isOptionalTypeNode(type) ||
+    ts.isRestTypeNode(type)
+  )
+    return unsafeType(type.type);
+  return false;
 }
 
-function isCalendarDate(value) {
-  return (
-    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value
-  );
+function detectAssertions(path, text, findings) {
+  const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
+  const lineOf = (pos) => file.getLineAndCharacterOfPosition(pos).line + 1;
+  for (const diagnostic of file.parseDiagnostics) {
+    findings.push({
+      rule: 'source-malformed',
+      path,
+      line: lineOf(diagnostic.start ?? 0),
+      text: ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'),
+      pattern: '',
+    });
+  }
+  function visit(node) {
+    if ((ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) && unsafeType(node.type)) {
+      const owner = ts.findAncestor(
+        node,
+        (parent) =>
+          ts.isVariableDeclaration(parent) ||
+          ts.isPropertyAssignment(parent) ||
+          ts.isBinaryExpression(parent)
+      );
+      // 保留字面量内的空白。例外只覆盖从最近的赋值上下文到本次断言的原文。
+      const pattern = text.slice((owner ?? node).getStart(file), node.end);
+      findings.push({
+        rule: 'unsafe-assertion',
+        path,
+        line: lineOf(node.getStart(file)),
+        text: trimSnippet(pattern),
+        pattern,
+      });
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(file);
 }
 
-function loadAllowlist(root, scannedPaths, findings) {
+function allowExceptions(root, paths, findings, today) {
   const path = ALLOWLIST;
   const absolute = join(root, path);
   const push = (rule, line, text) => findings.push({ rule, path, line, text, pattern: '' });
-  if (!existsSync(absolute)) {
-    push('allowlist-missing', 1, 'the boundary allowlist is required');
-    return [];
-  }
+  if (!existsSync(absolute))
+    return push('allowlist-missing', 1, 'the boundary allowlist is required');
   const text = read(absolute);
-  let doc;
+  let entries;
   try {
-    doc = JSON.parse(text);
+    entries = JSON.parse(text);
   } catch (error) {
-    push('allowlist-malformed', 1, `invalid JSON: ${error.message}`);
-    return [];
+    return push('allowlist-malformed', 1, `invalid JSON: ${error.message}`);
   }
-  if (!Array.isArray(doc)) {
-    push('allowlist-malformed', 1, 'the allowlist must be an array of entries');
-    return [];
-  }
-  const startLines = arrayElementLines(text);
-  const entries = [];
-  doc.forEach((entry, index) => {
-    const line = startLines[index] ?? 1;
-    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
-      push('allowlist-malformed', line, `entry ${index} must be an object`);
-      return;
-    }
-    for (const key of Object.keys(entry)) {
-      if (!ENTRY_FIELDS.includes(key))
-        push('allowlist-unknown-field', line, `entry ${index} has unknown field "${key}"`);
-    }
-    let complete = true;
+  if (!Array.isArray(entries))
+    return push('allowlist-malformed', 1, 'expected an array of entries');
+  if (!entries.length) return;
+  const source = ts.parseJsonText(path, text);
+  const elements = source.statements[0].expression.elements;
+  const cutoff = Date.parse(`${today}T00:00:00Z`) + MAX_DAYS * 86400000;
+  entries.forEach((entry, index) => {
+    const element = elements[index];
+    const line = source.getLineAndCharacterOfPosition(element.getStart(source)).line + 1;
+    const invalid = (message) => push('allowlist-malformed', line, message);
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry))
+      return invalid('expected an object');
+    const extra = Object.keys(entry).find((key) => !ENTRY_FIELDS.includes(key));
+    if (extra !== undefined)
+      return push('allowlist-unknown-field', line, `unknown field "${extra}"`);
+    if (element.properties.length !== Object.keys(entry).length)
+      return invalid('duplicate entry field');
     for (const field of ENTRY_FIELDS) {
-      const value = entry[field];
-      if (typeof value !== 'string' || !value.trim()) {
-        push('allowlist-malformed', line, `entry ${index} needs a non-empty "${field}"`);
-        complete = false;
-      }
+      if (typeof entry[field] !== 'string' || !entry[field].trim())
+        return invalid(`expected a non-empty "${field}"`);
     }
-    if (!complete) return;
-    if (!scannedPaths.has(entry.path)) {
-      push('allowlist-unknown-path', line, `entry ${index} names an unscanned path "${entry.path}"`);
-      return;
-    }
-    if (!isCalendarDate(entry.expires)) {
-      push('allowlist-malformed', line, `entry ${index} has an invalid expires date "${entry.expires}"`);
-      return;
-    }
-    entries.push({ ...entry, index, line });
+    if (!paths.has(entry.path))
+      return push('allowlist-unknown-path', line, `unscanned path "${entry.path}"`);
+    if (
+      !/^(?:#|https:\/\/github\.com\/Proto-UI\/Proto-UI\/(?:issues|pull)\/)[1-9]\d*$/.test(
+        entry.removal
+      )
+    )
+      return invalid('removal must name a Proto-UI issue or PR');
+    const { expires } = entry;
+    const date = Date.parse(`${expires}T00:00:00Z`);
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(expires) ||
+      !Number.isFinite(date) ||
+      new Date(date).toISOString().slice(0, 10) !== expires
+    )
+      return invalid(`invalid expiry ${expires}`);
+    if (expires < today)
+      return push('allowlist-expired', line, `${entry.path} "${entry.pattern}" expired ${expires}`);
+    if (date > cutoff)
+      return push('allowlist-too-long', line, `expiry ${expires} exceeds ${MAX_DAYS} days`);
+    const matches = findings.filter(
+      (f) => CODE_RULES.has(f.rule) && f.path === entry.path && f.pattern === entry.pattern
+    );
+    if (!matches.length)
+      return push('allowlist-unused', line, `no finding for ${entry.path} "${entry.pattern}"`);
+    if (matches[0].allowlistedBy)
+      return invalid(`duplicate exception for ${entry.path} "${entry.pattern}"`);
+    if (matches.length > 1 && matches[0].rule === 'unsafe-assertion')
+      return invalid(`ambiguous assertion context in ${entry.path} "${entry.pattern}"`);
+    for (const finding of matches) finding.allowlistedBy = entry;
   });
-  return entries;
 }
 
 // ---------------------------------------------------------------------------
 // Report.
 
-function main() {
-  const root = REPO_ROOT;
+export function checkBoundary(root, today = new Date().toISOString().slice(0, 10)) {
   const findings = [];
   const targetIds = readTargetIds(root, findings);
   const familyIds = readFamilyIds(root, findings);
-  const context = { targetIds, familyIds };
-  const scannedPaths = new Set();
+  const paths = new Set();
 
-  const codeFiles = (dir) =>
-    readdirSync(join(root, dir))
-      .filter((file) => file.endsWith('.ts') && !file.endsWith('.d.ts'))
-      .sort();
-
-  for (const file of codeFiles(EMIT_DIR)) {
-    const path = `${EMIT_DIR}/${file}`;
-    scannedPaths.add(path);
-    findings.push(
-      ...detect(scanLines(read(join(root, path)), { exportedOnly: false }), { ...context, path })
-    );
+  function scan(dir) {
+    for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
+      if (entry.name === 'node_modules') continue;
+      const path = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) {
+        scan(path);
+        continue;
+      }
+      if (!/\.(?:tsx?|[cm]ts)$/.test(path) || /\.d\.[cm]?ts$/.test(path)) continue;
+      paths.add(path);
+      const text = read(join(root, path));
+      detectAssertions(path, text, findings);
+      if ((dir === EMIT_DIR || dir === TARGETS_DIR) && path.endsWith('.ts')) {
+        const lines = scanLines(text, { exportedOnly: dir === TARGETS_DIR });
+        findings.push(...detect(lines, { path, targetIds, familyIds }));
+      }
+    }
   }
-  for (const file of codeFiles(TARGETS_DIR)) {
-    const path = `${TARGETS_DIR}/${file}`;
-    scannedPaths.add(path);
-    findings.push(
-      ...detect(scanLines(read(join(root, path)), { exportedOnly: true }), { ...context, path })
-    );
-  }
-
-  const entries = loadAllowlist(root, scannedPaths, findings);
-  const today = todayUtc();
-  for (const entry of entries) {
-    if (today > entry.expires)
+  scan(SOURCE_DIR);
+  for (const dir of [EMIT_DIR, TARGETS_DIR]) {
+    if (![...paths].some((path) => path.startsWith(`${dir}/`)))
       findings.push({
-        rule: 'allowlist-expired',
-        path: ALLOWLIST,
-        line: entry.line,
-        text: `${entry.path} "${entry.pattern}" expired ${entry.expires}; repair the code and delete the entry`,
-        pattern: entry.pattern,
+        rule: 'source-missing',
+        path: dir,
+        line: 1,
+        text: 'missing compiler sources',
+        pattern: '',
       });
   }
-  for (const finding of findings) {
-    if (!finding.pattern) continue;
-    const entry = entries.find(
-      (candidate) => candidate.path === finding.path && candidate.pattern === finding.pattern
-    );
-    if (entry && today <= entry.expires) finding.allowlistedBy = entry;
-  }
-
-  findings.sort(
-    (left, right) =>
-      left.path.localeCompare(right.path) ||
-      left.line - right.line ||
-      left.rule.localeCompare(right.rule)
+  allowExceptions(root, paths, findings, today);
+  return findings.sort(
+    (a, b) => a.path.localeCompare(b.path) || a.line - b.line || a.rule.localeCompare(b.rule)
   );
+}
+
+function main() {
+  const findings = checkBoundary(REPO_ROOT);
   const blocking = findings.filter((finding) => !finding.allowlistedBy);
   const code = findings.filter((finding) => CODE_RULES.has(finding.rule));
   const defects = findings.filter((finding) => !CODE_RULES.has(finding.rule));
@@ -536,7 +556,7 @@ function main() {
   );
   for (const finding of findings) {
     const cover = finding.allowlistedBy
-      ? ` [allowlisted until ${finding.allowlistedBy.expires}]`
+      ? ` [allowlisted until ${finding.allowlistedBy.expires}, ${finding.allowlistedBy.owner} ${finding.allowlistedBy.removal}]`
       : ' [ERROR]';
     console.log(`${finding.path}:${finding.line}  ${finding.rule}${cover}  ${finding.text}`);
   }
@@ -548,4 +568,4 @@ function main() {
   process.exitCode = blocking.length ? 1 : 0;
 }
 
-main();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

@@ -196,15 +196,12 @@ jobs:
           corepack pnpm@10.32.1 --filter apps-www generate:proto-ui-style
           corepack pnpm@10.32.1 -s check:types:workspace
 
-      - name: Check compiler cast hygiene
-        env:
-          PR_TARGET_REF: ${{ steps.proposal.outputs.target_sha }}
-        run: corepack pnpm@10.32.1 -s check:compiler-casts -- --base-ref "$PR_TARGET_REF"
+      - name: Check the emit architecture boundary
+        run: |
+          node --test scripts/ci/test/architecture-boundary.test.mjs
+          corepack pnpm@10.32.1 -s check:architecture-boundary
 
       # The producer imports built workspace exports even in source tests.
-      - name: Check the emit architecture boundary
-        run: corepack pnpm@10.32.1 -s check:architecture-boundary
-
       - name: Prepare compiler dependencies and run the compiler review gates
         run: corepack pnpm@10.32.1 -s check:compiler-gates
 

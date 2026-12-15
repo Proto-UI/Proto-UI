@@ -4,20 +4,39 @@
     "pattern": "react",
     "reason": "lowerLocalReact asserts the React target description by name before AST lowering; the migration moves the check onto the description's declared emitter.",
     "owner": "cyjin-yl",
-    "expires": "2027-03-31"
+    "removal": "#2519",
+    "expires": "2027-01-31"
   },
   {
     "path": "packages/compiler/src/emit/ts-common.ts",
     "pattern": "web-components",
     "reason": "Root connection admission special-cases the web-components target id for press.* events; the exception belongs to the target description, not the shared emitter.",
     "owner": "cyjin-yl",
-    "expires": "2027-03-31"
+    "removal": "#2519",
+    "expires": "2027-01-31"
   },
   {
     "path": "packages/compiler/src/emit/vue.ts",
     "pattern": "vue3",
     "reason": "Vue 3 and Vue 2.6 differences still branch on the public VueTarget argument; the binding-table migration moves them into per-target descriptions.",
     "owner": "cyjin-yl",
-    "expires": "2027-03-31"
+    "removal": "#2519",
+    "expires": "2027-01-31"
+  },
+  {
+    "path": "packages/compiler/src/emit/react.ts",
+    "pattern": "tsCtx = moduleTsContext(unit, names, imports, dataUsage, null as never",
+    "reason": "React 在首次读取前补齐 tsCtx.hooks。拆分 TsEmitContext 的初始化与就绪类型后移除 null 占位。",
+    "owner": "cyjin-yl",
+    "removal": "#2519",
+    "expires": "2027-01-31"
+  },
+  {
+    "path": "packages/compiler/src/producer.ts",
+    "pattern": "val = (k: string) => this.dataOf(pick(o, k), `The ${k}`, this.at(o, k, site)) as never",
+    "reason": "overlay 区域由 validateComponent 校验，MaterialSlot 由 materialError 校验。为校验前的原始数据建模并保留原错误位置后移除断言。",
+    "owner": "cyjin-yl",
+    "removal": "#2519",
+    "expires": "2027-01-31"
   }
 ]
