@@ -974,9 +974,9 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
     ): void => {
       // Fresh segments may enumerate the same storage in a different order.
       // A continuation always accepts fields in its declaration's binding-ID order.
-      const joinFields = new Map<string, readonly string[]>();
+      type Join = { name: string; fields: readonly string[] };
       type FlowContext = { env: StmtEnv; scope: NameAllocator };
-      emitFlow<FlowContext, string>(
+      emitFlow<FlowContext, Join>(
         statements,
         { env, scope },
         {
@@ -1163,7 +1163,6 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
                     const joinScope = localScope.scope();
                     const pending = new Map<string, string>();
                     const fields = [...(current.pending?.keys() ?? [])];
-                    joinFields.set(name, fields);
                     const params = fields.map((id) => {
                       const name = joinScope.take(
                         `pending_${body.fields.find((field) => field.binding.id === id)!.binding.name}`
@@ -1178,18 +1177,11 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
                       });
                       emitBody({ env: joinEnv, scope: joinScope });
                     });
-                    return name;
+                    return { name, fields };
                   },
-                  finish: ({ env: current }, name) => {
-                    if (name) {
-                      const fields = joinFields.get(name);
-                      if (!fields)
-                        reject(
-                          'ir-shape',
-                          body.source,
-                          'Flutter continuation has no parameter layout.',
-                          [body.id, name]
-                        );
+                  finish: ({ env: current }, join) => {
+                    if (join) {
+                      const { name, fields } = join;
                       writer.line(
                         `${name}(${fields.map((id) => current.pending?.get(id) ?? memberOf.get(id)!).join(', ')});`
                       );

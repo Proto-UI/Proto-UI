@@ -1214,20 +1214,11 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
                   else {
                     const args = join.locals.map((id) => ownLocal(locals.get(id)!));
                     const wr = writes(body.behaviors[ctx.taskFn!]!.binding.id);
-                    if (ctx.staged.size) {
-                      // Detach only the pending values before mutably borrowing self for the join.
-                      // This neither publishes them nor extends a field borrow across a task await.
-                      for (const place of wr) {
-                        const name = `join_write_${++ctx.seq.n}`;
-                        sw.line(`let ${name} = pending_${place[1]}.finish();`);
-                        args.push(name);
-                      }
-                    } else {
-                      args.push(
-                        ...wr
-                          .filter((place) => observed.has(place[2]))
-                          .map((place) => `__prev_${place[1]}`)
-                      );
+                    // Detach pending values before borrowing self for the join.
+                    for (const place of wr) {
+                      const name = `join_write_${++ctx.seq.n}`;
+                      sw.line(`let ${name} = pending_${place[1]}.finish();`);
+                      args.push(name);
                     }
                     sw.line(
                       `return self.${join.name}(cx${args.length ? `, ${args.join(', ')}` : ''});`
@@ -1256,37 +1247,21 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     const fn = body.behaviors[fnIdx]!;
     const f = facts(fn.binding.id);
     const wr = writes(fn.binding.id);
-    const staged = new Set(f.execution.stageWrites ? wr.map((place) => place[2]) : []);
+    const staged = f.writes;
     const mw = new CodeWriter();
     const ps = [
       ...caps.map((c, i) => `${typeof c[2] === 'string' ? '' : 'mut '}cap_${i}: ${localTy(c[2])}`),
       ...(aw ? [`${aw[1]}: ${ty(aw[2])}`] : []),
-      ...(carryState
-        ? staged.size
-          ? wr.map((place) => `write_${place[1]}: Option<${ty(place[3])}>`)
-          : wr
-              .filter((place) => observed.has(place[2]))
-              .map((place) => `previous_${place[1]}: ${ty(place[3])}`)
-        : []),
+      ...(carryState ? wr.map((place) => `write_${place[1]}: Option<${ty(place[3])}>`) : []),
     ];
     const retTy = `Result<ot::TaskStep<Self, ${ty(fn.binding.type)}, p::SegmentFailure>, p::SegmentFailure>`;
     mw.block(
       `fn ${name}(&mut self, cx: &mut Cx<Self>${ps.length ? `, ${ps.join(', ')}` : ''}) -> ${retTy} {`,
       () => {
-        if (staged.size) {
-          wr.forEach((place) => {
-            mw.line(`let mut pending_${place[1]} = p::PendingWrite::new(&self.field_${place[1]});`);
-            if (carryState)
-              mw.line(
-                `if let Some(value) = write_${place[1]} { pending_${place[1]}.write(value); }`
-              );
-          });
-        } else {
-          wr.filter((place) => observed.has(place[2])).forEach((place) =>
-            mw.line(
-              `let __prev_${place[1]} = ${carryState ? `previous_${place[1]}` : `self.field_${place[1]}.clone()`};`
-            )
-          );
+        for (const place of wr) {
+          mw.line(`let mut pending_${place[1]} = p::PendingWrite::new(&self.field_${place[1]});`);
+          if (carryState)
+            mw.line(`if let Some(value) = write_${place[1]} { pending_${place[1]}.write(value); }`);
         }
         const locals = new Map<string, Local>(caps.map((c, i) => [c[0], [`cap_${i}`, c[2], true]]));
         if (aw) locals.set(aw[0], [aw[1], aw[2], true]);
