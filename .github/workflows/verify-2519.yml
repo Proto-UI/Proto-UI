@@ -1,11 +1,11 @@
-name: Validate owned asynchronous Tabs on React and GPUI from main
+name: Accept core compiler semantics on the merged main source
 on:
   push:
     branches: [verify/2519-after-2609-search-and-regressions]
 permissions:
   contents: read
 jobs:
-  tabs:
+  core:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -25,7 +25,7 @@ jobs:
           ignore-scripts: 'true'
           activate-corepack: 'false'
           install: 'false'
-      - name: Bind both native consumers to the same main source
+      - name: Bind the native host checks to main
         working-directory: work
         run: |
           set -euo pipefail
@@ -45,119 +45,37 @@ jobs:
         id: gates
         working-directory: work
         run: corepack pnpm@10.32.1 -s check:compiler-gates
-      - name: Prepare pinned Rust SDK toolchain
-        working-directory: work
-        run: |
-          set -euo pipefail
-          echo "CARGO_TARGET_DIR=$RUNNER_TEMP/compiler-04-cargo-target" >> "$GITHUB_ENV"
-          echo "PROTO_UI_GPUI_CONSUMER_DIR=$RUNNER_TEMP/consumers" >> "$GITHUB_ENV"
-          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
-          rustc --version --verbose
-          cargo --version
-          echo "PROTO_UI_REACT_CONSUMER_DIR=$RUNNER_TEMP/react" >> "$GITHUB_ENV"
-          mkdir -p "$RUNNER_TEMP/consumers" "$RUNNER_TEMP/react"
-          pkg-config --modversion openssl
-      - name: Cache source-checked Cargo compilation
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ${{ runner.temp }}/compiler-04-cargo-target
-          key: compiler-04-linux-rust-1.98.1-${{ hashFiles('work/packages/compiler/support/gpui/Cargo.toml', 'work/native/gpui/Cargo.lock') }}
-      - name: Run the owner, selection, loader, task and lifecycle tests against the actual SDKs
-        working-directory: work
-        run: |
-          set -euo pipefail
-          node --test --test-reporter=spec --test-concurrency=1 packages/compiler/test/{tabs-source-react,gpui-target}.node-test.mjs
-          git diff --exit-code
-      - name: Compare the two produced source receipts and test the GPUI generated-only stale capture
-        working-directory: work
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          consumers=("$PROTO_UI_GPUI_CONSUMER_DIR"/proto-gpui-consumer-*)
-          react=("$PROTO_UI_REACT_CONSUMER_DIR"/proto-tabs-source-react-*)
-          test "${#consumers[@]}" = 1
-          test "${#react[@]}" = 1
-          pristine=${consumers[0]}
-          for part in owner panel; do
-            file=tabs-${part}-source.json
-            cmp "$pristine/$file" "${react[0]}/$file"
-            sha256sum "$pristine/$file" "${react[0]}/$file"
-          done
-          mutant=$RUNNER_TEMP/tabs-mutant
-          cp -a "$pristine" "$mutant"
-          cd "$mutant"
-          file=src/async_tab_panel.rs
-          node --input-type=module <<'NODE'
-          import assert from 'node:assert/strict';
-          import {readFileSync,writeFileSync} from 'node:fs';
-          const file='src/async_tab_panel.rs', src=readFileSync(file,'utf8');
-          const pattern=/(let local_1: String = )String::from\(\(&\*self\.context_0\.read\(\)\)\.value\.as_str\(\)\);(\s*if \(local_1\.as_str\(\) != cap_0\.as_str\(\)\))/g;
-          assert.equal(src.match(pattern)?.length,1);
-          writeFileSync(file,src.replace(pattern,'$1cap_0.clone();$2'));
-          NODE
-          cmp tests/tabs_source/mod.rs "$pristine/tests/tabs_source/mod.rs"
-          sha256sum "$pristine/$file" "$file" tests/tabs_source/mod.rs
-          status=0
-          cargo test --frozen --test native -- tabs_source::pending_panel_reads_the_current_provider_after_an_equal_rebind --color never > result.log 2>&1 || status=$?
-          cat result.log
-          test "$status" = 101
-          grep -Fq 'test tabs_source::pending_panel_reads_the_current_provider_after_an_equal_rebind ... FAILED' result.log
-          grep -Fq 'left: "ready"' result.log
-          grep -Fq 'right: "stale"' result.log
-      - name: Test the same stale capture in generated React against a live HTTP reply
+      - name: Verify tasks on current main
         if: always() && steps.gates.outcome == 'success'
-        working-directory: work/packages/compiler/test
+        working-directory: work
         run: |
           set -euo pipefail
-          node --input-type=module <<'NODE'
-          import assert from 'node:assert/strict';
-          import { readFileSync, readdirSync } from 'node:fs';
-          import { join, dirname } from 'node:path';
-          import { test } from 'node:test';
-          import { build } from 'esbuild';
-          import { chromium } from 'playwright-core';
-          import { openTabsServer } from './consumers/react/tabs-server.mjs';
-          const dir = process.env.PROTO_UI_REACT_CONSUMER_DIR;
-          const dirs = readdirSync(dir).filter(n=>n.startsWith('proto-tabs-source-react-'));
-          assert.equal(dirs.length,1);
-          const root=join(dir, dirs[0]);
-          const file=join(root,'AsyncTabPanel.tsx');
-          const source=readFileSync(file,'utf8');
-          const bind=/const current = \$view\["ctx_authoring-tab-selection:\d+"\]\.value;/g;
-          assert.equal(source.match(bind)?.length,1);
-          const changed=source.replace(bind,'const current = requested;');
-          for (const [label,module,expected] of [
-           ['original',source,{kind:'stale',requested:'alpha',current:'beta'}],
-           ['captured-only',changed,{kind:'ready',selected:'alpha',text:'old panel'}]
-          ]) test('React pending panel '+label,async t=>{
-           const bundle=await build({entryPoints:[join(root,'tabs-source.tsx')],bundle:true,write:false,jsx:'automatic',define:{'process.env.NODE_ENV':'"development"'},plugins:[{name:'panel',setup(b){b.onLoad({filter:/AsyncTabPanel\.tsx$/},({path})=>{assert.equal(path,file);return {contents:module,resolveDir:dirname(file),loader:'tsx'}})}}]});
-           const server=await openTabsServer(t);
-           const browser=await chromium.launch({executablePath:process.env.PUI_CHROMIUM_EXECUTABLE});
-           t.after(()=>browser.close());
-           const page=await browser.newPage(),errors=[];
-           page.on('pageerror',e=>errors.push(e.message));
-           await page.goto(server.origin);await page.addScriptTag({content:bundle.outputFiles[0].text});
-           const doc=server.resource('alpha','old panel');
-           await page.evaluate(path=>{const t=window.tabsTrace;t.enqueue(path,true);t.mountPanel('alpha')},doc.path);
-           assert.equal(await doc.requested(),'alpha');
-           const sample=()=>page.evaluate(()=>window.tabsTrace.snapshot());
-           const loading={panel:{kind:'loading',requested:'alpha'},label:'Loading'};
-           const initial=await sample();assert.deepEqual(initial,loading);
-           assert.equal(await page.evaluate(()=>{const t=window.tabsTrace;t.remember();t.replaceProvider('alpha');t.publishSelection('beta');return t.retained()}),true);
-           const rebound=await sample();assert.deepEqual(rebound,loading);
-           doc.release();
-           await page.waitForFunction(()=>window.tabsTrace.snapshot()?.panel.kind!=='loading');
-           const final=await sample(),calls=await page.evaluate(()=>window.tabsTrace.calls());
-           assert.deepEqual(final.panel,expected);assert.equal(final.label,expected.kind==='ready'?'old panel':'Selection changed; reload requested content');
-           assert.deepEqual(calls.map(c=>[c.selected,c.aborted,c.delivery]),[['alpha',false,'returned']]);
-           assert.deepEqual(await page.evaluate(()=>window.tabsTrace.unexpectedCalls()),[]);assert.deepEqual(errors,[]);
-           console.log('P2-REACT',JSON.stringify({label,initial,rebound,final}));
-          });
-          NODE
-      - name: Verify main still has the original authored program and original consumer expectations
+          node --test --test-concurrency=1 --test-reporter=spec packages/compiler/test/{owned-tasks,task-branches,task-helper-react,task-publication-fields,authored-task-policies-vue,structured-interleaving,keyed-task-lifetime-react,semantic-segments-web}.node-test.mjs
+      - name: Verify context on current main
+        if: always() && steps.gates.outcome == 'success'
+        working-directory: work
+        run: |
+          set -euo pipefail
+          node --test --test-concurrency=1 --test-reporter=spec packages/compiler/test/{context-task,context-host-react,context-source-react,context-vue,context-web-components,tabs-source-hosts}.node-test.mjs
+      - name: Verify lifetime on current main
+        if: always() && steps.gates.outcome == 'success'
+        working-directory: work
+        run: |
+          set -euo pipefail
+          node --test --test-concurrency=1 --test-reporter=spec packages/compiler/test/{authored-action-retirement-web-components,authored-transition-react,authored-transition-vue,authored-transition-vue-retirement,authored-view-retirement-vue,compose-web-components,host-state-web-components,host-state-react,host-state-vue2,host-state-vue3}.node-test.mjs
+      - name: Verify transaction on current main
+        if: always() && steps.gates.outcome == 'success'
+        working-directory: work
+        run: |
+          set -euo pipefail
+          node --test --test-concurrency=1 --test-reporter=spec packages/compiler/test/{observer-publication-order,public-action-values-web,input-entry,input-response,input-hosts,vue-staged-observers,publication-cells-vue,segment-reentry,controlled-source-react,ownership-hosts}.node-test.mjs
+      - name: Verify boundary on current main
+        if: always() && steps.gates.outcome == 'success'
+        working-directory: work
+        run: |
+          set -euo pipefail
+          node --test --test-concurrency=1 --test-reporter=spec packages/compiler/test/{middle-end,pass-manager,capability-target-slices,support-capability-closure,target-representation,strict-ir-validation,structured-control-flow,emit-data-dependencies,reference-lowering,native-action-observation-property}.node-test.mjs
+      - name: Confirm unchanged source and test identities
         if: always() && steps.gates.outcome == 'success'
         working-directory: work
         run: |
@@ -165,4 +83,3 @@ jobs:
           git diff --exit-code
           git diff --cached --exit-code
           git rev-parse HEAD HEAD^{tree}
-          sha256sum internal/compiler/examples/context-owned-async-tabs.proto.ts.txt packages/compiler/test/{gpui-target,tabs-source-react}.node-test.mjs packages/compiler/test/consumers/gpui/tests/tabs_source/mod.rs
