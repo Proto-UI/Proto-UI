@@ -1,0 +1,577 @@
+{
+  "version": 6,
+  "id": "Probe",
+  "name": "Probe",
+  "source": {
+    "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+    "start": 382,
+    "end": 988
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "anatomy",
+      "source": {
+        "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+        "start": 447,
+        "end": 490
+      },
+      "inputs": [],
+      "meta": {
+        "family": "fam:0",
+        "role": "root"
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "fn_name:2",
+        "name": "name",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+          "start": 303,
+          "end": 362
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_value",
+          "name": "value",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 317,
+            "end": 330
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "member"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 344,
+            "end": 360
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_exercise:1",
+        "name": "exercise",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+          "start": 551,
+          "end": 930
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_role:3",
+            "name": "role",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+              "start": 580,
+              "end": 602
+            }
+          },
+          "value": {
+            "kind": "call",
+            "fn": "fn_name:2",
+            "args": [
+              {
+                "kind": "capOp",
+                "cap": "clock",
+                "op": "now",
+                "args": [],
+                "source": {
+                  "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+                  "start": 592,
+                  "end": 601
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 574,
+            "end": 603
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_state:4",
+            "name": "state",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+              "start": 614,
+              "end": 627
+            }
+          },
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "label"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 608,
+            "end": 628
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_action:5",
+            "name": "action",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+              "start": 639,
+              "end": 654
+            }
+          },
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "activate"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 633,
+            "end": 655
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_parts:6",
+            "name": "parts",
+            "type": "data:0",
+            "source": {
+              "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+              "start": 666,
+              "end": 713
+            }
+          },
+          "value": {
+            "kind": "capOp",
+            "cap": "anatomy",
+            "op": "partsOf",
+            "args": [
+              {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "fam:0"
+                }
+              },
+              {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "member"
+                }
+              }
+            ],
+            "source": {
+              "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+              "start": 674,
+              "end": 713
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 660,
+            "end": 714
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_selected:7",
+            "name": "selected",
+            "type": "data:0",
+            "source": {
+              "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+              "start": 725,
+              "end": 759
+            }
+          },
+          "value": {
+            "kind": "capOp",
+            "cap": "anatomy",
+            "op": "where",
+            "args": [
+              {
+                "kind": "ref",
+                "id": "v_parts:6"
+              },
+              {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "label"
+                }
+              },
+              {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "x"
+                }
+              }
+            ],
+            "source": {
+              "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+              "start": 736,
+              "end": 759
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 719,
+            "end": 760
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_index:8",
+            "name": "index",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+              "start": 771,
+              "end": 809
+            }
+          },
+          "value": {
+            "kind": "capOp",
+            "cap": "anatomy",
+            "op": "indexOfState",
+            "args": [
+              {
+                "kind": "ref",
+                "id": "v_parts:6"
+              },
+              {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "label"
+                }
+              },
+              {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "x"
+                }
+              }
+            ],
+            "source": {
+              "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+              "start": 779,
+              "end": 809
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 765,
+            "end": 810
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "gt",
+            "left": {
+              "kind": "capOp",
+              "cap": "anatomy",
+              "op": "length",
+              "args": [
+                {
+                  "kind": "ref",
+                  "id": "v_parts:6"
+                }
+              ],
+              "source": {
+                "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+                "start": 819,
+                "end": 831
+              }
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "0000000000000000"
+              }
+            }
+          },
+          "then": [
+            {
+              "kind": "let",
+              "binding": {
+                "id": "v_value:9",
+                "name": "value",
+                "type": "text",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+                  "start": 845,
+                  "end": 875
+                }
+              },
+              "value": {
+                "kind": "capOp",
+                "cap": "anatomy",
+                "op": "get",
+                "args": [
+                  {
+                    "kind": "capOp",
+                    "cap": "anatomy",
+                    "op": "at",
+                    "args": [
+                      {
+                        "kind": "ref",
+                        "id": "v_parts:6"
+                      },
+                      {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "number",
+                          "bits": "0000000000000000"
+                        }
+                      }
+                    ],
+                    "source": {
+                      "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+                      "start": 853,
+                      "end": 864
+                    }
+                  },
+                  {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "label"
+                    }
+                  }
+                ],
+                "source": {
+                  "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+                  "start": 853,
+                  "end": 875
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+                "start": 839,
+                "end": 876
+              }
+            },
+            {
+              "kind": "call",
+              "fn": "anatomy.call",
+              "effect": "cap",
+              "cap": "anatomy",
+              "op": "call",
+              "args": [
+                {
+                  "kind": "capOp",
+                  "cap": "anatomy",
+                  "op": "at",
+                  "args": [
+                    {
+                      "kind": "ref",
+                      "id": "v_parts:6"
+                    },
+                    {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "number",
+                        "bits": "0000000000000000"
+                      }
+                    }
+                  ],
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+                    "start": 877,
+                    "end": 888
+                  }
+                },
+                {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "activate"
+                  }
+                }
+              ],
+              "source": {
+                "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+                "start": 877,
+                "end": 902
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 815,
+            "end": 904
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "capOp",
+            "cap": "clock",
+            "op": "now",
+            "args": [],
+            "source": {
+              "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+              "start": 916,
+              "end": 925
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 909,
+            "end": 926
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [
+    {
+      "name": "exercise",
+      "fn": "act_exercise:1"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+      "start": 955,
+      "end": 978
+    }
+  },
+  "families": [
+    {
+      "id": "fam:0",
+      "debugName": "evaluation-family",
+      "roles": [
+        {
+          "name": "root",
+          "states": [],
+          "actions": [],
+          "focusSelf": false,
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 158,
+            "end": 166
+          }
+        },
+        {
+          "name": "member",
+          "states": [
+            {
+              "name": "label",
+              "type": "text",
+              "source": {
+                "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+                "start": 188,
+                "end": 203
+              }
+            }
+          ],
+          "actions": [
+            {
+              "name": "activate",
+              "params": [],
+              "source": {
+                "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+                "start": 218,
+                "end": 230
+              }
+            }
+          ],
+          "focusSelf": false,
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 168,
+            "end": 234
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+        "start": 100,
+        "end": 243
+      }
+    }
+  ],
+  "types": [
+    {
+      "kind": "parts",
+      "family": "fam:0",
+      "role": "member",
+      "source": {
+        "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+        "start": 674,
+        "end": 713
+      }
+    },
+    {
+      "kind": "part",
+      "family": "fam:0",
+      "role": "member",
+      "source": {
+        "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+        "start": 853,
+        "end": 864
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

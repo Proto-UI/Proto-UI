@@ -1,0 +1,247 @@
+{
+  "version": 6,
+  "id": "Toggle",
+  "name": "Toggle",
+  "source": {
+    "file": "toggle.proto.ts",
+    "start": 84,
+    "end": 716
+  },
+  "props": [
+    {
+      "id": "prop:active",
+      "name": "active",
+      "type": "data:0",
+      "source": {
+        "file": "toggle.proto.ts",
+        "start": 186,
+        "end": 260
+      },
+      "controlMode": "fixed-instance"
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [
+    {
+      "id": "ev_activeChange:1",
+      "name": "activeChange",
+      "type": "data:1",
+      "source": {
+        "file": "toggle.proto.ts",
+        "start": 299,
+        "end": 352
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "act_activate:2",
+        "name": "activate",
+        "type": "unit",
+        "source": {
+          "file": "toggle.proto.ts",
+          "start": 400,
+          "end": 556
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_active:3",
+            "name": "active",
+            "type": "data:0",
+            "source": {
+              "file": "toggle.proto.ts",
+              "start": 423,
+              "end": 453
+            }
+          },
+          "value": {
+            "kind": "prop",
+            "id": "prop:active"
+          },
+          "source": {
+            "file": "toggle.proto.ts",
+            "start": 417,
+            "end": 454
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_activeChange:1",
+          "value": {
+            "kind": "record",
+            "type": "data:1",
+            "fields": [
+              {
+                "name": "active",
+                "value": {
+                  "kind": "cond",
+                  "test": {
+                    "kind": "bin",
+                    "op": "eq",
+                    "left": {
+                      "kind": "tag",
+                      "value": {
+                        "kind": "ref",
+                        "id": "v_active:3"
+                      },
+                      "discriminant": "kind"
+                    },
+                    "right": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": "present"
+                      }
+                    },
+                    "operandType": "text"
+                  },
+                  "then": {
+                    "kind": "unary",
+                    "op": "not",
+                    "value": {
+                      "kind": "field",
+                      "value": {
+                        "kind": "ref",
+                        "id": "v_active:3"
+                      },
+                      "field": "value"
+                    }
+                  },
+                  "else": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "bool",
+                      "value": true
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "toggle.proto.ts",
+            "start": 463,
+            "end": 548
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:active"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:4",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "toggle.proto.ts",
+          "start": 696,
+          "end": 704
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "Toggle"
+            }
+          },
+          "source": {
+            "file": "toggle.proto.ts",
+            "start": 696,
+            "end": 704
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "connections": [
+    {
+      "event": "press.commit",
+      "fn": "act_activate:2",
+      "source": {
+        "file": "toggle.proto.ts",
+        "start": 612,
+        "end": 650
+      }
+    }
+  ],
+  "projections": [],
+  "actions": [
+    {
+      "name": "activate",
+      "fn": "act_activate:2"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "button",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:4",
+        "source": {
+          "file": "toggle.proto.ts",
+          "start": 696,
+          "end": 704
+        }
+      }
+    ],
+    "source": {
+      "file": "toggle.proto.ts",
+      "start": 673,
+      "end": 706
+    }
+  },
+  "types": [
+    {
+      "kind": "presence",
+      "value": "bool",
+      "source": {
+        "file": "toggle.proto.ts",
+        "start": 186,
+        "end": 260
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "active",
+          "type": "bool",
+          "source": {
+            "file": "toggle.proto.ts",
+            "start": 299,
+            "end": 352
+          }
+        }
+      ],
+      "source": {
+        "file": "toggle.proto.ts",
+        "start": 299,
+        "end": 352
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

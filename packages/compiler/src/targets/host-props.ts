@@ -1,0 +1,120 @@
+/** Native input spelling admission used before either module construction path. */
+import { hasSlot, type ComponentBody, type InputBinding } from '../ir.ts';
+import type { BodyAnalysis } from '../middle.ts';
+import type { VueApi } from '../hosts/vue.ts';
+import { checkSignalEventCollisions, eventPropName } from '../emit/ts-common.ts';
+import { reject, unsupportedHostName } from './validate.ts';
+const RESERVED = new Set(['key', 'ref', '__self', '__source', '__proto__']);
+const VUE3_RES = new Set(
+  'key ref ref_for ref_key class style is slot onVnodeBeforeMount onVnodeMounted onVnodeBeforeUpdate onVnodeUpdated onVnodeBeforeUnmount onVnodeUnmounted'.split(
+    ' '
+  )
+);
+export const VUE2_RES = new Set([
+  'key',
+  'ref',
+  'slot',
+  'slot-scope',
+  'is',
+  'class',
+  'style',
+  'handle',
+  ...Object.getOwnPropertyNames(Object.prototype),
+]);
+export const vueProp = (name: string) =>
+  name.replace(/-(\w)/g, (_, ch: string) => ch.toUpperCase());
+function reservedInput(
+  name: string,
+  projections: ComponentBody['projections'],
+  { reservedProps }: BodyAnalysis
+) {
+  return (
+    (name === 'appearance' && projections.length > 0) || reservedProps.some((prop) => prop === name)
+  );
+}
+export function validateReactProps(
+  { props, signals, projections, view }: ComponentBody,
+  analysis: BodyAnalysis
+): void {
+  for (const p of props)
+    if (
+      RESERVED.has(p.name) ||
+      (p.name === 'children' && hasSlot(view)) ||
+      reservedInput(p.name, projections, analysis)
+    )
+      unsupportedHostName('react', p.name, p.source, 'Reserved React prop name.', [p.id]);
+  checkSignalEventCollisions('react', signals, new Map(props.map((p) => [p.name, p])));
+}
+export function validateVueProps(
+  { id, props, signals, projections, controlled = [] }: ComponentBody,
+  analysis: BodyAnalysis,
+  { target, composition: isVue3 }: VueApi
+) {
+  if (!isVue3 && controlled.length > 1)
+    reject('host-lowering', controlled[1]!.source, 'Vue 2 has a single model option.', [id]);
+  const reserved = isVue3 ? VUE3_RES : VUE2_RES;
+  const propBySpelling = new Map<string, InputBinding>();
+  for (const p of props) {
+    const camel = vueProp(p.name);
+    if (vueProp(camel) !== camel)
+      unsupportedHostName(target, p.name, p.source, 'Vue normalizes this prop name again.', [p.id]);
+    if (
+      (isVue3 && p.name.startsWith('$')) ||
+      (!isVue3 && /^[$_]/.test(camel)) ||
+      reserved.has(p.name) ||
+      reserved.has(camel) ||
+      reservedInput(camel, projections, analysis)
+    ) {
+      unsupportedHostName(
+        target,
+        p.name,
+        p.source,
+        `${target} reserves prop ${JSON.stringify(p.name)}.`,
+        [p.id]
+      );
+    }
+    const first = propBySpelling.get(camel);
+    if (first && first.id !== p.id)
+      unsupportedHostName(
+        target,
+        p.name,
+        p.source,
+        `Props ${JSON.stringify(first.name)} and ${JSON.stringify(p.name)} both map to ${JSON.stringify(camel)}.`,
+        [first.id, p.id]
+      );
+    propBySpelling.set(camel, p);
+  }
+  if (isVue3) checkSignalEventCollisions(target, signals, propBySpelling, vueProp);
+  if (!isVue3 || !controlled.length) return;
+  const signalEvents = new Map(signals.map((s) => [eventPropName(s.name, 'camelCase'), s]));
+  const byId = new Map(props.map((p) => [p.id, p]));
+  for (const pair of controlled) {
+    const prop = byId.get(pair.prop)!;
+    const update = `update:${vueProp(prop.name)}`;
+    const clash = signalEvents.get(update);
+    if (clash && clash.id !== pair.signal)
+      unsupportedHostName(
+        target,
+        prop.name,
+        pair.source,
+        `Signal ${JSON.stringify(clash.name)} claims ${JSON.stringify(update)}.`,
+        [pair.prop, clash.id]
+      );
+    const listener = vueProp(eventPropName(update, 'onCamelCase'));
+    const conflict = propBySpelling.get(listener);
+    if (conflict)
+      unsupportedHostName(
+        target,
+        prop.name,
+        pair.source,
+        `v-model listener ${JSON.stringify(listener)} collides with prop.`,
+        [conflict.id, pair.prop]
+      );
+  }
+}
+
+export function vueEvents(name: string, model: string | undefined, composition: boolean) {
+  const event = eventPropName(name, composition ? 'camelCase' : 'kebab-case');
+  const update = composition && model !== undefined ? `update:${vueProp(model)}` : undefined;
+  return update && update !== event ? [event, update] : [event];
+}

@@ -1,0 +1,123 @@
+import { fixtureLoadKeyedItem as readDocumentExtern } from "./externs";
+import { type ActionDispatch, ActionFailure, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+const documentKeyId = Symbol();
+const documentKey = createNativeContext<string, typeof documentKeyId>(documentKeyId, "expected document", $contextValue => readText($contextValue, "Context \"expected document\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+export { documentKey as EXPECTED_DOCUMENT };
+export interface FailureReaderProps {
+    readonly appearance?: (projection: FailureReaderProjection) => CSSProperties;
+    readonly ref?: Ref<FailureReaderHandle>;
+}
+export type ReadDocumentResult = string;
+type readItemView = {
+    stage: string;
+    accepted: number;
+    expected: string;
+};
+export interface FailureReaderProjection {
+    readonly stage: string;
+    readonly accepted: number;
+    readonly expected: string;
+}
+export interface FailureReaderHandle extends FailureReaderProjection {
+    begin(document: string): ActionDispatch<void>;
+    cancelAndFail(): ActionDispatch<void>;
+    startAndFail(requestedId: string): ActionDispatch<void>;
+}
+const FailureReader = forwardRef<FailureReaderHandle, FailureReaderProps>((_props, ref) => {
+    const context_expected = useRequiredContext(documentKey, "FailureReader.expected");
+    const context_expectedValue = useContextSnapshot(context_expected);
+    const $owner = useRetainedInputs({
+        context_expected: context_expected
+    });
+    const [stage, set_stage] = useState<string>(() => "idle");
+    const stageRef = useRef(stage);
+    const [accepted, set_accepted] = useState<number>(() => 0);
+    const acceptedRef = useRef(accepted);
+    function readItem($view: readItemView, $task: TaskControl<readItemView, void>, id: string): TaskExit<readItemView, void> {
+        $view.stage = "checking@" + $view.expected;
+        const operand = id;
+        set_stage(stageRef.current = $view.stage);
+        const arg: string = operand;
+        return $task.await($signal_2 => checkTaskResult(readDocumentExtern(arg, $signal_2), $value => readText($value, "fixture.load-keyed-item")), ($view, $task, body) => {
+            $view.stage = body;
+            $view.accepted = $view.accepted + 1;
+            if ($view.stage === $view.expected) {
+                set_stage(stageRef.current = $view.stage);
+                set_accepted(acceptedRef.current = $view.accepted);
+                return $task.complete(undefined);
+            }
+            else {
+                throw new ActionFailure("document-changed", { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 });
+            }
+            return $task.complete(undefined);
+        });
+    }
+    const [$readItemTasks] = useState(() => new OwnedTaskGroup<readItemView, void>("serial", $enter => dispatchAction($owner, $inputs => $enter($body => {
+        const $view: readItemView = {
+            stage: stageRef.current,
+            accepted: acceptedRef.current,
+            expected: $inputs.context_expected.getSnapshot()
+        };
+        $body($view);
+        return finishAction($owner);
+    }))));
+    function begin(document: string): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readText(document, "FailureReader.begin.document");
+        return dispatchAction($owner, () => {
+            const operand = document;
+            return sendSignals($owner, () => {
+                $readItemTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => readItem($view_2, $task_2, operand), observeNativeTask);
+            });
+        });
+    }
+    function cancelAndFail(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            return { status: "failed", reason: "cancel-refused", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } };
+        });
+    }
+    function startAndFail(requestedId: string): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readText(requestedId, "FailureReader.startAndFail.requestedId");
+        return dispatchAction($owner, () => {
+            const operand = requestedId;
+            return { status: "failed", reason: "start-refused", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } };
+        });
+    }
+    const [$retireTasks] = useState(() => () => {
+        $readItemTasks.dispose();
+    });
+    useTaskLifetime($retireTasks);
+    const $handle = useRef<FailureReaderHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get stage(): string {
+            $owner.read();
+            return stageRef.current;
+        },
+        get accepted(): number {
+            $owner.read();
+            return acceptedRef.current;
+        },
+        get expected(): string {
+            const $inputs = $owner.read();
+            return $inputs.context_expected.getSnapshot();
+        },
+        begin: begin,
+        cancelAndFail: cancelAndFail,
+        startAndFail: startAndFail
+    }), [$owner], createElement("span", {
+        style: readCallback(_props.appearance, "FailureReader.appearance")?.(Object.freeze({
+            stage: stage,
+            accepted: accepted,
+            expected: context_expectedValue
+        }))
+    }, stage), true);
+});
+export { FailureReader };

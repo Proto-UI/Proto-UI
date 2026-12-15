@@ -262,6 +262,17 @@ describe('owned fixed Template blueprint', () => {
   it('rejects array holes, own extra keys and custom iteration without invoking it', () => {
     const sparse = new Array(1);
     expect(() => snapshot(sparse)).toThrow(/hole/);
+    const disguised = new Array(2);
+    let read = false;
+    Object.defineProperty(disguised, '0', {
+      get() {
+        read = true;
+        return 'first';
+      },
+    });
+    Object.defineProperty(disguised, '01', { value: 'second' });
+    expect(() => snapshot(disguised)).toThrow(/unsupported array field/);
+    expect(read).toBe(false);
     const extra: any = ['x'];
     Object.defineProperty(extra, 'extra', { value: true });
     expect(() => snapshot(extra)).toThrow();

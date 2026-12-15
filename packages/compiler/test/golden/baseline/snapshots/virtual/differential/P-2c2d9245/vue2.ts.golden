@@ -1,0 +1,23 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+const PKey = Symbol();
+const readPOwner = (vm: object) => (vm as {
+    [PKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[PKey];
+const P = Vue.extend({
+    name: "P",
+    data() {
+        const $vm = this;
+        Object.defineProperty($vm, PKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("section", {}, ["x"])
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPOwner(this).render(h);
+    }
+});
+export { P };

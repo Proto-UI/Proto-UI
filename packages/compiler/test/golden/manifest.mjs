@@ -3855,6 +3855,18 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
+    id: 'ir/backend-programs/contextProvider',
+    kind: 'ir',
+    module: 'backend-programs.ts',
+    export: 'contextProvider',
+  },
+  {
+    id: 'ir/backend-programs/contextReader',
+    kind: 'ir',
+    module: 'backend-programs.ts',
+    export: 'contextReader',
+  },
+  {
     id: 'ir/backend-programs/controlledSelection',
     kind: 'ir',
     module: 'backend-programs.ts',
@@ -3867,10 +3879,22 @@ export const MANIFEST = [
     export: 'directPair',
   },
   {
+    id: 'ir/backend-programs/dynamicSelection',
+    kind: 'ir',
+    module: 'backend-programs.ts',
+    export: 'dynamicSelection',
+  },
+  {
     id: 'ir/backend-programs/latchedVersion',
     kind: 'ir',
     module: 'backend-programs.ts',
     export: 'latchedVersion',
+  },
+  {
+    id: 'ir/backend-programs/lifecycleCounter',
+    kind: 'ir',
+    module: 'backend-programs.ts',
+    export: 'lifecycleCounter',
   },
   {
     id: 'ir/backend-programs/localCounter',
@@ -3879,10 +3903,34 @@ export const MANIFEST = [
     export: 'localCounter',
   },
   {
+    id: 'ir/backend-programs/nativeTaskCounter',
+    kind: 'ir',
+    module: 'backend-programs.ts',
+    export: 'nativeTaskCounter',
+  },
+  {
+    id: 'ir/backend-programs/nativeTaskMultiAwait',
+    kind: 'ir',
+    module: 'backend-programs.ts',
+    export: 'nativeTaskMultiAwait',
+  },
+  {
+    id: 'ir/backend-programs/nativeTaskResult',
+    kind: 'ir',
+    module: 'backend-programs.ts',
+    export: 'nativeTaskResult',
+  },
+  {
     id: 'ir/backend-programs/orderedSignalLedger',
     kind: 'ir',
     module: 'backend-programs.ts',
     export: 'orderedSignalLedger',
+  },
+  {
+    id: 'ir/backend-programs/passiveSelection',
+    kind: 'ir',
+    module: 'backend-programs.ts',
+    export: 'passiveSelection',
   },
   {
     id: 'ir/backend-programs/readonlyBadge',

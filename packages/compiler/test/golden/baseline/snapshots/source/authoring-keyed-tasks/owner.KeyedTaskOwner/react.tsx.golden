@@ -1,0 +1,103 @@
+import { fixtureLoadKeyedItem as loadItemExtern } from "./externs";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult } from "@proto.ui/compiler/support/owned-tasks";
+import { type ActionDispatch, type ContextValue, createNativeContext, dispatchAction, finishAction, observeNativeAction, observeNativeTask, readCallback, readText, sendSignals, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { readText as readText_2 } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+export type LoadItemResult = string;
+
+const ITEM_ZONEId = Symbol();
+export const ITEM_ZONE = createNativeContext<string, typeof ITEM_ZONEId>(ITEM_ZONEId, "keyed-item-zone", ($v) => readText($v, "Context \"keyed-item-zone\""), ($a, $b) => ($a === $b));
+
+export interface KeyedTaskOwnerProps {
+  readonly first?: string;
+  readonly second?: string;
+}
+function readKeyedTaskOwnerInputs($props: KeyedTaskOwnerProps) {
+  return { first: (Object.hasOwn($props, "first") ? readText($props.first, "KeyedTaskOwner.first") : "A"), second: (Object.hasOwn($props, "second") ? readText($props.second, "KeyedTaskOwner.second") : "B") };
+}
+type KeyedTaskOwnerInputs = ReturnType<typeof readKeyedTaskOwnerInputs>;
+function KeyedTaskOwner($props: KeyedTaskOwnerProps) {
+  const $inputs = readKeyedTaskOwnerInputs($props);
+  return createElement("div", null, createElement(KeyedTaskItem, { key: $inputs.first, id: $inputs.first }), createElement(KeyedTaskItem, { key: $inputs.second, id: $inputs.second }));
+}
+export { KeyedTaskOwner };
+
+export interface KeyedTaskItemProjection {
+  readonly initialZone: string;
+  readonly answer: string;
+}
+export interface KeyedTaskItemProps {
+  readonly id?: string;
+  readonly appearance?: (projection: KeyedTaskItemProjection) => CSSProperties;
+  readonly ref?: Ref<KeyedTaskItemHandle>;
+}
+export interface KeyedTaskItemHandle extends KeyedTaskItemProjection {
+}
+function readKeyedTaskItemInputs($props: KeyedTaskItemProps) {
+  return { id: (Object.hasOwn($props, "id") ? readText($props.id, "KeyedTaskItem.id") : "") };
+}
+type KeyedTaskItemInputs = ReturnType<typeof readKeyedTaskItemInputs> & { readonly $c0: ContextValue<string> };
+function label(id: string, keyed_item_zone: string, initialZone: string, answer: string): string {
+  return id + ":" + initialZone + "/" + keyed_item_zone + "/" + answer;
+}
+function text(id: string, keyed_item_zone: string, initialZone: string, answer: string): string {
+  return label(id, keyed_item_zone, initialZone, answer);
+}
+type KeyedTaskItemLoadView = { $publication: number | undefined; $in: KeyedTaskItemInputs; $v0: string; task_answer: string };
+function task_load($view: KeyedTaskItemLoadView, $task: TaskControl<KeyedTaskItemLoadView, void>): TaskExit<KeyedTaskItemLoadView, void> {
+  const id = $view.$in.id;
+  const startedIn = $view.$v0;
+  const operand = id;
+  $view.$publication = 0;
+  const arg: string = operand;
+  return $task.await($signal_2 => checkTaskResult(loadItemExtern(arg, $signal_2), $value => readText_2($value, "fixture.load-keyed-item")), ($view, $task, text_2) => {
+      $view.task_answer = text_2 + "@" + startedIn + ">" + $view.$v0;
+      $view.$publication = 1;
+      return $task.complete(undefined);
+  });
+}
+const KeyedTaskItem = forwardRef<KeyedTaskItemHandle, KeyedTaskItemProps>(function KeyedTaskItem($props, $ref) {
+  const $c0 = useRequiredContext(ITEM_ZONE, "KeyedTaskItem.keyed-item-zone");
+  const $v0 = useContextSnapshot($c0);
+  const $inputs: KeyedTaskItemInputs = { ...readKeyedTaskItemInputs($props), $c0 };
+  const $owner = useRetainedInputs($inputs);
+  const [initialZone] = useState<string>(() => $v0);
+  const [answer, setAnswer] = useState<string>(() => "pending");
+  const [$self] = useState(() => ({ initialZone, answer }));
+  const [$tasks] = useState(() => ({
+    $task_load: new OwnedTaskGroup<KeyedTaskItemLoadView, void>("latest", ($enter) => dispatchAction($owner, ($inputs) => $enter(($body) => {
+      const $view: KeyedTaskItemLoadView = { $publication: undefined, $in: $inputs, $v0: $inputs.$c0.getSnapshot(), task_answer: $self.answer }; $body($view);
+      switch ($view.$publication) {
+        case 1: {
+          const next = $view.task_answer;
+          if (!($self.answer === next)) {
+              $self.answer = next;
+              setAnswer(next);
+          }
+          break;
+        }
+      }
+      return finishAction($owner);
+    }))),
+  }));
+  const [$retireTasks] = useState(() => () => { $tasks.$task_load.dispose(); });
+  useTaskLifetime($retireTasks);
+  function start(): ActionDispatch {
+    return dispatchAction($owner, () => {
+      return sendSignals($owner, () => {
+          $tasks.$task_load.start($afterCommit => $afterCommit(), ($view_2, $task_2) => task_load($view_2, $task_2), observeNativeTask);
+      });
+    });
+  }
+  useCreatedActions($owner, () => { observeNativeAction(start()); });
+  const $view = createElement("span", { className: "keyed-task-item", style: readCallback($props.appearance, "KeyedTaskItem.appearance")?.(Object.freeze({ initialZone: initialZone, answer: answer })) }, text($inputs.id, $v0, initialZone, answer));
+  const $handle = useRef<KeyedTaskItemHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get initialZone() { $owner.read(); return $self.initialZone; },
+    get answer() { $owner.read(); return $self.answer; },
+  })), [$owner], $view, true);
+});
+export { KeyedTaskItem };

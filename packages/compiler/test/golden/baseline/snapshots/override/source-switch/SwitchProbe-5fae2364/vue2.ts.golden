@@ -1,0 +1,95 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+export interface SwitchProbeProjection {
+    readonly log: string;
+}
+export interface SwitchProbeHandle extends SwitchProbeProjection {
+    choose(): ActionDispatch<string>;
+}
+const SwitchProbeKey = Symbol();
+const readSwitchProbeOwner = (vm: object) => (vm as {
+    [SwitchProbeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: SwitchProbeHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[SwitchProbeKey];
+const SwitchProbe = Vue.extend({
+    name: "SwitchProbe",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: SwitchProbeProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const log = Vue.observable({
+            value: "" as string
+        });
+        function choose(): ActionDispatch<string> {
+            return dispatchAction($owner, (): ActionResult<string> => {
+                let log_2: string = log.value;
+                log_2 = "";
+                const switchValue: string = "z";
+                if (switchValue === "a") {
+                    log_2 = log_2 + "a";
+                }
+                else {
+                    if (switchValue === "b") {
+                        log_2 = log_2 + "b";
+                        log_2 = log_2 + "c";
+                    }
+                    else {
+                        if (switchValue === "c") {
+                            log_2 = log_2 + "c";
+                        }
+                        else {
+                            log_2 = log_2 + "d";
+                            log_2 = log_2 + "b";
+                            log_2 = log_2 + "c";
+                        }
+                    }
+                }
+                log_2 = log_2 + "!";
+                const operand = log_2;
+                log.value = log_2;
+                return actionValue(committed, operand);
+            });
+        }
+        Object.defineProperty($vm, SwitchProbeKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {
+                    style: readCallback($vm.appearance, "SwitchProbe.appearance")?.(Object.freeze({
+                        log: log.value
+                    }))
+                }, [log.value]),
+                handle: Object.freeze({
+                    get log(): string {
+                        $owner.read();
+                        return log.value;
+                    },
+                    choose: choose
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readSwitchProbeOwner(this).render(h);
+    },
+    computed: {
+        handle(): SwitchProbeHandle {
+            return readSwitchProbeOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readSwitchProbeOwner(this).beforeDestroy();
+    }
+});
+export { SwitchProbe };

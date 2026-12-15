@@ -1,0 +1,218 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+final class OwnerContext0 { const OwnerContext0._(); }
+const SYNC_TONE = ProtoContextKey<OwnerContext0, String>('tone', sameValue);
+
+final class OwnerContext1 { const OwnerContext1._(); }
+const BRANCH_CHOICE = ProtoContextKey<OwnerContext1, String>('branch-choice', sameValue);
+
+class Owner extends StatefulWidget {
+  const Owner({super.key, this.first = 'A', this.second = 'B'});
+  final String first;
+  final String second;
+  @override State<Owner> createState() => OwnerState();
+}
+
+class OwnerState extends State<Owner> {
+
+  String _child_key() {
+    return widget.first;
+  }
+
+  String _cp_id() {
+    return widget.first;
+  }
+
+  String _child_key_2() {
+    return widget.second;
+  }
+
+  String _cp_id_2() {
+    return widget.second;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(mainAxisSize: MainAxisSize.min, children: [SyncBranch(key: ValueKey<String>(_child_key()), id: _cp_id()), SyncBranch(key: ValueKey<String>(_child_key_2()), id: _cp_id_2())]);
+  }
+}
+
+class SyncLeaf extends StatefulWidget {
+  const SyncLeaf({super.key, this.id = ''});
+  final String id;
+  @override State<SyncLeaf> createState() => SyncLeafState();
+}
+
+class SyncLeafState extends State<SyncLeaf> {
+  late final SyncLeafHandle handle = SyncLeafHandle._(this);
+  late ProtoContextSource<String> _ctx_tone;
+  late ProtoContextSource<String> _ctx_branch_choice;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctx_tone = SYNC_TONE.readOnce(context, 'SyncLeaf.tone');
+    _ctx_branch_choice = BRANCH_CHOICE.readOnce(context, 'SyncLeaf.branch-choice');
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ctx_tone = SYNC_TONE.depend(context, 'SyncLeaf.tone');
+    _ctx_branch_choice = BRANCH_CHOICE.depend(context, 'SyncLeaf.branch-choice');
+  }
+
+  String _proj_id() {
+    return widget.id;
+  }
+
+  String _proj_tone() {
+    return _ctx_tone.read();
+  }
+
+  String _proj_choice() {
+    return _ctx_branch_choice.read();
+  }
+
+  String _text() {
+    return widget.id;
+  }
+
+  String _text_2() {
+    return ':';
+  }
+
+  String _text_3() {
+    return _ctx_tone.read();
+  }
+
+  String _text_4() {
+    return '/';
+  }
+
+  String _text_5() {
+    return _ctx_branch_choice.read();
+  }
+
+  List<String> _style() {
+    return const <String>['sync-leaf'];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TokenStyle(tokens: _style(), child: Row(mainAxisSize: MainAxisSize.min, children: [Text(_text()), Text(_text_2()), Text(_text_3()), Text(_text_4()), Text(_text_5())]));
+  }
+}
+
+class SyncLeafHandle {
+  SyncLeafHandle._(this._state);
+  final SyncLeafState _state;
+  String get id { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_id(); }
+  String get tone { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_tone(); }
+  String get choice { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_choice(); }
+}
+
+class SyncBranch extends StatefulWidget {
+  const SyncBranch({super.key, this.id = ''});
+  final String id;
+  @override State<SyncBranch> createState() => SyncBranchState();
+}
+
+class SyncBranchState extends State<SyncBranch> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late final SyncBranchHandle handle = SyncBranchHandle._(this);
+  late ProtoContextSource<String> _ctx_tone;
+  late String _choice;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctx_tone = SYNC_TONE.readOnce(context, 'SyncBranch.tone');
+    _choice = _init_choice();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ctx_tone = SYNC_TONE.depend(context, 'SyncBranch.tone');
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  String _init_choice() {
+    return widget.id;
+  }
+
+  ProtoActionDispatch<void> _select(String next) {
+    return _actions.run<void>(() {
+      _choice = next;
+      if (!_viewRetiring) setState(() {});
+      return;
+    });
+  }
+
+  String _provide_branch_choice() {
+    return _choice;
+  }
+
+  String _proj_id() {
+    return widget.id;
+  }
+
+  String _proj_tone() {
+    return _ctx_tone.read();
+  }
+
+  String _proj_choice() {
+    return _choice;
+  }
+
+  String _child_key() {
+    return 'detail';
+  }
+
+  String _cp_id() {
+    return widget.id;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p0 = _provide_branch_choice();
+    return BRANCH_CHOICE.provideValue(sourceToken: this, value: p0, read: () => mounted ? _provide_branch_choice() : p0, child: SyncLeaf(key: ValueKey<String>(_child_key()), id: _cp_id()));
+  }
+}
+
+class SyncBranchHandle {
+  SyncBranchHandle._(this._state);
+  final SyncBranchState _state;
+  String get id { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_id(); }
+  String get tone { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_tone(); }
+  String get choice { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_choice(); }
+  ProtoActionDispatch<void> select(String next) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._select(next); }
+}

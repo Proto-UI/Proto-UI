@@ -1,0 +1,498 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+    "start": 676,
+    "end": 1119
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_downs:1",
+        "name": "downs",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+          "start": 754,
+          "end": 812
+        }
+      },
+      "init": "init_downs:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_downs:2",
+        "name": "init_downs",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+          "start": 802,
+          "end": 809
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+            "start": 808,
+            "end": 809
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_down:3",
+        "name": "down",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+          "start": 850,
+          "end": 906
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_downs:1",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "state",
+              "id": "st_downs:1"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+            "start": 865,
+            "end": 900
+          }
+        }
+      ],
+      "dependencies": [
+        "st_downs:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_downs:4",
+        "name": "proj_downs",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+          "start": 979,
+          "end": 984
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_downs:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_downs:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+            "start": 979,
+            "end": 984
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "child_key:5",
+        "name": "child_key",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+          "start": 1088,
+          "end": 1094
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "knob"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+            "start": 1088,
+            "end": 1094
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "style:6",
+        "name": "style",
+        "type": "tokens",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+          "start": 1044,
+          "end": 1055
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "panel"
+              ]
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+            "start": 1044,
+            "end": 1055
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "connections": [
+    {
+      "event": "pointer.down",
+      "fn": "act_down:3",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+        "start": 913,
+        "end": 947
+      }
+    }
+  ],
+  "projections": [
+    {
+      "name": "downs",
+      "fn": "proj_downs:4"
+    }
+  ],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "child",
+        "component": "Knob",
+        "key": "child_key:5",
+        "props": [],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+          "start": 1060,
+          "end": 1108
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+      "start": 1016,
+      "end": 1110
+    },
+    "style": "style:6"
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": [
+    {
+      "id": "Knob",
+      "name": "Knob",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+        "start": 247,
+        "end": 658
+      },
+      "props": [],
+      "consumes": [],
+      "provides": [],
+      "fields": [
+        {
+          "kind": "state",
+          "binding": {
+            "id": "st_presses:1",
+            "name": "presses",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+              "start": 326,
+              "end": 386
+            }
+          },
+          "init": "init_presses:2"
+        }
+      ],
+      "signals": [],
+      "capabilities": [],
+      "behaviors": [
+        {
+          "binding": {
+            "id": "init_presses:2",
+            "name": "init_presses",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+              "start": 376,
+              "end": 383
+            }
+          },
+          "phase": "init",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "0000000000000000"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+                "start": 382,
+                "end": 383
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "act_press:3",
+            "name": "press",
+            "type": "unit",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+              "start": 426,
+              "end": 486
+            }
+          },
+          "phase": "action",
+          "params": [],
+          "body": [
+            {
+              "kind": "set",
+              "target": "st_presses:1",
+              "value": {
+                "kind": "bin",
+                "op": "add",
+                "left": {
+                  "kind": "state",
+                  "id": "st_presses:1"
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "3ff0000000000000"
+                  }
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+                "start": 441,
+                "end": 480
+              }
+            }
+          ],
+          "dependencies": [
+            "st_presses:1"
+          ]
+        },
+        {
+          "binding": {
+            "id": "proj_presses:4",
+            "name": "proj_presses",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+              "start": 562,
+              "end": 569
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "st_presses:1"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_presses:1"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+                "start": 562,
+                "end": 569
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "text:5",
+            "name": "text",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+              "start": 641,
+              "end": 647
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "knob"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+                "start": 641,
+                "end": 647
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "style:6",
+            "name": "style",
+            "type": "tokens",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+              "start": 626,
+              "end": 636
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "tokens",
+                  "values": [
+                    "knob"
+                  ]
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+                "start": 626,
+                "end": 636
+              }
+            }
+          ],
+          "dependencies": []
+        }
+      ],
+      "tasks": [],
+      "created": [],
+      "connections": [
+        {
+          "event": "press.commit",
+          "fn": "act_press:3",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+            "start": 493,
+            "end": 528
+          }
+        }
+      ],
+      "projections": [
+        {
+          "name": "presses",
+          "fn": "proj_presses:4"
+        }
+      ],
+      "actions": [],
+      "view": {
+        "kind": "element",
+        "tag": "button",
+        "children": [
+          {
+            "kind": "text",
+            "value": "text:5",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+              "start": 641,
+              "end": 647
+            }
+          }
+        ],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
+          "start": 595,
+          "end": 649
+        },
+        "style": "style:6"
+      }
+    }
+  ]
+}

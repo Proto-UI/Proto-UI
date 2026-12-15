@@ -1,0 +1,58 @@
+import { LiveInputs, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { TriggerRoute } from "@proto.ui/compiler/support/traits";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+const NativeTriggerKey = Symbol();
+const readNativeTriggerOwner = (vm: object) => (vm as {
+    [NativeTriggerKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[NativeTriggerKey];
+
+interface NativeTriggerInputs {
+  readonly puiTriggerParent?: TriggerRoute;
+}
+const NativeTrigger = Vue.extend({
+  name: "NativeTrigger",
+  props: {
+    puiTriggerParent: { type: Object as PropType<TriggerRoute>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): NativeTriggerInputs => ({ puiTriggerParent: $vm.puiTriggerParent });
+    const $published = $read; let $inputs!: NativeTriggerInputs;
+    const $owner = new (LiveInputs)($published);
+    const $triggerRoute = new (TriggerRoute)();
+    const fn_text = (): string => "Trigger";
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $triggerRoute.attach($root, $signal, $owner.read().puiTriggerParent, true, {  });
+    });
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("div", {  }, [fn_text()]);
+    };
+    Object.defineProperty($vm, NativeTriggerKey, { value: { render: $render, mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
+  },
+  render(h: CreateElement): VNode {
+      return readNativeTriggerOwner(this).render(h);
+  },
+  mounted() {
+      readNativeTriggerOwner(this).mounted();
+  },
+  activated() {
+      readNativeTriggerOwner(this).activated();
+  },
+  deactivated() {
+      readNativeTriggerOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readNativeTriggerOwner(this).beforeDestroy();
+  },
+});
+export { NativeTrigger };

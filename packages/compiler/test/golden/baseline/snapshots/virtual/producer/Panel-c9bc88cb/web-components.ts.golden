@@ -1,0 +1,78 @@
+type Data0 = {
+    readonly other: number;
+    readonly value: number;
+};
+type Data1 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: number;
+};
+type Data2 = {
+    readonly value: number;
+};
+type Data3 = {
+    readonly other: string;
+};
+type Data4 = {
+    readonly kind: "a";
+    readonly value: number;
+} | {
+    readonly kind: "b";
+    readonly other: string;
+};
+
+export class Panel extends HTMLElement {
+  #_stale = false; #_ver = 0;
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #m(): Data0 {
+    return Object.freeze({ other: 2, value: 3 });
+  }
+  #m_2(): Data1 {
+    return Object.freeze({ kind: "present" as const, value: 4 });
+  }
+  #m_3(): Data4 {
+    return Object.freeze({ kind: "a" as const, value: 5 });
+  }
+  #m_4(): string {
+    const r = this.#m();
+    const p = this.#m_2();
+    const t = this.#m_3();
+    if (p.kind === "present" && t.kind === "a") {
+        return r.value === 3 && r.other === 2 && p.value === 4 && t.value === 5 ? "last-write" : "wrong";
+    }
+    return "missing";
+  }
+  #m_5(): string {
+    return this.#m_4();
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("div");
+      this.#_root = _root;
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#t!.data = this.#m_5();
+  }
+}

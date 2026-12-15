@@ -1,0 +1,80 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+type Data0 = {};
+function token(value: number): string {
+    return "text-red-500";
+}
+function tokensValue(value_0: string): readonly string[] {
+    return Object.freeze(["text-red-500"]);
+}
+function objectValue(value_0: readonly string[]): Data0 {
+    return Object.freeze({});
+}
+export interface ProbeProjection {
+    readonly count: number;
+}
+export interface ProbeHandle extends ProbeProjection {
+    exercise(): ActionDispatch<number>;
+}
+const ProbeKey = Symbol();
+const readProbeOwner = (vm: object) => (vm as {
+    [ProbeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ProbeHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[ProbeKey];
+const Probe = Vue.extend({
+    name: "Probe",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: ProbeProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const count: number = 0;
+        function exercise(): ActionDispatch<number> {
+            return dispatchAction($owner, (): ActionResult<number> => {
+                const value = objectValue(tokensValue(token(performance.now())));
+                const operand = performance.now();
+                return actionValue(committed, operand);
+            });
+        }
+        Object.defineProperty($vm, ProbeKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {
+                    style: readCallback($vm.appearance, "Probe.appearance")?.(Object.freeze({
+                        count: count
+                    }))
+                }, []),
+                handle: Object.freeze({
+                    get count(): number {
+                        $owner.read();
+                        return count;
+                    },
+                    exercise: exercise
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readProbeOwner(this).render(h);
+    },
+    computed: {
+        handle(): ProbeHandle {
+            return readProbeOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readProbeOwner(this).beforeDestroy();
+    }
+});
+export { Probe };

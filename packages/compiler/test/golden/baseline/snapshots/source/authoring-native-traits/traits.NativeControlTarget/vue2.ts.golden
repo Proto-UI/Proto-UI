@@ -1,0 +1,74 @@
+import { type ActionDispatch, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+const NativeControlTargetKey = Symbol();
+const readNativeControlTargetOwner = (vm: object) => (vm as {
+    [NativeControlTargetKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly created: () => void;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[NativeControlTargetKey];
+
+interface NativeControlTargetInputs {
+  readonly instanceAssociations?: InstanceAssociations;
+}
+const NativeControlTarget = Vue.extend({
+  name: "NativeControlTarget",
+  props: {
+    instanceAssociations: { type: Object as PropType<InstanceAssociations>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): NativeControlTargetInputs => ({ instanceAssociations: $vm.instanceAssociations });
+    const $published = $read; let $inputs!: NativeControlTargetInputs;
+    const $owner = new (LiveInputs)($published);
+    const $labelParticipant = createLabelParticipant();
+    const fn_text = (): string => "Target";
+    const act_activate = (): ActionDispatch => {
+      if (!$owner.active()) return disposed;
+      const $run = () => {
+        return committed;
+      };
+      if (deferAction) return deferAction($owner, $run);
+      $owner.read();
+      return $run() ?? committed;
+    };
+    const $init = () => {
+      $vm.$watch('instanceAssociations', (v: any) => $labelParticipant.update(v), { immediate: true });
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $labelParticipant.attach($root, $signal, { naming: false, activation: false }, (cur) => { if (cur()) observeNativeAction(act_activate()); });
+    });
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("div", {  }, [fn_text()]);
+    };
+    Object.defineProperty($vm, NativeControlTargetKey, { value: { render: $render, created: $init, mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
+  },
+  render(h: CreateElement): VNode {
+      return readNativeControlTargetOwner(this).render(h);
+  },
+  created() {
+      readNativeControlTargetOwner(this).created();
+  },
+  mounted() {
+      readNativeControlTargetOwner(this).mounted();
+  },
+  activated() {
+      readNativeControlTargetOwner(this).activated();
+  },
+  deactivated() {
+      readNativeControlTargetOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readNativeControlTargetOwner(this).beforeDestroy();
+  },
+});
+export { NativeControlTarget };

@@ -1,0 +1,93 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import Vue, { type CreateElement, type VNode } from "vue";
+
+type Data1 = () => Evaluation_familyParts["member"];
+
+const ProbeKey = Symbol();
+const readProbeOwner = (vm: object) => (vm as {
+    [ProbeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ProbeHandle;
+        readonly provide: () => Record<PropertyKey, unknown>;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[ProbeKey];
+interface Evaluation_familyParts {
+  readonly root: {  };
+  readonly member: { readonly label: () => string; readonly activate: () => void };
+}
+const Evaluation_familyDomain = Symbol("evaluation-family");
+
+interface ProbeHandle {
+  exercise(): ActionDispatch<number>;
+}
+const Probe = Vue.extend({
+  name: "Probe",
+  data() {
+    const $vm = this;
+    const $owner = new (LiveInputs)(() => undefined);
+    const $part_fam_0 = new (PartParticipant)<Evaluation_familyParts, "root">("root", true);
+    const fn_name = (value: number): string => "member";
+    const act_exercise = (): ActionDispatch<number> => {
+      return dispatchAction($owner, (): ActionResult<number> => {
+        let pendingEffect: [
+            Data1
+        ] | undefined;
+        const role = fn_name(performance.now());
+        const state: string = "label";
+        const action: string = "activate";
+        const parts = $part_fam_0.partsOf("member");
+        const selected = parts.filter($p => ($p().label() === "x"));
+        const index = parts.findIndex($p => ($p().label() === "x"));
+        if (parts.length > 0) {
+            const value = parts[0]!().label();
+            pendingEffect = [parts[0]!];
+        }
+        const operand = performance.now();
+        return actionValue(sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+            pendingEffect![0]().activate();
+        }), operand);
+      });
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $part_fam_0.attach($root, $signal, {  });
+    });
+    const $handle: ProbeHandle = {
+      exercise() { return act_exercise(); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      return h("span", {  }, []);
+    };
+    Object.defineProperty($vm, ProbeKey, { value: { render: $render, handle: $handle, provide: () => ({ [Evaluation_familyDomain]: $part_fam_0.domain }), mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
+  },
+  render(h: CreateElement): VNode {
+      return readProbeOwner(this).render(h);
+  },
+  computed: {
+      handle(): ProbeHandle {
+          return readProbeOwner(this).handle;
+      }
+  },
+  provide(): Record<PropertyKey, unknown> {
+      return readProbeOwner(this).provide();
+  },
+  mounted() {
+      readProbeOwner(this).mounted();
+  },
+  activated() {
+      readProbeOwner(this).activated();
+  },
+  deactivated() {
+      readProbeOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readProbeOwner(this).beforeDestroy();
+  },
+});
+export { Probe, type ProbeHandle as ProbeHandle };

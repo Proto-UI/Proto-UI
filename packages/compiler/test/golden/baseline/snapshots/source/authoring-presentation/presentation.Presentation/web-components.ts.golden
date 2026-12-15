@@ -1,0 +1,913 @@
+import { type ActionDispatch, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindAxis } from "@proto.ui/compiler/support/axis-gesture";
+import { KeyedChildren, bindContentSlot, bindInputView, createChild, placeChildren } from "@proto.ui/compiler/support/elements";
+import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
+import { missingInput, ownMember, readBool, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import { ElementWindowRows, WindowCoordinator, bindScroll } from "@proto.ui/compiler/support/viewport";
+
+type Data0 = readonly string[];
+type Data1 = {
+    readonly generation: number;
+    readonly height: number;
+    readonly measurable: boolean;
+    readonly requested: number;
+    readonly revision: number;
+    readonly status: string;
+    readonly width: number;
+};
+type Data2 = {
+    readonly deltaX: number;
+    readonly deltaY: number;
+    readonly generation: number;
+    readonly phase: string;
+    readonly ratioX: number;
+    readonly ratioY: number;
+    readonly reason: string;
+    readonly revision: number;
+    readonly totalX: number;
+    readonly totalY: number;
+};
+type Data3 = {
+    readonly available: boolean;
+    readonly end: number;
+    readonly generation: number;
+    readonly keys: Data0;
+    readonly revision: number;
+    readonly start: number;
+};
+type Data4 = {
+    readonly atEnd: boolean;
+    readonly atStart: boolean;
+    readonly generation: number;
+    readonly position: number;
+    readonly revision: number;
+    readonly viewportRatio: number;
+};
+type Data5 = {
+    readonly generation: number;
+    readonly phase: string;
+    readonly revision: number;
+};
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export class Exact extends HTMLElement {
+  #s!: number;
+  #s_2!: number;
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<undefined>(() => undefined); }
+  #_geo = new ViewGeometry("exact");
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #_bind = bindInputView((root, signal) => {
+    const $g = this.#_geo; $g.attach(root, signal, (f) => { observeNativeAction(this.#a(f)); }); this.#_pubView();
+  });
+  #m(): number {
+    return 0;
+  }
+  #m_2(): number {
+    return 0;
+  }
+  #m_3(): number {
+    return this.#s;
+  }
+  #m_4(): string {
+    return this.#s === 1 ? "one" : "other";
+  }
+  advance(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = () => {
+      this.#_create();
+      const before = this.#s;
+      this.#s = this.#s + 1;
+      const $previous0 = before;
+      const $c0 = !Object.is($previous0, this.#s);
+      if ($c0)
+          this.#_inv();
+      if ($c0)
+          this.#_pubView();
+      return committed;
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run() ?? committed;
+  }
+  #a(sample: Data1): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const sampleV = (o => Object.freeze({ generation: readNumber(ownMember(o, "generation", "Exact.measure.sample"), "Exact.measure.sample" + ".generation"), height: readNumber(ownMember(o, "height", "Exact.measure.sample"), "Exact.measure.sample" + ".height"), measurable: readBool(ownMember(o, "measurable", "Exact.measure.sample"), "Exact.measure.sample" + ".measurable"), requested: readNumber(ownMember(o, "requested", "Exact.measure.sample"), "Exact.measure.sample" + ".requested"), revision: readNumber(ownMember(o, "revision", "Exact.measure.sample"), "Exact.measure.sample" + ".revision"), status: readText(ownMember(o, "status", "Exact.measure.sample"), "Exact.measure.sample" + ".status"), width: readNumber(ownMember(o, "width", "Exact.measure.sample"), "Exact.measure.sample" + ".width") }))(readObject(sample, "Exact.measure.sample"));
+    return dispatchAction(this.#_owner, ($inputs) => {
+      this.#_create();
+      const before = this.#s_2;
+      let pending = before;
+      pending = pending + 1;
+      const operand = sampleV;
+      const $previous0 = before;
+      this.#s_2 = pending;
+      const $c0 = !Object.is($previous0, this.#s_2);
+      if ($c0)
+          this.#_pubView();
+      return sendSignals(this.#_owner, () => {
+          this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("sampled", { detail: operand, bubbles: true, cancelable: true }));
+      });
+    });
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#s_2 = this.#m_2();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("section");
+      this.#_root = _root;
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_inv();
+    } else if (!(this.#_stale)) {
+      this.#_inv();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_pubView(): void {
+    if (!this.#_root) return;
+    this.#_geo.publish(this.#m_3());
+  }
+  #_render(): void {
+    const $rev = this.#m_3();
+    this.#t!.data = this.#m_4();
+    this.#_geo.commit($rev);
+  }
+}
+interface ExactEvents {
+  readonly sampled: globalThis.CustomEvent<Data1>;
+}
+type ExactKey = keyof ExactEvents | keyof globalThis.HTMLElementEventMap;
+export interface Exact {
+  addEventListener<K extends ExactKey>(type: K, listener: ((this: Exact, event: (K extends keyof ExactEvents ? ExactEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof ExactEvents ? ExactEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends ExactKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends ExactKey>(type: K, listener: ((this: Exact, event: (K extends keyof ExactEvents ? ExactEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof ExactEvents ? ExactEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends ExactKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
+
+export class Later extends HTMLElement {
+  #s!: number;
+  #s_2!: number;
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<undefined>(() => undefined); }
+  #_geo = new ViewGeometry("at-least");
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #_bind = bindInputView((root, signal) => {
+    const $g = this.#_geo; $g.attach(root, signal, (f) => { observeNativeAction(this.#a(f)); }); this.#_pubView();
+  });
+  #m(): number {
+    return 0;
+  }
+  #m_2(): number {
+    return 0;
+  }
+  #m_3(): number {
+    return this.#s;
+  }
+  #m_4(): string {
+    return this.#s === 1 ? "one" : "other";
+  }
+  advance(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = () => {
+      this.#_create();
+      const before = this.#s;
+      this.#s = this.#s + 1;
+      const $previous0 = before;
+      const $c0 = !Object.is($previous0, this.#s);
+      if ($c0)
+          this.#_inv();
+      if ($c0)
+          this.#_pubView();
+      return committed;
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run() ?? committed;
+  }
+  #a(sample: Data1): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const sampleV = (o => Object.freeze({ generation: readNumber(ownMember(o, "generation", "Later.measure.sample"), "Later.measure.sample" + ".generation"), height: readNumber(ownMember(o, "height", "Later.measure.sample"), "Later.measure.sample" + ".height"), measurable: readBool(ownMember(o, "measurable", "Later.measure.sample"), "Later.measure.sample" + ".measurable"), requested: readNumber(ownMember(o, "requested", "Later.measure.sample"), "Later.measure.sample" + ".requested"), revision: readNumber(ownMember(o, "revision", "Later.measure.sample"), "Later.measure.sample" + ".revision"), status: readText(ownMember(o, "status", "Later.measure.sample"), "Later.measure.sample" + ".status"), width: readNumber(ownMember(o, "width", "Later.measure.sample"), "Later.measure.sample" + ".width") }))(readObject(sample, "Later.measure.sample"));
+    return dispatchAction(this.#_owner, ($inputs) => {
+      this.#_create();
+      const before = this.#s_2;
+      let pending = before;
+      pending = pending + 1;
+      const operand = sampleV;
+      const $previous0 = before;
+      this.#s_2 = pending;
+      const $c0 = !Object.is($previous0, this.#s_2);
+      if ($c0)
+          this.#_pubView();
+      return sendSignals(this.#_owner, () => {
+          this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("sampled", { detail: operand, bubbles: true, cancelable: true }));
+      });
+    });
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#s_2 = this.#m_2();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("section");
+      this.#_root = _root;
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_inv();
+    } else if (!(this.#_stale)) {
+      this.#_inv();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_pubView(): void {
+    if (!this.#_root) return;
+    this.#_geo.publish(this.#m_3());
+  }
+  #_render(): void {
+    const $rev = this.#m_3();
+    this.#t!.data = this.#m_4();
+    this.#_geo.commit($rev);
+  }
+}
+interface LaterEvents {
+  readonly sampled: globalThis.CustomEvent<Data1>;
+}
+type LaterKey = keyof LaterEvents | keyof globalThis.HTMLElementEventMap;
+export interface Later {
+  addEventListener<K extends LaterKey>(type: K, listener: ((this: Later, event: (K extends keyof LaterEvents ? LaterEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof LaterEvents ? LaterEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends LaterKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends LaterKey>(type: K, listener: ((this: Later, event: (K extends keyof LaterEvents ? LaterEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof LaterEvents ? LaterEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends LaterKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
+
+interface AxisInputs {
+  readonly reverse: boolean;
+  readonly disabled: boolean;
+}
+export class Axis extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["reverse", "disabled"]); }
+  #p: boolean | undefined;
+  #p_2: boolean | undefined;
+  #_in: AxisInputs | undefined;
+  #_with<T>(v: AxisInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<AxisInputs>(() => this.#_read()); }
+  #_geo = new ViewGeometry();
+  #_root: HTMLElement | undefined;
+  #_bind = bindInputView((root, signal) => {
+    const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
+    bindAxis($g, root, signal, "both", () => this.#_with(this.#_owner.read(), () => ({ reverse: this.#m(), disabled: this.#m_2() })), (f) => { observeNativeAction(this.#a(f)); });
+  });
+  #m(): boolean {
+    return this.#_in!.reverse;
+  }
+  #m_2(): boolean {
+    return this.#_in!.disabled;
+  }
+  get reverse(): boolean | undefined { return this.#p; }
+  set reverse(value: boolean | undefined) { this.#p = value; this.#_pubView(); this.#_inv(); }
+  get disabled(): boolean | undefined { return this.#p_2; }
+  set disabled(value: boolean | undefined) { this.#p_2 = value; this.#_pubView(); this.#_inv(); }
+  #a(s: Data2): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const sV = (o => Object.freeze({ deltaX: readNumber(ownMember(o, "deltaX", "Axis.drag.s"), "Axis.drag.s" + ".deltaX"), deltaY: readNumber(ownMember(o, "deltaY", "Axis.drag.s"), "Axis.drag.s" + ".deltaY"), generation: readNumber(ownMember(o, "generation", "Axis.drag.s"), "Axis.drag.s" + ".generation"), phase: readText(ownMember(o, "phase", "Axis.drag.s"), "Axis.drag.s" + ".phase"), ratioX: readNumber(ownMember(o, "ratioX", "Axis.drag.s"), "Axis.drag.s" + ".ratioX"), ratioY: readNumber(ownMember(o, "ratioY", "Axis.drag.s"), "Axis.drag.s" + ".ratioY"), reason: readText(ownMember(o, "reason", "Axis.drag.s"), "Axis.drag.s" + ".reason"), revision: readNumber(ownMember(o, "revision", "Axis.drag.s"), "Axis.drag.s" + ".revision"), totalX: readNumber(ownMember(o, "totalX", "Axis.drag.s"), "Axis.drag.s" + ".totalX"), totalY: readNumber(ownMember(o, "totalY", "Axis.drag.s"), "Axis.drag.s" + ".totalY") }))(readObject(s, "Axis.drag.s"));
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        const operand = sV;
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("dragged", { detail: operand, bubbles: true, cancelable: true }));
+        });
+      });
+    });
+  }
+  #_read(): AxisInputs {
+    return {
+      reverse: this.#p === undefined ? false : readBool(this.#p, "Axis.reverse"),
+      disabled: this.#p_2 === undefined ? false : readBool(this.#p_2, "Axis.disabled"),
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+    }
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("section");
+      this.#_root = _root;
+      this.append(_root);
+      this.#_inv();
+    } else if (!(this.#_stale)) {
+      this.#_inv();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_pubView(): void {
+    if (!this.#_root) return;
+    this.#_with(this.#_owner.read(), () => {
+      this.#_geo.publishInputs(this.#m(), this.#m_2());
+    });
+  }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      const $rev = this.#_geo.revisionFor(this.#m(), this.#m_2());
+      this.#_geo.commit($rev);
+    });
+  }
+}
+interface AxisEvents {
+  readonly dragged: globalThis.CustomEvent<Data2>;
+}
+type AxisKey = keyof AxisEvents | keyof globalThis.HTMLElementEventMap;
+export interface Axis {
+  addEventListener<K extends AxisKey>(type: K, listener: ((this: Axis, event: (K extends keyof AxisEvents ? AxisEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof AxisEvents ? AxisEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends AxisKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends AxisKey>(type: K, listener: ((this: Axis, event: (K extends keyof AxisEvents ? AxisEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof AxisEvents ? AxisEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends AxisKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
+
+interface RowsInputs {
+  readonly items: Data0;
+  readonly extent: number;
+  readonly position: number;
+  readonly renderItem?: ((key: string) => HTMLElement);
+}
+export class Rows extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["items", "extent", "position", "renderItem"]); }
+  #p: Data0 | undefined;
+  #p_2: number | undefined;
+  #p_3: number | undefined;
+  #_t_renderItem: ((key: string) => HTMLElement) | undefined;
+  #_in: RowsInputs | undefined;
+  #_with<T>(v: RowsInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<RowsInputs>(() => this.#_read()); }
+  #_geo = new ViewGeometry();
+  #_win = new WindowCoordinator(); #_rows = new ElementWindowRows();
+  #_root: HTMLElement | undefined;
+  #_track: HTMLDivElement | undefined;
+  #_bind = bindInputView((root, signal) => {
+    const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
+    bindScroll($g, root, signal, "vertical", () => this.#_with(this.#_owner.read(), () => ({ preserveAnchor: this.#m(), position: this.#m_2() })), (f) => { observeNativeAction(this.#a(f)); }, true);
+    this.#_win.attach($g, root, signal, "vertical", () => this.#_with(this.#_owner.read(), () => ({ keys: this.#m_3(), itemExtent: this.#m_4(), overscan: this.#m_5(), limit: this.#m_6(), preserveAnchor: this.#m() })), () => this.#_inv(), (f) => { observeNativeAction(this.#a_2(f)); });
+  });
+  #m(): boolean {
+    return true;
+  }
+  #m_2(): number {
+    return this.#_in!.position;
+  }
+  #m_3(): Data0 {
+    return this.#_in!.items;
+  }
+  #m_4(): number {
+    return this.#_in!.extent;
+  }
+  #m_5(): number {
+    return 1;
+  }
+  #m_6(): number {
+    return 12;
+  }
+  get items(): Data0 | undefined { return this.#p; }
+  set items(value: Data0 | undefined) { this.#p = value; this.#_pubView(); this.#_inv(); }
+  get extent(): number | undefined { return this.#p_2; }
+  set extent(value: number | undefined) { this.#p_2 = value; this.#_pubView(); this.#_inv(); }
+  get position(): number | undefined { return this.#p_3; }
+  set position(value: number | undefined) { this.#p_3 = value; this.#_pubView(); this.#_inv(); }
+  get renderItem(): ((key: string) => HTMLElement) | undefined { return this.#_t_renderItem; }
+  set renderItem(value: ((key: string) => HTMLElement) | undefined) { this.#_t_renderItem = value; this.#_rows.clear(); this.#_win.retry(); this.#_inv(); }
+  #a(s: Data4): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const sV = (o => Object.freeze({ atEnd: readBool(ownMember(o, "atEnd", "Rows.scroll.s"), "Rows.scroll.s" + ".atEnd"), atStart: readBool(ownMember(o, "atStart", "Rows.scroll.s"), "Rows.scroll.s" + ".atStart"), generation: readNumber(ownMember(o, "generation", "Rows.scroll.s"), "Rows.scroll.s" + ".generation"), position: readNumber(ownMember(o, "position", "Rows.scroll.s"), "Rows.scroll.s" + ".position"), revision: readNumber(ownMember(o, "revision", "Rows.scroll.s"), "Rows.scroll.s" + ".revision"), viewportRatio: readNumber(ownMember(o, "viewportRatio", "Rows.scroll.s"), "Rows.scroll.s" + ".viewportRatio") }))(readObject(s, "Rows.scroll.s"));
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        const operand = sV;
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("scrolled", { detail: operand, bubbles: true, cancelable: true }));
+        });
+      });
+    });
+  }
+  #a_2(s: Data3): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const sV = (o => Object.freeze({ available: readBool(ownMember(o, "available", "Rows.window.s"), "Rows.window.s" + ".available"), end: readNumber(ownMember(o, "end", "Rows.window.s"), "Rows.window.s" + ".end"), generation: readNumber(ownMember(o, "generation", "Rows.window.s"), "Rows.window.s" + ".generation"), keys: readTextList(ownMember(o, "keys", "Rows.window.s"), "Rows.window.s" + ".keys"), revision: readNumber(ownMember(o, "revision", "Rows.window.s"), "Rows.window.s" + ".revision"), start: readNumber(ownMember(o, "start", "Rows.window.s"), "Rows.window.s" + ".start") }))(readObject(s, "Rows.window.s"));
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        const operand = sV;
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("windowed", { detail: operand, bubbles: true, cancelable: true }));
+        });
+      });
+    });
+  }
+  #_read(): RowsInputs {
+    return {
+      items: this.#p === undefined ? missingInput("Rows.items") : readTextList(this.#p, "Rows.items"),
+      extent: this.#p_2 === undefined ? 20 : readNumber(this.#p_2, "Rows.extent"),
+      position: this.#p_3 === undefined ? 0 : readNumber(this.#p_3, "Rows.position"),
+      renderItem: this.#_t_renderItem,
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+    }
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("section");
+      this.#_root = _root;
+      const _track = this.ownerDocument.createElement("div"); this.#_track = _track; _root.append(_track);
+      this.append(_root);
+      this.#_inv();
+    } else if (!(this.#_stale)) {
+      this.#_inv();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_rows.clear();
+      this.#_root = undefined;
+      this.#_track = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_pubView(): void {
+    if (!this.#_root) return;
+    this.#_with(this.#_owner.read(), () => {
+      this.#_geo.publishInputs(this.#m(), this.#m_2(), this.#m_3(), this.#m_4(), this.#m_5(), this.#m_6());
+    });
+  }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      const $rev = this.#_geo.revisionFor(this.#m(), this.#m_2(), this.#m_3(), this.#m_4(), this.#m_5(), this.#m_6());
+      const $wr = this.#_win.request; this.#_rows.render(this.#_track!, this.#_win, this.#_t_renderItem);
+      this.#_geo.commit($rev);
+      this.#_win.commitDOM($wr, Boolean(this.#_t_renderItem));
+    });
+  }
+}
+interface RowsEvents {
+  readonly windowed: globalThis.CustomEvent<Data3>;
+  readonly scrolled: globalThis.CustomEvent<Data4>;
+}
+type RowsKey = keyof RowsEvents | keyof globalThis.HTMLElementEventMap;
+export interface Rows {
+  addEventListener<K extends RowsKey>(type: K, listener: ((this: Rows, event: (K extends keyof RowsEvents ? RowsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof RowsEvents ? RowsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends RowsKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends RowsKey>(type: K, listener: ((this: Rows, event: (K extends keyof RowsEvents ? RowsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof RowsEvents ? RowsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends RowsKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
+
+export class Anchored extends HTMLElement {
+  #_stale = false; #_ver = 0;
+  #_geo = new ViewGeometry();
+  #_root: HTMLElement | undefined;
+  #u: (() => void) | undefined;
+  #_bind = bindInputView((root, signal) => {
+    const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
+    bindScroll($g, root, signal, "vertical", () => ({ preserveAnchor: this.#m() }), undefined);
+  });
+  #m(): boolean {
+    return true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("section");
+      this.#_root = _root;
+      const t = this.ownerDocument.createTextNode(""); _root.append(t);
+      const t_2 = this.ownerDocument.createTextNode(""); _root.append(t_2);
+      this.append(_root);
+      this.#u = bindContentSlot(this, _root, t, t_2);
+      this.#_inv();
+    } else if (!(this.#_stale)) {
+      this.#_inv();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      const root = this.#_root;
+      this.#u?.();
+      this.#_root = undefined;
+      this.#u = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_pubView(): void {
+    if (!this.#_root) return;
+    this.#_geo.publishInputs(this.#m());
+  }
+  #_render(): void {
+    const $rev = this.#_geo.revisionFor(this.#m());
+    this.#_geo.commit($rev);
+  }
+}
+
+interface FadeInputs {
+  readonly shown: boolean;
+  readonly ms: number;
+  readonly noise: number;
+}
+export class Fade extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["shown", "ms", "noise"]); }
+  #p: boolean | undefined;
+  #p_2: number | undefined;
+  #p_3: number | undefined;
+  #_in: FadeInputs | undefined;
+  #_with<T>(v: FadeInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<FadeInputs>(() => this.#_read()); }
+  #_pres = new StructuralPresence();
+  #_geo = new ViewGeometry();
+  #_root: HTMLElement | undefined;
+  #u: (() => void) | undefined;
+  #_park: DocumentFragment | undefined;
+  #_bind = bindInputView((root, signal) => {
+    const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
+    this.#_pres.attach($g, signal, "transition", () => this.#_with(this.#_owner.read(), () => ({ present: this.#m_2(), duration: this.#m_3() })), () => this.#_inv(), (f) => { observeNativeAction(this.#a(f)); });
+  });
+  #m(): number {
+    return this.#_in!.noise;
+  }
+  #m_2(): boolean {
+    return this.#_in!.shown;
+  }
+  #m_3(): number {
+    return this.#_in!.ms;
+  }
+  get shown(): boolean | undefined { return this.#p; }
+  set shown(value: boolean | undefined) { this.#p = value; this.#_pubView(); this.#_inv(); }
+  get ms(): number | undefined { return this.#p_2; }
+  set ms(value: number | undefined) { this.#p_2 = value; this.#_pubView(); this.#_inv(); }
+  get noise(): number | undefined { return this.#p_3; }
+  set noise(value: number | undefined) { this.#p_3 = value; this.#_pubView(); this.#_inv(); }
+  #a(s: Data5): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const sV = (o => Object.freeze({ generation: readNumber(ownMember(o, "generation", "Fade.change.s"), "Fade.change.s" + ".generation"), phase: readText(ownMember(o, "phase", "Fade.change.s"), "Fade.change.s" + ".phase"), revision: readNumber(ownMember(o, "revision", "Fade.change.s"), "Fade.change.s" + ".revision") }))(readObject(s, "Fade.change.s"));
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        const operand = sV;
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: operand, bubbles: true, cancelable: true }));
+        });
+      });
+    });
+  }
+  #_read(): FadeInputs {
+    return {
+      shown: this.#p === undefined ? true : readBool(this.#p, "Fade.shown"),
+      ms: this.#p_2 === undefined ? 80 : readNumber(this.#p_2, "Fade.ms"),
+      noise: this.#p_3 === undefined ? 0 : readNumber(this.#p_3, "Fade.noise"),
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+    }
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("section");
+      this.#_root = _root;
+      const n = this.ownerDocument.createElement("span");
+      const t = this.ownerDocument.createTextNode(""); n.append(t);
+      const t_2 = this.ownerDocument.createTextNode(""); n.append(t_2);
+      _root.append(n);
+      this.append(_root);
+      this.#u = bindContentSlot(this, _root, t, t_2);
+      this.#_inv();
+    } else if (!(this.#_stale)) {
+      this.#_inv();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#u?.();
+      this.#_root = undefined;
+      this.#u = undefined;
+      this.#_park?.replaceChildren();
+      this.#_park = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_pubView(): void {
+    if (!this.#_root) return;
+    this.#_with(this.#_owner.read(), () => {
+      this.#_geo.publish(this.#m());
+    });
+  }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      const $rev = this.#m();
+      { if (this.#_pres.keepsContent(this.#m_2())) { if (this.#_park) { this.#_root!.append(this.#_park); this.#_park = undefined; }  } else if (!this.#_park) { this.#_park = this.ownerDocument.createDocumentFragment(); this.#_park.append(...this.#_root!.childNodes); } }
+      this.#_geo.commit($rev);
+    });
+  }
+}
+interface FadeEvents {
+  readonly changed: globalThis.CustomEvent<Data5>;
+}
+type FadeKey = keyof FadeEvents | keyof globalThis.HTMLElementEventMap;
+export interface Fade {
+  addEventListener<K extends FadeKey>(type: K, listener: ((this: Fade, event: (K extends keyof FadeEvents ? FadeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof FadeEvents ? FadeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends FadeKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends FadeKey>(type: K, listener: ((this: Fade, event: (K extends keyof FadeEvents ? FadeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof FadeEvents ? FadeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends FadeKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
+
+interface QuietInputs {
+  readonly shown: boolean;
+  readonly ms: number;
+}
+export class Quiet extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["shown", "ms"]); }
+  #p: boolean | undefined;
+  #p_2: number | undefined;
+  #_in: QuietInputs | undefined;
+  #_with<T>(v: QuietInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0;
+  #_pres = new StructuralPresence();
+  #_geo = new ViewGeometry();
+  #_root: HTMLElement | undefined;
+  #_park: DocumentFragment | undefined;
+  #_bind = bindInputView((root, signal) => {
+    const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
+    this.#_pres.attach($g, signal, "transition", () => this.#_with(this.#_read(), () => ({ present: this.#m(), duration: this.#m_2() })), () => this.#_inv(), undefined);
+  });
+  #m(): boolean {
+    return this.#_in!.shown;
+  }
+  #m_2(): number {
+    return this.#_in!.ms;
+  }
+  get shown(): boolean | undefined { return this.#p; }
+  set shown(value: boolean | undefined) { this.#p = value; this.#_pubView(); this.#_inv(); }
+  get ms(): number | undefined { return this.#p_2; }
+  set ms(value: number | undefined) { this.#p_2 = value; this.#_pubView(); this.#_inv(); }
+  #_read(): QuietInputs {
+    return {
+      shown: this.#p === undefined ? true : readBool(this.#p, "Quiet.shown"),
+      ms: this.#p_2 === undefined ? 80 : readNumber(this.#p_2, "Quiet.ms"),
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("section");
+      this.#_root = _root;
+      const n = this.ownerDocument.createElement("i");
+      _root.append(n);
+      this.append(_root);
+      this.#_inv();
+    } else if (!(this.#_stale)) {
+      this.#_inv();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_park?.replaceChildren();
+      this.#_park = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_pubView(): void {
+    if (!this.#_root) return;
+    this.#_with(this.#_read(), () => {
+      this.#_geo.publishInputs(this.#m(), this.#m_2());
+    });
+  }
+  #_render(): void {
+    this.#_with(this.#_read(), () => {
+      const $rev = this.#_geo.revisionFor(this.#m(), this.#m_2());
+      { if (this.#_pres.keepsContent(this.#m())) { if (this.#_park) { this.#_root!.append(this.#_park); this.#_park = undefined; }  } else if (!this.#_park) { this.#_park = this.ownerDocument.createDocumentFragment(); this.#_park.append(...this.#_root!.childNodes); } }
+      this.#_geo.commit($rev);
+    });
+  }
+}
+
+interface PresentationInputs {
+  readonly items: Data0;
+  readonly renderItem?: ((key: string) => HTMLElement);
+}
+export class Presentation extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["items", "renderItem"]); }
+  #p: Data0 | undefined;
+  #_t_renderItem: ((key: string) => HTMLElement) | undefined;
+  #_in: PresentationInputs | undefined;
+  #_with<T>(v: PresentationInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0;
+  #_root: HTMLElement | undefined;
+  #k: KeyedChildren<Exact> | undefined;
+  #k_2: KeyedChildren<Later> | undefined;
+  #k_3: KeyedChildren<Axis> | undefined;
+  #k_4: KeyedChildren<Rows> | undefined;
+  #k_5: KeyedChildren<Anchored> | undefined;
+  #k_6: KeyedChildren<Fade> | undefined;
+  #k_7: KeyedChildren<Quiet> | undefined;
+  #m(): string {
+    return "e";
+  }
+  #m_2(): string {
+    return "l";
+  }
+  #m_3(): string {
+    return "a";
+  }
+  #m_4(): string {
+    return "r";
+  }
+  #m_5(): Data0 {
+    return this.#_in!.items;
+  }
+  #m_6(): string {
+    return "s";
+  }
+  #m_7(): string {
+    return "f";
+  }
+  #m_8(): string {
+    return "q";
+  }
+  get items(): Data0 | undefined { return this.#p; }
+  set items(value: Data0 | undefined) { this.#p = value; this.#_inv(); }
+  get renderItem(): ((key: string) => HTMLElement) | undefined { return this.#_t_renderItem; }
+  set renderItem(value: ((key: string) => HTMLElement) | undefined) { this.#_t_renderItem = value; this.#_inv(); }
+  #_read(): PresentationInputs {
+    return {
+      items: this.#p === undefined ? missingInput("Presentation.items") : readTextList(this.#p, "Presentation.items"),
+      renderItem: this.#_t_renderItem,
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("div");
+      this.#_root = _root;
+      this.#k = new KeyedChildren(() => createChild(Exact, "Exact"));
+      this.#k_2 = new KeyedChildren(() => createChild(Later, "Later"));
+      this.#k_3 = new KeyedChildren(() => createChild(Axis, "Axis"));
+      this.#k_4 = new KeyedChildren(() => createChild(Rows, "Rows"));
+      this.#k_5 = new KeyedChildren(() => createChild(Anchored, "Anchored"));
+      this.#k_6 = new KeyedChildren(() => createChild(Fade, "Fade"));
+      this.#k_7 = new KeyedChildren(() => createChild(Quiet, "Quiet"));
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#k = undefined;
+      this.#k_2 = undefined;
+      this.#k_3 = undefined;
+      this.#k_4 = undefined;
+      this.#k_5 = undefined;
+      this.#k_6 = undefined;
+      this.#k_7 = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_read(), () => {
+      const c = this.#k!.claim(this.#m());
+      const c_2 = this.#k_2!.claim(this.#m_2());
+      const c_3 = this.#k_3!.claim(this.#m_3());
+      const c_4 = this.#k_4!.claim(this.#m_4());
+      c_4.renderItem = this.#_t_renderItem;
+      c_4.items = this.#m_5();
+      const c_5 = this.#k_5!.claim(this.#m_6());
+      const c_6 = this.#k_6!.claim(this.#m_7());
+      const c_7 = this.#k_7!.claim(this.#m_8());
+      this.#k!.settle();
+      this.#k_2!.settle();
+      this.#k_3!.settle();
+      this.#k_4!.settle();
+      this.#k_5!.settle();
+      this.#k_6!.settle();
+      this.#k_7!.settle();
+      placeChildren(this.#_root!, null, [c, c_2, c_3, c_4, c_5, c_6, c_7]);
+    });
+  }
+}

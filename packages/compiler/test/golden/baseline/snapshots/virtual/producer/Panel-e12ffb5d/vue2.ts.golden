@@ -1,0 +1,67 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+type Data0 = {
+    readonly left: string;
+    readonly right: string;
+};
+function equalData0(a: Data0, b: Data0): boolean {
+    return a.left === b.left && a.right === b.right;
+}
+function init_first(a_2: string): Data0 {
+    return Object.freeze({ left: a_2, right: "r" });
+}
+function init_second(b_2: string): Data0 {
+    return Object.freeze({ left: b_2, right: "r" });
+}
+function describe(same: boolean): string {
+    if (same) {
+        return "same";
+    }
+    return "different";
+}
+function label(first_2: Data0, second_2: Data0): string {
+    return describe(equalData0(first_2, second_2));
+}
+function text(first_2: Data0, second_2: Data0): string {
+    return label(first_2, second_2);
+}
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[PanelKey];
+const Panel = Vue.extend({
+    name: "Panel",
+    props: {
+        a: {
+            type: String as unknown as PropType<string>,
+            default: "x"
+        },
+        b: {
+            type: String as unknown as PropType<string>,
+            default: "x"
+        }
+    },
+    data() {
+        const $vm = this;
+        const a = $vm.a as unknown === undefined ? "x" : readText($vm.a, "Panel.a");
+        const b = $vm.b as unknown === undefined ? "x" : readText($vm.b, "Panel.b");
+        const first: Data0 = init_first(a);
+        const second: Data0 = init_second(b);
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const a = $vm.a as unknown === undefined ? "x" : readText($vm.a, "Panel.a");
+                    const b = $vm.b as unknown === undefined ? "x" : readText($vm.b, "Panel.b");
+                    return h("span", {}, [text(first, second)]);
+                })()
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    }
+});
+export { Panel };

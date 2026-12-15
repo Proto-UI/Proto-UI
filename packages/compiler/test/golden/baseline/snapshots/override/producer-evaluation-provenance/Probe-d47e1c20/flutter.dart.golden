@@ -1,0 +1,84 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+final class ProbeData0 {
+  const ProbeData0({required this.offset});
+  final double offset;
+  @override bool operator ==(Object other) => other is ProbeData0 && offset == other.offset;
+  @override int get hashCode => Object.hashAll([ProbeData0, (offset == 0.0 ? 0.0 : offset)]);
+}
+
+class Probe extends StatefulWidget {
+  const Probe({super.key});
+  @override State<Probe> createState() => ProbeState();
+}
+
+class ProbeState extends State<Probe> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late final ProbeHandle handle = ProbeHandle._(this);
+  late final double _count;
+
+  @override
+  void initState() {
+    super.initState();
+    _count = _init_count();
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  double _init_count() {
+    return 0.0;
+  }
+
+  double _ordinary(ProbeData0 value) {
+    return value.offset;
+  }
+
+  ProtoActionDispatch<double> _exercise() {
+    return _actions.run<double>(() {
+      final operand = _ordinary(ProbeData0(offset: 99.0));
+      return operand;
+    });
+  }
+
+  double _proj_count() {
+    return _count;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox.shrink();
+  }
+}
+
+class ProbeHandle {
+  ProbeHandle._(this._state);
+  final ProbeState _state;
+  double get count { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_count(); }
+  ProtoActionDispatch<double> exercise() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._exercise(); }
+}

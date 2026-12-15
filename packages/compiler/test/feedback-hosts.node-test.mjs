@@ -110,6 +110,39 @@ test('caller content and vector geometry follow live host inputs', async (t) => 
         if (host === 'web-components') {
           assert.deepEqual(
             await page.evaluate(async () => {
+              const frame = document.createElement('iframe');
+              document.body.append(frame);
+              const app = document.querySelector('main');
+              const dynamic = app.querySelector('feedback-dynamic');
+              const root = dynamic.querySelector('svg');
+              const target = frame.contentDocument;
+              const wrap = app.querySelector('feedback-wrap');
+              const typed = window.saved;
+              try {
+                target.body.append(dynamic, wrap);
+                dynamic.name = 'curve';
+                await Promise.resolve();
+                const moved = dynamic.querySelector('svg') === root;
+                const path =
+                  root.querySelector('path') instanceof frame.contentWindow.SVGPathElement;
+                const input = wrap.querySelector('input') === typed && typed.value === 'typed';
+                app.append(dynamic, wrap);
+                dynamic.name = 'ring';
+                await Promise.resolve();
+                return {
+                  moved,
+                  path,
+                  input,
+                  restored: root.querySelector('circle') instanceof SVGCircleElement,
+                };
+              } finally {
+                frame.remove();
+              }
+            }),
+            { moved: true, path: true, input: true, restored: true }
+          );
+          assert.deepEqual(
+            await page.evaluate(async () => {
               const host = document.querySelector('feedback-wrap');
               const item = document.createElement('em');
               host.append(item);

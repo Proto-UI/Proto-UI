@@ -1,0 +1,32 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+function total(): number {
+    return 2 + 2;
+}
+function label(): string {
+    return total() === 4 && 2 === 2 ? "shared" : "wrong";
+}
+function text(): string {
+    return label();
+}
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[PanelKey];
+const Panel = Vue.extend({
+    name: "Panel",
+    data() {
+        const $vm = this;
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {}, [text()])
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    }
+});
+export { Panel };

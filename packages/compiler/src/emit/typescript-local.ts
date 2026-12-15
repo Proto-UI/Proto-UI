@@ -1,0 +1,1460 @@
+/** Complete native TypeScript modules for the checked local component slice. */
+import ts from 'typescript';
+import {
+  hasSlot,
+  viewNodes,
+  lookupDataType,
+  type Expr,
+  type Binding,
+  type ContextKeyIR,
+  type Stmt,
+  type ViewNode,
+  type ValueType,
+} from '../ir.ts';
+import { buttonCommit, trivialPureValue, type BodyAnalysis, type LoweredUnit } from '../middle.ts';
+import type { EsmExternBindings } from '../targets/extern-bindings.ts';
+import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
+import { reject, unsupportedHostName } from '../targets/validate.ts';
+import { ImportBag, NameAllocator, IDENT_RE } from './code-writer.ts';
+import {
+  lowerTsStatements,
+  type TsTaskNodes,
+  type TsCommit,
+  type TsDelivery,
+  tsTaskCall,
+  tsVariable as variable,
+  tsParam as param,
+  tsBlock as block,
+} from './typescript-flow.ts';
+import {
+  call,
+  factory as f,
+  identifier as id,
+  lowerExpression,
+  hasTsOperation,
+  member,
+  property,
+  propertyName,
+  readonlyField,
+  sourceFile,
+  literalNode,
+  plainNode,
+  textType,
+} from './typescript-ast.ts';
+import {
+  allocDataUsage,
+  tsTypeNode,
+  lowerEquality,
+  lowerCheckedEquality,
+  moduleValueReader,
+  lowerDataDeclarations,
+  type DataContext,
+} from './typescript-data.ts';
+import {
+  SCALAR_READ,
+  controlledInputs,
+  fixedInputCheck,
+  controlledValue,
+  inputCell,
+  inputSelector,
+  inputShape,
+  lowerInputRead,
+  domInputGroups,
+  lowerDomConnection,
+  responseSnapshot,
+  projectsInputs,
+} from './typescript-input.ts';
+
+const exprStmt = (value: ts.Expression) => f.createExpressionStatement(value);
+const arrow = (value: ts.Expression | ts.Block) =>
+  f.createArrowFunction(undefined, undefined, [], undefined, undefined, value);
+const functionArrow = (
+  parameters: readonly ts.ParameterDeclaration[],
+  value: ts.Expression | ts.Block
+) => f.createArrowFunction(undefined, undefined, parameters, undefined, undefined, value);
+
+/** Bind a storage place once; the language backend owns the initializer and action. */
+export interface LocalStorage {
+  live: ts.Expression;
+  rendered: ts.Expression;
+  initialize(value: ts.Expression): readonly ts.Statement[];
+  write(value: ts.Expression): readonly ts.Statement[];
+}
+export interface LocalHostContext {
+  names: NameAllocator;
+  imports: ImportBag;
+  localName: string;
+  authoredName: string;
+  propsName: string;
+  props: string;
+  hasChildren: boolean;
+  hasEvents: boolean;
+  hasOwner: boolean;
+  projectsInputs: boolean;
+  trustedHostTypes: boolean;
+}
+/** Public input declaration already resolved by the language compiler. */
+export interface NativeInput {
+  name: string;
+  domain?: ReturnType<typeof inputShape>['domain'];
+  type: ts.TypeNode;
+  optional: boolean;
+  defaultValue?: ts.Expression;
+  defaultFactory?: boolean;
+}
+export interface NativeSignal {
+  name: string;
+  model: string | undefined;
+  type: ts.TypeNode;
+  unit: boolean;
+}
+export interface NativeContextRead {
+  initialize: ts.Expression;
+  /** Host subscription for display and mount. Logical reads use the accepted source. */
+  rendered?(source: ts.Expression): ts.Expression;
+  value(source: ts.Expression): ts.Expression;
+}
+export interface NativeContextProvider {
+  setup: readonly ts.Statement[];
+  wrap(view: ts.Expression): ts.Expression;
+}
+export interface NativeLifecycle {
+  bind: { name: string; initializer: ts.Expression } | undefined;
+  created: readonly ts.Statement[];
+  retire: readonly ts.Statement[];
+}
+export interface LocalHost {
+  input(spec: NativeInput): ts.Expression;
+  /** Input callback (React) or instance-bound event delivery (Vue). */
+  signal(
+    spec: NativeSignal,
+    component: string
+  ): ts.Expression | ((args: readonly ts.Expression[]) => ts.Expression) | undefined;
+  contextKey(
+    key: ContextKeyIR,
+    type: ts.TypeNode,
+    check: ts.Expression,
+    same: ts.Expression
+  ): ts.Expression;
+  contextRead(
+    key: ts.Expression,
+    type: ts.TypeNode,
+    debugName: string,
+    origin: string
+  ): NativeContextRead;
+  contextProvide(
+    key: ts.Expression,
+    rendered: ts.Expression,
+    read: ts.Expression
+  ): NativeContextProvider;
+  inputAbsence: 'own-property' | 'defined-value';
+  hasOwnInput?: (name: string) => ts.Expression;
+  storage(
+    name: string,
+    type: ts.TypeNode,
+    writable: boolean,
+    hint: string,
+    select?: { inputs: ts.Expression; value: ts.Expression }
+  ): LocalStorage;
+  slot(): ts.Expression;
+  element(
+    tag: string,
+    svg: boolean,
+    attributes: readonly [string, ts.Expression][],
+    children: readonly ts.Expression[]
+  ): ts.Expression;
+  flattenSlots?: boolean;
+  inactive?: ts.Expression;
+  /** Native invalidation after the already planned commit, when storage is not reactive. */
+  notify?: () => ts.Statement;
+  /** Owner lease for public projections and dispatch. */
+  publicOwner: {
+    expression: ts.Identifier;
+    admit(read: ts.Expression, check: ts.Expression): ts.Expression;
+    initialize(inputs: ts.Expression, reader: ts.Expression): readonly ts.Statement[];
+    observe?(read: ts.Expression, accept: ts.Expression): readonly ts.Statement[];
+  };
+  stable(name: string, initializer: ts.Expression): ts.Statement;
+  appearance(type: ts.TypeNode, origin: string): ts.Expression;
+  declarations?: () => readonly ts.Statement[];
+  /** Assemble only the native lifecycle/module shell around already compiled nodes. */
+  module(
+    body: readonly ts.Statement[],
+    view: ts.Expression,
+    rootSlot: boolean,
+    handle?: LocalPublicHandle,
+    lifecycle?: NativeLifecycle
+  ): readonly ts.Statement[];
+}
+export type LocalHostBinding = (context: LocalHostContext) => LocalHost;
+
+export interface LocalPublicHandle {
+  owner: ts.Expression;
+  typeName: string;
+  properties: readonly ts.ObjectLiteralElementLike[];
+}
+
+/** The checked execution plan owns staging and failure. A stateful public
+ * module needs one physical element for its view lifetime. Context and slots
+ * do not determine whether its actions can execute transactionally. */
+function ownsInstance(ir: LoweredUnit['ir']): boolean {
+  return Boolean(
+    ir.connections?.length ||
+    ir.controlled?.length ||
+    ir.props.some((input) => input.controlMode === 'fixed-instance') ||
+    ir.actions.length ||
+    ir.projections.length ||
+    ir.created.length ||
+    ir.unmounted?.length ||
+    ir.tasks.length
+  );
+}
+
+export function supportsLocalModule(unit: LoweredUnit): boolean {
+  const ir = unit.ir,
+    info = unit.bodies.get(ir.id)!;
+  if (
+    unit.description.language !== 'typescript' ||
+    ir.components.length !== 0 ||
+    ir.types.some((type) => type.kind === 'part' || type.kind === 'parts') ||
+    ir.families?.length ||
+    [...info.behaviors.values()].some((facts) =>
+      [...facts.capOps].some((op) => !hasTsOperation(op))
+    )
+  )
+    return false;
+  if (info.localOnly) return !ir.keys.length;
+  const pairs = info.inputPublication.controlled;
+  if (
+    ir.capabilities.length ||
+    ir.observers?.length ||
+    ir.props.some((input) => input.controlMode && !inputShape(ir, input).presence) ||
+    (pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length)
+  )
+    return false;
+  if (!ownsInstance(ir))
+    return (
+      ![...viewNodes(ir.view)].some(
+        (node) => node.kind === 'child' || (node.kind === 'element' && node.activate)
+      ) &&
+      ir.behaviors.every(
+        (fn) =>
+          !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure' || fn.phase === 'init'
+      )
+    );
+  return (
+    ir.view.kind === 'element' &&
+    ir.tasks.every(({ fn }) => {
+      const facts = info.behaviors.get(fn)!;
+      return (
+        facts.task &&
+        [...facts.awaits].every((key) => {
+          const extern = ir.externs.find((ext) => ext.binding.id === key)!;
+          return (
+            extern.targets.includes(unit.target) &&
+            (!extern.intrinsic || (extern.intrinsic === 'delay' && extern.params.length === 1))
+          );
+        })
+      );
+    }) &&
+    ir.behaviors.every(
+      (fn) =>
+        fn.phase !== 'action' ||
+        !info.reachedBehaviors.has(fn.binding.id) ||
+        info.behaviors.get(fn.binding.id)!.execution.resolved
+    ) &&
+    [...viewNodes(ir.view)].every(
+      (node) => node.kind === 'text' || node.kind === 'element' || node.kind === 'slot'
+    )
+  );
+}
+
+export function lowerLocalModule(
+  unit: LoweredUnit,
+  bindHost: LocalHostBinding,
+  options: {
+    validate?: (ir: LoweredUnit['ir'], analysis: BodyAnalysis) => void;
+    bindings?: EsmExternBindings;
+    identifierExports?: boolean;
+    publicName?: string;
+    localName?: string;
+    trustedHostTypes?: boolean;
+  } = {}
+): ts.SourceFile | undefined {
+  if (!supportsLocalModule(unit)) return undefined;
+  const ir = unit.ir,
+    info = unit.bodies.get(ir.id)!;
+  options.validate?.(ir, info);
+  const publicName = options.publicName ?? ir.name;
+  if (!IDENT_RE.test(publicName))
+    unsupportedHostName(
+      unit.target,
+      publicName,
+      ir.source,
+      'A component export requires a native identifier.',
+      [ir.id]
+    );
+  const names = new NameAllocator();
+  for (const name of [
+    'Object',
+    'Symbol',
+    'Number',
+    'String',
+    'Array',
+    'BigUint64Array',
+    'Float64Array',
+    'undefined',
+    'ReturnType',
+    'AbortSignal',
+    'performance',
+    'HTMLElement',
+  ])
+    names.take(name);
+  const click = buttonCommit(ir);
+  const inputGroups = !click && ir.connections ? domInputGroups(ir.connections) : undefined;
+  if (inputGroups && inputGroups.size !== ir.connections?.length) names.take('globalThis');
+  // Reserve public type names before a user key, function or private local can take them.
+  const hasHandle = ir.projections.length || ir.actions.length;
+  const propsName = names.take(`${publicName}Props`),
+    handleTypeName = hasHandle ? names.take(`${publicName}Handle`) : '',
+    projectionName = hasHandle ? names.take(`${publicName}Projection`) : '',
+    localName = names.take(options.localName ?? publicName);
+  const imports = new ImportBag(names);
+  const hasChildren = hasSlot(ir.view);
+  const props = names.take(hasChildren || ir.props.length ? 'props' : '_props');
+  const hasEvents = Boolean(
+    click || [...viewNodes(ir.view)].some((node) => node.kind === 'element' && node.activate)
+  );
+  const isPublicModule = !info.localOnly && ownsInstance(ir);
+  const host = bindHost({
+    names,
+    imports,
+    localName,
+    authoredName: ir.name,
+    propsName,
+    props,
+    hasChildren,
+    hasEvents,
+    hasOwner: isPublicModule,
+    projectsInputs: !inputCell(info) && projectsInputs(ir, info),
+    trustedHostTypes: options.trustedHostTypes ?? false,
+  });
+  const publicOwner = isPublicModule ? host.publicOwner : undefined;
+  const captureInRender = !publicOwner && host.inputAbsence === 'defined-value';
+  const data: DataContext = {
+    ir,
+    dataUsage: allocDataUsage(ir, names),
+    needSameTokens: false,
+    sameTokensName: names.take('sameTokens'),
+  };
+  const typeOf = (type: ValueType) => tsTypeNode(data, type);
+  const support = (name: string) =>
+    id(imports.add('@proto.ui/compiler/support/values', name, name));
+  const readValue = moduleValueReader(data, support);
+  const claim = moduleExports(unit);
+  const externs = bindTaskExterns(
+    unit,
+    data,
+    names,
+    imports,
+    options.bindings,
+    claim,
+    options.identifierExports
+  );
+  claim(publicName, ir.id, ir.source);
+  if (host.inputAbsence === 'own-property') claim(propsName, ir.id, ir.source);
+  if (hasHandle) {
+    claim(handleTypeName, ir.id, ir.source);
+    claim(projectionName, ir.id, ir.source);
+  }
+  const contextKeys = new Map<string, ts.Expression>();
+  for (const key of ir.keys) {
+    const raw = id('$contextValue'),
+      left = id('$contextLeft'),
+      right = id('$contextRight'),
+      origin = f.createStringLiteral(`Context ${JSON.stringify(key.debugName)}`),
+      check = f.createArrowFunction(
+        undefined,
+        undefined,
+        [param('$contextValue')],
+        undefined,
+        undefined,
+        readValue(key.binding.type, raw, origin)
+      ),
+      same = f.createArrowFunction(
+        undefined,
+        undefined,
+        [param('$contextLeft'), param('$contextRight')],
+        undefined,
+        undefined,
+        lowerEquality(data, key.binding.type, left, right, true)
+      );
+    contextKeys.set(key.binding.id, host.contextKey(key, typeOf(key.binding.type), check, same));
+  }
+  const functions = new Map(
+    ir.behaviors
+      .filter((fn) => info.reachedBehaviors.has(fn.binding.id))
+      .map((fn) => [fn.binding.id, fn])
+  );
+  const fnNames = new Map([...functions].map(([key, fn]) => [key, names.take(fn.binding.name)]));
+  const grouped = new Set(isPublicModule ? info.publicationCells.flat() : []);
+  const joined = inputCell(info);
+  const dynamic = controlledInputs(ir, info);
+  const fixed = ir.props.filter((input) => input.controlMode === 'fixed-instance');
+  const published =
+    (dynamic.size || fixed.length) && host.inputAbsence === 'own-property'
+      ? id(names.take('$published'))
+      : undefined;
+  const select = (binding: Binding) => {
+    const props = dynamic.get(binding.id);
+    return published && props
+      ? {
+          inputs: published,
+          value: inputSelector(props, (a, b) => lowerEquality(data, binding.type, a, b, true)),
+        }
+      : undefined;
+  };
+  const fields = new Map(
+    ir.fields.map((field) => {
+      const key = field.binding.id;
+      return [
+        key,
+        {
+          field,
+          storage: host.storage(
+            names.take(field.binding.name),
+            typeOf(field.binding.type),
+            info.writtenFields.has(key) && !grouped.has(key),
+            field.binding.name,
+            select(field.binding)
+          ),
+        },
+      ] as const;
+    })
+  );
+  const inputs: ts.Statement[] = [];
+  const inputReads = new Map<string, ts.Expression>();
+  const controlledNames = new Map<string, string>();
+  const inputPlaces = new Map<string, ts.Expression>();
+  for (const input of ir.props) {
+    const { inner, presence, domain } = inputShape(ir, input);
+    if (input.controlMode) controlledNames.set(input.id, input.name);
+    const type = input.options ? f.createUnionTypeNode(input.options.map(textType)) : typeOf(inner);
+    const raw = host.input({
+      name: input.name,
+      domain,
+      type,
+      optional: presence || input.default !== undefined,
+      ...(input.default
+        ? {
+            defaultValue: literalNode(input.default),
+            defaultFactory: input.default.kind === 'tokens',
+          }
+        : {}),
+    });
+    const name = names.take(input.name);
+    const value = lowerInputRead(
+      ir,
+      input,
+      raw,
+      f.createStringLiteral(
+        `${host.inputAbsence === 'own-property' ? publicName : localName}.${input.name}`
+      ),
+      support,
+      options.trustedHostTypes ?? false,
+      host.inputAbsence,
+      host.hasOwnInput?.(input.name),
+      readValue
+    );
+    inputs.push(variable(name, value));
+    inputReads.set(input.id, value);
+    inputPlaces.set(input.id, id(name));
+  }
+  const liveHostInputs = publicOwner && host.inputAbsence === 'defined-value' && ir.props.length;
+  const renderInputs = names.take('$renderInputs');
+  const models = new Map(
+    ir.controlled?.map(({ signal, prop }) => [signal, controlledNames.get(prop)!])
+  );
+  const signals = new Map<string, (value: () => ts.Expression) => ts.Expression>();
+  const current = names.take('$inputs');
+  const listeners: ts.PropertyAssignment[] = [];
+  for (const { id: target, name, type } of ir.signals) {
+    const unit = type === 'unit';
+    const callback = host.signal(
+      { name, type: typeOf(type), unit, model: models.get(target) },
+      publicName
+    );
+    if (!callback) continue;
+    if (typeof callback === 'function') {
+      signals.set(target, (value) => callback(unit ? [] : [value()]));
+      continue;
+    }
+    if (!publicOwner) {
+      inputs.push(exprStmt(callback));
+      continue;
+    }
+    let key = names.take(`$signal_${name}`);
+    while (ir.props.some((p) => p.name === key)) key = names.take(`$signal_${name}`);
+    signals.set(target, (value) =>
+      f.createCallChain(
+        member(id(current), key),
+        f.createToken(ts.SyntaxKind.QuestionDotToken),
+        undefined,
+        unit ? [] : [value()]
+      )
+    );
+    listeners.push(property(key, callback));
+  }
+  const readsListener = listeners.length > 0;
+  const appearance = () =>
+    host.appearance(f.createTypeReferenceNode(projectionName), `${publicName}.appearance`);
+  if (fixed.length && ir.projections.length) listeners.push(property('appearance', appearance()));
+  const contexts = ir.consumes.map((item) => item.binding);
+  const bindings: readonly Binding[] = [
+    ...ir.props,
+    ...ir.fields.map((field) => field.binding),
+    ...contexts,
+  ];
+  const captured = (fn: string) =>
+    bindings.filter((binding) => info.behaviors.get(fn)!.reads.has(binding.id));
+  type Environment = Map<string, ts.Expression>;
+  const live: Environment = new Map([
+    ...inputPlaces,
+    ...[...fields].map(([key, field]) => [key, field.storage.live] as const),
+  ]);
+  const rendered: Environment = new Map([
+    ...inputPlaces,
+    ...[...fields].map(([key, field]) => [key, field.storage.rendered] as const),
+  ]);
+  const contextReads: ts.Statement[] = [],
+    sources: ts.PropertyAssignment[] = [];
+  const logicalContexts: Environment = new Map();
+  for (const context of ir.consumes) {
+    const key = contextKeys.get(context.key),
+      keyInfo = ir.keys.find((item) => item.binding.id === context.key);
+    if (!key || !keyInfo)
+      throw new TypeError(`Unknown Context key ${context.key} for ${context.binding.id}.`);
+    let name = names.take(`context_${context.binding.name}`);
+    while (ir.props.some((p) => p.name === name)) name = names.take(name);
+    const read = host.contextRead(
+        key,
+        typeOf(context.binding.type),
+        keyInfo.debugName,
+        `${publicName}.${context.binding.name}`
+      ),
+      reference = id(name);
+    contextReads.push(variable(name, read.initialize));
+    let value: ts.Expression;
+    if (read.rendered) {
+      const display = names.take(`${name}Value`);
+      contextReads.push(variable(display, read.rendered(reference)));
+      value = id(display);
+    } else value = read.value(reference);
+    if (publicOwner) sources.push(property(name, reference));
+    logicalContexts.set(
+      context.binding.id,
+      read.value(publicOwner ? member(id(current), name) : reference)
+    );
+    live.set(context.binding.id, value);
+    rendered.set(context.binding.id, value);
+  }
+  const inputObject = (values: ReadonlyMap<string, ts.Expression>) =>
+    f.createObjectLiteralExpression(
+      [
+        ...ir.props.map((input) => property(input.name, values.get(input.id)!)),
+        ...listeners,
+        ...(fixed.length && published ? [] : sources),
+      ],
+      true
+    );
+  const ownerInputs = (places: Environment) =>
+    ir.props.length || listeners.length || sources.length ? inputObject(places) : id('undefined');
+  const invoke = (
+    fn: string,
+    values: readonly ts.Expression[],
+    environment: Environment
+  ): ts.Expression => {
+    const behavior = functions.get(fn)!;
+    if (!behavior) throw new TypeError(`Unknown reached behavior ${fn}.`);
+    const value = trivialPureValue(behavior);
+    if (value) return expression(value, environment, new Map());
+    const closure =
+      behavior.phase === 'action'
+        ? []
+        : captured(fn).map((binding) => environment.get(binding.id)!);
+    return call(id(fnNames.get(fn)!), [...closure, ...values]);
+  };
+  const expression = (
+    value: Expr,
+    environment: Environment,
+    locals: ReadonlyMap<string, string>
+  ): ts.Expression =>
+    lowerExpression(value, {
+      prepared(ref) {
+        const slot = locals.get(ref.slot);
+        if (!slot) reject('ir-shape', ir.source, 'Prepared operand has no local slot.');
+        return f.createElementAccessExpression(f.createNonNullExpression(id(slot)), ref.index);
+      },
+      reference(ref) {
+        if (ref.kind === 'derived') return invoke(ref.id, [], environment);
+        if (ref.kind === 'ref') {
+          const name = locals.get(ref.id);
+          if (!name) throw new TypeError(`Unknown local reference ${ref.id}.`);
+          return id(name);
+        }
+        const result = environment.get(ref.id);
+        if (!result) throw new TypeError(`Unknown local component binding ${ref.id}.`);
+        return result;
+      },
+      invoke(fn, args) {
+        return invoke(fn, args, environment);
+      },
+      equal(expr, left, right) {
+        return lowerCheckedEquality(data, unit, expr, left, right);
+      },
+      tagged(expr) {
+        const type = lookupDataType(ir.types, expr.type);
+        return {
+          discriminant: type?.kind === 'tagged' ? type.discriminant : 'kind',
+          presence: type?.kind === 'presence',
+        };
+      },
+    });
+  const statements = (
+    list: readonly Stmt[],
+    environment: Environment,
+    locals: Map<string, string>,
+    scope: NameAllocator,
+    previous: ReadonlyMap<string, ts.Expression> = new Map(),
+    failure?: (statement: Extract<Stmt, { kind: 'fail' }>) => readonly ts.Statement[],
+    extensions: {
+      set?: (target: string, value: ts.Expression, scope: NameAllocator) => readonly ts.Statement[];
+      commit?: TsCommit;
+      task?: TsTaskNodes;
+    } = {}
+  ): ts.Statement[] => {
+    const ex = (value: Expr) => expression(value, environment, locals);
+    return lowerTsStatements(list, scope, {
+      expression: ex,
+      typeOf,
+      locals,
+      commit: extensions.commit,
+      bind: (binding, name) => locals.set(binding.id, name),
+      labelHint: (label) => label,
+      leaf: (stmt, inner) => {
+        if (stmt.kind === 'set')
+          return extensions.set
+            ? extensions.set(stmt.target, ex(stmt.value), inner)
+            : fields.get(stmt.target)!.storage.write(ex(stmt.value));
+        if (stmt.kind === 'call' && (!stmt.effect || stmt.effect === 'invoke'))
+          return [exprStmt(invoke(stmt.fn, stmt.args.map(ex), environment))];
+        if (stmt.kind === 'fail' && failure) return failure(stmt);
+        if (stmt.kind === 'commit' && !stmt.effects.length) {
+          if (!host.notify || !stmt.fields.length) return [];
+          const changed = stmt.fields.map((field) => {
+            const before = previous.get(field);
+            if (!before)
+              reject('ir-shape', stmt.source, 'Local commit has no captured prior field.', [field]);
+            return f.createPrefixUnaryExpression(
+              ts.SyntaxKind.ExclamationToken,
+              call(member(id('Object'), 'is'), [before, fields.get(field)!.storage.live])
+            );
+          });
+          const condition = changed.reduce<ts.Expression>(
+            (left, right) => f.createBinaryExpression(left, ts.SyntaxKind.BarBarToken, right),
+            changed.shift()!
+          );
+          return [f.createIfStatement(condition, block([host.notify()]))];
+        }
+        reject(
+          'host-lowering',
+          stmt.source,
+          `Local TypeScript backend has no ${stmt.kind} realization.`
+        );
+      },
+      ...(extensions.task ? { task: extensions.task } : {}),
+    }).nodes;
+  };
+  const declarations: ts.Statement[] = [];
+  for (const fn of functions.values()) {
+    if (fn.phase === 'action' || fn.phase === 'task' || trivialPureValue(fn)) continue;
+    const scope = names.scope(),
+      environment = new Map<string, ts.Expression>(),
+      locals = new Map<string, string>();
+    const parameters = captured(fn.binding.id).map((binding) => {
+      const name = scope.take(binding.name);
+      environment.set(binding.id, id(name));
+      return param(name, typeOf(binding.type));
+    });
+    for (const binding of fn.params) {
+      const name = scope.take(binding.name);
+      locals.set(binding.id, name);
+      parameters.push(param(name, typeOf(binding.type)));
+    }
+    declarations.push(
+      f.createFunctionDeclaration(
+        undefined,
+        undefined,
+        fnNames.get(fn.binding.id)!,
+        undefined,
+        parameters,
+        typeOf(fn.binding.type),
+        block(statements(fn.body, environment, locals, scope))
+      )
+    );
+  }
+  const body: ts.Statement[] = contextReads;
+  // Vue setup precedes the render closure. Initializers capture one ordered
+  // read here, while every render still validates the current inputs.
+  if (
+    !liveHostInputs &&
+    !fixed.length &&
+    (!captureInRender || ir.fields.some(({ init }) => info.behaviors.get(init)!.readsInputs))
+  )
+    body.push(...inputs);
+  const initial = liveHostInputs ? names.take('$initialInputs') : '';
+  const reader = joined ? id(names.take('$readInputs')) : undefined;
+  if (publicOwner) {
+    const read = arrow(ownerInputs(inputReads));
+    const admitted = fixed.length
+      ? publicOwner.admit(
+          read,
+          fixedInputCheck(
+            fixed,
+            host.inputAbsence === 'own-property' ? publicName : localName,
+            support('HostValueError')
+          )
+        )
+      : undefined;
+    if (published) body.push(variable(published, admitted ?? ownerInputs(inputPlaces)));
+    if (reader) body.push(variable(reader, admitted ?? read));
+    else {
+      // Context providers can change independently of a rejected React prop candidate.
+      const snapshot =
+        published && admitted && sources.length
+          ? f.createObjectLiteralExpression([f.createSpreadAssignment(published), ...sources])
+          : (published ?? ownerInputs(inputPlaces));
+      body.push(...publicOwner.initialize(snapshot, admitted ?? read));
+    }
+    if (liveHostInputs)
+      body.push(variable(initial, call(reader ?? member(publicOwner.expression, 'read'))));
+    if (liveHostInputs || admitted) {
+      for (const input of ir.props) {
+        live.set(input.id, member(published ?? id(initial), input.name));
+        rendered.set(input.id, member(published ?? id(renderInputs), input.name));
+      }
+    }
+  }
+  for (const field of fields.values())
+    body.push(...field.storage.initialize(invoke(field.field.init, [], live)));
+  // Initializers above see only preceding fields. Once they have run, replace
+  // co-published places with members of the middle end's atomic storage cells.
+  const cells = new Map<string, { storage: LocalStorage; keys: readonly string[] }>();
+  let inputKey = '$inputs';
+  while (joined?.includes(inputKey)) inputKey += '_';
+  const record = (
+    keys: readonly string[],
+    value: (key: string) => ts.Expression,
+    inputs?: ts.Expression
+  ) =>
+    call(member(id('Object'), 'freeze'), [
+      f.createObjectLiteralExpression([
+        ...(inputs ? [property(inputKey, inputs)] : []),
+        ...keys.map((key) => property(key, value(key))),
+      ]),
+    ]);
+  if (isPublicModule)
+    for (const keys of info.publicationCells) {
+      const inputs = keys === joined ? id(initial) : undefined;
+      const type = f.createTypeLiteralNode([
+        ...(inputs ? [readonlyField(inputKey, f.createTypeQueryNode(inputs))] : []),
+        ...keys.map((key) => readonlyField(key, typeOf(fields.get(key)!.field.binding.type))),
+      ]);
+      const storage = host.storage(names.take('stateCell'), type, true, 'stateCell');
+      body.push(...storage.initialize(record(keys, (key) => live.get(key)!, inputs)));
+      const cell = { storage, keys };
+      for (const key of keys) {
+        cells.set(key, cell);
+        live.set(key, member(storage.live, key));
+        rendered.set(key, member(storage.rendered, key));
+      }
+    }
+  const publish = (keys: readonly string[], values: ReadonlyMap<string, ts.Expression>) => {
+    const writes: ts.Statement[] = [],
+      pending = new Set(keys);
+    for (const field of pending) {
+      const cell = cells.get(field);
+      if (!cell) writes.push(...fields.get(field)!.storage.write(values.get(field)!));
+      else {
+        const next = record(
+          cell.keys,
+          (key) => (pending.has(key) ? values.get(key)! : live.get(key)!),
+          cell.keys === joined ? member(cell.storage.live, inputKey) : undefined
+        );
+        writes.push(...cell.storage.write(next));
+        for (const key of cell.keys) pending.delete(key);
+      }
+    }
+    return writes;
+  };
+  for (const fn of functions.values()) {
+    if (fn.phase !== 'action' || isPublicModule) continue;
+    const scope = names.scope(),
+      previous = new Map<string, ts.Expression>(),
+      captures: ts.Statement[] = [],
+      locals = new Map<string, string>();
+    if (host.notify)
+      for (const field of info.behaviors.get(fn.binding.id)!.writes) {
+        const name = scope.take('before');
+        captures.push(variable(name, fields.get(field)!.storage.live));
+        previous.set(field, id(name));
+      }
+    body.push(
+      f.createFunctionDeclaration(
+        undefined,
+        undefined,
+        fnNames.get(fn.binding.id)!,
+        undefined,
+        [],
+        typeOf(fn.binding.type),
+        block([...captures, ...statements(fn.body, live, locals, scope, previous)])
+      )
+    );
+  }
+  let lifecycle: NativeLifecycle | undefined;
+  const read = (fn: string, environment = rendered) => invoke(fn, [], environment);
+  const accepted = new Map([...live, ...logicalContexts]);
+  if (!publicOwner && host.inputAbsence === 'defined-value')
+    for (const [key, value] of inputReads) accepted.set(key, value);
+  const actions = (name: string, typeOnly = false) =>
+    id(imports.add('@proto.ui/compiler/support/actions', name, name, typeOnly));
+  let publicHandle: LocalPublicHandle | undefined, publicAppearance: ts.Expression | undefined;
+  if (publicOwner) {
+    const owner = publicOwner.expression,
+      exported = [f.createModifier(ts.SyntaxKind.ExportKeyword)],
+      handleMembers: ts.TypeElement[] = [],
+      properties: ts.ObjectLiteralElementLike[] = [],
+      snapshot = accepted;
+    for (const input of ir.props) snapshot.set(input.id, member(id(current), input.name));
+    if (joined && reader) {
+      const storage = cells.get(joined[0]!)!.storage;
+      const before = member(storage.live, inputKey),
+        after = id(names.take('$after'));
+      body.push(...publicOwner.initialize(before, arrow(before)));
+      const next = record(
+        joined,
+        (key) => {
+          const props = dynamic.get(key);
+          const local = live.get(key)!;
+          if (!props) return local;
+          const type = fields.get(key)!.field.binding.type;
+          return controlledValue(props, before, after, local, (a, b) =>
+            lowerEquality(data, type, a, b, true)
+          );
+        },
+        after
+      );
+      const commit = arrow(block(storage.write(next)));
+      const accept = call(actions('observeCallback'), [
+        call(actions('dispatchAction'), [owner, commit]),
+      ]);
+      body.push(...publicOwner.observe!(reader, functionArrow([param(after.text)], accept)));
+    }
+    const taskSupport = (name: string, typeOnly = false) =>
+      id(imports.add('@proto.ui/compiler/support/owned-tasks', name, name, typeOnly));
+    const groups = new Map(
+      ir.tasks.map(({ fn }) => [fn, id(names.take(`$${functions.get(fn)!.binding.name}Tasks`))])
+    );
+    const delivery: TsDelivery = {
+      owner,
+      support: actions,
+      ...(readsListener && { input: param(current) }),
+      signal: (target, value) => signals.get(target)!(value),
+      task: (kind, target, args, scope) =>
+        tsTaskCall(
+          groups.get(target)!,
+          scope,
+          kind === 'start'
+            ? { run: id(fnNames.get(target)!), args, observe: taskSupport('observeNativeTask') }
+            : undefined
+        ),
+    };
+    const viewGroups: ts.Statement[] = [],
+      retire: ts.Statement[] = [],
+      signal = names.take('$signal');
+    for (const task of ir.tasks) {
+      const fn = functions.get(task.fn)!,
+        facts = info.behaviors.get(task.fn)!,
+        plan = facts.task!,
+        group = groups.get(task.fn)!,
+        typeName = names.take(`${fn.binding.name}View`),
+        viewType = f.createTypeReferenceNode(typeName),
+        types = [viewType, typeOf(fn.binding.type)],
+        controlType = f.createTypeReferenceNode(taskSupport('TaskControl', true), types),
+        exitType = f.createTypeReferenceNode(taskSupport('TaskExit', true), types),
+        enter = names.take('$enter'),
+        run = names.take('$body'),
+        view = names.take('$view'),
+        control = names.take('$task'),
+        scope = names.scope(),
+        locals = new Map<string, string>(),
+        environment: Environment = new Map(),
+        members: ts.TypeElement[] = [],
+        initial: ts.PropertyAssignment[] = [];
+      // Each entry receives a fresh draft. Lexical parameters and captured operands
+      // survive suspension; state and input reads use the accepted segment snapshot.
+      const slot = (key: string, type: ts.TypeNode, value: ts.Expression) => {
+        members.push(f.createPropertySignature(undefined, propertyName(key), undefined, type));
+        initial.push(property(key, value));
+        return member(id(view), key);
+      };
+      for (const [key, { field }] of fields)
+        if (facts.reads.has(key) || facts.writes.has(key))
+          environment.set(key, slot(key, typeOf(field.binding.type), live.get(key)!));
+      if (facts.readsInputs)
+        for (const input of [...ir.props, ...contexts])
+          if (facts.reads.has(input.id))
+            environment.set(input.id, slot(input.id, typeOf(input.type), snapshot.get(input.id)!));
+      let output: ts.Expression | undefined;
+      if (facts.execution.effects) {
+        let key = '$outcome';
+        while (environment.has(key)) key += '_';
+        output = slot(
+          key,
+          f.createTypeReferenceNode(actions('ActionResult', true)),
+          actions('committed')
+        );
+      }
+      declarations.push(
+        f.createTypeAliasDeclaration(
+          undefined,
+          typeName,
+          undefined,
+          f.createTypeLiteralNode(members)
+        )
+      );
+      const params = [param(view, viewType), param(control, controlType)];
+      const args = fn.params.map((binding) => {
+        const name = scope.take(binding.name);
+        locals.set(binding.id, name);
+        return param(name, typeOf(binding.type));
+      });
+      const taskBody = statements(
+        fn.body,
+        environment,
+        locals,
+        scope,
+        new Map(),
+        (failure) => [
+          f.createThrowStatement(
+            f.createNewExpression(actions('ActionFailure'), undefined, [
+              f.createStringLiteral(failure.reason),
+              plainNode(failure.source),
+            ])
+          ),
+        ],
+        {
+          set(target, value) {
+            return [exprStmt(f.createAssignment(environment.get(target)!, value))];
+          },
+          commit: {
+            delivery,
+            result: { outcome: output },
+            publish: (fields) => publish(fields, environment),
+          },
+          task: {
+            plan,
+            view,
+            control,
+            joinSignature: () => ({ parameters: params, type: exitType }),
+            command: externs.command(),
+          },
+        }
+      );
+      body.push(
+        f.createFunctionDeclaration(
+          undefined,
+          undefined,
+          fnNames.get(task.fn)!,
+          undefined,
+          [...params, ...args],
+          exitType,
+          block(taskBody)
+        )
+      );
+      const commitSegment = functionArrow(
+        [param(run)],
+        block([
+          variable(view, f.createObjectLiteralExpression(initial, true), viewType),
+          exprStmt(call(id(run), [id(view)])),
+          f.createReturnStatement(output ?? call(actions('finishAction'), [owner])),
+        ])
+      );
+      const dispatch = functionArrow(
+        [param(enter)],
+        call(actions('dispatchAction'), [
+          owner,
+          functionArrow(
+            facts.readsInputs ? [param(current)] : [],
+            call(id(enter), [commitSegment])
+          ),
+        ])
+      );
+      const viewOwned = task.lifetime === 'view';
+      body.push(
+        host.stable(
+          group.text,
+          f.createNewExpression(taskSupport('OwnedTaskGroup'), types, [
+            f.createStringLiteral(task.policy),
+            dispatch,
+            ...(viewOwned ? [f.createTrue()] : []),
+          ])
+        )
+      );
+      if (viewOwned) viewGroups.push(exprStmt(call(member(group, 'bindView'), [id(signal)])));
+      retire.push(exprStmt(call(member(group, 'dispose'))));
+    }
+    const readOwner = () => call(member(owner, 'read'));
+    const root = names.take('_root');
+    if (inputGroups) {
+      const elements = (name: string) =>
+        id(imports.add('@proto.ui/compiler/support/elements', name));
+      const presses: ts.PropertyAssignment[] = [];
+      for (const group of inputGroups.values()) {
+        const scope = names.scope();
+        const binding = lowerDomConnection(
+          group,
+          scope,
+          id(root),
+          id(signal),
+          elements,
+          functions,
+          (fn, args) => call(actions('observeNativeAction'), [invoke(fn, args, snapshot)]),
+          (predicates, args, before) => {
+            const entry = responseSnapshot(
+              scope,
+              before,
+              predicates,
+              info,
+              (dep) => snapshot.get(dep)!,
+              () => variable(current, readOwner())
+            );
+            return predicates.map((pred) => invoke(pred.binding.id, args(pred), entry));
+          }
+        );
+        if (binding.listen) viewGroups.push(binding.listen);
+        else
+          presses.push(property(binding.phase, f.createArrayLiteralExpression([binding.handler])));
+      }
+      if (presses.length) {
+        const disabled = ir.view.kind === 'element' && ir.view.disabled;
+        const enabled = disabled
+          ? [
+              arrow(
+                block([
+                  ...(info.behaviors.get(disabled)!.readsInputs
+                    ? [variable(current, readOwner())]
+                    : []),
+                  f.createReturnStatement(f.createLogicalNot(read(disabled, snapshot))),
+                ])
+              ),
+            ]
+          : [];
+        viewGroups.push(
+          exprStmt(
+            call(elements('bindPress'), [
+              id(root),
+              id(signal),
+              f.createObjectLiteralExpression(presses),
+              ...enabled,
+            ])
+          )
+        );
+      }
+    }
+    const projectionFields = ir.projections.map(({ name, fn }) => {
+      const type = typeOf(functions.get(fn)!.binding.type);
+      properties.push(
+        f.createGetAccessorDeclaration(
+          undefined,
+          propertyName(name),
+          [],
+          type,
+          block([
+            info.behaviors.get(fn)!.readsInputs
+              ? variable(current, readOwner())
+              : exprStmt(readOwner()),
+            f.createReturnStatement(invoke(fn, [], snapshot)),
+          ])
+        )
+      );
+      return readonlyField(name, type);
+    });
+    if (hasHandle)
+      declarations.push(
+        f.createInterfaceDeclaration(
+          exported,
+          projectionName,
+          undefined,
+          undefined,
+          projectionFields
+        )
+      );
+    if (ir.projections.length)
+      publicAppearance = fixed.length
+        ? member(published ?? id(renderInputs), 'appearance')
+        : appearance();
+    for (const fn of functions.values()) {
+      if (fn.phase !== 'action') continue;
+      const key = fn.binding.id,
+        facts = info.behaviors.get(key)!,
+        { stageWrites, reenter } = facts.execution,
+        scope = names.scope(),
+        locals = new Map<string, string>(),
+        environment = new Map(snapshot),
+        result = typeOf(fn.binding.type),
+        implicitUnit = reenter && fn.binding.type === 'unit',
+        dispatchType = f.createTypeReferenceNode(actions('ActionDispatch', true), [result]),
+        prefix: ts.Statement[] = [],
+        actionBody: ts.Statement[] = [];
+      if (!reenter || fn.params.length)
+        prefix.push(
+          f.createIfStatement(
+            f.createPrefixUnaryExpression(
+              ts.SyntaxKind.ExclamationToken,
+              call(member(owner, 'active'))
+            ),
+            f.createReturnStatement(actions('disposed'))
+          )
+        );
+      const params = fn.params.map((item) => {
+        const name = scope.take(item.name);
+        locals.set(item.id, name);
+        const input = readValue(
+          item.type,
+          id(name),
+          f.createStringLiteral(`${publicName}.${fn.binding.name}.${item.name}`)
+        );
+        prefix.push(
+          exprStmt(
+            item.type === 'tokens' || !SCALAR_READ[item.type]
+              ? f.createAssignment(id(name), input)
+              : input
+          )
+        );
+        return param(name, typeOf(item.type));
+      });
+      const cleanup = ir.unmounted?.includes(key) ? scope.take('$dispatch') : undefined;
+      for (const action of ir.actions)
+        if (action.fn === key) {
+          handleMembers.push(
+            f.createMethodSignature(
+              undefined,
+              propertyName(action.name),
+              undefined,
+              undefined,
+              params,
+              dispatchType
+            )
+          );
+          const method = id(fnNames.get(key)!);
+          properties.push(property(action.name, cleanup ? arrow(call(method)) : method));
+        }
+      if (cleanup)
+        params.push(
+          f.createParameterDeclaration(
+            undefined,
+            undefined,
+            cleanup,
+            undefined,
+            undefined,
+            actions('dispatchAction')
+          )
+        );
+      if (stageWrites)
+        for (const field of facts.writes) {
+          const binding = fields.get(field)!.field.binding,
+            name = scope.take(binding.name);
+          actionBody.push(variable(name, live.get(field)!, typeOf(binding.type), true));
+          environment.set(field, id(name));
+        }
+      actionBody.push(
+        ...statements(
+          fn.body,
+          environment,
+          locals,
+          scope,
+          new Map(),
+          (failure) => [
+            f.createReturnStatement(
+              plainNode({ status: 'failed', reason: failure.reason, source: failure.source })
+            ),
+          ],
+          {
+            set(target, value) {
+              return stageWrites
+                ? [exprStmt(f.createAssignment(environment.get(target)!, value))]
+                : cells.has(target)
+                  ? publish([target], new Map([[target, value]]))
+                  : fields.get(target)!.storage.write(value);
+            },
+            commit: {
+              delivery,
+              result: implicitUnit ? 'void' : fn.binding.type === 'unit' ? 'unit' : 'value',
+              ...(stageWrites && { publish: (fields) => publish(fields, environment) }),
+            },
+          }
+        )
+      );
+      const runParams = facts.readsInputs
+        ? [
+            param(
+              current,
+              reenter
+                ? undefined
+                : f.createTypeReferenceNode('ReturnType', [
+                    f.createTypeQueryNode(f.createQualifiedName(owner, 'read')),
+                  ])
+            ),
+          ]
+        : [];
+      const run = f.createArrowFunction(
+        undefined,
+        undefined,
+        runParams,
+        implicitUnit
+          ? undefined
+          : f.createTypeReferenceNode(actions('ActionResult', true), [result]),
+        undefined,
+        block(actionBody)
+      );
+      if (reenter)
+        prefix.push(
+          f.createReturnStatement(
+            call(cleanup ? id(cleanup) : actions('dispatchAction'), [owner, run])
+          )
+        );
+      else {
+        const execute = scope.take('$run'),
+          defer = actions('deferAction');
+        prefix.push(
+          variable(execute, run),
+          f.createIfStatement(defer, f.createReturnStatement(call(defer, [owner, id(execute)]))),
+          f.createReturnStatement(call(id(execute), facts.readsInputs ? [readOwner()] : []))
+        );
+      }
+      body.push(
+        f.createFunctionDeclaration(
+          undefined,
+          undefined,
+          fnNames.get(key)!,
+          undefined,
+          params,
+          dispatchType,
+          block(prefix)
+        )
+      );
+    }
+    if (hasHandle) {
+      declarations.push(
+        f.createInterfaceDeclaration(
+          exported,
+          handleTypeName,
+          undefined,
+          [
+            f.createHeritageClause(ts.SyntaxKind.ExtendsKeyword, [
+              f.createExpressionWithTypeArguments(id(projectionName), undefined),
+            ]),
+          ],
+          handleMembers
+        )
+      );
+      publicHandle = { owner, typeName: handleTypeName, properties };
+    }
+    const created = ir.created.map((key) =>
+      exprStmt(call(actions('observeNativeAction'), [call(id(fnNames.get(key)!))]))
+    );
+    const cleanup =
+      ir.unmounted?.map((key) => call(id(fnNames.get(key)!), [actions('dispatchViewCleanup')])) ??
+      [];
+    const bind =
+      viewGroups.length || cleanup.length
+        ? {
+            name: names.take('$bindView'),
+            initializer: call(
+              id(imports.add('@proto.ui/compiler/support/elements', 'bindViewEpoch')),
+              [
+                viewGroups.length
+                  ? functionArrow([param(root), param(signal)], block(viewGroups))
+                  : id('undefined'),
+                ...(cleanup.length
+                  ? [
+                      arrow(
+                        call(
+                          actions(
+                            cleanup.length === 1 ? 'observeCallback' : 'observeNativeActions'
+                          ),
+                          cleanup
+                        )
+                      ),
+                    ]
+                  : []),
+              ]
+            ),
+          }
+        : undefined;
+    if (bind || created.length || retire.length) lifecycle = { bind, created, retire };
+  }
+  const view = (node: ViewNode): ts.Expression => {
+    if (node.kind === 'text') return read(node.value);
+    if (node.kind === 'slot') return host.slot();
+    if (node.kind === 'child')
+      throw new TypeError('Local TypeScript backend cannot construct a logical child.');
+    if (node.kind === 'geometry-choice') {
+      const selector = names.take('geometry');
+      const cases: ts.CaseOrDefaultClause[] = node.cases.map((arm) =>
+        f.createCaseClause(f.createStringLiteral(arm.key), [
+          f.createReturnStatement(f.createArrayLiteralExpression(arm.children.map(view))),
+        ])
+      );
+      cases.push(
+        f.createDefaultClause([f.createReturnStatement(f.createArrayLiteralExpression())])
+      );
+      return call(
+        f.createArrowFunction(
+          undefined,
+          undefined,
+          [param(selector, typeOf('text'))],
+          undefined,
+          undefined,
+          block([f.createSwitchStatement(id(selector), f.createCaseBlock(cases))])
+        ),
+        [read(node.selector)]
+      );
+    }
+    const attributes: [string, ts.Expression][] = [];
+    if (node === ir.view && lifecycle?.bind) attributes.push(['ref', id(lifecycle.bind.name)]);
+    if (node.kind === 'svg')
+      attributes.push(
+        ...node.attributes.map((attr): [string, ts.Expression] => [attr.name, read(attr.fn)])
+      );
+    else {
+      if (node.tag === 'button') attributes.push(['type', f.createStringLiteral('button')]);
+      if (node.style) {
+        const style = trivialPureValue(functions.get(node.style));
+        attributes.push([
+          'className',
+          style?.kind === 'lit' && style.value.kind === 'tokens'
+            ? f.createStringLiteral(style.value.values.join(' '))
+            : call(member(read(node.style), 'join'), [f.createStringLiteral(' ')]),
+        ]);
+      }
+      if (node === ir.view && publicAppearance)
+        attributes.push([
+          'style',
+          f.createCallChain(
+            publicAppearance,
+            f.createToken(ts.SyntaxKind.QuestionDotToken),
+            undefined,
+            [
+              call(member(id('Object'), 'freeze'), [
+                f.createObjectLiteralExpression(
+                  ir.projections.map((item) => property(item.name, invoke(item.fn, [], rendered))),
+                  true
+                ),
+              ]),
+            ]
+          ),
+        ]);
+      if (node.disabled) attributes.push(['disabled', read(node.disabled)]);
+      if (node.tabIndex) attributes.push(['tabIndex', read(node.tabIndex)]);
+      const action = node.activate ?? (node === ir.view ? click?.fn : undefined);
+      if (action) {
+        const steps: ts.Statement[] = [];
+        if (host.inactive)
+          steps.push(f.createIfStatement(host.inactive, f.createReturnStatement()));
+        if (publicOwner)
+          steps.push(
+            f.createIfStatement(
+              f.createPrefixUnaryExpression(
+                ts.SyntaxKind.ExclamationToken,
+                call(member(publicOwner.expression, 'active'))
+              ),
+              f.createReturnStatement()
+            )
+          );
+        if (node.disabled) {
+          if (publicOwner && info.behaviors.get(node.disabled)!.readsInputs)
+            steps.push(variable(current, call(member(publicOwner.expression, 'read'))));
+          steps.push(f.createIfStatement(read(node.disabled, accepted), f.createReturnStatement()));
+        }
+        const dispatch = invoke(action, [], live);
+        steps.push(
+          exprStmt(publicOwner ? call(actions('observeNativeAction'), [dispatch]) : dispatch)
+        );
+        attributes.push(['onClick', arrow(block(steps))]);
+      }
+    }
+    return host.element(
+      node.tag,
+      node.kind === 'svg',
+      attributes,
+      node.children.map((child) =>
+        child.kind === 'geometry-choice' || (child.kind === 'slot' && host.flattenSlots)
+          ? f.createSpreadElement(view(child))
+          : view(child)
+      )
+    );
+  };
+  let wrappedView = view(ir.view);
+  for (const provide of ir.provides.toReversed()) {
+    const key = contextKeys.get(provide.key)!,
+      currentValue = read(provide.fn, accepted),
+      reader =
+        publicOwner && info.behaviors.get(provide.fn)!.readsInputs
+          ? arrow(
+              block([
+                variable(current, call(member(publicOwner.expression, 'read'))),
+                f.createReturnStatement(currentValue),
+              ])
+            )
+          : arrow(currentValue);
+    const provider = host.contextProvide(key, read(provide.fn), reader);
+    body.push(...provider.setup);
+    wrappedView = provider.wrap(wrappedView);
+  }
+  const renderSetup =
+    liveHostInputs && publicOwner
+      ? [variable(renderInputs, call(member(publicOwner.expression, 'read')))]
+      : captureInRender
+        ? inputs
+        : [];
+  const result = renderSetup.length
+    ? call(arrow(block([...renderSetup, f.createReturnStatement(wrappedView)])))
+    : wrappedView;
+  const components = host.module(body, result, ir.view.kind === 'slot', publicHandle, lifecycle);
+  const exports = f.createExportDeclaration(
+    undefined,
+    false,
+    f.createNamedExports([
+      f.createExportSpecifier(
+        false,
+        localName === publicName ? undefined : id(localName),
+        id(publicName)
+      ),
+    ])
+  );
+  const hostDeclarations = host.declarations?.() ?? [];
+  return sourceFile(
+    [
+      ...imports.declarations(),
+      ...hostDeclarations,
+      ...lowerDataDeclarations(data),
+      ...externs.declarations,
+      ...declarations,
+      ...components,
+      exports,
+    ],
+    `${publicName}${unit.description.fileExtension}`
+  );
+}

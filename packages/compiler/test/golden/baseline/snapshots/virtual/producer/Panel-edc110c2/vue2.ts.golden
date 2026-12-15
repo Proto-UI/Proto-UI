@@ -1,0 +1,79 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { readBool } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+export interface PanelProjection {
+}
+export interface PanelHandle extends PanelProjection {
+    act(): ActionDispatch<void>;
+}
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: PanelHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
+const Panel = Vue.extend({
+    name: "Panel",
+    props: {
+        flag: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => ({
+            flag: $vm.flag as unknown === undefined ? false : readBool($vm.flag, "Panel.flag")
+        }));
+        const $initialInputs = $owner.read();
+        const out = Vue.observable({
+            value: Object.freeze({
+                value: 0 as number
+            })
+        });
+        function act(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = ($inputs: ReturnType<typeof $owner.read>): ActionResult<void> => {
+                if ($inputs.flag) {
+                }
+                out.value = Object.freeze({
+                    value: 1
+                });
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run($owner.read());
+        }
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("div", {}, []);
+                })(),
+                handle: Object.freeze({
+                    act: act
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    },
+    computed: {
+        handle(): PanelHandle {
+            return readPanelOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
+    }
+});
+export { Panel };

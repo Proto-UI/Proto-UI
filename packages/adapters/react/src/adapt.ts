@@ -20,6 +20,7 @@ import {
   resolveWebNativeLinkLocalName,
 } from '@proto.ui/module-native-link';
 import type { EffectsPort } from '@proto.ui/core';
+import { runAllSteps } from '@proto.ui/core/internal';
 import { createDeferredViewVisualSink, type VisualFeedbackSink } from '@proto.ui/module-feedback';
 import { withoutInstanceAssociations } from '@proto.ui/adapter-base/internal/instance-associations';
 import type { InstanceAssociations } from '@proto.ui/core';
@@ -193,7 +194,7 @@ function hasSameRawProps(
   const nextKeys = Object.keys(next);
   if (previousKeys.length !== nextKeys.length) return false;
   return previousKeys.every(
-    (key) => Object.prototype.hasOwnProperty.call(next, key) && Object.is(previous[key], next[key])
+    (key) => Object.hasOwn(next, key) && Object.is(previous[key], next[key])
   );
 }
 
@@ -205,9 +206,36 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
     typeof createLogicalInstance
   > | null>(null);
 
-  return function AdaptToReact<TProto extends Prototype<any, any>>(
+  function AdaptToReact<TProto extends Prototype<any, any>>(
     proto: TProto,
     opt: ReactAdapterOptions<ProtoAdapterProps<TProto>> = {}
+  ): ProtoReactComponent<TProto> {
+    const { getProps: _getProps, rootTag: _rootTag, ...childOptions } = opt;
+    const overlayLayerScheduler = resolveOverlayLayerScheduler(
+      opt.overlayLayer,
+      createZIndexOverlayLayerScheduler,
+      sharedOverlayLayerScheduler
+    );
+    // A component type closes over this adaptation's host services. Reuse it
+    // at every depth so React owns keyed relocation and disposal.
+    let childrenByPrototype: WeakMap<Prototype, ProtoReactComponent<Prototype>> | undefined;
+    function authoredChild(declaration: Prototype): ProtoReactComponent<Prototype> {
+      childrenByPrototype ??= new WeakMap();
+      let child = childrenByPrototype.get(declaration);
+      if (!child) {
+        child = createComponent(declaration, childOptions, overlayLayerScheduler, authoredChild);
+        childrenByPrototype.set(declaration, child);
+      }
+      return child;
+    }
+    return createComponent(proto, opt, overlayLayerScheduler, authoredChild);
+  }
+
+  function createComponent<TProto extends Prototype<any, any>>(
+    proto: TProto,
+    opt: ReactAdapterOptions<ProtoAdapterProps<TProto>>,
+    overlayLayerScheduler: OverlayLayerScheduler,
+    authoredChild: (declaration: Prototype) => ProtoReactComponent<Prototype>
   ): ProtoReactComponent<TProto> {
     type Props = ProtoAdapterProps<TProto>;
     const createVisualSink = opt.createVisualSink;
@@ -268,12 +296,6 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
         'track',
         'wbr',
       ].includes(rootTag);
-    const overlayLayerScheduler = resolveOverlayLayerScheduler(
-      opt.overlayLayer,
-      createZIndexOverlayLayerScheduler,
-      sharedOverlayLayerScheduler
-    );
-
     const Component = runtime.forwardRef((props: ReactAdapterProps<Props>, ref: any) => {
       const rootRef = runtime.useRef<HTMLElement | null>(null);
       const paintRefsRef = runtime.useRef(new Map<object, (el: HTMLElement | null) => void>());
@@ -352,20 +374,14 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
         }
         portalProjectionRef.current = null;
         fixed?.material.release();
-        if (
-          rootRef.current !== host ||
-          portalMountRef.current !== mount ||
-          portalProjectionRef.current !== null ||
-          registryRevision !== getWebPortalDestinationGeneration()
-        )
-          return;
+        const canAcquire = () =>
+          rootRef.current === host &&
+          portalMountRef.current === mount &&
+          portalProjectionRef.current === null &&
+          registryRevision === getWebPortalDestinationGeneration();
+        if (!canAcquire()) return;
         const material = beginWebPortalMaterialEpoch(host);
-        if (
-          rootRef.current !== host ||
-          portalMountRef.current !== mount ||
-          portalProjectionRef.current !== null ||
-          registryRevision !== getWebPortalDestinationGeneration()
-        ) {
+        if (!canAcquire()) {
           material.release();
           return;
         }
@@ -382,20 +398,11 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
           return;
         }
         material.commitProjection();
-        if (
-          portalProjectionRef.current?.material === material &&
-          mount.parentNode === destination
-        ) {
-          notifyPortalSubtreeReadiness(
-            host,
-            () =>
-              portalProjectionRef.current?.material === material && mount.parentNode === destination
-          );
-          if (
-            portalProjectionRef.current?.material === material &&
-            mount.parentNode === destination
-          )
-            notifyWebPortalProjection(host);
+        const committed = () =>
+          portalProjectionRef.current?.material === material && mount.parentNode === destination;
+        if (committed()) {
+          notifyPortalSubtreeReadiness(host, committed);
+          if (committed()) notifyWebPortalProjection(host);
         }
       };
       runtime.useLayoutEffect(() => {
@@ -436,10 +443,10 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
       const focusTargetRetryScheduledRef = runtime.useRef(false);
       const focusTargetRetryCountRef = runtime.useRef(0);
       const focusIntentStateRef = runtime.useRef<FocusIntentState>({});
+      const currentOverlay = () => ownerRef.current?.session?.caps.getPort<OverlayPort>('overlay');
       const portalIsCommitted = () => {
         if (
-          ownerRef.current?.session?.caps.getPort<OverlayPort>('overlay')?.getConfig().portal !==
-            true ||
+          currentOverlay()?.getConfig().portal !== true ||
           typeof runtime.createPortal !== 'function'
         )
           return true;
@@ -462,19 +469,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
         ) {
           return;
         }
-        let failed = false;
-        let firstError: unknown;
-        for (const listener of Array.from(focusTargetReadyListenersRef.current)) {
-          try {
-            listener();
-          } catch (error) {
-            if (!failed) {
-              failed = true;
-              firstError = error;
-            }
-          }
-        }
-        if (failed) throw firstError;
+        runAllSteps([...focusTargetReadyListenersRef.current]);
       };
 
       const controllerRef = runtime.useRef<RuntimeController | null>(null);
@@ -518,6 +513,16 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
       const commitVersionRef = runtime.useRef(0);
       const pendingRevealStyleRevisionRef = runtime.useRef<number | null>(null);
       const revealGenerationRef = runtime.useRef(0);
+      const clearReadiness = () => {
+        pendingRevealStyleRevisionRef.current = null;
+        projectionReadyRef.current = false;
+        viewReadyRef.current = false;
+      };
+      const markPending = (root: HTMLElement | null) => {
+        root?.setAttribute(PUI_VIEW_PENDING_ATTR, '');
+        revealGenerationRef.current += 1;
+        root?.removeAttribute(PUI_VIEW_REVEALING_ATTR);
+      };
       const hostSessionRef = runtime.useRef<ReturnType<
         typeof createReactHostSession<Props>
       > | null>(null);
@@ -577,9 +582,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
         controllerRef.current?.applyInstanceAssociations(
           propsRef.current.instanceAssociations ?? {}
         );
-        const nextRawProps = snapshotRawProps(
-          withoutInstanceAssociations(getProps(propsRef.current))
-        );
+        const nextRawProps = snapshotRawProps(rawPropsSourceRef.current!.get());
         const previousRawProps = deliveredRawPropsRef.current;
         deliveredRawPropsRef.current = nextRawProps;
         const declaredProps = ownerRef.current?.session?.kernel?.run?.props.get();
@@ -597,6 +600,37 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
       runtime.useEffect(() => {
         if (!autoUpdate) deliverRawProps();
       }, [props, autoUpdate]);
+
+      const ownerModuleArgs = (
+        rawPropsSource: RawPropsSource<Props>
+      ): Parameters<typeof createReactOwnerModules<Props>>[0] => ({
+        ownedDecoration,
+        instanceToken: instanceTokenRef.current,
+        emit: (key, payload) => {
+          eventCallbacksRef.current[key]?.(payload);
+        },
+        rawPropsSource,
+        getMeta,
+        colorSchemeSource,
+        preferenceSource,
+        styleSupportSource,
+        viewportSource,
+        setExposes: (record) => {
+          exposesRef.current = record;
+        },
+        runInCallbackScope: (fn) => {
+          const invoke = invokeInCallbackScopeRef.current;
+          if (invoke) invoke(fn);
+          else fn();
+        },
+        overlayLayerScheduler,
+      });
+
+      const publishSession = (session: ReturnType<typeof createReactHostSession<Props>>) => {
+        hostSessionRef.current = session;
+        controllerRef.current = session.controller as RuntimeController;
+        invokeInCallbackScopeRef.current = session.invokeInCallbackScope;
+      };
 
       const createHostSession = (
         wiring: Parameters<typeof createReactHostSession<Props>>[0]['wiring'],
@@ -680,6 +714,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
             // Validate before publication. Cache only the blueprint and physical
             // stage: fresh VNodes must still project this render's caller children.
             renderTemplateToReact({ createElement: () => null }, children, {
+              authoredChild,
               decoration,
               paintRefs: null,
             });
@@ -721,28 +756,9 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
         if (!supportsOwnerContext) return;
         let hostSession = ownerRef.current?.session;
         if (!hostSession) {
-          const ownerModules = createReactOwnerModules({
-            ownedDecoration,
-            instanceToken: instanceTokenRef.current,
-            emit: (key, payload) => {
-              eventCallbacksRef.current[key]?.(payload);
-            },
-            rawPropsSource: rawPropsSourceRef.current as RawPropsSource<Props>,
-            getMeta,
-            colorSchemeSource,
-            preferenceSource,
-            styleSupportSource,
-            viewportSource,
-            setExposes: (record) => {
-              exposesRef.current = record;
-            },
-            runInCallbackScope: (fn) => {
-              const invoke = invokeInCallbackScopeRef.current;
-              if (invoke) invoke(fn);
-              else fn();
-            },
-            overlayLayerScheduler,
-          });
+          const ownerModules = createReactOwnerModules(
+            ownerModuleArgs(rawPropsSourceRef.current as RawPropsSource<Props>)
+          );
           hostSession = ownerRef.current!.initialize({
             modules: ownerModules,
             createSession: (wiring) => createHostSession(wiring, 'manual'),
@@ -752,9 +768,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
           });
         }
 
-        hostSessionRef.current = hostSession as ReturnType<typeof createReactHostSession<Props>>;
-        controllerRef.current = hostSession.controller as RuntimeController;
-        invokeInCallbackScopeRef.current = hostSession.invokeInCallbackScope;
+        publishSession(hostSession as ReturnType<typeof createReactHostSession<Props>>);
         const initialIntent = hostSession.viewIntent.getSnapshot();
         setShouldExist(initialIntent.present);
         // An initially absent owner keeps the same false intent. Publish its
@@ -767,14 +781,10 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
         if (!shouldExist) {
           const detachedEl = rootRef.current;
           if (detachedEl) installViewVisibilityRule(detachedEl.ownerDocument);
-          detachedEl?.setAttribute(PUI_VIEW_PENDING_ATTR, '');
-          revealGenerationRef.current += 1;
-          detachedEl?.removeAttribute(PUI_VIEW_REVEALING_ATTR);
+          markPending(detachedEl);
           eventGateRef.current?.disable?.();
           if (ownerRef.current?.hasView) void ownerRef.current.detachView();
-          pendingRevealStyleRevisionRef.current = null;
-          projectionReadyRef.current = false;
-          viewReadyRef.current = false;
+          clearReadiness();
           return;
         }
 
@@ -820,6 +830,19 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
         let ownedStyle: string | null = null;
         let focusRetryGeneration = 0;
         let releaseRequestedTargetReady: (() => void) | undefined;
+        const subscribeTargetReady = (listener: () => void) => {
+          focusTargetReadyListenersRef.current.add(listener);
+          return () => focusTargetReadyListenersRef.current.delete(listener);
+        };
+        const invalidateRetry = () => {
+          focusRetryGeneration += 1;
+          focusTargetRetryScheduledRef.current = false;
+        };
+        const releasePendingTarget = () => {
+          const release = releaseRequestedTargetReady;
+          releaseRequestedTargetReady = undefined;
+          release?.();
+        };
         const releaseNativeReadiness = registerNativeFocusReadiness(
           instanceTokenRef.current,
           {
@@ -834,10 +857,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
               !rootEl.closest(`[${PUI_VIEW_PENDING_ATTR}]`) &&
               rootEl.ownerDocument?.defaultView?.getComputedStyle?.(rootEl)?.visibility !==
                 'hidden',
-            subscribe: (listener) => {
-              focusTargetReadyListenersRef.current.add(listener);
-              return () => focusTargetReadyListenersRef.current.delete(listener);
-            },
+            subscribe: subscribeTargetReady,
           },
           { deferPublication: true }
         );
@@ -862,11 +882,9 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
             viewGenerationRef.current += 1;
             paintRefsRef.current.clear();
             pendingCommitRef.current = null;
-            pendingRevealStyleRevisionRef.current = null;
-            projectionReadyRef.current = false;
-            viewReadyRef.current = false;
+            clearReadiness();
           }
-          const releases = [
+          runAllSteps([
             releasePortalReadiness,
             () => {
               if (ownedStyle !== null && rootEl.getAttribute('data-pui-style') === ownedStyle)
@@ -874,11 +892,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
             },
             () => eventGate.disable(),
             () => eventGate.dispose(),
-            () => {
-              const release = releaseRequestedTargetReady;
-              releaseRequestedTargetReady = undefined;
-              release?.();
-            },
+            releasePendingTarget,
             () => unbindLogicalEventTarget(instanceTokenRef.current, router.rootTarget),
             () => router.dispose(),
             () => unbindProtoInstance(instanceTokenRef.current, rootEl),
@@ -892,27 +906,14 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
             // Publish invalidation after releasing old bindings. Pending focus
             // callbacks may throw; every old-view release must still complete.
             releaseNativeReadiness,
-          ];
-          let failed = false;
-          let firstError: unknown;
-          for (const release of releases) {
-            try {
-              release();
-            } catch (error) {
-              if (!failed) {
-                failed = true;
-                firstError = error;
-              }
-            }
-          }
-          if (failed) throw firstError;
+          ]);
         };
 
         const effectsPort = createReactEffectsPort((tokens) => {
           if (viewDisposed || rootRef.current !== rootEl) return;
           // Positioning and visual providers can measure this view during the
           // same Effects transaction. React acknowledges the revision later.
-          ownedStyle = serializeStyleTokens(tokens) ?? null;
+          ownedStyle = tokens.length ? tokens.join(' ') : null;
           if (ownedStyle === null) rootEl.removeAttribute('data-pui-style');
           else if (rootEl.getAttribute('data-pui-style') !== ownedStyle)
             rootEl.setAttribute('data-pui-style', ownedStyle);
@@ -922,15 +923,10 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
 
         const rawPropsSource = rawPropsSourceRef.current as RawPropsSource<Props>;
         const modules = createReactModules({
-          ownedDecoration,
+          ...ownerModuleArgs(rawPropsSource),
           getPortalOrigin: () => portalOriginRef.current,
           el: rootEl,
-          instanceToken: instanceTokenRef.current,
           router,
-          emit: (key, payload) => {
-            eventCallbacksRef.current[key]?.(payload);
-          },
-          rawPropsSource,
           effectsPort,
           residentMotion: opt.residentMotion,
           shader: opt.shader,
@@ -943,27 +939,11 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
                 }
               )
             : undefined,
-          getMeta,
-          colorSchemeSource,
-          preferenceSource,
-          styleSupportSource,
-          viewportSource,
           exposeStateWebMode,
           scrollProjection,
           setTextControlDefaultValue: (defaultValue, name) => {
             if (typeof defaultValue === 'string') setTextControlDefaultValue(defaultValue);
             if (typeof name === 'string') setTextControlName(name);
-          },
-          setExposes: (record) => {
-            exposesRef.current = record;
-          },
-          runInCallbackScope: (fn) => {
-            const invoke = invokeInCallbackScopeRef.current;
-            if (invoke) {
-              invoke(fn);
-              return;
-            }
-            fn();
           },
           // A child of a detached ancestor still mounts and attaches its own
           // view, so readiness has to consult the subtree, not just this host.
@@ -993,29 +973,21 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
           focusIntentState: focusIntentStateRef.current,
           onFocusIntent: () => {
             focusTargetRetryCountRef.current = 0;
-            focusRetryGeneration += 1;
-            focusTargetRetryScheduledRef.current = false;
+            invalidateRetry();
           },
           onFocusPendingReleased: () => {
-            focusRetryGeneration += 1;
-            focusTargetRetryScheduledRef.current = false;
-            const release = releaseRequestedTargetReady;
-            releaseRequestedTargetReady = undefined;
-            release?.();
+            invalidateRetry();
+            releasePendingTarget();
           },
           onFocusAcquired: () => {
             focusTargetRetryCountRef.current = 0;
             // Completion retires queued work for this intent in the current view.
-            focusRetryGeneration += 1;
-            focusTargetRetryScheduledRef.current = false;
+            invalidateRetry();
             releaseRequestedTargetReady?.();
             releaseRequestedTargetReady = undefined;
           },
           getCurrentElement: () => rootRef.current,
-          subscribeTargetReady: (listener) => {
-            focusTargetReadyListenersRef.current.add(listener);
-            return () => focusTargetReadyListenersRef.current.delete(listener);
-          },
+          subscribeTargetReady,
           retryTargetReady: () => {
             if (
               focusTargetRetryScheduledRef.current ||
@@ -1036,7 +1008,6 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
               schedule
             );
           },
-          overlayLayerScheduler,
         });
 
         const owner = ownerRef.current!;
@@ -1071,9 +1042,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
           });
           if (initialSession) void hostSession.mount();
 
-          hostSessionRef.current = hostSession;
-          controllerRef.current = hostSession.controller as RuntimeController;
-          invokeInCallbackScopeRef.current = hostSession.invokeInCallbackScope;
+          publishSession(hostSession);
 
           const { kernel } = hostSession;
           if (kernel && kernel.run) {
@@ -1108,13 +1077,8 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
       runtime.useLayoutEffect(() => {
         ownerDisposalRef.current?.retain();
         return () => {
-          pendingRevealStyleRevisionRef.current = null;
-          projectionReadyRef.current = false;
-          viewReadyRef.current = false;
-          const cleanupRoot = rootRef.current;
-          cleanupRoot?.setAttribute(PUI_VIEW_PENDING_ATTR, '');
-          revealGenerationRef.current += 1;
-          cleanupRoot?.removeAttribute(PUI_VIEW_REVEALING_ATTR);
+          clearReadiness();
+          markPending(rootRef.current);
           try {
             void ownerRef.current?.detachView();
           } finally {
@@ -1125,7 +1089,8 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
       }, []);
 
       runtime.useLayoutEffect(() => {
-        const notifyCommittedPortalSubtree = () => {
+        const notifyReady = () => {
+          notifyFocusTargetReady();
           const readyHost = rootRef.current;
           if (!readyHost || !readyHost.isConnected) return;
           if (
@@ -1141,9 +1106,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
                 portalMountRef.current?.parentNode === projection.destination
             );
           } else if (
-            ownerRef.current?.session?.caps
-              .getPort<OverlayPort>('overlay')
-              ?.hasPresenceBinding() === true &&
+            currentOverlay()?.hasPresenceBinding() === true &&
             !readyHost.hasAttribute(PUI_VIEW_DETACHED_ATTR)
           ) {
             notifyPortalSubtreeReadiness(
@@ -1229,11 +1192,8 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
           }
 
           if (wasReady) {
-            if (!pendingCommitRef.current) {
-              eventGateRef.current?.enable();
-              notifyFocusTargetReady();
-              notifyCommittedPortalSubtree();
-            }
+            eventGateRef.current?.enable();
+            notifyReady();
             return;
           }
 
@@ -1243,8 +1203,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
         const requiredStyleRevision = pendingRevealStyleRevisionRef.current;
         if (requiredStyleRevision === null) {
           if (viewReadyRef.current && !pendingCommitRef.current) {
-            notifyFocusTargetReady();
-            notifyCommittedPortalSubtree();
+            notifyReady();
           }
           return;
         }
@@ -1259,9 +1218,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
         viewReadyRef.current = true;
         const revealedRoot = rootRef.current;
         const revealGeneration = ++revealGenerationRef.current;
-        const presenceBound = ownerRef.current?.session?.caps
-          .getPort<OverlayPort>('overlay')
-          ?.hasPresenceBinding();
+        const presenceBound = currentOverlay()?.hasPresenceBinding();
         revealedRoot?.setAttribute(PUI_VIEW_REVEALING_ATTR, presenceBound ? 'presence' : '');
         revealedRoot?.removeAttribute(PUI_VIEW_PENDING_ATTR);
         if (revealedRoot) {
@@ -1280,8 +1237,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
           );
         }
         eventGateRef.current?.enable();
-        notifyFocusTargetReady();
-        notifyCommittedPortalSubtree();
+        notifyReady();
       }, [renderCommit.version, hostStyleRevision]);
 
       // A renderer can replace the host element after the Proto commit that
@@ -1298,6 +1254,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
       });
 
       const rendered = renderTemplateToReact(runtime, renderCommit.children, {
+        authoredChild,
         slot: props.children,
         decoration: renderCommit.decoration,
         paintRefs: paintRefsRef.current,
@@ -1307,9 +1264,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
       // siblings such as Select Value + Chevron need authored keys.
       const renderedChildren = Array.isArray(rendered) ? rendered : [rendered];
 
-      const overlayPort = ownerInitialized
-        ? ownerRef.current?.session?.caps.getPort<OverlayPort>('overlay')
-        : undefined;
+      const overlayPort = ownerInitialized ? currentOverlay() : undefined;
       const portalEnabled =
         shouldExist &&
         overlayPort?.getConfig().portal === true &&
@@ -1387,34 +1342,21 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
 
     Component.displayName = `Proto(${proto.name})`;
     return Component;
-  };
+  }
+  return AdaptToReact;
 }
 
 function normalizeRuntime(input: ReactRuntimeInput): ReactRuntime {
   return (input as any).React ?? (input as ReactRuntime);
 }
 
-function mergeHostClassName(input: unknown) {
-  const values = (Array.isArray(input) ? input : [input])
-    .map((value: any) => (typeof value === 'string' ? value.trim() : value))
-    .filter((value: any) => {
-      if (typeof value === 'string') return value.length > 0;
-      return value != null;
-    });
-
-  const seen = new Set<string>();
-  const out: string[] = [];
-
+function mergeHostClassName(values: readonly unknown[]) {
+  const tokens = new Set<string>();
   for (const value of values) {
     if (typeof value !== 'string') continue;
-    for (const token of value.split(/\s+/)) {
-      if (!token || seen.has(token)) continue;
-      seen.add(token);
-      out.push(token);
-    }
+    for (const token of value.match(/\S+/g) ?? []) tokens.add(token);
   }
-
-  return out.length > 0 ? out.join(' ') : undefined;
+  return tokens.size ? [...tokens].join(' ') : undefined;
 }
 
 function mergeHostStyle(input: unknown): Record<string, unknown> | undefined {
@@ -1452,18 +1394,13 @@ function mergeHostStyle(input: unknown): Record<string, unknown> | undefined {
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-function serializeStyleTokens(tokens: string[]) {
-  return tokens.length > 0 ? tokens.join(' ') : undefined;
-}
-
 function collectEventCallbacks(
   props: Record<string, unknown>
 ): Record<string, (payload?: unknown) => void> {
   const out: Record<string, (payload?: unknown) => void> = {};
   for (const [key, value] of Object.entries(props)) {
     if (!isFrameworkEventProp(key, value)) continue;
-    const eventKey = fromHandlerPropName(key);
-    if (!eventKey) continue;
+    const eventKey = key[2]!.toLowerCase() + key.slice(3);
     out[eventKey] = value as (payload?: unknown) => void;
   }
   return out;
@@ -1471,10 +1408,4 @@ function collectEventCallbacks(
 
 function isFrameworkEventProp(key: string, value: unknown) {
   return /^on[A-Z]/.test(key) && typeof value === 'function';
-}
-
-function fromHandlerPropName(key: string) {
-  const raw = key.slice(2);
-  if (!raw) return null;
-  return raw[0]!.toLowerCase() + raw.slice(1);
 }

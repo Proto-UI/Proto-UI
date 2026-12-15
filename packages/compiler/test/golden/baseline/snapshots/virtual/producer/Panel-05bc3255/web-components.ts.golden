@@ -1,0 +1,50 @@
+export class Panel extends HTMLElement {
+  #_stale = false; #_ver = 0;
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #m(): string {
+    const switchValue: string = "primary";
+    if (switchValue === "primary") {
+        return "First";
+    }
+    else {
+        if (switchValue === "secondary") {
+            return "Second";
+        }
+        else {
+            return "Other";
+        }
+    }
+  }
+  #m_2(): string {
+    return this.#m();
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("div");
+      this.#_root = _root;
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#t!.data = this.#m_2();
+  }
+}

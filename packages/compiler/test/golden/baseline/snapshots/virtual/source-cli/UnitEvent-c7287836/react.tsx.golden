@@ -1,0 +1,10 @@
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { createElement } from "react";
+export interface UnitEventProps {
+    readonly onEmpty?: (value: void) => void;
+}
+function UnitEvent(_props: UnitEventProps) {
+    readCallback(_props.onEmpty, "UnitEvent.onEmpty");
+    return createElement("span", null, "unit");
+}
+export { UnitEvent };

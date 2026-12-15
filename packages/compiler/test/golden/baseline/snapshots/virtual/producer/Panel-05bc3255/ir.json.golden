@@ -1,0 +1,220 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "source": {
+    "file": "entry.ts",
+    "start": 132,
+    "end": 474
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "drv_label:1",
+        "name": "label",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 226,
+          "end": 403
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "switchValue:2",
+            "name": "switchValue",
+            "type": "text",
+            "source": {
+              "file": "entry.ts",
+              "start": 250,
+              "end": 260
+            }
+          },
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "primary"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 242,
+            "end": 395
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "operandType": "text",
+            "left": {
+              "kind": "ref",
+              "id": "switchValue:2"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "primary"
+              }
+            }
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "First"
+                }
+              },
+              "source": {
+                "file": "entry.ts",
+                "start": 290,
+                "end": 305
+              }
+            }
+          ],
+          "else": [
+            {
+              "kind": "if",
+              "test": {
+                "kind": "bin",
+                "op": "eq",
+                "operandType": "text",
+                "left": {
+                  "kind": "ref",
+                  "id": "switchValue:2"
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "secondary"
+                  }
+                }
+              },
+              "then": [
+                {
+                  "kind": "return",
+                  "value": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "Second"
+                    }
+                  },
+                  "source": {
+                    "file": "entry.ts",
+                    "start": 334,
+                    "end": 350
+                  }
+                }
+              ],
+              "else": [
+                {
+                  "kind": "return",
+                  "value": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "Other"
+                    }
+                  },
+                  "source": {
+                    "file": "entry.ts",
+                    "start": 370,
+                    "end": 385
+                  }
+                }
+              ],
+              "source": {
+                "file": "entry.ts",
+                "start": 242,
+                "end": 395
+              }
+            }
+          ],
+          "source": {
+            "file": "entry.ts",
+            "start": 242,
+            "end": 395
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:3",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 447,
+          "end": 462
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_label:1"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 447,
+            "end": 462
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_label:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:3",
+        "source": {
+          "file": "entry.ts",
+          "start": 447,
+          "end": 462
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 427,
+      "end": 464
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

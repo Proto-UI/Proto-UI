@@ -1,0 +1,70 @@
+import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+export interface PanelProjection {
+    readonly first: number;
+    readonly second: number;
+}
+export interface PanelHandle extends PanelProjection {
+    apply(): ActionDispatch<void>;
+}
+const Panel = defineComponent({
+    name: "Panel",
+    props: {
+        base: {
+            type: Number as unknown as PropType<number>,
+            default: 1
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: PanelProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(props, { expose: $expose }) {
+        const $owner = new LiveInputs(() => ({
+            base: props.base as unknown === undefined ? 1 : readNumber(props.base, "Panel.base")
+        }));
+        const $initialInputs = $owner.read();
+        const first: number = 0;
+        const second: number = 0;
+        const stateCell = shallowRef<{
+            readonly "st_first:1": number;
+            readonly "st_second:3": number;
+        }>(Object.freeze({ "st_first:1": first, "st_second:3": second }));
+        function apply(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let first_2: number = stateCell.value["st_first:1"];
+                let second_2: number = stateCell.value["st_second:3"];
+                const n = $inputs.base + 5;
+                first_2 = n;
+                second_2 = n + 1;
+                stateCell.value = Object.freeze({ "st_first:1": first_2, "st_second:3": second_2 });
+                return;
+            });
+        }
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            get first(): number {
+                $owner.read();
+                return stateCell.value["st_first:1"];
+            },
+            get second(): number {
+                $owner.read();
+                return stateCell.value["st_second:3"];
+            },
+            apply: apply
+        });
+        return () => (() => {
+            const $renderInputs = $owner.read();
+            return h("span", {
+                style: readCallback(props.appearance, "Panel.appearance")?.(Object.freeze({
+                    first: stateCell.value["st_first:1"],
+                    second: stateCell.value["st_second:3"]
+                }))
+            }, ["ok"]);
+        })();
+    }
+});
+export { Panel };

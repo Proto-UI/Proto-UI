@@ -1,0 +1,61 @@
+import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
+import Vue, { type CreateElement, type VNode } from "vue";
+export interface ClockProjection {
+}
+export interface ClockHandle extends ClockProjection {
+    sample(): ActionDispatch<void>;
+}
+const ClockKey = Symbol();
+const readClockOwner = (vm: object) => (vm as {
+    [ClockKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ClockHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[ClockKey];
+const Clock = Vue.extend({
+    name: "Clock",
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const sample_2 = Vue.observable({
+            value: Object.freeze({
+                value: 0 as number
+            })
+        });
+        function sample(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let sample_3: number = sample_2.value.value;
+                sample_3 = performance.now();
+                sample_2.value = Object.freeze({
+                    value: sample_3
+                });
+                return;
+            });
+        }
+        Object.defineProperty($vm, ClockKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {}, []),
+                handle: Object.freeze({
+                    sample: sample
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readClockOwner(this).render(h);
+    },
+    computed: {
+        handle(): ClockHandle {
+            return readClockOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readClockOwner(this).beforeDestroy();
+    }
+});
+export { Clock };

@@ -1,0 +1,152 @@
+{
+  "version": 6,
+  "id": "P",
+  "name": "P",
+  "source": {
+    "file": "main.ts",
+    "start": 122,
+    "end": 334
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_n:1",
+        "name": "n",
+        "type": "number",
+        "source": {
+          "file": "main.ts",
+          "start": 192,
+          "end": 246
+        }
+      },
+      "init": "init_n:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_n:2",
+        "name": "init_n",
+        "type": "number",
+        "source": {
+          "file": "main.ts",
+          "start": 236,
+          "end": 243
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "4000000000000000"
+            }
+          },
+          "source": {
+            "file": "main.ts",
+            "start": 242,
+            "end": 243
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:3",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "main.ts",
+          "start": 289,
+          "end": 322
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "gt",
+              "left": {
+                "kind": "state",
+                "id": "st_n:1"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "3ff0000000000000"
+                }
+              }
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "big"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "small"
+              }
+            }
+          },
+          "source": {
+            "file": "main.ts",
+            "start": 289,
+            "end": 322
+          }
+        }
+      ],
+      "dependencies": [
+        "st_n:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "i",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:3",
+        "source": {
+          "file": "main.ts",
+          "start": 289,
+          "end": 322
+        }
+      }
+    ],
+    "source": {
+      "file": "main.ts",
+      "start": 271,
+      "end": 324
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

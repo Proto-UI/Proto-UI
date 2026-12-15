@@ -1,0 +1,19 @@
+import 'package:flutter/widgets.dart';
+
+class Badge extends StatefulWidget {
+  const Badge({super.key, this.caption = 'ready'});
+  final String caption;
+  @override State<Badge> createState() => BadgeState();
+}
+
+class BadgeState extends State<Badge> {
+
+  String _text() {
+    return widget.caption;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(_text());
+  }
+}

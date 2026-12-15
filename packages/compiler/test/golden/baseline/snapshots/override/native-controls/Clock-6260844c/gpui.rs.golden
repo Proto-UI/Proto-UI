@@ -1,0 +1,74 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+#[derive(Clone, Debug)] pub struct ClockProps {  }
+impl ClockProps { pub fn new() -> Self { Self {  } } }
+impl Default for ClockProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct ClockProjection {  }
+impl ClockProjection {  }
+pub struct Clock { props: ClockProps, appearance: Option<Box<dyn Fn(&ClockProjection, &mut Sty)>>, field_0: f64, publication: p::PublicationQueue<ClockCommand> }
+pub struct ClockActions<'a, 'app> { owner: &'a mut Clock, cx: &'a mut Cx<'app, Clock> }
+impl ClockActions<'_, '_> {
+  pub fn sample(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(ClockCommand::Action1(), __pui_c), |_, _| {}) }
+}
+enum ClockCommand { Props(ClockProps), Action1() }
+impl Clock {
+pub fn new(props: ClockProps) -> Self {
+  let field_0 = Self::__pui_fn_0();
+  Self { props, appearance: None, field_0, publication: p::PublicationQueue::new() }
+}
+pub fn with_appearance(mut self, s: impl Fn(&ClockProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
+pub fn projection(&self) -> ClockProjection { ClockProjection {  } }
+pub fn set_props(&mut self, props: ClockProps, cx: &mut Cx<Self>) -> ActionOutcome {  self.__pui_submit(ClockCommand::Props(props), cx) }
+pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> ClockActions<'a, 'app> { ClockActions { owner: self, cx } }
+fn __pui_submit(&mut self, cmd: ClockCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  if self.publication.publishing { self.publication.q.push_back(cmd); return Queued; }
+  self.__pui_run(cmd, cx)
+}
+fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+  self.publication.publishing = false;
+  while !self.publication.publishing {
+    let Some(cmd) = self.publication.q.pop_front() else { break; };
+    self.__pui_run(cmd, cx);
+  }
+}
+fn __pui_run(&mut self, cmd: ClockCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  match cmd {
+    ClockCommand::Props(props) => {
+      let changed = false; self.props = props;
+      if changed {
+        p::begin_delivery(cx);
+        cx.notify();
+        self.publication.mark(cx, true, Self::__pui_resume);
+      }
+      Committed
+    }
+    ClockCommand::Action1() => {
+      let mut pending_0 = p::PendingWrite::new(&self.field_0);
+      pending_0.write((::std::time::SystemTime::now().duration_since(::std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64() * 1000.0)));
+      if let Some(next) = pending_0.finish() {
+        self.field_0 = next;
+      }
+      return Committed;
+    }
+  }
+}
+fn __pui_fn_0() -> f64 {
+  return f64::from_bits(0x0000000000000000_u64);
+}
+}
+impl g::Render for Clock {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    {
+      let mut node = g::div().flex().flex_row();
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;

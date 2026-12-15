@@ -1,0 +1,38 @@
+import { useInputState } from "@proto.ui/compiler/support/react";
+import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { omittedInput, presentInput, readCallback, readText } from "@proto.ui/compiler/support/values";
+import { createElement } from "react";
+export interface PanelProps {
+    readonly value?: string;
+    readonly fallback?: string;
+    readonly onChange?: (value: string) => void;
+}
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: string;
+};
+function initialize_local(value_2: Data0, fallback_2: string): string {
+    const matched = value_2;
+    if (matched.kind === "present") {
+        const accepted = matched.value;
+        return accepted;
+    }
+    else {
+        return fallback_2;
+    }
+}
+function Panel(props: PanelProps) {
+    const value = props.value === undefined ? omittedInput : presentInput(readText(props.value, "Panel.value"));
+    const fallback = Object.hasOwn(props, "fallback") ? readText(props.fallback, "Panel.fallback") : "init";
+    const $published = {
+        value: value,
+        fallback: fallback,
+        $signal_change: readCallback(props.onChange, "Panel.onChange")
+    };
+    const $owner = useRetainedInputs($published);
+    const [localCell, local] = useInputState($published, () => initialize_local(value, fallback), ($before, $after, $local) => $after.value.kind === "present" && ($before.value.kind === "omitted" || !($before.value.value === $after.value.value)) ? $after.value.value : $local);
+    return createElement("span", null, local);
+}
+export { Panel };

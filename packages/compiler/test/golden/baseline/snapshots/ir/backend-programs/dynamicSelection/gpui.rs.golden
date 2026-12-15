@@ -1,0 +1,109 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+pub type DynamicSelectionData0 = Option<String>;
+fn __pui_changed_0(l: &DynamicSelectionData0, r: &DynamicSelectionData0) -> bool { match (l, r) { (Some(a), Some(b)) => (*a != *b), (None, None) => false, _ => true } }
+#[derive(Clone, Debug)] pub struct DynamicSelectionProps { pub selection: DynamicSelectionData0 }
+impl DynamicSelectionProps { pub fn new() -> Self { Self { selection: None } } }
+impl Default for DynamicSelectionProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct DynamicSelectionProjection { current: String }
+impl DynamicSelectionProjection { pub fn current(&self) -> &str { self.current.as_str() } }
+#[derive(Clone, Debug)] pub enum DynamicSelectionSignal { request(String) }
+impl g::EventEmitter<DynamicSelectionSignal> for DynamicSelection {}
+impl g::EventEmitter<p::SegmentFailure> for DynamicSelection {}
+pub struct DynamicSelection { props: DynamicSelectionProps, appearance: Option<Box<dyn Fn(&DynamicSelectionProjection, &mut Sty)>>, field_0: String, publication: p::PublicationQueue<DynamicSelectionCommand> }
+pub struct DynamicSelectionActions<'a, 'app> { owner: &'a mut DynamicSelection, cx: &'a mut Cx<'app, DynamicSelection> }
+impl DynamicSelectionActions<'_, '_> {
+  pub fn choose(&mut self, arg_0: String) -> p::ValueOutcome<String> {
+    if !self.owner.publication.publishing && !p::is_delivering(self.cx) { return self.owner.__pui_value_2(self.cx, arg_0).into(); }
+    p::queue_value(!self.owner.publication.publishing, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_2(cx, arg_0, reply))
+  }
+  pub fn discard(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(DynamicSelectionCommand::Action3(), __pui_c), |f, c| c.emit(f)) }
+}
+enum DynamicSelectionCommand { Props(DynamicSelectionProps), Action3(), Value2(String, p::ValueReply<String>) }
+impl DynamicSelection {
+pub fn new(props: DynamicSelectionProps) -> Self {
+  let field_0 = Self::__pui_fn_4(&props.selection);
+  Self { props, appearance: None, field_0, publication: p::PublicationQueue::new() }
+}
+pub fn with_appearance(mut self, s: impl Fn(&DynamicSelectionProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
+pub fn projection(&self) -> DynamicSelectionProjection { DynamicSelectionProjection { current: Self::__pui_fn_1((&self.field_0).as_str()) } }
+pub fn set_props(&mut self, props: DynamicSelectionProps, cx: &mut Cx<Self>) -> ActionOutcome {  self.__pui_submit(DynamicSelectionCommand::Props(props), cx) }
+pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> DynamicSelectionActions<'a, 'app> { DynamicSelectionActions { owner: self, cx } }
+fn __pui_submit(&mut self, cmd: DynamicSelectionCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  if self.publication.publishing { self.publication.q.push_back(cmd); return Queued; }
+  self.__pui_run(cmd, cx)
+}
+fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+  self.publication.publishing = false;
+  while !self.publication.publishing {
+    let Some(cmd) = self.publication.q.pop_front() else { break; };
+    if let ActionOutcome::Failed(f) = self.__pui_run(cmd, cx) { cx.emit(f); self.publication.mark(cx, false, Self::__pui_resume); }
+  }
+}
+fn __pui_run(&mut self, cmd: DynamicSelectionCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  match cmd {
+    DynamicSelectionCommand::Props(props) => {
+      let changed = __pui_changed_0(&(self.props.selection), &(props.selection)); self.props = props;
+      if changed {
+        p::begin_delivery(cx);
+        if let Some(value) = &self.props.selection { self.field_0 = value.clone(); }
+        cx.notify();
+        self.publication.mark(cx, true, Self::__pui_resume);
+      }
+      Committed
+    }
+    DynamicSelectionCommand::Action3() => {
+      let mut pending_0 = p::PendingWrite::new(&self.field_0);
+      pending_0.write(String::from("unpublished"));
+      return ActionOutcome::Failed(p::SegmentFailure { reason: "selection-refused", file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 });
+    }
+    DynamicSelectionCommand::Value2(arg_0, reply) => { let result = self.__pui_value_2(cx, arg_0); reply.complete(result); Committed }
+  }
+}
+fn __pui_value_2(&mut self, cx: &mut Cx<Self>, arg_0: String) -> p::ValueCompletion<String> {
+  let local_1: String = arg_0;
+  let local_2: String = Self::__pui_fn_1((&self.field_0).as_str());
+  p::begin_delivery(cx);
+  cx.emit(DynamicSelectionSignal::request(local_1));
+  self.publication.mark(cx, true, Self::__pui_resume);
+  return p::ValueCompletion::Committed(local_2);
+}
+fn __pui_submit_value_2(&mut self, cx: &mut Cx<Self>, arg_0: String, reply: p::ValueReply<String>) {
+  if self.publication.publishing { self.publication.q.push_back(DynamicSelectionCommand::Value2(arg_0, reply)); return; }
+  let result = self.__pui_value_2(cx, arg_0); reply.complete(result);
+}
+fn __pui_fn_0() -> String {
+  return String::from("initial");
+}
+fn __pui_fn_1(f0: &str) -> String {
+  return String::from(f0);
+}
+fn __pui_fn_4(p0: &DynamicSelectionData0) -> String {
+  match p0 {
+    Some(local_1) => {
+      return String::from(local_1.as_str());
+    }
+    None => {
+      return Self::__pui_fn_0();
+    }
+  }
+}
+}
+impl g::Render for DynamicSelection {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    let text_1 = Str::from(Self::__pui_fn_1((&self.field_0).as_str()));
+    {
+      let mut node = g::div().flex().flex_row();
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node = node.child(g::Text::new(("DynamicSelection/1", cx.entity_id()).into(), text_1));
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;

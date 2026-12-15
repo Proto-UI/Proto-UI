@@ -1,0 +1,53 @@
+import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, committed, deferAction, disposed, observeNativeAction, readBool, readText } from "@proto.ui/compiler/support/react";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { createFocusTarget } from "@proto.ui/compiler/support/traits";
+import { createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
+
+export interface PanelProps {
+  readonly a?: string;
+  readonly instanceAssociations?: InstanceAssociations;
+}
+function readPanelInputs($props: PanelProps) {
+  return { a: (Object.hasOwn($props, "a") ? readText($props.a, "Panel.a") : "x"), instanceAssociations: $props.instanceAssociations };
+}
+type PanelInputs = ReturnType<typeof readPanelInputs>;
+function same(n: number): string {
+  return n === 0 ? "own" : "n";
+}
+function text(n: number): string {
+  return same(n);
+}
+function Panel($props: PanelProps) {
+  const [$focusTarget] = useState(() => createFocusTarget());
+  const [$labelParticipant] = useState(() => createLabelParticipant());
+  useLayoutEffect(() => $labelParticipant.update($props.instanceAssociations), [$props.instanceAssociations, $props.instanceAssociations?.controlLabel]);
+  const $inputs = readPanelInputs($props);
+  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
+    $focusTarget.attach($root, $signal, (f, v) => { observeNativeAction(publishFocus(f, v)); }, undefined);
+    $labelParticipant.attach($root, $signal, { naming: false, activation: false });
+  }));
+  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
+  const $owner = usePublishedInputs($inputs);
+  const [focused] = useState<boolean>(() => false);
+  const [focusVisible] = useState<boolean>(() => false);
+  const [n] = useState<number>(() => 0);
+  const [$self] = useState(() => ({ focused, focusVisible, n }));
+  function publishFocus(value0: boolean, value1: boolean): ActionDispatch {
+    if ($owner.active()) {
+      readBool(value0, "Panel.publishFocus.value0");
+      readBool(value1, "Panel.publishFocus.value1");
+    }
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      $self.focused = value0;
+      $self.focusVisible = value1;
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  return createElement("div", { tabIndex: 0, ref: $bindInputs }, text(n));
+}
+export { Panel };

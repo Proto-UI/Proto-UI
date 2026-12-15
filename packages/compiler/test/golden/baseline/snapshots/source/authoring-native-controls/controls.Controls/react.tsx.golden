@@ -1,0 +1,513 @@
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { createFilePicker, createImageView, createTextControl } from "@proto.ui/compiler/support/native-controls";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
+import { type ActionDispatch, type ActionResult, type InputLease, committed, deferAction, dispatchAction, disposed, finishAction, observeCallback, observeNativeAction, observeNativeTask, omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText, readTextList, sendSignals } from "@proto.ui/compiler/support/react";
+import { usePublishedInputs, useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
+import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
+
+type Data1 = {};
+type Data2 = {
+    readonly value: string;
+};
+type Data3 = {
+    readonly kind: "none";
+} | {
+    readonly kind: "some";
+    readonly value: string;
+};
+function readData3($v: unknown, $o: string): Data3 {
+    return (o => {
+        switch (readEnum(ownMember(o, "kind", $o), ["none", "some"], $o)) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", $o), $o + ".value") });
+        }
+    })(readObject($v, $o));
+}
+type Data4 = {
+    readonly direction: string;
+    readonly end: number;
+    readonly start: number;
+};
+function readData4($v: unknown, $o: string): Data4 {
+    return (o => Object.freeze({ direction: readText(ownMember(o, "direction", $o), $o + ".direction"), end: readNumber(ownMember(o, "end", $o), $o + ".end"), start: readNumber(ownMember(o, "start", $o), $o + ".start") }))(readObject($v, $o));
+}
+type Data5 = {
+    readonly value: Data4;
+};
+type Data6 = {
+    readonly kind: "none";
+} | {
+    readonly kind: "some";
+    readonly value: Data4;
+};
+function readData6($v: unknown, $o: string): Data6 {
+    return (o => {
+        switch (readEnum(ownMember(o, "kind", $o), ["none", "some"], $o)) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readData4(ownMember(o, "value", $o), $o + ".value") });
+        }
+    })(readObject($v, $o));
+}
+type Data7 = {
+    readonly composing: boolean;
+    readonly data: Data3;
+    readonly inputType: Data3;
+    readonly selection: Data6;
+    readonly type: string;
+    readonly value: string;
+};
+function readData7($v: unknown, $o: string): Data7 {
+    return (o => Object.freeze({ composing: readBool(ownMember(o, "composing", $o), $o + ".composing"), data: readData3(ownMember(o, "data", $o), $o + ".data"), inputType: readData3(ownMember(o, "inputType", $o), $o + ".inputType"), selection: readData6(ownMember(o, "selection", $o), $o + ".selection"), type: readText(ownMember(o, "type", $o), $o + ".type"), value: readText(ownMember(o, "value", $o), $o + ".value") }))(readObject($v, $o));
+}
+type Data8 = readonly string[];
+type Data9 = {
+    readonly count: number;
+    readonly names: Data8;
+    readonly totalBytes: number;
+};
+function readData9($v: unknown, $o: string): Data9 {
+    return (o => Object.freeze({ count: readNumber(ownMember(o, "count", $o), $o + ".count"), names: readTextList(ownMember(o, "names", $o), $o + ".names"), totalBytes: readNumber(ownMember(o, "totalBytes", $o), $o + ".totalBytes") }))(readObject($v, $o));
+}
+
+export interface ControlsProps {
+}
+function Controls($props: ControlsProps) {
+  return createElement("div", null, createElement(Single, { key: "single" }), createElement(Multi, { key: "multi" }), createElement(Picture, { key: "picture" }), createElement(Picker, { key: "picker" }), createElement(Countdown, { key: "countdown" }));
+}
+export { Controls };
+
+export interface SingleProps {
+  readonly value?: string;
+  readonly defaultValue?: string;
+  readonly disabled?: boolean;
+  readonly readOnly?: boolean;
+  readonly placeholder?: string;
+  readonly maxLength?: number;
+  readonly fieldName?: string;
+  readonly onEdited?: (value: Data7) => void;
+  readonly ref?: Ref<SingleHandle>;
+}
+export interface SingleHandle {
+  readonly rename: (next: string) => ActionDispatch;
+  readonly focusSelf: (options?: FocusRequestOptions) => void;
+}
+function readSingleInputs($props: SingleProps) {
+  return { value: ($props.value === undefined ? omittedInput : presentInput(readText($props.value, "Single.value"))), defaultValue: (Object.hasOwn($props, "defaultValue") ? readText($props.defaultValue, "Single.defaultValue") : "initial"), disabled: (Object.hasOwn($props, "disabled") ? readBool($props.disabled, "Single.disabled") : false), readOnly: (Object.hasOwn($props, "readOnly") ? readBool($props.readOnly, "Single.readOnly") : false), placeholder: (Object.hasOwn($props, "placeholder") ? readText($props.placeholder, "Single.placeholder") : ""), maxLength: (Object.hasOwn($props, "maxLength") ? readNumber($props.maxLength, "Single.maxLength") : 64), fieldName: (Object.hasOwn($props, "fieldName") ? readText($props.fieldName, "Single.fieldName") : ""), onEdited: readCallback($props.onEdited, "Single.onEdited") };
+}
+type SingleInputs = ReturnType<typeof readSingleInputs>;
+function name(fieldName: string, suffix: string): string {
+  return fieldName + suffix;
+}
+function text_control_name(fieldName: string, suffix: string): string {
+  return name(fieldName, suffix);
+}
+const Single = forwardRef<SingleHandle, SingleProps>(function Single($props, $ref) {
+  const [$nativeControl] = useState(() => createTextControl());
+  const [$focusTarget] = useState(() => createFocusTarget());
+  const $inputs = readSingleInputs($props);
+  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
+    $focusTarget.attach($root, $signal, (f, v) => { observeNativeAction(publishFocus(f, v)); }, () => { const $inputs = $owner.read(); return !($inputs.disabled); });
+    $nativeControl.attach($root, $signal, ($f) => { observeNativeAction(publish($f)); });
+  }));
+  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
+  const $owner = useRetainedInputs($inputs);
+  const [focused] = useState<boolean>(() => false);
+  const [focusVisible] = useState<boolean>(() => false);
+  const [suffix, setSuffix] = useState<string>(() => "");
+  const [$self] = useState(() => ({ focused, focusVisible, suffix }));
+  function $updateNativeControl(): void {
+    const $inputs = $owner.read();
+    $nativeControl.update({ value: $inputs.value, defaultValue: $inputs.defaultValue, disabled: $inputs.disabled, readOnly: $inputs.readOnly, placeholder: $inputs.placeholder, maxLength: $inputs.maxLength, name: text_control_name($inputs.fieldName, $self.suffix) });
+  }
+  function rename(next: string): ActionDispatch {
+    if ($owner.active()) {
+      readText(next, "Single.rename.next");
+    }
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      $self.suffix = next;
+      setSuffix(next);
+      $updateNativeControl();
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  function publishFocus(value0: boolean, value1: boolean): ActionDispatch {
+    if ($owner.active()) {
+      readBool(value0, "Single.publishFocus.value0");
+      readBool(value1, "Single.publishFocus.value1");
+    }
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      $self.focused = value0;
+      $self.focusVisible = value1;
+      $updateNativeControl();
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  function publish(facts: Data7): ActionDispatch {
+    if ($owner.active()) {
+      facts = readData7(facts, "Single.publish.facts");
+    }
+    return dispatchAction($owner, ($inputs) => {
+      const operand = facts;
+      return sendSignals($owner, ($i: SingleInputs) => {
+          $i.onEdited?.(operand);
+      });
+    });
+  }
+  useLayoutEffect(() => { $nativeControl.update({ value: $inputs.value, defaultValue: $inputs.defaultValue, disabled: $inputs.disabled, readOnly: $inputs.readOnly, placeholder: $inputs.placeholder, maxLength: $inputs.maxLength, name: text_control_name($inputs.fieldName, suffix) }); });
+  const $view = createElement("input", { tabIndex: $inputs.disabled ? -1 : 0, ref: $bindInputs });
+  const $handle = useRef<SingleHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    rename(next: string) { return rename(next); },
+    focusSelf(options?: FocusRequestOptions) { $focusTarget.focusSelf(options); },
+  })), [$owner], $view);
+});
+export { Single };
+
+export interface MultiProps {
+  readonly value?: string;
+  readonly defaultValue?: string;
+  readonly disabled?: boolean;
+  readonly readOnly?: boolean;
+  readonly placeholder?: string;
+  readonly maxLength?: number;
+  readonly fieldName?: string;
+  readonly onEdited?: (value: Data7) => void;
+  readonly ref?: Ref<MultiHandle>;
+}
+export interface MultiHandle {
+  readonly rename: (next: string) => ActionDispatch;
+  readonly focusSelf: (options?: FocusRequestOptions) => void;
+}
+function readMultiInputs($props: MultiProps) {
+  return { value: ($props.value === undefined ? omittedInput : presentInput(readText($props.value, "Multi.value"))), defaultValue: (Object.hasOwn($props, "defaultValue") ? readText($props.defaultValue, "Multi.defaultValue") : "initial"), disabled: (Object.hasOwn($props, "disabled") ? readBool($props.disabled, "Multi.disabled") : false), readOnly: (Object.hasOwn($props, "readOnly") ? readBool($props.readOnly, "Multi.readOnly") : false), placeholder: (Object.hasOwn($props, "placeholder") ? readText($props.placeholder, "Multi.placeholder") : ""), maxLength: (Object.hasOwn($props, "maxLength") ? readNumber($props.maxLength, "Multi.maxLength") : 64), fieldName: (Object.hasOwn($props, "fieldName") ? readText($props.fieldName, "Multi.fieldName") : ""), onEdited: readCallback($props.onEdited, "Multi.onEdited") };
+}
+type MultiInputs = ReturnType<typeof readMultiInputs>;
+function name_2(fieldName: string, suffix: string): string {
+  return fieldName + suffix;
+}
+function text_control_name_2(fieldName: string, suffix: string): string {
+  return name_2(fieldName, suffix);
+}
+const Multi = forwardRef<MultiHandle, MultiProps>(function Multi($props, $ref) {
+  const [$nativeControl] = useState(() => createTextControl());
+  const [$focusTarget] = useState(() => createFocusTarget());
+  const $inputs = readMultiInputs($props);
+  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
+    $focusTarget.attach($root, $signal, (f, v) => { observeNativeAction(publishFocus(f, v)); }, () => { const $inputs = $owner.read(); return !($inputs.disabled); });
+    $nativeControl.attach($root, $signal, ($f) => { observeNativeAction(publish($f)); });
+  }));
+  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
+  const $owner = useRetainedInputs($inputs);
+  const [focused] = useState<boolean>(() => false);
+  const [focusVisible] = useState<boolean>(() => false);
+  const [suffix, setSuffix] = useState<string>(() => "");
+  const [$self] = useState(() => ({ focused, focusVisible, suffix }));
+  function $updateNativeControl(): void {
+    const $inputs = $owner.read();
+    $nativeControl.update({ value: $inputs.value, defaultValue: $inputs.defaultValue, disabled: $inputs.disabled, readOnly: $inputs.readOnly, placeholder: $inputs.placeholder, maxLength: $inputs.maxLength, name: text_control_name_2($inputs.fieldName, $self.suffix) });
+  }
+  function rename(next: string): ActionDispatch {
+    if ($owner.active()) {
+      readText(next, "Multi.rename.next");
+    }
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      $self.suffix = next;
+      setSuffix(next);
+      $updateNativeControl();
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  function publishFocus(value0: boolean, value1: boolean): ActionDispatch {
+    if ($owner.active()) {
+      readBool(value0, "Multi.publishFocus.value0");
+      readBool(value1, "Multi.publishFocus.value1");
+    }
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      $self.focused = value0;
+      $self.focusVisible = value1;
+      $updateNativeControl();
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  function publish(facts: Data7): ActionDispatch {
+    if ($owner.active()) {
+      facts = readData7(facts, "Multi.publish.facts");
+    }
+    return dispatchAction($owner, ($inputs) => {
+      const operand = facts;
+      return sendSignals($owner, ($i: MultiInputs) => {
+          $i.onEdited?.(operand);
+      });
+    });
+  }
+  useLayoutEffect(() => { $nativeControl.update({ value: $inputs.value, defaultValue: $inputs.defaultValue, disabled: $inputs.disabled, readOnly: $inputs.readOnly, placeholder: $inputs.placeholder, maxLength: $inputs.maxLength, name: text_control_name_2($inputs.fieldName, suffix) }); });
+  const $view = createElement("textarea", { tabIndex: $inputs.disabled ? -1 : 0, ref: $bindInputs });
+  const $handle = useRef<MultiHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    rename(next: string) { return rename(next); },
+    focusSelf(options?: FocusRequestOptions) { $focusTarget.focusSelf(options); },
+  })), [$owner], $view);
+});
+export { Multi };
+
+export interface PictureProps {
+  readonly uri?: string;
+  readonly description?: string;
+  readonly decorative?: boolean;
+  readonly fit?: "contain" | "cover" | "fill";
+  readonly onStatus?: (value: string) => void;
+}
+function readPictureInputs($props: PictureProps) {
+  return { uri: (Object.hasOwn($props, "uri") ? readText($props.uri, "Picture.uri") : ""), description: (Object.hasOwn($props, "description") ? readText($props.description, "Picture.description") : ""), decorative: (Object.hasOwn($props, "decorative") ? readBool($props.decorative, "Picture.decorative") : false), fit: (Object.hasOwn($props, "fit") ? readEnum($props.fit, ["contain", "cover", "fill"], "Picture.fit") : "contain"), onStatus: readCallback($props.onStatus, "Picture.onStatus") };
+}
+type PictureInputs = ReturnType<typeof readPictureInputs>;
+function Picture($props: PictureProps) {
+  const [$nativeControl] = useState(() => createImageView());
+  const $inputs = readPictureInputs($props);
+  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
+    $nativeControl.attach($root, $signal, ($f) => { observeNativeAction(observe($f)); });
+  }));
+  const $owner = usePublishedInputs($inputs);
+  function $updateNativeControl(): void {
+    const $inputs = $owner.read();
+    $nativeControl.update({ src: $inputs.uri, alt: $inputs.description, decorative: $inputs.decorative, fit: $inputs.fit });
+  }
+  function observe(status: string): ActionDispatch {
+    if ($owner.active()) {
+      readText(status, "Picture.observe.status");
+    }
+    return dispatchAction($owner, ($inputs) => {
+      const operand = status;
+      return sendSignals($owner, ($i: PictureInputs) => {
+          $i.onStatus?.(operand);
+      });
+    });
+  }
+  useLayoutEffect(() => { $nativeControl.update({ src: $inputs.uri, alt: $inputs.description, decorative: $inputs.decorative, fit: $inputs.fit }); });
+  return createElement("img", { ref: $bindInputs });
+}
+export { Picture };
+
+export interface PickerProps {
+  readonly accept?: string;
+  readonly multiple?: boolean;
+  readonly disabled?: boolean;
+  readonly onSelected?: (value: Data9) => void;
+  readonly ref?: Ref<PickerHandle>;
+}
+export interface PickerHandle {
+  readonly resetSelection: () => void;
+}
+function readPickerInputs($props: PickerProps) {
+  return { accept: (Object.hasOwn($props, "accept") ? readText($props.accept, "Picker.accept") : ""), multiple: (Object.hasOwn($props, "multiple") ? readBool($props.multiple, "Picker.multiple") : false), disabled: (Object.hasOwn($props, "disabled") ? readBool($props.disabled, "Picker.disabled") : false), onSelected: readCallback($props.onSelected, "Picker.onSelected") };
+}
+type PickerInputs = ReturnType<typeof readPickerInputs>;
+const Picker = forwardRef<PickerHandle, PickerProps>(function Picker($props, $ref) {
+  const [$nativeControl] = useState(() => createFilePicker());
+  const $inputs = readPickerInputs($props);
+  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
+    $nativeControl.attach($root, $signal, ($f) => { observeNativeAction(observe($f)); });
+  }));
+  const $owner = useRetainedInputs($inputs);
+  function $updateNativeControl(): void {
+    const $inputs = $owner.read();
+    $nativeControl.update({ accept: $inputs.accept, multiple: $inputs.multiple, disabled: $inputs.disabled });
+  }
+  function observe(facts: Data9): ActionDispatch {
+    if ($owner.active()) {
+      facts = readData9(facts, "Picker.observe.facts");
+    }
+    return dispatchAction($owner, ($inputs) => {
+      const operand = facts;
+      return sendSignals($owner, ($i: PickerInputs) => {
+          $i.onSelected?.(operand);
+      });
+    });
+  }
+  useLayoutEffect(() => { $nativeControl.update({ accept: $inputs.accept, multiple: $inputs.multiple, disabled: $inputs.disabled }); });
+  const $view = createElement("input", { type: "file", ref: $bindInputs });
+  const $handle = useRef<PickerHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    resetSelection() { $nativeControl.reset(); },
+  })), [$owner], $view);
+});
+export { Picker };
+
+export interface CountdownProjection {
+  readonly remaining: number;
+  readonly fired: number;
+  readonly status: string;
+}
+export interface CountdownProps {
+  readonly onElapsed?: (value: number) => void;
+  readonly appearance?: (projection: CountdownProjection) => CSSProperties;
+  readonly ref?: Ref<CountdownHandle>;
+}
+export interface CountdownHandle extends CountdownProjection {
+  readonly start: (duration: number) => ActionDispatch;
+  readonly pause: () => ActionDispatch;
+  readonly resume: () => ActionDispatch;
+  readonly stop: () => ActionDispatch;
+}
+function readCountdownInputs($props: CountdownProps) {
+  return { onElapsed: readCallback($props.onElapsed, "Countdown.onElapsed") };
+}
+type CountdownInputs = ReturnType<typeof readCountdownInputs>;
+type CountdownTimerView = { $publication: number | undefined; $owner: InputLease<CountdownInputs>; $deliver: (() => ActionResult) | undefined; task_deadline: number; task_fired: number; task_status: string };
+function task_timer($view: CountdownTimerView, $task: TaskControl<CountdownTimerView, void>, duration: number): TaskExit<CountdownTimerView, void> {
+  $view.task_deadline = performance.now() + duration;
+  $view.task_status = "waiting";
+  const operand = duration;
+  $view.$publication = 0;
+  const arg: number = operand;
+  return $task.await($signal_2 => ownedDelay(arg, $signal_2), ($view, $task, result) => {
+      switch (result.kind) {
+          case "err": {
+              $view.task_status = result.error;
+              $view.$publication = 1;
+              return $task.complete(undefined);
+              break;
+          }
+          case "ok": {
+              break;
+          }
+      }
+      $view.task_fired = result.value;
+      $view.task_status = "finished";
+      $view.$publication = 2;
+      return $task.complete(undefined);
+  });
+}
+const Countdown = forwardRef<CountdownHandle, CountdownProps>(function Countdown($props, $ref) {
+  const $inputs = readCountdownInputs($props);
+  const $owner = useRetainedInputs($inputs);
+  const [remaining, setRemaining] = useState<number>(() => 0);
+  const [deadline] = useState<number>(() => 0);
+  const [fired, setFired] = useState<number>(() => 0);
+  const [status, setStatus] = useState<string>(() => "idle");
+  const [$self] = useState(() => ({ remaining, deadline, fired, status }));
+  const [$tasks] = useState(() => ({
+    $task_timer: new OwnedTaskGroup<CountdownTimerView, void>("latest", ($enter) => dispatchAction($owner, () => $enter(($body) => {
+      const $view: CountdownTimerView = { $publication: undefined, $owner: $owner, $deliver: undefined, task_deadline: $self.deadline, task_fired: $self.fired, task_status: $self.status }; $body($view);
+      switch ($view.$publication) {
+        case 0: {
+          const next = $view.task_deadline;
+          if (!Object.is($self.deadline, next)) {
+              $self.deadline = next;
+          }
+          const next_2 = $view.task_status;
+          if (!($self.status === next_2)) {
+              $self.status = next_2;
+              setStatus(next_2);
+          }
+          break;
+        }
+        case 1: {
+          const next_3 = $view.task_status;
+          if (!($self.status === next_3)) {
+              $self.status = next_3;
+              setStatus(next_3);
+          }
+          break;
+        }
+        case 2: {
+          const prev_obs_0 = $self.fired;
+          const next_4 = $view.task_fired;
+          if (!Object.is($self.fired, next_4)) {
+              $self.fired = next_4;
+              setFired(next_4);
+          }
+          const next_5 = $view.task_status;
+          if (!($self.status === next_5)) {
+              $self.status = next_5;
+              setStatus(next_5);
+          }
+          const chg_obs_0 = !Object.is(prev_obs_0, $self.fired);
+          if (chg_obs_0) observeCallback(report());
+          break;
+        }
+      }
+      return $view.$deliver?.() ?? finishAction($owner);
+    }))),
+  }));
+  const [$retireTasks] = useState(() => () => { $tasks.$task_timer.dispose(); });
+  useTaskLifetime($retireTasks);
+  function start(duration: number): ActionDispatch {
+    if ($owner.active()) {
+      readNumber(duration, "Countdown.start.duration");
+    }
+    return dispatchAction($owner, () => {
+      const operand = duration;
+      return sendSignals($owner, () => {
+          $tasks.$task_timer.start($afterCommit => $afterCommit(), ($view_2, $task_2) => task_timer($view_2, $task_2, operand), observeNativeTask);
+      });
+    });
+  }
+  function pause(): ActionDispatch {
+    return dispatchAction($owner, () => {
+      let w_remaining = $self.remaining;
+      let w_status = $self.status;
+      w_remaining = $self.deadline - performance.now();
+      w_status = "paused";
+      $self.remaining = w_remaining;
+      setRemaining(w_remaining);
+      $self.status = w_status;
+      setStatus(w_status);
+      return sendSignals($owner, () => {
+          $tasks.$task_timer.cancel($afterCommit => $afterCommit());
+      });
+    });
+  }
+  function resume(): ActionDispatch {
+    return dispatchAction($owner, () => {
+      const operand = $self.remaining;
+      return sendSignals($owner, () => {
+          $tasks.$task_timer.start($afterCommit => $afterCommit(), ($view_2, $task_2) => task_timer($view_2, $task_2, operand), observeNativeTask);
+      });
+    });
+  }
+  function stop(): ActionDispatch {
+    return dispatchAction($owner, () => {
+      let w_status = $self.status;
+      w_status = "stopped";
+      $self.status = w_status;
+      setStatus(w_status);
+      return sendSignals($owner, () => {
+          $tasks.$task_timer.cancel($afterCommit => $afterCommit());
+      });
+    });
+  }
+  function report(): ActionDispatch {
+    return dispatchAction($owner, ($inputs) => {
+      const operand = $self.fired;
+      return sendSignals($owner, ($i: CountdownInputs) => {
+          $i.onElapsed?.(operand);
+      });
+    });
+  }
+  const $view = createElement("span", { style: readCallback($props.appearance, "Countdown.appearance")?.(Object.freeze({ remaining: remaining, fired: fired, status: status })) }, status);
+  const $handle = useRef<CountdownHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get remaining() { $owner.read(); return $self.remaining; },
+    get fired() { $owner.read(); return $self.fired; },
+    get status() { $owner.read(); return $self.status; },
+    start(duration: number) { return start(duration); },
+    pause() { return pause(); },
+    resume() { return resume(); },
+    stop() { return stop(); },
+  })), [$owner], $view, true);
+});
+export { Countdown };

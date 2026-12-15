@@ -1,0 +1,98 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+pub type EqualsParityData0 = Option<String>;
+fn __pui_changed_0(l: &EqualsParityData0, r: &EqualsParityData0) -> bool { match (l, r) { (Some(a), Some(b)) => (*a != *b), (None, None) => false, _ => true } }
+#[derive(Clone, Debug, PartialEq)] pub struct EqualsParityData1 { pub label: String, pub score: f64 }
+fn __pui_changed_1(l: &EqualsParityData1, r: &EqualsParityData1) -> bool { (l.label != r.label) || p::diff_f64(l.score, r.score) }
+#[derive(Clone, Debug, PartialEq)] pub struct EqualsParityData2 { pub value: f64 }
+fn __pui_changed_2(l: &EqualsParityData2, r: &EqualsParityData2) -> bool { p::diff_f64(l.value, r.value) }
+#[derive(Clone, Debug, PartialEq)] pub struct EqualsParityData3 { pub error: String }
+fn __pui_changed_3(l: &EqualsParityData3, r: &EqualsParityData3) -> bool { (l.error != r.error) }
+#[derive(Clone, Debug, PartialEq)] pub enum EqualsParityData4 { Case0(EqualsParityData3), Case1(EqualsParityData2) }
+impl EqualsParityData4 {
+  pub fn kind(&self) -> &'static str { match self { Self::Case0(_) => "err", Self::Case1(_) => "ok" } }
+  pub fn err(a0: String) -> Self { Self::Case0(EqualsParityData3 { error: a0 }) }
+  pub fn as_err(&self) -> Option<&EqualsParityData3> { match self { Self::Case0(p) => Some(p), _ => None } }
+  pub fn ok(a0: f64) -> Self { Self::Case1(EqualsParityData2 { value: a0 }) }
+  pub fn as_ok(&self) -> Option<&EqualsParityData2> { match self { Self::Case1(p) => Some(p), _ => None } }
+}
+fn __pui_changed_4(l: &EqualsParityData4, r: &EqualsParityData4) -> bool { match (l, r) { (EqualsParityData4::Case0(a), EqualsParityData4::Case0(b)) => __pui_changed_3(a, b), (EqualsParityData4::Case1(a), EqualsParityData4::Case1(b)) => __pui_changed_2(a, b), _ => true } }
+#[derive(Clone, Debug, PartialEq)] pub struct EqualsParityData5 { pub __brand: String, pub debugName: String }
+fn __pui_changed_5(l: &EqualsParityData5, r: &EqualsParityData5) -> bool { (l.__brand != r.__brand) || (l.debugName != r.debugName) }
+#[derive(Clone, Debug, PartialEq)] pub struct EqualsParityData6 { pub count: f64, pub tag: EqualsParityData5 }
+fn __pui_changed_6(l: &EqualsParityData6, r: &EqualsParityData6) -> bool { p::diff_f64(l.count, r.count) || __pui_changed_5(&(l.tag), &(r.tag)) }
+#[derive(Clone, Debug)] pub struct EqualsParityProps { pub leftNum: f64, pub rightNum: f64, pub leftText: String, pub rightText: String, pub optA: EqualsParityData0, pub optB: EqualsParityData0, pub ok: bool }
+impl EqualsParityProps { pub fn new() -> Self { Self { leftNum: f64::from_bits(0x0000000000000000_u64), rightNum: f64::from_bits(0x0000000000000000_u64), leftText: String::from("a"), rightText: String::from("a"), optA: None, optB: None, ok: true } } }
+impl Default for EqualsParityProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct EqualsParityProjection { records: String, presence: String, outcome: String, branded: String }
+impl EqualsParityProjection { pub fn records(&self) -> &str { self.records.as_str() } pub fn presence(&self) -> &str { self.presence.as_str() } pub fn outcome(&self) -> &str { self.outcome.as_str() } pub fn branded(&self) -> &str { self.branded.as_str() } }
+pub struct EqualsParity { props: EqualsParityProps, appearance: Option<Box<dyn Fn(&EqualsParityProjection, &mut Sty)>> }
+impl EqualsParity {
+pub fn new(props: EqualsParityProps) -> Self {
+  Self { props, appearance: None }
+}
+pub fn with_appearance(mut self, s: impl Fn(&EqualsParityProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
+pub fn projection(&self) -> EqualsParityProjection { EqualsParityProjection { records: Self::__pui_fn_0(*(&self.props.leftNum), (&self.props.leftText).as_str(), *(&self.props.rightNum), (&self.props.rightText).as_str()), presence: Self::__pui_fn_1(&self.props.optA, &self.props.optB), outcome: Self::__pui_fn_2(*(&self.props.ok), *(&self.props.leftNum), (&self.props.leftText).as_str(), *(&self.props.rightNum)), branded: Self::__pui_fn_3((&self.props.leftText).as_str(), (&self.props.rightText).as_str()) } }
+pub fn set_props(&mut self, props: EqualsParityProps, cx: &mut Cx<Self>) {
+  let changed = p::diff_f64(self.props.leftNum, props.leftNum) || p::diff_f64(self.props.rightNum, props.rightNum) || (self.props.leftText != props.leftText) || (self.props.rightText != props.rightText) || __pui_changed_0(&(self.props.optA), &(props.optA)) || __pui_changed_0(&(self.props.optB), &(props.optB)) || (self.props.ok != props.ok); self.props = props;
+  if changed {
+    cx.notify();
+  }
+}
+fn __pui_fn_0(p0: f64, p2: &str, p1: f64, p3: &str) -> String {
+  let local_1: EqualsParityData1 = EqualsParityData1 { score: p0, label: String::from(p2) };
+  let local_2: EqualsParityData1 = EqualsParityData1 { score: p1, label: String::from(p3) };
+  return (if (&local_1 == &local_2) { String::from("1") } else { String::from("0") });
+}
+fn __pui_fn_1(p4: &EqualsParityData0, p5: &EqualsParityData0) -> String {
+  let local_1: EqualsParityData0 = (p4).clone();
+  let local_2: EqualsParityData0 = (p5).clone();
+  return (if (&local_1 == &local_2) { String::from("1") } else { String::from("0") });
+}
+fn __pui_fn_2(p6: bool, p0: f64, p2: &str, p1: f64) -> String {
+  let local_1: EqualsParityData4 = (if p6 { EqualsParityData4::Case1(EqualsParityData2 { value: p0 }) } else { EqualsParityData4::Case0(EqualsParityData3 { error: String::from(p2) }) });
+  let local_2: EqualsParityData4 = EqualsParityData4::Case1(EqualsParityData2 { value: p1 });
+  return (if (&local_1 == &local_2) { String::from("1") } else { String::from("0") });
+}
+fn __pui_fn_3(p2: &str, p3: &str) -> String {
+  let local_1: EqualsParityData6 = EqualsParityData6 { tag: EqualsParityData5 { __brand: String::from(p2), debugName: String::from("same") }, count: f64::from_bits(0x3ff0000000000000_u64) };
+  let local_2: EqualsParityData6 = EqualsParityData6 { tag: EqualsParityData5 { __brand: String::from(p3), debugName: String::from("same") }, count: f64::from_bits(0x3ff0000000000000_u64) };
+  return (if (&local_1 == &local_2) { String::from("1") } else { String::from("0") });
+}
+fn __pui_fn_4(p0: f64, p2: &str, p1: f64, p3: &str) -> String {
+  return Self::__pui_fn_0(p0, p2, p1, p3);
+}
+fn __pui_fn_5(p4: &EqualsParityData0, p5: &EqualsParityData0) -> String {
+  return Self::__pui_fn_1(p4, p5);
+}
+fn __pui_fn_6(p6: bool, p0: f64, p2: &str, p1: f64) -> String {
+  return Self::__pui_fn_2(p6, p0, p2, p1);
+}
+fn __pui_fn_7(p2: &str, p3: &str) -> String {
+  return Self::__pui_fn_3(p2, p3);
+}
+}
+impl g::Render for EqualsParity {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    let text_1 = Str::from(Self::__pui_fn_4(*(&self.props.leftNum), (&self.props.leftText).as_str(), *(&self.props.rightNum), (&self.props.rightText).as_str()));
+    let text_2 = Str::from(Self::__pui_fn_5(&self.props.optA, &self.props.optB));
+    let text_3 = Str::from(Self::__pui_fn_6(*(&self.props.ok), *(&self.props.leftNum), (&self.props.leftText).as_str(), *(&self.props.rightNum)));
+    let text_4 = Str::from(Self::__pui_fn_7((&self.props.leftText).as_str(), (&self.props.rightText).as_str()));
+    {
+      let mut node = g::div().flex().flex_row();
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node = node.child(g::Text::new(("EqualsParity/1", cx.entity_id()).into(), text_1));
+      node = node.child(g::Text::new(("EqualsParity/2", cx.entity_id()).into(), text_2));
+      node = node.child(g::Text::new(("EqualsParity/3", cx.entity_id()).into(), text_3));
+      node = node.child(g::Text::new(("EqualsParity/4", cx.entity_id()).into(), text_4));
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;

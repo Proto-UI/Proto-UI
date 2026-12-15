@@ -1,0 +1,418 @@
+{
+  "version": 6,
+  "id": "BlurPanel",
+  "name": "BlurPanel",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+    "start": 4285,
+    "end": 4925
+  },
+  "props": [
+    {
+      "id": "prop:mode",
+      "name": "mode",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+        "start": 4392,
+        "end": 4460
+      },
+      "default": {
+        "kind": "text",
+        "value": "auto"
+      },
+      "options": [
+        "auto",
+        "opaque"
+      ]
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [
+    {
+      "id": "ev_sample:1",
+      "name": "sample",
+      "type": "data:4",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+        "start": 4489,
+        "end": 4531
+      }
+    }
+  ],
+  "capabilities": [
+    {
+      "kind": "material",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+        "start": 4537,
+        "end": 4708
+      },
+      "inputs": [],
+      "callback": "act_recordBlur:2",
+      "meta": {
+        "material": {
+          "source": {
+            "kind": "in-app-backdrop"
+          }
+        }
+      }
+    },
+    {
+      "kind": "material-rule",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+        "start": 4714,
+        "end": 4840
+      },
+      "inputs": [
+        {
+          "name": "when",
+          "fn": "rule_when:3",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 4723,
+            "end": 4839
+          }
+        }
+      ],
+      "meta": {
+        "candidate": {
+          "intent": "adaptive-blur",
+          "tone": "light"
+        }
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "act_recordBlur:2",
+        "name": "recordBlur",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+          "start": 4641,
+          "end": 4699
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_value",
+          "name": "value",
+          "type": "data:4",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 4647,
+            "end": 4652
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ev_sample:1",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_value"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 4667,
+            "end": 4691
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "rule_when:3",
+        "name": "when",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+          "start": 4737,
+          "end": 4772
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "prop",
+              "id": "prop:mode"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "auto"
+              }
+            },
+            "operandType": "text"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 4744,
+            "end": 4772
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:mode"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:4",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+          "start": 4908,
+          "end": 4914
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "Blur"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 4908,
+            "end": 4914
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "style:5",
+        "name": "style",
+        "type": "tokens",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+          "start": 4887,
+          "end": 4903
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "blur-panel"
+              ]
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 4887,
+            "end": 4903
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:4",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+          "start": 4908,
+          "end": 4914
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+      "start": 4863,
+      "end": 4916
+    },
+    "style": "style:5"
+  },
+  "types": [
+    {
+      "kind": "text-list",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+        "start": 4489,
+        "end": 4531
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+        "start": 4489,
+        "end": 4531
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "value",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 4489,
+            "end": 4531
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+        "start": 4489,
+        "end": 4531
+      }
+    },
+    {
+      "kind": "tagged",
+      "discriminant": "kind",
+      "cases": [
+        {
+          "tag": "none",
+          "payload": "data:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 4489,
+            "end": 4531
+          }
+        },
+        {
+          "tag": "some",
+          "payload": "data:2",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 4489,
+            "end": 4531
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+        "start": 4489,
+        "end": 4531
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "decision",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 4489,
+            "end": 4531
+          }
+        },
+        {
+          "name": "diagnostics",
+          "type": "data:0",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 4489,
+            "end": 4531
+          }
+        },
+        {
+          "name": "effectiveMotion",
+          "type": "data:3",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 4489,
+            "end": 4531
+          }
+        },
+        {
+          "name": "generation",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 4489,
+            "end": 4531
+          }
+        },
+        {
+          "name": "requestedIntent",
+          "type": "data:3",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 4489,
+            "end": 4531
+          }
+        },
+        {
+          "name": "revision",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 4489,
+            "end": 4531
+          }
+        },
+        {
+          "name": "selectedBackend",
+          "type": "data:3",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 4489,
+            "end": 4531
+          }
+        },
+        {
+          "name": "selectedProfile",
+          "type": "data:3",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 4489,
+            "end": 4531
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+        "start": 4489,
+        "end": 4531
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

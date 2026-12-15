@@ -1,0 +1,37 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+function text_2(on_2: boolean): string {
+    return on_2 ? "On" : "Off";
+}
+const HostLabelKey = Symbol();
+const readHostLabelOwner = (vm: object) => (vm as {
+    [HostLabelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[HostLabelKey];
+const HostLabel = Vue.extend({
+    name: "HostLabel",
+    props: {
+        label: {
+            type: String as unknown as PropType<string>,
+            default: ""
+        }
+    },
+    data() {
+        const $vm = this;
+        const on: boolean = false;
+        Object.defineProperty($vm, HostLabelKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const label = $vm.label as unknown === undefined ? "" : readText($vm.label, "HostLabel.label");
+                    return h("span", {}, [label, text_2(on)]);
+                })()
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readHostLabelOwner(this).render(h);
+    }
+});
+export { HostLabel };

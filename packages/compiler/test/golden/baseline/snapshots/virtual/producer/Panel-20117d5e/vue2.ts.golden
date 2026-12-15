@@ -1,0 +1,90 @@
+import { type ActionDispatch, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly created: () => void;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
+
+interface PanelInputs {
+  readonly preferenceSource?: WebPreferenceSource;
+}
+const Panel = Vue.extend({
+  name: "Panel",
+  props: {
+    preferenceSource: { type: Object as PropType<WebPreferenceSource>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): PanelInputs => ({ preferenceSource: $vm.preferenceSource });
+    const $published = $read; let $inputs!: PanelInputs;
+    const $owner = new (LiveInputs)($published);
+    const $preferences = new (PreferenceObserver)(["preference.contrast"]);
+    const init_preference_contrast: string = "unknown";
+    const st_a: number = 1;
+    const $st: { st_preference_contrast: string } = Vue.observable({ st_preference_contrast: init_preference_contrast });
+    const fn_depth = (n: number): number => {
+      if (n <= 0) {
+          return 0;
+      }
+      const rest = fn_depth(n - 1);
+      return rest + 1;
+    };
+    const fn_depthOf = (n: number): number => fn_depth(n);
+    const fn_text = (): string => (fn_depthOf(3) > 2 ? "deep" : "shallow");
+    const act_publishPreferences = (value0: string): ActionDispatch => {
+      if ($owner.active()) {
+        readText(value0, "Panel.publishPreferences.value0");
+      }
+      if (!$owner.active()) return disposed;
+      const $run = () => {
+        $st.st_preference_contrast = value0;
+        return committed;
+      };
+      if (deferAction) return deferAction($owner, $run);
+      $owner.read();
+      return $run() ?? committed;
+    };
+    const $init = () => {
+      $vm.$watch('preferenceSource', (v: any) => $preferences.update(v), { immediate: true });
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $preferences.attach($root, $signal, ($v) => { observeNativeAction(act_publishPreferences($v[0])); }, $owner.read().preferenceSource);
+    });
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("i", {  }, [fn_text()]);
+    };
+    Object.defineProperty($vm, PanelKey, { value: { render: $render, created: $init, mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
+  },
+  render(h: CreateElement): VNode {
+      return readPanelOwner(this).render(h);
+  },
+  created() {
+      readPanelOwner(this).created();
+  },
+  mounted() {
+      readPanelOwner(this).mounted();
+  },
+  activated() {
+      readPanelOwner(this).activated();
+  },
+  deactivated() {
+      readPanelOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readPanelOwner(this).beforeDestroy();
+  },
+});
+export { Panel };

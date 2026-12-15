@@ -1,0 +1,513 @@
+{
+  "version": 6,
+  "id": "SwitchProbe",
+  "name": "SwitchProbe",
+  "source": {
+    "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+    "start": 246,
+    "end": 914
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_log:1",
+        "name": "log",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+          "start": 315,
+          "end": 372
+        }
+      },
+      "init": "init_log:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_log:2",
+        "name": "init_log",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+          "start": 361,
+          "end": 369
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": ""
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+            "start": 367,
+            "end": 369
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_choose:3",
+        "name": "choose",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+          "start": 414,
+          "end": 773
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_log:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": ""
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+            "start": 435,
+            "end": 452
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "switchValue:4",
+            "name": "switchValue",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+              "start": 463,
+              "end": 471
+            }
+          },
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "b"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+            "start": 455,
+            "end": 712
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "operandType": "text",
+            "left": {
+              "kind": "ref",
+              "id": "switchValue:4"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "a"
+              }
+            }
+          },
+          "then": [
+            {
+              "kind": "set",
+              "target": "st_log:1",
+              "value": {
+                "kind": "bin",
+                "op": "concat",
+                "left": {
+                  "kind": "state",
+                  "id": "st_log:1"
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "a"
+                  }
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+                "start": 489,
+                "end": 522
+              }
+            }
+          ],
+          "else": [
+            {
+              "kind": "if",
+              "test": {
+                "kind": "bin",
+                "op": "eq",
+                "operandType": "text",
+                "left": {
+                  "kind": "ref",
+                  "id": "switchValue:4"
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "b"
+                  }
+                }
+              },
+              "then": [
+                {
+                  "kind": "set",
+                  "target": "st_log:1",
+                  "value": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "state",
+                      "id": "st_log:1"
+                    },
+                    "right": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": "b"
+                      }
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+                    "start": 620,
+                    "end": 653
+                  }
+                },
+                {
+                  "kind": "set",
+                  "target": "st_log:1",
+                  "value": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "state",
+                      "id": "st_log:1"
+                    },
+                    "right": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": "c"
+                      }
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+                    "start": 668,
+                    "end": 701
+                  }
+                }
+              ],
+              "else": [
+                {
+                  "kind": "if",
+                  "test": {
+                    "kind": "bin",
+                    "op": "eq",
+                    "operandType": "text",
+                    "left": {
+                      "kind": "ref",
+                      "id": "switchValue:4"
+                    },
+                    "right": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": "c"
+                      }
+                    }
+                  },
+                  "then": [
+                    {
+                      "kind": "set",
+                      "target": "st_log:1",
+                      "value": {
+                        "kind": "bin",
+                        "op": "concat",
+                        "left": {
+                          "kind": "state",
+                          "id": "st_log:1"
+                        },
+                        "right": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "text",
+                            "value": "c"
+                          }
+                        }
+                      },
+                      "source": {
+                        "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+                        "start": 668,
+                        "end": 701
+                      }
+                    }
+                  ],
+                  "else": [
+                    {
+                      "kind": "set",
+                      "target": "st_log:1",
+                      "value": {
+                        "kind": "bin",
+                        "op": "concat",
+                        "left": {
+                          "kind": "state",
+                          "id": "st_log:1"
+                        },
+                        "right": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "text",
+                            "value": "d"
+                          }
+                        }
+                      },
+                      "source": {
+                        "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+                        "start": 572,
+                        "end": 605
+                      }
+                    },
+                    {
+                      "kind": "set",
+                      "target": "st_log:1",
+                      "value": {
+                        "kind": "bin",
+                        "op": "concat",
+                        "left": {
+                          "kind": "state",
+                          "id": "st_log:1"
+                        },
+                        "right": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "text",
+                            "value": "b"
+                          }
+                        }
+                      },
+                      "source": {
+                        "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+                        "start": 620,
+                        "end": 653
+                      }
+                    },
+                    {
+                      "kind": "set",
+                      "target": "st_log:1",
+                      "value": {
+                        "kind": "bin",
+                        "op": "concat",
+                        "left": {
+                          "kind": "state",
+                          "id": "st_log:1"
+                        },
+                        "right": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "text",
+                            "value": "c"
+                          }
+                        }
+                      },
+                      "source": {
+                        "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+                        "start": 668,
+                        "end": 701
+                      }
+                    }
+                  ],
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+                    "start": 455,
+                    "end": 712
+                  }
+                }
+              ],
+              "source": {
+                "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+                "start": 455,
+                "end": 712
+              }
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+            "start": 455,
+            "end": 712
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_log:1",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "state",
+              "id": "st_log:1"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "!"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+            "start": 715,
+            "end": 748
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_log:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+            "start": 751,
+            "end": 771
+          }
+        }
+      ],
+      "dependencies": [
+        "st_log:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_log:5",
+        "name": "proj_log",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+          "start": 845,
+          "end": 848
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_log:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_log:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+            "start": 845,
+            "end": 848
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:6",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+          "start": 891,
+          "end": 904
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_log:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+            "start": 891,
+            "end": 904
+          }
+        }
+      ],
+      "dependencies": [
+        "st_log:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "log",
+      "fn": "proj_log:5"
+    }
+  ],
+  "actions": [
+    {
+      "name": "choose",
+      "fn": "act_choose:3"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:6",
+        "source": {
+          "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+          "start": 891,
+          "end": 904
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+      "start": 870,
+      "end": 906
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

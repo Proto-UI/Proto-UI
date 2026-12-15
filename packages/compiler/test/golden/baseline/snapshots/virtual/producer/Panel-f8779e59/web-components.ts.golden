@@ -1,0 +1,79 @@
+import { readEnum } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+interface PanelInputs {
+  readonly kind: string;
+}
+export class Panel extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["kind"]); }
+  #p: "first" | "second" | undefined;
+  #_in: PanelInputs | undefined;
+  #_with<T>(v: PanelInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0;
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #t_2: Text | undefined;
+  #m(): string {
+    return this.#_in!.kind;
+  }
+  #m_2(): number {
+    return 0;
+  }
+  #m_3(): number {
+    return 0;
+  }
+  #m_4(): number {
+    return 2;
+  }
+  #m_5(): string {
+    return "M0 0";
+  }
+  get kind(): "first" | "second" | undefined { return this.#p; }
+  set kind(value: "first" | "second" | undefined) { this.#p = value; this.#_inv(); }
+  #_read(): PanelInputs {
+    return {
+      kind: this.#p === undefined ? "first" : readEnum(this.#p, ["first", "second"], "Panel.kind"),
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("div");
+      this.#_root = _root;
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      this.#t_2 = this.ownerDocument.createTextNode(""); _root.append(this.#t_2);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#t_2 = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_read(), () => {
+      { const $s = (() => { switch (this.#m()) { case "first": return [(() => { const g = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "circle"); g.setAttribute("cx", String(this.#m_2())); g.setAttribute("cy", String(this.#m_3())); g.setAttribute("r", String(this.#m_4()));  return g; })()]; case "second": return [(() => { const g_2 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path"); g_2.setAttribute("d", String(this.#m_5()));  return g_2; })()]; default: return []; } })(), $r = this.ownerDocument.createRange(); $r.setStartAfter(this.#t!); $r.setEndBefore(this.#t_2!); $r.deleteContents(); this.#t_2!.before(...$s); }
+    });
+  }
+}

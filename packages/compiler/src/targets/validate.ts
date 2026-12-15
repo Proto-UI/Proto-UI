@@ -9,6 +9,7 @@ import {
   isSvgAttribute,
   isSvgTag,
   materialError,
+  nativeControlIssue,
   PREFERENCE_KEYS,
   SVG_REQUIRED,
 } from '../capabilities.ts';
@@ -39,7 +40,6 @@ export type DiagnosticCategory =
   | 'compiler-missing';
 export type DiagnosticCode = string;
 export interface ValidateOptions {
-  verifyGenerated?: boolean;
   /** Lexical scope/exit nodes are introduced by action-helper expansion. */
   expanded?: boolean;
   /** Commit nodes are produced only by segment realization. */
@@ -151,7 +151,11 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       }
     } else if (dt.kind === 'tagged') {
       if (!isScalarText(dt.discriminant) || !dt.cases.length)
-        reject('ir-shape', dt.source, 'A tagged type requires a discriminant and at least one case.');
+        reject(
+          'ir-shape',
+          dt.source,
+          'A tagged type requires a discriminant and at least one case.'
+        );
       const tags = new Set<string>();
       for (const arm of dt.cases) {
         if (!isScalarText(arm.tag)) reject('ir-shape', arm.source, 'Invalid tag text.');
@@ -162,7 +166,11 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         if (payload?.kind !== 'record')
           reject('ir-shape', arm.source, `Tagged arm ${arm.tag} requires record payload.`);
         if (payload.fields.some((field) => field.name === dt.discriminant))
-          reject('ir-shape', arm.source, `Payload would overwrite discriminant ${dt.discriminant}.`);
+          reject(
+            'ir-shape',
+            arm.source,
+            `Payload would overwrite discriminant ${dt.discriminant}.`
+          );
       }
     }
     if (
@@ -694,26 +702,9 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     );
     if (firstPres && body.view.kind === 'slot')
       fail('ir-shape', firstPres.source, 'Presentation capability requires element root.');
-    const hasNativeCap = body.capabilities.some(
-      (c) => CAPABILITY_REGISTRY[c.kind]?.category === 'native'
-    );
-    const activeNativeCap = body.capabilities.some(
-      (c) =>
-        CAPABILITY_REGISTRY[c.kind]?.category === 'native' && (c.inputs.length > 0 || c.callback)
-    );
     const nodes = [...viewNodes(body.view)];
-    const hasNativeNode = nodes.some(
-      (n) => n.kind === 'element' && n.tag === 'native-control'
-    );
-    const badNativeRoot =
-      body.view.kind === 'element' &&
-      body.view.tag === 'native-control' &&
-      body.view.children.length > 0;
-    if ((activeNativeCap && !hasNativeNode) || badNativeRoot)
-      fail('ir-shape', body.view.source, 'Native control requires native-control view root.');
-    if (!hasNativeCap && hasNativeNode) {
-      fail('ir-shape', body.view.source, 'native-control view requires native capability.');
-    }
+    const controlIssue = nativeControlIssue(body.capabilities, body.view, nodes);
+    if (controlIssue) fail('ir-shape', body.view.source, controlIssue);
     validateBehaviors(ir, body, {
       ...options,
       functions: fns,
@@ -756,7 +747,8 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         seen.add(value);
         if (value.kind === 'cond') pending.push(value.then, value.else);
         else if (value.kind === 'derived') pending.push(projectedValue(value.id));
-        else if (value.kind === 'call' && !value.args.length) pending.push(projectedValue(value.fn));
+        else if (value.kind === 'call' && !value.args.length)
+          pending.push(projectedValue(value.fn));
         else if (value.kind === 'lit' && value.value.kind === 'text') keys.add(value.value.value);
         else if (value.kind === 'prop') {
           const options = props.get(value.id)?.options;

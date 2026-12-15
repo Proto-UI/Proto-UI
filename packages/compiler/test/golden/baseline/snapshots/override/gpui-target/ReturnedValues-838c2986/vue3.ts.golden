@@ -1,0 +1,116 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, deferAction, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
+import { readBool, readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+type Data0 = {
+    readonly label: string;
+    readonly total: number;
+};
+export interface ReturnedValuesProjection {
+    readonly current: number;
+}
+export interface ReturnedValuesHandle extends ReturnedValuesProjection {
+    increment(delta: number): ActionDispatch<number>;
+    snapshot(detailed: boolean): ActionDispatch<Data0>;
+    announce(delta: number): ActionDispatch<number>;
+    echo(value: string): ActionDispatch<string>;
+    idle(): ActionDispatch<void>;
+}
+const ReturnedValues = defineComponent({
+    name: "ReturnedValues",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: ReturnedValuesProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    emits: {
+        changed: (_v: number) => true
+    },
+    setup(_props, { emit: $emit, expose: $expose }) {
+        const $owner = new LiveInputs(() => undefined);
+        const count = shallowRef<number>(0);
+        function increment(delta: number): ActionDispatch<number> {
+            if (!$owner.active())
+                return disposed;
+            readNumber(delta, "ReturnedValues.increment.delta");
+            return dispatchAction($owner, (): ActionResult<number> => {
+                count.value = count.value + delta;
+                const operand = count.value;
+                return actionValue(committed, operand);
+            });
+        }
+        function snapshot(detailed: boolean): ActionDispatch<Data0> {
+            if (!$owner.active())
+                return disposed;
+            readBool(detailed, "ReturnedValues.snapshot.detailed");
+            const $run = (): ActionResult<Data0> => {
+                if (detailed) {
+                    const operand = Object.freeze({ total: count.value, label: "detailed" });
+                    return actionValue(committed, operand);
+                }
+                const operand = Object.freeze({ total: count.value, label: "brief" });
+                return actionValue(committed, operand);
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        function announce(delta: number): ActionDispatch<number> {
+            if (!$owner.active())
+                return disposed;
+            readNumber(delta, "ReturnedValues.announce.delta");
+            return dispatchAction($owner, (): ActionResult<number> => {
+                let count_2: number = count.value;
+                const operand = count_2;
+                count_2 = count_2 + delta;
+                const operand_2 = count_2;
+                count.value = count_2;
+                return actionValue(sendSignals($owner, () => {
+                    $emit("changed", operand);
+                }), operand_2);
+            });
+        }
+        function echo(value: string): ActionDispatch<string> {
+            if (!$owner.active())
+                return disposed;
+            readText(value, "ReturnedValues.echo.value");
+            const $run = (): ActionResult<string> => {
+                const operand = value;
+                return actionValue(committed, operand);
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        function idle(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            get current(): number {
+                $owner.read();
+                return count.value;
+            },
+            increment: increment,
+            snapshot: snapshot,
+            announce: announce,
+            echo: echo,
+            idle: idle
+        });
+        return () => h("span", {
+            style: readCallback(_props.appearance, "ReturnedValues.appearance")?.(Object.freeze({
+                current: count.value
+            }))
+        }, ["ready"]);
+    }
+});
+export { ReturnedValues };

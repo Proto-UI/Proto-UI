@@ -1,0 +1,412 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+pub type SyncToneValue = String;
+pub type BranchChoiceValue = String;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)] pub struct MissingContext { pub key: &'static str, pub file: &'static str, pub start: u64, pub end: u64 }
+impl MissingContext { pub const GPUI_STYLE_RESOLVER: &'static str = "gpui:host/style-resolver"; }
+#[derive(Clone, Debug, PartialEq, Eq)] pub struct ChildKeyConflict { pub key: Str, pub file: &'static str, pub start: u64, pub end: u64 }
+#[derive(Clone, Copy)] pub struct __PuiContextKey0(());
+impl pc::NominalKey for __PuiContextKey0 { type Value = String; fn changed(a: &String, b: &String) -> bool { (*a != *b) } }
+impl __PuiContextKey0 {
+  pub(super) const KEY: Self = Self(());
+  pub const fn binding_id(self) -> &'static str { "ctxk:0" }
+  pub fn provider(self, v: String) -> pc::Provider<Self> { pc::Provider::new(v) }
+}
+impl ScopeKey for __PuiContextKey0 { fn bind(self, s: &mut ContextScope, v: Prov<Self>) { s.provider_0 = Some(v); } }
+#[derive(Clone, Copy)] pub struct __PuiContextKey1(());
+impl pc::NominalKey for __PuiContextKey1 { type Value = String; fn changed(a: &String, b: &String) -> bool { (*a != *b) } }
+impl __PuiContextKey1 {
+  pub(super) const KEY: Self = Self(());
+  pub const fn binding_id(self) -> &'static str { "ctxk:1" }
+  pub fn provider(self, v: String) -> pc::Provider<Self> { pc::Provider::new(v) }
+}
+impl ScopeKey for __PuiContextKey1 { fn bind(self, s: &mut ContextScope, v: Prov<Self>) { s.provider_1 = Some(v); } }
+#[derive(Clone)] pub struct ContextScope { provider_0: Option<Prov<__PuiContextKey0>>, provider_1: Option<Prov<__PuiContextKey1>>, resolve_token: Option<Res> }
+impl ContextScope { pub fn new(r: impl Fn(&str, &mut Sty) + 'static) -> Self { Self { provider_0: None, provider_1: None, resolve_token: Some(::std::rc::Rc::new(r)) } } }
+pub trait ScopeKey: pc::NominalKey { fn bind(self, s: &mut ContextScope, v: Prov<Self>); }
+impl ContextScope { pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self { let mut s = self.clone(); k.bind(&mut s, e); s } }
+impl ContextScope {
+  fn same(&self, o: &Self) -> bool { self.provider_0 == o.provider_0 && self.provider_1 == o.provider_1 && self.resolve_token.as_ref().zip(o.resolve_token.as_ref()).map_or(self.resolve_token.is_none() && o.resolve_token.is_none(), |(a, b)| ::std::rc::Rc::ptr_eq(a, b)) }
+  fn withdraw(&mut self, cx: &mut g::App) { self.provider_0.take(); self.provider_1.take(); if let Some(r) = self.resolve_token.take() { if ::std::rc::Rc::strong_count(&r) == 1 { p::release_after_update(cx, r); } } }
+}
+#[derive(Clone, Debug)] pub struct OwnerProps { pub first: String, pub second: String }
+impl OwnerProps { pub fn new() -> Self { Self { first: String::from("A"), second: String::from("B") } } }
+impl Default for OwnerProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct OwnerProjection {  }
+impl OwnerProjection {  }
+impl g::EventEmitter<ChildKeyConflict> for Owner {}
+pub struct Owner { props: OwnerProps, appearance: Option<Box<dyn Fn(&OwnerProjection, &mut Sty)>>, scope: ContextScope, retired: bool, child_0: Option<(Str, g::Entity<SyncBranch>)>, child_1: Option<(Str, g::Entity<SyncBranch>)> }
+impl Owner {
+fn __pui_observe_release(cx: &Cx<Self>) { cx.on_release(|o: &mut Self, a| o.__pui_release(a)).detach(); }
+fn __pui_release(&mut self, app: &mut g::App) {
+  if ::core::mem::replace(&mut self.retired, true) { return; }
+  if let Some((_, ch)) = self.child_0.take() { ch.update(app, |o, c| o.__pui_retire(c)); }
+  if let Some((_, ch)) = self.child_1.take() { ch.update(app, |o, c| o.__pui_retire(c)); }
+  self.scope.withdraw(app);
+  p::replace_opt(app, &mut self.appearance, None);
+}
+fn __pui_retire(&mut self, cx: &mut Cx<Self>) { self.__pui_release(cx); }
+pub fn mount(props: OwnerProps, scope: &ContextScope, app: &mut g::App) -> Result<g::Entity<Self>, MissingContext> {
+  if scope.provider_0.is_none() { return Err(MissingContext { key: "ctxk:0", file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt", start: 917, end: 947 }); }
+  if scope.resolve_token.is_none() { return Err(MissingContext { key: MissingContext::GPUI_STYLE_RESOLVER, file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt", start: 632, end: 647 }); }
+  Ok(Self::__pui_mount(props, scope, app))
+}
+fn __pui_mount(props: OwnerProps, scope: &ContextScope, app: &mut g::App) -> g::Entity<Self> {
+  use g::AppContext as _;
+  app.new(|cx| {
+    Self::__pui_observe_release(cx);
+    let mut owner = Self { props, appearance: None, scope: scope.clone(), retired: false, child_0: None, child_1: None };
+    owner.__pui_children(cx);
+    owner
+  })
+}
+pub fn set_appearance(&mut self, style: impl Fn(&OwnerProjection, &mut Sty) + 'static, cx: &mut Cx<Self>) {
+  if self.retired { p::release_after_update(cx, style); return; }
+  p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+  cx.notify();
+}
+pub fn child_scope(&self) -> ContextScope { ContextScope { provider_0: self.scope.provider_0.clone(), provider_1: self.scope.provider_1.clone(), resolve_token: self.scope.resolve_token.clone() } }
+pub fn rebind(&mut self, scope: &ContextScope, cx: &mut Cx<Self>) -> Result<(), MissingContext> {
+  if scope.provider_0.is_none() { return Err(MissingContext { key: "ctxk:0", file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt", start: 917, end: 947 }); }
+  if scope.resolve_token.is_none() { return Err(MissingContext { key: MissingContext::GPUI_STYLE_RESOLVER, file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt", start: 632, end: 647 }); }
+  if !(self.retired) { self.__pui_sync(Some(scope), None, cx); }
+  Ok(())
+}
+fn __pui_sync(&mut self, sc: Option<&ContextScope>, pr: Option<OwnerProps>, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+  let moved = if let Some(scope) = sc { if self.scope.same(scope) { false } else {  self.scope.withdraw(cx); self.scope = scope.clone(); true } } else { false };
+  let changed = if let Some(props) = pr { let c = (self.props.first != props.first) || (self.props.second != props.second); self.props = props; moved || c } else { sc.is_none() || moved };
+  if changed {
+    self.__pui_refresh(moved, cx); cx.notify();
+  }
+}
+fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+  self.__pui_children(cx);
+}
+fn __pui_children(&mut self, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+  let key_0 = Str::from(Self::__pui_fn_0((&self.props.first).as_str()));
+  let key_1 = Str::from(Self::__pui_fn_2((&self.props.second).as_str()));
+  let keys = [(&key_0, "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt", 1756, 1848), (&key_1, "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt", 1856, 1950)];
+  for (i, &(k, file, start, end)) in keys.iter().enumerate() { if keys[..i].iter().any(|e| e.0 == k) { cx.emit(ChildKeyConflict { key: k.clone(), file, start, end }); return; } }
+  let scope = self.child_scope();
+  let mut prev_2 = [self.child_0.take(), self.child_1.take()];
+  {
+    let props = SyncBranchProps { id: Self::__pui_fn_1((&self.props.first).as_str()) };
+    let ret = prev_2.iter_mut().find(|e| e.as_ref().is_some_and(|(k, _)| *k == key_0)).and_then(Option::take);
+    let ch = if let Some((_, c)) = ret { c.update(cx, |v, c| v.__pui_link(props, &scope, c)); c } else { SyncBranch::__pui_mount(props, &scope, cx) };
+    self.child_0 = Some((key_0, ch));
+  }
+  {
+    let props = SyncBranchProps { id: Self::__pui_fn_3((&self.props.second).as_str()) };
+    let ret = prev_2.iter_mut().find(|e| e.as_ref().is_some_and(|(k, _)| *k == key_1)).and_then(Option::take);
+    let ch = if let Some((_, c)) = ret { c.update(cx, |v, c| v.__pui_link(props, &scope, c)); c } else { SyncBranch::__pui_mount(props, &scope, cx) };
+    self.child_1 = Some((key_1, ch));
+  }
+  for (_, ch) in prev_2.into_iter().flatten() { ch.update(cx, |o, c| o.__pui_retire(c)); }
+}
+fn __pui_link(&mut self, props: OwnerProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+  self.__pui_sync(Some(scope), Some(props), cx);
+}
+pub fn projection(&self) -> OwnerProjection { OwnerProjection {  } }
+pub fn set_props(&mut self, props: OwnerProps, cx: &mut Cx<Self>) {
+  if self.retired { return ; }
+  self.__pui_sync(None, Some(props), cx);
+}
+fn __pui_fn_0(p0: &str) -> String {
+  return String::from(p0);
+}
+fn __pui_fn_1(p0: &str) -> String {
+  return String::from(p0);
+}
+fn __pui_fn_2(p1: &str) -> String {
+  return String::from(p1);
+}
+fn __pui_fn_3(p1: &str) -> String {
+  return String::from(p1);
+}
+}
+impl g::Render for Owner {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    {
+      let mut node = g::div();
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node = node.children(self.child_0.as_ref().map(|(_, c)| c.clone()));
+      node = node.children(self.child_1.as_ref().map(|(_, c)| c.clone()));
+      node
+    }
+  }
+}
+#[derive(Clone, Debug)] pub struct SyncLeafProps { pub id: String }
+impl SyncLeafProps { pub fn new() -> Self { Self { id: String::from("") } } }
+impl Default for SyncLeafProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct SyncLeafProjection { id: String, tone: String, choice: String }
+impl SyncLeafProjection { pub fn id(&self) -> &str { self.id.as_str() } pub fn tone(&self) -> &str { self.tone.as_str() } pub fn choice(&self) -> &str { self.choice.as_str() } }
+pub struct SyncLeaf { props: SyncLeafProps, appearance: Option<Box<dyn Fn(&SyncLeafProjection, &mut Sty)>>, scope: ContextScope, retired: bool, context_0: pc::BoundContext<__PuiContextKey0>, context_1: pc::BoundContext<__PuiContextKey1> }
+impl SyncLeaf {
+fn __pui_observe_release(cx: &Cx<Self>) { cx.on_release(|o: &mut Self, a| o.__pui_release(a)).detach(); }
+fn __pui_release(&mut self, app: &mut g::App) {
+  if ::core::mem::replace(&mut self.retired, true) { return; }
+  self.context_0.retire();
+  self.context_1.retire();
+  self.scope.withdraw(app);
+  p::replace_opt(app, &mut self.appearance, None);
+}
+fn __pui_retire(&mut self, cx: &mut Cx<Self>) { self.__pui_release(cx); }
+pub fn mount(props: SyncLeafProps, scope: &ContextScope, app: &mut g::App) -> Result<g::Entity<Self>, MissingContext> {
+  if scope.provider_0.is_none() { return Err(MissingContext { key: "ctxk:0", file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt", start: 387, end: 417 }); }
+  if scope.provider_1.is_none() { return Err(MissingContext { key: "ctxk:1", file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt", start: 438, end: 472 }); }
+  if scope.resolve_token.is_none() { return Err(MissingContext { key: MissingContext::GPUI_STYLE_RESOLVER, file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt", start: 632, end: 647 }); }
+  Ok(Self::__pui_mount(props, scope, app))
+}
+fn __pui_mount(props: SyncLeafProps, scope: &ContextScope, app: &mut g::App) -> g::Entity<Self> {
+  use g::AppContext as _;
+  app.new(|cx| {
+    let context_0 = pc::BoundContext::bind(scope.provider_0.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_0.provider() == Some(&pv) { o.__pui_sync(None, None, c); });
+    let context_1 = pc::BoundContext::bind(scope.provider_1.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_1.provider() == Some(&pv) { o.__pui_sync(None, None, c); });
+    Self::__pui_observe_release(cx);
+    let mut owner = Self { props, appearance: None, scope: scope.clone(), retired: false, context_0, context_1 };
+    owner
+  })
+}
+pub fn set_appearance(&mut self, style: impl Fn(&SyncLeafProjection, &mut Sty) + 'static, cx: &mut Cx<Self>) {
+  if self.retired { p::release_after_update(cx, style); return; }
+  p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+  cx.notify();
+}
+pub fn child_scope(&self) -> ContextScope { ContextScope { provider_0: self.scope.provider_0.clone(), provider_1: self.scope.provider_1.clone(), resolve_token: self.scope.resolve_token.clone() } }
+pub fn rebind(&mut self, scope: &ContextScope, cx: &mut Cx<Self>) -> Result<(), MissingContext> {
+  if scope.provider_0.is_none() { return Err(MissingContext { key: "ctxk:0", file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt", start: 387, end: 417 }); }
+  if scope.provider_1.is_none() { return Err(MissingContext { key: "ctxk:1", file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt", start: 438, end: 472 }); }
+  if scope.resolve_token.is_none() { return Err(MissingContext { key: MissingContext::GPUI_STYLE_RESOLVER, file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt", start: 632, end: 647 }); }
+  if !(self.retired) { self.__pui_sync(Some(scope), None, cx); }
+  Ok(())
+}
+fn __pui_sync(&mut self, sc: Option<&ContextScope>, pr: Option<SyncLeafProps>, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+  let moved = if let Some(scope) = sc { if self.scope.same(scope) { false } else { if self.context_0.provider() != scope.provider_0.as_ref() { self.context_0 = pc::BoundContext::bind(scope.provider_0.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_0.provider() == Some(&pv) { o.__pui_sync(None, None, c); }); } if self.context_1.provider() != scope.provider_1.as_ref() { self.context_1 = pc::BoundContext::bind(scope.provider_1.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_1.provider() == Some(&pv) { o.__pui_sync(None, None, c); }); } self.scope.withdraw(cx); self.scope = scope.clone(); true } } else { false };
+  let changed = if let Some(props) = pr { let c = (self.props.id != props.id); self.props = props; moved || c } else { sc.is_none() || moved };
+  if changed {
+    self.__pui_refresh(moved, cx); cx.notify();
+  }
+}
+fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+}
+fn __pui_link(&mut self, props: SyncLeafProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+  self.__pui_sync(Some(scope), Some(props), cx);
+}
+pub fn projection(&self) -> SyncLeafProjection { SyncLeafProjection { id: Self::__pui_fn_0((&self.props.id).as_str()), tone: Self::__pui_fn_1((&*self.context_0.read()).as_str()), choice: Self::__pui_fn_2((&*self.context_1.read()).as_str()) } }
+pub fn set_props(&mut self, props: SyncLeafProps, cx: &mut Cx<Self>) {
+  if self.retired { return ; }
+  self.__pui_sync(None, Some(props), cx);
+}
+fn __pui_fn_0(p0: &str) -> String {
+  return String::from(p0);
+}
+fn __pui_fn_1(c0: &str) -> String {
+  return String::from(c0);
+}
+fn __pui_fn_2(c1: &str) -> String {
+  return String::from(c1);
+}
+fn __pui_fn_3(p0: &str) -> String {
+  return String::from(p0);
+}
+fn __pui_fn_4() -> String {
+  return String::from(":");
+}
+fn __pui_fn_5(c0: &str) -> String {
+  return String::from(c0);
+}
+fn __pui_fn_6() -> String {
+  return String::from("/");
+}
+fn __pui_fn_7(c1: &str) -> String {
+  return String::from(c1);
+}
+fn __pui_fn_8() -> g::ArcCow<'static, [Str]> {
+  return { static T: &[Str] = &[Str::new_static("sync-leaf")]; g::ArcCow::Borrowed(T) };
+}
+}
+impl g::Render for SyncLeaf {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    let text_1 = Str::from(Self::__pui_fn_3((&self.props.id).as_str()));
+    let text_2 = Str::from(Self::__pui_fn_4());
+    let text_3 = Str::from(Self::__pui_fn_5((&*self.context_0.read()).as_str()));
+    let text_4 = Str::from(Self::__pui_fn_6());
+    let text_5 = Str::from(Self::__pui_fn_7((&*self.context_1.read()).as_str()));
+    {
+      let mut node = g::div().flex().flex_row();
+      if let Some(r) = &self.scope.resolve_token { for t in (Self::__pui_fn_8()).iter() { r(t.as_str(), node.style()); } }
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node = node.child(g::Text::new(("SyncLeaf/1", cx.entity_id()).into(), text_1));
+      node = node.child(g::Text::new(("SyncLeaf/2", cx.entity_id()).into(), text_2));
+      node = node.child(g::Text::new(("SyncLeaf/3", cx.entity_id()).into(), text_3));
+      node = node.child(g::Text::new(("SyncLeaf/4", cx.entity_id()).into(), text_4));
+      node = node.child(g::Text::new(("SyncLeaf/5", cx.entity_id()).into(), text_5));
+      node
+    }
+  }
+}
+#[derive(Clone, Debug)] pub struct SyncBranchProps { pub id: String }
+impl SyncBranchProps { pub fn new() -> Self { Self { id: String::from("") } } }
+impl Default for SyncBranchProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct SyncBranchProjection { id: String, tone: String, choice: String }
+impl SyncBranchProjection { pub fn id(&self) -> &str { self.id.as_str() } pub fn tone(&self) -> &str { self.tone.as_str() } pub fn choice(&self) -> &str { self.choice.as_str() } }
+pub struct SyncBranch { props: SyncBranchProps, appearance: Option<Box<dyn Fn(&SyncBranchProjection, &mut Sty)>>, field_0: String, publication: p::PublicationQueue<SyncBranchCommand>, scope: ContextScope, retired: bool, context_0: pc::BoundContext<__PuiContextKey0>, provider_1: Option<Prov<__PuiContextKey1>>, child_0: Option<(Str, g::Entity<SyncLeaf>)> }
+pub struct SyncBranchActions<'a, 'app> { owner: &'a mut SyncBranch, cx: &'a mut Cx<'app, SyncBranch> }
+impl SyncBranchActions<'_, '_> {
+  pub fn select(&mut self, arg_0: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(SyncBranchCommand::Action1(arg_0), __pui_c), |_, _| {}) }
+}
+enum SyncBranchCommand { Sync(Option<ContextScope>, Option<SyncBranchProps>), Provider0(Prov<__PuiContextKey0>), Action1(String) }
+impl SyncBranch {
+fn __pui_observe_release(cx: &Cx<Self>) { cx.on_release(|o: &mut Self, a| o.__pui_release(a)).detach(); }
+fn __pui_release(&mut self, app: &mut g::App) {
+  if ::core::mem::replace(&mut self.retired, true) { return; }
+  self.publication.retire(app);
+  self.context_0.retire();
+  self.provider_1.take();
+  if let Some((_, ch)) = self.child_0.take() { ch.update(app, |o, c| o.__pui_retire(c)); }
+  self.scope.withdraw(app);
+  p::replace_opt(app, &mut self.appearance, None);
+}
+fn __pui_retire(&mut self, cx: &mut Cx<Self>) { self.__pui_release(cx); }
+pub fn mount(props: SyncBranchProps, scope: &ContextScope, app: &mut g::App) -> Result<g::Entity<Self>, MissingContext> {
+  if scope.provider_0.is_none() { return Err(MissingContext { key: "ctxk:0", file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt", start: 917, end: 947 }); }
+  if scope.resolve_token.is_none() { return Err(MissingContext { key: MissingContext::GPUI_STYLE_RESOLVER, file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt", start: 632, end: 647 }); }
+  Ok(Self::__pui_mount(props, scope, app))
+}
+fn __pui_mount(props: SyncBranchProps, scope: &ContextScope, app: &mut g::App) -> g::Entity<Self> {
+  use g::AppContext as _;
+  app.new(|cx| {
+    let context_0 = pc::BoundContext::bind(scope.provider_0.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_0.provider() == Some(&pv) { o.__pui_submit(SyncBranchCommand::Provider0(pv), c); });
+    let field_0 = Self::__pui_fn_0((&props.id).as_str());
+    let provider_1 = { let v = Self::__pui_fn_2((&field_0).as_str()); cx.new(|_| __PuiContextKey1::KEY.provider(v)) };
+    Self::__pui_observe_release(cx);
+    let mut owner = Self { props, appearance: None, field_0, publication: p::PublicationQueue::new(), scope: scope.clone(), retired: false, context_0, provider_1: Some(provider_1), child_0: None };
+    owner.__pui_children(cx);
+    owner
+  })
+}
+pub fn set_appearance(&mut self, style: impl Fn(&SyncBranchProjection, &mut Sty) + 'static, cx: &mut Cx<Self>) {
+  if self.retired { p::release_after_update(cx, style); return; }
+  p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+  cx.notify();
+}
+pub fn child_scope(&self) -> ContextScope { ContextScope { provider_0: self.scope.provider_0.clone(), provider_1: self.provider_1.clone(), resolve_token: self.scope.resolve_token.clone() } }
+pub fn rebind(&mut self, scope: &ContextScope, cx: &mut Cx<Self>) -> Result<(), MissingContext> {
+  if scope.provider_0.is_none() { return Err(MissingContext { key: "ctxk:0", file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt", start: 917, end: 947 }); }
+  if scope.resolve_token.is_none() { return Err(MissingContext { key: MissingContext::GPUI_STYLE_RESOLVER, file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt", start: 632, end: 647 }); }
+  if !(self.retired) { self.__pui_submit(SyncBranchCommand::Sync(Some(scope.clone()), None), cx); }
+  Ok(())
+}
+fn __pui_sync(&mut self, sc: Option<&ContextScope>, pr: Option<SyncBranchProps>, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+  let moved = if let Some(scope) = sc { if self.scope.same(scope) { false } else { if self.context_0.provider() != scope.provider_0.as_ref() { self.context_0 = pc::BoundContext::bind(scope.provider_0.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_0.provider() == Some(&pv) { o.__pui_submit(SyncBranchCommand::Provider0(pv), c); }); } self.scope.withdraw(cx); self.scope = scope.clone(); true } } else { false };
+  let changed = if let Some(props) = pr { let c = (self.props.id != props.id); self.props = props; moved || c } else { sc.is_none() || moved };
+  if changed {
+    p::begin_delivery(cx);
+    self.__pui_refresh(moved, cx); cx.notify();
+    self.publication.mark(cx, true, Self::__pui_resume);
+  }
+}
+fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+  { let v = Self::__pui_fn_2((&self.field_0).as_str()); self.provider_1.as_ref().unwrap().update(cx, |p, cx| p.publish(v, cx)); }
+  self.__pui_children(cx);
+}
+fn __pui_children(&mut self, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+  let key_0 = Str::from(Self::__pui_fn_6());
+  let scope = self.child_scope();
+  let mut prev_1 = [self.child_0.take()];
+  {
+    let props = SyncLeafProps { id: Self::__pui_fn_7((&self.props.id).as_str()) };
+    let ret = prev_1.iter_mut().find(|e| e.as_ref().is_some_and(|(k, _)| *k == key_0)).and_then(Option::take);
+    let ch = if let Some((_, c)) = ret { c.update(cx, |v, c| v.__pui_link(props, &scope, c)); c } else { SyncLeaf::__pui_mount(props, &scope, cx) };
+    self.child_0 = Some((key_0, ch));
+  }
+  for (_, ch) in prev_1.into_iter().flatten() { ch.update(cx, |o, c| o.__pui_retire(c)); }
+}
+fn __pui_link(&mut self, props: SyncBranchProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+  self.__pui_submit(SyncBranchCommand::Sync(Some(scope.clone()), Some(props)), cx);
+}
+pub fn projection(&self) -> SyncBranchProjection { SyncBranchProjection { id: Self::__pui_fn_3((&self.props.id).as_str()), tone: Self::__pui_fn_4((&*self.context_0.read()).as_str()), choice: Self::__pui_fn_5((&self.field_0).as_str()) } }
+pub fn set_props(&mut self, props: SyncBranchProps, cx: &mut Cx<Self>) -> ActionOutcome {  self.__pui_submit(SyncBranchCommand::Sync(None, Some(props)), cx) }
+pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> SyncBranchActions<'a, 'app> { SyncBranchActions { owner: self, cx } }
+fn __pui_submit(&mut self, cmd: SyncBranchCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  if self.retired { return Disposed; }
+  if self.publication.publishing { self.publication.q.push_back(cmd); return Queued; }
+  self.__pui_run(cmd, cx)
+}
+fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+  self.publication.publishing = false;
+  while !self.publication.publishing {
+    let Some(cmd) = self.publication.q.pop_front() else { break; };
+    self.__pui_run(cmd, cx);
+  }
+}
+fn __pui_run(&mut self, cmd: SyncBranchCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  match cmd {
+    SyncBranchCommand::Sync(s, p) => { self.__pui_sync(s.as_ref(), p, cx); Committed }
+    SyncBranchCommand::Provider0(pv) => { if self.context_0.provider() == Some(&pv) { self.__pui_sync(None, None, cx); } Committed }
+    SyncBranchCommand::Action1(arg_0) => {
+      let __prev_0 = self.field_0.clone();
+      self.field_0 = arg_0;
+      let mut changed = false;
+      changed |= (__prev_0 != self.field_0);
+      if changed {
+        p::begin_delivery(cx);
+        if changed { self.__pui_refresh(false, cx); cx.notify(); }
+        self.publication.mark(cx, true, Self::__pui_resume);
+      }
+      return Committed;
+    }
+  }
+}
+fn __pui_fn_0(p0: &str) -> String {
+  return String::from(p0);
+}
+fn __pui_fn_2(f0: &str) -> String {
+  return String::from(f0);
+}
+fn __pui_fn_3(p0: &str) -> String {
+  return String::from(p0);
+}
+fn __pui_fn_4(c0: &str) -> String {
+  return String::from(c0);
+}
+fn __pui_fn_5(f0: &str) -> String {
+  return String::from(f0);
+}
+fn __pui_fn_6() -> String {
+  return String::from("detail");
+}
+fn __pui_fn_7(p0: &str) -> String {
+  return String::from(p0);
+}
+}
+impl g::Render for SyncBranch {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    {
+      let mut node = g::div();
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node = node.children(self.child_0.as_ref().map(|(_, c)| c.clone()));
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;
+#[allow(non_upper_case_globals)] pub const SYNC_TONE: __pui_generated::__PuiContextKey0 = __pui_generated::__PuiContextKey0::KEY;
+#[allow(non_upper_case_globals)] pub const BRANCH_CHOICE: __pui_generated::__PuiContextKey1 = __pui_generated::__PuiContextKey1::KEY;

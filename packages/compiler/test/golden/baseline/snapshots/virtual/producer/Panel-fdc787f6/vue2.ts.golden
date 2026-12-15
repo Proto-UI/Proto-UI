@@ -1,0 +1,78 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+type Data0 = {
+    readonly __brand: string;
+    readonly debugName: string;
+};
+function equalData0(a: Data0, b: Data0): boolean {
+    return a.__brand === b.__brand && a.debugName === b.debugName;
+}
+type Data1 = {
+    readonly count: number;
+    readonly tag: Data0;
+};
+function equalData1(a: Data1, b: Data1): boolean {
+    return a.count === b.count && equalData0(a.tag, b.tag);
+}
+function tagEq(leftBrand_2: string, rightBrand_2: string, leftName_2: string, rightName_2: string): string {
+    const a = Object.freeze({ __brand: leftBrand_2, debugName: leftName_2 });
+    const b = Object.freeze({ __brand: rightBrand_2, debugName: rightName_2 });
+    return equalData0(a, b) ? "1" : "0";
+}
+function nestedEq(leftBrand_2: string, rightBrand_2: string, leftName_2: string, rightName_2: string): string {
+    const a = Object.freeze({ tag: Object.freeze({ __brand: leftBrand_2, debugName: leftName_2 }), count: 1 });
+    const b = Object.freeze({ tag: Object.freeze({ __brand: rightBrand_2, debugName: rightName_2 }), count: 1 });
+    return equalData1(a, b) ? "1" : "0";
+}
+function text(leftBrand_2: string, rightBrand_2: string, leftName_2: string, rightName_2: string): string {
+    return tagEq(leftBrand_2, rightBrand_2, leftName_2, rightName_2);
+}
+function text_3(leftBrand_2: string, rightBrand_2: string, leftName_2: string, rightName_2: string): string {
+    return nestedEq(leftBrand_2, rightBrand_2, leftName_2, rightName_2);
+}
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[PanelKey];
+const Panel = Vue.extend({
+    name: "Panel",
+    props: {
+        leftBrand: {
+            type: String as unknown as PropType<string>,
+            default: "ContextKey"
+        },
+        rightBrand: {
+            type: String as unknown as PropType<string>,
+            default: "ContextKey"
+        },
+        leftName: {
+            type: String as unknown as PropType<string>,
+            default: "same"
+        },
+        rightName: {
+            type: String as unknown as PropType<string>,
+            default: "same"
+        }
+    },
+    data() {
+        const $vm = this;
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const leftBrand = $vm.leftBrand as unknown === undefined ? "ContextKey" : readText($vm.leftBrand, "Panel.leftBrand");
+                    const rightBrand = $vm.rightBrand as unknown === undefined ? "ContextKey" : readText($vm.rightBrand, "Panel.rightBrand");
+                    const leftName = $vm.leftName as unknown === undefined ? "same" : readText($vm.leftName, "Panel.leftName");
+                    const rightName = $vm.rightName as unknown === undefined ? "same" : readText($vm.rightName, "Panel.rightName");
+                    return h("span", {}, [text(leftBrand, rightBrand, leftName, rightName), ",", text_3(leftBrand, rightBrand, leftName, rightName)]);
+                })()
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    }
+});
+export { Panel };

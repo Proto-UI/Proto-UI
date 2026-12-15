@@ -1,0 +1,1025 @@
+{
+  "version": 6,
+  "id": "NativeLocal",
+  "name": "NativeLocal",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+    "start": 84,
+    "end": 1662
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_count:1",
+        "name": "count",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 157,
+          "end": 215
+        }
+      },
+      "init": "init_count:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_copied:3",
+        "name": "copied",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 238,
+          "end": 297
+        }
+      },
+      "init": "init_copied:4"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_value:5",
+        "name": "value",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 319,
+          "end": 377
+        }
+      },
+      "init": "init_value:6"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_active:7",
+        "name": "active",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 400,
+          "end": 464
+        }
+      },
+      "init": "init_active:8"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_count:2",
+        "name": "init_count",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 205,
+          "end": 212
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 211,
+            "end": 212
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_copied:4",
+        "name": "init_copied",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 287,
+          "end": 294
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 293,
+            "end": 294
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_value:6",
+        "name": "init_value",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 367,
+          "end": 374
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 373,
+            "end": 374
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_active:8",
+        "name": "init_active",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 450,
+          "end": 461
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 456,
+            "end": 461
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_disabled:9",
+        "name": "disabled",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 512,
+          "end": 540
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "gte",
+            "left": {
+              "kind": "state",
+              "id": "st_count:1"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "4010000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 520,
+            "end": 540
+          }
+        }
+      ],
+      "dependencies": [
+        "st_count:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_advance:10",
+        "name": "advance",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 587,
+          "end": 1068
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_count:1",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "state",
+              "id": "st_count:1"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 614,
+            "end": 649
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_copied:3",
+          "value": {
+            "kind": "state",
+            "id": "st_count:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 658,
+            "end": 690
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_active:7",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 699,
+            "end": 721
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "state",
+              "id": "st_count:1"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            },
+            "operandType": "number"
+          },
+          "then": [
+            {
+              "kind": "set",
+              "target": "st_value:5",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "8000000000000000"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+                "start": 758,
+                "end": 777
+              }
+            },
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_copied:3"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+                "start": 778,
+                "end": 801
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 730,
+            "end": 803
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "state",
+              "id": "st_count:1"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "4000000000000000"
+              }
+            },
+            "operandType": "number"
+          },
+          "then": [
+            {
+              "kind": "set",
+              "target": "st_value:5",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "7ff8000000000000"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+                "start": 840,
+                "end": 860
+              }
+            },
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_copied:3"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+                "start": 861,
+                "end": 884
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 812,
+            "end": 886
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "state",
+              "id": "st_count:1"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "4008000000000000"
+              }
+            },
+            "operandType": "number"
+          },
+          "then": [
+            {
+              "kind": "set",
+              "target": "st_value:5",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "7ff8000000000000"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+                "start": 923,
+                "end": 943
+              }
+            },
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_copied:3"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+                "start": 944,
+                "end": 967
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 895,
+            "end": 969
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_value:5",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 978,
+            "end": 996
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_active:7",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1005,
+            "end": 1028
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_copied:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1037,
+            "end": 1060
+          }
+        }
+      ],
+      "dependencies": [
+        "st_count:1",
+        "st_copied:3"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_label:11",
+        "name": "label",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 1111,
+          "end": 1513
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_c:12",
+            "name": "c",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+              "start": 1135,
+              "end": 1154
+            }
+          },
+          "value": {
+            "kind": "state",
+            "id": "st_count:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1129,
+            "end": 1176
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_n:13",
+            "name": "n",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+              "start": 1156,
+              "end": 1175
+            }
+          },
+          "value": {
+            "kind": "state",
+            "id": "st_value:5"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1129,
+            "end": 1176
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_step:14",
+            "name": "step",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+              "start": 1191,
+              "end": 1279
+            }
+          },
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "eq",
+              "left": {
+                "kind": "ref",
+                "id": "v_c:12"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "0000000000000000"
+                }
+              },
+              "operandType": "number"
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "zero"
+              }
+            },
+            "else": {
+              "kind": "cond",
+              "test": {
+                "kind": "bin",
+                "op": "eq",
+                "left": {
+                  "kind": "ref",
+                  "id": "v_c:12"
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "3ff0000000000000"
+                  }
+                },
+                "operandType": "number"
+              },
+              "then": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "one"
+                }
+              },
+              "else": {
+                "kind": "cond",
+                "test": {
+                  "kind": "bin",
+                  "op": "eq",
+                  "left": {
+                    "kind": "ref",
+                    "id": "v_c:12"
+                  },
+                  "right": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "number",
+                      "bits": "4000000000000000"
+                    }
+                  },
+                  "operandType": "number"
+                },
+                "then": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "two"
+                  }
+                },
+                "else": {
+                  "kind": "cond",
+                  "test": {
+                    "kind": "bin",
+                    "op": "eq",
+                    "left": {
+                      "kind": "ref",
+                      "id": "v_c:12"
+                    },
+                    "right": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "number",
+                        "bits": "4008000000000000"
+                      }
+                    },
+                    "operandType": "number"
+                  },
+                  "then": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "three"
+                    }
+                  },
+                  "else": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "four"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1185,
+            "end": 1280
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_numeric:15",
+            "name": "numeric",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+              "start": 1295,
+              "end": 1356
+            }
+          },
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "neq",
+              "left": {
+                "kind": "ref",
+                "id": "v_n:13"
+              },
+              "right": {
+                "kind": "ref",
+                "id": "v_n:13"
+              },
+              "operandType": "number"
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "NaN"
+              }
+            },
+            "else": {
+              "kind": "cond",
+              "test": {
+                "kind": "bin",
+                "op": "eq",
+                "left": {
+                  "kind": "bin",
+                  "op": "div",
+                  "left": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "number",
+                      "bits": "3ff0000000000000"
+                    }
+                  },
+                  "right": {
+                    "kind": "ref",
+                    "id": "v_n:13"
+                  }
+                },
+                "right": {
+                  "kind": "unary",
+                  "op": "neg",
+                  "value": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "number",
+                      "bits": "7ff0000000000000"
+                    }
+                  }
+                },
+                "operandType": "number"
+              },
+              "then": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "-0"
+                }
+              },
+              "else": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "+0"
+                }
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1289,
+            "end": 1357
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "bin",
+              "op": "concat",
+              "left": {
+                "kind": "bin",
+                "op": "concat",
+                "left": {
+                  "kind": "bin",
+                  "op": "concat",
+                  "left": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "bin",
+                      "op": "concat",
+                      "left": {
+                        "kind": "ref",
+                        "id": "v_step:14"
+                      },
+                      "right": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": ":"
+                        }
+                      }
+                    },
+                    "right": {
+                      "kind": "ref",
+                      "id": "v_numeric:15"
+                    }
+                  },
+                  "right": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": ":"
+                    }
+                  }
+                },
+                "right": {
+                  "kind": "cond",
+                  "test": {
+                    "kind": "bin",
+                    "op": "eq",
+                    "left": {
+                      "kind": "state",
+                      "id": "st_copied:3"
+                    },
+                    "right": {
+                      "kind": "ref",
+                      "id": "v_c:12"
+                    },
+                    "operandType": "number"
+                  },
+                  "then": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "copied"
+                    }
+                  },
+                  "else": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "stale"
+                    }
+                  }
+                }
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": ":"
+                }
+              }
+            },
+            "right": {
+              "kind": "cond",
+              "test": {
+                "kind": "state",
+                "id": "st_active:7"
+              },
+              "then": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "active"
+                }
+              },
+              "else": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "idle"
+                }
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1366,
+            "end": 1505
+          }
+        }
+      ],
+      "dependencies": [
+        "st_count:1",
+        "st_value:5",
+        "st_copied:3",
+        "st_active:7"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:16",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 1635,
+          "end": 1650
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_label:11"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1635,
+            "end": 1650
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_label:11"
+      ]
+    },
+    {
+      "binding": {
+        "id": "disabled:17",
+        "name": "disabled",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 1612,
+          "end": 1630
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_disabled:9"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1612,
+            "end": 1630
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_disabled:9"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "connections": [
+    {
+      "event": "press.commit",
+      "fn": "act_advance:10",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 1522,
+        "end": 1559
+      }
+    }
+  ],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "button",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:16",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 1635,
+          "end": 1650
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+      "start": 1582,
+      "end": 1652
+    },
+    "disabled": "disabled:17"
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

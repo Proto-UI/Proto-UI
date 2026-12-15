@@ -1,0 +1,5 @@
+{
+  "code": "extern-unbound",
+  "category": "extern-unbound",
+  "message": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt:1370-1433: Extern fixture.transition-timer does not declare target flutter."
+}

@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/fail-closed.proto.ts:526-540: flutter does not implement accessible metadata role=heading."
+}

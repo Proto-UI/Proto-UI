@@ -1,0 +1,223 @@
+{
+  "version": 6,
+  "id": "P",
+  "name": "P",
+  "source": {
+    "file": "main.ts",
+    "start": 187,
+    "end": 455
+  },
+  "props": [
+    {
+      "id": "prop:n",
+      "name": "n",
+      "type": "number",
+      "source": {
+        "file": "main.ts",
+        "start": 268,
+        "end": 301
+      },
+      "default": {
+        "kind": "number",
+        "bits": "3ff0000000000000"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "fn_add:2",
+        "name": "add",
+        "type": "number",
+        "source": {
+          "file": "main.ts",
+          "start": 106,
+          "end": 171
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_a",
+          "name": "a",
+          "type": "number",
+          "source": {
+            "file": "main.ts",
+            "start": 119,
+            "end": 128
+          }
+        },
+        {
+          "id": "p_1_b",
+          "name": "b",
+          "type": "number",
+          "source": {
+            "file": "main.ts",
+            "start": 130,
+            "end": 144
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "ref",
+              "id": "p_0_a"
+            },
+            "right": {
+              "kind": "ref",
+              "id": "p_1_b"
+            }
+          },
+          "source": {
+            "file": "main.ts",
+            "start": 156,
+            "end": 169
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_d:1",
+        "name": "d",
+        "type": "text",
+        "source": {
+          "file": "main.ts",
+          "start": 338,
+          "end": 385
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "eq",
+              "left": {
+                "kind": "call",
+                "fn": "fn_add:2",
+                "args": [
+                  {
+                    "kind": "prop",
+                    "id": "prop:n"
+                  },
+                  {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "number",
+                      "bits": "4024000000000000"
+                    }
+                  }
+                ]
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "4026000000000000"
+                }
+              },
+              "operandType": "number"
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "y"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "n"
+              }
+            }
+          },
+          "source": {
+            "file": "main.ts",
+            "start": 345,
+            "end": 385
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:n"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:3",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "main.ts",
+          "start": 432,
+          "end": 443
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_d:1"
+          },
+          "source": {
+            "file": "main.ts",
+            "start": 432,
+            "end": 443
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_d:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:3",
+        "source": {
+          "file": "main.ts",
+          "start": 432,
+          "end": 443
+        }
+      }
+    ],
+    "source": {
+      "file": "main.ts",
+      "start": 411,
+      "end": 445
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

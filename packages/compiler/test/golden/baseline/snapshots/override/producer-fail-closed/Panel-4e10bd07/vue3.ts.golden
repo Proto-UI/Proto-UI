@@ -1,0 +1,37 @@
+import { LiveInputs, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import { type CSSProperties, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, shallowRef } from "vue";
+
+const Panel = defineComponent({
+  name: "Panel",
+  setup(_props) {
+    const $owner = new (LiveInputs)(() => undefined);
+    const $geometry = new (ViewGeometry)();
+    const $pubView = (): number => {
+      const $rev = $geometry.revisionFor();
+      $geometry.publishInputs();
+      return $rev;
+    };
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $syncPres = () => {
+      const $rev = $pubView();
+      $geometry.commit($rev);
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $geometry.attach($root, $signal, undefined);
+      const $rev = $pubView();
+      $geometry.commit($rev);
+    });
+    const $render = () => {
+      return h("div", { ref: $inputRoot }, []);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onUpdated(() => { $syncPres();  });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    return $render;
+  },
+});
+export { Panel };

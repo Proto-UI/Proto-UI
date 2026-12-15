@@ -1,0 +1,99 @@
+import 'package:flutter/widgets.dart';
+
+final class PanelData1 {
+  const PanelData1({required this.label, required this.score});
+  final String label;
+  final double score;
+  @override bool operator ==(Object other) => other is PanelData1 && label == other.label && score == other.score;
+  @override int get hashCode => Object.hashAll([PanelData1, label, (score == 0.0 ? 0.0 : score)]);
+}
+
+final class PanelData3 {
+  const PanelData3({required this.error});
+  final String error;
+  @override bool operator ==(Object other) => other is PanelData3 && error == other.error;
+  @override int get hashCode => Object.hashAll([PanelData3, error]);
+}
+
+final class PanelData2 {
+  const PanelData2({required this.value});
+  final double value;
+  @override bool operator ==(Object other) => other is PanelData2 && value == other.value;
+  @override int get hashCode => Object.hashAll([PanelData2, (value == 0.0 ? 0.0 : value)]);
+}
+
+sealed class PanelData4 { const PanelData4(); String get kind; }
+
+final class PanelData4_err extends PanelData4 {
+  const PanelData4_err(this.payload);
+  final PanelData3 payload;
+  @override String get kind => 'err';
+  @override bool operator ==(Object other) => other is PanelData4_err && payload == other.payload;
+  @override int get hashCode => Object.hash(PanelData4_err, payload);
+}
+
+final class PanelData4_ok extends PanelData4 {
+  const PanelData4_ok(this.payload);
+  final PanelData2 payload;
+  @override String get kind => 'ok';
+  @override bool operator ==(Object other) => other is PanelData4_ok && payload == other.payload;
+  @override int get hashCode => Object.hash(PanelData4_ok, payload);
+}
+
+class Panel extends StatefulWidget {
+  const Panel({super.key, this.leftNum = 0.0, this.rightNum = 0.0, this.leftText = 'a', this.rightText = 'a', this.optA, this.optB, this.ok = true});
+  final double leftNum;
+  final double rightNum;
+  final String leftText;
+  final String rightText;
+  final String? optA;
+  final String? optB;
+  final bool ok;
+  @override State<Panel> createState() => PanelState();
+}
+
+class PanelState extends State<Panel> {
+
+  String _recEq() {
+    final a = PanelData1(score: widget.leftNum, label: widget.leftText);
+    final b = PanelData1(score: widget.rightNum, label: widget.rightText);
+    return ((a == b) ? '1' : '0');
+  }
+
+  String _presEq() {
+    final a = widget.optA;
+    final b = widget.optB;
+    return ((a == b) ? '1' : '0');
+  }
+
+  String _resEq() {
+    final a = (widget.ok ? PanelData4_ok(PanelData2(value: widget.leftNum)) : PanelData4_err(PanelData3(error: widget.leftText)));
+    final b = PanelData4_ok(PanelData2(value: widget.rightNum));
+    return ((a == b) ? '1' : '0');
+  }
+
+  String _text() {
+    return _recEq();
+  }
+
+  String _text_2() {
+    return ',';
+  }
+
+  String _text_3() {
+    return _presEq();
+  }
+
+  String _text_4() {
+    return ',';
+  }
+
+  String _text_5() {
+    return _resEq();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(mainAxisSize: MainAxisSize.min, children: [Text(_text()), Text(_text_2()), Text(_text_3()), Text(_text_4()), Text(_text_5())]);
+  }
+}

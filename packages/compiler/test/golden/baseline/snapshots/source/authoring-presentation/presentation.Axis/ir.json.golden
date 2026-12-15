@@ -1,0 +1,311 @@
+{
+  "version": 6,
+  "id": "Axis",
+  "name": "Axis",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+    "start": 1107,
+    "end": 1613
+  },
+  "props": [
+    {
+      "id": "prop:reverse",
+      "name": "reverse",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+        "start": 1199,
+        "end": 1243
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    },
+    {
+      "id": "prop:disabled",
+      "name": "disabled",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+        "start": 1251,
+        "end": 1296
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [
+    {
+      "id": "ev_dragged:1",
+      "name": "dragged",
+      "type": "data:0",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+        "start": 1325,
+        "end": 1364
+      }
+    }
+  ],
+  "capabilities": [
+    {
+      "kind": "axis",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+        "start": 1370,
+        "end": 1563
+      },
+      "inputs": [
+        {
+          "name": "reverse",
+          "fn": "axis_reverse:3",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1412,
+            "end": 1434
+          }
+        },
+        {
+          "name": "disabled",
+          "fn": "axis_disabled:4",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1442,
+            "end": 1466
+          }
+        }
+      ],
+      "callback": "act_drag:2",
+      "mode": "both"
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "act_drag:2",
+        "name": "drag",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+          "start": 1523,
+          "end": 1554
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_s",
+          "name": "s",
+          "type": "data:0",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1529,
+            "end": 1530
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ev_dragged:1",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_s"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1535,
+            "end": 1554
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "axis_reverse:3",
+        "name": "axis_reverse",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+          "start": 1421,
+          "end": 1434
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:reverse"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:reverse"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1421,
+            "end": 1434
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "axis_disabled:4",
+        "name": "axis_disabled",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+          "start": 1452,
+          "end": 1466
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:disabled"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:disabled"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1452,
+            "end": 1466
+          }
+        }
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "section",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+      "start": 1586,
+      "end": 1604
+    }
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "deltaX",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        },
+        {
+          "name": "deltaY",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        },
+        {
+          "name": "generation",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        },
+        {
+          "name": "phase",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        },
+        {
+          "name": "ratioX",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        },
+        {
+          "name": "ratioY",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        },
+        {
+          "name": "revision",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        },
+        {
+          "name": "totalX",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        },
+        {
+          "name": "totalY",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+        "start": 1325,
+        "end": 1364
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

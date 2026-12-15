@@ -1,0 +1,40 @@
+import { LiveInputs, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type CSSProperties, type InjectionKey, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef } from "vue";
+
+interface SameParts {
+  readonly root: {  };
+  readonly member: {  };
+}
+interface SameParts_2 {
+  readonly root: {  };
+  readonly member: {  };
+}
+const SameDomain: InjectionKey<PartDomain<SameParts> | undefined> = Symbol("same");
+const SameDomain_2: InjectionKey<PartDomain<SameParts_2> | undefined> = Symbol("same");
+
+const Selector = defineComponent({
+  name: "Selector",
+  setup(_props) {
+    const $owner = new (LiveInputs)(() => undefined);
+    const $part_fam_0 = new (PartParticipant)<SameParts, "root">("root", true);
+    const $part_fam_1 = new (PartParticipant)<SameParts_2, "member">("member", false);
+    const puiInj_part_fam_1 = inject(SameDomain_2, undefined); $part_fam_1.bind(puiInj_part_fam_1);
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $part_fam_0.attach($root, $signal, {  });
+      $part_fam_1.attach($root, $signal, {  });
+    });
+    const $render = () => {
+      return h("div", { ref: $inputRoot }, []);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    provide(SameDomain, $part_fam_0.domain);
+    return $render;
+  },
+});
+export { Selector };

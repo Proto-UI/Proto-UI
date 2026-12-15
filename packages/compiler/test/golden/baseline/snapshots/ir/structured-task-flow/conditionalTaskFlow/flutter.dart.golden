@@ -1,0 +1,318 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+import 'proto_externs.dart' as extern0;
+
+final class ConditionalTaskFlowData0 {
+  const ConditionalTaskFlowData0({required this.label});
+  final String label;
+  @override bool operator ==(Object other) => other is ConditionalTaskFlowData0 && label == other.label;
+  @override int get hashCode => Object.hashAll([ConditionalTaskFlowData0, label]);
+}
+
+sealed class ConditionalTaskFlowData1 { const ConditionalTaskFlowData1(); String get kind; }
+
+final class ConditionalTaskFlowData1_other extends ConditionalTaskFlowData1 {
+  const ConditionalTaskFlowData1_other(this.payload);
+  final ConditionalTaskFlowData0 payload;
+  @override String get kind => 'other';
+  @override bool operator ==(Object other) => other is ConditionalTaskFlowData1_other && payload == other.payload;
+  @override int get hashCode => Object.hash(ConditionalTaskFlowData1_other, payload);
+}
+
+final class ConditionalTaskFlowData1_ready extends ConditionalTaskFlowData1 {
+  const ConditionalTaskFlowData1_ready(this.payload);
+  final ConditionalTaskFlowData0 payload;
+  @override String get kind => 'ready';
+  @override bool operator ==(Object other) => other is ConditionalTaskFlowData1_ready && payload == other.payload;
+  @override int get hashCode => Object.hash(ConditionalTaskFlowData1_ready, payload);
+}
+
+class ConditionalTaskFlow extends StatefulWidget {
+  const ConditionalTaskFlow({super.key, this.onSnapshot});
+  final ValueChanged<String>? onSnapshot;
+  @override State<ConditionalTaskFlow> createState() => ConditionalTaskFlowState();
+}
+
+class ConditionalTaskFlowState extends State<ConditionalTaskFlow> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late final OwnedTaskGroup<void> _tasks = OwnedTaskGroup(_actions, TaskPolicy.latest);
+  late final ConditionalTaskFlowHandle handle = ConditionalTaskFlowHandle._(this);
+  late String _first;
+  late String _second;
+
+  @override
+  void initState() {
+    super.initState();
+    _first = _empty();
+    _second = _empty();
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _tasks.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  String _empty() {
+    return '';
+  }
+
+  String _readFirst() {
+    return _first;
+  }
+
+  String _readSecond() {
+    return _second;
+  }
+
+  ProtoActionDispatch<void> _begin(String left, String right, bool shouldWait, bool shouldFail, bool allowInner) {
+    return _actions.run<void>(() {
+      final operand = left;
+      final operand_2 = right;
+      final operand_3 = shouldWait;
+      final operand_4 = shouldFail;
+      final operand_5 = allowInner;
+      _actions.effect(() { _capture(operand, operand_2, operand_3, operand_4, operand_5); });
+      return;
+    });
+  }
+
+  ProtoTaskInvocation<void> _capture(String a, String b, bool waitFirst, bool rejectLater, bool waitInner) {
+    return _tasks.start((task) {
+      var pending_first = _first;
+      var pending_second = _second;
+      (String,)? pendingEffect;
+      (String,)? pendingEffect_2;
+      final choice = ConditionalTaskFlowData1_ready(ConditionalTaskFlowData0(label: 'inner'));
+      switch (choice) {
+        case ConditionalTaskFlowData1_other():
+          task.complete();
+          return;
+        case ConditionalTaskFlowData1_ready():
+          pending_first = a;
+          pendingEffect = (pending_first,);
+          void continueTask(String pending_first_2, String pending_second_2) {
+            pending_second_2 = pending_first_2;
+            void continueTask_2(String pending_first_3, String pending_second_3) {
+              pending_second_3 = pending_first_3;
+              void continueTask_3(String pending_first_4, String pending_second_4) {
+                pending_second_4 = pending_first_4;
+                void continueTask_4(String pending_first_5, String pending_second_5) {
+                  pending_second_5 = pending_first_5;
+                  if (rejectLater) {
+                    throw const ProtoActionFailure('rejected-flow');
+                  }
+                  pendingEffect_2 = (pending_second_5,);
+                  _first = pending_first_5;
+                  _second = pending_second_5;
+                  final effectSnapshot = pendingEffect;
+                  pendingEffect = null;
+                  if (effectSnapshot case final (String,) preparedEffect) {
+                    _actions.effect(() { widget.onSnapshot?.call(preparedEffect.$1); });
+                  }
+                  final effectSnapshot_2 = pendingEffect_2;
+                  pendingEffect_2 = null;
+                  if (effectSnapshot_2 case final (String,) preparedEffect_2) {
+                    _actions.effect(() { widget.onSnapshot?.call(preparedEffect_2.$1); });
+                  }
+                  _actions.checkpoint<void>();
+                  task.complete();
+                  return;
+                }
+                if (waitFirst) {
+                  void continueTask_5(String pending_first_5, String pending_second_5) {
+                    pending_first_5 = (pending_first_5 + (':' + choice.payload.label));
+                    continueTask_4(pending_first_5, pending_second_5);
+                    return;
+                  }
+                  if (waitInner) {
+                    _first = pending_first_4;
+                    _second = pending_second_4;
+                    final effectSnapshot = pendingEffect;
+                    pendingEffect = null;
+                    if (effectSnapshot case final (String,) preparedEffect) {
+                      _actions.effect(() { widget.onSnapshot?.call(preparedEffect.$1); });
+                    }
+                    _actions.checkpoint<void>();
+                    task.wait<String>(() => extern0.fixtureCaptureStep(), (reply_3) {
+                      var pending_first_5 = _first;
+                      var pending_second_5 = _second;
+                      pending_first_5 = (reply_3 + ':3');
+                      continueTask_5(pending_first_5, pending_second_5);
+                      return;
+                    });
+                    return;
+                  } else {
+                    pending_first_4 = (pending_first_4 + ':3');
+                    continueTask_5(pending_first_4, pending_second_4);
+                    return;
+                  }
+                } else {
+                  pending_first_4 = (pending_first_4 + ':3');
+                  continueTask_4(pending_first_4, pending_second_4);
+                  return;
+                }
+              }
+              if (waitFirst) {
+                void continueTask_4(String pending_first_4, String pending_second_4) {
+                  pending_first_4 = (pending_first_4 + (':' + choice.payload.label));
+                  continueTask_3(pending_first_4, pending_second_4);
+                  return;
+                }
+                if (waitInner) {
+                  _first = pending_first_3;
+                  _second = pending_second_3;
+                  final effectSnapshot = pendingEffect;
+                  pendingEffect = null;
+                  if (effectSnapshot case final (String,) preparedEffect) {
+                    _actions.effect(() { widget.onSnapshot?.call(preparedEffect.$1); });
+                  }
+                  _actions.checkpoint<void>();
+                  task.wait<String>(() => extern0.fixtureCaptureStep(), (reply_2) {
+                    var pending_first_4 = _first;
+                    var pending_second_4 = _second;
+                    pending_first_4 = (reply_2 + ':2');
+                    continueTask_4(pending_first_4, pending_second_4);
+                    return;
+                  });
+                  return;
+                } else {
+                  pending_first_3 = (pending_first_3 + ':2');
+                  continueTask_4(pending_first_3, pending_second_3);
+                  return;
+                }
+              } else {
+                pending_first_3 = (pending_first_3 + ':2');
+                continueTask_3(pending_first_3, pending_second_3);
+                return;
+              }
+            }
+            if (waitFirst) {
+              void continueTask_3(String pending_first_3, String pending_second_3) {
+                pending_first_3 = (pending_first_3 + (':' + choice.payload.label));
+                continueTask_2(pending_first_3, pending_second_3);
+                return;
+              }
+              if (waitInner) {
+                _first = pending_first_2;
+                _second = pending_second_2;
+                final effectSnapshot = pendingEffect;
+                pendingEffect = null;
+                if (effectSnapshot case final (String,) preparedEffect) {
+                  _actions.effect(() { widget.onSnapshot?.call(preparedEffect.$1); });
+                }
+                _actions.checkpoint<void>();
+                task.wait<String>(() => extern0.fixtureCaptureStep(), (reply_1) {
+                  var pending_first_3 = _first;
+                  var pending_second_3 = _second;
+                  pending_first_3 = (reply_1 + ':1');
+                  continueTask_3(pending_first_3, pending_second_3);
+                  return;
+                });
+                return;
+              } else {
+                pending_first_2 = (pending_first_2 + ':1');
+                continueTask_3(pending_first_2, pending_second_2);
+                return;
+              }
+            } else {
+              pending_first_2 = (pending_first_2 + ':1');
+              continueTask_2(pending_first_2, pending_second_2);
+              return;
+            }
+          }
+          if (waitFirst) {
+            void continueTask_2(String pending_first_2, String pending_second_2) {
+              pending_first_2 = (pending_first_2 + (':' + choice.payload.label));
+              continueTask(pending_first_2, pending_second_2);
+              return;
+            }
+            if (waitInner) {
+              _first = pending_first;
+              final effectSnapshot = pendingEffect;
+              pendingEffect = null;
+              if (effectSnapshot case final (String,) preparedEffect) {
+                _actions.effect(() { widget.onSnapshot?.call(preparedEffect.$1); });
+              }
+              _actions.checkpoint<void>();
+              task.wait<String>(() => extern0.fixtureCaptureStep(), (reply_0) {
+                var pending_first_2 = _first;
+                var pending_second_2 = _second;
+                pending_first_2 = (reply_0 + ':0');
+                continueTask_2(pending_first_2, pending_second_2);
+                return;
+              });
+              return;
+            } else {
+              pending_first = (pending_first + ':0');
+              continueTask_2(pending_first, pending_second);
+              return;
+            }
+          } else {
+            pending_first = (pending_first + ':0');
+            continueTask(pending_first, pending_second);
+            return;
+          }
+      }
+    });
+  }
+
+  ProtoActionDispatch<void> _cancel(bool cancelNow, bool cancelFails) {
+    return _actions.run<void>(() {
+      ()? pendingEffect;
+      if (cancelNow) {
+        pendingEffect = ();
+      }
+      if (cancelFails) {
+        throw const ProtoActionFailure('rejected-flow');
+      }
+      final effectSnapshot = pendingEffect;
+      pendingEffect = null;
+      if (effectSnapshot case ()) {
+        _actions.effect(() { _tasks.cancel(); });
+      }
+      return;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox.shrink();
+  }
+}
+
+class ConditionalTaskFlowHandle {
+  ConditionalTaskFlowHandle._(this._state);
+  final ConditionalTaskFlowState _state;
+  String get first { if (!_state.mounted) throw StateError('Disposed.'); return _state._readFirst(); }
+  String get second { if (!_state.mounted) throw StateError('Disposed.'); return _state._readSecond(); }
+  ProtoActionDispatch<void> begin(String left, String right, bool shouldWait, bool shouldFail, bool allowInner) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._begin(left, right, shouldWait, shouldFail, allowInner); }
+  ProtoActionDispatch<void> cancel(bool cancelNow, bool cancelFails) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._cancel(cancelNow, cancelFails); }
+}

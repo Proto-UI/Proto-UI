@@ -1,0 +1,51 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount } from "vue";
+function token(value: number): string {
+    return "text-red-500";
+}
+function tokensValue(value_0: string): readonly string[] {
+    return Object.freeze(["text-red-500"]);
+}
+export interface ProbeProjection {
+    readonly count: number;
+}
+export interface ProbeHandle extends ProbeProjection {
+    exercise(): ActionDispatch<number>;
+}
+const Probe = defineComponent({
+    name: "Probe",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: ProbeProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(_props, { expose: $expose }) {
+        const $owner = new LiveInputs(() => undefined);
+        const count: number = 0;
+        function exercise(): ActionDispatch<number> {
+            return dispatchAction($owner, (): ActionResult<number> => {
+                const value = tokensValue(token(performance.now()));
+                const operand = performance.now();
+                return actionValue(committed, operand);
+            });
+        }
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            get count(): number {
+                $owner.read();
+                return count;
+            },
+            exercise: exercise
+        });
+        return () => h("span", {
+            style: readCallback(_props.appearance, "Probe.appearance")?.(Object.freeze({
+                count: count
+            }))
+        }, []);
+    }
+});
+export { Probe };

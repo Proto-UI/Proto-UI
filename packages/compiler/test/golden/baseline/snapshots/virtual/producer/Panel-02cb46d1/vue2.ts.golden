@@ -1,0 +1,130 @@
+import { omittedInput, presentInput, readBool, readNumber, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: string;
+};
+function equalData0(a: Data0, b: Data0): boolean {
+    return a.kind === "omitted" ? b.kind === "omitted" : b.kind === "present" && a.value === b.value;
+}
+type Data1 = {
+    readonly label: string;
+    readonly score: number;
+};
+function equalData1(a: Data1, b: Data1): boolean {
+    return a.label === b.label && a.score === b.score;
+}
+type Data2 = {
+    readonly value: number;
+};
+function equalData2(a: Data2, b: Data2): boolean {
+    return a.value === b.value;
+}
+type Data3 = {
+    readonly error: string;
+};
+function equalData3(a: Data3, b: Data3): boolean {
+    return a.error === b.error;
+}
+type Data4 = {
+    readonly kind: "err";
+    readonly error: string;
+} | {
+    readonly kind: "ok";
+    readonly value: number;
+};
+function equalData4(a: Data4, b: Data4): boolean {
+    if (a.kind !== b.kind)
+        return false;
+    switch (a.kind) {
+        case "err": return a.error === (b as typeof a).error;
+        case "ok": return a.value === (b as typeof a).value;
+    }
+}
+function recEq(leftNum_2: number, rightNum_2: number, leftText_2: string, rightText_2: string): string {
+    const a = Object.freeze({ score: leftNum_2, label: leftText_2 });
+    const b = Object.freeze({ score: rightNum_2, label: rightText_2 });
+    return equalData1(a, b) ? "1" : "0";
+}
+function presEq(optA_2: Data0, optB_2: Data0): string {
+    const a = optA_2;
+    const b = optB_2;
+    return equalData0(a, b) ? "1" : "0";
+}
+function resEq(leftNum_2: number, rightNum_2: number, leftText_2: string, ok_2: boolean): string {
+    const a = ok_2 ? Object.freeze({ kind: "ok" as const, value: leftNum_2 }) : Object.freeze({ kind: "err" as const, error: leftText_2 });
+    const b = Object.freeze({ kind: "ok" as const, value: rightNum_2 });
+    return equalData4(a, b) ? "1" : "0";
+}
+function text(leftNum_2: number, rightNum_2: number, leftText_2: string, rightText_2: string): string {
+    return recEq(leftNum_2, rightNum_2, leftText_2, rightText_2);
+}
+function text_3(optA_2: Data0, optB_2: Data0): string {
+    return presEq(optA_2, optB_2);
+}
+function text_5(leftNum_2: number, rightNum_2: number, leftText_2: string, ok_2: boolean): string {
+    return resEq(leftNum_2, rightNum_2, leftText_2, ok_2);
+}
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[PanelKey];
+const Panel = Vue.extend({
+    name: "Panel",
+    props: {
+        leftNum: {
+            type: Number as unknown as PropType<number>,
+            default: 0
+        },
+        rightNum: {
+            type: Number as unknown as PropType<number>,
+            default: 0
+        },
+        leftText: {
+            type: String as unknown as PropType<string>,
+            default: "a"
+        },
+        rightText: {
+            type: String as unknown as PropType<string>,
+            default: "a"
+        },
+        optA: {
+            type: String as unknown as PropType<string>,
+            default: undefined
+        },
+        optB: {
+            type: String as unknown as PropType<string>,
+            default: undefined
+        },
+        ok: {
+            type: null as unknown as PropType<boolean>,
+            default: true
+        }
+    },
+    data() {
+        const $vm = this;
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const leftNum = $vm.leftNum as unknown === undefined ? 0 : readNumber($vm.leftNum, "Panel.leftNum");
+                    const rightNum = $vm.rightNum as unknown === undefined ? 0 : readNumber($vm.rightNum, "Panel.rightNum");
+                    const leftText = $vm.leftText as unknown === undefined ? "a" : readText($vm.leftText, "Panel.leftText");
+                    const rightText = $vm.rightText as unknown === undefined ? "a" : readText($vm.rightText, "Panel.rightText");
+                    const optA = $vm.optA as unknown === undefined ? omittedInput : presentInput(readText($vm.optA, "Panel.optA"));
+                    const optB = $vm.optB as unknown === undefined ? omittedInput : presentInput(readText($vm.optB, "Panel.optB"));
+                    const ok = $vm.ok as unknown === undefined ? true : readBool($vm.ok, "Panel.ok");
+                    return h("span", {}, [text(leftNum, rightNum, leftText, rightText), ",", text_3(optA, optB), ",", text_5(leftNum, rightNum, leftText, ok)]);
+                })()
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    }
+});
+export { Panel };

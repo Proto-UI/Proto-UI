@@ -1,0 +1,89 @@
+import { type ActionDispatch, type ActionResult, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { ownMember, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+export interface CreatedProps {
+    readonly seed?: string;
+    readonly onReady?: (value: Data0) => void;
+    readonly appearance?: (projection: CreatedProjection) => CSSProperties;
+    readonly ref?: Ref<CreatedHandle>;
+}
+type Data0 = {
+    readonly after: string;
+    readonly before: string;
+};
+type Data1 = {
+    readonly label: string;
+};
+function readData1($v: unknown, $o: string): Data1 {
+    return (o => Object.freeze({ label: readText(ownMember(o, "label", $o), $o + ".label") }))(readObject($v, $o));
+}
+export interface CreatedProjection {
+    readonly phase: string;
+}
+export interface CreatedHandle extends CreatedProjection {
+    rename(input: Data1): ActionDispatch<void>;
+}
+const Created = forwardRef<CreatedHandle, CreatedProps>((props, ref) => {
+    const seed = Object.hasOwn(props, "seed") ? readText(props.seed, "Created.seed") : "unconfigured";
+    const $owner = useRetainedInputs({
+        seed: seed,
+        $signal_ready: readCallback(props.onReady, "Created.onReady")
+    });
+    const [phase, set_phase] = useState<string>(() => seed);
+    const phaseRef = useRef(phase);
+    function boot(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            let phase_2: string = phaseRef.current;
+            const before = phase_2;
+            phase_2 = "ready";
+            const operand = Object.freeze({ before: before, after: phase_2 });
+            set_phase(phaseRef.current = phase_2);
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_ready?.(operand);
+            });
+        });
+    }
+    function settle(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            let phase_2: string = phaseRef.current;
+            const before = phase_2;
+            phase_2 = "settled";
+            const operand = Object.freeze({ before: before, after: phase_2 });
+            set_phase(phaseRef.current = phase_2);
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_ready?.(operand);
+            });
+        });
+    }
+    function rename(input: Data1): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        input = readData1(input, "Created.rename.input");
+        const $run = (): ActionResult<void> => {
+            set_phase(phaseRef.current = input.label);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    useCreatedActions($owner, () => {
+        observeNativeAction(boot());
+        observeNativeAction(settle());
+    });
+    const $handle = useRef<CreatedHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get phase(): string {
+            $owner.read();
+            return phaseRef.current;
+        },
+        rename: rename
+    }), [$owner], createElement("div", {
+        style: readCallback(props.appearance, "Created.appearance")?.(Object.freeze({
+            phase: phase
+        }))
+    }, phase));
+});
+export { Created };

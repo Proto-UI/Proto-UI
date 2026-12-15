@@ -1,0 +1,97 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
+import Vue, { type CreateElement, type VNode } from "vue";
+type Data0 = {
+    readonly altKey: boolean;
+    readonly code: string;
+    readonly ctrlKey: boolean;
+    readonly key: string;
+    readonly metaKey: boolean;
+    readonly repeat: boolean;
+    readonly shiftKey: boolean;
+};
+function preventDefault(facts: Data0): boolean {
+    return facts.key.includes(" ");
+}
+const InputTestKey = Symbol();
+const readInputTestOwner = (vm: object) => (vm as {
+    [InputTestKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[InputTestKey];
+const InputTest = Vue.extend({
+    name: "InputTest",
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const enabled: boolean = true;
+        function run(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            _root.ownerDocument.defaultView?.addEventListener("keydown", sample => {
+                const facts = keyFacts(sample);
+                if ($signal.aborted)
+                    return;
+                if (preventDefault(facts) && sample.cancelable) {
+                    if ($signal.aborted)
+                        return;
+                    sample.preventDefault();
+                }
+                if ($signal.aborted)
+                    return;
+                observeNativeAction(run());
+            }, { signal: $signal });
+        });
+        Object.defineProperty($vm, InputTestKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("button", {
+                    attrs: {
+                        type: "button"
+                    }
+                }, ["Test"]),
+                mounted() {
+                    $viewEpoch($vm.$el);
+                },
+                activated() {
+                    $viewEpoch($vm.$el);
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readInputTestOwner(this).render(h);
+    },
+    mounted() {
+        readInputTestOwner(this).mounted();
+    },
+    activated() {
+        readInputTestOwner(this).activated();
+    },
+    deactivated() {
+        readInputTestOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readInputTestOwner(this).beforeDestroy();
+    }
+});
+export { InputTest };

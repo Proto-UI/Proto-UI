@@ -1,0 +1,40 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+function decorate(text_2: string): string {
+    return text_2 + " \uD83D\uDE42";
+}
+function text(value_2: string): string {
+    return decorate(value_2);
+}
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[PanelKey];
+const Panel = Vue.extend({
+    name: "Panel",
+    props: {
+        value: {
+            type: String as unknown as PropType<string>,
+            default: ""
+        }
+    },
+    data() {
+        const $vm = this;
+        const count: number = 0;
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const value = $vm.value as unknown === undefined ? "" : readText($vm.value, "Panel.value");
+                    return h("span", {}, [text(value)]);
+                })()
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    }
+});
+export { Panel };

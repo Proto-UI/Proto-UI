@@ -1,0 +1,249 @@
+{
+  "version": 6,
+  "id": "Reachable",
+  "name": "Reachable",
+  "source": {
+    "file": "entry.ts",
+    "start": 281,
+    "end": 500
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_flag:1",
+        "name": "flag",
+        "type": "bool",
+        "source": {
+          "file": "entry.ts",
+          "start": 358,
+          "end": 419
+        }
+      },
+      "init": "init_flag:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_flag:2",
+        "name": "init_flag",
+        "type": "bool",
+        "source": {
+          "file": "entry.ts",
+          "start": 406,
+          "end": 416
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 412,
+            "end": 416
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "fn_unreachable:5",
+        "name": "unreachable",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 84,
+          "end": 133
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "dead"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 117,
+            "end": 131
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "fn_label:4",
+        "name": "label",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 140,
+          "end": 259
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_value",
+          "name": "value",
+          "type": "bool",
+          "source": {
+            "file": "entry.ts",
+            "start": 155,
+            "end": 169
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "ref",
+            "id": "p_0_value"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "live"
+                }
+              },
+              "source": {
+                "file": "entry.ts",
+                "start": 194,
+                "end": 208
+              }
+            }
+          ],
+          "else": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "other"
+                }
+              },
+              "source": {
+                "file": "entry.ts",
+                "start": 218,
+                "end": 233
+              }
+            }
+          ],
+          "source": {
+            "file": "entry.ts",
+            "start": 181,
+            "end": 235
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "call",
+            "fn": "fn_unreachable:5",
+            "args": []
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 236,
+            "end": 257
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:3",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 465,
+          "end": 486
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "call",
+            "fn": "fn_label:4",
+            "args": [
+              {
+                "kind": "state",
+                "id": "st_flag:1"
+              }
+            ]
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 465,
+            "end": 486
+          }
+        }
+      ],
+      "dependencies": [
+        "st_flag:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:3",
+        "source": {
+          "file": "entry.ts",
+          "start": 465,
+          "end": 486
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 444,
+      "end": 488
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

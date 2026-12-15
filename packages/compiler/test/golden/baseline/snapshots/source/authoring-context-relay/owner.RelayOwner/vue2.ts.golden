@@ -1,0 +1,121 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { missingProvider } from "@proto.ui/compiler/support/context";
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
+
+const LabelReaderKey = Symbol();
+const readLabelReaderOwner = (vm: object) => (vm as {
+    [LabelReaderKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[LabelReaderKey];
+const LevelRelayKey = Symbol();
+const readLevelRelayOwner = (vm: object) => (vm as {
+    [LevelRelayKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly provide: () => Record<PropertyKey, unknown>;
+    };
+})[LevelRelayKey];
+const RelayOwnerKey = Symbol();
+const readRelayOwnerOwner = (vm: object) => (vm as {
+    [RelayOwnerKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: RelayOwnerHandle;
+        readonly provide: () => Record<PropertyKey, unknown>;
+        readonly beforeDestroy: () => void;
+    };
+})[RelayOwnerKey];
+const LEVEL = Symbol("level");
+const LABEL = Symbol("label");
+export { LEVEL, LABEL };
+
+const LabelReader = (Vue as VueConstructor<Vue & { readonly ctx_label: () => string }>).extend({
+  name: "LabelReader",
+  inject: {
+    ctx_label: { from: LABEL, default: () => missingProvider("label", "LabelReader.label") },
+  },
+  data() {
+    const $vm = this;
+    const fn_text = (): string => $vm.ctx_label();
+    const $render = (h: CreateElement): VNode => {
+      return h("span", {  }, [fn_text()]);
+    };
+    Object.defineProperty($vm, LabelReaderKey, { value: { render: $render } });
+    return {};
+  },
+  render(h: CreateElement): VNode {
+      return readLabelReaderOwner(this).render(h);
+  },
+});
+export { LabelReader };
+
+const LevelRelay = (Vue as VueConstructor<Vue & { readonly ctx_level: () => string }>).extend({
+  name: "LevelRelay",
+  inject: {
+    ctx_level: { from: LEVEL, default: () => missingProvider("level", "LevelRelay.level") },
+  },
+  data() {
+    const $vm = this;
+    const fn_provide_label = (): string => ("[" + $vm.ctx_level() + "]");
+    const fn_child_key = (): string => "stable";
+    const $render = (h: CreateElement): VNode => {
+      return h("div", {  }, [h(LabelReader, { key: ":" + fn_child_key(), props: {  } })]);
+    };
+    Object.defineProperty($vm, LevelRelayKey, { value: { render: $render, provide: () => ({ [LABEL]: () => fn_provide_label() }) } });
+    return {};
+  },
+  render(h: CreateElement): VNode {
+      return readLevelRelayOwner(this).render(h);
+  },
+  provide(): Record<PropertyKey, unknown> {
+      return readLevelRelayOwner(this).provide();
+  },
+});
+export { LevelRelay };
+
+interface RelayOwnerHandle {
+  select(a0: string): ActionDispatch;
+}
+const RelayOwner = Vue.extend({
+  name: "RelayOwner",
+  data() {
+    const $vm = this;
+    const $owner = new (LiveInputs)(() => undefined);
+    const init_value: string = "first";
+    const $st: { st_value: string } = Vue.observable({ st_value: init_value });
+    const fn_provide_level = (): string => $st.st_value;
+    const fn_child_key_2 = (): string => "stable";
+    const act_select = (next: string): ActionDispatch => {
+      if ($owner.active()) {
+        readText(next, "RelayOwner.select.next");
+      }
+      return dispatchAction($owner, () => {
+        $st.st_value = next;
+        return committed;
+      });
+    };
+    const $handle: RelayOwnerHandle = {
+      select(a0: string) { return act_select(a0); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      return h("div", {  }, [h(LevelRelay, { key: ":" + fn_child_key_2(), props: {  } })]);
+    };
+    Object.defineProperty($vm, RelayOwnerKey, { value: { render: $render, handle: $handle, provide: () => ({ [LEVEL]: () => fn_provide_level() }), beforeDestroy() { $owner.release(); } } });
+    return {};
+  },
+  render(h: CreateElement): VNode {
+      return readRelayOwnerOwner(this).render(h);
+  },
+  computed: {
+      handle(): RelayOwnerHandle {
+          return readRelayOwnerOwner(this).handle;
+      }
+  },
+  provide(): Record<PropertyKey, unknown> {
+      return readRelayOwnerOwner(this).provide();
+  },
+  beforeDestroy() {
+      readRelayOwnerOwner(this).beforeDestroy();
+  },
+});
+export { RelayOwner, type RelayOwnerHandle as RelayOwnerHandle };

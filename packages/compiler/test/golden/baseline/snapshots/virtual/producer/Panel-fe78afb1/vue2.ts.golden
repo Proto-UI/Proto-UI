@@ -1,0 +1,93 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+type Data0 = {};
+function equalData0(a: Data0, b: Data0): boolean {
+    return true;
+}
+type Data1 = {
+    readonly value: string;
+};
+function equalData1(a: Data1, b: Data1): boolean {
+    return a.value === b.value;
+}
+type Data2 = {
+    readonly kind: "none";
+} | {
+    readonly kind: "some";
+    readonly value: string;
+};
+function equalData2(a: Data2, b: Data2): boolean {
+    if (a.kind !== b.kind)
+        return false;
+    switch (a.kind) {
+        case "none": return true;
+        case "some": return a.value === (b as typeof a).value;
+    }
+}
+function choose(text_2: string): Data2 {
+    if (text_2 === "") {
+        return Object.freeze({ kind: "none" as const });
+    }
+    return Object.freeze({ kind: "some" as const, value: text_2 });
+}
+function init_selected(pick_2: string): Data2 {
+    return choose(pick_2);
+}
+function init_empty(): Data2 {
+    return Object.freeze({ kind: "none" as const });
+}
+function describe(selected_2: Data2, empty_2: Data2): string {
+    if (equalData2(selected_2, empty_2)) {
+        return "unset";
+    }
+    switch (selected_2.kind) {
+        case "none": {
+            break;
+        }
+        case "some": {
+            return selected_2.value;
+            break;
+        }
+    }
+    return "none";
+}
+function label(selected_2: Data2, empty_2: Data2): string {
+    return describe(selected_2, empty_2);
+}
+function text(selected_2: Data2, empty_2: Data2): string {
+    return label(selected_2, empty_2);
+}
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[PanelKey];
+const Panel = Vue.extend({
+    name: "Panel",
+    props: {
+        pick: {
+            type: String as unknown as PropType<string>,
+            default: ""
+        }
+    },
+    data() {
+        const $vm = this;
+        const pick = $vm.pick as unknown === undefined ? "" : readText($vm.pick, "Panel.pick");
+        const selected: Data2 = init_selected(pick);
+        const empty: Data2 = init_empty();
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const pick = $vm.pick as unknown === undefined ? "" : readText($vm.pick, "Panel.pick");
+                    return h("span", {}, [text(selected, empty)]);
+                })()
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    }
+});
+export { Panel };

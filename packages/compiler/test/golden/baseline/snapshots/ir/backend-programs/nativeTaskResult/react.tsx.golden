@@ -1,0 +1,84 @@
+import { type ActionDispatch, type ActionResult, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
+import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
+export interface NativeTaskResultProps {
+    readonly onFinished?: (value: number) => void;
+    readonly appearance?: (projection: NativeTaskResultProjection) => CSSProperties;
+    readonly ref?: Ref<NativeTaskResultHandle>;
+}
+type loadView = {
+    status: string;
+    $outcome: ActionResult;
+};
+export interface NativeTaskResultProjection {
+    readonly status: string;
+}
+export interface NativeTaskResultHandle extends NativeTaskResultProjection {
+    begin(): ActionDispatch<void>;
+}
+const NativeTaskResult = forwardRef<NativeTaskResultHandle, NativeTaskResultProps>((_props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $loadTasks.bindView($signal);
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const $owner = useRetainedInputs({
+        $signal_finished: readCallback(_props.onFinished, "NativeTaskResult.onFinished")
+    });
+    const [status, set_status] = useState<string>(() => "idle");
+    const statusRef = useRef(status);
+    function load($view: loadView, $task: TaskControl<loadView, number>, amount: number): TaskExit<loadView, number> {
+        const arg: number = 0;
+        return $task.await($signal_2 => ownedDelay(arg, $signal_2), ($view, $task) => {
+            $view.status = "done";
+            const operand = amount;
+            const operand_2 = amount;
+            set_status(statusRef.current = $view.status);
+            $view.$outcome = sendSignals($owner, $inputs => {
+                $inputs.$signal_finished?.(operand);
+            });
+            return $task.complete(operand_2);
+        });
+    }
+    const [$loadTasks] = useState(() => new OwnedTaskGroup<loadView, number>("latest", $enter => dispatchAction($owner, () => $enter($body => {
+        const $view: loadView = {
+            status: statusRef.current,
+            $outcome: committed
+        };
+        $body($view);
+        return $view.$outcome;
+    })), true));
+    function begin(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            return sendSignals($owner, () => {
+                $loadTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => load($view_2, $task_2, 7), observeNativeTask);
+            });
+        });
+    }
+    const [$retireTasks] = useState(() => () => {
+        $loadTasks.dispose();
+    });
+    useTaskLifetime($retireTasks);
+    const $handle = useRef<NativeTaskResultHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get status(): string {
+            $owner.read();
+            return statusRef.current;
+        },
+        begin: begin
+    }), [$owner], createElement("button", {
+        ref: $bindView,
+        type: "button",
+        style: readCallback(_props.appearance, "NativeTaskResult.appearance")?.(Object.freeze({
+            status: status
+        })),
+        onClick: () => {
+            if (!$owner.active())
+                return;
+            observeNativeAction(begin());
+        }
+    }, status), true);
+});
+export { NativeTaskResult };

@@ -8,7 +8,6 @@ import { createProtoProgram, PROTO_TARGETS } from '@proto.ui/compiler/frontend';
 import { AUTHORING_DECLARATIONS, produceComponentIR } from '@proto.ui/compiler/producer';
 import {
   affectedObservers,
-  analyzeBody,
   analyzeComponent,
   expandActionHelpers,
   lowerControlledInputs,
@@ -475,26 +474,29 @@ test('emitted TypeScript from ts-common executes analyzed behaviors and tagged m
 
   const unit = analyzeComponent(ir, 'react');
   const ctx = createTsEmitContext(unit, unit.ir, {
-    target: 'react',
     readProp: (p) => `props[${JSON.stringify(p.name)}]`,
     readState: (f) => `state[${JSON.stringify(f.binding.id)}]`,
     readCapture: (f) => `state[${JSON.stringify(f.binding.id)}]`,
     readContext: () => 'undefined',
-    writeState: (id, v) => `(state[${JSON.stringify(id)}] = ${v})`,
-    emitSignal: () => '',
-    startTask: () => '',
-    cancelTask: () => '',
-    awaitExtern: () => '',
-    renderElement: (n, a, ch) =>
-      `({ tag: ${JSON.stringify(n.tag)}, style: ${a.style ?? '[]'}, children: [${ch.join(', ')}] })`,
+    writePlace: (id) =>
+      ts.factory.createElementAccessExpression(
+        ts.factory.createIdentifier('state'),
+        ts.factory.createStringLiteral(id)
+      ),
+  });
+  const viewBindings = {
+    read: (id) => `${ctx.fnNames.get(id) ?? id}()`,
+    action: (id) => ctx.fnNames.get(id) ?? id,
+    renderElement: (n, attrs, children) =>
+      `({ tag: ${JSON.stringify(n.tag)}, style: ${attrs().style ?? '[]'}, children: [${children().join(', ')}] })`,
     renderSvg: () => 'null',
     renderText: (e) => e,
     renderSlot: () => 'null',
     renderChild: () => 'null',
-  });
+  };
   const cw = new CodeWriter();
   for (const fn of unit.ir.behaviors) emitBehavior(ctx, fn, cw);
-  const viewExpr = emitView(ctx, unit.ir.view);
+  const viewExpr = emitView(unit.ir.view, viewBindings);
   const decls = new CodeWriter();
   emitDataDecls(ctx, decls);
   const js = ts.transpileModule(

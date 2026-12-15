@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "flutter-segments.proto.ts:0-1: GPUI: Window-global pointer.cancel routing is not implemented."
+}

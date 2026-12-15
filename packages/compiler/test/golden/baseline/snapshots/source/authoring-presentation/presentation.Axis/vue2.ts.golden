@@ -1,0 +1,104 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindAxis } from "@proto.ui/compiler/support/axis-gesture";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+type Data0 = {
+    readonly deltaX: number;
+    readonly deltaY: number;
+    readonly generation: number;
+    readonly phase: string;
+    readonly ratioX: number;
+    readonly ratioY: number;
+    readonly reason: string;
+    readonly revision: number;
+    readonly totalX: number;
+    readonly totalY: number;
+};
+
+const AxisKey = Symbol();
+const readAxisOwner = (vm: object) => (vm as {
+    [AxisKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[AxisKey];
+
+interface AxisInputs {
+  readonly reverse: boolean;
+  readonly disabled: boolean;
+}
+const Axis = Vue.extend({
+  name: "Axis",
+  props: {
+    reverse: { type: null as unknown as PropType<boolean>, default: false },
+    disabled: { type: null as unknown as PropType<boolean>, default: false },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): AxisInputs => ({ reverse: ($vm.reverse as unknown === undefined ? false : readBool($vm.reverse, "Axis.reverse")), disabled: ($vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "Axis.disabled")) });
+    const $published = $read; let $inputs!: AxisInputs;
+    const $owner = new (LiveInputs)($published);
+    const $geometry = new (ViewGeometry)();
+    const fn_axis_reverse = (): boolean => $inputs.reverse;
+    const fn_axis_disabled = (): boolean => $inputs.disabled;
+    const $pubView = (): number => {
+      $inputs = $owner.read();
+      const $rev = $geometry.revisionFor(fn_axis_reverse(), fn_axis_disabled());
+      $geometry.publishInputs(fn_axis_reverse(), fn_axis_disabled());
+      return $rev;
+    };
+    const act_drag = (s: Data0): ActionDispatch => {
+      if ($owner.active()) {
+        s = (o => Object.freeze({ deltaX: readNumber(ownMember(o, "deltaX", "Axis.drag.s"), "Axis.drag.s" + ".deltaX"), deltaY: readNumber(ownMember(o, "deltaY", "Axis.drag.s"), "Axis.drag.s" + ".deltaY"), generation: readNumber(ownMember(o, "generation", "Axis.drag.s"), "Axis.drag.s" + ".generation"), phase: readText(ownMember(o, "phase", "Axis.drag.s"), "Axis.drag.s" + ".phase"), ratioX: readNumber(ownMember(o, "ratioX", "Axis.drag.s"), "Axis.drag.s" + ".ratioX"), ratioY: readNumber(ownMember(o, "ratioY", "Axis.drag.s"), "Axis.drag.s" + ".ratioY"), reason: readText(ownMember(o, "reason", "Axis.drag.s"), "Axis.drag.s" + ".reason"), revision: readNumber(ownMember(o, "revision", "Axis.drag.s"), "Axis.drag.s" + ".revision"), totalX: readNumber(ownMember(o, "totalX", "Axis.drag.s"), "Axis.drag.s" + ".totalX"), totalY: readNumber(ownMember(o, "totalY", "Axis.drag.s"), "Axis.drag.s" + ".totalY") }))(readObject(s, "Axis.drag.s"));
+      }
+      return dispatchAction($owner, () => {
+        const operand = s;
+        return sendSignals($owner, () => {
+            $vm.$emit("dragged", operand);
+        });
+      });
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $geometry.attach($root, $signal, undefined);
+      const $rev = $pubView();
+      bindAxis($geometry, $root, $signal, "both", () => { $inputs = $owner.read(); return { reverse: fn_axis_reverse(), disabled: fn_axis_disabled() }; }, ($f) => { observeNativeAction(act_drag($f)); });
+      $geometry.commit($rev);
+    });
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("section", {  }, []);
+    };
+    const $syncPres = () => {
+      const $rev = $pubView();
+      $geometry.commit($rev);
+    };
+    Object.defineProperty($vm, AxisKey, { value: { render: $render, mounted() { $bindInputs($vm.$el); }, updated() { $syncPres();  }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
+  },
+  render(h: CreateElement): VNode {
+      return readAxisOwner(this).render(h);
+  },
+  mounted() {
+      readAxisOwner(this).mounted();
+  },
+  updated() {
+      readAxisOwner(this).updated();
+  },
+  activated() {
+      readAxisOwner(this).activated();
+  },
+  deactivated() {
+      readAxisOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readAxisOwner(this).beforeDestroy();
+  },
+});
+export { Axis };

@@ -1,0 +1,64 @@
+import { fixtureContextAliasLoad as loadExtern } from "./externs";
+import { type ActionDispatch, dispatchAction, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+export interface ProbeProps {
+    readonly appearance?: (projection: ProbeProjection) => CSSProperties;
+    readonly ref?: Ref<ProbeHandle>;
+}
+export type LoadResult = string;
+type workView = {
+    "st_value:1": string;
+};
+export interface ProbeProjection {
+    readonly value: string;
+}
+export interface ProbeHandle extends ProbeProjection {
+    begin(): ActionDispatch<void>;
+}
+const Probe = forwardRef<ProbeHandle, ProbeProps>((_props, ref) => {
+    const $owner = useRetainedInputs(undefined);
+    const [value, set_value] = useState<string>(() => "initial");
+    const valueRef = useRef(value);
+    function work($view: workView, $task: TaskControl<workView, void>): TaskExit<workView, void> {
+        const before = $view["st_value:1"];
+        return $task.await($signal_2 => checkTaskResult(loadExtern($signal_2), $value => readText($value, "fixture.context-alias-load")), ($view, $task, answer) => {
+            $view["st_value:1"] = before + ">" + answer;
+            set_value(valueRef.current = $view["st_value:1"]);
+            return $task.complete(undefined);
+        });
+    }
+    const [$workTasks] = useState(() => new OwnedTaskGroup<workView, void>("latest", $enter => dispatchAction($owner, () => $enter($body => {
+        const $view: workView = {
+            "st_value:1": valueRef.current
+        };
+        $body($view);
+        return finishAction($owner);
+    }))));
+    function begin(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            return sendSignals($owner, () => {
+                $workTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => work($view_2, $task_2), observeNativeTask);
+            });
+        });
+    }
+    const [$retireTasks] = useState(() => () => {
+        $workTasks.dispose();
+    });
+    useTaskLifetime($retireTasks);
+    const $handle = useRef<ProbeHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get value(): string {
+            $owner.read();
+            return valueRef.current;
+        },
+        begin: begin
+    }), [$owner], createElement("span", {
+        style: readCallback(_props.appearance, "Probe.appearance")?.(Object.freeze({
+            value: value
+        }))
+    }, value), true);
+});
+export { Probe };

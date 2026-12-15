@@ -1,0 +1,5 @@
+{
+  "code": "host-name",
+  "category": "backend-missing",
+  "message": "toggle.proto.ts:1067-1369: web-components cannot expose \"adoptedCallback\". HTMLElement member, lifecycle callback, or reserved property already uses this name."
+}

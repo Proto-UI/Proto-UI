@@ -1,0 +1,74 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
+
+export class Badge extends HTMLElement {
+  #s!: number;
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<undefined>(() => undefined); }
+  #_root: HTMLElement | undefined;
+  #m(): number {
+    return 0;
+  }
+  act(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      this.#_create();
+      const before = this.#s;
+      let pending = before;
+      pending = 1;
+      const $previous0 = before;
+      this.#s = pending;
+      const $c0 = !Object.is($previous0, this.#s);
+      return sendSignals(this.#_owner, () => {
+          this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: 1, bubbles: true, cancelable: true }));
+      });
+    });
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("span");
+      this.#_root = _root;
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+  }
+}
+interface BadgeEvents {
+  readonly changed: globalThis.CustomEvent<number>;
+}
+type BadgeKey = keyof BadgeEvents | keyof globalThis.HTMLElementEventMap;
+export interface Badge {
+  addEventListener<K extends BadgeKey>(type: K, listener: ((this: Badge, event: (K extends keyof BadgeEvents ? BadgeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof BadgeEvents ? BadgeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends BadgeKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends BadgeKey>(type: K, listener: ((this: Badge, event: (K extends keyof BadgeEvents ? BadgeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof BadgeEvents ? BadgeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends BadgeKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}

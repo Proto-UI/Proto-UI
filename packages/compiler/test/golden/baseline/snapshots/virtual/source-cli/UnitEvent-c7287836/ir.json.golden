@@ -1,0 +1,89 @@
+{
+  "version": 6,
+  "id": "UnitEvent",
+  "name": "UnitEvent",
+  "source": {
+    "file": "unit.proto.ts",
+    "start": 84,
+    "end": 234
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [
+    {
+      "id": "ev_empty:1",
+      "name": "empty",
+      "type": "unit",
+      "source": {
+        "file": "unit.proto.ts",
+        "start": 141,
+        "end": 172
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "text:2",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "unit.proto.ts",
+          "start": 216,
+          "end": 222
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "unit"
+            }
+          },
+          "source": {
+            "file": "unit.proto.ts",
+            "start": 216,
+            "end": 222
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:2",
+        "source": {
+          "file": "unit.proto.ts",
+          "start": 216,
+          "end": 222
+        }
+      }
+    ],
+    "source": {
+      "file": "unit.proto.ts",
+      "start": 195,
+      "end": 224
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

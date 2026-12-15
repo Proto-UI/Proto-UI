@@ -1,0 +1,247 @@
+{
+  "version": 6,
+  "id": "Created",
+  "name": "Created",
+  "source": {
+    "file": "created.proto.ts",
+    "start": 76,
+    "end": 615
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_phase:1",
+        "name": "phase",
+        "type": "text",
+        "source": {
+          "file": "created.proto.ts",
+          "start": 160,
+          "end": 223
+        }
+      },
+      "init": "init_phase:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_phase:2",
+        "name": "init_phase",
+        "type": "text",
+        "source": {
+          "file": "created.proto.ts",
+          "start": 208,
+          "end": 220
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "idle"
+            }
+          },
+          "source": {
+            "file": "created.proto.ts",
+            "start": 214,
+            "end": 220
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_act:3",
+        "name": "act",
+        "type": "unit",
+        "source": {
+          "file": "created.proto.ts",
+          "start": 291,
+          "end": 342
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_a0",
+          "name": "a0",
+          "type": "text",
+          "source": {
+            "file": "created.proto.ts",
+            "start": 297,
+            "end": 299
+          }
+        },
+        {
+          "id": "p_1_a1",
+          "name": "a1",
+          "type": "text",
+          "source": {
+            "file": "created.proto.ts",
+            "start": 301,
+            "end": 303
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_phase:1",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "bin",
+              "op": "concat",
+              "left": {
+                "kind": "ref",
+                "id": "p_0_a0"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "|"
+                }
+              }
+            },
+            "right": {
+              "kind": "ref",
+              "id": "p_1_a1"
+            }
+          },
+          "source": {
+            "file": "created.proto.ts",
+            "start": 310,
+            "end": 340
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_phase:4",
+        "name": "proj_phase",
+        "type": "text",
+        "source": {
+          "file": "created.proto.ts",
+          "start": 530,
+          "end": 535
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_phase:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_phase:1"
+          },
+          "source": {
+            "file": "created.proto.ts",
+            "start": 530,
+            "end": 535
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:5",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "created.proto.ts",
+          "start": 585,
+          "end": 604
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_phase:1"
+          },
+          "source": {
+            "file": "created.proto.ts",
+            "start": 585,
+            "end": 604
+          }
+        }
+      ],
+      "dependencies": [
+        "st_phase:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "phase",
+      "fn": "proj_phase:4"
+    }
+  ],
+  "actions": [
+    {
+      "name": "canonical",
+      "fn": "act_act:3"
+    },
+    {
+      "name": "alias1",
+      "fn": "act_act:3"
+    },
+    {
+      "name": "alias2",
+      "fn": "act_act:3"
+    },
+    {
+      "name": "alias3",
+      "fn": "act_act:3"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:5",
+        "source": {
+          "file": "created.proto.ts",
+          "start": 585,
+          "end": 604
+        }
+      }
+    ],
+    "source": {
+      "file": "created.proto.ts",
+      "start": 561,
+      "end": 606
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

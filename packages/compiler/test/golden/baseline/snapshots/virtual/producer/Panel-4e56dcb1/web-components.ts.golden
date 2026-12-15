@@ -1,0 +1,133 @@
+import { DisposedInstanceError, LiveInputs } from "@proto.ui/compiler/support/actions";
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { ElementProvider, bindInputView, createElementContext } from "@proto.ui/compiler/support/elements";
+import { readCallback } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+interface FParts {
+  readonly root: {  };
+  readonly member: {  };
+}
+const FDomain = createElementContext<PartDomain<FParts>>("f");
+
+export interface PanelProjection {
+  readonly ma: number;
+}
+interface PanelInputs {
+  readonly appearance?: ((projection: PanelProjection) => Partial<CSSStyleDeclaration>);
+}
+export class Panel extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["appearance"]); }
+  #_app: ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s!: number;
+  #_in: PanelInputs | undefined;
+  #_with<T>(v: PanelInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #part_fam_0 = new (PartParticipant)<FParts, "root">("root", true);
+  readonly #_dom_part_fam_0 = new ElementProvider(this, FDomain, () => this.#part_fam_0.domain!);
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<PanelInputs>(() => this.#_read()); }
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #_bind = bindInputView((root, signal) => {
+    this.#part_fam_0.attach(root, signal, {  });
+  });
+  #m(): number {
+    return 1;
+  }
+  #m_2(): number {
+    return this.#s * 2;
+  }
+  #m_3(n: number): number {
+    if (n <= 0) {
+        return 0;
+    }
+    const rest = this.#m_3(n - 1);
+    return rest + 1;
+  }
+  #m_4(n: number): number {
+    return this.#m_3(n);
+  }
+  #m_5(): string {
+    return this.#m_4(3) > 2 ? "deep" : "shallow";
+  }
+  get appearance(): ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get ma(): number {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_2();
+  }
+  #_read(): PanelInputs {
+    return {
+      appearance: readCallback(this.#_app, "Panel.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("i");
+      this.#_root = _root;
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    this.#_bind(null);
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ ma: this.#m_2() })));
+      this.#t!.data = this.#m_5();
+    });
+  }
+}
+interface PanelEvents {
+  readonly ns: globalThis.CustomEvent<string>;
+  readonly method: globalThis.CustomEvent<string>;
+  readonly more: globalThis.CustomEvent<string>;
+  readonly hook: globalThis.CustomEvent<string>;
+}
+type PanelKey = keyof PanelEvents | keyof globalThis.HTMLElementEventMap;
+export interface Panel {
+  addEventListener<K extends PanelKey>(type: K, listener: ((this: Panel, event: (K extends keyof PanelEvents ? PanelEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof PanelEvents ? PanelEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends PanelKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends PanelKey>(type: K, listener: ((this: Panel, event: (K extends keyof PanelEvents ? PanelEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof PanelEvents ? PanelEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends PanelKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}

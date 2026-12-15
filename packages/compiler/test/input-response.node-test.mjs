@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
 import { createProtoProgram, PROTO_TARGETS } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { keyFacts, pointerFacts } from '@proto.ui/compiler/support/elements';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import { analyzeComponent } from '@proto.ui/compiler/middle';
+import { CodeWriter } from '../src/emit/code-writer.ts';
+import { call, factory as f, identifier, member, printNode } from '../src/emit/typescript-ast.ts';
 import { authoredSource } from './fixtures/authoring-source.mjs';
+import { emitters, inputTraces, nativeInputTargets } from './fixtures/input-consumer.mjs';
+import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const fixture = new URL('./fixtures/authoring-input/input.proto.ts.txt', import.meta.url);
 const checked = authoredSource(fixture, 'InputOwner');
@@ -30,7 +35,75 @@ function fromSource(predicate, extra = '') {
   return produceComponentIR(program, { fileName: file, publicName: 'InputTest' });
 }
 
-test('an input response can use a pure helper and receives only its own facts and committed state', () => {
+// The immutable boolean has no observable getter. In the control only, trace the
+// handler's local capture and negate that operand of the response predicate.
+function invertCapturedState(generated) {
+  const capture =
+    /\baddEventListener\s*\(\s*["']keydown["'][^{]*\{[^{}]*?\bconst\s+[\w$]+\s*=\s*([\w$]+)\s*;/d.exec(
+      generated
+    );
+  assert.ok(capture, 'expected a state capture in the global keydown handler');
+  const [start, end] = capture.indices[1];
+  const read = call(member(identifier('window'), 'readState'), [identifier(capture[1])]);
+  return generated.slice(0, start) + printNode(f.createLogicalNot(read)) + generated.slice(end);
+}
+
+function traceInput({ target, name }) {
+  const { createElement, createRoot, flushSync, createApp, Vue } = window.consumer;
+  const InputTest = window.consumer[name];
+  const host = document.body.appendChild(document.createElement('main'));
+  const trace = [];
+  window.readState = (value) => {
+    trace.push(['state', value]);
+    return value;
+  };
+  let dispose;
+  if (target === 'react') {
+    const root = createRoot(host);
+    flushSync(() => root.render(createElement(InputTest)));
+    dispose = () => flushSync(() => root.unmount());
+  } else if (target === 'vue2') {
+    const vm = new Vue({ render: (h) => h(InputTest) }).$mount(
+      host.appendChild(document.createElement('div'))
+    );
+    dispose = () => vm.$destroy();
+  } else {
+    const app = createApp(InputTest);
+    app.mount(host);
+    dispose = () => app.unmount();
+  }
+  if (host.querySelector('button')?.textContent !== 'Test') throw Error('InputTest did not mount');
+  class Sample extends KeyboardEvent {
+    get key() {
+      trace.push('key');
+      if (this.retire) dispose();
+      return super.key;
+    }
+    preventDefault() {
+      trace.push('preventDefault');
+      super.preventDefault();
+    }
+  }
+  function dispatch(key, cancelable = true, retire = false) {
+    const event = new Sample('keydown', { key, cancelable });
+    event.retire = retire;
+    return [window.dispatchEvent(event), event.defaultPrevented, trace.splice(0)];
+  }
+  const result = {
+    space: dispatch(' '),
+    ordinary: dispatch('a'),
+    embedded: dispatch('a b'),
+    nonbreaking: dispatch('\u00a0'),
+    passive: dispatch(' ', false),
+    duringDisposal: dispatch(' ', true, true),
+    retired: dispatch(' '),
+  };
+  host.remove();
+  delete window.readState;
+  return result;
+}
+
+test('an input response can use a pure helper and receives only its own facts and committed state', async (t) => {
   const result = fromSource(
     '(read, facts) => isSpace(facts) && read.get(enabled)',
     "function isSpace(facts: KeyFacts) { return facts.key === ' '; }"
@@ -57,15 +130,61 @@ test('an input response can use a pure helper and receives only its own facts an
     fromSource('(_read, facts) => facts.pointerButtons === "none"').status,
     'unavailable'
   );
-  assert.equal(fromSource('() => true').status, 'produced');
-  for (const predicate of [
-    '(_read, facts) => text.contains(facts.key, " ")',
-    '(_read, facts) => text.contains(text.fold(facts.key), " ")',
+  const always = fromSource('() => true');
+  assert.equal(always.status, 'produced', JSON.stringify(always.diagnostics));
+  const cases = { helper: result.component, always: always.component };
+  for (const [name, predicate] of [
+    ['contains', '(_read, facts) => text.contains(facts.key, " ")'],
+    ['folded', '(_read, facts) => text.contains(text.fold(facts.key), " ")'],
   ]) {
     const output = fromSource(predicate, "import { text } from '@proto.ui/core/authoring';");
     assert.equal(output.status, 'produced', `${predicate}: ${JSON.stringify(output.diagnostics)}`);
-    assert.deepEqual(validateComponent(JSON.parse(JSON.stringify(output.component))), []);
+    cases[name] = output.component;
   }
+  for (const component of Object.values(cases))
+    assert.deepEqual(validateComponent(JSON.parse(JSON.stringify(component))), []);
+
+  const canceled = [false, true, ['key', 'preventDefault']];
+  const allowed = [true, false, ['key']];
+  const disabled = [true, false, [['state', true], 'key']];
+  const retired = [true, false, []];
+  const live = { space: canceled, passive: allowed, duringDisposal: allowed, retired };
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const target of nativeInputTargets)
+    await t.test(target, async (t) => {
+      for (const method of ['line', 'raw', 'capture', 'toString'])
+        t.mock.method(CodeWriter.prototype, method, () => {
+          throw Error(`Unexpected legacy emitter for ${target} input responses`);
+        });
+      const modules = {};
+      for (const [name, component] of Object.entries(cases))
+        modules[name] = emitters[target](component);
+      typecheckNativeModule(Object.values(modules), target);
+      modules.disabled = invertCapturedState(modules.helper);
+      // Canonical decomposition leaves NBSP intact. Only the generated folded predicate changes.
+      modules.canonical = modules.folded.replace(
+        printNode(f.createStringLiteral('NFKD')),
+        printNode(f.createStringLiteral('NFD'))
+      );
+      assert.notEqual(modules.canonical, modules.folded);
+      assert.deepEqual(await inputTraces(browser, target, 'InputTest', modules, traceInput), {
+        helper: { ...live, ordinary: allowed, embedded: allowed, nonbreaking: allowed },
+        always: { ...live, ordinary: canceled, embedded: canceled, nonbreaking: canceled },
+        contains: { ...live, ordinary: allowed, embedded: canceled, nonbreaking: allowed },
+        folded: { ...live, ordinary: allowed, embedded: canceled, nonbreaking: canceled },
+        canonical: { ...live, ordinary: allowed, embedded: canceled, nonbreaking: allowed },
+        disabled: {
+          space: disabled,
+          ordinary: disabled,
+          embedded: disabled,
+          nonbreaking: disabled,
+          passive: disabled,
+          duringDisposal: disabled,
+          retired,
+        },
+      });
+    });
 });
 
 test('input purity follows the overloaded implementation even through a typed alias', () => {
@@ -75,9 +194,20 @@ test('input purity follows the overloaded implementation even through a typed al
   const predicate = '(_read, facts) => selected(facts.key)';
   const allowed = fromSource(predicate, source("return key === 'Enter';"));
   assert.equal(allowed.status, 'produced', JSON.stringify(allowed.diagnostics));
-  const rejected = fromSource(predicate, `declare const run: ActionContext; ${source('return run.now() > 0;')}`);
+  const rejected = fromSource(
+    predicate,
+    `declare const run: ActionContext; ${source('return run.now() > 0;')}`
+  );
   assert.equal(rejected.status, 'unavailable');
-  assert.ok(rejected.diagnostics.some((d) => d.code === 'PUI_INPUT_RESPONSE_EFFECT' && d.location.line === 3 && /side effects/.test(d.message)), JSON.stringify(rejected.diagnostics));
+  assert.ok(
+    rejected.diagnostics.some(
+      (d) =>
+        d.code === 'PUI_INPUT_RESPONSE_EFFECT' &&
+        d.location.line === 3 &&
+        /side effects/.test(d.message)
+    ),
+    JSON.stringify(rejected.diagnostics)
+  );
 });
 
 test('Structured HIR v6 lowers input connection payloads and validates cleanly', () => {

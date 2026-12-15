@@ -1,0 +1,35 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+function label(value: boolean): string {
+    if (value) {
+        return "live";
+    }
+    else {
+        return "other";
+    }
+}
+function text(flag_2: boolean): string {
+    return label(flag_2);
+}
+const ReachableKey = Symbol();
+const readReachableOwner = (vm: object) => (vm as {
+    [ReachableKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[ReachableKey];
+const Reachable = Vue.extend({
+    name: "Reachable",
+    data() {
+        const $vm = this;
+        const flag: boolean = true;
+        Object.defineProperty($vm, ReachableKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {}, [text(flag)])
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readReachableOwner(this).render(h);
+    }
+});
+export { Reachable };

@@ -1,0 +1,88 @@
+{
+  "version": 6,
+  "id": "NativeTrigger",
+  "name": "NativeTrigger",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
+    "start": 117,
+    "end": 251
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "trigger",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
+        "start": 177,
+        "end": 188
+      },
+      "inputs": []
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "text:1",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
+          "start": 231,
+          "end": 240
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "Trigger"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
+            "start": 231,
+            "end": 240
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:1",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
+          "start": 231,
+          "end": 240
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
+      "start": 211,
+      "end": 242
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

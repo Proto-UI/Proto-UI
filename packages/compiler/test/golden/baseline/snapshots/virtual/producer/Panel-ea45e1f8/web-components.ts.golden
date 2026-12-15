@@ -1,0 +1,71 @@
+export class Panel extends HTMLElement {
+  #_stale = false; #_ver = 0;
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #t_2: Text | undefined;
+  #t_3: Text | undefined;
+  #t_4: Text | undefined;
+  #t_5: Text | undefined;
+  #t_6: Text | undefined;
+  #m(): string {
+    return -1 + -1 === -2 ? "matched" : "wrong";
+  }
+  #m_2(): string {
+    return true ? "on" : "off";
+  }
+  #m_3(): string {
+    return false ? "on" : "off";
+  }
+  #m_4(): string {
+    return true ? "on" : "off";
+  }
+  #m_5(): string {
+    return true ? "on" : "off";
+  }
+  #m_6(): string {
+    return true ? "on" : "off";
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("span");
+      this.#_root = _root;
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      this.#t_2 = this.ownerDocument.createTextNode(""); _root.append(this.#t_2);
+      this.#t_3 = this.ownerDocument.createTextNode(""); _root.append(this.#t_3);
+      this.#t_4 = this.ownerDocument.createTextNode(""); _root.append(this.#t_4);
+      this.#t_5 = this.ownerDocument.createTextNode(""); _root.append(this.#t_5);
+      this.#t_6 = this.ownerDocument.createTextNode(""); _root.append(this.#t_6);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#t_2 = undefined;
+      this.#t_3 = undefined;
+      this.#t_4 = undefined;
+      this.#t_5 = undefined;
+      this.#t_6 = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#t!.data = this.#m();
+    this.#t_2!.data = this.#m_2();
+    this.#t_3!.data = this.#m_3();
+    this.#t_4!.data = this.#m_4();
+    this.#t_5!.data = this.#m_5();
+    this.#t_6!.data = this.#m_6();
+  }
+}

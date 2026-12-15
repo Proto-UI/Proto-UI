@@ -1,0 +1,128 @@
+import { DisposedInstanceError } from "@proto.ui/compiler/support/actions";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export interface HTMLSpanElementProjection {
+  readonly label: string;
+  readonly tone: string;
+}
+interface HTMLSpanElementInputs {
+  readonly label: string;
+  readonly tone: string;
+  readonly appearance?: ((projection: HTMLSpanElementProjection) => Partial<CSSStyleDeclaration>);
+}
+class HTMLSpanElement_2 extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["label", "tone", "appearance"]); }
+  #p: string | undefined;
+  #p_2: string | undefined;
+  #_app: ((projection: HTMLSpanElementProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #_in: HTMLSpanElementInputs | undefined;
+  #_with<T>(v: HTMLSpanElementInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_ret = false;
+  #_root: HTMLElement | undefined;
+  #n: HTMLElement | undefined;
+  #t: Text | undefined;
+  #m(tone: string): readonly string[] {
+    if (tone === "online") {
+        return Object.freeze(["shenko-status-chip", "shenko-status-online"]);
+    }
+    if (tone === "connecting") {
+        return Object.freeze(["shenko-status-chip", "shenko-status-connecting"]);
+    }
+    if (tone === "reconnecting") {
+        return Object.freeze(["shenko-status-chip", "shenko-status-reconnecting"]);
+    }
+    if (tone === "local") {
+        return Object.freeze(["shenko-status-chip", "shenko-status-local"]);
+    }
+    return Object.freeze(["shenko-status-chip"]);
+  }
+  #m_2(): readonly string[] {
+    return this.#m(this.#_in!.tone);
+  }
+  #m_3(): string {
+    return this.#_in!.label;
+  }
+  #m_4(): string {
+    return this.#_in!.tone;
+  }
+  #m_5(): readonly string[] {
+    return Object.freeze(["shenko-status-dot"]);
+  }
+  #m_6(): string {
+    return this.#_in!.label;
+  }
+  #m_7(): readonly string[] {
+    return this.#m_2();
+  }
+  get label(): string {
+    if (this.#_ret) throw new DisposedInstanceError();
+    return this.#_with(this.#_read(), () => this.#m_3());
+  }
+  set label(value: string | undefined) { this.#p = value; this.#_inv(); }
+  get tone(): string {
+    if (this.#_ret) throw new DisposedInstanceError();
+    return this.#_with(this.#_read(), () => this.#m_4());
+  }
+  set tone(value: string | undefined) { this.#p_2 = value; this.#_inv(); }
+  get appearance(): ((projection: HTMLSpanElementProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: HTMLSpanElementProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  #_read(): HTMLSpanElementInputs {
+    return {
+      label: this.#p === undefined ? "" : readText(this.#p, "HTMLSpanElement.label"),
+      tone: this.#p_2 === undefined ? "offline" : readText(this.#p_2, "HTMLSpanElement.tone"),
+      appearance: readCallback(this.#_app, "HTMLSpanElement.appearance"),
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (this.#_ret) {
+      this.#_ret = false;
+    }
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("span");
+      this.#_root = _root;
+      const n = this.ownerDocument.createElement("i");
+      this.#n = n;
+      _root.append(n);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_ret = true;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#n = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_read(), () => {
+      this.#_root!.className = this.#m_7().join(" ");
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ label: this.#m_3(), tone: this.#m_4() })));
+      this.#n!.className = this.#m_5().join(" ");
+      this.#t!.data = this.#m_6();
+    });
+  }
+}
+export { HTMLSpanElement_2 as HTMLSpanElement };

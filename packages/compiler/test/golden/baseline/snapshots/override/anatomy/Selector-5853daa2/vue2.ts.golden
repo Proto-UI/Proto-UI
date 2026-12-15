@@ -1,0 +1,69 @@
+import { LiveInputs, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { missingProvider } from "@proto.ui/compiler/support/context";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
+
+const SelectorKey = Symbol();
+const readSelectorOwner = (vm: object) => (vm as {
+    [SelectorKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly provide: () => Record<PropertyKey, unknown>;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[SelectorKey];
+interface SameParts {
+  readonly root: {  };
+  readonly member: {  };
+}
+interface SameParts_2 {
+  readonly root: {  };
+  readonly member: {  };
+}
+const SameDomain = Symbol("same");
+const SameDomain_2 = Symbol("same");
+
+const Selector = (Vue as VueConstructor<Vue & { readonly puiInj_part_fam_1?: PartDomain<SameParts_2> }>).extend({
+  name: "Selector",
+  inject: {
+    puiInj_part_fam_1: { from: SameDomain_2, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $owner = new (LiveInputs)(() => undefined);
+    const $part_fam_0 = new (PartParticipant)<SameParts, "root">("root", true);
+    const $part_fam_1 = new (PartParticipant)<SameParts_2, "member">("member", false);
+    $part_fam_1.bind($vm.puiInj_part_fam_1);
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $part_fam_0.attach($root, $signal, {  });
+      $part_fam_1.attach($root, $signal, {  });
+    });
+    const $render = (h: CreateElement): VNode => {
+      return h("div", {  }, []);
+    };
+    Object.defineProperty($vm, SelectorKey, { value: { render: $render, provide: () => ({ [SameDomain]: $part_fam_0.domain }), mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
+  },
+  render(h: CreateElement): VNode {
+      return readSelectorOwner(this).render(h);
+  },
+  provide(): Record<PropertyKey, unknown> {
+      return readSelectorOwner(this).provide();
+  },
+  mounted() {
+      readSelectorOwner(this).mounted();
+  },
+  activated() {
+      readSelectorOwner(this).activated();
+  },
+  deactivated() {
+      readSelectorOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readSelectorOwner(this).beforeDestroy();
+  },
+});
+export { Selector };

@@ -1,0 +1,242 @@
+{
+  "version": 6,
+  "id": "Input",
+  "name": "Input",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+    "start": 98,
+    "end": 712
+  },
+  "props": [
+    {
+      "id": "prop:disabled",
+      "name": "disabled",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 215,
+        "end": 260
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_count:1",
+        "name": "count",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 287,
+          "end": 345
+        }
+      },
+      "init": "init_count:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "accessible",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 374,
+        "end": 388
+      },
+      "inputs": [
+        {
+          "name": "disabled",
+          "fn": "acc_disabled:3",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 433,
+            "end": 477
+          }
+        }
+      ],
+      "meta": {
+        "role": "button"
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_count:2",
+        "name": "init_count",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 335,
+          "end": 342
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 341,
+            "end": 342
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "acc_disabled:3",
+        "name": "acc_disabled",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 462,
+          "end": 476
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:disabled"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:disabled"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 462,
+            "end": 476
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_inc:4",
+        "name": "inc",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 517,
+          "end": 565
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_count:1",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "state",
+              "id": "st_count:1"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 528,
+            "end": 563
+          }
+        }
+      ],
+      "dependencies": [
+        "st_count:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_count:5",
+        "name": "proj_count",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 645,
+          "end": 650
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_count:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_count:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 645,
+            "end": 650
+          }
+        }
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "connections": [
+    {
+      "event": "press.commit",
+      "fn": "act_inc:4",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 576,
+        "end": 609
+      }
+    }
+  ],
+  "projections": [
+    {
+      "name": "count",
+      "fn": "proj_count:5"
+    }
+  ],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "button",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+      "start": 678,
+      "end": 695
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

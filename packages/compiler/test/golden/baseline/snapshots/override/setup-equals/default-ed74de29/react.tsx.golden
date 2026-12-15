@@ -1,0 +1,40 @@
+import { missingInput, readBool, readNumber } from "@proto.ui/compiler/support/values";
+import { createElement, useState } from "react";
+export interface ParityProps {
+    readonly a: number;
+    readonly b: number;
+    readonly key_same_true: boolean;
+    readonly key_distinct_false: boolean;
+    readonly key_nested_same_true: boolean;
+    readonly key_nested_distinct_false: boolean;
+    readonly family_distinct_false: boolean;
+    readonly prop_same_true: boolean;
+    readonly prop_distinct_false: boolean;
+    readonly host_record_true: boolean;
+    readonly host_record_changed_false: boolean;
+    readonly state_same_true: boolean;
+    readonly state_distinct_false: boolean;
+    readonly opaque_same_true: boolean;
+    readonly opaque_distinct_false: boolean;
+}
+function Parity(props: ParityProps) {
+    const a = Object.hasOwn(props, "a") ? readNumber(props.a, "Parity.a") : missingInput("Parity.a");
+    const b = Object.hasOwn(props, "b") ? readNumber(props.b, "Parity.b") : missingInput("Parity.b");
+    const key_same_true = Object.hasOwn(props, "key_same_true") ? readBool(props.key_same_true, "Parity.key_same_true") : missingInput("Parity.key_same_true");
+    const key_distinct_false = Object.hasOwn(props, "key_distinct_false") ? readBool(props.key_distinct_false, "Parity.key_distinct_false") : missingInput("Parity.key_distinct_false");
+    const key_nested_same_true = Object.hasOwn(props, "key_nested_same_true") ? readBool(props.key_nested_same_true, "Parity.key_nested_same_true") : missingInput("Parity.key_nested_same_true");
+    const key_nested_distinct_false = Object.hasOwn(props, "key_nested_distinct_false") ? readBool(props.key_nested_distinct_false, "Parity.key_nested_distinct_false") : missingInput("Parity.key_nested_distinct_false");
+    const family_distinct_false = Object.hasOwn(props, "family_distinct_false") ? readBool(props.family_distinct_false, "Parity.family_distinct_false") : missingInput("Parity.family_distinct_false");
+    const prop_same_true = Object.hasOwn(props, "prop_same_true") ? readBool(props.prop_same_true, "Parity.prop_same_true") : missingInput("Parity.prop_same_true");
+    const prop_distinct_false = Object.hasOwn(props, "prop_distinct_false") ? readBool(props.prop_distinct_false, "Parity.prop_distinct_false") : missingInput("Parity.prop_distinct_false");
+    const host_record_true = Object.hasOwn(props, "host_record_true") ? readBool(props.host_record_true, "Parity.host_record_true") : missingInput("Parity.host_record_true");
+    const host_record_changed_false = Object.hasOwn(props, "host_record_changed_false") ? readBool(props.host_record_changed_false, "Parity.host_record_changed_false") : missingInput("Parity.host_record_changed_false");
+    const state_same_true = Object.hasOwn(props, "state_same_true") ? readBool(props.state_same_true, "Parity.state_same_true") : missingInput("Parity.state_same_true");
+    const state_distinct_false = Object.hasOwn(props, "state_distinct_false") ? readBool(props.state_distinct_false, "Parity.state_distinct_false") : missingInput("Parity.state_distinct_false");
+    const opaque_same_true = Object.hasOwn(props, "opaque_same_true") ? readBool(props.opaque_same_true, "Parity.opaque_same_true") : missingInput("Parity.opaque_same_true");
+    const opaque_distinct_false = Object.hasOwn(props, "opaque_distinct_false") ? readBool(props.opaque_distinct_false, "Parity.opaque_distinct_false") : missingInput("Parity.opaque_distinct_false");
+    const [s1] = useState<number>(() => 0);
+    const [s2] = useState<number>(() => 0);
+    return createElement("div", null);
+}
+export { Parity };

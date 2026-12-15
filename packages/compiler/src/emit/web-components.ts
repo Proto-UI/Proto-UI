@@ -4,7 +4,11 @@
  * with pay-only-for-what-you-use runtime glue.
  */
 import ts from 'typescript';
-import { capabilityReservedProps, capabilityTag, svgAttributeName } from '../capabilities.ts';
+import { fixedInputCheck } from './typescript-input.ts';
+import { tsParam, type TsDelivery } from './typescript-flow.ts';
+import { call, identifier, member, printNode, property } from './typescript-ast.ts';
+import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
+import { svgAttributeName } from '../capabilities.ts';
 import {
   capabilityActionIds,
   capabilityOf,
@@ -23,40 +27,42 @@ import {
 } from '../ir.ts';
 import { affectedObservers, analyzeComponent, propPublication } from '../middle.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
-import { CodeWriter, NameAllocator, memberAccessExpr, propKey, quoteStr } from './code-writer.ts';
 import {
-  actionCompletion,
-  anatomyThunk,
+  CodeWriter,
+  ImportBag,
+  NameAllocator,
+  memberAccessExpr,
+  propKey,
+  quoteStr,
+} from './code-writer.ts';
+import {
+  TRAIT_PROP_TYPES,
   buildAnatomyFamilies,
   capInputFn,
   capObjLiteral,
-  checkRootConnections,
   collectAnatomyClaims,
   collectPresViewVals,
-  collectWindowRenderers,
+  collectTraitPropTypes,
   bodyTsContext,
-  createTsEmitContext,
+  allocDataUsage,
+  moduleTsContext,
   emitAnatomyClaimAttachments,
   emitAnatomyInterfaces,
   emitDataDecls,
   emitDispatchShell,
-  emitDomEventConnection,
+  emitDomEventConnections,
   emitEquality,
-  emitEffectCallback,
-  emitExpr,
-  emitExternImports,
   emitPartAliases,
   emitPresentationAttachments,
   emitProjectionInterface,
   emitReadValue,
-  emitStmt,
   emitStmtList,
   emitStmts,
-  emitTaskCommitSelection,
   emitTaskPublication,
+  emitTextOptions,
   emitTraitAttachments,
   emitTsType,
-  inlinePredicateExpr,
+  scopedPureNames,
   mergeStyleRulesExpr,
   observeDiff,
   overlayKeepsExpr,
@@ -68,13 +74,22 @@ import {
   triggerBodyIds,
   viewReadFns,
   type HostHooks,
-  type StmtOps,
+  type TraitProp,
   type TsEmitOptions,
 } from './ts-common.ts';
 
 const SUPPORT = '@proto.ui/compiler/support/';
-const SVG_NS = '"http://www.w3.org/2000/svg"';
-const NOOP = () => '';
+const svgNamespace = ts.factory.createStringLiteral('http://www.w3.org/2000/svg');
+const element = (tag: string, svg = false) => {
+  const name = ts.factory.createStringLiteral(tag);
+  const doc = member(ts.factory.createThis(), 'ownerDocument');
+  return printNode(
+    call(
+      member(doc, svg ? 'createElementNS' : 'createElement'),
+      svg ? [svgNamespace, name] : [name]
+    )
+  );
+};
 
 /** Declarative capability support-object fields initialized on custom element instances. */
 const CAP_FIELDS: readonly [CapabilityKind, string, string, string][] = [
@@ -128,8 +143,9 @@ export function emitWebComponentsModule(
   const unit = analyzeComponent(authored, 'web-components');
   const { ir } = unit;
   const bodies = [...ir.components, ir];
-  const shared = createTsEmitContext(unit, ir, { target: 'web-components' } as HostHooks, options);
-  const { names, imports, dataUsage } = shared;
+  const names = new NameAllocator(),
+    imports = new ImportBag(names);
+  const triggerBodies = triggerBodyIds(bodies);
 
   const useSupport = (sub: string, exported: string, typeOnly = false) =>
     imports.add(`${SUPPORT}${sub}`, exported, exported, typeOnly);
@@ -138,28 +154,36 @@ export function emitWebComponentsModule(
   const useValues = (name: string) => useSupport('values', name);
 
   const NATIVE_GLOBALS =
-    'HTMLElement SVGElement Element Node Text Event CustomEvent EventTarget HTMLElementEventMap AddEventListenerOptions EventListenerOptions EventListener EventListenerOrEventListenerObject CSSStyleDeclaration HTMLButtonElement HTMLDivElement HTMLSpanElement HTMLInputElement HTMLImageElement HTMLTextAreaElement Document Window AbortController AbortSignal MutationObserver ResizeObserver Partial Record Object Array String Number Boolean Symbol Reflect Promise Map Set Error RangeError TypeError globalThis document window customElements queueMicrotask setTimeout clearTimeout console'.split(
+    'HTMLElement SVGElement Element Node Text Event CustomEvent EventTarget HTMLElementEventMap AddEventListenerOptions EventListenerOptions EventListener EventListenerOrEventListenerObject CSSStyleDeclaration HTMLButtonElement HTMLDivElement HTMLSpanElement HTMLInputElement HTMLImageElement HTMLTextAreaElement Document Window AbortController AbortSignal MutationObserver ResizeObserver Partial Record Object Array String Number Boolean Symbol Reflect Promise Map Set Error RangeError TypeError globalThis document window performance customElements queueMicrotask setTimeout clearTimeout console'.split(
       ' '
     );
-  const NATIVE_GLOBAL_SET = new Set(NATIVE_GLOBALS);
   NATIVE_GLOBALS.forEach((g) => names.take(g));
 
-  const pubCompNames = new Map(
-    bodies.map((b) => [b.id, b === ir ? (options.componentName ?? b.name) : b.name])
-  );
+  const claim = moduleExports(unit);
   const compNames = new Map(
-    bodies.map((b) => {
-      const pub = pubCompNames.get(b.id)!;
-      return [b.id, b === ir && !NATIVE_GLOBAL_SET.has(pub) ? pub : names.take(pub)];
+    bodies.map((body) => {
+      const pubClassName = body === ir ? (options.componentName ?? body.name) : body.name;
+      claim(pubClassName, body.id, body.source);
+      const projType = body.projections.length ? `${pubClassName}Projection` : '';
+      if (projType) claim(projType, body.id, body.source);
+      return [
+        body.id,
+        {
+          pubClassName,
+          className: names.take(pubClassName),
+          projType: projType && names.take(projType),
+        },
+      ] as const;
     })
   );
+  const dataUsage = allocDataUsage(ir, names);
+  const shared = moduleTsContext(unit, names, imports, dataUsage, {} as HostHooks, options);
   const keyNames = new Map(
     ir.keys.map((key) => [key.binding.id, names.take(key.exportName ?? key.binding.name)])
   );
   const families = buildAnatomyFamilies(ir, names);
   const bodyById = new Map(bodies.map((b) => [b.id, b]));
-  const windowRenderers = collectWindowRenderers(bodies);
-  const externs = emitExternImports(shared, unit.reachedExterns);
+  const externs = bindTaskExterns(unit, shared, names, imports, options.bindings, claim);
   const upgradeName = names.take('upgradeProperties');
   let hasUpgrade = false;
 
@@ -173,7 +197,6 @@ export function emitWebComponentsModule(
 
   /** Validates custom element surface constraints (unique child parent & DOM member collisions). */
   function validateSurface(body: ComponentBody, byId: ReadonlyMap<string, Behavior>): void {
-    checkRootConnections(body, 'web-components');
     if (body.view.kind !== 'slot') {
       const seenParents = new Map<string, ElementView>();
       const walk = (el: ElementView) => {
@@ -196,13 +219,13 @@ export function emitWebComponentsModule(
       walk(body.view);
     }
     const dom = htmlElementMembers();
-    const reserved = new Set(capabilityReservedProps(body.capabilities, 'web-components'));
+    const reserved: readonly string[] = unit.bodies.get(body.id)!.reservedProps;
     const propNames = new Set(body.props.map((p) => p.name));
     const projNames = new Set(body.projections.map((p) => p.name));
     const msg =
       'HTMLElement member, lifecycle callback, or reserved property already uses this name.';
     const check = (name: string, src: ComponentBody['source'], id: string, conflict = false) => {
-      if (conflict || dom.has(name) || name === 'appearance' || reserved.has(name)) {
+      if (conflict || dom.has(name) || name === 'appearance' || reserved.includes(name)) {
         unsupportedHostName('web-components', name, src, msg, [id]);
       }
     };
@@ -246,14 +269,16 @@ export function emitWebComponentsModule(
     validateSurface(body, byId);
 
     const analysis = unit.bodies.get(body.id)!;
-    const className = compNames.get(body.id)!;
-    const pubClassName = pubCompNames.get(body.id)!;
+    const { className, pubClassName, projType } = compNames.get(body.id)!;
     const isDirectExport = className === pubClassName;
     const cap = <K extends CapabilityKind>(kind: K) => capabilityOf(caps, kind);
-    const triggerBodies = triggerBodyIds(bodies);
     const {
       hasPres,
       nativeCap,
+      nativeControl,
+      nativeTag,
+      styleRules,
+      matRules,
       loneBtn,
       conns: activeConns,
       focusCmd,
@@ -269,29 +294,22 @@ export function emitWebComponentsModule(
     // Capability-reserved host properties (traits, preferences, material, window renderer).
     const matUpdate =
       'this.#_mat.update(this.#_t_preferenceSource, this.#_t_materialProvider); this.#_pubView(); this.#_inv();';
-    const traitProps: [string, string, string?][] = [];
-    if (cap('control-label'))
-      traitProps.push([
-        'instanceAssociations',
-        useSupport('control-label', 'InstanceAssociations', true),
-        'this.#_lbl.update(value);',
-      ]);
-    if (cap('trigger'))
-      traitProps.push(['puiTriggerParent', useSupport('traits', 'TriggerRoute', true)]);
-    if (cap('preferences') || cap('material')) {
-      traitProps.push([
-        'preferenceSource',
-        useSupport('preferences', 'WebPreferenceSource', true),
-        `${cap('preferences') ? 'this.#_pref.update(value); ' : ''}${cap('material') ? matUpdate : ''}`,
-      ]);
-    }
-    if (cap('material'))
-      traitProps.push([
-        'materialProvider',
-        useSupport('material', 'MaterialHostProvider', true),
-        matUpdate,
-      ]);
-    if (cap('window') || windowRenderers.has(body.id)) {
+    // The shared capability description selects the properties and their types;
+    // this host supplies only the concrete setter effects.
+    const effects: Partial<Record<TraitProp, string>> = {
+      instanceAssociations: 'this.#_lbl.update(value);',
+      preferenceSource: `${cap('preferences') ? 'this.#_pref.update(value); ' : ''}${cap('material') ? matUpdate : ''}`,
+      materialProvider: matUpdate,
+    };
+    // Preserve this host's upgrade order: setters can run during upgradeProperties.
+    const upgradeOrder = Object.keys(TRAIT_PROP_TYPES);
+    const traitProps: [string, string, string?][] = collectTraitPropTypes(
+      analysis.reservedProps,
+      useSupport
+    )
+      .sort(([left], [right]) => upgradeOrder.indexOf(left) - upgradeOrder.indexOf(right))
+      .map(([name, type]) => [name, type, effects[name]]);
+    if (analysis.rendersWindow) {
       traitProps.push([
         'renderItem',
         '((key: string) => HTMLElement)',
@@ -371,64 +389,90 @@ export function emitWebComponentsModule(
 
     // HostHooks connect ts-common.ts expression/statement lowering to element private fields.
     const hooks: HostHooks = {
-      target: 'web-components',
       readProp: (p) => memberAccessExpr('this.#_in!', p.name),
       readState: (f) => `this.#${idOf(f.binding.id, 's')}`,
       readCapture: (f) => `this.#${idOf(f.binding.id, 's')}`,
       readContext: (c) => `this.#${idOf(c.binding.id, 'c')}()`,
-      writeState: (id, valueExpr) => {
-        const assign = `this.#${idOf(id, 's')} = ${valueExpr}`;
-        return assign;
-      },
-      emitSignal: (sig, valueExpr) => {
-        const detail = sig.type === 'unit' ? 'null' : valueExpr;
-        const dispatch = `this.dispatchEvent(new CustomEvent(${quoteStr(sig.name)}, { detail: ${detail}, bubbles: true, cancelable: true }))`;
-        return dispatch;
-      },
-      startTask: (id, args) => {
-        const call = `this.#_st_${idOf(id, 't')}(${args.join(', ')})`;
-        return call;
-      },
-      cancelTask: (id) => {
-        const call = `this.#_tasks.${idOf(id, 't')}.cancel((cb) => cb())`;
-        return call;
-      },
+      writePlace: (id) =>
+        ts.factory.createPropertyAccessExpression(
+          ts.factory.createThis(),
+          ts.factory.createPrivateIdentifier(`#${idOf(id, 's')}`)
+        ),
       anatomyPart: (famId) => `this.#${families.get(famId)!.slot}`,
-      awaitExtern: (ext, args) =>
-        ext.intrinsic === 'delay'
-          ? `${useSupport('owned-tasks', 'ownedDelay')}(${args[0]!}, $signal)`
-          : `${externs.get(ext.binding.id)!}(${[...args, '$signal'].join(', ')})`,
-      callCapOp: (c, op, cArgs, isStmt) =>
-        isStmt && c === 'anatomy'
-          ? (() => {
-              const th = anatomyThunk(op, cArgs);
-              return `(${th})()`;
-            })()
-          : c === 'focus'
-            ? `this.#_foc.${op === 'focused' ? 'focused' : 'focusVisible'}`
-            : c === 'preferences'
-              ? `this.#_pref.get(${quoteStr(op)})`
-              : 'undefined',
-      renderElement: NOOP,
-      renderSvg: NOOP,
-      renderText: NOOP,
-      renderSlot: NOOP,
-      renderChild: NOOP,
+      callCapOp: (c, op) =>
+        c === 'focus'
+          ? `this.#_foc.${op === 'focused' ? 'focused' : 'focusVisible'}`
+          : c === 'preferences'
+            ? `this.#_pref.get(${quoteStr(op)})`
+            : 'undefined',
     };
 
     const ctx = Object.assign(bodyTsContext(shared, body), { hooks, fnNames });
+
+    const self = ts.factory.createThis();
+    const privateField = (name: string) =>
+      ts.factory.createPropertyAccessExpression(
+        self,
+        ts.factory.createPrivateIdentifier(`#${name}`)
+      );
+    const delivery: TsDelivery = {
+      owner: privateField('_owner'),
+      support: (name) => identifier(useActions(name)),
+      signal(target, value) {
+        const signal = ctx.signalsById.get(target)!;
+        const win = member(member(self, 'ownerDocument'), 'defaultView');
+        const event = ts.factory.createPropertyAccessChain(
+          win,
+          ts.factory.createToken(ts.SyntaxKind.QuestionDotToken),
+          'CustomEvent'
+        );
+        return call(member(self, 'dispatchEvent'), [
+          ts.factory.createNewExpression(
+            ts.factory.createParenthesizedExpression(
+              ts.factory.createBinaryExpression(
+                event,
+                ts.SyntaxKind.QuestionQuestionToken,
+                identifier('CustomEvent')
+              )
+            ),
+            undefined,
+            [
+              ts.factory.createStringLiteral(signal.name),
+              ts.factory.createObjectLiteralExpression([
+                property('detail', signal.type === 'unit' ? ts.factory.createNull() : value()),
+                property('bubbles', ts.factory.createTrue()),
+                property('cancelable', ts.factory.createTrue()),
+              ]),
+            ]
+          ),
+        ]);
+      },
+      task(kind, target, args) {
+        const key = idOf(target, 't');
+        if (kind === 'start') return call(privateField(`_st_${key}`), args);
+        return call(member(member(privateField('_tasks'), key), 'cancel'), [
+          ts.factory.createArrowFunction(
+            undefined,
+            undefined,
+            [tsParam('cb')],
+            undefined,
+            undefined,
+            call(identifier('cb'))
+          ),
+        ]);
+      },
+    };
 
     const emitType = (t: ValueType) => emitTsType(ctx, t);
     const callFn = (id: string) => `${fnNames.get(id) ?? id}()`;
     const obsFire = (fn: string) => `${useActions('observeCallback')}(${fnNames.get(fn)!}())`;
     /** Observer diffing on `$o`/`$oc`/`$n` temporaries. */
-    const obsDiff = (obs: ReturnType<typeof affectedObservers>, roll?: boolean) =>
+    const obsDiff = (obs: ReturnType<typeof affectedObservers>) =>
       observeDiff(out, ctx, byId, obs, {
         name: (c, _, i) => `$o${c ? 'c' : ''}${i}`,
         next: (i) => `$n${i}`,
         read: callFn,
         fire: obsFire,
-        roll,
       });
     /** Observer diffing on the `$prev`/`$next` value tuples the caller printed. */
     const tupleDiff = (obs: ReturnType<typeof affectedObservers>) =>
@@ -442,21 +486,19 @@ export function emitWebComponentsModule(
     const readExpr = needsLease ? 'this.#_owner.read()' : 'this.#_read()';
     const withIn = (e: string, use = hasSnap) => (use ? `this.#_with(${readExpr}, () => ${e})` : e);
     const hostPropType = (p: InputBinding) => {
-      if (p.options) return p.options.map(quoteStr).join(' | ');
+      if (p.options) return emitTextOptions(p.options);
       const dt = lookupDataType(ir.types, p.type);
       return emitType(dt?.kind === 'presence' ? dt.value : p.type);
     };
-    const projType = projections.length ? names.take(`${pubClassName}Projection`) : '';
     const inputsType = hasSnap ? names.take(`${pubClassName}Inputs`) : 'undefined';
-    const checkFixed = fixedProps.length ? names.take(`checkFixed${className}`) : '';
     const appType = projections.length
       ? `((projection: ${projType}) => Partial<CSSStyleDeclaration>)`
       : '';
-    const fmtParams = (fn: Behavior, sc: NameAllocator) =>
+    const fmtParams = (fn: Behavior, sc: NameAllocator, locals = ctx.localNames) =>
       fn.params
         .map((p) => {
           const local = sc.take(p.name);
-          ctx.localNames.set(p.id, local);
+          locals.set(p.id, local);
           return `${local}: ${emitType(p.type)}`;
         })
         .join(', ');
@@ -470,16 +512,6 @@ export function emitWebComponentsModule(
         traitProps.forEach(([name, type]) => out.line(`readonly ${propKey(name)}?: ${type};`));
         if (projections.length) out.line(`readonly appearance?: ${appType};`);
       });
-      if (fixedProps.length) {
-        out.block(`function ${checkFixed}($b: ${inputsType}, $a: ${inputsType}): void {`, () => {
-          for (const p of fixedProps) {
-            out.line(
-              `if (${memberAccessExpr('$b', p.name)}.kind !== ${memberAccessExpr('$a', p.name)}.kind) ` +
-                `throw new ${useValues('HostValueError')}("the same input presence for this instance", ${quoteStr(`${body.name}.${p.name}`)});`
-            );
-          }
-        });
-      }
     }
 
     // Plan DOM/SVG mount, patch, and disconnect release statements.
@@ -487,14 +519,12 @@ export function emitWebComponentsModule(
     const build: string[] = [];
     const patch: string[] = [];
     const release: string[] = [];
-    const styleRules = caps.filter((c) => c.kind === 'style-rule');
     const focusCap = cap('focus');
     const accCap = cap('accessible');
     const trigCap = cap('trigger');
     const labelCap = cap('control-label');
     const prefCap = cap('preferences');
     const matCap = cap('material');
-    const matRules = caps.filter((c) => c.kind === 'material-rule');
     const prefItems = prefCap?.meta?.items?.map((item) => item.key) ?? [];
     const gatePres =
       view.kind !== 'slot' &&
@@ -511,7 +541,7 @@ export function emitWebComponentsModule(
       const name = priv.take('t');
       if (keep) retain(name, 'Text');
       build.push(
-        `${keep ? `this.#${name} = ` : `const ${name} = `}document.createTextNode(""); ${parent}.append(${keep ? `this.#${name}` : name});`
+        `${keep ? `this.#${name} = ` : `const ${name} = `}this.ownerDocument.createTextNode(""); ${parent}.append(${keep ? `this.#${name}` : name});`
       );
       return name;
     };
@@ -531,7 +561,7 @@ export function emitWebComponentsModule(
         .map((a) => setAttr(lv, svgAttributeName(a.name), `String(${callFn(a.fn)})`))
         .join(' ');
       const append = shape.children.length ? `${lv}.append(${kids(shape.children)});` : '';
-      return `(() => { const ${lv} = document.createElementNS(${SVG_NS}, ${quoteStr(shape.tag)}); ${attrs} ${append} return ${lv}; })()`;
+      return `(() => { const ${lv} = ${element(shape.tag, true)}; ${attrs} ${append} return ${lv}; })()`;
     };
 
     const transparent = view.kind === 'slot';
@@ -545,13 +575,8 @@ export function emitWebComponentsModule(
         const loc = isRoot ? '_root' : priv.take('n');
         const ref = `this.#${loc}!`;
         const patchStart = patch.length;
-        const tag =
-          !isSvg && node.tag === 'native-control'
-            ? (nativeCap && capabilityTag(nativeCap)) || 'input'
-            : node.tag;
-        build.push(
-          `const ${loc} = ${isSvg ? `document.createElementNS(${SVG_NS}, ${quoteStr(node.tag)})` : `document.createElement(${quoteStr(tag)})`};`
-        );
+        const tag = nativeTag ?? node.tag;
+        build.push(`const ${loc} = ${element(tag, isSvg)};`);
         if (!isSvg && node.tag === 'button') build.push(`${loc}.type = "button";`);
         if (isSvg)
           node.attributes.forEach((a) =>
@@ -631,7 +656,7 @@ export function emitWebComponentsModule(
             const vars: string[] = [];
             while (i < node.children.length && node.children[i]!.kind === 'child') {
               const c = node.children[i++] as ChildView;
-              const childCls = compNames.get(c.component)!;
+              const childCls = compNames.get(c.component)!.className;
               let group = groups.get(c.component);
               if (!group) {
                 group = priv.take('k');
@@ -649,7 +674,7 @@ export function emitWebComponentsModule(
               ) {
                 patch.push(`${childVar}.puiTriggerParent = this.#_trig;`);
               }
-              if (windowRenderers.has(c.component)) {
+              if (unit.bodies.get(c.component)!.rendersWindow) {
                 patch.push(`${childVar}.renderItem = this.#_t_renderItem;`);
               }
               c.props.forEach((p) =>
@@ -667,7 +692,7 @@ export function emitWebComponentsModule(
             const s = addTextMarker(loc);
             const e = addTextMarker(loc);
             patch.push(
-              `{ const $s = ${svgExpr(ch)}, $r = document.createRange(); $r.setStartAfter(this.#${s}!); $r.setEndBefore(this.#${e}!); $r.deleteContents(); this.#${e}!.before(...$s); }`
+              `{ const $s = ${svgExpr(ch)}, $r = this.ownerDocument.createRange(); $r.setStartAfter(this.#${s}!); $r.setEndBefore(this.#${e}!); $r.deleteContents(); this.#${e}!.before(...$s); }`
             );
           } else if (ch.kind === 'element' || ch.kind === 'svg') {
             visit(ch, loc);
@@ -678,7 +703,7 @@ export function emitWebComponentsModule(
         if (isRoot && cap('window')) {
           retain('_track', 'HTMLDivElement');
           build.push(
-            `const _track = document.createElement("div"); this.#_track = _track; ${loc}.append(_track);`
+            `const _track = ${element('div')}; this.#_track = _track; ${loc}.append(_track);`
           );
         }
         groups.forEach((g) => patch.push(`this.#${g}!.settle();`));
@@ -689,7 +714,7 @@ export function emitWebComponentsModule(
           const ke = overlayKeepsExpr(cap('overlay'), cap('presence'), 'this.#_pres', callFn);
           const kidPatches = patch.splice(childrenPatchStart).join(' ');
           patch.push(
-            `{ const $k = ${ke}; if ($k) { if (!this.#_shown) { this.#_root!.append(this.#_park); this.#_shown = true; } ${kidPatches} } else if (this.#_shown) { this.#_park.append(...this.#_root!.childNodes); this.#_shown = false; } }`
+            `{ if (${ke}) { if (this.#_park) { this.#_root!.append(this.#_park); this.#_park = undefined; } ${kidPatches} } else if (!this.#_park) { this.#_park = this.ownerDocument.createDocumentFragment(); this.#_park.append(...this.#_root!.childNodes); } }`
           );
         }
         build.push(`${parent ?? 'this'}.append(${loc});`);
@@ -704,8 +729,8 @@ export function emitWebComponentsModule(
         release.unshift(`this.#${unslot}?.();`);
       }
       if (gatePres) {
-        decls.push('#_park = document.createDocumentFragment(); #_shown = true;');
-        release.push('this.#_park.replaceChildren(); this.#_shown = true;');
+        release.push('this.#_park?.replaceChildren();');
+        retain('_park', 'DocumentFragment');
       }
     }
 
@@ -762,42 +787,24 @@ export function emitWebComponentsModule(
       sc: NameAllocator,
       includeRoots = false
     ): Map<string, string> => {
-      const fnMap = new Map(fnNames),
-        seen = new Set<string>(),
-        pures: Behavior[] = [];
-      const visit = (fid: string, isRoot = true) => {
-        if (seen.has(fid)) return;
-        seen.add(fid);
-        for (const dep of analysis.behaviors.get(fid)?.calls ?? []) {
-          const b = byId.get(dep);
-          if (b && (b.phase === 'pure' || b.phase === 'init')) visit(dep, false);
-        }
-        const b = byId.get(fid);
-        if ((!isRoot || includeRoots) && b && (b.phase === 'pure' || b.phase === 'init'))
-          pures.push(b);
-      };
-      roots.forEach((r) => visit(r, true));
-      for (const pf of pures) {
-        if (
-          ![...(analysis.behaviors.get(pf.binding.id)?.reads ?? [])].some((r) => stagedIds.has(r))
-        )
-          continue;
-        const prevFns = ctx.fnNames;
-        ctx.fnNames = fnMap;
-        const ln = sc.take(pf.binding.name);
-        fnMap.set(pf.binding.id, ln);
-        const lsc = sc.scope();
-        try {
+      return scopedPureNames(
+        ctx,
+        byId,
+        roots,
+        sc,
+        (pf, ln, fnMap) => {
+          const lsc = sc.scope();
+          const local = { ...ctx, fnNames: fnMap, localNames: new Map<string, string>() };
           out.block(
-            `const ${ln} = (${fmtParams(pf, lsc)}): ${emitType(pf.binding.type)} => {`,
-            () => emitStmts(ctx, pf.body, out, lsc),
+            `const ${ln} = (${fmtParams(pf, lsc, local.localNames)}): ${emitType(pf.binding.type)} => {`,
+            () => emitStmts(local, pf.body, out, lsc),
             '};'
           );
-        } finally {
-          ctx.fnNames = prevFns;
-        }
-      }
-      return fnMap;
+          ctx.needSameTokens ||= local.needSameTokens;
+        },
+        stagedIds,
+        includeRoots
+      );
     };
     const taskViewTypes = new Map(
       tasks.map((task) => [task.fn, names.take(`${className}TaskView`)])
@@ -873,7 +880,7 @@ export function emitWebComponentsModule(
       if (needsLease) {
         const reader = hasSnap
           ? fixedProps.length
-            ? `${useValues('acceptedInputs')}(() => this.#_read(), ${checkFixed})`
+            ? `${useValues('acceptedInputs')}(() => this.#_read(), ${printNode(fixedInputCheck(fixedProps, body.name, identifier(useValues('HostValueError'))))})`
             : '() => this.#_read()'
           : '() => undefined';
         out.line(
@@ -947,7 +954,7 @@ export function emitWebComponentsModule(
                     facts.writes.has(field.binding.id)
                       ? memberAccessExpr('$tv', idOf(field.binding.id, 's'))
                       : previousHooks.readState(field),
-                  writeState: (id, value) => `${memberAccessExpr('$tv', idOf(id, 's'))} = ${value}`,
+                  writePlace: (id) => member(identifier('$tv'), idOf(id, 's')),
                 };
                 ctx.fnNames = stagedPures([t.fn], facts.writes, sc);
                 try {
@@ -956,52 +963,16 @@ export function emitWebComponentsModule(
                       out.line(
                         `throw new ${useActions('ActionFailure')}(${quoteStr(statement.reason)}, ${spanLit(statement.source)});`
                       ),
-                    commit: (boundary, scope) => {
-                      emitTaskCommitSelection(out, facts.task!, boundary, '$tv');
-                      if (!boundary.effects.length) return;
-                      const effects = boundary.effects.map((effect) =>
-                        emitEffectCallback(ctx, effect, scope, () => {
-                          if (effect.kind === 'emit') {
-                            const signal = ctx.signalsById.get(effect.target)!;
-                            const detail =
-                              signal.type === 'unit' ? 'null' : emitExpr(ctx, effect.value);
-                            return `this.dispatchEvent(new CustomEvent(${quoteStr(signal.name)}, { detail: ${detail}, bubbles: true, cancelable: true }))`;
-                          }
-                          const args = effect.args.map((arg) => emitExpr(ctx, arg));
-                          if (effect.effect === 'start')
-                            return `this.#_st_${idOf(effect.fn, 't')}(${args.join(', ')})`;
-                          if (effect.effect === 'cancel')
-                            return `this.#_tasks.${idOf(effect.fn, 't')}.cancel((cb) => cb())`;
-                          if (effect.cap === 'anatomy')
-                            return `(${anatomyThunk(effect.op ?? effect.fn, args)})()`;
-                          reject(
-                            'host-lowering',
-                            effect.source,
-                            `Web Components cannot deliver ${effect.cap}.${effect.op} from a task.`
-                          );
-                        })
-                      );
-                      out.line(
-                        `$tv.$deliver = () => ${useActions('sendSignals')}(this.#_owner, ${effects.join(', ')});`
-                      );
-                    },
+                    delivery,
                     task: {
                       plan: facts.task!,
                       view: '$tv',
                       rebind: true,
-                      discard: '$_',
-                      joinSig: () =>
-                        `($nv: ${taskViewTypes.get(t.fn)!}, $nt: ${useSupport('owned-tasks', 'TaskControl', true)}<${taskViewTypes.get(t.fn)!}, any>)`,
-                      command: (statement) => {
-                        const external = ctx.externsById.get(statement.extern)!;
-                        const raw = ctx.hooks.awaitExtern(
-                          external,
-                          statement.args.map((arg) => emitExpr(ctx, arg))
-                        );
-                        return external.intrinsic === 'delay'
-                          ? `($signal) => ${raw}`
-                          : `($signal) => ${useSupport('owned-tasks', 'checkTaskResult')}(${raw}, ($v) => ${readHostValue(external.binding.type, '$v', `${ctx.body.name}.${external.binding.name}`)})`;
-                      },
+                      joinTypes: () => [
+                        taskViewTypes.get(t.fn)!,
+                        `${useSupport('owned-tasks', 'TaskControl', true)}<${taskViewTypes.get(t.fn)!}, any>`,
+                      ],
+                      command: externs.command(ctx.body.name),
                     },
                   });
                 } finally {
@@ -1028,15 +999,10 @@ export function emitWebComponentsModule(
           out.line(`#${field} = ${rhs};`);
         }
       }
-      if (nativeCap) {
-        const factory =
-          nativeCap.kind === 'image-view'
-            ? 'createImageView'
-            : nativeCap.kind === 'file-picker'
-              ? 'createFilePicker'
-              : 'createTextControl';
+      if (nativeControl) {
+        const { factory, containEvents } = nativeControl;
         out.line(
-          `#_nat = ${useSupport('native-controls', factory)}(${nativeCap.kind === 'image-view' ? '' : 'true'});`
+          `#_nat = ${useSupport('native-controls', factory)}(${containEvents ? 'true' : ''});`
         );
       }
       if (hasPres) {
@@ -1080,44 +1046,17 @@ export function emitWebComponentsModule(
                 out.line(`this.#_tasks.${idOf(t.fn, 't')}.bindView(signal);`);
             });
             const presses = new Map<string, string[]>();
-            for (const conn of activeConns) {
-              const pred = conn.response ? byId.get(conn.response.when) : undefined;
-              const ownFilter =
-                composes && !conn.scope && !(trigCap && conn.event.startsWith('press.'));
-              const predSnaps: string[] = [];
-              let predExpr = pred
-                ? `${fnNames.get(pred.binding.id)!}(${pred.params.length ? 'facts' : ''})`
-                : '';
-              if (pred && conn.payload) {
-                const res = inlinePredicateExpr(
-                  ctx,
-                  pred,
-                  names.scope(),
-                  'facts',
-                  '$pin',
-                  hasSnap ? `const $pin = ${readExpr};` : undefined,
-                  (id) => `this.#${idOf(id, 's')}`,
-                  (id) => `this.#${idOf(id, 'c')}()`,
-                  predExpr
-                );
-                predSnaps.push(...res.snaps);
-                predExpr = res.expr;
-              }
-              emitDomEventConnection(
-                out,
-                imports,
-                conn,
-                [
-                  ...(ownFilter ? [`if (!${useElements('ownsInput')}(this, sample)) return;`] : []),
-                  ...predSnaps,
-                ],
-                predExpr,
-                byId.get(conn.fn),
-                (a) => dispatch(conn.fn, [a]),
-                presses,
-                ''
-              );
-            }
+            if (activeConns.length)
+              emitDomEventConnections(out, ctx, activeConns, byId, presses, {
+                prefix: '',
+                action: (key) => fnNames.get(key)!,
+                observe: useActions('observeNativeAction'),
+                inputs: hasSnap ? readExpr : undefined,
+                owns: (conn) =>
+                  composes && !conn.scope && !(trigCap && conn.event.startsWith('press.'))
+                    ? useElements('ownsInput')
+                    : undefined,
+              });
             if (
               accCap?.callback &&
               !connections.some((c) => c.event === 'press.commit' && c.fn === accCap.callback)
@@ -1352,7 +1291,6 @@ export function emitWebComponentsModule(
           ? 'void'
           : `${useActions('ActionDispatch', true)}${carriesValue ? `<${emitType(fn.binding.type)}>` : ''}`;
         const written = [...facts.writes];
-        const obsAff = affectedObservers(analysis.observers, written);
         const reenter = facts.execution.reenter;
 
         out.block(
@@ -1368,12 +1306,6 @@ export function emitWebComponentsModule(
               );
             }
             const emitBody = () => {
-              const completion = actionCompletion(
-                out,
-                carriesValue,
-                useActions,
-                analysis.localOnly ? undefined : () => useActions('committed')
-              );
               if (fields.length) out.line('this.#_create();');
               const stageMap = new Map<string, string>(),
                 beforeMap = new Map<string, string>();
@@ -1393,61 +1325,32 @@ export function emitWebComponentsModule(
                 ...previousHooks,
                 readState: (field) =>
                   stageMap.get(field.binding.id) ?? previousHooks.readState(field),
-                writeState: (id, value) =>
-                  stageMap.has(id)
-                    ? `${stageMap.get(id)!} = ${value}`
-                    : previousHooks.writeState(id, value),
+                writePlace: (id) =>
+                  stageMap.has(id) ? identifier(stageMap.get(id)!) : previousHooks.writePlace(id),
               };
               ctx.fnNames = facts.execution.stageWrites
                 ? stagedPures([id], new Set(written), sc)
                 : previousFunctions;
-              const effectCode = (effect: import('../ir.ts').CommitEffect): string => {
-                if (effect.kind === 'emit') {
-                  const signal = ctx.signalsById.get(effect.target)!;
-                  const detail = signal.type === 'unit' ? 'null' : emitExpr(ctx, effect.value);
-                  return `this.dispatchEvent(new CustomEvent(${quoteStr(signal.name)}, { detail: ${detail}, bubbles: true, cancelable: true }))`;
-                }
-                const args = effect.args.map((arg) => emitExpr(ctx, arg));
-                if (effect.effect === 'start')
-                  return `this.#_st_${idOf(effect.fn, 't')}(${args.join(', ')})`;
-                if (effect.effect === 'cancel')
-                  return `this.#_tasks.${idOf(effect.fn, 't')}.cancel((cb) => cb())`;
-                if (effect.cap === 'anatomy')
-                  return `(${anatomyThunk(effect.op ?? effect.fn, args)})()`;
-                reject(
-                  'host-lowering',
-                  effect.source,
-                  `Web Components cannot deliver ${effect.cap}.${effect.op}.`
-                );
-              };
               try {
                 emitStmtList(ctx, out, fn.body, sc, {
-                  ret: (value) => completion.ret(value && emitExpr(ctx, value)),
                   fail: (statement) =>
                     out.line(
                       reenter
                         ? `throw new ${useActions('ActionFailure')}(${quoteStr(statement.reason)}, ${spanLit(statement.source)});`
                         : `return { status: "failed", reason: ${quoteStr(statement.reason)}, source: ${spanLit(statement.source)} } as const;`
                     ),
-                  commit: (boundary, scope) => {
-                    const notify = obsDiff(affectedObservers(analysis.observers, boundary.fields));
-                    boundary.fields.forEach((field, index) =>
+                  delivery,
+                  result: carriesValue ? 'value' : analysis.localOnly ? 'void' : 'unit',
+                  publish(fields) {
+                    const notify = obsDiff(affectedObservers(analysis.observers, fields));
+                    fields.forEach((field, index) =>
                       out.line(`const $previous${index} = ${beforeMap.get(field)!};`)
                     );
                     if (facts.execution.stageWrites)
-                      for (const field of boundary.fields)
+                      for (const field of fields)
                         out.line(`this.#${idOf(field, 's')} = ${stageMap.get(field)!};`);
-                    emitPublish(boundary.fields, '$previous', false);
+                    emitPublish(fields, '$previous', false);
                     notify();
-                    const effects = boundary.effects.map((effect) =>
-                      emitEffectCallback(ctx, effect, scope, () => effectCode(effect))
-                    );
-                    completion.commit(
-                      effects.length
-                        ? `${useActions('sendSignals')}(this.#_owner, ${effects.join(', ')})`
-                        : undefined,
-                      scope
-                    );
                   },
                 });
               } finally {
@@ -1783,19 +1686,11 @@ export function emitWebComponentsModule(
     }
     if (!isDirectExport) out.line(`export { ${className} as ${pubClassName} };`);
 
-    shared.needTextFold ||= ctx.needTextFold;
-    shared.needTextContains ||= ctx.needTextContains;
     shared.needSameTokens ||= ctx.needSameTokens;
   }
 
   const bodyOut = new CodeWriter();
-  for (const item of unit.reachedExterns) {
-    if (item.extern.intrinsic) continue;
-    const nm = item.extern.binding.name;
-    bodyOut.line(
-      `export type ${nm[0]!.toUpperCase()}${nm.slice(1)}Result = ${emitTsType(shared, item.extern.binding.type)};`
-    );
-  }
+  for (const node of externs.declarations) bodyOut.line(printNode(node));
   for (const key of ir.keys) {
     const loc = keyNames.get(key.binding.id)!;
     const decl = `${key.exportName === loc ? 'export ' : ''}const ${loc} = ${useElements('createElementContext')}<${emitTsType(shared, key.binding.type)}>(${quoteStr(key.debugName)});`;

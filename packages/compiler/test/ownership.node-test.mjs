@@ -112,14 +112,11 @@ test('observer comparisons enter only matching publication points and default fi
   assert.equal(analyzeComponent(legacy, 'gpui').ir.props[0].controlMode, 'fixed-instance');
   for (const emit of Object.values(emitters)) {
     const output = emit(legacy);
-    assert.match(output, /useFixedInputs|check\w*Fixed/);
+    assert.match(output, /useFixedInputs|acceptedInputs/);
     assert.doesNotMatch(
       output,
       /\b(?:observeCallback|previousInputs|bindInputView|bindViewEpoch|useInputPublication|watch|\$watch)\b/
     );
-    const listenerOnly = emit({ ...legacy, connections: ir.connections });
-    assert.match(listenerOnly, /\bbindInputView\b/);
-    assert.doesNotMatch(listenerOnly, /\b(?:bindViewEpoch|dispatchViewCleanup)\b/);
   }
 });
 

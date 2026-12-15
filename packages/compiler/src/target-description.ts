@@ -1,78 +1,266 @@
-/** Host decisions consumed by lowering and output selection. Capability slices remain registry-owned. */
-import {
-  CAPABILITY_REGISTRY,
-  type CapabilityKind,
-  type CapabilityTargetBinding,
+/** Language facts and host capability decisions for checked lowering. */
+import type {
+  CapabilityKind,
+  CapabilitySlice,
+  CapabilityTargetBinding,
+  NativeControlKind,
 } from './capabilities.ts';
 import type { ProtoTarget } from './ir.ts';
 
+type Missing = { readonly role: 'unsupported'; readonly reason: string };
+type Implementation =
+  | { readonly role: 'native' }
+  | { readonly role: 'translated' | 'emulated'; readonly reason: string };
+
+/** Each backend must decide every portable kind, including capabilities it cannot implement. */
+export type TargetCapabilities = {
+  readonly [K in CapabilityKind]:
+    | Missing
+    | (Implementation &
+        CapabilitySlice<K> &
+        Pick<CapabilityTargetBinding, 'reservedProps' | 'needsSyncRecord' | 'roots'>);
+};
+
+const native = { role: 'native' } as const;
+const translated = (reason: string) => ({ role: 'translated', reason }) as const;
+const emulated = (reason: string) => ({ role: 'emulated', reason }) as const;
+const missing = (reason: string): Missing => ({ role: 'unsupported', reason });
+
+export const DOM_CONTROLS = {
+  'text-control': {
+    ...translated('Preserve selection and defer controlled edits during composition.'),
+    tag: 'input',
+    factory: 'createTextControl',
+    containEvents: true,
+    multiline: 'textarea',
+  },
+  'image-view': {
+    ...translated('Retire status callbacks when the image request changes.'),
+    tag: 'img',
+    factory: 'createImageView',
+    containEvents: false,
+  },
+  'file-picker': {
+    ...translated('Project native files to immutable selection facts.'),
+    tag: 'input',
+    factory: 'createFilePicker',
+    containEvents: true,
+  },
+} as const satisfies Record<
+  NativeControlKind,
+  Implementation & {
+    tag: 'input' | 'img';
+    factory: keyof typeof import('./support/native-controls.ts');
+    containEvents: boolean;
+    multiline?: 'textarea';
+  }
+>;
+
+const web = {
+  ...DOM_CONTROLS,
+  overlay: translated('Keep logical ownership when the DOM surface moves.'),
+  positioning: translated('Resolve anchor placement against the viewport.'),
+  boundary: translated('Arbitrate outside input across nested surfaces.'),
+  focusScope: translated('Coordinate entry, trapping and restoration across portals.'),
+  geometry: translated('Bind DOM measurement to a committed view revision.'),
+  axis: translated('Normalize captured pointer samples and cancellation.'),
+  scroll: translated('Preserve the selected scroll anchor across updates.'),
+  window: emulated('Materialize a bounded keyed range with revocable leases.'),
+  presence: emulated('Keep content mounted through exit and reversal.'),
+  material: {
+    ...translated('Coordinate preference gates and optical paint reservations.'),
+    reservedProps: ['preferenceSource', 'materialProvider'],
+  },
+  focus: {
+    ...translated('Publish focus and focus-visible from the active surface.'),
+    needsSyncRecord: true,
+  },
+  accessible: translated('Project semantic state and activation to the root surface.'),
+  trigger: {
+    ...emulated('Share one activation surface across logical owners.'),
+    reservedProps: ['puiTriggerParent'],
+  },
+  'control-label': {
+    ...translated('Track the current target across logical rebinding.'),
+    reservedProps: ['instanceAssociations'],
+  },
+  preferences: {
+    ...translated('Publish media-query values including unknown results.'),
+    reservedProps: ['preferenceSource'],
+  },
+  anatomy: {
+    ...emulated('Maintain ordered logical role membership across moves.'),
+    needsSyncRecord: true,
+  },
+  'style-rule': {
+    ...translated('Restore earlier contributions when a rule withdraws.'),
+    roots: ['element', 'native-control'],
+  },
+  'material-rule': translated('Submit active candidates to the material slot.'),
+} as const satisfies TargetCapabilities;
+
+const webWithRenderer = {
+  ...web,
+  window: { ...web.window, reservedProps: ['renderItem'] },
+} as const satisfies TargetCapabilities;
+
+const gpui = {
+  overlay: { ...native, inputs: ['open', 'portal'], metadata: [] },
+  positioning: { ...native, inputs: ['x', 'y'], policies: {}, callback: 'none' },
+  boundary: { ...native, inputs: ['closeOnEscape'], callback: 'nullary' },
+  focusScope: missing('Focus tracking does not implement scoped entry or restoration.'),
+  geometry: missing('There is no revision-bound measurement binding.'),
+  axis: missing('Native mouse listeners do not implement captured axis gestures.'),
+  scroll: missing('There is no scroll sampling or anchor binding.'),
+  window: missing('There is no keyed viewport materializer.'),
+  presence: missing('There is no exit retention binding.'),
+  material: missing('There is no optical paint reservation binding.'),
+  'text-control': missing('There is no native editor binding.'),
+  'image-view': missing('There is no owned image request binding.'),
+  'file-picker': missing('There is no native file selection binding.'),
+  focus: { ...native, inputs: [], metadata: [] },
+  accessible: {
+    ...native,
+    inputs: ['name', 'pressed', 'disabled'],
+    metadata: ['nameFromContent'],
+    callback: 'none',
+  },
+  trigger: missing('There is no shared activation surface binding.'),
+  'control-label': missing('There is no label association binding.'),
+  preferences: missing('There is no preference publisher.'),
+  anatomy: missing('There is no ordered role membership binding.'),
+  'style-rule': {
+    ...translated('Resolve the authored tokens against the element style.'),
+    roots: ['element'],
+  },
+  'material-rule': missing('There is no material candidate binding.'),
+} as const satisfies TargetCapabilities;
+
+const flutter = {
+  overlay: { ...native, inputs: ['open'], metadata: [] },
+  positioning: missing('OverlayPortal does not resolve the authored coordinates or placement.'),
+  boundary: { ...native, inputs: ['closeOnOutsidePress'], callback: 'declared' },
+  focusScope: { ...native, inputs: [], policies: {} },
+  geometry: missing('There is no revision-bound measurement binding.'),
+  axis: missing('Pointer listeners do not implement captured axis gestures.'),
+  scroll: { ...native, inputs: [], callback: 'none' },
+  window: missing('There is no keyed viewport materializer.'),
+  presence: {
+    ...emulated('Retain the child while the exit transition runs.'),
+    modes: ['transition'],
+    callback: 'none',
+  },
+  material: missing('There is no optical paint reservation binding.'),
+  'text-control': {
+    ...native,
+    inputs: ['value', 'defaultValue', 'disabled', 'readOnly', 'placeholder', 'maxLength'],
+    callback: 'none',
+  },
+  'image-view': { ...native, callback: 'none' },
+  'file-picker': missing('There is no native file selection binding.'),
+  focus: native,
+  accessible: { ...native, metadataValues: { role: ['button'] } },
+  trigger: missing('There is no shared activation surface binding.'),
+  'control-label': missing('There is no label association binding.'),
+  preferences: translated('Translate ambient platform preferences to portable values.'),
+  anatomy: missing('There is no ordered role membership binding.'),
+  'style-rule': {
+    ...translated('Resolve active token contributions into widget styles.'),
+    roots: ['element'],
+  },
+  'material-rule': missing('There is no material candidate binding.'),
+} as const satisfies TargetCapabilities;
+
+export type ReservedHostProp = Extract<
+  (typeof web | typeof webWithRenderer | typeof gpui | typeof flutter)[CapabilityKind],
+  { readonly reservedProps: readonly string[] }
+>['reservedProps'][number];
+export type CapabilityImplementation = Implementation &
+  CapabilityTargetBinding & {
+    readonly reservedProps?: readonly ReservedHostProp[];
+  };
+type Realizations = Readonly<Record<CapabilityKind, CapabilityImplementation | Missing>>;
+
+/** Language mechanics are independent of the UI framework. */
+const LANGUAGES = {
+  typescript: { fileExtension: '.ts', ownership: 'managed' },
+  rust: { fileExtension: '.rs', ownership: 'move' },
+  dart: { fileExtension: '.dart', ownership: 'managed' },
+} as const;
+type Language = keyof typeof LANGUAGES;
+type LanguageFacts = (typeof LANGUAGES)[Language];
+
 export interface TargetDescription {
   readonly name: ProtoTarget;
-  readonly language: 'typescript' | 'rust' | 'dart';
-  readonly fileExtension: '.ts' | '.rs' | '.dart';
+  readonly language: Language;
+  readonly fileExtension: LanguageFacts['fileExtension'];
   readonly publication: 'synchronous' | 'deferred';
   readonly events: 'listener-props' | 'emit' | 'dom-events' | 'native-callbacks';
-  readonly ownership: 'managed' | 'move';
-  readonly capabilities: Readonly<Partial<Record<CapabilityKind, CapabilityTargetBinding>>>;
+  readonly ownership: LanguageFacts['ownership'];
+  /** Root input routing when a view composes another logical component. */
+  readonly composedRootInput: 'verified-trigger' | 'declared-trigger' | 'isolated-press' | 'native';
+  readonly realizations: Realizations;
 }
 
-function describe(host: Omit<TargetDescription, 'capabilities'>): TargetDescription {
-  const capabilities = Object.fromEntries(
-    Object.entries(CAPABILITY_REGISTRY).flatMap(([kind, spec]) => {
-      const binding = spec.targets[host.name];
-      return binding ? [[kind, binding]] : [];
-    })
-  );
-  return Object.freeze({ ...host, capabilities: Object.freeze(capabilities) });
+function describe(host: Omit<TargetDescription, 'fileExtension' | 'ownership'>): TargetDescription {
+  for (const decision of Object.values(host.realizations)) Object.freeze(decision);
+  Object.freeze(host.realizations);
+  return Object.freeze({ ...host, ...LANGUAGES[host.language] });
 }
 
 export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription>> = Object.freeze({
   react: describe({
     name: 'react',
+    composedRootInput: 'verified-trigger',
+    realizations: webWithRenderer,
     language: 'typescript',
-    fileExtension: '.ts',
     publication: 'deferred',
     events: 'listener-props',
-    ownership: 'managed',
   }),
   vue3: describe({
     name: 'vue3',
+    composedRootInput: 'declared-trigger',
+    realizations: web,
     language: 'typescript',
-    fileExtension: '.ts',
     publication: 'synchronous',
     events: 'emit',
-    ownership: 'managed',
   }),
   vue2: describe({
     name: 'vue2',
+    composedRootInput: 'declared-trigger',
+    realizations: web,
     language: 'typescript',
-    fileExtension: '.ts',
     publication: 'synchronous',
     events: 'emit',
-    ownership: 'managed',
   }),
   'web-components': describe({
     name: 'web-components',
+    composedRootInput: 'isolated-press',
+    realizations: {
+      ...webWithRenderer,
+      'style-rule': {
+        ...webWithRenderer['style-rule'],
+        roots: ['element', 'native-control', 'svg'],
+      },
+    },
     language: 'typescript',
-    fileExtension: '.ts',
     publication: 'deferred',
     events: 'dom-events',
-    ownership: 'managed',
   }),
   gpui: describe({
     name: 'gpui',
+    composedRootInput: 'native',
+    realizations: gpui,
     language: 'rust',
-    fileExtension: '.rs',
     publication: 'deferred',
     events: 'native-callbacks',
-    ownership: 'move',
   }),
   flutter: describe({
     name: 'flutter',
+    composedRootInput: 'native',
+    realizations: flutter,
     language: 'dart',
-    fileExtension: '.dart',
     publication: 'deferred',
     events: 'listener-props',
-    ownership: 'managed',
   }),
 });

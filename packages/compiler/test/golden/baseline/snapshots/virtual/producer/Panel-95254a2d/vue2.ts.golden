@@ -1,0 +1,56 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+function select(value_2: string, prefix: string): string {
+    return prefix + value_2;
+}
+function first(value_2: string): string {
+    return select(value_2, "1:");
+}
+function select_2(second_3: string, prefix: string): string {
+    return prefix + second_3;
+}
+function second(second_3: string): string {
+    return select_2(second_3, "2:");
+}
+function text(value_2: string): string {
+    return first(value_2);
+}
+function text_3(second_3: string): string {
+    return second(second_3);
+}
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[PanelKey];
+const Panel = Vue.extend({
+    name: "Panel",
+    props: {
+        value: {
+            type: String as unknown as PropType<string>,
+            default: ""
+        },
+        second: {
+            type: String as unknown as PropType<string>,
+            default: "right"
+        }
+    },
+    data() {
+        const $vm = this;
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const value = $vm.value as unknown === undefined ? "" : readText($vm.value, "Panel.value");
+                    const second_2 = $vm.second as unknown === undefined ? "right" : readText($vm.second, "Panel.second");
+                    return h("span", {}, [text(value), "|", text_3(second_2)]);
+                })()
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    }
+});
+export { Panel };

@@ -1,0 +1,330 @@
+{
+  "version": 6,
+  "id": "HookProbe",
+  "name": "HookProbe",
+  "source": {
+    "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
+    "start": 194,
+    "end": 604
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_count:1",
+        "name": "count",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/hook-identity/shared.ts",
+          "start": 152,
+          "end": 210
+        }
+      },
+      "init": "init_count:2"
+    }
+  ],
+  "signals": [
+    {
+      "id": "ev_empty:9",
+      "name": "empty",
+      "type": "unit",
+      "source": {
+        "file": "packages/compiler/test/fixtures/hook-identity/barrel.ts",
+        "start": 299,
+        "end": 324
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_count:2",
+        "name": "init_count",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/hook-identity/shared.ts",
+          "start": 200,
+          "end": 207
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/hook-identity/shared.ts",
+            "start": 206,
+            "end": 207
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_increment:3",
+        "name": "increment",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/hook-identity/shared.ts",
+          "start": 264,
+          "end": 367
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_count:1",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "state",
+              "id": "st_count:1"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/hook-identity/shared.ts",
+            "start": 285,
+            "end": 320
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_count:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/hook-identity/shared.ts",
+            "start": 333,
+            "end": 355
+          }
+        }
+      ],
+      "dependencies": [
+        "st_count:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_current:4",
+        "name": "proj_current",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/hook-identity/shared.ts",
+          "start": 408,
+          "end": 413
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_count:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_count:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/hook-identity/shared.ts",
+            "start": 408,
+            "end": 413
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_direct:5",
+        "name": "proj_direct",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
+          "start": 372,
+          "end": 384
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_count:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_count:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
+            "start": 372,
+            "end": 384
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_aliased:6",
+        "name": "proj_aliased",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
+          "start": 415,
+          "end": 429
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_count:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_count:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
+            "start": 415,
+            "end": 429
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_nested:7",
+        "name": "proj_nested",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
+          "start": 464,
+          "end": 476
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_count:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_count:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
+            "start": 464,
+            "end": 476
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_nestedAgain:8",
+        "name": "proj_nestedAgain",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
+          "start": 511,
+          "end": 524
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_count:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_count:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
+            "start": 511,
+            "end": 524
+          }
+        }
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "current",
+      "fn": "proj_current:4"
+    },
+    {
+      "name": "direct",
+      "fn": "proj_direct:5"
+    },
+    {
+      "name": "aliased",
+      "fn": "proj_aliased:6"
+    },
+    {
+      "name": "nested",
+      "fn": "proj_nested:7"
+    },
+    {
+      "name": "nestedAgain",
+      "fn": "proj_nestedAgain:8"
+    }
+  ],
+  "actions": [
+    {
+      "name": "increment",
+      "fn": "act_increment:3"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
+      "start": 571,
+      "end": 594
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

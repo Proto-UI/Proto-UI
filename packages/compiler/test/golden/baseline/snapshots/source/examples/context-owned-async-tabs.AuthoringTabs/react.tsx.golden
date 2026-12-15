@@ -1,0 +1,284 @@
+import { authoringLoadTab as loadTabExtern } from "./externs";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult } from "@proto.ui/compiler/support/owned-tasks";
+import { type ActionDispatch, type ContextValue, createNativeContext, dispatchAction, finishAction, observeNativeAction, observeNativeTask, ownMember, readCallback, readObject, readText, sendSignals, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { useProvidedContext, useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { ownMember as ownMember_2, readEnum, readObject as readObject_2, readText as readText_2 } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+type Data0 = {
+    readonly value: string;
+};
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => Object.freeze({ value: readText(ownMember(o, "value", $o), $o + ".value") }))(readObject($v, $o));
+}
+function sameData0(a: Data0, b: Data0): boolean {
+    return a.value === b.value;
+}
+type Data1 = {};
+function sameData1(a: Data1, b: Data1): boolean {
+    return true;
+}
+type Data2 = {
+    readonly requested: string;
+};
+function sameData2(a: Data2, b: Data2): boolean {
+    return a.requested === b.requested;
+}
+type Data3 = {
+    readonly selected: string;
+    readonly text: string;
+};
+function sameData3(a: Data3, b: Data3): boolean {
+    return a.selected === b.selected && a.text === b.text;
+}
+type Data4 = "unavailable";
+type Data5 = {
+    readonly kind: Data4;
+    readonly message: string;
+};
+function readData5($v: unknown, $o: string): Data5 {
+    return (o => Object.freeze({ kind: readEnum(ownMember_2(o, "kind", $o), ["unavailable"], $o + ".kind"), message: readText_2(ownMember_2(o, "message", $o), $o + ".message") }))(readObject_2($v, $o));
+}
+function sameData5(a: Data5, b: Data5): boolean {
+    return a.kind === b.kind && a.message === b.message;
+}
+type Data6 = {
+    readonly failure: Data5;
+    readonly selected: string;
+};
+function sameData6(a: Data6, b: Data6): boolean {
+    return sameData5(a.failure, b.failure) && a.selected === b.selected;
+}
+type Data7 = {
+    readonly current: string;
+    readonly requested: string;
+};
+function sameData7(a: Data7, b: Data7): boolean {
+    return a.current === b.current && a.requested === b.requested;
+}
+type Data8 = {
+    readonly kind: "cancelled";
+} | {
+    readonly kind: "failed";
+    readonly failure: Data5;
+    readonly selected: string;
+} | {
+    readonly kind: "idle";
+} | {
+    readonly kind: "loading";
+    readonly requested: string;
+} | {
+    readonly kind: "ready";
+    readonly selected: string;
+    readonly text: string;
+} | {
+    readonly kind: "stale";
+    readonly current: string;
+    readonly requested: string;
+};
+function sameData8(a: Data8, b: Data8): boolean {
+    if (a.kind !== b.kind)
+        return false;
+    switch (a.kind) {
+        case "cancelled": return true;
+        case "failed": return sameData5(a.failure, (b as typeof a).failure) && a.selected === (b as typeof a).selected;
+        case "idle": return true;
+        case "loading": return a.requested === (b as typeof a).requested;
+        case "ready": return a.selected === (b as typeof a).selected && a.text === (b as typeof a).text;
+        case "stale": return a.current === (b as typeof a).current && a.requested === (b as typeof a).requested;
+    }
+}
+type Data9 = {
+    readonly error: Data5;
+};
+type Data10 = {
+    readonly kind: "err";
+    readonly error: Data5;
+} | {
+    readonly kind: "ok";
+    readonly value: string;
+};
+function readData10($v: unknown, $o: string): Data10 {
+    return (o => {
+        switch (readEnum(ownMember_2(o, "kind", $o), ["err", "ok"], $o)) {
+            case "err": return Object.freeze({ kind: "err" as const, error: readData5(ownMember_2(o, "error", $o), $o + ".error") });
+            case "ok": return Object.freeze({ kind: "ok" as const, value: readText_2(ownMember_2(o, "value", $o), $o + ".value") });
+        }
+    })(readObject_2($v, $o));
+}
+export type LoadTabResult = Data10;
+
+const TAB_SELECTIONId = Symbol();
+export const TAB_SELECTION = createNativeContext<Data0, typeof TAB_SELECTIONId>(TAB_SELECTIONId, "authoring-tab-selection", ($v) => readData0($v, "Context \"authoring-tab-selection\""), ($a, $b) => sameData0($a, $b));
+
+export interface AuthoringTabsProjection {
+  readonly value: string;
+}
+export interface AuthoringTabsProps {
+  readonly defaultValue?: string;
+  readonly appearance?: (projection: AuthoringTabsProjection) => CSSProperties;
+  readonly ref?: Ref<AuthoringTabsHandle>;
+}
+export interface AuthoringTabsHandle extends AuthoringTabsProjection {
+  readonly select: (next: string) => ActionDispatch;
+}
+function readAuthoringTabsInputs($props: AuthoringTabsProps) {
+  return { defaultValue: (Object.hasOwn($props, "defaultValue") ? readText($props.defaultValue, "AuthoringTabs.defaultValue") : "alpha") };
+}
+type AuthoringTabsInputs = ReturnType<typeof readAuthoringTabsInputs>;
+function TAB_SELECTION_2(value: string): Data0 {
+  return Object.freeze({ value: value });
+}
+const AuthoringTabs = forwardRef<AuthoringTabsHandle, AuthoringTabsProps>(function AuthoringTabs($props, $ref) {
+  const $inputs = readAuthoringTabsInputs($props);
+  const $owner = useRetainedInputs($inputs);
+  const [value, setValue] = useState<string>(() => $inputs.defaultValue);
+  const [$self] = useState(() => ({ value }));
+  function select(next: string): ActionDispatch {
+    if ($owner.active()) {
+      readText(next, "AuthoringTabs.select.next");
+    }
+    return dispatchAction($owner, () => {
+      $self.value = next;
+      setValue(next);
+      return;
+    });
+  }
+  const prov_TAB_SELECTION = useProvidedContext(TAB_SELECTION, TAB_SELECTION_2(value), () => TAB_SELECTION_2($self.value));
+  const $view = createElement(TAB_SELECTION.Provider, { value: prov_TAB_SELECTION }, createElement("div", { className: "authoring-tabs", style: readCallback($props.appearance, "AuthoringTabs.appearance")?.(Object.freeze({ value: value })) }, value, createElement(AsyncTabPanel, { key: "panel" })));
+  const $handle = useRef<AuthoringTabsHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get value() { $owner.read(); return $self.value; },
+    select(next: string) { return select(next); },
+  })), [$owner], $view);
+});
+export { AuthoringTabs };
+
+export interface AsyncTabPanelProjection {
+  readonly panel: Data8;
+  readonly label: string;
+}
+export interface AsyncTabPanelProps {
+  readonly appearance?: (projection: AsyncTabPanelProjection) => CSSProperties;
+  readonly ref?: Ref<AsyncTabPanelHandle>;
+}
+export interface AsyncTabPanelHandle extends AsyncTabPanelProjection {
+  readonly reload: () => ActionDispatch;
+  readonly cancel: () => ActionDispatch;
+}
+type AsyncTabPanelInputs = { readonly $c0: ContextValue<Data0> };
+function init_panel(): Data8 {
+  return Object.freeze({ kind: "idle" as const });
+}
+function panelLabel(state: Data8): string {
+  switch (state.kind) {
+      case "cancelled": {
+          return "Cancelled";
+          break;
+      }
+      case "failed": {
+          return state.failure.message;
+          break;
+      }
+      case "idle": {
+          return "Idle";
+          break;
+      }
+      case "loading": {
+          return "Loading";
+          break;
+      }
+      case "ready": {
+          return state.text;
+          break;
+      }
+      case "stale": {
+          return "Selection changed; reload requested content";
+          break;
+      }
+  }
+}
+function label(panel: Data8): string {
+  return panelLabel(panel);
+}
+function text_2(panel: Data8): string {
+  return label(panel);
+}
+type AsyncTabPanelLoadView = { $in: AsyncTabPanelInputs; $v0: Data0; task_panel: Data8 };
+function task_load($view: AsyncTabPanelLoadView, $task: TaskControl<AsyncTabPanelLoadView, void>): TaskExit<AsyncTabPanelLoadView, void> {
+  const requested = $view.$v0.value;
+  $view.task_panel = Object.freeze({ kind: "loading" as const, requested: requested });
+  const operand = requested;
+  const arg: string = operand;
+  return $task.await($signal_2 => checkTaskResult(loadTabExtern(arg, $signal_2), $value => readData10($value, "authoring.load-tab")), ($view, $task, result) => {
+      const current = $view.$v0.value;
+      if (!(current === requested)) {
+          $view.task_panel = Object.freeze({ kind: "stale" as const, requested: requested, current: current });
+          return $task.complete(undefined);
+      }
+      switch (result.kind) {
+          case "err": {
+              $view.task_panel = Object.freeze({ kind: "failed" as const, selected: current, failure: result.error });
+              return $task.complete(undefined);
+              break;
+          }
+          case "ok": {
+              break;
+          }
+      }
+      $view.task_panel = Object.freeze({ kind: "ready" as const, selected: current, text: result.value });
+      return $task.complete(undefined);
+  });
+}
+const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>(function AsyncTabPanel($props, $ref) {
+  const $c0 = useRequiredContext(TAB_SELECTION, "AsyncTabPanel.authoring-tab-selection");
+  const $v0 = useContextSnapshot($c0);
+  const $inputs: AsyncTabPanelInputs = { $c0 };
+  const $owner = useRetainedInputs($inputs);
+  const [panel, setPanel] = useState<Data8>(() => init_panel());
+  const [$self] = useState(() => ({ panel }));
+  const [$tasks] = useState(() => ({
+    $task_load: new OwnedTaskGroup<AsyncTabPanelLoadView, void>("latest", ($enter) => dispatchAction($owner, ($inputs) => $enter(($body) => {
+      const $view: AsyncTabPanelLoadView = { $in: $inputs, $v0: $inputs.$c0.getSnapshot(), task_panel: $self.panel }; $body($view);
+      const next = $view.task_panel;
+      if (!sameData8($self.panel, next)) {
+          $self.panel = next;
+          setPanel(next);
+      }
+      return finishAction($owner);
+    }))),
+  }));
+  const [$retireTasks] = useState(() => () => { $tasks.$task_load.dispose(); });
+  useTaskLifetime($retireTasks);
+  function reload(): ActionDispatch {
+    return dispatchAction($owner, () => {
+      return sendSignals($owner, () => {
+          $tasks.$task_load.start($afterCommit => $afterCommit(), ($view_2, $task_2) => task_load($view_2, $task_2), observeNativeTask);
+      });
+    });
+  }
+  function cancel(): ActionDispatch {
+    return dispatchAction($owner, () => {
+      let w_panel = $self.panel;
+      w_panel = Object.freeze({ kind: "cancelled" as const });
+      if (!sameData8($self.panel, w_panel)) {
+          $self.panel = w_panel;
+          setPanel(w_panel);
+      }
+      return sendSignals($owner, () => {
+          $tasks.$task_load.cancel($afterCommit => $afterCommit());
+      });
+    });
+  }
+  useCreatedActions($owner, () => { observeNativeAction(reload()); });
+  const $view = createElement("section", { className: "authoring-tab-panel", style: readCallback($props.appearance, "AsyncTabPanel.appearance")?.(Object.freeze({ panel: panel, label: label(panel) })) }, text_2(panel));
+  const $handle = useRef<AsyncTabPanelHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get panel() { $owner.read(); return $self.panel; },
+    get label() { $owner.read(); return label($self.panel); },
+    reload() { return reload(); },
+    cancel() { return cancel(); },
+  })), [$owner], $view, true);
+});
+export { AsyncTabPanel };

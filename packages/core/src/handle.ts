@@ -1,10 +1,17 @@
 type HandleIdentityAuthority = Readonly<{
   version: 1;
   create<Fields extends object>(fields: Fields): Readonly<Fields>;
-  is(value: unknown): boolean;
+  is(value: object): boolean;
 }>;
 
+const handleKey = () => Symbol.for('@proto.ui/core/handle-identity/v1');
 let resolved: HandleIdentityAuthority | undefined;
+
+// Pure data comparisons before the first allocation must not install a registry.
+export function isCoreHandle(value: object): boolean {
+  if (!resolved && !Object.hasOwn(globalThis, handleKey())) return false;
+  return (resolved ??= resolveHandleAuthority()).is(value);
+}
 
 /**
  * Compatible independently bundled Core copies share one handle registry, so a
@@ -15,7 +22,7 @@ let resolved: HandleIdentityAuthority | undefined;
  * This interoperability ABI is not a security boundary.
  */
 function resolveHandleAuthority(): HandleIdentityAuthority {
-  const key = Symbol.for('@proto.ui/core/handle-identity/v1');
+  const key = handleKey();
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, key);
   if (descriptor) {
     const service = descriptor.value as HandleIdentityAuthority | undefined;
@@ -41,8 +48,8 @@ function resolveHandleAuthority(): HandleIdentityAuthority {
       handles.add(handle);
       return handle;
     },
-    is(value: unknown) {
-      return typeof value === 'object' && value !== null && handles.has(value);
+    is(value: object) {
+      return handles.has(value);
     },
   });
   Object.defineProperty(globalThis, key, { value: service });

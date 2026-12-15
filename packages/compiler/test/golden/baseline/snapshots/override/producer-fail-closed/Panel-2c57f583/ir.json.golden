@@ -1,0 +1,129 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "source": {
+    "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+    "start": 195,
+    "end": 324
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "positioning",
+      "source": {
+        "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+        "start": 253,
+        "end": 289
+      },
+      "inputs": [
+        {
+          "name": "x",
+          "fn": "positioning_x:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+            "start": 276,
+            "end": 280
+          }
+        },
+        {
+          "name": "y",
+          "fn": "positioning_y:2",
+          "source": {
+            "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+            "start": 282,
+            "end": 286
+          }
+        }
+      ]
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "positioning_x:1",
+        "name": "positioning_x",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+          "start": 279,
+          "end": 280
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "3ff0000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+            "start": 279,
+            "end": 280
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "positioning_y:2",
+        "name": "positioning_y",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+          "start": 285,
+          "end": 286
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "4000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+            "start": 285,
+            "end": 286
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+      "start": 303,
+      "end": 314
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

@@ -1,0 +1,41 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { requireProvider } from "@proto.ui/compiler/support/context";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type CSSProperties, type InjectionKey, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef } from "vue";
+
+const count: InjectionKey<() => number> = Symbol("provider parts count");
+interface ProviderPartsParts {
+  readonly root: {  };
+  readonly item: {  };
+}
+const ProviderPartsDomain: InjectionKey<PartDomain<ProviderPartsParts> | undefined> = Symbol("ProviderParts");
+
+const Panel = defineComponent({
+  name: "Panel",
+  setup(_props) {
+    const $owner = new (LiveInputs)(() => undefined);
+    const $part_fam_0 = new (PartParticipant)<ProviderPartsParts, "root">("root", true);
+    const ctx_provider_parts_count = requireProvider(inject(count, undefined), "provider parts count", "Panel.provider parts count");
+    const act_readCount = (): ActionDispatch<number> => {
+      return dispatchAction($owner, (): ActionResult<number> => {
+        const operand = $part_fam_0.partsOf("item").length;
+        return actionValue(committed, operand);
+      });
+    };
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $part_fam_0.attach($root, $signal, {  });
+    });
+    const $render = () => {
+      return h("div", { ref: $inputRoot }, []);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); observeNativeAction(act_readCount()); });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    provide(ProviderPartsDomain, $part_fam_0.domain);
+    return $render;
+  },
+});
+export { Panel };

@@ -1,0 +1,34 @@
+import 'package:flutter/widgets.dart';
+
+class Panel extends StatefulWidget {
+  const Panel({super.key, this.value = ''});
+  final String value;
+  @override State<Panel> createState() => PanelState();
+}
+
+class PanelState extends State<Panel> {
+  late final double _count;
+
+  @override
+  void initState() {
+    super.initState();
+    _count = _init_count();
+  }
+
+  double _init_count() {
+    return 0.0;
+  }
+
+  String _decorate(String text) {
+    return ('first ' + text);
+  }
+
+  String _text() {
+    return _decorate(widget.value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(_text());
+  }
+}

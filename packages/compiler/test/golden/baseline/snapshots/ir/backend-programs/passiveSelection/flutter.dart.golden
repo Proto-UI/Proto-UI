@@ -1,0 +1,50 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+bool samePassiveSelectionData0(String? left, String? right) => left == null || right == null ? left == right : sameValue(left, right);
+
+class PassiveSelection extends StatefulWidget {
+  const PassiveSelection({super.key, this.selection, this.onRequest});
+  final String? selection;
+  final ValueChanged<String>? onRequest;
+  @override State<PassiveSelection> createState() => PassiveSelectionState();
+}
+
+class PassiveSelectionState extends State<PassiveSelection> {
+  late String _accepted;
+
+  @override
+  void initState() {
+    super.initState();
+    _accepted = _initialize_accepted();
+  }
+
+  @override
+  void didUpdateWidget(covariant PassiveSelection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selection != null && !samePassiveSelectionData0(widget.selection, oldWidget.selection)) _accepted = widget.selection!;
+  }
+
+  String _initial() {
+    return 'initial';
+  }
+
+  String _label() {
+    return _accepted;
+  }
+
+  String _initialize_accepted() {
+    final matched = widget.selection;
+    if (matched != null) {
+      final accepted = matched;
+      return accepted;
+    } else {
+      return _initial();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(_label());
+  }
+}

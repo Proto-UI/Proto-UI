@@ -49,6 +49,56 @@ fn props(controlled: bool) -> SelectionControlProps {
     }
 }
 
+#[test]
+fn badge_focus_follows_pointer_and_survives_repaint() {
+    use generated_gpui_consumer::focused_badge as focused;
+    let mut cx = TestAppContext::build_with_text_system(
+        TestDispatcher::new(0), None, Arc::new(ObservedText::default()),
+    );
+    let plain = cx.add_window(|_, _| {
+        DeliveryBadge::new(DeliveryBadgeProps { connected: false, caption: "pending".into() })
+            .with_appearance(|_, style| style_host_box(style, FILL_A))
+    });
+    let center = gpui::point(px(WIDTH / 2.), px(HEIGHT / 2.));
+    let click = |ui: &mut VisualTestContext, fill| {
+        ui.run_until_parked();
+        ui.update(|window, cx| {
+            assert_painted_fill(window, center, fill);
+            assert!(window.focused(cx).is_none());
+        });
+        ui.simulate_mouse_move(center, None, Modifiers::default());
+        ui.simulate_click(center, Modifiers::default());
+        ui.run_until_parked();
+    };
+    let mut ui = VisualTestContext::from_window(plain.into(), &mut cx);
+    click(&mut ui, FILL_A);
+    ui.update(|window, cx| assert!(window.focused(cx).is_none()));
+
+    let window = cx.add_window(|_, cx| {
+        focused::DeliveryBadge::new(
+            focused::DeliveryBadgeProps { connected: false, caption: "pending".into() }, cx,
+        )
+        .with_appearance(|projection, style| {
+            style_host_box(style, if projection.available() { FILL_C } else { FILL_A });
+        })
+    });
+    let badge = window.root(&mut cx).unwrap();
+    let mut ui = VisualTestContext::from_window(window.into(), &mut cx);
+    click(&mut ui, FILL_A);
+    let handle = ui.update(|window, cx| window.focused(cx).expect("badge did not take focus"));
+    badge.update(&mut ui, |view, cx| {
+        view.set_props(focused::DeliveryBadgeProps { connected: true, caption: "ready".into() }, cx);
+    });
+    ui.run_until_parked();
+    ui.update(|window, cx| {
+        assert_painted_fill(window, center, FILL_C);
+        assert!(handle.is_focused(window));
+        window.blur(cx);
+    });
+    click(&mut ui, FILL_C);
+    ui.update(|window, _| assert!(handle.is_focused(window), "repaint replaced the focus handle"));
+}
+
 // CASE-PHASES, CASE-CAPTURES and CASE-REACTIVITY. Each expected label is new
 // to its window so GPUI's line cache cannot satisfy a subsequent observation.
 #[test]

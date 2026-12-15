@@ -1,0 +1,10 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import { createElement } from "react";
+export interface InputProps {
+    readonly label?: string;
+}
+function Input(props: InputProps) {
+    const label = Object.hasOwn(props, "label") ? readText(props.label, "Input.label") : "input";
+    return createElement("span", null, label);
+}
+export { Input };

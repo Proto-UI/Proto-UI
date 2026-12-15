@@ -1,0 +1,54 @@
+import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+export interface LocalCounterProjection {
+    readonly count: number;
+}
+export interface LocalCounterHandle extends LocalCounterProjection {
+    increment(): ActionDispatch<void>;
+}
+const LocalCounter = defineComponent({
+    name: "LocalCounter",
+    props: {
+        initial: {
+            type: Number as unknown as PropType<number>,
+            default: 0
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: LocalCounterProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(props, { expose: $expose }) {
+        const $owner = new LiveInputs(() => ({
+            initial: props.initial as unknown === undefined ? 0 : readNumber(props.initial, "LocalCounter.initial")
+        }));
+        const $initialInputs = $owner.read();
+        const count = shallowRef<number>($initialInputs.initial);
+        function increment(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                count.value = count.value + 1;
+                return;
+            });
+        }
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            get count(): number {
+                $owner.read();
+                return count.value;
+            },
+            increment: increment
+        });
+        return () => (() => {
+            const $renderInputs = $owner.read();
+            return h("span", {
+                style: readCallback(props.appearance, "LocalCounter.appearance")?.(Object.freeze({
+                    count: count.value
+                }))
+            }, []);
+        })();
+    }
+});
+export { LocalCounter };

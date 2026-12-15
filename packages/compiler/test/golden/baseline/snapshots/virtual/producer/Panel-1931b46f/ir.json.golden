@@ -1,0 +1,196 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "source": {
+    "file": "widget.ts",
+    "start": 139,
+    "end": 427
+  },
+  "props": [
+    {
+      "id": "prop:value",
+      "name": "value",
+      "type": "text",
+      "source": {
+        "file": "widget.ts",
+        "start": 234,
+        "end": 272
+      },
+      "default": {
+        "kind": "text",
+        "value": ""
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_count:1",
+        "name": "count",
+        "type": "number",
+        "source": {
+          "file": "widget.ts",
+          "start": 285,
+          "end": 343
+        }
+      },
+      "init": "init_count:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_count:2",
+        "name": "init_count",
+        "type": "number",
+        "source": {
+          "file": "start.ts",
+          "start": 0,
+          "end": 40
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "start.ts",
+            "start": 29,
+            "end": 38
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "fn_decorate:4",
+        "name": "decorate",
+        "type": "text",
+        "source": {
+          "file": "helper.ts",
+          "start": 0,
+          "end": 63
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_text",
+          "name": "text",
+          "type": "text",
+          "source": {
+            "file": "helper.ts",
+            "start": 25,
+            "end": 37
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "ref",
+              "id": "p_0_text"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": " 🙂"
+              }
+            }
+          },
+          "source": {
+            "file": "helper.ts",
+            "start": 41,
+            "end": 61
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:3",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "widget.ts",
+          "start": 387,
+          "end": 415
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "call",
+            "fn": "fn_decorate:4",
+            "args": [
+              {
+                "kind": "prop",
+                "id": "prop:value"
+              }
+            ]
+          },
+          "source": {
+            "file": "widget.ts",
+            "start": 387,
+            "end": 415
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:value"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:3",
+        "source": {
+          "file": "widget.ts",
+          "start": 387,
+          "end": 415
+        }
+      }
+    ],
+    "source": {
+      "file": "widget.ts",
+      "start": 366,
+      "end": 417
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

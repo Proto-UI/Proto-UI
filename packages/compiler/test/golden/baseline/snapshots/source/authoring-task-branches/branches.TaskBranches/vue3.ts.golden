@@ -1,0 +1,169 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+type guardedView = {
+    "st_status:1": string;
+    "st_fired:3": number;
+};
+type retriedView = {
+    "st_status:1": string;
+};
+type nestedView = {
+    "st_status:1": string;
+};
+export interface TaskBranchesProjection {
+    readonly status: string;
+}
+export interface TaskBranchesHandle extends TaskBranchesProjection {
+    go(d: number): ActionDispatch<void>;
+}
+const TaskBranches = defineComponent({
+    name: "TaskBranches",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: TaskBranchesProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(_props, { expose: $expose }) {
+        const $owner = new LiveInputs(() => undefined);
+        const status = shallowRef<string>("idle");
+        const fired = shallowRef<number>(0);
+        function guarded($view: guardedView, $task: TaskControl<guardedView, void>, duration: number): TaskExit<guardedView, void> {
+            $view["st_status:1"] = "start";
+            const cont = ($view: guardedView, $task: TaskControl<guardedView, void>): TaskExit<guardedView, void> => {
+                $view["st_status:1"] = "after";
+                fired.value = $view["st_fired:3"];
+                status.value = $view["st_status:1"];
+                return $task.complete(undefined);
+            };
+            if (duration > 0) {
+                const operand = duration;
+                status.value = $view["st_status:1"];
+                const arg: number = operand;
+                return $task.await($signal_2 => ownedDelay(arg, $signal_2), ($view, $task, result) => {
+                    switch (result.kind) {
+                        case "err": {
+                            break;
+                        }
+                        case "ok": {
+                            $view["st_fired:3"] = result.value;
+                            break;
+                        }
+                    }
+                    return cont($view, $task);
+                });
+            }
+            else {
+                return cont($view, $task);
+            }
+        }
+        const $guardedTasks = new OwnedTaskGroup<guardedView, void>("latest", $enter => dispatchAction($owner, () => $enter($body => {
+            const $view: guardedView = {
+                "st_status:1": status.value,
+                "st_fired:3": fired.value
+            };
+            $body($view);
+            return finishAction($owner);
+        })));
+        function retried($view_2: retriedView, $task_2: TaskControl<retriedView, void>, duration: number): TaskExit<retriedView, void> {
+            const operand = duration;
+            const arg: number = operand;
+            return $task_2.await($signal_2 => ownedDelay(arg, $signal_2), ($view_2, $task_2, first) => {
+                const cont = ($view_2: retriedView, $task_2: TaskControl<retriedView, void>): TaskExit<retriedView, void> => {
+                    $view_2["st_status:1"] = "done";
+                    status.value = $view_2["st_status:1"];
+                    return $task_2.complete(undefined);
+                };
+                switch (first.kind) {
+                    case "err": {
+                        $view_2["st_status:1"] = first.error;
+                        const operand_2 = duration;
+                        status.value = $view_2["st_status:1"];
+                        const arg_2: number = operand_2;
+                        return $task_2.await($signal_3 => ownedDelay(arg_2, $signal_3), ($view_2, $task_2) => {
+                            return cont($view_2, $task_2);
+                        });
+                    }
+                    case "ok": {
+                        return cont($view_2, $task_2);
+                    }
+                }
+                return cont($view_2, $task_2);
+            });
+        }
+        const $retriedTasks = new OwnedTaskGroup<retriedView, void>("latest", $enter_2 => dispatchAction($owner, () => $enter_2($body_2 => {
+            const $view_2: retriedView = {
+                "st_status:1": status.value
+            };
+            $body_2($view_2);
+            return finishAction($owner);
+        })));
+        function nested($view_3: nestedView, $task_3: TaskControl<nestedView, void>, duration: number): TaskExit<nestedView, void> {
+            const cont = ($view_3: nestedView, $task_3: TaskControl<nestedView, void>): TaskExit<nestedView, void> => {
+                $view_3["st_status:1"] = "nested";
+                status.value = $view_3["st_status:1"];
+                return $task_3.complete(undefined);
+            };
+            if (duration > 0) {
+                if (duration > 10) {
+                    const operand = duration;
+                    const arg: number = operand;
+                    return $task_3.await($signal_2 => ownedDelay(arg, $signal_2), ($view_3, $task_3) => {
+                        return cont($view_3, $task_3);
+                    });
+                }
+                else {
+                    return cont($view_3, $task_3);
+                }
+            }
+            else {
+                return cont($view_3, $task_3);
+            }
+        }
+        const $nestedTasks = new OwnedTaskGroup<nestedView, void>("latest", $enter_3 => dispatchAction($owner, () => $enter_3($body_3 => {
+            const $view_3: nestedView = {
+                "st_status:1": status.value
+            };
+            $body_3($view_3);
+            return finishAction($owner);
+        })));
+        function go(d: number): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readNumber(d, "TaskBranches.go.d");
+            return dispatchAction($owner, () => {
+                const operand = d;
+                const operand_2 = d;
+                const operand_3 = d;
+                return sendSignals($owner, () => {
+                    $guardedTasks.start($afterCommit => $afterCommit(), ($view_4, $task_4) => guarded($view_4, $task_4, operand), observeNativeTask);
+                }, () => {
+                    $retriedTasks.start($afterCommit_2 => $afterCommit_2(), ($view_5, $task_5) => retried($view_5, $task_5, operand_2), observeNativeTask);
+                }, () => {
+                    $nestedTasks.start($afterCommit_3 => $afterCommit_3(), ($view_6, $task_6) => nested($view_6, $task_6, operand_3), observeNativeTask);
+                });
+            });
+        }
+        onBeforeUnmount(() => {
+            $owner.release();
+            $guardedTasks.dispose();
+            $retriedTasks.dispose();
+            $nestedTasks.dispose();
+        });
+        $expose({
+            get status(): string {
+                $owner.read();
+                return status.value;
+            },
+            go: go
+        });
+        return () => h("span", {
+            style: readCallback(_props.appearance, "TaskBranches.appearance")?.(Object.freeze({
+                status: status.value
+            }))
+        }, [status.value]);
+    }
+});
+export { TaskBranches };

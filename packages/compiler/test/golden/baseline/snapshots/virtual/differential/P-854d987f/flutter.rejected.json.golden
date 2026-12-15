@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "main.ts:225-316: Inline SVG is not supported on Flutter."
+}

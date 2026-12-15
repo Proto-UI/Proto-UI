@@ -1,0 +1,48 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { readBool } from "@proto.ui/compiler/support/values";
+import { type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+export interface PanelProjection {
+}
+export interface PanelHandle extends PanelProjection {
+    act(): ActionDispatch<void>;
+}
+const Panel = defineComponent({
+    name: "Panel",
+    props: {
+        flag: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        }
+    },
+    setup(props, { expose: $expose }) {
+        const $owner = new LiveInputs(() => ({
+            flag: props.flag as unknown === undefined ? false : readBool(props.flag, "Panel.flag")
+        }));
+        const $initialInputs = $owner.read();
+        const out = shallowRef<number>(0);
+        function act(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = ($inputs: ReturnType<typeof $owner.read>): ActionResult<void> => {
+                if ($inputs.flag) {
+                }
+                out.value = 1;
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run($owner.read());
+        }
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            act: act
+        });
+        return () => (() => {
+            const $renderInputs = $owner.read();
+            return h("div", null, []);
+        })();
+    }
+});
+export { Panel };

@@ -1,0 +1,120 @@
+import { missingInput, readBool } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+interface ParityInputs {
+  readonly zero_true: boolean;
+  readonly nan_false: boolean;
+  readonly number_false: boolean;
+  readonly record_true: boolean;
+  readonly list_false: boolean;
+  readonly length_false: boolean;
+  readonly keys_false: boolean;
+  readonly brand_true: boolean;
+  readonly presence_true: boolean;
+  readonly option_false: boolean;
+  readonly result_true: boolean;
+  readonly nan_record_false: boolean;
+  readonly nan_list_false: boolean;
+  readonly null_proto_true: boolean;
+}
+export class Parity extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["zero_true", "nan_false", "number_false", "record_true", "list_false", "length_false", "keys_false", "brand_true", "presence_true", "option_false", "result_true", "nan_record_false", "nan_list_false", "null_proto_true"]); }
+  #p: boolean | undefined;
+  #p_2: boolean | undefined;
+  #p_3: boolean | undefined;
+  #p_4: boolean | undefined;
+  #p_5: boolean | undefined;
+  #p_6: boolean | undefined;
+  #p_7: boolean | undefined;
+  #p_8: boolean | undefined;
+  #p_9: boolean | undefined;
+  #p_10: boolean | undefined;
+  #p_11: boolean | undefined;
+  #p_12: boolean | undefined;
+  #p_13: boolean | undefined;
+  #p_14: boolean | undefined;
+  #_in: ParityInputs | undefined;
+  #_with<T>(v: ParityInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0;
+  #_root: HTMLElement | undefined;
+  get zero_true(): boolean | undefined { return this.#p; }
+  set zero_true(value: boolean | undefined) { this.#p = value; this.#_inv(); }
+  get nan_false(): boolean | undefined { return this.#p_2; }
+  set nan_false(value: boolean | undefined) { this.#p_2 = value; this.#_inv(); }
+  get number_false(): boolean | undefined { return this.#p_3; }
+  set number_false(value: boolean | undefined) { this.#p_3 = value; this.#_inv(); }
+  get record_true(): boolean | undefined { return this.#p_4; }
+  set record_true(value: boolean | undefined) { this.#p_4 = value; this.#_inv(); }
+  get list_false(): boolean | undefined { return this.#p_5; }
+  set list_false(value: boolean | undefined) { this.#p_5 = value; this.#_inv(); }
+  get length_false(): boolean | undefined { return this.#p_6; }
+  set length_false(value: boolean | undefined) { this.#p_6 = value; this.#_inv(); }
+  get keys_false(): boolean | undefined { return this.#p_7; }
+  set keys_false(value: boolean | undefined) { this.#p_7 = value; this.#_inv(); }
+  get brand_true(): boolean | undefined { return this.#p_8; }
+  set brand_true(value: boolean | undefined) { this.#p_8 = value; this.#_inv(); }
+  get presence_true(): boolean | undefined { return this.#p_9; }
+  set presence_true(value: boolean | undefined) { this.#p_9 = value; this.#_inv(); }
+  get option_false(): boolean | undefined { return this.#p_10; }
+  set option_false(value: boolean | undefined) { this.#p_10 = value; this.#_inv(); }
+  get result_true(): boolean | undefined { return this.#p_11; }
+  set result_true(value: boolean | undefined) { this.#p_11 = value; this.#_inv(); }
+  get nan_record_false(): boolean | undefined { return this.#p_12; }
+  set nan_record_false(value: boolean | undefined) { this.#p_12 = value; this.#_inv(); }
+  get nan_list_false(): boolean | undefined { return this.#p_13; }
+  set nan_list_false(value: boolean | undefined) { this.#p_13 = value; this.#_inv(); }
+  get null_proto_true(): boolean | undefined { return this.#p_14; }
+  set null_proto_true(value: boolean | undefined) { this.#p_14 = value; this.#_inv(); }
+  #_read(): ParityInputs {
+    return {
+      zero_true: this.#p === undefined ? missingInput("Parity.zero_true") : readBool(this.#p, "Parity.zero_true"),
+      nan_false: this.#p_2 === undefined ? missingInput("Parity.nan_false") : readBool(this.#p_2, "Parity.nan_false"),
+      number_false: this.#p_3 === undefined ? missingInput("Parity.number_false") : readBool(this.#p_3, "Parity.number_false"),
+      record_true: this.#p_4 === undefined ? missingInput("Parity.record_true") : readBool(this.#p_4, "Parity.record_true"),
+      list_false: this.#p_5 === undefined ? missingInput("Parity.list_false") : readBool(this.#p_5, "Parity.list_false"),
+      length_false: this.#p_6 === undefined ? missingInput("Parity.length_false") : readBool(this.#p_6, "Parity.length_false"),
+      keys_false: this.#p_7 === undefined ? missingInput("Parity.keys_false") : readBool(this.#p_7, "Parity.keys_false"),
+      brand_true: this.#p_8 === undefined ? missingInput("Parity.brand_true") : readBool(this.#p_8, "Parity.brand_true"),
+      presence_true: this.#p_9 === undefined ? missingInput("Parity.presence_true") : readBool(this.#p_9, "Parity.presence_true"),
+      option_false: this.#p_10 === undefined ? missingInput("Parity.option_false") : readBool(this.#p_10, "Parity.option_false"),
+      result_true: this.#p_11 === undefined ? missingInput("Parity.result_true") : readBool(this.#p_11, "Parity.result_true"),
+      nan_record_false: this.#p_12 === undefined ? missingInput("Parity.nan_record_false") : readBool(this.#p_12, "Parity.nan_record_false"),
+      nan_list_false: this.#p_13 === undefined ? missingInput("Parity.nan_list_false") : readBool(this.#p_13, "Parity.nan_list_false"),
+      null_proto_true: this.#p_14 === undefined ? missingInput("Parity.null_proto_true") : readBool(this.#p_14, "Parity.null_proto_true"),
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("div");
+      this.#_root = _root;
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+  }
+}

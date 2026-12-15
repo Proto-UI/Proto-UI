@@ -1,0 +1,141 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+type loadView = {
+    status: string;
+    $outcome: ActionResult;
+};
+export interface NativeTaskResultProjection {
+    readonly status: string;
+}
+export interface NativeTaskResultHandle extends NativeTaskResultProjection {
+    begin(): ActionDispatch<void>;
+}
+const NativeTaskResultKey = Symbol();
+const readNativeTaskResultOwner = (vm: object) => (vm as {
+    [NativeTaskResultKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: NativeTaskResultHandle;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[NativeTaskResultKey];
+const NativeTaskResult = Vue.extend({
+    name: "NativeTaskResult",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: NativeTaskResultProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        let $viewActive = true;
+        const $owner = new LiveInputs(() => undefined);
+        const status = Vue.observable({
+            value: "idle" as string
+        });
+        function load($view: loadView, $task: TaskControl<loadView, number>, amount: number): TaskExit<loadView, number> {
+            const arg: number = 0;
+            return $task.await($signal_2 => ownedDelay(arg, $signal_2), ($view, $task) => {
+                $view.status = "done";
+                const operand = amount;
+                const operand_2 = amount;
+                status.value = $view.status;
+                $view.$outcome = sendSignals($owner, () => {
+                    $vm.$emit("finished", operand);
+                });
+                return $task.complete(operand_2);
+            });
+        }
+        const $loadTasks = new OwnedTaskGroup<loadView, number>("latest", $enter => dispatchAction($owner, () => $enter($body => {
+            const $view: loadView = {
+                status: status.value,
+                $outcome: committed
+            };
+            $body($view);
+            return $view.$outcome;
+        })), true);
+        function begin(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $loadTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => load($view_2, $task_2, 7), observeNativeTask);
+                });
+            });
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $loadTasks.bindView($signal);
+        });
+        Object.defineProperty($vm, NativeTaskResultKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("button", {
+                    style: readCallback($vm.appearance, "NativeTaskResult.appearance")?.(Object.freeze({
+                        status: status.value
+                    })),
+                    on: {
+                        click: () => {
+                            if (!$viewActive)
+                                return;
+                            if (!$owner.active())
+                                return;
+                            observeNativeAction(begin());
+                        }
+                    },
+                    attrs: {
+                        type: "button"
+                    }
+                }, [status.value]),
+                handle: Object.freeze({
+                    get status(): string {
+                        $owner.read();
+                        return status.value;
+                    },
+                    begin: begin
+                }),
+                mounted() {
+                    $viewEpoch($vm.$el);
+                },
+                activated() {
+                    $viewActive = true;
+                    $viewEpoch($vm.$el);
+                },
+                deactivated() {
+                    $viewActive = false;
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewActive = false;
+                    $viewEpoch(null);
+                    $owner.release();
+                    $loadTasks.dispose();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readNativeTaskResultOwner(this).render(h);
+    },
+    computed: {
+        handle(): NativeTaskResultHandle {
+            return readNativeTaskResultOwner(this).handle;
+        }
+    },
+    mounted() {
+        readNativeTaskResultOwner(this).mounted();
+    },
+    activated() {
+        readNativeTaskResultOwner(this).activated();
+    },
+    deactivated() {
+        readNativeTaskResultOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readNativeTaskResultOwner(this).beforeDestroy();
+    }
+});
+export { NativeTaskResult };

@@ -80,9 +80,10 @@ async function geometry(page) {
   });
   assert.deepEqual(replacement, [true, false, 'other']);
   await page.evaluate(() => window.trace.advance());
-  await page.waitForFunction(() =>
-    document.querySelector('#exact section')?.textContent === 'one' &&
-    window.trace.log.exact.at(-1)?.revision === 1
+  await page.waitForFunction(
+    () =>
+      document.querySelector('#exact section')?.textContent === 'one' &&
+      window.trace.log.exact.at(-1)?.revision === 1
   );
   assert.equal((await logs(page, 'exact')).at(-1).requested, 1);
 }
@@ -214,23 +215,56 @@ async function elementRenderer(page) {
     assert.equal((await logs(page, 'window')).at(-1).available, valid);
   }
 }
-async function presence(page) {
+async function presence(page, host) {
   await page.clock.install();
   const patch = (p) => page.evaluate((v) => window.trace.update(v), p),
     step = () => page.clock.runFor(32);
+  if (host === 'web-components') {
+    await page.evaluate(() => {
+      const frame = document.createElement('iframe');
+      document.body.append(frame);
+      const quiet = document.querySelector('trace-quiet');
+      window.quietMove = { frame, quiet, child: quiet.querySelector('i') };
+      frame.contentDocument.body.append(quiet);
+    });
+  }
   await patch({ ms: 300, shown: false });
   await step();
   assert.equal((await logs(page, 'presence')).at(-1).phase, 'unmounting');
   assert.equal(await page.locator('#fade section input').count(), 1);
-  assert.equal(await page.locator('#quiet section i').count(), 1);
+  const quietChild =
+    host === 'web-components'
+      ? page.frameLocator('iframe').locator('trace-quiet section i')
+      : page.locator('#quiet section i');
+  assert.equal(await quietChild.count(), 1);
   await patch({ noise: 1 });
   await step();
   await page.clock.runFor(360);
   assert.equal((await logs(page, 'presence')).at(-1).phase, 'absent');
   assert.equal(await page.locator('#fade section input').count(), 0);
-  assert.equal(await page.locator('#quiet section i').count(), 0);
+  assert.equal(await quietChild.count(), 0);
+  if (host === 'web-components') {
+    assert.equal(
+      await page.evaluate(() => {
+        const { frame, child } = window.quietMove;
+        return child.parentNode instanceof frame.contentWindow.DocumentFragment;
+      }),
+      true
+    );
+  }
   await patch({ shown: true });
   await step();
+  if (host === 'web-components') {
+    assert.equal(
+      await page.evaluate(() => {
+        const { frame, quiet, child } = window.quietMove;
+        document.getElementById('quiet').append(quiet);
+        frame.remove();
+        return quiet.querySelector('i') === child;
+      }),
+      true
+    );
+  }
   await patch({ shown: false });
   await step();
   await patch({ shown: true });
@@ -249,6 +283,27 @@ async function presence(page) {
   await page.clock.runFor(500);
   assert.equal((await logs(page, 'presence')).length, count);
 }
+
+test('a renderer forwarded to a nested window reserves the host prop only on prop-based hosts', () => {
+  const result = authoredSource(source, 'Presentation');
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const ir = result.component;
+  const prop = { ...ir.props[0], name: 'renderItem' };
+  const conflict = { ...ir, props: [prop] };
+  for (const target of ['react', 'web-components']) {
+    assert.throws(
+      () => emitters[target](conflict),
+      (error) => {
+        assert.equal(error.code, 'host-name');
+        assert.deepEqual(error.source, prop.source);
+        assert.deepEqual(error.bindings, [prop.id]);
+        assert.match(error.message, /renderItem/);
+        return true;
+      }
+    );
+  }
+  for (const target of ['vue2', 'vue3']) assert.match(emitters[target](conflict), /renderItem/);
+});
 
 test('四个 Web 目标提交几何、手势、键控行与结构过渡', async (t) => {
   const r = authoredSource(source, 'Presentation');
@@ -288,7 +343,7 @@ test('四个 Web 目标提交几何、手势、键控行与结构过渡', async 
         await gestures(page);
         await windows(page);
         if (host === 'web-components') await elementRenderer(page);
-        await presence(page);
+        await presence(page, host);
         assert.deepEqual(errors, []);
       } finally {
         await page.close();

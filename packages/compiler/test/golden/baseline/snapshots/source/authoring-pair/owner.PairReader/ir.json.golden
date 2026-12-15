@@ -1,0 +1,604 @@
+{
+  "version": 6,
+  "id": "PairReader",
+  "name": "PairReader",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+    "start": 366,
+    "end": 1442
+  },
+  "props": [],
+  "consumes": [
+    {
+      "key": "ctxk:0",
+      "binding": {
+        "id": "ctx_pair-zone:1",
+        "name": "pair-zone",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+          "start": 439,
+          "end": 469
+        }
+      }
+    }
+  ],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_stage:2",
+        "name": "stage",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+          "start": 489,
+          "end": 552
+        }
+      },
+      "init": "init_stage:3"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_stage:3",
+        "name": "init_stage",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+          "start": 537,
+          "end": 549
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "idle"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+            "start": 543,
+            "end": 549
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "tsk_readPair:4",
+        "name": "readPair",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+          "start": 668,
+          "end": 1126
+        }
+      },
+      "phase": "task",
+      "params": [
+        {
+          "id": "p_0_firstId",
+          "name": "firstId",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+            "start": 681,
+            "end": 688
+          }
+        },
+        {
+          "id": "p_1_secondId",
+          "name": "secondId",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+            "start": 690,
+            "end": 698
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_start:5",
+            "name": "start",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+              "start": 719,
+              "end": 741
+            }
+          },
+          "value": {
+            "kind": "context",
+            "id": "ctx_pair-zone:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+            "start": 713,
+            "end": 742
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_stage:2",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "first@"
+              }
+            },
+            "right": {
+              "kind": "ref",
+              "id": "v_start:5"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+            "start": 751,
+            "end": 785
+          }
+        },
+        {
+          "kind": "await",
+          "binding": {
+            "id": "aw_first:6",
+            "name": "first",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+              "start": 800,
+              "end": 805
+            }
+          },
+          "extern": "loadItem",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_firstId"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+            "start": 808,
+            "end": 843
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_middle:7",
+            "name": "middle",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+              "start": 860,
+              "end": 883
+            }
+          },
+          "value": {
+            "kind": "context",
+            "id": "ctx_pair-zone:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+            "start": 854,
+            "end": 884
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_stage:2",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "bin",
+              "op": "concat",
+              "left": {
+                "kind": "bin",
+                "op": "concat",
+                "left": {
+                  "kind": "bin",
+                  "op": "concat",
+                  "left": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": "second@"
+                      }
+                    },
+                    "right": {
+                      "kind": "ref",
+                      "id": "v_start:5"
+                    }
+                  },
+                  "right": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": ">"
+                    }
+                  }
+                },
+                "right": {
+                  "kind": "ref",
+                  "id": "v_middle:7"
+                }
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "="
+                }
+              }
+            },
+            "right": {
+              "kind": "ref",
+              "id": "aw_first:6"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+            "start": 893,
+            "end": 957
+          }
+        },
+        {
+          "kind": "await",
+          "binding": {
+            "id": "aw_second:8",
+            "name": "second",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+              "start": 972,
+              "end": 978
+            }
+          },
+          "extern": "loadItem",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_1_secondId"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+            "start": 981,
+            "end": 1017
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_stage:2",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "bin",
+              "op": "concat",
+              "left": {
+                "kind": "bin",
+                "op": "concat",
+                "left": {
+                  "kind": "bin",
+                  "op": "concat",
+                  "left": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "bin",
+                      "op": "concat",
+                      "left": {
+                        "kind": "bin",
+                        "op": "concat",
+                        "left": {
+                          "kind": "bin",
+                          "op": "concat",
+                          "left": {
+                            "kind": "ref",
+                            "id": "v_start:5"
+                          },
+                          "right": {
+                            "kind": "lit",
+                            "value": {
+                              "kind": "text",
+                              "value": ">"
+                            }
+                          }
+                        },
+                        "right": {
+                          "kind": "ref",
+                          "id": "v_middle:7"
+                        }
+                      },
+                      "right": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": ">"
+                        }
+                      }
+                    },
+                    "right": {
+                      "kind": "context",
+                      "id": "ctx_pair-zone:1"
+                    }
+                  },
+                  "right": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "="
+                    }
+                  }
+                },
+                "right": {
+                  "kind": "ref",
+                  "id": "aw_first:6"
+                }
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "/"
+                }
+              }
+            },
+            "right": {
+              "kind": "ref",
+              "id": "aw_second:8"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+            "start": 1028,
+            "end": 1118
+          }
+        }
+      ],
+      "dependencies": [
+        "ctx_pair-zone:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_begin:9",
+        "name": "begin",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+          "start": 1215,
+          "end": 1296
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_firstId",
+          "name": "firstId",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+            "start": 1221,
+            "end": 1228
+          }
+        },
+        {
+          "id": "p_1_secondId",
+          "name": "secondId",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+            "start": 1230,
+            "end": 1238
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "tsk_readPair:4",
+          "effect": "start",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_firstId"
+            },
+            {
+              "kind": "ref",
+              "id": "p_1_secondId"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+            "start": 1251,
+            "end": 1290
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_stage:10",
+        "name": "proj_stage",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+          "start": 1368,
+          "end": 1373
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_stage:2"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_stage:2"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+            "start": 1368,
+            "end": 1373
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:11",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+          "start": 1416,
+          "end": 1431
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_stage:2"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+            "start": 1416,
+            "end": 1431
+          }
+        }
+      ],
+      "dependencies": [
+        "st_stage:2"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "fn": "tsk_readPair:4",
+      "policy": "latest",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+        "start": 575,
+        "end": 1132
+      }
+    }
+  ],
+  "created": [],
+  "projections": [
+    {
+      "name": "stage",
+      "fn": "proj_stage:10"
+    }
+  ],
+  "actions": [
+    {
+      "name": "begin",
+      "fn": "act_begin:9"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:11",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+          "start": 1416,
+          "end": 1431
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+      "start": 1395,
+      "end": 1433
+    }
+  },
+  "types": [],
+  "keys": [
+    {
+      "binding": {
+        "id": "ctxk:0",
+        "name": "PAIR_ZONE",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+          "start": 119,
+          "end": 156
+        }
+      },
+      "debugName": "pair-zone",
+      "exportName": "PAIR_ZONE"
+    }
+  ],
+  "externs": [
+    {
+      "binding": {
+        "id": "loadItem",
+        "name": "loadItem",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+          "start": 176,
+          "end": 348
+        }
+      },
+      "name": "fixture.load-keyed-item",
+      "params": [
+        {
+          "id": "p0",
+          "name": "id",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pair/owner.proto.ts.txt",
+            "start": 191,
+            "end": 201
+          }
+        }
+      ],
+      "effect": "after-state-commit",
+      "lifetime": "task",
+      "async": true,
+      "targets": [
+        "react",
+        "gpui"
+      ]
+    }
+  ],
+  "components": []
+}

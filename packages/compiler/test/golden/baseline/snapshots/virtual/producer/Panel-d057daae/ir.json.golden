@@ -1,0 +1,207 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "source": {
+    "file": "entry.ts",
+    "start": 2228,
+    "end": 2374
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_a:1",
+        "name": "a",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 2286,
+          "end": 2340
+        }
+      },
+      "init": "init_a:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_s:3",
+        "name": "s",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 2092,
+          "end": 2144
+        }
+      },
+      "init": "init_s:4"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_a:2",
+        "name": "init_a",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 2330,
+          "end": 2337
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "3ff0000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 2336,
+            "end": 2337
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_s:4",
+        "name": "init_s",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 2134,
+          "end": 2141
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "4008000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 2140,
+            "end": 2141
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_s:5",
+        "name": "proj_s",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 2092,
+          "end": 2144
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_s:3"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_s:3"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 2092,
+            "end": 2144
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:6",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 2198,
+          "end": 2202
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "mk"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 2198,
+            "end": 2202
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "s",
+      "fn": "proj_s:5"
+    }
+  ],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "section",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:6",
+        "source": {
+          "file": "entry.ts",
+          "start": 2198,
+          "end": 2202
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 2177,
+      "end": 2204
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

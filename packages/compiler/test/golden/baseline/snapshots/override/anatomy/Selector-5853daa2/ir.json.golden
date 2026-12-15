@@ -1,0 +1,130 @@
+{
+  "version": 6,
+  "id": "Selector",
+  "name": "Selector",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+    "start": 322,
+    "end": 491
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "anatomy",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+        "start": 370,
+        "end": 408
+      },
+      "inputs": [],
+      "meta": {
+        "family": "fam:0",
+        "role": "root"
+      }
+    },
+    {
+      "kind": "anatomy",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+        "start": 410,
+        "end": 451
+      },
+      "inputs": [],
+      "meta": {
+        "family": "fam:1",
+        "role": "member"
+      }
+    }
+  ],
+  "behaviors": [],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+      "start": 470,
+      "end": 484
+    }
+  },
+  "families": [
+    {
+      "id": "fam:0",
+      "debugName": "same",
+      "roles": [
+        {
+          "name": "root",
+          "states": [],
+          "actions": [],
+          "focusSelf": false,
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 159,
+            "end": 166
+          }
+        },
+        {
+          "name": "member",
+          "states": [],
+          "actions": [],
+          "focusSelf": false,
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 121,
+            "end": 180
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+        "start": 121,
+        "end": 180
+      }
+    },
+    {
+      "id": "fam:1",
+      "debugName": "same",
+      "roles": [
+        {
+          "name": "root",
+          "states": [],
+          "actions": [],
+          "focusSelf": false,
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 159,
+            "end": 166
+          }
+        },
+        {
+          "name": "member",
+          "states": [],
+          "actions": [],
+          "focusSelf": false,
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 121,
+            "end": 180
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+        "start": 121,
+        "end": 180
+      }
+    }
+  ],
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

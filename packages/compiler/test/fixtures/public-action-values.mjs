@@ -71,3 +71,28 @@ export function returnedValues() {
     ],
   };
 }
+
+/** The first public module admitted by the shared native TypeScript path. */
+export function scalarPublicValues() {
+  const sourceText = `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'scalar-public-values', setup(def) {
+      const count = def.state.define<number>('count', { initialize: () => 0 });
+      const increment = def.action('increment', (run, delta: number): number => {
+        run.set(count, run.get(count) + delta);
+        return run.get(count);
+      });
+      def.expose.action('increment', increment);
+      def.expose.state('current', count);
+      return view => view.el('span', {}, ['ready']);
+    } });
+  `;
+  const program = createProtoProgram({
+    rootNames: [entry],
+    project,
+    sourceOverrides: { [entry]: sourceText },
+  });
+  const result = produceComponentIR(program, { fileName: entry, publicName: 'ScalarPublicValues' });
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  return result.component;
+}

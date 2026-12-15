@@ -1,0 +1,372 @@
+/** React bindings for an already compiled local TypeScript module. */
+import ts from 'typescript';
+import type {
+  LocalHost,
+  LocalHostContext,
+  NativeContextRead,
+  NativeContextProvider,
+  NativeSignal,
+} from '../emit/typescript-local.ts';
+import { eventPropName } from '../emit/ts-common.ts';
+import {
+  call,
+  factory as f,
+  identifier as id,
+  member,
+  property,
+  propertyName,
+} from '../emit/typescript-ast.ts';
+import {
+  tsVariable as variable,
+  tsParam as param,
+  tsBlock as block,
+} from '../emit/typescript-flow.ts';
+
+const arrow = (body: ts.Expression | ts.Block) =>
+  f.createArrowFunction(undefined, undefined, [], undefined, undefined, body);
+const prop = (name: string, type: ts.TypeNode, optional = true) =>
+  f.createPropertySignature(
+    [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
+    propertyName(name),
+    optional ? f.createToken(ts.SyntaxKind.QuestionToken) : undefined,
+    type
+  );
+
+export function reactCallback(props: string, name: string, origin: string, read?: ts.Expression) {
+  const value = member(id(props), name);
+  return read ? call(read, [value, f.createStringLiteral(origin)]) : value;
+}
+
+export function reactInputState(
+  hook: ts.Expression,
+  cell: string,
+  rendered: string,
+  previous: string | undefined,
+  inputs: ts.Expression,
+  initial: ts.Expression,
+  select: ts.Expression
+) {
+  const names = previous ? [cell, rendered, previous] : [cell, rendered];
+  return variable(
+    f.createArrayBindingPattern(names.map((n) => f.createBindingElement(undefined, undefined, n))),
+    call(hook, [inputs, arrow(initial), select])
+  );
+}
+
+export function reactLocalBinding(
+  {
+    names,
+    imports,
+    localName,
+    propsName,
+    props,
+    hasChildren,
+    hasOwner,
+    trustedHostTypes,
+  }: LocalHostContext,
+  earlier = true
+): LocalHost {
+  const react = (name: string, typeOnly = false) => id(imports.add('react', name, name, typeOnly));
+  const retained = earlier
+    ? '@proto.ui/compiler/support/react/earlier'
+    : '@proto.ui/compiler/support/react/retained';
+  const h = react('createElement');
+  const owner = names.take('$owner');
+  const ownerExpr = id(owner);
+  const stable = (name: string, initializer: ts.Expression) =>
+    variable(
+      f.createArrayBindingPattern([f.createBindingElement(undefined, undefined, name)]),
+      call(react('useState'), [arrow(initializer)])
+    );
+  const inputProperties: ts.PropertySignature[] = [];
+  function callback(
+    name: string,
+    origin: string,
+    args: ts.ParameterDeclaration[],
+    result: ts.TypeNode
+  ) {
+    inputProperties.push(prop(name, f.createFunctionTypeNode(undefined, args, result)));
+    return reactCallback(
+      props,
+      name,
+      origin,
+      trustedHostTypes
+        ? undefined
+        : id(imports.add('@proto.ui/compiler/support/values', 'readCallback'))
+    );
+  }
+  const contextDeclarations: ts.Statement[] = [];
+  return {
+    inputAbsence: 'own-property',
+    hasOwnInput(name) {
+      return call(member(id('Object'), 'hasOwn'), [id(props), f.createStringLiteral(name)]);
+    },
+    input(spec) {
+      inputProperties.push(prop(spec.name, spec.type, spec.optional));
+      return member(id(props), spec.name);
+    },
+    signal(spec: NativeSignal, component) {
+      const name = eventPropName(spec.name, 'onCamelCase');
+      return callback(
+        name,
+        `${component}.${name}`,
+        [param('value', spec.type)],
+        f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
+      );
+    },
+    contextKey(key, type, check, same) {
+      const local = names.take(key.binding.name),
+        identity = names.take(`${local}Id`),
+        native = id(imports.add('@proto.ui/compiler/support/react', 'createNativeContext'));
+      contextDeclarations.push(
+        variable(identity, f.createCallExpression(id('Symbol'), undefined, [])),
+        variable(
+          local,
+          f.createCallExpression(
+            native,
+            [type, f.createTypeQueryNode(id(identity))],
+            [id(identity), f.createStringLiteral(key.debugName), check, same]
+          )
+        )
+      );
+      if (key.exportName)
+        contextDeclarations.push(
+          f.createExportDeclaration(
+            undefined,
+            false,
+            f.createNamedExports([f.createExportSpecifier(false, id(local), id(key.exportName))])
+          )
+        );
+      return id(local);
+    },
+    contextRead(key, _type, _debugName, origin): NativeContextRead {
+      const required = id(imports.add('@proto.ui/compiler/support/react', 'useRequiredContext')),
+        snapshot = id(imports.add('@proto.ui/compiler/support/react', 'useContextSnapshot'));
+      return {
+        initialize: call(required, [key, f.createStringLiteral(origin)]),
+        rendered: (source) => call(snapshot, [source]),
+        value: (source) => call(member(source, 'getSnapshot')),
+      };
+    },
+    contextProvide(key, value, read): NativeContextProvider {
+      const provided = names.take('contextValue'),
+        useProvided = id(
+          imports.add(earlier ? retained : '@proto.ui/compiler/support/react', 'useProvidedContext')
+        );
+      return {
+        setup: [variable(provided, call(useProvided, [key, value, read]))],
+        wrap(view) {
+          return call(h, [
+            member(key, 'Provider'),
+            f.createObjectLiteralExpression([property('value', id(provided))], true),
+            view,
+          ]);
+        },
+      };
+    },
+    appearance(type, origin) {
+      return callback(
+        'appearance',
+        origin,
+        [param('projection', type)],
+        f.createTypeReferenceNode(react('CSSProperties', true))
+      );
+    },
+    storage(name, type, writable, hint, select) {
+      if (select) {
+        const cell = names.take(`${hint}Cell`);
+        const live = member(id(cell), 'current');
+        return {
+          live,
+          rendered: id(name),
+          initialize: (value) => [
+            reactInputState(
+              id(imports.add('@proto.ui/compiler/support/react', 'useInputState')),
+              cell,
+              name,
+              undefined,
+              select.inputs,
+              value,
+              select.value
+            ),
+          ],
+          write: (value) => [f.createExpressionStatement(f.createAssignment(live, value))],
+        };
+      }
+      const setter = writable ? names.take(`set_${hint}`) : undefined;
+      const ref = writable ? names.take(`${hint}Ref`) : undefined;
+      const live = ref ? member(id(ref), 'current') : id(name);
+      return {
+        live,
+        rendered: id(name),
+        initialize(value) {
+          const bindings = [name, ...(setter ? [setter] : [])].map((n) =>
+            f.createBindingElement(undefined, undefined, n)
+          );
+          return [
+            variable(
+              f.createArrayBindingPattern(bindings),
+              f.createCallExpression(react('useState'), [type], [arrow(value)])
+            ),
+            ...(ref ? [variable(ref, call(react('useRef'), [id(name)]))] : []),
+          ];
+        },
+        write(value) {
+          if (!setter) throw new TypeError('Cannot write a readonly React storage place.');
+          return [f.createExpressionStatement(call(id(setter), [f.createAssignment(live, value)]))];
+        },
+      };
+    },
+    slot: () => member(id(props), 'children'),
+    publicOwner: {
+      expression: ownerExpr,
+      admit(read, check) {
+        return call(id(imports.add('@proto.ui/compiler/support/react', 'useFixedInputs')), [
+          id(props),
+          read,
+          check,
+        ]);
+      },
+      initialize(inputs) {
+        const useInputs = id(imports.add(retained, 'useRetainedInputs'));
+        return [variable(owner, call(useInputs, [inputs]))];
+      },
+    },
+    stable,
+    element(tag, _svg, attributes, children) {
+      return call(h, [
+        f.createStringLiteral(tag),
+        attributes.length
+          ? f.createObjectLiteralExpression(
+              attributes.map(([n, v]) => property(n, v)),
+              true
+            )
+          : f.createNull(),
+        ...children,
+      ]);
+    },
+    declarations() {
+      return [
+        ...contextDeclarations,
+        f.createInterfaceDeclaration(
+          [f.createModifier(ts.SyntaxKind.ExportKeyword)],
+          propsName,
+          undefined,
+          undefined,
+          [
+            ...inputProperties,
+            ...(hasChildren
+              ? [prop('children', f.createTypeReferenceNode(react('ReactNode', true)))]
+              : []),
+          ]
+        ),
+      ];
+    },
+    module(body, view, _rootSlot, handle, lifecycle) {
+      const { bind, created, retire } = lifecycle ?? { created: [], retire: [] };
+      const setup: ts.Statement[] = [];
+      // Retire a still-bound root before releasing its accepted input lease.
+      if (bind)
+        setup.push(
+          stable(bind.name, bind.initializer),
+          f.createExpressionStatement(
+            call(react('useInsertionEffect'), [
+              arrow(arrow(call(id(bind.name), [f.createNull()]))),
+              f.createArrayLiteralExpression([id(bind.name)]),
+            ])
+          )
+        );
+      setup.push(...body);
+      if (retire.length) {
+        const end = names.take('$retireTasks');
+        setup.push(
+          stable(end, arrow(block(retire))),
+          f.createExpressionStatement(call(id(imports.add(retained, 'useTaskLifetime')), [id(end)]))
+        );
+      }
+      if (created.length)
+        setup.push(
+          f.createExpressionStatement(
+            call(
+              id(imports.add('@proto.ui/compiler/support/react/retained', 'useCreatedActions')),
+              [ownerExpr, arrow(block(created))]
+            )
+          )
+        );
+
+      if (handle) {
+        inputProperties.push(
+          prop(
+            'ref',
+            f.createTypeReferenceNode(react('Ref', true), [
+              f.createTypeReferenceNode(handle.typeName),
+            ])
+          )
+        );
+        const useRetained = id(imports.add(retained, 'useRetainedHandle')),
+          ref = names.take('ref'),
+          cache = names.take('$handle'),
+          handleType = f.createTypeReferenceNode(handle.typeName),
+          cacheType = f.createUnionTypeNode([handleType, f.createLiteralTypeNode(f.createNull())]),
+          handleRef = variable(
+            cache,
+            f.createCallExpression(react('useRef'), [cacheType], [f.createNull()])
+          ),
+          createHandle = arrow(
+            f.createBinaryExpression(
+              member(id(cache), 'current'),
+              ts.SyntaxKind.QuestionQuestionEqualsToken,
+              call(member(id('Object'), 'freeze'), [
+                f.createObjectLiteralExpression(handle.properties, true),
+              ])
+            )
+          ),
+          rendered = call(useRetained, [
+            handle.owner,
+            id(ref),
+            createHandle,
+            f.createArrayLiteralExpression([handle.owner]),
+            view,
+            ...(retire.length ? [f.createTrue()] : []),
+          ]);
+        return [
+          variable(
+            localName,
+            f.createCallExpression(
+              react('forwardRef'),
+              [handleType, f.createTypeReferenceNode(propsName)],
+              [
+                f.createArrowFunction(
+                  undefined,
+                  undefined,
+                  [param(props), param(ref)],
+                  undefined,
+                  undefined,
+                  block([...setup, handleRef, f.createReturnStatement(rendered)])
+                ),
+              ]
+            )
+          ),
+        ];
+      }
+      return [
+        f.createFunctionDeclaration(
+          undefined,
+          undefined,
+          localName,
+          undefined,
+          [param(props, f.createTypeReferenceNode(propsName))],
+          undefined,
+          block([
+            ...setup,
+            f.createReturnStatement(
+              hasOwner && retire.length
+                ? call(id(imports.add(retained, 'useRetainedView')), [ownerExpr, view])
+                : view
+            ),
+          ])
+        ),
+      ];
+    },
+  };
+}

@@ -1,0 +1,18 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import { type PropType, defineComponent, h } from "vue";
+const Input = defineComponent({
+    name: "Input",
+    props: {
+        label: {
+            type: String as unknown as PropType<string>,
+            default: "input"
+        }
+    },
+    setup(props) {
+        return () => (() => {
+            const label = props.label as unknown === undefined ? "input" : readText(props.label, "Input.label");
+            return h("span", null, [label]);
+        })();
+    }
+});
+export { Input };

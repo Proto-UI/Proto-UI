@@ -1,0 +1,131 @@
+import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { missingProvider } from "@proto.ui/compiler/support/context";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
+const A = Symbol("a");
+const B = Symbol("b");
+function dbl(x: number): number {
+    return x + x;
+}
+function drop(_a: number, b: number): number {
+    return b;
+}
+function diff(a: number, b: number): number {
+    return b - a;
+}
+export interface InputProjection {
+    readonly out: number;
+}
+export interface InputHandle extends InputProjection {
+    runDbl(): ActionDispatch<void>;
+    runDrop(): ActionDispatch<void>;
+    runDiff(): ActionDispatch<void>;
+}
+const InputKey = Symbol();
+const readInputOwner = (vm: object) => (vm as {
+    [InputKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: InputHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[InputKey];
+const Input = (Vue as VueConstructor<Vue & {
+    readonly context_a_2: () => number;
+    readonly context_b_2: () => number;
+}>).extend({
+    name: "Input",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: InputProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    inject: {
+        context_a_2: {
+            from: A,
+            default: () => missingProvider("a", "Input.a")
+        },
+        context_b_2: {
+            from: B,
+            default: () => missingProvider("b", "Input.b")
+        }
+    },
+    data() {
+        const $vm = this;
+        const context_a = $vm.context_a_2;
+        const context_b = $vm.context_b_2;
+        const $owner = new LiveInputs(() => ({
+            context_a: context_a,
+            context_b: context_b
+        }));
+        const out = Vue.observable({
+            value: Object.freeze({
+                value: 0 as number
+            })
+        });
+        function runDbl(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let out_2: number = out.value.value;
+                out_2 = dbl($inputs.context_a());
+                out.value = Object.freeze({
+                    value: out_2
+                });
+                return;
+            });
+        }
+        function runDrop(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let out_2: number = out.value.value;
+                out_2 = drop($inputs.context_a(), 1);
+                out.value = Object.freeze({
+                    value: out_2
+                });
+                return;
+            });
+        }
+        function runDiff(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let out_2: number = out.value.value;
+                out_2 = diff($inputs.context_a(), $inputs.context_b());
+                out.value = Object.freeze({
+                    value: out_2
+                });
+                return;
+            });
+        }
+        Object.defineProperty($vm, InputKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {
+                    style: readCallback($vm.appearance, "Input.appearance")?.(Object.freeze({
+                        out: out.value.value
+                    }))
+                }, []),
+                handle: Object.freeze({
+                    get out(): number {
+                        $owner.read();
+                        return out.value.value;
+                    },
+                    runDbl: runDbl,
+                    runDrop: runDrop,
+                    runDiff: runDiff
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readInputOwner(this).render(h);
+    },
+    computed: {
+        handle(): InputHandle {
+            return readInputOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readInputOwner(this).beforeDestroy();
+    }
+});
+export { Input };

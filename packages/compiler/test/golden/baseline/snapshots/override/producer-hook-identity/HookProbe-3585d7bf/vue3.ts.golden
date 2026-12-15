@@ -1,0 +1,12 @@
+import { defineComponent, h } from "vue";
+const HookProbe = defineComponent({
+    name: "HookProbe",
+    emits: {
+        first: () => true,
+        second: () => true
+    },
+    setup(_props) {
+        return () => h("span", null, []);
+    }
+});
+export { HookProbe };

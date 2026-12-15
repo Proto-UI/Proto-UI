@@ -1,0 +1,33 @@
+{
+  "version": 6,
+  "id": "Content",
+  "name": "Content",
+  "source": {
+    "file": "entry.ts",
+    "start": 97,
+    "end": 178
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "slot",
+    "source": {
+      "file": "entry.ts",
+      "start": 161,
+      "end": 172
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

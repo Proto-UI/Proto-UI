@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "entry.ts:1089-1102: gpui does not implement focus metadata command."
+}

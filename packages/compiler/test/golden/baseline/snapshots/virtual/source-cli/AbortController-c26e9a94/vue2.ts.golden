@@ -1,0 +1,160 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: boolean;
+};
+type Data1 = {
+    readonly active: boolean;
+};
+function active(active_3: Data0, localActive_2: boolean): boolean {
+    const input = active_3;
+    return input.kind === "present" ? input.value : localActive_2;
+}
+function text(active_3: Data0, localActive_2: boolean): string {
+    return active(active_3, localActive_2) ? "On" : "Off";
+}
+export interface AbortControllerProjection {
+    readonly active: boolean;
+    readonly disabled: boolean;
+}
+export interface AbortControllerHandle extends AbortControllerProjection {
+    activate(): ActionDispatch<void>;
+}
+const AbortControllerKey = Symbol();
+const readAbortControllerOwner = (vm: object) => (vm as {
+    [AbortControllerKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: AbortControllerHandle;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[AbortControllerKey];
+const AbortController = Vue.extend({
+    name: "AbortController",
+    props: {
+        active: {
+            type: null as unknown as PropType<boolean>,
+            default: undefined
+        },
+        defaultActive: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        },
+        disabled: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: AbortControllerProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        let $viewActive = true;
+        const $owner = new LiveInputs(acceptedInputs(() => ({
+            active: $vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "AbortController.active")),
+            defaultActive: $vm.defaultActive as unknown === undefined ? false : readBool($vm.defaultActive, "AbortController.defaultActive"),
+            disabled: $vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "AbortController.disabled"),
+            appearance: readCallback($vm.appearance, "AbortController.appearance")
+        }), ($before, $after) => {
+            if ($before.active.kind !== $after.active.kind)
+                throw new HostValueError("the same input presence for this instance", "AbortController.active");
+        }));
+        const $initialInputs = $owner.read();
+        const localActive = Vue.observable({
+            value: $initialInputs.defaultActive as boolean
+        });
+        function activate(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let localActive_2: boolean = localActive.value;
+                let pendingEffect: [
+                    Data1
+                ] | undefined;
+                if ($inputs.disabled) {
+                    return;
+                }
+                const next = !active($inputs.active, localActive_2);
+                if ($inputs.active.kind === "omitted") {
+                    localActive_2 = next;
+                }
+                pendingEffect = [Object.freeze({ active: next })];
+                localActive.value = localActive_2;
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    $vm.$emit("active-change", pendingEffect![0]);
+                });
+            });
+        }
+        Object.defineProperty($vm, AbortControllerKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("button", {
+                        class: "authoring-toggle",
+                        style: $renderInputs.appearance?.(Object.freeze({
+                            active: active($renderInputs.active, localActive.value),
+                            disabled: $renderInputs.disabled
+                        })),
+                        on: {
+                            click: () => {
+                                if (!$viewActive)
+                                    return;
+                                if (!$owner.active())
+                                    return;
+                                observeNativeAction(activate());
+                            }
+                        },
+                        attrs: {
+                            type: "button"
+                        }
+                    }, [text($renderInputs.active, localActive.value)]);
+                })(),
+                handle: Object.freeze({
+                    get active(): boolean {
+                        const $inputs = $owner.read();
+                        return active($inputs.active, localActive.value);
+                    },
+                    get disabled(): boolean {
+                        const $inputs = $owner.read();
+                        return $inputs.disabled;
+                    },
+                    activate: activate
+                }),
+                activated() {
+                    $viewActive = true;
+                },
+                deactivated() {
+                    $viewActive = false;
+                },
+                beforeDestroy() {
+                    $viewActive = false;
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readAbortControllerOwner(this).render(h);
+    },
+    computed: {
+        handle(): AbortControllerHandle {
+            return readAbortControllerOwner(this).handle;
+        }
+    },
+    activated() {
+        readAbortControllerOwner(this).activated();
+    },
+    deactivated() {
+        readAbortControllerOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readAbortControllerOwner(this).beforeDestroy();
+    }
+});
+export { AbortController };

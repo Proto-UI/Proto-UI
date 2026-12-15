@@ -1,0 +1,10 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import { createElement } from "react";
+export interface SampleProps {
+    readonly label?: string;
+}
+function Sample(props: SampleProps) {
+    const label = Object.hasOwn(props, "label") ? readText(props.label, "Sample.label") : "hi";
+    return createElement("div", null, label);
+}
+export { Sample };

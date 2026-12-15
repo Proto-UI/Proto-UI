@@ -1,0 +1,101 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+export interface LifecycleCounterProjection {
+    readonly count: string;
+}
+export interface LifecycleCounterHandle extends LifecycleCounterProjection {
+}
+const LifecycleCounterKey = Symbol();
+const readLifecycleCounterOwner = (vm: object) => (vm as {
+    [LifecycleCounterKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: LifecycleCounterHandle;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[LifecycleCounterKey];
+const LifecycleCounter = Vue.extend({
+    name: "LifecycleCounter",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: LifecycleCounterProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const count = Vue.observable({
+            value: "initial" as string
+        });
+        function created(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                count.value = "mounted";
+                return;
+            });
+        }
+        function unmounted($dispatch = dispatchAction): ActionDispatch<void> {
+            return $dispatch($owner, () => {
+                return sendSignals($owner, () => {
+                    $vm.$emit("ended", "ended");
+                });
+            });
+        }
+        const $viewEpoch = bindViewEpoch(undefined, () => observeCallback(unmounted(dispatchViewCleanup)));
+        Object.defineProperty($vm, LifecycleCounterKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {
+                    style: readCallback($vm.appearance, "LifecycleCounter.appearance")?.(Object.freeze({
+                        count: count.value
+                    }))
+                }, [count.value]),
+                handle: Object.freeze({
+                    get count(): string {
+                        $owner.read();
+                        return count.value;
+                    }
+                }),
+                mounted() {
+                    $viewEpoch($vm.$el);
+                    observeNativeAction(created());
+                },
+                activated() {
+                    $viewEpoch($vm.$el);
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readLifecycleCounterOwner(this).render(h);
+    },
+    computed: {
+        handle(): LifecycleCounterHandle {
+            return readLifecycleCounterOwner(this).handle;
+        }
+    },
+    mounted() {
+        readLifecycleCounterOwner(this).mounted();
+    },
+    activated() {
+        readLifecycleCounterOwner(this).activated();
+    },
+    deactivated() {
+        readLifecycleCounterOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readLifecycleCounterOwner(this).beforeDestroy();
+    }
+});
+export { LifecycleCounter };

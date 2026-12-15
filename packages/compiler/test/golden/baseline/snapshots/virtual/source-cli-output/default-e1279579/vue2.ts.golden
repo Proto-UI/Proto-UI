@@ -1,0 +1,105 @@
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+function badgeStyle(tone_2: string): readonly string[] {
+    if (tone_2 === "online") {
+        return Object.freeze(["shenko-status-chip", "shenko-status-online"]);
+    }
+    if (tone_2 === "connecting") {
+        return Object.freeze(["shenko-status-chip", "shenko-status-connecting"]);
+    }
+    if (tone_2 === "reconnecting") {
+        return Object.freeze(["shenko-status-chip", "shenko-status-reconnecting"]);
+    }
+    if (tone_2 === "local") {
+        return Object.freeze(["shenko-status-chip", "shenko-status-local"]);
+    }
+    return Object.freeze(["shenko-status-chip"]);
+}
+function style(tone_2: string): readonly string[] {
+    return badgeStyle(tone_2);
+}
+function style_3(tone_2: string): readonly string[] {
+    return style(tone_2);
+}
+export interface BadgeProjection {
+    readonly label: string;
+    readonly tone: string;
+}
+export interface BadgeHandle extends BadgeProjection {
+}
+const BadgeKey = Symbol();
+const readBadgeOwner = (vm: object) => (vm as {
+    [BadgeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: BadgeHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[BadgeKey];
+const Badge = Vue.extend({
+    name: "Badge",
+    props: {
+        label: {
+            type: String as unknown as PropType<string>,
+            default: ""
+        },
+        tone: {
+            type: String as unknown as PropType<string>,
+            default: "offline"
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: BadgeProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => ({
+            label: $vm.label as unknown === undefined ? "" : readText($vm.label, "Badge.label"),
+            tone: $vm.tone as unknown === undefined ? "offline" : readText($vm.tone, "Badge.tone")
+        }));
+        const $initialInputs = $owner.read();
+        Object.defineProperty($vm, BadgeKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {
+                        class: style_3($renderInputs.tone).join(" "),
+                        style: readCallback($vm.appearance, "Badge.appearance")?.(Object.freeze({
+                            label: $renderInputs.label,
+                            tone: $renderInputs.tone
+                        }))
+                    }, [h("i", {
+                            class: "shenko-status-dot"
+                        }, []), $renderInputs.label]);
+                })(),
+                handle: Object.freeze({
+                    get label(): string {
+                        const $inputs = $owner.read();
+                        return $inputs.label;
+                    },
+                    get tone(): string {
+                        const $inputs = $owner.read();
+                        return $inputs.tone;
+                    }
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readBadgeOwner(this).render(h);
+    },
+    computed: {
+        handle(): BadgeHandle {
+            return readBadgeOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readBadgeOwner(this).beforeDestroy();
+    }
+});
+export { Badge };

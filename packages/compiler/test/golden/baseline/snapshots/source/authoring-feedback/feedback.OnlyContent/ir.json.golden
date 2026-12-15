@@ -1,0 +1,33 @@
+{
+  "version": 6,
+  "id": "OnlyContent",
+  "name": "OnlyContent",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+    "start": 2832,
+    "end": 2914
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "slot",
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+      "start": 2897,
+      "end": 2908
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

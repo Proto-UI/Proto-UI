@@ -1,0 +1,46 @@
+import { readNumber, readText } from "@proto.ui/compiler/support/values";
+import { type PropType, defineComponent, h } from "vue";
+const Fixed = defineComponent({
+    name: "Fixed",
+    props: {
+        size: {
+            type: Number as unknown as PropType<number>,
+            default: 24
+        },
+        strokeWidth: {
+            type: Number as unknown as PropType<number>,
+            default: 2
+        },
+        stroke: {
+            type: String as unknown as PropType<string>,
+            default: "currentColor"
+        },
+        fill: {
+            type: String as unknown as PropType<string>,
+            default: "none"
+        }
+    },
+    setup(props) {
+        return () => (() => {
+            const size = props.size as unknown === undefined ? 24 : readNumber(props.size, "Fixed.size");
+            const strokeWidth = props.strokeWidth as unknown === undefined ? 2 : readNumber(props.strokeWidth, "Fixed.strokeWidth");
+            const stroke = props.stroke as unknown === undefined ? "currentColor" : readText(props.stroke, "Fixed.stroke");
+            const fill = props.fill as unknown === undefined ? "none" : readText(props.fill, "Fixed.fill");
+            return h("svg", {
+                viewBox: "0 0 24 24",
+                width: size,
+                height: size,
+                "stroke-width": strokeWidth,
+                stroke: stroke,
+                fill: fill,
+                "stroke-linecap": "round",
+                "stroke-linejoin": "round"
+            }, [h("g", null, [h("path", {
+                        d: "M1 2L9 10"
+                    }, []), h("path", {
+                        d: "M8 8L7 7"
+                    }, [])])]);
+        })();
+    }
+});
+export { Fixed };

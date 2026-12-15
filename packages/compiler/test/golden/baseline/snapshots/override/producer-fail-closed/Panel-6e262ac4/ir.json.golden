@@ -1,0 +1,102 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "source": {
+    "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+    "start": 195,
+    "end": 389
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "control-label",
+      "source": {
+        "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+        "start": 258,
+        "end": 274
+      },
+      "inputs": [],
+      "meta": {
+        "kind": "label",
+        "naming": false,
+        "activation": false
+      }
+    },
+    {
+      "kind": "accessible",
+      "source": {
+        "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+        "start": 324,
+        "end": 338
+      },
+      "inputs": [
+        {
+          "name": "name",
+          "fn": "acc_name:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+            "start": 324,
+            "end": 347
+          }
+        }
+      ]
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "acc_name:1",
+        "name": "acc_name",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+          "start": 344,
+          "end": 346
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": ""
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+            "start": 344,
+            "end": 346
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+      "start": 365,
+      "end": 376
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

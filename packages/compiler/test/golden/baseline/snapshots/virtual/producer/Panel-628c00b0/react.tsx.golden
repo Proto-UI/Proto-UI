@@ -1,0 +1,7 @@
+import { createElement } from "react";
+export interface PanelProps {
+}
+function Panel(_props: PanelProps) {
+    return createElement("span", null, "x");
+}
+export { Panel };

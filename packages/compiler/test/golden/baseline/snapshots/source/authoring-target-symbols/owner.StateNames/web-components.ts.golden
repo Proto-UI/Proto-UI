@@ -1,0 +1,178 @@
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export interface StateNamesProjection {
+  readonly left: number;
+  readonly right: number;
+}
+interface StateNamesInputs {
+  readonly appearance?: ((projection: StateNamesProjection) => Partial<CSSStyleDeclaration>);
+}
+export class StateNames extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["appearance"]); }
+  #_app: ((projection: StateNamesProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s!: number;
+  #s_2!: number;
+  #_in: StateNamesInputs | undefined;
+  #_with<T>(v: StateNamesInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<StateNamesInputs>(() => this.#_read()); }
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #t_2: Text | undefined;
+  #t_3: Text | undefined;
+  #m(): number {
+    return 1;
+  }
+  #m_2(): number {
+    return 10;
+  }
+  #m_3(): number {
+    return this.#s;
+  }
+  #m_4(): number {
+    return this.#s_2;
+  }
+  #m_5(): string {
+    return this.#s === 2 ? "left2" : "left1";
+  }
+  #m_6(): string {
+    return ":";
+  }
+  #m_7(): string {
+    return this.#s_2 === 20 ? "right20" : "right10";
+  }
+  get appearance(): ((projection: StateNamesProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: StateNamesProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get left(): number {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_3();
+  }
+  get right(): number {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_4();
+  }
+  apply(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = ($inputs: StateNamesInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        const before_2 = this.#s_2;
+        this.#s = 2;
+        this.#s_2 = 20;
+        const $previous0 = before;
+        const $previous1 = before_2;
+        const $c0 = !Object.is($previous0, this.#s);
+        const $c1 = !Object.is($previous1, this.#s_2);
+        if ($c0 || $c1)
+            this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  "set-left"(value: number): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const valueV = readNumber(value, "StateNames.set-left.value");
+    const $run = ($inputs: StateNamesInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        this.#s = valueV;
+        const $previous0 = before;
+        const $c0 = !Object.is($previous0, this.#s);
+        if ($c0)
+            this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  "set-right"(value: number): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const valueV = readNumber(value, "StateNames.set-right.value");
+    const $run = ($inputs: StateNamesInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_2;
+        this.#s_2 = valueV;
+        const $previous0 = before;
+        const $c0 = !Object.is($previous0, this.#s_2);
+        if ($c0)
+            this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #_read(): StateNamesInputs {
+    return {
+      appearance: readCallback(this.#_app, "StateNames.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#s_2 = this.#m_2();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("span");
+      this.#_root = _root;
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      this.#t_2 = this.ownerDocument.createTextNode(""); _root.append(this.#t_2);
+      this.#t_3 = this.ownerDocument.createTextNode(""); _root.append(this.#t_3);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#t_2 = undefined;
+      this.#t_3 = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ left: this.#m_3(), right: this.#m_4() })));
+      this.#t!.data = this.#m_5();
+      this.#t_2!.data = this.#m_6();
+      this.#t_3!.data = this.#m_7();
+    });
+  }
+}

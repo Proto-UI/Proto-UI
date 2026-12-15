@@ -1,0 +1,107 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool } from "@proto.ui/compiler/support/values";
+
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: boolean;
+};
+type Data1 = {
+    readonly active: boolean;
+};
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+interface ToggleInputs {
+  readonly active: Data0;
+}
+export class Toggle extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["active"]); }
+  #p: boolean | undefined;
+  #_in: ToggleInputs | undefined;
+  #_with<T>(v: ToggleInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<ToggleInputs>(acceptedInputs(() => this.#_read(), ($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "Toggle.active");
+})); }
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #m(): string {
+    return "Toggle";
+  }
+  get active(): boolean | undefined { return this.#p; }
+  set active(value: boolean | undefined) { this.#p = value; this.#_inv(); }
+  activate(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        const active = this.#_in!.active;
+        const operand = Object.freeze({ active: active.kind === "present" ? !active.value : true });
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("activeChange", { detail: operand, bubbles: true, cancelable: true }));
+        });
+      });
+    });
+  }
+  #_read(): ToggleInputs {
+    return {
+      active: this.#p === undefined ? omittedInput : presentInput(readBool(this.#p, "Toggle.active")),
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+    }
+    if (!this.#_root) {
+      this.#_owner.read();
+      const _root = this.ownerDocument.createElement("button");
+      _root.type = "button";
+      this.#_root = _root;
+      _root.addEventListener("click", () => { if (this.#_root !== _root) return; observeNativeAction(this.activate()); });
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#t!.data = this.#m();
+  }
+}
+interface ToggleEvents {
+  readonly activeChange: globalThis.CustomEvent<Data1>;
+}
+type ToggleKey = keyof ToggleEvents | keyof globalThis.HTMLElementEventMap;
+export interface Toggle {
+  addEventListener<K extends ToggleKey>(type: K, listener: ((this: Toggle, event: (K extends keyof ToggleEvents ? ToggleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof ToggleEvents ? ToggleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends ToggleKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends ToggleKey>(type: K, listener: ((this: Toggle, event: (K extends keyof ToggleEvents ? ToggleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof ToggleEvents ? ToggleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends ToggleKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}

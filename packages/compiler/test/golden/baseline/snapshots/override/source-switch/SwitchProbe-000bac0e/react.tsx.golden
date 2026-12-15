@@ -1,0 +1,65 @@
+import { type ActionDispatch, type ActionResult, actionValue, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+export interface SwitchProbeProps {
+    readonly appearance?: (projection: SwitchProbeProjection) => CSSProperties;
+    readonly ref?: Ref<SwitchProbeHandle>;
+}
+export interface SwitchProbeProjection {
+    readonly log: string;
+}
+export interface SwitchProbeHandle extends SwitchProbeProjection {
+    choose(): ActionDispatch<string>;
+}
+const SwitchProbe = forwardRef<SwitchProbeHandle, SwitchProbeProps>((_props, ref) => {
+    const $owner = useRetainedInputs(undefined);
+    const [log, set_log] = useState<string>(() => "");
+    const logRef = useRef(log);
+    function choose(): ActionDispatch<string> {
+        if (!$owner.active())
+            return disposed;
+        const $run = (): ActionResult<string> => {
+            set_log(logRef.current = "");
+            const switchValue: string = "c";
+            if (switchValue === "a") {
+                set_log(logRef.current = logRef.current + "a");
+            }
+            else {
+                if (switchValue === "b") {
+                    set_log(logRef.current = logRef.current + "b");
+                    set_log(logRef.current = logRef.current + "c");
+                }
+                else {
+                    if (switchValue === "c") {
+                        set_log(logRef.current = logRef.current + "c");
+                    }
+                    else {
+                        set_log(logRef.current = logRef.current + "d");
+                        set_log(logRef.current = logRef.current + "b");
+                        set_log(logRef.current = logRef.current + "c");
+                    }
+                }
+            }
+            set_log(logRef.current = logRef.current + "!");
+            const operand = logRef.current;
+            return actionValue(committed, operand);
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    const $handle = useRef<SwitchProbeHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get log(): string {
+            $owner.read();
+            return logRef.current;
+        },
+        choose: choose
+    }), [$owner], createElement("span", {
+        style: readCallback(_props.appearance, "SwitchProbe.appearance")?.(Object.freeze({
+            log: log
+        }))
+    }, log));
+});
+export { SwitchProbe };

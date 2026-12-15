@@ -78,3 +78,50 @@ export function nativeGlobalInputs() {
     .map((connection) => ({ ...connection, scope: 'global' }));
   return ir;
 }
+
+export function withSameScopeResponses(ir) {
+  const { source } = ir;
+  const move = ir.connections.find(
+    (connection) => connection.event === 'pointer.move' && connection.response
+  );
+  const eligible = ir.fields.find((field) => field.binding.name === 'eligible').binding;
+  const observation = { id: 'eligibility', name: 'eligibility', type: eligible.type, source };
+  ir.signals.push(observation);
+
+  // The two button states require opposite eligibility at entry. Both actions
+  // then change the value the next predicate would see if sampled too late.
+  const active = structuredClone(
+    ir.behaviors.find((behavior) => behavior.binding.id === move.response.when)
+  );
+  active.binding.id = active.binding.name = 'response-active';
+  const test = active.body[0].value;
+  test.left = { kind: 'unary', op: 'not', value: test.left };
+  test.right.right.value.value = 'active';
+  ir.behaviors.push(active);
+
+  function registration(name, when) {
+    const action = ir.actions.find((action) => action.name === name);
+    const behavior = structuredClone(
+      ir.behaviors.find((candidate) => candidate.binding.id === action.fn)
+    );
+    behavior.binding.id = behavior.binding.name = `move-${name}`;
+    behavior.dependencies = [eligible.id];
+    const exit = behavior.body.findIndex((stmt) => stmt.kind === 'return');
+    behavior.body.splice(exit < 0 ? behavior.body.length : exit, 0, {
+      kind: 'emit',
+      target: observation.id,
+      value: { kind: 'state', id: eligible.id },
+      source,
+    });
+    ir.behaviors.push(behavior);
+    return { ...move, fn: behavior.binding.id, response: { kind: 'prevent-default', when } };
+  }
+
+  // Give each button case exactly one cancelling registration so neither can mask the other.
+  const enable = registration('enable', move.response.when);
+  const disable = registration('disable', active.binding.id);
+  ir.connections.find((c) => c.event === 'pointer.move').fn = disable.fn;
+  delete move.response;
+  ir.connections.splice(ir.connections.indexOf(move) + 1, 0, enable, disable);
+  return ir;
+}

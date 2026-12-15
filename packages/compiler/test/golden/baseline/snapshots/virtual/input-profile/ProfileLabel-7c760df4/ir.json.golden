@@ -1,0 +1,149 @@
+{
+  "version": 6,
+  "id": "ProfileLabel",
+  "name": "ProfileLabel",
+  "source": {
+    "file": "app/views/label.proto.ts.txt",
+    "start": 119,
+    "end": 338
+  },
+  "props": [
+    {
+      "id": "prop:label",
+      "name": "label",
+      "type": "text",
+      "source": {
+        "file": "app/views/label.proto.ts.txt",
+        "start": 212,
+        "end": 257
+      },
+      "default": {
+        "kind": "text",
+        "value": "default"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "fn_caption:2",
+        "name": "caption",
+        "type": "text",
+        "source": {
+          "file": "profiles/shared/caption.ts",
+          "start": 50,
+          "end": 125
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_label",
+          "name": "label",
+          "type": "text",
+          "source": {
+            "file": "profiles/shared/caption.ts",
+            "start": 74,
+            "end": 86
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "shared "
+              }
+            },
+            "right": {
+              "kind": "ref",
+              "id": "p_0_label"
+            }
+          },
+          "source": {
+            "file": "profiles/shared/caption.ts",
+            "start": 98,
+            "end": 123
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:1",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "app/views/label.proto.ts.txt",
+          "start": 300,
+          "end": 330
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "call",
+            "fn": "fn_caption:2",
+            "args": [
+              {
+                "kind": "prop",
+                "id": "prop:label"
+              }
+            ]
+          },
+          "source": {
+            "file": "app/views/label.proto.ts.txt",
+            "start": 300,
+            "end": 330
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:label"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:1",
+        "source": {
+          "file": "app/views/label.proto.ts.txt",
+          "start": 300,
+          "end": 330
+        }
+      }
+    ],
+    "source": {
+      "file": "app/views/label.proto.ts.txt",
+      "start": 279,
+      "end": 332
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

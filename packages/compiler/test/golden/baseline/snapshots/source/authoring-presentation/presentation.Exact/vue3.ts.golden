@@ -1,0 +1,90 @@
+import { type ActionDispatch, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import { type CSSProperties, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, shallowRef } from "vue";
+
+type Data0 = {
+    readonly generation: number;
+    readonly height: number;
+    readonly measurable: boolean;
+    readonly requested: number;
+    readonly revision: number;
+    readonly status: string;
+    readonly width: number;
+};
+
+interface ExactHandle {
+  advance(): ActionDispatch;
+}
+const Exact = defineComponent({
+  name: "Exact",
+  emits: {
+    sampled: (_v: Data0) => true,
+  },
+  setup(_props, { emit: $emit, expose: $expose }) {
+    const emit_sampled = (v: Data0) => $emit("sampled", v);
+    const $owner = new (LiveInputs)(() => undefined);
+    const $geometry = new (ViewGeometry)("exact");
+    const init_revision: number = 0;
+    const init_measured: number = 0;
+    const st_revision = shallowRef<number>(init_revision);
+    const st_measured = shallowRef<number>(init_measured);
+    const fn_geometry_revision = (): number => st_revision.value;
+    const fn_text = (): string => (st_revision.value === 1 ? "one" : "other");
+    const $pubView = (): number => {
+      const $rev = fn_geometry_revision();
+      $geometry.publish(fn_geometry_revision());
+      return $rev;
+    };
+    const act_measure = (sample: Data0): ActionDispatch => {
+      if ($owner.active()) {
+        sample = (o => Object.freeze({ generation: readNumber(ownMember(o, "generation", "Exact.measure.sample"), "Exact.measure.sample" + ".generation"), height: readNumber(ownMember(o, "height", "Exact.measure.sample"), "Exact.measure.sample" + ".height"), measurable: readBool(ownMember(o, "measurable", "Exact.measure.sample"), "Exact.measure.sample" + ".measurable"), requested: readNumber(ownMember(o, "requested", "Exact.measure.sample"), "Exact.measure.sample" + ".requested"), revision: readNumber(ownMember(o, "revision", "Exact.measure.sample"), "Exact.measure.sample" + ".revision"), status: readText(ownMember(o, "status", "Exact.measure.sample"), "Exact.measure.sample" + ".status"), width: readNumber(ownMember(o, "width", "Exact.measure.sample"), "Exact.measure.sample" + ".width") }))(readObject(sample, "Exact.measure.sample"));
+      }
+      return dispatchAction($owner, () => {
+        let s_measured = st_measured.value;
+        s_measured = s_measured + 1;
+        const operand = sample;
+        st_measured.value = s_measured;
+        $pubView();
+        return sendSignals($owner, () => {
+            emit_sampled(operand);
+        });
+      });
+    };
+    const act_advance = (): ActionDispatch => {
+      if (!$owner.active()) return disposed;
+      const $run = () => {
+        st_revision.value = (st_revision.value + 1);
+        $pubView();
+        return committed;
+      };
+      if (deferAction) return deferAction($owner, $run);
+      return $run() ?? committed;
+    };
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $syncPres = () => {
+      const $rev = $pubView();
+      $geometry.commit($rev);
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $geometry.attach($root, $signal, ($f) => { observeNativeAction(act_measure($f)); });
+      const $rev = $pubView();
+      $geometry.commit($rev);
+    });
+    const $handle: ExactHandle = {
+      advance() { return act_advance(); },
+    };
+    const $render = () => {
+      return h("section", { ref: $inputRoot }, [fn_text()]);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onUpdated(() => { $syncPres();  });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Exact, type ExactHandle as ExactHandle };

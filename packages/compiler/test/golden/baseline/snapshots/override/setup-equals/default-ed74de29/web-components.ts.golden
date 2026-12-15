@@ -1,0 +1,145 @@
+import { missingInput, readBool, readNumber } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+interface ParityInputs {
+  readonly a: number;
+  readonly b: number;
+  readonly key_same_true: boolean;
+  readonly key_distinct_false: boolean;
+  readonly key_nested_same_true: boolean;
+  readonly key_nested_distinct_false: boolean;
+  readonly family_distinct_false: boolean;
+  readonly prop_same_true: boolean;
+  readonly prop_distinct_false: boolean;
+  readonly host_record_true: boolean;
+  readonly host_record_changed_false: boolean;
+  readonly state_same_true: boolean;
+  readonly state_distinct_false: boolean;
+  readonly opaque_same_true: boolean;
+  readonly opaque_distinct_false: boolean;
+}
+export class Parity extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["a", "b", "key_same_true", "key_distinct_false", "key_nested_same_true", "key_nested_distinct_false", "family_distinct_false", "prop_same_true", "prop_distinct_false", "host_record_true", "host_record_changed_false", "state_same_true", "state_distinct_false", "opaque_same_true", "opaque_distinct_false"]); }
+  #p: number | undefined;
+  #p_2: number | undefined;
+  #p_3: boolean | undefined;
+  #p_4: boolean | undefined;
+  #p_5: boolean | undefined;
+  #p_6: boolean | undefined;
+  #p_7: boolean | undefined;
+  #p_8: boolean | undefined;
+  #p_9: boolean | undefined;
+  #p_10: boolean | undefined;
+  #p_11: boolean | undefined;
+  #p_12: boolean | undefined;
+  #p_13: boolean | undefined;
+  #p_14: boolean | undefined;
+  #p_15: boolean | undefined;
+  #s!: number;
+  #s_2!: number;
+  #_in: ParityInputs | undefined;
+  #_with<T>(v: ParityInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false; #_ret = false;
+  #_root: HTMLElement | undefined;
+  #m(): number {
+    return 0;
+  }
+  #m_2(): number {
+    return 0;
+  }
+  get a(): number | undefined { return this.#p; }
+  set a(value: number | undefined) { this.#p = value; this.#_inv(); }
+  get b(): number | undefined { return this.#p_2; }
+  set b(value: number | undefined) { this.#p_2 = value; this.#_inv(); }
+  get key_same_true(): boolean | undefined { return this.#p_3; }
+  set key_same_true(value: boolean | undefined) { this.#p_3 = value; this.#_inv(); }
+  get key_distinct_false(): boolean | undefined { return this.#p_4; }
+  set key_distinct_false(value: boolean | undefined) { this.#p_4 = value; this.#_inv(); }
+  get key_nested_same_true(): boolean | undefined { return this.#p_5; }
+  set key_nested_same_true(value: boolean | undefined) { this.#p_5 = value; this.#_inv(); }
+  get key_nested_distinct_false(): boolean | undefined { return this.#p_6; }
+  set key_nested_distinct_false(value: boolean | undefined) { this.#p_6 = value; this.#_inv(); }
+  get family_distinct_false(): boolean | undefined { return this.#p_7; }
+  set family_distinct_false(value: boolean | undefined) { this.#p_7 = value; this.#_inv(); }
+  get prop_same_true(): boolean | undefined { return this.#p_8; }
+  set prop_same_true(value: boolean | undefined) { this.#p_8 = value; this.#_inv(); }
+  get prop_distinct_false(): boolean | undefined { return this.#p_9; }
+  set prop_distinct_false(value: boolean | undefined) { this.#p_9 = value; this.#_inv(); }
+  get host_record_true(): boolean | undefined { return this.#p_10; }
+  set host_record_true(value: boolean | undefined) { this.#p_10 = value; this.#_inv(); }
+  get host_record_changed_false(): boolean | undefined { return this.#p_11; }
+  set host_record_changed_false(value: boolean | undefined) { this.#p_11 = value; this.#_inv(); }
+  get state_same_true(): boolean | undefined { return this.#p_12; }
+  set state_same_true(value: boolean | undefined) { this.#p_12 = value; this.#_inv(); }
+  get state_distinct_false(): boolean | undefined { return this.#p_13; }
+  set state_distinct_false(value: boolean | undefined) { this.#p_13 = value; this.#_inv(); }
+  get opaque_same_true(): boolean | undefined { return this.#p_14; }
+  set opaque_same_true(value: boolean | undefined) { this.#p_14 = value; this.#_inv(); }
+  get opaque_distinct_false(): boolean | undefined { return this.#p_15; }
+  set opaque_distinct_false(value: boolean | undefined) { this.#p_15 = value; this.#_inv(); }
+  #_read(): ParityInputs {
+    return {
+      a: this.#p === undefined ? missingInput("Parity.a") : readNumber(this.#p, "Parity.a"),
+      b: this.#p_2 === undefined ? missingInput("Parity.b") : readNumber(this.#p_2, "Parity.b"),
+      key_same_true: this.#p_3 === undefined ? missingInput("Parity.key_same_true") : readBool(this.#p_3, "Parity.key_same_true"),
+      key_distinct_false: this.#p_4 === undefined ? missingInput("Parity.key_distinct_false") : readBool(this.#p_4, "Parity.key_distinct_false"),
+      key_nested_same_true: this.#p_5 === undefined ? missingInput("Parity.key_nested_same_true") : readBool(this.#p_5, "Parity.key_nested_same_true"),
+      key_nested_distinct_false: this.#p_6 === undefined ? missingInput("Parity.key_nested_distinct_false") : readBool(this.#p_6, "Parity.key_nested_distinct_false"),
+      family_distinct_false: this.#p_7 === undefined ? missingInput("Parity.family_distinct_false") : readBool(this.#p_7, "Parity.family_distinct_false"),
+      prop_same_true: this.#p_8 === undefined ? missingInput("Parity.prop_same_true") : readBool(this.#p_8, "Parity.prop_same_true"),
+      prop_distinct_false: this.#p_9 === undefined ? missingInput("Parity.prop_distinct_false") : readBool(this.#p_9, "Parity.prop_distinct_false"),
+      host_record_true: this.#p_10 === undefined ? missingInput("Parity.host_record_true") : readBool(this.#p_10, "Parity.host_record_true"),
+      host_record_changed_false: this.#p_11 === undefined ? missingInput("Parity.host_record_changed_false") : readBool(this.#p_11, "Parity.host_record_changed_false"),
+      state_same_true: this.#p_12 === undefined ? missingInput("Parity.state_same_true") : readBool(this.#p_12, "Parity.state_same_true"),
+      state_distinct_false: this.#p_13 === undefined ? missingInput("Parity.state_distinct_false") : readBool(this.#p_13, "Parity.state_distinct_false"),
+      opaque_same_true: this.#p_14 === undefined ? missingInput("Parity.opaque_same_true") : readBool(this.#p_14, "Parity.opaque_same_true"),
+      opaque_distinct_false: this.#p_15 === undefined ? missingInput("Parity.opaque_distinct_false") : readBool(this.#p_15, "Parity.opaque_distinct_false"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#s_2 = this.#m_2();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (this.#_ret) {
+      this.#_ret = false;
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("div");
+      this.#_root = _root;
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_ret = true;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+  }
+}

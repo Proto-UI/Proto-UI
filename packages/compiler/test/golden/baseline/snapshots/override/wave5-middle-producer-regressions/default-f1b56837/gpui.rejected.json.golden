@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt:374-388: gpui does not implement accessible metadata role."
+}

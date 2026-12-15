@@ -1,0 +1,41 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+function fmt(x: string): string {
+    return "a" + x;
+}
+function a(): string {
+    return fmt("!");
+}
+function fmt_2(x: string): string {
+    return "b" + x;
+}
+function b(): string {
+    return fmt_2("!");
+}
+function text(): string {
+    return a();
+}
+function text_2(): string {
+    return b();
+}
+const PKey = Symbol();
+const readPOwner = (vm: object) => (vm as {
+    [PKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[PKey];
+const P = Vue.extend({
+    name: "P",
+    data() {
+        const $vm = this;
+        Object.defineProperty($vm, PKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {}, [text(), text_2()])
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPOwner(this).render(h);
+    }
+});
+export { P };

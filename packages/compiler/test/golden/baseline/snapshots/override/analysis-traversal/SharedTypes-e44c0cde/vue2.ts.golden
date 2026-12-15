@@ -1,0 +1,120 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { ownMember, readNumber, readObject } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type VNode } from "vue";
+type Data0 = {
+    readonly value: number;
+};
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => Object.freeze({ value: readNumber(ownMember(o, "value", $o), $o + ".value") }))(readObject($v, $o));
+}
+type Data1 = {
+    readonly a: Data0;
+    readonly b: Data0;
+};
+function readData1($v: unknown, $o: string): Data1 {
+    return (o => Object.freeze({ a: readData0(ownMember(o, "a", $o), $o + ".a"), b: readData0(ownMember(o, "b", $o), $o + ".b") }))(readObject($v, $o));
+}
+type Data2 = {
+    readonly a: Data1;
+    readonly b: Data1;
+};
+function readData2($v: unknown, $o: string): Data2 {
+    return (o => Object.freeze({ a: readData1(ownMember(o, "a", $o), $o + ".a"), b: readData1(ownMember(o, "b", $o), $o + ".b") }))(readObject($v, $o));
+}
+type Data3 = {
+    readonly a: Data2;
+    readonly b: Data2;
+};
+function readData3($v: unknown, $o: string): Data3 {
+    return (o => Object.freeze({ a: readData2(ownMember(o, "a", $o), $o + ".a"), b: readData2(ownMember(o, "b", $o), $o + ".b") }))(readObject($v, $o));
+}
+type Data4 = {
+    readonly a: Data3;
+    readonly b: Data3;
+};
+function readData4($v: unknown, $o: string): Data4 {
+    return (o => Object.freeze({ a: readData3(ownMember(o, "a", $o), $o + ".a"), b: readData3(ownMember(o, "b", $o), $o + ".b") }))(readObject($v, $o));
+}
+type Data5 = {
+    readonly a: Data4;
+    readonly b: Data4;
+};
+function readData5($v: unknown, $o: string): Data5 {
+    return (o => Object.freeze({ a: readData4(ownMember(o, "a", $o), $o + ".a"), b: readData4(ownMember(o, "b", $o), $o + ".b") }))(readObject($v, $o));
+}
+type Data6 = {
+    readonly a: Data5;
+    readonly b: Data5;
+};
+function readData6($v: unknown, $o: string): Data6 {
+    return (o => Object.freeze({ a: readData5(ownMember(o, "a", $o), $o + ".a"), b: readData5(ownMember(o, "b", $o), $o + ".b") }))(readObject($v, $o));
+}
+type Data7 = {
+    readonly a: Data6;
+    readonly b: Data6;
+};
+function readData7($v: unknown, $o: string): Data7 {
+    return (o => Object.freeze({ a: readData6(ownMember(o, "a", $o), $o + ".a"), b: readData6(ownMember(o, "b", $o), $o + ".b") }))(readObject($v, $o));
+}
+type Data8 = {
+    readonly a: Data7;
+    readonly b: Data7;
+};
+function readData8($v: unknown, $o: string): Data8 {
+    return (o => Object.freeze({ a: readData7(ownMember(o, "a", $o), $o + ".a"), b: readData7(ownMember(o, "b", $o), $o + ".b") }))(readObject($v, $o));
+}
+export interface SharedTypesProjection {
+}
+export interface SharedTypesHandle extends SharedTypesProjection {
+    accept(value: Data8): ActionDispatch<void>;
+}
+const SharedTypesKey = Symbol();
+const readSharedTypesOwner = (vm: object) => (vm as {
+    [SharedTypesKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: SharedTypesHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[SharedTypesKey];
+const SharedTypes = Vue.extend({
+    name: "SharedTypes",
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        function accept(value: Data8): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            value = readData8(value, "SharedTypes.accept.value");
+            const $run = (): ActionResult<void> => {
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        Object.defineProperty($vm, SharedTypesKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {}, []),
+                handle: Object.freeze({
+                    accept: accept
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readSharedTypesOwner(this).render(h);
+    },
+    computed: {
+        handle(): SharedTypesHandle {
+            return readSharedTypesOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readSharedTypesOwner(this).beforeDestroy();
+    }
+});
+export { SharedTypes };

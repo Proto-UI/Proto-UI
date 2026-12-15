@@ -1,0 +1,5 @@
+{
+  "code": "host-name",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/authoring-sync-retirement/owner.proto.ts.txt:330-365: web-components cannot expose \"id\". HTMLElement member, lifecycle callback, or reserved property already uses this name."
+}

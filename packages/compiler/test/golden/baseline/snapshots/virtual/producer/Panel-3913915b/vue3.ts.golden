@@ -1,0 +1,25 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import { type PropType, defineComponent, h } from "vue";
+function decorate(text_2: string): string {
+    return "first " + text_2;
+}
+function text(value_2: string): string {
+    return decorate(value_2);
+}
+const Panel = defineComponent({
+    name: "Panel",
+    props: {
+        value: {
+            type: String as unknown as PropType<string>,
+            default: ""
+        }
+    },
+    setup(props) {
+        const count: number = 0;
+        return () => (() => {
+            const value = props.value as unknown === undefined ? "" : readText(props.value, "Panel.value");
+            return h("span", null, [text(value)]);
+        })();
+    }
+});
+export { Panel };

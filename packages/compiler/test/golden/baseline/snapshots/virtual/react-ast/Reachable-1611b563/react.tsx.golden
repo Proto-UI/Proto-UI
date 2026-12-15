@@ -1,0 +1,19 @@
+import { createElement, useState } from "react";
+export interface ReachableProps {
+}
+function label(value: boolean): string {
+    if (value) {
+        return "live";
+    }
+    else {
+        return "other";
+    }
+}
+function text(flag_2: boolean): string {
+    return label(flag_2);
+}
+function Reachable(_props: ReachableProps) {
+    const [flag] = useState<boolean>(() => true);
+    return createElement("span", null, text(flag));
+}
+export { Reachable };

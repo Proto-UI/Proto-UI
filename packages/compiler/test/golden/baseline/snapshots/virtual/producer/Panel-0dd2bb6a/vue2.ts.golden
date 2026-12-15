@@ -1,0 +1,71 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import Vue, { type CreateElement, type VNode } from "vue";
+function depth(n: number): number {
+    if (n <= 0) {
+        return 0;
+    }
+    const rest = depth(n - 1);
+    return rest + 1;
+}
+function depthOf(n: number): number {
+    return depth(n);
+}
+function text(): string {
+    return depthOf(3) > 2 ? "deep" : "shallow";
+}
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
+const Panel = Vue.extend({
+    name: "Panel",
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const a = Vue.observable({
+            value: Object.freeze({
+                value: 1 as number
+            })
+        });
+        function inc(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                a.value = Object.freeze({
+                    value: a.value.value + 1
+                });
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("i", {}, [text()]),
+                mounted() {
+                    observeNativeAction(inc());
+                    observeNativeAction(inc());
+                },
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    },
+    mounted() {
+        readPanelOwner(this).mounted();
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
+    }
+});
+export { Panel };

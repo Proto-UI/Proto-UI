@@ -1,0 +1,1640 @@
+{
+  "version": 6,
+  "id": "LifecycleProbe",
+  "name": "LifecycleProbe",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+    "start": 151,
+    "end": 3175
+  },
+  "props": [
+    {
+      "id": "prop:active",
+      "name": "active",
+      "type": "data:0",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+        "start": 247,
+        "end": 314
+      },
+      "controlMode": "dynamic"
+    },
+    {
+      "id": "prop:initial",
+      "name": "initial",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+        "start": 320,
+        "end": 364
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    },
+    {
+      "id": "prop:disabled",
+      "name": "disabled",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+        "start": 370,
+        "end": 415
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    },
+    {
+      "id": "prop:fixed",
+      "name": "fixed",
+      "type": "data:0",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+        "start": 421,
+        "end": 494
+      },
+      "controlMode": "fixed-instance"
+    }
+  ],
+  "consumes": [
+    {
+      "key": "ctxk:0",
+      "binding": {
+        "id": "ctx_level:27",
+        "name": "level",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 2192,
+          "end": 2218
+        }
+      }
+    }
+  ],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_active:1",
+        "name": "active",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 519,
+          "end": 603
+        }
+      },
+      "init": "init_active:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_pressed:3",
+        "name": "pressed",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 623,
+          "end": 688
+        }
+      },
+      "init": "init_pressed:4"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_left:5",
+        "name": "left",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 705,
+          "end": 762
+        }
+      },
+      "init": "init_left:6"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_right:7",
+        "name": "right",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 780,
+          "end": 838
+        }
+      },
+      "init": "init_right:8"
+    }
+  ],
+  "signals": [
+    {
+      "id": "ev_request:10",
+      "name": "request",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+        "start": 937,
+        "end": 973
+      }
+    },
+    {
+      "id": "ev_entry:11",
+      "name": "entry",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+        "start": 991,
+        "end": 1024
+      }
+    },
+    {
+      "id": "ev_sample:12",
+      "name": "sample",
+      "type": "data:2",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+        "start": 1043,
+        "end": 1102
+      }
+    }
+  ],
+  "controlled": [
+    {
+      "prop": "prop:active",
+      "signal": "ev_request:10",
+      "local": "st_active:1",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+        "start": 1106,
+        "end": 1158
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_active:2",
+        "name": "init_active",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 569,
+          "end": 600
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:initial"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 577,
+            "end": 600
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:initial"
+      ]
+    },
+    {
+      "binding": {
+        "id": "init_pressed:4",
+        "name": "init_pressed",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 674,
+          "end": 685
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 680,
+            "end": 685
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_left:6",
+        "name": "init_left",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 752,
+          "end": 759
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 758,
+            "end": 759
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_right:8",
+        "name": "init_right",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 828,
+          "end": 835
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 834,
+            "end": 835
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_shape:9",
+        "name": "shape",
+        "type": "data:1",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 876,
+          "end": 916
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "record",
+            "type": "data:1",
+            "fields": [
+              {
+                "name": "zero",
+                "value": {
+                  "kind": "bin",
+                  "op": "eq",
+                  "left": {
+                    "kind": "state",
+                    "id": "st_left:5"
+                  },
+                  "right": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "number",
+                      "bits": "0000000000000000"
+                    }
+                  },
+                  "operandType": "number"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 884,
+            "end": 916
+          }
+        }
+      ],
+      "dependencies": [
+        "st_left:5"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_activate:13",
+        "name": "activate",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 1202,
+          "end": 1351
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_next:14",
+            "name": "next",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+              "start": 1221,
+              "end": 1244
+            }
+          },
+          "value": {
+            "kind": "unary",
+            "op": "not",
+            "value": {
+              "kind": "state",
+              "id": "st_active:1"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 1215,
+            "end": 1245
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "tag",
+              "value": {
+                "kind": "prop",
+                "id": "prop:active"
+              },
+              "discriminant": "kind"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "omitted"
+              }
+            },
+            "operandType": "text"
+          },
+          "then": [
+            {
+              "kind": "set",
+              "target": "st_active:1",
+              "value": {
+                "kind": "ref",
+                "id": "v_next:14"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+                "start": 1296,
+                "end": 1318
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 1250,
+            "end": 1318
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_request:10",
+          "value": {
+            "kind": "ref",
+            "id": "v_next:14"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 1323,
+            "end": 1347
+          }
+        }
+      ],
+      "dependencies": [
+        "st_active:1",
+        "prop:active"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_publish:15",
+        "name": "publish",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 1394,
+          "end": 1541
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_value",
+          "name": "value",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 1400,
+            "end": 1413
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_left:5",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_value"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 1424,
+            "end": 1445
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_right:7",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "ref",
+              "id": "p_0_value"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 1450,
+            "end": 1476
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_entry:11",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "first"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 1481,
+            "end": 1506
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_entry:11",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "second"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 1511,
+            "end": 1537
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_discard:16",
+        "name": "discard",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 1584,
+          "end": 1612
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_left:5",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "4022000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 1593,
+            "end": 1610
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_observePair:17",
+        "name": "observePair",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 1656,
+          "end": 1738
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ev_sample:12",
+          "value": {
+            "kind": "record",
+            "type": "data:2",
+            "fields": [
+              {
+                "name": "left",
+                "value": {
+                  "kind": "state",
+                  "id": "st_left:5"
+                }
+              },
+              {
+                "name": "right",
+                "value": {
+                  "kind": "state",
+                  "id": "st_right:7"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 1669,
+            "end": 1734
+          }
+        }
+      ],
+      "dependencies": [
+        "st_left:5",
+        "st_right:7"
+      ]
+    },
+    {
+      "binding": {
+        "id": "obs_0:18",
+        "name": "obs_0",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 1756,
+          "end": 1760
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_left:5"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_left:5"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 1756,
+            "end": 1760
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "obs_1:19",
+        "name": "obs_1",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 1762,
+          "end": 1767
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_right:7"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_right:7"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 1762,
+            "end": 1767
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_observeShape:20",
+        "name": "observeShape",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 1825,
+          "end": 1861
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ev_entry:11",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "shape"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 1834,
+            "end": 1859
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "obs_0:21",
+        "name": "obs_0",
+        "type": "data:1",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 1791,
+          "end": 1796
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "drv_shape:9"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_shape:9"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 1791,
+            "end": 1796
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_observeActive:22",
+        "name": "observeActive",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 1931,
+          "end": 2005
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ev_entry:11",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "state",
+              "id": "st_active:1"
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "active"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "inactive"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 1944,
+            "end": 2001
+          }
+        }
+      ],
+      "dependencies": [
+        "st_active:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "obs_0:23",
+        "name": "obs_0",
+        "type": "data:0",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 1880,
+          "end": 1892
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:active"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:active"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 1880,
+            "end": 1892
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "obs_1:24",
+        "name": "obs_1",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 1894,
+          "end": 1900
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_active:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_active:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 1894,
+            "end": 1900
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_disabledChanged:25",
+        "name": "disabledChanged",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 2069,
+          "end": 2172
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "prop",
+            "id": "prop:disabled"
+          },
+          "then": [
+            {
+              "kind": "set",
+              "target": "st_pressed:3",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "bool",
+                  "value": false
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+                "start": 2111,
+                "end": 2135
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 2082,
+            "end": 2135
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_entry:11",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "disabled"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 2140,
+            "end": 2168
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:disabled"
+      ]
+    },
+    {
+      "binding": {
+        "id": "obs_0:26",
+        "name": "obs_0",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 2023,
+          "end": 2037
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:disabled"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:disabled"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 2023,
+            "end": 2037
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_levelShape:28",
+        "name": "levelShape",
+        "type": "data:3",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 2266,
+          "end": 2308
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "record",
+            "type": "data:3",
+            "fields": [
+              {
+                "name": "quiet",
+                "value": {
+                  "kind": "bin",
+                  "op": "eq",
+                  "left": {
+                    "kind": "context",
+                    "id": "ctx_level:27"
+                  },
+                  "right": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "number",
+                      "bits": "0000000000000000"
+                    }
+                  },
+                  "operandType": "number"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 2274,
+            "end": 2308
+          }
+        }
+      ],
+      "dependencies": [
+        "ctx_level:27"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_levelChanged:29",
+        "name": "levelChanged",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 2364,
+          "end": 2443
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ev_entry:11",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "field",
+              "value": {
+                "kind": "derived",
+                "id": "drv_levelShape:28"
+              },
+              "field": "quiet"
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "quiet"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "busy"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 2377,
+            "end": 2439
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_levelShape:28"
+      ]
+    },
+    {
+      "binding": {
+        "id": "obs_0:30",
+        "name": "obs_0",
+        "type": "data:3",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 2325,
+          "end": 2335
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "drv_levelShape:28"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_levelShape:28"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 2325,
+            "end": 2335
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_press:31",
+        "name": "press",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 2483,
+          "end": 2517
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_pressed:3",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 2492,
+            "end": 2515
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_clearPress:32",
+        "name": "clearPress",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 2612,
+          "end": 2720
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_pressed:3",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 2625,
+            "end": 2649
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_entry:11",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "state",
+              "id": "st_pressed:3"
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "still pressed"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "clean"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 2654,
+            "end": 2716
+          }
+        }
+      ],
+      "dependencies": [
+        "st_pressed:3"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_afterClear:33",
+        "name": "afterClear",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 2777,
+          "end": 2819
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ev_entry:11",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "after clean"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 2786,
+            "end": 2817
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_active:34",
+        "name": "proj_active",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 2852,
+          "end": 2858
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_active:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_active:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 2852,
+            "end": 2858
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_pressed:35",
+        "name": "proj_pressed",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 2891,
+          "end": 2898
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_pressed:3"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_pressed:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 2891,
+            "end": 2898
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_left:36",
+        "name": "proj_left",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 2928,
+          "end": 2932
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_left:5"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_left:5"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 2928,
+            "end": 2932
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_right:37",
+        "name": "proj_right",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 2963,
+          "end": 2968
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_right:7"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_right:7"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 2963,
+            "end": 2968
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:38",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 3136,
+          "end": 3167
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "state",
+              "id": "st_active:1"
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "On"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "Off"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 3136,
+            "end": 3167
+          }
+        }
+      ],
+      "dependencies": [
+        "st_active:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "unmounted": [
+    "act_clearPress:32",
+    "act_afterClear:33"
+  ],
+  "observers": [
+    {
+      "watched": [
+        "obs_0:18",
+        "obs_1:19"
+      ],
+      "fn": "act_observePair:17",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+        "start": 1743,
+        "end": 1775
+      }
+    },
+    {
+      "watched": [
+        "obs_0:21"
+      ],
+      "fn": "act_observeShape:20",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+        "start": 1779,
+        "end": 1863
+      }
+    },
+    {
+      "watched": [
+        "obs_0:23",
+        "obs_1:24"
+      ],
+      "fn": "act_observeActive:22",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+        "start": 1867,
+        "end": 2007
+      }
+    },
+    {
+      "watched": [
+        "obs_0:26"
+      ],
+      "fn": "act_disabledChanged:25",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+        "start": 2011,
+        "end": 2174
+      }
+    },
+    {
+      "watched": [
+        "obs_0:30"
+      ],
+      "fn": "act_levelChanged:29",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+        "start": 2313,
+        "end": 2445
+      }
+    }
+  ],
+  "connections": [
+    {
+      "event": "pointer.down",
+      "fn": "act_press:31",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+        "start": 2522,
+        "end": 2557
+      }
+    }
+  ],
+  "projections": [
+    {
+      "name": "active",
+      "fn": "proj_active:34"
+    },
+    {
+      "name": "pressed",
+      "fn": "proj_pressed:35"
+    },
+    {
+      "name": "left",
+      "fn": "proj_left:36"
+    },
+    {
+      "name": "right",
+      "fn": "proj_right:37"
+    }
+  ],
+  "actions": [
+    {
+      "name": "publish",
+      "fn": "act_publish:15"
+    },
+    {
+      "name": "discard",
+      "fn": "act_discard:16"
+    },
+    {
+      "name": "activate",
+      "fn": "act_activate:13"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "button",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:38",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 3136,
+          "end": 3167
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+      "start": 3113,
+      "end": 3169
+    }
+  },
+  "types": [
+    {
+      "kind": "presence",
+      "value": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+        "start": 247,
+        "end": 314
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "zero",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 876,
+            "end": 916
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+        "start": 876,
+        "end": 916
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "left",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 1043,
+            "end": 1102
+          }
+        },
+        {
+          "name": "right",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 1043,
+            "end": 1102
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+        "start": 1043,
+        "end": 1102
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "quiet",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 2266,
+            "end": 2308
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+        "start": 2266,
+        "end": 2308
+      }
+    }
+  ],
+  "keys": [
+    {
+      "binding": {
+        "id": "ctxk:0",
+        "name": "LEVEL",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 100,
+          "end": 133
+        }
+      },
+      "debugName": "level",
+      "exportName": "LEVEL"
+    }
+  ],
+  "externs": [],
+  "components": []
+}

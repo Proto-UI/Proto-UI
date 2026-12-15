@@ -1,0 +1,143 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
+import type { WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { ownMember, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+type Data0 = readonly string[];
+type Data1 = {};
+type Data2 = {
+    readonly value: string;
+};
+type Data3 = {
+    readonly kind: "none";
+} | {
+    readonly kind: "some";
+    readonly value: string;
+};
+type Data4 = {
+    readonly decision: string;
+    readonly diagnostics: Data0;
+    readonly effectiveMotion: Data3;
+    readonly generation: number;
+    readonly requestedIntent: Data3;
+    readonly revision: number;
+    readonly selectedBackend: Data3;
+    readonly selectedProfile: Data3;
+};
+
+const SceneSurfaceKey = Symbol();
+const readSceneSurfaceOwner = (vm: object) => (vm as {
+    [SceneSurfaceKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly created: () => void;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[SceneSurfaceKey];
+
+interface SceneSurfaceInputs {
+  readonly preferenceSource?: WebPreferenceSource;
+  readonly materialProvider?: MaterialHostProvider;
+}
+const SceneSurface = Vue.extend({
+  name: "SceneSurface",
+  props: {
+    preferenceSource: { type: Object as PropType<WebPreferenceSource>, default: undefined },
+    materialProvider: { type: Object as PropType<MaterialHostProvider>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): SceneSurfaceInputs => ({ preferenceSource: $vm.preferenceSource, materialProvider: $vm.materialProvider });
+    const $published = $read; let $inputs!: SceneSurfaceInputs;
+    const $owner = new (LiveInputs)($published);
+    const $geometry = new (ViewGeometry)();
+    const $material = new (MaterialSurface)();
+    const fn_when = (): boolean => true;
+    const fn_text = (): string => "Scene";
+    const fn_style = (): readonly string[] => Object.freeze(["surface-regular"]);
+    const $pubView = (): number => {
+      $inputs = $owner.read();
+      const $rev = $geometry.revisionFor(fn_when(), fn_style().join(" "), $inputs.preferenceSource, $inputs.materialProvider);
+      $geometry.publishInputs(fn_when(), fn_style().join(" "), $inputs.preferenceSource, $inputs.materialProvider);
+      return $rev;
+    };
+    const act_recordScene = (value: Data4): ActionDispatch => {
+      if ($owner.active()) {
+        value = (o => Object.freeze({ decision: readText(ownMember(o, "decision", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".decision"), diagnostics: readTextList(ownMember(o, "diagnostics", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".diagnostics"), effectiveMotion: (o => {
+        switch (readEnum(ownMember(o, "kind", "SceneSurface.recordScene.value" + ".effectiveMotion"), ["none", "some"], "SceneSurface.recordScene.value" + ".effectiveMotion")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "SceneSurface.recordScene.value" + ".effectiveMotion"), "SceneSurface.recordScene.value" + ".effectiveMotion" + ".value") });
+        }
+    })(readObject(ownMember(o, "effectiveMotion", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".effectiveMotion")), generation: readNumber(ownMember(o, "generation", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".generation"), requestedIntent: (o => {
+        switch (readEnum(ownMember(o, "kind", "SceneSurface.recordScene.value" + ".requestedIntent"), ["none", "some"], "SceneSurface.recordScene.value" + ".requestedIntent")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "SceneSurface.recordScene.value" + ".requestedIntent"), "SceneSurface.recordScene.value" + ".requestedIntent" + ".value") });
+        }
+    })(readObject(ownMember(o, "requestedIntent", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".requestedIntent")), revision: readNumber(ownMember(o, "revision", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".revision"), selectedBackend: (o => {
+        switch (readEnum(ownMember(o, "kind", "SceneSurface.recordScene.value" + ".selectedBackend"), ["none", "some"], "SceneSurface.recordScene.value" + ".selectedBackend")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "SceneSurface.recordScene.value" + ".selectedBackend"), "SceneSurface.recordScene.value" + ".selectedBackend" + ".value") });
+        }
+    })(readObject(ownMember(o, "selectedBackend", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".selectedBackend")), selectedProfile: (o => {
+        switch (readEnum(ownMember(o, "kind", "SceneSurface.recordScene.value" + ".selectedProfile"), ["none", "some"], "SceneSurface.recordScene.value" + ".selectedProfile")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "SceneSurface.recordScene.value" + ".selectedProfile"), "SceneSurface.recordScene.value" + ".selectedProfile" + ".value") });
+        }
+    })(readObject(ownMember(o, "selectedProfile", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".selectedProfile")) }))(readObject(value, "SceneSurface.recordScene.value"));
+      }
+      return dispatchAction($owner, () => {
+        const operand = value;
+        return sendSignals($owner, () => {
+            $vm.$emit("sample", operand);
+        });
+      });
+    };
+    const $init = () => {
+      $vm.$watch(() => [$vm.preferenceSource, $vm.materialProvider], ([ps, mp]: any) => $material.update(ps, mp));
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $geometry.attach($root, $signal, undefined);
+      const $rev = $pubView();
+      $material.attach($geometry, $root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" }, paintReservation: "required" }, () => { $inputs = $owner.read(); const $c: MaterialCandidate[] = []; if (fn_when()) $c.push({ intent: "liquid-glass", variant: "regular" }); return $c; }, ($f) => { observeNativeAction(act_recordScene($f)); }, $inputs.preferenceSource, $inputs.materialProvider);
+      $geometry.commit($rev);
+    });
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("section", { class: fn_style() }, [fn_text()]);
+    };
+    const $syncPres = () => {
+      const $rev = $pubView();
+      $geometry.commit($rev);
+    };
+    Object.defineProperty($vm, SceneSurfaceKey, { value: { render: $render, created: $init, mounted() { $bindInputs($vm.$el); }, updated() { $syncPres();  }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
+  },
+  render(h: CreateElement): VNode {
+      return readSceneSurfaceOwner(this).render(h);
+  },
+  created() {
+      readSceneSurfaceOwner(this).created();
+  },
+  mounted() {
+      readSceneSurfaceOwner(this).mounted();
+  },
+  updated() {
+      readSceneSurfaceOwner(this).updated();
+  },
+  activated() {
+      readSceneSurfaceOwner(this).activated();
+  },
+  deactivated() {
+      readSceneSurfaceOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readSceneSurfaceOwner(this).beforeDestroy();
+  },
+});
+export { SceneSurface };

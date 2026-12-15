@@ -1,0 +1,8 @@
+import { createElement, useState } from "react";
+export interface PanelProps {
+}
+function Panel(_props: PanelProps) {
+    const [label] = useState<string>(() => "ready");
+    return createElement("span", null, label);
+}
+export { Panel };

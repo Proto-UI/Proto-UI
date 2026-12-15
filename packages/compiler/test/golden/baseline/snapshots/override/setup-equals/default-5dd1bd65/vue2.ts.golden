@@ -1,0 +1,98 @@
+import { missingInput, readBool } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+const ParityKey = Symbol();
+const readParityOwner = (vm: object) => (vm as {
+    [ParityKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[ParityKey];
+const Parity = Vue.extend({
+    name: "Parity",
+    props: {
+        zero_true: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        nan_false: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        number_false: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        record_true: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        list_false: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        length_false: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        keys_false: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        brand_true: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        presence_true: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        option_false: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        result_true: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        nan_record_false: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        nan_list_false: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        null_proto_true: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        }
+    },
+    data() {
+        const $vm = this;
+        Object.defineProperty($vm, ParityKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const zero_true = $vm.zero_true as unknown === undefined ? missingInput("Parity.zero_true") : readBool($vm.zero_true, "Parity.zero_true");
+                    const nan_false = $vm.nan_false as unknown === undefined ? missingInput("Parity.nan_false") : readBool($vm.nan_false, "Parity.nan_false");
+                    const number_false = $vm.number_false as unknown === undefined ? missingInput("Parity.number_false") : readBool($vm.number_false, "Parity.number_false");
+                    const record_true = $vm.record_true as unknown === undefined ? missingInput("Parity.record_true") : readBool($vm.record_true, "Parity.record_true");
+                    const list_false = $vm.list_false as unknown === undefined ? missingInput("Parity.list_false") : readBool($vm.list_false, "Parity.list_false");
+                    const length_false = $vm.length_false as unknown === undefined ? missingInput("Parity.length_false") : readBool($vm.length_false, "Parity.length_false");
+                    const keys_false = $vm.keys_false as unknown === undefined ? missingInput("Parity.keys_false") : readBool($vm.keys_false, "Parity.keys_false");
+                    const brand_true = $vm.brand_true as unknown === undefined ? missingInput("Parity.brand_true") : readBool($vm.brand_true, "Parity.brand_true");
+                    const presence_true = $vm.presence_true as unknown === undefined ? missingInput("Parity.presence_true") : readBool($vm.presence_true, "Parity.presence_true");
+                    const option_false = $vm.option_false as unknown === undefined ? missingInput("Parity.option_false") : readBool($vm.option_false, "Parity.option_false");
+                    const result_true = $vm.result_true as unknown === undefined ? missingInput("Parity.result_true") : readBool($vm.result_true, "Parity.result_true");
+                    const nan_record_false = $vm.nan_record_false as unknown === undefined ? missingInput("Parity.nan_record_false") : readBool($vm.nan_record_false, "Parity.nan_record_false");
+                    const nan_list_false = $vm.nan_list_false as unknown === undefined ? missingInput("Parity.nan_list_false") : readBool($vm.nan_list_false, "Parity.nan_list_false");
+                    const null_proto_true = $vm.null_proto_true as unknown === undefined ? missingInput("Parity.null_proto_true") : readBool($vm.null_proto_true, "Parity.null_proto_true");
+                    return h("div", {}, []);
+                })()
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readParityOwner(this).render(h);
+    }
+});
+export { Parity };

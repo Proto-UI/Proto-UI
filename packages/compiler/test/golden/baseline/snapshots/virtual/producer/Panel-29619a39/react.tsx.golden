@@ -1,0 +1,24 @@
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { createElement, useState } from "react";
+export interface PanelProps {
+    readonly onLate?: (value: string) => void;
+}
+function depth(n: number): number {
+    if (n <= 0) {
+        return 0;
+    }
+    const rest = depth(n - 1);
+    return rest + 1;
+}
+function depthOf(n: number): number {
+    return depth(n);
+}
+function text(): string {
+    return depthOf(3) > 2 ? "deep" : "shallow";
+}
+function Panel(_props: PanelProps) {
+    readCallback(_props.onLate, "Panel.onLate");
+    const [a] = useState<number>(() => 1);
+    return createElement("i", null, text());
+}
+export { Panel };

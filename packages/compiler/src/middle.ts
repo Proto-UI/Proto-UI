@@ -3,16 +3,24 @@
  * controlled inputs and explicit segment commits precede shared host facts,
  * observer/publication plans, task continuations and native move analysis.
  */
-import { capabilityTargetIssue } from './capabilities.ts';
-import { runComponentPasses, type PassTrace } from './passes.ts';
-import { TARGET_DESCRIPTIONS, type TargetDescription } from './target-description.ts';
+import { runComponentPasses, type CheckedComponent, type PassTrace } from './passes.ts';
+import {
+  TARGET_DESCRIPTIONS,
+  type CapabilityImplementation,
+  type ReservedHostProp,
+  type TargetDescription,
+} from './target-description.ts';
 import { lowerDomains } from './domains.ts';
 import { expandActionHelpers, ownExpressionOccurrences, resolveSegments } from './segments.ts';
 import {
+  capabilityOf,
+  componentBodies,
   rootBehaviorIds,
   viewNodes,
   walkStmts,
   type Behavior,
+  type CapabilityKind,
+  type CapabilityUse,
   type ChangeObserver,
   type ComponentBody,
   type ComponentIR,
@@ -21,7 +29,7 @@ import {
   type ProtoTarget,
   type Stmt,
 } from './ir.ts';
-import { reject, type ReachedExtern } from './targets/validate.ts';
+import { reject } from './targets/validate.ts';
 
 export { TARGET_DESCRIPTIONS } from './target-description.ts';
 export type { TargetDescription } from './target-description.ts';
@@ -55,7 +63,7 @@ export interface BehaviorFacts {
   execution: ExecutionPlan;
   task?: TaskPlan; // owned tasks only
 }
-interface TaskContinuation {
+export interface TaskContinuation {
   /** Local ids read from here through enclosing continuations, in first-use order. */
   readonly locals: readonly string[];
   /** Statements through the next transfer, preserving occurrence identity. */
@@ -91,7 +99,11 @@ export interface InputPublication {
   bindings: readonly string[];
 }
 export interface BodyAnalysis {
-  bodyId: string;
+  /** One implementation per reached kind. The IR retains every individual rule and claim. */
+  realizations: ReadonlyMap<CapabilityKind, CapabilityImplementation>;
+  reservedProps: readonly ReservedHostProp[];
+  /** Direct window or forwarding through a composed child, including slot-based hosts. */
+  rendersWindow: boolean;
   behaviors: ReadonlyMap<string, BehaviorFacts>;
   reachedBehaviors: ReadonlySet<string>;
   /** All mutable storage, including locals written only by accepted host inputs. */
@@ -105,12 +117,10 @@ export interface BodyAnalysis {
   publicationCells: readonly (readonly string[])[];
   observers: ObserverPlan;
 }
-export interface LoweredUnit {
-  ir: ComponentIR;
+export interface LoweredUnit extends CheckedComponent {
   target: ProtoTarget;
   description: TargetDescription;
   passes: readonly PassTrace[];
-  reachedExterns: readonly ReachedExtern[];
   bodies: ReadonlyMap<string, BodyAnalysis>;
 }
 
@@ -182,7 +192,10 @@ function planInputPublication(
 
 /** A host property setter publishes only that input and its own accepted local writes. */
 export function propPublication(plan: InputPublication, prop: string): InputPublication {
-  return planInputPublication([prop], plan.controlled.filter((pair) => pair.prop === prop));
+  return planInputPublication(
+    [prop],
+    plan.controlled.filter((pair) => pair.prop === prop)
+  );
 }
 
 /** Normalize controlled prop modes and lower dynamic controlled local state initializers. */
@@ -357,10 +370,11 @@ export function planTask(stmts: readonly Stmt[]): TaskPlan {
       return result;
     };
     const reads: string[] = [];
-    const read = (expr: Expr) => walkExpr(expr, (n) => {
-      if (n.kind === 'ref') reads.push(n.id);
-      else if (n.kind === 'prepared') reads.push(n.slot);
-    });
+    const read = (expr: Expr) =>
+      walkExpr(expr, (n) => {
+        if (n.kind === 'ref') reads.push(n.id);
+        else if (n.kind === 'prepared') reads.push(n.slot);
+      });
     // Include the next transfer itself. Its own continuation owns everything beyond it.
     // Keep liveness scanning through transfers even though the emitted bodies are disjoint.
     let end = list.length;
@@ -373,13 +387,14 @@ export function planTask(stmts: readonly Stmt[]): TaskPlan {
       if (s.kind === 'if' || s.kind === 'match') {
         let tail: readonly string[] | undefined;
         const after = () => (tail ??= snapshot());
-        const arms = s.kind === 'if'
-          ? [scan(s.then, after), scan(s.else, after)]
-          : s.cases.map((arm) => {
-              const uses = scan(arm.body, after);
-              if (arm.binding) uses.delete(arm.binding.id);
-              return uses;
-            });
+        const arms =
+          s.kind === 'if'
+            ? [scan(s.then, after), scan(s.else, after)]
+            : s.cases.map((arm) => {
+                const uses = scan(arm.body, after);
+                if (arm.binding) uses.delete(arm.binding.id);
+                return uses;
+              });
         if (tail) capture(i, tail);
         for (let j = arms.length - 1; j >= 0; j--) arms[j]!.forEach(use);
         read(s.kind === 'if' ? s.test : s.value);
@@ -457,15 +472,19 @@ export function planTask(stmts: readonly Stmt[]): TaskPlan {
   return { splits, resumes, segmentFields, publications, publicationIndex };
 }
 
-/** Group co-written observed fields into atomic publication cells for Vue targets. */
+/** A dynamic local shares a cell with its accepted inputs, even when it is the
+ * only field. Keep transitive action/task co-writes in the same publication. */
 export function publicationCells(
   body: ComponentBody,
   facts: ReadonlyMap<string, BehaviorFacts>,
   observed: ReadonlySet<string>,
   controlled = dynamicPairs(body)
 ): readonly (readonly string[])[] {
-  const ordered = body.fields.map((field) => field.binding.id).filter((id) => observed.has(id));
-  if (ordered.length < 2) return [];
+  const locals = new Set(controlled.map((pair) => pair.local));
+  const ordered = body.fields
+    .map((field) => field.binding.id)
+    .filter((id) => observed.has(id) || locals.has(id));
+  if (!locals.size && ordered.length < 2) return [];
   const parent = new Map(ordered.map((id) => [id, id]));
   const find = (id: string): string => {
     let root = id;
@@ -477,7 +496,7 @@ export function publicationCells(
     .filter((fn) => fn.phase === 'action' || fn.phase === 'task')
     .map((fn) => facts.get(fn.binding.id)?.writes)
     .filter((set): set is ReadonlySet<string> => Boolean(set && set.size > 1));
-  if (controlled.length > 1) writeSets.push(new Set(controlled.map((pair) => pair.local)));
+  if (locals.size > 1) writeSets.push(locals);
   for (const writes of writeSets) {
     const touched = ordered.filter((id) => writes.has(id));
     for (const id of touched.slice(1)) parent.set(find(id), find(touched[0]!));
@@ -487,7 +506,7 @@ export function publicationCells(
     const root = find(id);
     (groups.get(root) ?? groups.set(root, []).get(root)!).push(id);
   }
-  return [...groups.values()].filter((group) => group.length > 1);
+  return [...groups.values()].filter((group) => group.length > 1 || locals.has(group[0]!));
 }
 
 export const affectedObservers = (
@@ -521,9 +540,109 @@ const ANATOMY_INPUT_OPS = new Set([
   'anatomy.descendantsOf',
 ]);
 
-export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'): BodyAnalysis {
-  const description = TARGET_DESCRIPTIONS[target];
+/** A single nullary button commit needs no native sampling or press phases. */
+export function buttonCommit(body: ComponentBody) {
+  const connections = body.connections;
+  if (connections?.length !== 1 || body.view.kind !== 'element' || body.view.tag !== 'button')
+    return;
+  const connection = connections[0]!;
+  if (
+    connection.event === 'press.commit' &&
+    !connection.scope &&
+    !connection.payload &&
+    !connection.response &&
+    !body.unmounted?.length &&
+    !body.tasks.some((task) => task.lifetime === 'view') &&
+    body.behaviors.find((fn) => fn.binding.id === connection.fn)?.params.length === 0
+  )
+    return connection;
+}
+
+function childIds(body: ComponentBody): string[] {
+  const result: string[] = [];
+  for (const node of viewNodes(body.view)) if (node.kind === 'child') result.push(node.component);
+  return result;
+}
+
+/** Portable IR validation has already checked the kind and callback binding. */
+function selectCapability(
+  use: CapabilityUse,
+  description: TargetDescription,
+  callbackArity: number | undefined
+): CapabilityImplementation | string {
+  const { name: target, realizations } = description;
+  const binding = realizations[use.kind];
+  if (binding.role === 'unsupported')
+    return `${target} does not implement capability ${use.kind}. ${binding.reason}`;
+  for (const input of use.inputs) {
+    if (binding.inputs && !binding.inputs.includes(input.name))
+      return `${target} does not implement ${use.kind} input ${input.name}.`;
+  }
+  if (use.mode && binding.modes && !binding.modes.includes(use.mode))
+    return `${target} does not implement ${use.kind} mode ${use.mode}.`;
+  for (const [name, value] of Object.entries(use.policies ?? {})) {
+    if (binding.policies && !binding.policies[name]?.includes(value))
+      return `${target} does not implement ${use.kind} policy ${name}=${value}.`;
+  }
+  for (const [name, value] of Object.entries(use.meta ?? {})) {
+    if (value !== undefined && binding.metadata && !binding.metadata.includes(name))
+      return `${target} does not implement ${use.kind} metadata ${name}.`;
+    const choices = binding.metadataValues?.[name];
+    if (value !== undefined && choices && !choices.some((candidate) => candidate === value))
+      return `${target} does not implement ${use.kind} metadata ${name}=${String(value)}.`;
+  }
+  if (use.callback) {
+    if (binding.callback === 'none') return `${target} does not implement ${use.kind} callbacks.`;
+    if (binding.callback === 'nullary' && callbackArity !== 0)
+      return `${target} implements ${use.kind} callbacks without a payload only.`;
+  }
+  return binding;
+}
+
+function selectBody(
+  body: ComponentBody,
+  description: TargetDescription,
+  hasChildren: boolean,
+  forwardsWindow: boolean
+): BodyAnalysis {
   const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
+  const realizations = new Map<CapabilityKind, CapabilityImplementation>();
+  const reservedProps: ReservedHostProp[] = [];
+  const reserve = (binding: CapabilityImplementation) => {
+    for (const name of binding.reservedProps ?? [])
+      if (!reservedProps.includes(name)) reservedProps.push(name);
+  };
+  let needsCapabilityRecord = false;
+  for (const cap of body.capabilities) {
+    const binding = selectCapability(
+      cap,
+      description,
+      cap.callback ? byId.get(cap.callback)?.params.length : 0
+    );
+    if (typeof binding === 'string')
+      reject('host-lowering', cap.source, binding, [
+        body.id,
+        ...(cap.callback ? [cap.callback] : []),
+      ]);
+    if (binding.roots) {
+      const root = body.view;
+      const kind = root.kind === 'element' && root.tag === 'native-control' ? root.tag : root.kind;
+      if (!binding.roots.includes(kind))
+        reject(
+          'host-lowering',
+          cap.source,
+          `${description.name} does not implement ${cap.kind} on root kind ${kind}. Supported roots: ${binding.roots.join(', ')}.`,
+          [body.id]
+        );
+    }
+    realizations.set(cap.kind, binding);
+    reserve(binding);
+    needsCapabilityRecord ||= binding.needsSyncRecord === true;
+  }
+  if (forwardsWindow && !realizations.has('window')) {
+    const binding = description.realizations.window;
+    if (binding.role !== 'unsupported') reserve(binding);
+  }
   const fieldIds = new Set(body.fields.map((field) => field.binding.id));
   const inputIds = new Set([
     ...body.props.map((prop) => prop.id),
@@ -748,7 +867,6 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
     for (const id of behaviors.get(fnId)?.reads ?? []) if (fieldIds.has(id)) observedFields.add(id);
   }
   const reachedTasks = body.tasks.filter((task) => reachedBehaviors.has(task.fn));
-  const hasChildren = [...viewNodes(body.view)].some((node) => node.kind === 'child');
   for (const [id, facts] of behaviors) {
     const behavior = byId.get(id)!;
     let writes = 0;
@@ -785,13 +903,12 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
     obsList.length > 0 ||
     body.provides.length > 0 ||
     dynamicProps.size > 0 ||
-    body.capabilities.some((cap) => description.capabilities[cap.kind]?.needsSyncRecord === true) ||
+    needsCapabilityRecord ||
     [...behaviors.values()].some(
       (facts) =>
         [...facts.writes].filter((id) => observedFields.has(id)).length > 1 ||
         (facts.mayFail && facts.writes.size > 0)
     );
-  const connections = body.connections ?? [];
   const localOnly =
     !body.props.length &&
     !body.signals.length &&
@@ -808,14 +925,7 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
     body.fields.every(
       (field) => field.binding.type === 'number' || field.binding.type === 'bool'
     ) &&
-    (connections.length === 0 ||
-      (connections.length === 1 &&
-        connections[0]!.event === 'press.commit' &&
-        !connections[0]!.scope &&
-        !connections[0]!.payload &&
-        !connections[0]!.response &&
-        body.view.kind === 'element' &&
-        body.view.tag === 'button')) &&
+    (!body.connections?.length || Boolean(buttonCommit(body))) &&
     [...behaviors.entries()].every(
       ([id, facts]) =>
         !facts.mayFail &&
@@ -824,7 +934,9 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
     );
 
   return {
-    bodyId: body.id,
+    realizations,
+    reservedProps,
+    rendersWindow: forwardsWindow || realizations.has('window'),
     behaviors,
     reachedBehaviors,
     writtenFields,
@@ -841,26 +953,75 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
   };
 }
 
+/** Admit composed root input once, using the actual host routing mechanism. */
+function checkComposedRootInput(
+  bodies: readonly ComponentBody[],
+  children: ReadonlyMap<string, readonly string[]>,
+  description: TargetDescription
+): void {
+  const routing = description.composedRootInput;
+  // The native targets have separate, more restrictive input bindings today.
+  if (routing === 'native' || (bodies.length === 1 && !children.get(bodies[0]!.id)!.length)) return;
+  const byId = new Map(bodies.map((body) => [body.id, body]));
+  const hasTrigger = (body: ComponentBody) => capabilityOf(body.capabilities, 'trigger');
+  const nextTrigger = (body: ComponentBody) =>
+    hasTrigger(body)
+      ? children
+          .get(body.id)!
+          .map((id) => byId.get(id)!)
+          .find(hasTrigger)
+      : undefined;
+  const hasInput = (cap: CapabilityUse | undefined, name: string) =>
+    cap?.inputs.some((input) => input.name === name) ?? false;
+  for (const body of bodies) {
+    if (!children.get(body.id)!.length) continue;
+    const childTrigger = routing === 'verified-trigger' ? nextTrigger(body) : undefined;
+    if (childTrigger) {
+      let leaf = childTrigger;
+      for (let child = nextTrigger(leaf); child; child = nextTrigger(leaf)) leaf = child;
+      const acc = capabilityOf(body.capabilities, 'accessible');
+      const projection = capabilityOf(leaf.capabilities, 'accessible');
+      const incomplete =
+        (body.view.kind === 'element' && body.view.tag === 'button') ||
+        (capabilityOf(body.capabilities, 'focus') && !capabilityOf(leaf.capabilities, 'focus')) ||
+        (acc &&
+          ((acc.meta?.role !== undefined && acc.meta.role !== projection?.meta?.role) ||
+            hasInput(acc, 'name') ||
+            hasInput(acc, 'pressed') ||
+            (hasInput(acc, 'disabled') && !hasInput(projection, 'disabled')) ||
+            (acc.callback && !projection?.callback)));
+      if (incomplete)
+        reject(
+          'host-lowering',
+          acc?.source ?? hasTrigger(body)!.source,
+          `The ${description.name} target needs a shared focus and accessibility projection for this trigger surface.`,
+          [body.id, leaf.id]
+        );
+    }
+    const ownsPress =
+      routing === 'isolated-press' ||
+      Boolean(childTrigger) ||
+      (routing === 'declared-trigger' && Boolean(hasTrigger(body)));
+    const connection = body.connections?.find(
+      ({ event, scope }) =>
+        !scope &&
+        (event === 'pointer.down' ||
+          event.startsWith('key.') ||
+          (event.startsWith('press.') && !ownsPress))
+    );
+    if (!connection) continue;
+    const message =
+      routing === 'verified-trigger'
+        ? `The ${description.name} target does not lower ${JSON.stringify(body.name)} yet: it connects ${connection.event} on a root that composes a child component, which would also hear the child's input.`
+        : `The ${description.name} target cannot lower ${connection.event} on a root that composes a child component.`;
+    reject('host-lowering', connection.source, message, [body.id]);
+  }
+}
+
 /** Every rewrite crosses a checked boundary before the next pass or any printer. */
 export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react'): LoweredUnit {
   const description = TARGET_DESCRIPTIONS[target];
   const bodies = new Map<string, BodyAnalysis>();
-  const select = <T extends ComponentBody>(body: T): T => {
-    const behaviors = new Map(body.behaviors.map((behavior) => [behavior.binding.id, behavior]));
-    for (const cap of body.capabilities) {
-      const callbackArity = cap.callback ? behaviors.get(cap.callback)!.params.length : 0;
-      const issue = capabilityTargetIssue(cap, target, callbackArity);
-      if (issue)
-        reject('host-lowering', cap.source, issue, [
-          body.id,
-          ...(cap.callback ? [cap.callback] : []),
-        ]);
-    }
-    const analysis = analyzeBody(body, target);
-    bodies.set(body.id, analysis);
-    const tasks = body.tasks.filter((task) => analysis.reachedBehaviors.has(task.fn));
-    return tasks.length === body.tasks.length ? body : { ...body, tasks };
-  };
   const result = runComponentPasses(ir, [
     {
       id: 'domains',
@@ -896,15 +1057,41 @@ export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react')
       id: 'host-selection',
       requires: ['segments'],
       produces: 'host-analysis',
-      run: ({ ir }) => ({ ...select(ir), components: ir.components.map(select) }),
+      run: ({ ir }) => {
+        const all = componentBodies(ir);
+        const children = new Map<string, string[]>();
+        const windows = new Set<string>();
+        for (const body of all) {
+          children.set(body.id, childIds(body));
+          if (capabilityOf(body.capabilities, 'window')) windows.add(body.id);
+        }
+        checkComposedRootInput(all, children, description);
+        if (windows.size && all.length > 1) {
+          const parents = new Map<string, string[]>();
+          for (const [id, ids] of children)
+            for (const child of ids) {
+              const list = parents.get(child);
+              if (list) list.push(id);
+              else parents.set(child, [id]);
+            }
+          // Set iteration visits appended ancestors once, independent of declaration order.
+          for (const id of windows) for (const parent of parents.get(id) ?? []) windows.add(parent);
+        }
+        const select = <T extends ComponentBody>(body: T): T => {
+          const analysis = selectBody(
+            body,
+            description,
+            children.get(body.id)!.length > 0,
+            windows.has(body.id)
+          );
+          bodies.set(body.id, analysis);
+          if (!body.tasks.length) return body;
+          const tasks = body.tasks.filter((task) => analysis.reachedBehaviors.has(task.fn));
+          return tasks.length === body.tasks.length ? body : { ...body, tasks };
+        };
+        return { ...select(ir), components: ir.components.map(select) };
+      },
     },
   ]);
-  return {
-    ir: result.ir,
-    target,
-    description,
-    passes: result.passes,
-    reachedExterns: result.reachedExterns,
-    bodies,
-  };
+  return { ...result, target, description, bodies };
 }

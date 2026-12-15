@@ -1,0 +1,118 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { ownMember, readCallback, readEnum, readObject } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+type Data0 = {};
+type Data1 = {
+    readonly kind: "a";
+} | {
+    readonly kind: "b";
+} | {
+    readonly kind: "c";
+} | {
+    readonly kind: "r";
+} | {
+    readonly kind: "z";
+};
+function readData1($v: unknown, $o: string): Data1 {
+    return (o => {
+        switch (readEnum(ownMember(o, "kind", $o), ["a", "b", "c", "r", "z"], $o)) {
+            case "a": return Object.freeze({ kind: "a" as const });
+            case "b": return Object.freeze({ kind: "b" as const });
+            case "c": return Object.freeze({ kind: "c" as const });
+            case "r": return Object.freeze({ kind: "r" as const });
+            case "z": return Object.freeze({ kind: "z" as const });
+        }
+    })(readObject($v, $o));
+}
+export interface SwitchProbeProjection {
+    readonly log: string;
+}
+export interface SwitchProbeHandle extends SwitchProbeProjection {
+    choose(input: Data1): ActionDispatch<string>;
+}
+const SwitchProbeKey = Symbol();
+const readSwitchProbeOwner = (vm: object) => (vm as {
+    [SwitchProbeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: SwitchProbeHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[SwitchProbeKey];
+const SwitchProbe = Vue.extend({
+    name: "SwitchProbe",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: SwitchProbeProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const log = Vue.observable({
+            value: "" as string
+        });
+        function choose(input: Data1): ActionDispatch<string> {
+            if (!$owner.active())
+                return disposed;
+            input = readData1(input, "SwitchProbe.choose.input");
+            return dispatchAction($owner, (): ActionResult<string> => {
+                let log_2: string = log.value;
+                log_2 = "";
+                switch (input.kind) {
+                    case "a": {
+                        log_2 = "a";
+                        break;
+                    }
+                    case "b": {
+                        break;
+                    }
+                    case "c": {
+                        break;
+                    }
+                    case "r": {
+                        break;
+                    }
+                    case "z": {
+                        break;
+                    }
+                }
+                const operand = log_2 + "!";
+                log.value = log_2;
+                return actionValue(committed, operand);
+            });
+        }
+        Object.defineProperty($vm, SwitchProbeKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {
+                    style: readCallback($vm.appearance, "SwitchProbe.appearance")?.(Object.freeze({
+                        log: log.value
+                    }))
+                }, [log.value]),
+                handle: Object.freeze({
+                    get log(): string {
+                        $owner.read();
+                        return log.value;
+                    },
+                    choose: choose
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readSwitchProbeOwner(this).render(h);
+    },
+    computed: {
+        handle(): SwitchProbeHandle {
+            return readSwitchProbeOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readSwitchProbeOwner(this).beforeDestroy();
+    }
+});
+export { SwitchProbe };

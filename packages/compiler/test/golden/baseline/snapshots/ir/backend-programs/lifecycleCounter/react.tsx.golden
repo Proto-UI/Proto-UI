@@ -1,0 +1,54 @@
+import { type ActionDispatch, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
+export interface LifecycleCounterProps {
+    readonly onEnded?: (value: string) => void;
+    readonly appearance?: (projection: LifecycleCounterProjection) => CSSProperties;
+    readonly ref?: Ref<LifecycleCounterHandle>;
+}
+export interface LifecycleCounterProjection {
+    readonly count: string;
+}
+export interface LifecycleCounterHandle extends LifecycleCounterProjection {
+}
+const LifecycleCounter = forwardRef<LifecycleCounterHandle, LifecycleCounterProps>((_props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch(undefined, () => observeCallback(unmounted(dispatchViewCleanup))));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const $owner = useRetainedInputs({
+        $signal_ended: readCallback(_props.onEnded, "LifecycleCounter.onEnded")
+    });
+    const [count, set_count] = useState<string>(() => "initial");
+    const countRef = useRef(count);
+    function created(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            set_count(countRef.current = "mounted");
+            return;
+        });
+    }
+    function unmounted($dispatch = dispatchAction): ActionDispatch<void> {
+        return $dispatch($owner, () => {
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_ended?.("ended");
+            });
+        });
+    }
+    useCreatedActions($owner, () => {
+        observeNativeAction(created());
+    });
+    const $handle = useRef<LifecycleCounterHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get count(): string {
+            $owner.read();
+            return countRef.current;
+        }
+    }), [$owner], createElement("span", {
+        ref: $bindView,
+        style: readCallback(_props.appearance, "LifecycleCounter.appearance")?.(Object.freeze({
+            count: count
+        }))
+    }, count));
+});
+export { LifecycleCounter };

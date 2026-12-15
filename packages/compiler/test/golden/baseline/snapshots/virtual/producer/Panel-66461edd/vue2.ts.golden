@@ -1,0 +1,78 @@
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+function m(b_2: number): number {
+    return b_2 * 2;
+}
+function depth(n: number): number {
+    if (n <= 0) {
+        return 0;
+    }
+    const rest = depth(n - 1);
+    return rest + 1;
+}
+function depthOf(n: number): number {
+    return depth(n);
+}
+function text(): string {
+    return depthOf(3) > 2 ? "deep" : "shallow";
+}
+export interface PanelProjection {
+    readonly mb: number;
+}
+export interface PanelHandle extends PanelProjection {
+}
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: PanelHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
+const Panel = Vue.extend({
+    name: "Panel",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: PanelProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const a: number = 1;
+        const b: number = 5;
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("i", {
+                    style: readCallback($vm.appearance, "Panel.appearance")?.(Object.freeze({
+                        mb: m(b)
+                    }))
+                }, [text()]),
+                handle: Object.freeze({
+                    get mb(): number {
+                        $owner.read();
+                        return m(b);
+                    }
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    },
+    computed: {
+        handle(): PanelHandle {
+            return readPanelOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
+    }
+});
+export { Panel };

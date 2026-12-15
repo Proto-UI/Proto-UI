@@ -1,0 +1,163 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)] pub struct NativeTaskCounterData0 { _p: () }
+impl NativeTaskCounterData0 { pub const fn as_str(&self) -> &'static str { "invalid-duration" } }
+fn __pui_changed_0(l: &NativeTaskCounterData0, r: &NativeTaskCounterData0) -> bool { false }
+#[derive(Clone, Debug, PartialEq)] pub struct NativeTaskCounterData1 { pub value: f64 }
+fn __pui_changed_1(l: &NativeTaskCounterData1, r: &NativeTaskCounterData1) -> bool { p::diff_f64(l.value, r.value) }
+#[derive(Clone, Debug, PartialEq)] pub struct NativeTaskCounterData2 { pub error: NativeTaskCounterData0 }
+fn __pui_changed_2(l: &NativeTaskCounterData2, r: &NativeTaskCounterData2) -> bool { __pui_changed_0(&(l.error), &(r.error)) }
+#[derive(Clone, Debug, PartialEq)] pub enum NativeTaskCounterData3 { Case0(NativeTaskCounterData1), Case1(NativeTaskCounterData2) }
+impl NativeTaskCounterData3 {
+  pub fn kind(&self) -> &'static str { match self { Self::Case0(_) => "ok", Self::Case1(_) => "err" } }
+  pub fn ok(a0: f64) -> Self { Self::Case0(NativeTaskCounterData1 { value: a0 }) }
+  pub fn as_ok(&self) -> Option<&NativeTaskCounterData1> { match self { Self::Case0(p) => Some(p), _ => None } }
+  pub fn err(a0: NativeTaskCounterData0) -> Self { Self::Case1(NativeTaskCounterData2 { error: a0 }) }
+  pub fn as_err(&self) -> Option<&NativeTaskCounterData2> { match self { Self::Case1(p) => Some(p), _ => None } }
+}
+fn __pui_changed_3(l: &NativeTaskCounterData3, r: &NativeTaskCounterData3) -> bool { match (l, r) { (NativeTaskCounterData3::Case0(a), NativeTaskCounterData3::Case0(b)) => __pui_changed_1(a, b), (NativeTaskCounterData3::Case1(a), NativeTaskCounterData3::Case1(b)) => __pui_changed_2(a, b), _ => true } }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)] pub struct MissingContext { pub key: &'static str, pub file: &'static str, pub start: u64, pub end: u64 }
+#[derive(Clone)] pub struct ContextScope {  }
+impl Default for ContextScope { fn default() -> Self { Self {  } } }
+impl ContextScope {
+  fn same(&self, o: &Self) -> bool { true }
+  fn withdraw(&mut self, cx: &mut g::App) {  }
+}
+#[derive(Clone, Debug)] pub struct NativeTaskCounterProps {  }
+impl NativeTaskCounterProps { pub fn new() -> Self { Self {  } } }
+impl Default for NativeTaskCounterProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct NativeTaskCounterProjection { status: String }
+impl NativeTaskCounterProjection { pub fn status(&self) -> &str { self.status.as_str() } }
+#[derive(Clone, Debug)] pub enum NativeTaskCounterSignal { finished(String) }
+impl g::EventEmitter<NativeTaskCounterSignal> for NativeTaskCounter {}
+pub struct NativeTaskCounterTasks<'a> { owner: &'a NativeTaskCounter }
+impl NativeTaskCounterTasks<'_> { pub fn load(&self) -> Option<ot::TaskHandle<NativeTaskCounter, (), p::SegmentFailure>> { self.owner.owned_task_0.latest() } }
+pub struct NativeTaskCounter { props: NativeTaskCounterProps, appearance: Option<Box<dyn Fn(&NativeTaskCounterProjection, &mut Sty)>>, field_0: String, publication: p::PublicationQueue<NativeTaskCounterCommand>, owned_task_0: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>, scope: ContextScope, retired: bool }
+pub struct NativeTaskCounterActions<'a, 'app> { owner: &'a mut NativeTaskCounter, cx: &'a mut Cx<'app, NativeTaskCounter> }
+impl NativeTaskCounterActions<'_, '_> {
+  pub fn begin(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(NativeTaskCounterCommand::Action2(), __pui_c), |_, _| {}) }
+}
+enum NativeTaskCounterCommand { Sync(Option<ContextScope>, Option<NativeTaskCounterProps>), Action2() }
+impl NativeTaskCounter {
+pub fn tasks(&self) -> NativeTaskCounterTasks<'_> { NativeTaskCounterTasks { owner: self } }
+fn __pui_observe_release(cx: &Cx<Self>) { cx.on_release(|o: &mut Self, a| o.__pui_release(a)).detach(); }
+fn __pui_release(&mut self, app: &mut g::App) {
+  if ::core::mem::replace(&mut self.retired, true) { return; }
+  self.publication.retire(app);
+  self.owned_task_0.retire(app);
+  self.scope.withdraw(app);
+  p::replace_opt(app, &mut self.appearance, None);
+}
+fn __pui_retire(&mut self, cx: &mut Cx<Self>) { self.__pui_release(cx); }
+pub fn mount(props: NativeTaskCounterProps, scope: &ContextScope, app: &mut g::App) -> Result<g::Entity<Self>, MissingContext> {
+  Ok(Self::__pui_mount(props, scope, app))
+}
+fn __pui_mount(props: NativeTaskCounterProps, scope: &ContextScope, app: &mut g::App) -> g::Entity<Self> {
+  use g::AppContext as _;
+  app.new(|cx| {
+    let field_0 = Self::__pui_fn_0();
+    Self::__pui_observe_release(cx);
+    let mut owner = Self { props, appearance: None, field_0, publication: p::PublicationQueue::new(), owned_task_0: ot::OwnedTaskGroup::new(cx, ot::TaskPolicy::Latest), scope: scope.clone(), retired: false };
+    owner
+  })
+}
+pub fn set_appearance(&mut self, style: impl Fn(&NativeTaskCounterProjection, &mut Sty) + 'static, cx: &mut Cx<Self>) {
+  if self.retired { p::release_after_update(cx, style); return; }
+  p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+  cx.notify();
+}
+pub fn child_scope(&self) -> ContextScope { ContextScope {  } }
+pub fn rebind(&mut self, scope: &ContextScope, cx: &mut Cx<Self>) -> Result<(), MissingContext> {
+  if !(self.retired) { self.__pui_submit(NativeTaskCounterCommand::Sync(Some(scope.clone()), None), cx); }
+  Ok(())
+}
+fn __pui_sync(&mut self, sc: Option<&ContextScope>, pr: Option<NativeTaskCounterProps>, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+  let moved = if let Some(scope) = sc { if self.scope.same(scope) { false } else {  self.scope.withdraw(cx); self.scope = scope.clone(); true } } else { false };
+  let changed = if let Some(props) = pr { let c = false; self.props = props; moved || c } else { sc.is_none() || moved };
+  if changed {
+    p::begin_delivery(cx);
+    self.__pui_refresh(moved, cx); cx.notify();
+    self.publication.mark(cx, true, Self::__pui_resume);
+  }
+}
+fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+}
+fn __pui_link(&mut self, props: NativeTaskCounterProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+  self.__pui_submit(NativeTaskCounterCommand::Sync(Some(scope.clone()), Some(props)), cx);
+}
+pub fn projection(&self) -> NativeTaskCounterProjection { NativeTaskCounterProjection { status: Self::__pui_fn_1((&self.field_0).as_str()) } }
+pub fn set_props(&mut self, props: NativeTaskCounterProps, cx: &mut Cx<Self>) -> ActionOutcome {  self.__pui_submit(NativeTaskCounterCommand::Sync(None, Some(props)), cx) }
+pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> NativeTaskCounterActions<'a, 'app> { NativeTaskCounterActions { owner: self, cx } }
+fn __pui_submit(&mut self, cmd: NativeTaskCounterCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  if self.retired { return Disposed; }
+  if self.publication.publishing { self.publication.q.push_back(cmd); return Queued; }
+  self.__pui_run(cmd, cx)
+}
+fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+  self.publication.publishing = false;
+  while !self.publication.publishing {
+    let Some(cmd) = self.publication.q.pop_front() else { break; };
+    self.__pui_run(cmd, cx);
+  }
+}
+fn __pui_run(&mut self, cmd: NativeTaskCounterCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  match cmd {
+    NativeTaskCounterCommand::Sync(s, p) => { self.__pui_sync(s.as_ref(), p, cx); Committed }
+    NativeTaskCounterCommand::Action2() => {
+      p::begin_delivery(cx);
+      self.owned_task_0.defer(cx, move |owner, cx| owner.__pui_task_3_entry(cx));
+      self.publication.mark(cx, true, Self::__pui_resume);
+      return Committed;
+    }
+  }
+}
+fn __pui_fn_0() -> String {
+  return String::from("idle");
+}
+fn __pui_fn_1(f0: &str) -> String {
+  return String::from(f0);
+}
+fn __pui_task_3_seg_1(&mut self, cx: &mut Cx<Self>) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+  let mut pending_0 = p::PendingWrite::new(&self.field_0);
+  pending_0.write(String::from("done"));
+  let mut changed = false;
+  if let Some(next) = pending_0.finish() {
+    changed |= (self.field_0 != next);
+    self.field_0 = next;
+  }
+  p::begin_delivery(cx);
+  if changed { self.__pui_refresh(false, cx); cx.notify(); }
+  cx.emit(NativeTaskCounterSignal::finished(String::from("done")));
+  self.publication.mark(cx, true, Self::__pui_resume);
+  return Ok(ot::TaskStep::complete(()));
+}
+fn __pui_task_3_entry(&mut self, cx: &mut Cx<Self>) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+  let mut pending_0 = p::PendingWrite::new(&self.field_0);
+  let ext_arg_1_0 = f64::from_bits(0x0000000000000000_u64);
+  return Ok(ot::TaskStep::awaiting(move |cx| { let ms = ext_arg_1_0; ot::TaskOperation::cancellable(cx.background_executor().spawn(async move { cx.background_executor().timer(::std::time::Duration::from_secs_f64(ms.max(0.0) / 1000.0)).await; NativeTaskCounterData3::ok(ms) })) }, move |owner: &mut Self, cx, _| owner.__pui_task_3_seg_1(cx)));
+}
+}
+impl g::Render for NativeTaskCounter {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    let text_1 = Str::from(Self::__pui_fn_1((&self.field_0).as_str()));
+    {
+      let mut node = g::div().id(("NativeTaskCounter", cx.entity_id())).role(g::Role::Button);
+      node = node.aria_label(text_1.clone());
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node = node.tab_index(0);
+      node = node.on_click(cx.listener(|view, ev: &g::ClickEvent, window, cx| { if view.retired { return; }  p::dispatch_action(!view.retired && !view.publication.publishing, view, cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(NativeTaskCounterCommand::Action2(), __pui_c), |_, _| {}); }));
+      node = node.child(text_1);
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;

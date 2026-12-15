@@ -1,0 +1,76 @@
+{
+  "version": 6,
+  "id": "Parity",
+  "name": "Parity",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+    "start": 140,
+    "end": 996
+  },
+  "props": [
+    {
+      "id": "prop:shape0_false",
+      "name": "shape0_false",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+        "start": 336,
+        "end": 369
+      }
+    },
+    {
+      "id": "prop:shape1_false",
+      "name": "shape1_false",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+        "start": 511,
+        "end": 544
+      }
+    },
+    {
+      "id": "prop:shape2_false",
+      "name": "shape2_false",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+        "start": 708,
+        "end": 741
+      }
+    },
+    {
+      "id": "prop:shape3_false",
+      "name": "shape3_false",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+        "start": 905,
+        "end": 938
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+      "start": 964,
+      "end": 986
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

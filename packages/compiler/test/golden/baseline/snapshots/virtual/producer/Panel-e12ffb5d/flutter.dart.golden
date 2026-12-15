@@ -1,0 +1,56 @@
+import 'package:flutter/widgets.dart';
+
+final class PanelData0 {
+  const PanelData0({required this.left, required this.right});
+  final String left;
+  final String right;
+  @override bool operator ==(Object other) => other is PanelData0 && left == other.left && right == other.right;
+  @override int get hashCode => Object.hashAll([PanelData0, left, right]);
+}
+
+class Panel extends StatefulWidget {
+  const Panel({super.key, this.a = 'x', this.b = 'x'});
+  final String a;
+  final String b;
+  @override State<Panel> createState() => PanelState();
+}
+
+class PanelState extends State<Panel> {
+  late final PanelData0 _first;
+  late final PanelData0 _second;
+
+  @override
+  void initState() {
+    super.initState();
+    _first = _init_first();
+    _second = _init_second();
+  }
+
+  PanelData0 _init_first() {
+    return PanelData0(left: widget.a, right: 'r');
+  }
+
+  PanelData0 _init_second() {
+    return PanelData0(left: widget.b, right: 'r');
+  }
+
+  String _describe(bool same) {
+    if (same) {
+      return 'same';
+    }
+    return 'different';
+  }
+
+  String _label() {
+    return _describe((_first == _second));
+  }
+
+  String _text() {
+    return _label();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(_text());
+  }
+}

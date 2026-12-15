@@ -1,0 +1,30 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+const OnlyContentKey = Symbol();
+const readOnlyContentOwner = (vm: object) => (vm as {
+    [OnlyContentKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[OnlyContentKey];
+const OnlyContent = Vue.extend({
+    name: "OnlyContent",
+    data() {
+        const $vm = this;
+        Object.defineProperty($vm, OnlyContentKey, {
+            value: {
+                render: (h: CreateElement): VNode => {
+                    const children = $vm.$slots.default ?? [];
+                    return children.length === 1 ? children[0]! : h("span", {
+                        style: {
+                            display: "contents"
+                        }
+                    }, children);
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readOnlyContentOwner(this).render(h);
+    }
+});
+export { OnlyContent };

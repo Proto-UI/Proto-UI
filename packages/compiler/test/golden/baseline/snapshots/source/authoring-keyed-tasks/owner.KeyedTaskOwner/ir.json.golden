@@ -1,0 +1,851 @@
+{
+  "version": 6,
+  "id": "KeyedTaskOwner",
+  "name": "KeyedTaskOwner",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+    "start": 1535,
+    "end": 1999
+  },
+  "props": [
+    {
+      "id": "prop:first",
+      "name": "first",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+        "start": 1639,
+        "end": 1678
+      },
+      "default": {
+        "kind": "text",
+        "value": "A"
+      }
+    },
+    {
+      "id": "prop:second",
+      "name": "second",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+        "start": 1686,
+        "end": 1726
+      },
+      "default": {
+        "kind": "text",
+        "value": "B"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "child_key:1",
+        "name": "child_key",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+          "start": 1815,
+          "end": 1836
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:first"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+            "start": 1815,
+            "end": 1836
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:first"
+      ]
+    },
+    {
+      "binding": {
+        "id": "cp_id:2",
+        "name": "cp_id",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+          "start": 1851,
+          "end": 1872
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:first"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+            "start": 1851,
+            "end": 1872
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:first"
+      ]
+    },
+    {
+      "binding": {
+        "id": "child_key:3",
+        "name": "child_key",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+          "start": 1918,
+          "end": 1940
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:second"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+            "start": 1918,
+            "end": 1940
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:second"
+      ]
+    },
+    {
+      "binding": {
+        "id": "cp_id:4",
+        "name": "cp_id",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+          "start": 1955,
+          "end": 1977
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:second"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+            "start": 1955,
+            "end": 1977
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:second"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "child",
+        "component": "KeyedTaskItem",
+        "key": "child_key:1",
+        "props": [
+          {
+            "name": "id",
+            "fn": "cp_id:2",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+              "start": 1847,
+              "end": 1872
+            }
+          }
+        ],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+          "start": 1782,
+          "end": 1877
+        }
+      },
+      {
+        "kind": "child",
+        "component": "KeyedTaskItem",
+        "key": "child_key:3",
+        "props": [
+          {
+            "name": "id",
+            "fn": "cp_id:4",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+              "start": 1951,
+              "end": 1977
+            }
+          }
+        ],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+          "start": 1885,
+          "end": 1982
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+      "start": 1755,
+      "end": 1990
+    }
+  },
+  "types": [],
+  "keys": [
+    {
+      "binding": {
+        "id": "ctxk:0",
+        "name": "ITEM_ZONE",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+          "start": 123,
+          "end": 166
+        }
+      },
+      "debugName": "keyed-item-zone",
+      "exportName": "ITEM_ZONE"
+    }
+  ],
+  "externs": [
+    {
+      "binding": {
+        "id": "loadItem",
+        "name": "loadItem",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+          "start": 186,
+          "end": 358
+        }
+      },
+      "name": "fixture.load-keyed-item",
+      "params": [
+        {
+          "id": "p0",
+          "name": "id",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+            "start": 201,
+            "end": 211
+          }
+        }
+      ],
+      "effect": "after-state-commit",
+      "lifetime": "task",
+      "async": true,
+      "targets": [
+        "react",
+        "gpui"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "KeyedTaskItem",
+      "name": "KeyedTaskItem",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+        "start": 390,
+        "end": 1517
+      },
+      "props": [
+        {
+          "id": "prop:id",
+          "name": "id",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+            "start": 487,
+            "end": 522
+          },
+          "default": {
+            "kind": "text",
+            "value": ""
+          }
+        }
+      ],
+      "consumes": [
+        {
+          "key": "ctxk:0",
+          "binding": {
+            "id": "ctx_keyed-item-zone:1",
+            "name": "keyed-item-zone",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+              "start": 544,
+              "end": 574
+            }
+          }
+        }
+      ],
+      "provides": [],
+      "fields": [
+        {
+          "kind": "state",
+          "binding": {
+            "id": "st_initialZone:2",
+            "name": "initialZone",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+              "start": 600,
+              "end": 679
+            }
+          },
+          "init": "init_initialZone:3"
+        },
+        {
+          "kind": "state",
+          "binding": {
+            "id": "st_answer:4",
+            "name": "answer",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+              "start": 700,
+              "end": 767
+            }
+          },
+          "init": "init_answer:5"
+        }
+      ],
+      "signals": [],
+      "capabilities": [],
+      "behaviors": [
+        {
+          "binding": {
+            "id": "init_initialZone:3",
+            "name": "init_initialZone",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+              "start": 654,
+              "end": 676
+            }
+          },
+          "phase": "init",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "context",
+                "id": "ctx_keyed-item-zone:1"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+                "start": 662,
+                "end": 676
+              }
+            }
+          ],
+          "dependencies": [
+            "ctx_keyed-item-zone:1"
+          ]
+        },
+        {
+          "binding": {
+            "id": "init_answer:5",
+            "name": "init_answer",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+              "start": 749,
+              "end": 764
+            }
+          },
+          "phase": "init",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "pending"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+                "start": 755,
+                "end": 764
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "tsk_load:6",
+            "name": "load",
+            "type": "unit",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+              "start": 835,
+              "end": 1063
+            }
+          },
+          "phase": "task",
+          "params": [],
+          "body": [
+            {
+              "kind": "let",
+              "binding": {
+                "id": "v_id:7",
+                "name": "id",
+                "type": "text",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+                  "start": 863,
+                  "end": 886
+                }
+              },
+              "value": {
+                "kind": "prop",
+                "id": "prop:id"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+                "start": 857,
+                "end": 887
+              }
+            },
+            {
+              "kind": "let",
+              "binding": {
+                "id": "v_startedIn:8",
+                "name": "startedIn",
+                "type": "text",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+                  "start": 900,
+                  "end": 926
+                }
+              },
+              "value": {
+                "kind": "context",
+                "id": "ctx_keyed-item-zone:1"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+                "start": 894,
+                "end": 927
+              }
+            },
+            {
+              "kind": "await",
+              "binding": {
+                "id": "aw_text:9",
+                "name": "text",
+                "type": "text",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+                  "start": 940,
+                  "end": 944
+                }
+              },
+              "extern": "loadItem",
+              "args": [
+                {
+                  "kind": "ref",
+                  "id": "v_id:7"
+                }
+              ],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+                "start": 947,
+                "end": 977
+              }
+            },
+            {
+              "kind": "set",
+              "target": "st_answer:4",
+              "value": {
+                "kind": "bin",
+                "op": "concat",
+                "left": {
+                  "kind": "bin",
+                  "op": "concat",
+                  "left": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "bin",
+                      "op": "concat",
+                      "left": {
+                        "kind": "ref",
+                        "id": "aw_text:9"
+                      },
+                      "right": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "@"
+                        }
+                      }
+                    },
+                    "right": {
+                      "kind": "ref",
+                      "id": "v_startedIn:8"
+                    }
+                  },
+                  "right": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": ">"
+                    }
+                  }
+                },
+                "right": {
+                  "kind": "context",
+                  "id": "ctx_keyed-item-zone:1"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+                "start": 985,
+                "end": 1057
+              }
+            }
+          ],
+          "dependencies": [
+            "prop:id",
+            "ctx_keyed-item-zone:1"
+          ]
+        },
+        {
+          "binding": {
+            "id": "act_start:10",
+            "name": "start",
+            "type": "unit",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+              "start": 1114,
+              "end": 1141
+            }
+          },
+          "phase": "action",
+          "params": [],
+          "body": [
+            {
+              "kind": "call",
+              "fn": "tsk_load:6",
+              "effect": "start",
+              "args": [],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+                "start": 1123,
+                "end": 1139
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "proj_initialZone:11",
+            "name": "proj_initialZone",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+              "start": 1216,
+              "end": 1227
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "st_initialZone:2"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_initialZone:2"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+                "start": 1216,
+                "end": 1227
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "proj_answer:12",
+            "name": "proj_answer",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+              "start": 1261,
+              "end": 1267
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "st_answer:4"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_answer:4"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+                "start": 1261,
+                "end": 1267
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "drv_label:13",
+            "name": "label",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+              "start": 1308,
+              "end": 1418
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "bin",
+                "op": "concat",
+                "left": {
+                  "kind": "bin",
+                  "op": "concat",
+                  "left": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "bin",
+                      "op": "concat",
+                      "left": {
+                        "kind": "bin",
+                        "op": "concat",
+                        "left": {
+                          "kind": "bin",
+                          "op": "concat",
+                          "left": {
+                            "kind": "prop",
+                            "id": "prop:id"
+                          },
+                          "right": {
+                            "kind": "lit",
+                            "value": {
+                              "kind": "text",
+                              "value": ":"
+                            }
+                          }
+                        },
+                        "right": {
+                          "kind": "state",
+                          "id": "st_initialZone:2"
+                        }
+                      },
+                      "right": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "/"
+                        }
+                      }
+                    },
+                    "right": {
+                      "kind": "context",
+                      "id": "ctx_keyed-item-zone:1"
+                    }
+                  },
+                  "right": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "/"
+                    }
+                  }
+                },
+                "right": {
+                  "kind": "state",
+                  "id": "st_answer:4"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+                "start": 1322,
+                "end": 1418
+              }
+            }
+          ],
+          "dependencies": [
+            "prop:id",
+            "st_initialZone:2",
+            "ctx_keyed-item-zone:1",
+            "st_answer:4"
+          ]
+        },
+        {
+          "binding": {
+            "id": "text:14",
+            "name": "text",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+              "start": 1491,
+              "end": 1506
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "derived",
+                "id": "drv_label:13"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+                "start": 1491,
+                "end": 1506
+              }
+            }
+          ],
+          "dependencies": [
+            "drv_label:13"
+          ]
+        },
+        {
+          "binding": {
+            "id": "style:15",
+            "name": "style",
+            "type": "tokens",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+              "start": 1465,
+              "end": 1486
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "tokens",
+                  "values": [
+                    "keyed-task-item"
+                  ]
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+                "start": 1465,
+                "end": 1486
+              }
+            }
+          ],
+          "dependencies": []
+        }
+      ],
+      "tasks": [
+        {
+          "fn": "tsk_load:6",
+          "policy": "latest",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+            "start": 786,
+            "end": 1064
+          }
+        }
+      ],
+      "created": [
+        "act_start:10"
+      ],
+      "projections": [
+        {
+          "name": "initialZone",
+          "fn": "proj_initialZone:11"
+        },
+        {
+          "name": "answer",
+          "fn": "proj_answer:12"
+        }
+      ],
+      "actions": [],
+      "view": {
+        "kind": "element",
+        "tag": "span",
+        "children": [
+          {
+            "kind": "text",
+            "value": "text:14",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+              "start": 1491,
+              "end": 1506
+            }
+          }
+        ],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
+          "start": 1440,
+          "end": 1508
+        },
+        "style": "style:15"
+      }
+    }
+  ]
+}

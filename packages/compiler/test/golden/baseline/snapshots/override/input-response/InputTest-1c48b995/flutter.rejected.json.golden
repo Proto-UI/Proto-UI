@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt:327-460: Flutter supports global pointer down/move/up/cancel; this global event or input response has no native lowering."
+}

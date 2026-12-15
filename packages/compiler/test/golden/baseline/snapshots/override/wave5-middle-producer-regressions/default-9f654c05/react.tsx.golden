@@ -1,0 +1,96 @@
+import { type ActionDispatch, type ActionResult, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+const AId = Symbol();
+const A = createNativeContext<number, typeof AId>(AId, "a", $contextValue => readNumber($contextValue, "Context \"a\""), ($contextLeft, $contextRight) => Object.is($contextLeft, $contextRight));
+const BId = Symbol();
+const B = createNativeContext<number, typeof BId>(BId, "b", $contextValue => readNumber($contextValue, "Context \"b\""), ($contextLeft, $contextRight) => Object.is($contextLeft, $contextRight));
+export interface InputProps {
+    readonly appearance?: (projection: InputProjection) => CSSProperties;
+    readonly ref?: Ref<InputHandle>;
+}
+function dbl(x: number): number {
+    return x + x;
+}
+function drop(_a: number, b: number): number {
+    return b;
+}
+function diff(a: number, b: number): number {
+    return b - a;
+}
+export interface InputProjection {
+    readonly out: number;
+}
+export interface InputHandle extends InputProjection {
+    runDbl(): ActionDispatch<void>;
+    runDrop(): ActionDispatch<void>;
+    runDiff(): ActionDispatch<void>;
+}
+const Input = forwardRef<InputHandle, InputProps>((_props, ref) => {
+    const context_a = useRequiredContext(A, "Input.a");
+    const context_aValue = useContextSnapshot(context_a);
+    const context_b = useRequiredContext(B, "Input.b");
+    const context_bValue = useContextSnapshot(context_b);
+    const $owner = useRetainedInputs({
+        context_a: context_a,
+        context_b: context_b
+    });
+    const [out, set_out] = useState<number>(() => 0);
+    const outRef = useRef(out);
+    function runDbl(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = ($inputs: ReturnType<typeof $owner.read>): ActionResult<void> => {
+            let out_2: number = outRef.current;
+            out_2 = dbl($inputs.context_a.getSnapshot());
+            set_out(outRef.current = out_2);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run($owner.read());
+    }
+    function runDrop(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = ($inputs: ReturnType<typeof $owner.read>): ActionResult<void> => {
+            let out_2: number = outRef.current;
+            out_2 = drop($inputs.context_a.getSnapshot(), 1);
+            set_out(outRef.current = out_2);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run($owner.read());
+    }
+    function runDiff(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = ($inputs: ReturnType<typeof $owner.read>): ActionResult<void> => {
+            let out_2: number = outRef.current;
+            out_2 = diff($inputs.context_a.getSnapshot(), $inputs.context_b.getSnapshot());
+            set_out(outRef.current = out_2);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run($owner.read());
+    }
+    const $handle = useRef<InputHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get out(): number {
+            $owner.read();
+            return outRef.current;
+        },
+        runDbl: runDbl,
+        runDrop: runDrop,
+        runDiff: runDiff
+    }), [$owner], createElement("div", {
+        style: readCallback(_props.appearance, "Input.appearance")?.(Object.freeze({
+            out: out
+        }))
+    }));
+});
+export { Input };

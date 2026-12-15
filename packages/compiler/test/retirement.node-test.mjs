@@ -5,6 +5,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { PROTO_TARGETS } from '../src/ir.ts';
 import { COMPILER_STATUS } from '../src/index.ts';
 
 const cli = fileURLToPath(new URL('../src/cli-entry.mjs', import.meta.url));
@@ -17,17 +18,33 @@ test('availability distinguishes native targets from the experimental Flutter pr
     analysisComplete: false,
     languageVersion: '0.4',
   });
-  assert.deepEqual(COMPILER_STATUS.targets, {
-    react: 'partial',
-    gpui: 'partial',
-    vue2: 'partial',
-    vue3: 'partial',
-    'web-components': 'partial',
-    flutter: 'probe',
-  });
+  assert.deepEqual(Object.keys(COMPILER_STATUS.targets), PROTO_TARGETS);
+  assert.equal(COMPILER_STATUS.targets.flutter, 'probe');
+  for (const target of PROTO_TARGETS) {
+    if (target !== 'flutter') assert.equal(COMPILER_STATUS.targets[target], 'partial', target);
+  }
+  assert.ok(Object.isFrozen(PROTO_TARGETS));
   assert.ok(Object.isFrozen(COMPILER_STATUS));
   assert.ok(Object.isFrozen(COMPILER_STATUS.frontend));
   assert.ok(Object.isFrozen(COMPILER_STATUS.targets));
+});
+
+test('published Core accepts every compiler target for task externs and rejects unknown ids', async () => {
+  const { PROTO_TARGETS: published } = await import('@proto.ui/core');
+  const { declareExtern } = await import('@proto.ui/core/authoring');
+  assert.deepEqual(published, PROTO_TARGETS);
+  assert.ok(Object.isFrozen(published));
+  const command = (targets) =>
+    declareExtern({
+      name: 'read',
+      async: true,
+      lifetime: 'task',
+      effect: 'after-state-commit',
+      targets,
+    });
+  assert.ok(command(PROTO_TARGETS));
+  for (const targets of [[], [...PROTO_TARGETS, 'unknown']])
+    assert.throws(() => command(targets), /Invalid extern targets/);
 });
 
 test('the CLI prints usage for --help and exits 64 on unknown commands', () => {

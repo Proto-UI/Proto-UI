@@ -1,0 +1,103 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
+type loadView = {
+    status: string;
+    $outcome: ActionResult;
+};
+export interface NativeTaskResultProjection {
+    readonly status: string;
+}
+export interface NativeTaskResultHandle extends NativeTaskResultProjection {
+    begin(): ActionDispatch<void>;
+}
+const NativeTaskResult = defineComponent({
+    name: "NativeTaskResult",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: NativeTaskResultProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    emits: {
+        finished: (_v: number) => true
+    },
+    setup(_props, { emit: $emit, expose: $expose }) {
+        let $viewActive = true;
+        const $owner = new LiveInputs(() => undefined);
+        const status = shallowRef<string>("idle");
+        function load($view: loadView, $task: TaskControl<loadView, number>, amount: number): TaskExit<loadView, number> {
+            const arg: number = 0;
+            return $task.await($signal_2 => ownedDelay(arg, $signal_2), ($view, $task) => {
+                $view.status = "done";
+                const operand = amount;
+                const operand_2 = amount;
+                status.value = $view.status;
+                $view.$outcome = sendSignals($owner, () => {
+                    $emit("finished", operand);
+                });
+                return $task.complete(operand_2);
+            });
+        }
+        const $loadTasks = new OwnedTaskGroup<loadView, number>("latest", $enter => dispatchAction($owner, () => $enter($body => {
+            const $view: loadView = {
+                status: status.value,
+                $outcome: committed
+            };
+            $body($view);
+            return $view.$outcome;
+        })), true);
+        function begin(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $loadTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => load($view_2, $task_2, 7), observeNativeTask);
+                });
+            });
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $loadTasks.bindView($signal);
+        });
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+        });
+        onActivated(() => {
+            $viewActive = true;
+            $viewEpoch($bindView.value);
+        });
+        onDeactivated(() => {
+            $viewActive = false;
+            $viewEpoch(null);
+        });
+        onBeforeUnmount(() => {
+            $viewActive = false;
+            $viewEpoch(null);
+            $owner.release();
+            $loadTasks.dispose();
+        });
+        $expose({
+            get status(): string {
+                $owner.read();
+                return status.value;
+            },
+            begin: begin
+        });
+        return () => h("button", {
+            ref: $bindView,
+            type: "button",
+            style: readCallback(_props.appearance, "NativeTaskResult.appearance")?.(Object.freeze({
+                status: status.value
+            })),
+            onClick: () => {
+                if (!$viewActive)
+                    return;
+                if (!$owner.active())
+                    return;
+                observeNativeAction(begin());
+            }
+        }, [status.value]);
+    }
+});
+export { NativeTaskResult };

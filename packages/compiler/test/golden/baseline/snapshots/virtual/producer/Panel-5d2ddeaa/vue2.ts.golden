@@ -1,0 +1,94 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { readBool } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
+const Panel = Vue.extend({
+    name: "Panel",
+    props: {
+        locked: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        }
+    },
+    data() {
+        const $vm = this;
+        let $viewActive = true;
+        const $owner = new LiveInputs(() => ({
+            locked: $vm.locked as unknown === undefined ? false : readBool($vm.locked, "Panel.locked")
+        }));
+        const $initialInputs = $owner.read();
+        const shown = Vue.observable({
+            value: "idle" as string
+        });
+        function press(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = ($inputs: ReturnType<typeof $owner.read>): ActionResult<void> => {
+                inline_1_exit: {
+                    if ($inputs.locked) {
+                        break inline_1_exit;
+                    }
+                    shown.value = "done";
+                }
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run($owner.read());
+        }
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("button", {
+                        class: "go",
+                        on: {
+                            click: () => {
+                                if (!$viewActive)
+                                    return;
+                                if (!$owner.active())
+                                    return;
+                                observeNativeAction(press());
+                            }
+                        },
+                        attrs: {
+                            type: "button"
+                        }
+                    }, [shown.value]);
+                })(),
+                activated() {
+                    $viewActive = true;
+                },
+                deactivated() {
+                    $viewActive = false;
+                },
+                beforeDestroy() {
+                    $viewActive = false;
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    },
+    activated() {
+        readPanelOwner(this).activated();
+    },
+    deactivated() {
+        readPanelOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
+    }
+});
+export { Panel };

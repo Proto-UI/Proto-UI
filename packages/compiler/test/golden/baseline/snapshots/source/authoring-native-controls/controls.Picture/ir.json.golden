@@ -1,0 +1,322 @@
+{
+  "version": 6,
+  "id": "Picture",
+  "name": "Picture",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+    "start": 1866,
+    "end": 2602
+  },
+  "props": [
+    {
+      "id": "prop:uri",
+      "name": "uri",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+        "start": 1961,
+        "end": 1997
+      },
+      "default": {
+        "kind": "text",
+        "value": ""
+      }
+    },
+    {
+      "id": "prop:description",
+      "name": "description",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+        "start": 2005,
+        "end": 2049
+      },
+      "default": {
+        "kind": "text",
+        "value": ""
+      }
+    },
+    {
+      "id": "prop:decorative",
+      "name": "decorative",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+        "start": 2057,
+        "end": 2104
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    },
+    {
+      "id": "prop:fit",
+      "name": "fit",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+        "start": 2112,
+        "end": 2192
+      },
+      "default": {
+        "kind": "text",
+        "value": "contain"
+      },
+      "options": [
+        "contain",
+        "cover",
+        "fill"
+      ]
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [
+    {
+      "id": "ev_status:1",
+      "name": "status",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+        "start": 2222,
+        "end": 2261
+      }
+    }
+  ],
+  "capabilities": [
+    {
+      "kind": "image-view",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+        "start": 2386,
+        "end": 2550
+      },
+      "inputs": [
+        {
+          "name": "src",
+          "fn": "image-view_src:3",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 2415,
+            "end": 2429
+          }
+        },
+        {
+          "name": "alt",
+          "fn": "image-view_alt:4",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 2437,
+            "end": 2459
+          }
+        },
+        {
+          "name": "decorative",
+          "fn": "image-view_decorative:5",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 2467,
+            "end": 2495
+          }
+        },
+        {
+          "name": "fit",
+          "fn": "image-view_fit:6",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 2503,
+            "end": 2517
+          }
+        }
+      ],
+      "callback": "act_observe:2"
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "act_observe:2",
+        "name": "observe",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 2326,
+          "end": 2374
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_status",
+          "name": "status",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 2332,
+            "end": 2338
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ev_status:1",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_status"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 2349,
+            "end": 2374
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "image-view_src:3",
+        "name": "image-view_src",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 2420,
+          "end": 2429
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:uri"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:uri"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 2420,
+            "end": 2429
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "image-view_alt:4",
+        "name": "image-view_alt",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 2442,
+          "end": 2459
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:description"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:description"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 2442,
+            "end": 2459
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "image-view_decorative:5",
+        "name": "image-view_decorative",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 2479,
+          "end": 2495
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:decorative"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:decorative"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 2479,
+            "end": 2495
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "image-view_fit:6",
+        "name": "image-view_fit",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+          "start": 2508,
+          "end": 2517
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:fit"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:fit"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+            "start": 2508,
+            "end": 2517
+          }
+        }
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "native-control",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+      "start": 2573,
+      "end": 2593
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

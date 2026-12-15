@@ -1,0 +1,170 @@
+import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { missingProvider } from "@proto.ui/compiler/support/context";
+import { omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
+const Flag = Symbol("flag");
+export { Flag as Flag };
+const Maybe = Symbol("maybe");
+export { Maybe as Maybe };
+const Outcome = Symbol("outcome");
+export { Outcome as Outcome };
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: number;
+};
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => readEnum(ownMember(o, "kind", $o), ["omitted", "present"], $o) === "omitted" ? omittedInput : presentInput(readNumber(ownMember(o, "value", $o), $o + ".value")))(readObject($v, $o));
+}
+function sameData0(a: Data0, b: Data0): boolean {
+    return a.kind === "omitted" ? b.kind === "omitted" : b.kind === "present" && Object.is(a.value, b.value);
+}
+type Data1 = {
+    readonly value: number;
+};
+function sameData1(a: Data1, b: Data1): boolean {
+    return Object.is(a.value, b.value);
+}
+type Data2 = {
+    readonly error: string;
+};
+function sameData2(a: Data2, b: Data2): boolean {
+    return a.error === b.error;
+}
+type Data3 = {
+    readonly kind: "err";
+    readonly error: string;
+} | {
+    readonly kind: "ok";
+    readonly value: number;
+};
+function readData3($v: unknown, $o: string): Data3 {
+    return (o => {
+        switch (readEnum(ownMember(o, "kind", $o), ["err", "ok"], $o)) {
+            case "err": return Object.freeze({ kind: "err" as const, error: readText(ownMember(o, "error", $o), $o + ".error") });
+            case "ok": return Object.freeze({ kind: "ok" as const, value: readNumber(ownMember(o, "value", $o), $o + ".value") });
+        }
+    })(readObject($v, $o));
+}
+function sameData3(a: Data3, b: Data3): boolean {
+    if (a.kind !== b.kind)
+        return false;
+    switch (a.kind) {
+        case "err": return a.error === (b as typeof a).error;
+        case "ok": return Object.is(a.value, (b as typeof a).value);
+    }
+}
+export interface InputProjection {
+    readonly out: number;
+}
+export interface InputHandle extends InputProjection {
+    probe(): ActionDispatch<void>;
+}
+const InputKey = Symbol();
+const readInputOwner = (vm: object) => (vm as {
+    [InputKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: InputHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[InputKey];
+const Input = (Vue as VueConstructor<Vue & {
+    readonly context_flag_2: () => boolean;
+    readonly context_maybe_2: () => Data0;
+    readonly context_outcome_2: () => Data3;
+}>).extend({
+    name: "Input",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: InputProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    inject: {
+        context_flag_2: {
+            from: Flag,
+            default: () => missingProvider("flag", "Input.flag")
+        },
+        context_maybe_2: {
+            from: Maybe,
+            default: () => missingProvider("maybe", "Input.maybe")
+        },
+        context_outcome_2: {
+            from: Outcome,
+            default: () => missingProvider("outcome", "Input.outcome")
+        }
+    },
+    data() {
+        const $vm = this;
+        const context_flag = $vm.context_flag_2;
+        const context_maybe = $vm.context_maybe_2;
+        const context_outcome = $vm.context_outcome_2;
+        const $owner = new LiveInputs(() => ({
+            context_flag: context_flag,
+            context_maybe: context_maybe,
+            context_outcome: context_outcome
+        }));
+        const out = Vue.observable({
+            value: Object.freeze({
+                value: 0 as number
+            })
+        });
+        function probe(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let out_2: number = out.value.value;
+                if ($inputs.context_flag()) {
+                }
+                const m = $inputs.context_maybe();
+                if (m.kind === "present") {
+                }
+                const o = $inputs.context_outcome();
+                switch (o.kind) {
+                    case "err": {
+                        break;
+                    }
+                    case "ok": {
+                        break;
+                    }
+                }
+                out_2 = 1;
+                out.value = Object.freeze({
+                    value: out_2
+                });
+                return;
+            });
+        }
+        Object.defineProperty($vm, InputKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {
+                    style: readCallback($vm.appearance, "Input.appearance")?.(Object.freeze({
+                        out: out.value.value
+                    }))
+                }, []),
+                handle: Object.freeze({
+                    get out(): number {
+                        $owner.read();
+                        return out.value.value;
+                    },
+                    probe: probe
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readInputOwner(this).render(h);
+    },
+    computed: {
+        handle(): InputHandle {
+            return readInputOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readInputOwner(this).beforeDestroy();
+    }
+});
+export { Input };

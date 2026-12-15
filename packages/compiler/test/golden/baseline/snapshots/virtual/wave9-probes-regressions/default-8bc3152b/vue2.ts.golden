@@ -1,0 +1,27 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+const SampleKey = Symbol();
+const readSampleOwner = (vm: object) => (vm as {
+    [SampleKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[SampleKey];
+const Sample = Vue.extend({
+    name: "Sample",
+    data() {
+        const $vm = this;
+        Object.defineProperty($vm, SampleKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {
+                    attrs: {
+                        tabindex: String(0)
+                    }
+                }, ["ok"])
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readSampleOwner(this).render(h);
+    }
+});
+export { Sample };

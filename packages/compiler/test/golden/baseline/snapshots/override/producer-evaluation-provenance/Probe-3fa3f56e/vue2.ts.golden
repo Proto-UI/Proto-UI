@@ -1,0 +1,86 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+function readBoth(count_2: number): number {
+    return count_2 + count_2;
+}
+function readBoth_2(count_2: number): number {
+    return count_2 + count_2;
+}
+export interface ProbeProjection {
+    readonly count: number;
+}
+export interface ProbeHandle extends ProbeProjection {
+    exercise(extra: number): ActionDispatch<number>;
+}
+const ProbeKey = Symbol();
+const readProbeOwner = (vm: object) => (vm as {
+    [ProbeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ProbeHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[ProbeKey];
+const Probe = Vue.extend({
+    name: "Probe",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: ProbeProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const count = Vue.observable({
+            value: Object.freeze({
+                value: 3 as number
+            })
+        });
+        function exercise(extra: number): ActionDispatch<number> {
+            if (!$owner.active())
+                return disposed;
+            readNumber(extra, "Probe.exercise.extra");
+            return dispatchAction($owner, (): ActionResult<number> => {
+                const value = readBoth(count.value.value) + extra;
+                count.value = Object.freeze({
+                    value: value
+                });
+                const operand = readBoth_2(count.value.value);
+                return actionValue(committed, operand);
+            });
+        }
+        Object.defineProperty($vm, ProbeKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {
+                    style: readCallback($vm.appearance, "Probe.appearance")?.(Object.freeze({
+                        count: count.value.value
+                    }))
+                }, []),
+                handle: Object.freeze({
+                    get count(): number {
+                        $owner.read();
+                        return count.value.value;
+                    },
+                    exercise: exercise
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readProbeOwner(this).render(h);
+    },
+    computed: {
+        handle(): ProbeHandle {
+            return readProbeOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readProbeOwner(this).beforeDestroy();
+    }
+});
+export { Probe };

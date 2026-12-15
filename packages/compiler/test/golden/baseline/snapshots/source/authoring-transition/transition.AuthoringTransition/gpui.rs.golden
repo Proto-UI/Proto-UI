@@ -1,0 +1,328 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+#[derive(Clone, Debug, PartialEq)] pub struct AuthoringTransitionData0 { pub generation: f64 }
+fn __pui_changed_0(l: &AuthoringTransitionData0, r: &AuthoringTransitionData0) -> bool { p::diff_f64(l.generation, r.generation) }
+pub type WaitTransitionTimerResult = String;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)] pub struct MissingContext { pub key: &'static str, pub file: &'static str, pub start: u64, pub end: u64 }
+impl MissingContext { pub const GPUI_STYLE_RESOLVER: &'static str = "gpui:host/style-resolver"; }
+#[derive(Clone)] pub struct ContextScope { resolve_token: Option<Res> }
+impl ContextScope { pub fn new(r: impl Fn(&str, &mut Sty) + 'static) -> Self { Self { resolve_token: Some(::std::rc::Rc::new(r)) } } }
+impl ContextScope {
+  fn same(&self, o: &Self) -> bool { self.resolve_token.as_ref().zip(o.resolve_token.as_ref()).map_or(self.resolve_token.is_none() && o.resolve_token.is_none(), |(a, b)| ::std::rc::Rc::ptr_eq(a, b)) }
+  fn withdraw(&mut self, cx: &mut g::App) { if let Some(r) = self.resolve_token.take() { if ::std::rc::Rc::strong_count(&r) == 1 { p::release_after_update(cx, r); } } }
+}
+const __pui_ext_0: fn(f64, String, &mut g::AsyncApp) -> ot::TaskOperation<String> = proto_externs::fixture_transition_timer;
+#[derive(Clone, Debug)] pub struct AuthoringTransitionProps { pub appear: bool }
+impl AuthoringTransitionProps { pub fn new() -> Self { Self { appear: false } } }
+impl Default for AuthoringTransitionProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct AuthoringTransitionProjection { phase: String, present: bool, generation: f64 }
+impl AuthoringTransitionProjection { pub fn phase(&self) -> &str { self.phase.as_str() } pub fn present(&self) -> bool { self.present } pub fn generation(&self) -> f64 { self.generation } }
+#[derive(Clone, Debug)] pub enum AuthoringTransitionSignal { beforeEnter(AuthoringTransitionData0), afterEnter(AuthoringTransitionData0), beforeLeave(AuthoringTransitionData0), afterLeave(AuthoringTransitionData0) }
+impl g::EventEmitter<AuthoringTransitionSignal> for AuthoringTransition {}
+pub struct AuthoringTransitionTasks<'a> { owner: &'a AuthoringTransition }
+impl AuthoringTransitionTasks<'_> { pub fn timer(&self) -> Option<ot::TaskHandle<AuthoringTransition, (), p::SegmentFailure>> { self.owner.owned_task_0.latest() } }
+pub struct AuthoringTransition { props: AuthoringTransitionProps, appearance: Option<Box<dyn Fn(&AuthoringTransitionProjection, &mut Sty)>>, field_0: String, field_1: f64, publication: p::PublicationQueue<AuthoringTransitionCommand>, owned_task_0: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>, scope: ContextScope, retired: bool }
+pub struct AuthoringTransitionActions<'a, 'app> { owner: &'a mut AuthoringTransition, cx: &'a mut Cx<'app, AuthoringTransition> }
+impl AuthoringTransitionActions<'_, '_> {
+  pub fn enter(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(AuthoringTransitionCommand::Action5(), __pui_c), |_, _| {}) }
+  pub fn leave(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(AuthoringTransitionCommand::Action6(), __pui_c), |_, _| {}) }
+  pub fn complete(&mut self, arg_0: f64) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(AuthoringTransitionCommand::Action7(arg_0), __pui_c), |_, _| {}) }
+}
+enum AuthoringTransitionCommand { Sync(Option<ContextScope>, Option<AuthoringTransitionProps>), Action5(), Action6(), Action7(f64), Action4() }
+impl AuthoringTransition {
+pub fn tasks(&self) -> AuthoringTransitionTasks<'_> { AuthoringTransitionTasks { owner: self } }
+fn __pui_observe_release(cx: &Cx<Self>) { cx.on_release(|o: &mut Self, a| o.__pui_release(a)).detach(); }
+fn __pui_release(&mut self, app: &mut g::App) {
+  if ::core::mem::replace(&mut self.retired, true) { return; }
+  self.publication.retire(app);
+  self.owned_task_0.retire(app);
+  self.scope.withdraw(app);
+  p::replace_opt(app, &mut self.appearance, None);
+}
+fn __pui_retire(&mut self, cx: &mut Cx<Self>) { self.__pui_release(cx); }
+pub fn mount(props: AuthoringTransitionProps, scope: &ContextScope, app: &mut g::App) -> Result<g::Entity<Self>, MissingContext> {
+  if scope.resolve_token.is_none() { return Err(MissingContext { key: MissingContext::GPUI_STYLE_RESOLVER, file: "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt", start: 3490, end: 3564 }); }
+  Ok(Self::__pui_mount(props, scope, app))
+}
+fn __pui_mount(props: AuthoringTransitionProps, scope: &ContextScope, app: &mut g::App) -> g::Entity<Self> {
+  use g::AppContext as _;
+  app.new(|cx| {
+    let field_0 = Self::__pui_fn_0(*(&props.appear));
+    let field_1 = Self::__pui_fn_1(*(&props.appear));
+    Self::__pui_observe_release(cx);
+    let mut owner = Self { props, appearance: None, field_0, field_1, publication: p::PublicationQueue::new(), owned_task_0: ot::OwnedTaskGroup::new(cx, ot::TaskPolicy::Latest), scope: scope.clone(), retired: false };
+    let weak = cx.weak_entity();
+    cx.defer(move |a| if let Some(o) = weak.upgrade() { o.update(a, |o, cx| { p::dispatch_action(!o.retired && !o.publication.publishing, o, cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(AuthoringTransitionCommand::Action4(), __pui_c), |_, _| {}); }); });
+    owner
+  })
+}
+pub fn set_appearance(&mut self, style: impl Fn(&AuthoringTransitionProjection, &mut Sty) + 'static, cx: &mut Cx<Self>) {
+  if self.retired { p::release_after_update(cx, style); return; }
+  p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+  cx.notify();
+}
+pub fn child_scope(&self) -> ContextScope { ContextScope { resolve_token: self.scope.resolve_token.clone() } }
+pub fn rebind(&mut self, scope: &ContextScope, cx: &mut Cx<Self>) -> Result<(), MissingContext> {
+  if scope.resolve_token.is_none() { return Err(MissingContext { key: MissingContext::GPUI_STYLE_RESOLVER, file: "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt", start: 3490, end: 3564 }); }
+  if !(self.retired) { self.__pui_submit(AuthoringTransitionCommand::Sync(Some(scope.clone()), None), cx); }
+  Ok(())
+}
+fn __pui_sync(&mut self, sc: Option<&ContextScope>, pr: Option<AuthoringTransitionProps>, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+  let moved = if let Some(scope) = sc { if self.scope.same(scope) { false } else {  self.scope.withdraw(cx); self.scope = scope.clone(); true } } else { false };
+  let changed = if let Some(props) = pr { let c = false; self.props = props; moved || c } else { sc.is_none() || moved };
+  if changed {
+    p::begin_delivery(cx);
+    self.__pui_refresh(moved, cx); cx.notify();
+    self.publication.mark(cx, true, Self::__pui_resume);
+  }
+}
+fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+}
+fn __pui_link(&mut self, props: AuthoringTransitionProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+  self.__pui_submit(AuthoringTransitionCommand::Sync(Some(scope.clone()), Some(props)), cx);
+}
+pub fn projection(&self) -> AuthoringTransitionProjection { AuthoringTransitionProjection { phase: Self::__pui_fn_8((&self.field_0).as_str()), present: Self::__pui_fn_2((&self.field_0).as_str()), generation: Self::__pui_fn_9(*(&self.field_1)) } }
+pub fn set_props(&mut self, props: AuthoringTransitionProps, cx: &mut Cx<Self>) -> ActionOutcome {  self.__pui_submit(AuthoringTransitionCommand::Sync(None, Some(props)), cx) }
+pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> AuthoringTransitionActions<'a, 'app> { AuthoringTransitionActions { owner: self, cx } }
+fn __pui_submit(&mut self, cmd: AuthoringTransitionCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  if self.retired { return Disposed; }
+  if self.publication.publishing { self.publication.q.push_back(cmd); return Queued; }
+  self.__pui_run(cmd, cx)
+}
+fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+  self.publication.publishing = false;
+  while !self.publication.publishing {
+    let Some(cmd) = self.publication.q.pop_front() else { break; };
+    self.__pui_run(cmd, cx);
+  }
+}
+fn __pui_run(&mut self, cmd: AuthoringTransitionCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  match cmd {
+    AuthoringTransitionCommand::Sync(s, p) => { self.__pui_sync(s.as_ref(), p, cx); Committed }
+    AuthoringTransitionCommand::Action5() => {
+      let mut pending_1 = p::PendingWrite::new(&self.field_1);
+      let mut pending_0 = p::PendingWrite::new(&self.field_0);
+      let local_1: f64 = ((*(pending_1.read())) + (f64::from_bits(0x3ff0000000000000_u64)));
+      pending_1.write(local_1);
+      pending_0.write(String::from("entering"));
+      let local_2: AuthoringTransitionData0 = AuthoringTransitionData0 { generation: local_1 };
+      let local_3: f64 = local_1;
+      let mut changed = false;
+      if let Some(next) = pending_1.finish() {
+        changed |= p::diff_f64(self.field_1, next);
+        self.field_1 = next;
+      }
+      if let Some(next) = pending_0.finish() {
+        changed |= (self.field_0 != next);
+        self.field_0 = next;
+      }
+      p::begin_delivery(cx);
+      if changed { self.__pui_refresh(false, cx); cx.notify(); }
+      cx.emit(AuthoringTransitionSignal::beforeEnter(local_2));
+      let start_arg_4 = local_3;
+      let start_arg_5 = String::from("enter");
+      self.owned_task_0.defer(cx, move |owner, cx| owner.__pui_task_3_entry(cx, start_arg_4, start_arg_5));
+      self.publication.mark(cx, true, Self::__pui_resume);
+      return Committed;
+    }
+    AuthoringTransitionCommand::Action6() => {
+      let mut pending_1 = p::PendingWrite::new(&self.field_1);
+      let mut pending_0 = p::PendingWrite::new(&self.field_0);
+      let mut effect_1: Option<(AuthoringTransitionData0,)> = None;
+      let mut effect_2: Option<(f64,)> = None;
+      if ((pending_0.read()).as_str() == "closed") {
+        return Committed;
+      }
+      let local_3: f64 = ((*(pending_1.read())) + (f64::from_bits(0x3ff0000000000000_u64)));
+      pending_1.write(local_3);
+      pending_0.write(String::from("leaving"));
+      effect_1 = Some((AuthoringTransitionData0 { generation: local_3 },));
+      effect_2 = Some((local_3,));
+      let mut changed = false;
+      if let Some(next) = pending_1.finish() {
+        changed |= p::diff_f64(self.field_1, next);
+        self.field_1 = next;
+      }
+      if let Some(next) = pending_0.finish() {
+        changed |= (self.field_0 != next);
+        self.field_0 = next;
+      }
+      p::begin_delivery(cx);
+      if changed { self.__pui_refresh(false, cx); cx.notify(); }
+      if let Some(prepared_4) = effect_1.take() {
+        cx.emit(AuthoringTransitionSignal::beforeLeave((&(prepared_4).0).clone()));
+      }
+      if let Some(prepared_5) = effect_2.take() {
+        let start_arg_6 = (prepared_5).0;
+        let start_arg_7 = String::from("leave");
+        self.owned_task_0.defer(cx, move |owner, cx| owner.__pui_task_3_entry(cx, start_arg_6, start_arg_7));
+      }
+      self.publication.mark(cx, true, Self::__pui_resume);
+      return Committed;
+    }
+    AuthoringTransitionCommand::Action7(arg_0) => {
+      let mut pending_0 = p::PendingWrite::new(&self.field_0);
+      let mut effect_1: Option<()> = None;
+      let mut effect_2: Option<(AuthoringTransitionData0,)> = None;
+      let mut effect_3: Option<()> = None;
+      let mut effect_4: Option<(AuthoringTransitionData0,)> = None;
+      if !((*(&self.field_1) == arg_0)) {
+        return Committed;
+      }
+      let local_5: String = String::from((pending_0.read()).as_str());
+      if (local_5.as_str() == "entering") {
+        effect_1 = Some(());
+        pending_0.write(String::from("entered"));
+        effect_2 = Some((AuthoringTransitionData0 { generation: arg_0 },));
+        let mut changed = false;
+        if let Some(next) = pending_0.finish() {
+          changed |= (self.field_0 != next);
+          self.field_0 = next;
+        }
+        p::begin_delivery(cx);
+        if changed { self.__pui_refresh(false, cx); cx.notify(); }
+        if let Some(prepared_6) = effect_1.take() {
+          self.owned_task_0.defer_cancel(cx);
+        }
+        if let Some(prepared_7) = effect_2.take() {
+          cx.emit(AuthoringTransitionSignal::afterEnter((&(prepared_7).0).clone()));
+        }
+        self.publication.mark(cx, true, Self::__pui_resume);
+        return Committed;
+      }
+      if (local_5.as_str() == "leaving") {
+        effect_3 = Some(());
+        pending_0.write(String::from("closed"));
+        effect_4 = Some((AuthoringTransitionData0 { generation: arg_0 },));
+      }
+      let mut changed = false;
+      if let Some(next) = pending_0.finish() {
+        changed |= (self.field_0 != next);
+        self.field_0 = next;
+      }
+      p::begin_delivery(cx);
+      if changed { self.__pui_refresh(false, cx); cx.notify(); }
+      if let Some(prepared_8) = effect_3.take() {
+        self.owned_task_0.defer_cancel(cx);
+      }
+      if let Some(prepared_9) = effect_4.take() {
+        cx.emit(AuthoringTransitionSignal::afterLeave((&(prepared_9).0).clone()));
+      }
+      self.publication.mark(cx, true, Self::__pui_resume);
+      return Committed;
+    }
+    AuthoringTransitionCommand::Action4() => {
+      let mut effect_1: Option<(AuthoringTransitionData0,)> = None;
+      let mut effect_2: Option<(f64,)> = None;
+      if !(*(&self.props.appear)) {
+        return Committed;
+      }
+      let local_3: f64 = *(&self.field_1);
+      effect_1 = Some((AuthoringTransitionData0 { generation: local_3 },));
+      effect_2 = Some((local_3,));
+      p::begin_delivery(cx);
+      if let Some(prepared_4) = effect_1.take() {
+        cx.emit(AuthoringTransitionSignal::beforeEnter((&(prepared_4).0).clone()));
+      }
+      if let Some(prepared_5) = effect_2.take() {
+        let start_arg_6 = (prepared_5).0;
+        let start_arg_7 = String::from("enter");
+        self.owned_task_0.defer(cx, move |owner, cx| owner.__pui_task_3_entry(cx, start_arg_6, start_arg_7));
+      }
+      self.publication.mark(cx, true, Self::__pui_resume);
+      return Committed;
+    }
+  }
+}
+fn __pui_fn_0(p0: bool) -> String {
+  return (if p0 { String::from("entering") } else { String::from("closed") });
+}
+fn __pui_fn_1(p0: bool) -> f64 {
+  return (if p0 { f64::from_bits(0x3ff0000000000000_u64) } else { f64::from_bits(0x0000000000000000_u64) });
+}
+fn __pui_fn_2(f0: &str) -> bool {
+  return !((f0 == "closed"));
+}
+fn __pui_fn_8(f0: &str) -> String {
+  return String::from(f0);
+}
+fn __pui_fn_9(f1: f64) -> f64 {
+  return f1;
+}
+fn __pui_fn_10(f0: &str) -> String {
+  return String::from(f0);
+}
+fn __pui_fn_11(f0: &str) -> g::ArcCow<'static, [Str]> {
+  return (if Self::__pui_fn_2(f0) { { static T: &[Str] = &[Str::new_static("transition-present")]; g::ArcCow::Borrowed(T) } } else { { static T: &[Str] = &[Str::new_static("transition-closed")]; g::ArcCow::Borrowed(T) } });
+}
+fn __pui_task_3_seg_1(&mut self, cx: &mut Cx<Self>, cap_0: f64, cap_1: String) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+  let mut pending_0 = p::PendingWrite::new(&self.field_0);
+  if !((*(&self.field_1) == cap_0)) {
+    return Ok(ot::TaskStep::complete(()));
+  }
+  if (cap_1.as_str() == "enter") {
+    if ((pending_0.read()).as_str() == "entering") {
+      pending_0.write(String::from("entered"));
+    }
+    let mut changed = false;
+    if let Some(next) = pending_0.finish() {
+      changed |= (self.field_0 != next);
+      self.field_0 = next;
+    }
+    if changed {
+      p::begin_delivery(cx);
+      if changed { self.__pui_refresh(false, cx); cx.notify(); }
+      self.publication.mark(cx, true, Self::__pui_resume);
+    }
+    return Ok(ot::TaskStep::complete(()));
+  }
+  if (cap_1.as_str() == "leave") {
+    if ((pending_0.read()).as_str() == "leaving") {
+      pending_0.write(String::from("closed"));
+    }
+  }
+  let mut changed = false;
+  if let Some(next) = pending_0.finish() {
+    changed |= (self.field_0 != next);
+    self.field_0 = next;
+  }
+  if changed {
+    p::begin_delivery(cx);
+    if changed { self.__pui_refresh(false, cx); cx.notify(); }
+    self.publication.mark(cx, true, Self::__pui_resume);
+  }
+  return Ok(ot::TaskStep::complete(()));
+}
+fn __pui_task_3_entry(&mut self, cx: &mut Cx<Self>, cap_0: f64, cap_1: String) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+  let mut pending_0 = p::PendingWrite::new(&self.field_0);
+  let local_1: f64 = cap_0;
+  let local_2: String = String::from(cap_1.as_str());
+  let ext_arg_3_0 = local_1;
+  let ext_arg_4_1 = local_2;
+  let carry_5: f64 = cap_0;
+  let carry_6: String = cap_1;
+  return Ok(ot::TaskStep::awaiting(move |cx| __pui_ext_0(ext_arg_3_0, ext_arg_4_1, cx), move |owner: &mut Self, cx, _| owner.__pui_task_3_seg_1(cx, carry_5, carry_6)));
+}
+}
+impl g::Render for AuthoringTransition {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    let text_1 = Str::from(Self::__pui_fn_10((&self.field_0).as_str()));
+    {
+      let mut node = g::div();
+      if let Some(r) = &self.scope.resolve_token { for t in (Self::__pui_fn_11((&self.field_0).as_str())).iter() { r(t.as_str(), node.style()); } }
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node = node.child(g::Text::new(("AuthoringTransition/1", cx.entity_id()).into(), text_1));
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;

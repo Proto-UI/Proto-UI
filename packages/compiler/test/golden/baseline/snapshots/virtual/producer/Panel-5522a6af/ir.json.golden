@@ -1,0 +1,203 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "source": {
+    "file": "entry.ts",
+    "start": 79,
+    "end": 560
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "drv_total:1",
+        "name": "total",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 277,
+          "end": 345
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "4000000000000000"
+              }
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "4000000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 291,
+            "end": 345
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_label:2",
+        "name": "label",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 396,
+          "end": 489
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "and",
+              "left": {
+                "kind": "bin",
+                "op": "eq",
+                "left": {
+                  "kind": "derived",
+                  "id": "drv_total:1"
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "4010000000000000"
+                  }
+                },
+                "operandType": "number"
+              },
+              "right": {
+                "kind": "bin",
+                "op": "eq",
+                "left": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "4000000000000000"
+                  }
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "4000000000000000"
+                  }
+                },
+                "operandType": "number"
+              }
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "shared"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "wrong"
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 412,
+            "end": 489
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_total:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:3",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 533,
+          "end": 548
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_label:2"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 533,
+            "end": 548
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_label:2"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:3",
+        "source": {
+          "file": "entry.ts",
+          "start": 533,
+          "end": 548
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 513,
+      "end": 550
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

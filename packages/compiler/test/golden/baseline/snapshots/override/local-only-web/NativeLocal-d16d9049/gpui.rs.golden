@@ -1,0 +1,138 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+#[derive(Clone, Debug)] pub struct NativeLocalProps {  }
+impl NativeLocalProps { pub fn new() -> Self { Self {  } } }
+impl Default for NativeLocalProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct NativeLocalProjection {  }
+impl NativeLocalProjection {  }
+pub struct NativeLocal { props: NativeLocalProps, appearance: Option<Box<dyn Fn(&NativeLocalProjection, &mut Sty)>>, field_0: f64, field_1: f64, field_2: f64, field_3: bool }
+impl NativeLocal {
+pub fn new(props: NativeLocalProps) -> Self {
+  let field_0 = Self::__pui_fn_0();
+  let field_1 = Self::__pui_fn_1();
+  let field_2 = Self::__pui_fn_2();
+  let field_3 = Self::__pui_fn_3();
+  Self { props, appearance: None, field_0, field_1, field_2, field_3 }
+}
+pub fn with_appearance(mut self, s: impl Fn(&NativeLocalProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
+pub fn projection(&self) -> NativeLocalProjection { NativeLocalProjection {  } }
+pub fn set_props(&mut self, props: NativeLocalProps, cx: &mut Cx<Self>) -> ActionOutcome {
+  let changed = false; self.props = props;
+  if changed {
+    cx.notify();
+  }
+  Committed
+}
+fn __pui_value_5(&mut self, cx: &mut Cx<Self>) -> p::ValueCompletion<f64> {
+  let __prev_0 = self.field_0.clone();
+  let __prev_1 = self.field_1.clone();
+  let __prev_3 = self.field_3.clone();
+  let __prev_2 = self.field_2.clone();
+  self.field_0 = ((*(&self.field_0)) + (f64::from_bits(0x3ff0000000000000_u64)));
+  self.field_1 = *(&self.field_0);
+  self.field_3 = true;
+  if (*(&self.field_0) == f64::from_bits(0x3ff0000000000000_u64)) {
+    self.field_2 = f64::from_bits(0x8000000000000000_u64);
+    let local_1: f64 = *(&self.field_1);
+    let mut changed = false;
+    changed |= p::diff_f64(__prev_0, self.field_0);
+    changed |= p::diff_f64(__prev_1, self.field_1);
+    changed |= (__prev_3 != self.field_3);
+    changed |= p::diff_f64(__prev_2, self.field_2);
+    if changed {
+      if changed { cx.notify(); }
+    }
+    return p::ValueCompletion::Committed(local_1);
+  }
+  if (*(&self.field_0) == f64::from_bits(0x4000000000000000_u64)) {
+    self.field_2 = f64::from_bits(0x7ff8000000000000_u64);
+    let local_2: f64 = *(&self.field_1);
+    let mut changed = false;
+    changed |= p::diff_f64(__prev_0, self.field_0);
+    changed |= p::diff_f64(__prev_1, self.field_1);
+    changed |= (__prev_3 != self.field_3);
+    changed |= p::diff_f64(__prev_2, self.field_2);
+    if changed {
+      if changed { cx.notify(); }
+    }
+    return p::ValueCompletion::Committed(local_2);
+  }
+  if (*(&self.field_0) == f64::from_bits(0x4008000000000000_u64)) {
+    self.field_2 = f64::from_bits(0x7ff8000000000000_u64);
+    let local_3: f64 = *(&self.field_1);
+    let mut changed = false;
+    changed |= p::diff_f64(__prev_0, self.field_0);
+    changed |= p::diff_f64(__prev_1, self.field_1);
+    changed |= (__prev_3 != self.field_3);
+    changed |= p::diff_f64(__prev_2, self.field_2);
+    if changed {
+      if changed { cx.notify(); }
+    }
+    return p::ValueCompletion::Committed(local_3);
+  }
+  self.field_2 = f64::from_bits(0x0000000000000000_u64);
+  self.field_3 = false;
+  let local_4: f64 = *(&self.field_1);
+  let mut changed = false;
+  changed |= p::diff_f64(__prev_0, self.field_0);
+  changed |= p::diff_f64(__prev_1, self.field_1);
+  changed |= (__prev_3 != self.field_3);
+  changed |= p::diff_f64(__prev_2, self.field_2);
+  if changed {
+    if changed { cx.notify(); }
+  }
+  return p::ValueCompletion::Committed(local_4);
+}
+fn __pui_submit_value_5(&mut self, cx: &mut Cx<Self>, reply: p::ValueReply<f64>) {
+  let result = self.__pui_value_5(cx); reply.complete(result);
+}
+fn __pui_fn_0() -> f64 {
+  return f64::from_bits(0x0000000000000000_u64);
+}
+fn __pui_fn_1() -> f64 {
+  return f64::from_bits(0x0000000000000000_u64);
+}
+fn __pui_fn_2() -> f64 {
+  return f64::from_bits(0x0000000000000000_u64);
+}
+fn __pui_fn_3() -> bool {
+  return false;
+}
+fn __pui_fn_4(f0: f64) -> bool {
+  return ((f0) >= (f64::from_bits(0x4010000000000000_u64)));
+}
+fn __pui_fn_6(f0: f64, f2: f64, f1: f64, f3: bool) -> String {
+  let local_1: f64 = f0;
+  let local_2: f64 = f2;
+  let local_3: String = (if (local_1 == f64::from_bits(0x0000000000000000_u64)) { String::from("zero") } else { (if (local_1 == f64::from_bits(0x3ff0000000000000_u64)) { String::from("one") } else { (if (local_1 == f64::from_bits(0x4000000000000000_u64)) { String::from("two") } else { (if (local_1 == f64::from_bits(0x4008000000000000_u64)) { String::from("three") } else { String::from("four") }) }) }) });
+  let local_4: String = (if (local_2 != local_2) { String::from("NaN") } else { (if (((f64::from_bits(0x3ff0000000000000_u64)) / (local_2)) == -(f64::from_bits(0x7ff0000000000000_u64))) { String::from("-0") } else { String::from("+0") }) });
+  return ((((((((((((local_3) + ":")) + local_4.as_str())) + ":")) + (if (f1 == local_1) { "copied" } else { "stale" }))) + ":")) + (if f3 { "active" } else { "idle" }));
+}
+fn __pui_fn_7(f0: f64, f2: f64, f1: f64, f3: bool) -> String {
+  return Self::__pui_fn_6(f0, f2, f1, f3);
+}
+fn __pui_fn_8(f0: f64) -> bool {
+  return Self::__pui_fn_4(f0);
+}
+}
+impl g::Render for NativeLocal {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    let text_1 = Str::from(Self::__pui_fn_7(*(&self.field_0), *(&self.field_2), *(&self.field_1), *(&self.field_3)));
+    {
+      let mut node = g::div().id(("NativeLocal", cx.entity_id())).role(g::Role::Button);
+      node = node.aria_label(text_1.clone());
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      let disabled = Self::__pui_fn_8(*(&self.field_0));
+      if !disabled { node = node.tab_index(0); node = node.on_click(cx.listener(|view, ev: &g::ClickEvent, window, cx| { if Self::__pui_fn_8(*(&view.field_0)) { return; } p::dispatch_action(true, view, cx, move |__pui_v, __pui_c| __pui_v.__pui_action_5(__pui_c), |_, _| {});  })); }
+      node = node.child(text_1);
+      p::button_availability(node, disabled)
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;

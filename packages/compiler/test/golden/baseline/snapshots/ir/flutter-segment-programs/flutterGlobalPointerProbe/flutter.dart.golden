@@ -1,0 +1,190 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter/gestures.dart';
+import 'proto_support.dart';
+
+final class FlutterGlobalPointerProbeData0 {
+  const FlutterGlobalPointerProbeData0({required this.pointerType, required this.pointerButtons});
+  final String pointerType;
+  final String pointerButtons;
+  @override bool operator ==(Object other) => other is FlutterGlobalPointerProbeData0 && pointerType == other.pointerType && pointerButtons == other.pointerButtons;
+  @override int get hashCode => Object.hashAll([FlutterGlobalPointerProbeData0, pointerType, pointerButtons]);
+}
+
+class FlutterGlobalPointerProbe extends StatefulWidget {
+  const FlutterGlobalPointerProbe({super.key, this.onSeen});
+  final ValueChanged<String>? onSeen;
+  @override State<FlutterGlobalPointerProbe> createState() => FlutterGlobalPointerProbeState();
+}
+
+class FlutterGlobalPointerProbeState extends State<FlutterGlobalPointerProbe> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late int _inputViewId;
+  bool _inputsAttached = false;
+  late final FlutterGlobalPointerProbeHandle handle = FlutterGlobalPointerProbeHandle._(this);
+  late double _count;
+  final GlobalKey _viewKey = GlobalKey();
+  bool _viewMounted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _count = _zero();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _inputViewId = View.of(context).viewId;
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _detachInputs();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _endView(errors);
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  void _beginView() {
+    if (!mounted || _viewRetiring) return;
+    if (!_inputsAttached) {
+      _inputsAttached = true;
+      GestureBinding.instance.pointerRouter.addGlobalRoute(_globalPointer);
+    }
+    if (_viewMounted) return;
+    _viewMounted = true;
+  }
+
+  void _endView([List<FlutterErrorDetails>? parentErrors]) {
+    if (!_viewMounted) return;
+    _viewMounted = false;
+    final errors = parentErrors ?? <FlutterErrorDetails>[];
+    try {
+      _detachInputs();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    if (parentErrors == null) {
+      for (final error in errors) {
+        FlutterError.reportError(error);
+      }
+    }
+  }
+
+  void _detachInputs() {
+    if (!_inputsAttached) return;
+    _inputsAttached = false;
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_globalPointer);
+  }
+
+  void _globalPointer(PointerEvent event) {
+    if (!mounted || _viewRetiring || !_inputsAttached || event.viewId != _inputViewId) return;
+    if (event is PointerDownEvent) {
+      _input0(FlutterGlobalPointerProbeData0(pointerType: protoPointerType(event.kind), pointerButtons: event.buttons == 0 ? 'none' : 'active'));
+    }
+    if (event is PointerMoveEvent || event is PointerHoverEvent) {
+      _input1(FlutterGlobalPointerProbeData0(pointerType: protoPointerType(event.kind), pointerButtons: event.buttons == 0 ? 'none' : 'active'));
+    }
+    if (event is PointerUpEvent) {
+      _input2(FlutterGlobalPointerProbeData0(pointerType: protoPointerType(event.kind), pointerButtons: event.buttons == 0 ? 'none' : 'active'));
+    }
+    if (event is PointerCancelEvent) {
+      _input3(FlutterGlobalPointerProbeData0(pointerType: protoPointerType(event.kind), pointerButtons: event.buttons == 0 ? 'none' : 'active'));
+    }
+  }
+
+  double _zero() {
+    return 0.0;
+  }
+
+  double _read_count() {
+    return _count;
+  }
+
+  ProtoActionDispatch<void> _input0(FlutterGlobalPointerProbeData0 facts) {
+    return _actions.run<void>(() {
+      var pending_count = _count;
+      pending_count = (pending_count + 1.0);
+      final operand = ((('pointer.down:' + facts.pointerType) + ':') + facts.pointerButtons);
+      _count = pending_count;
+      _actions.effect(() { widget.onSeen?.call(operand); });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _input1(FlutterGlobalPointerProbeData0 facts) {
+    return _actions.run<void>(() {
+      var pending_count = _count;
+      pending_count = (pending_count + 1.0);
+      final operand = ((('pointer.move:' + facts.pointerType) + ':') + facts.pointerButtons);
+      _count = pending_count;
+      _actions.effect(() { widget.onSeen?.call(operand); });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _input2(FlutterGlobalPointerProbeData0 facts) {
+    return _actions.run<void>(() {
+      var pending_count = _count;
+      pending_count = (pending_count + 1.0);
+      final operand = ((('pointer.up:' + facts.pointerType) + ':') + facts.pointerButtons);
+      _count = pending_count;
+      _actions.effect(() { widget.onSeen?.call(operand); });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _input3(FlutterGlobalPointerProbeData0 facts) {
+    return _actions.run<void>(() {
+      var pending_count = _count;
+      pending_count = (pending_count + 1.0);
+      final operand = ((('pointer.cancel:' + facts.pointerType) + ':') + facts.pointerButtons);
+      _count = pending_count;
+      _actions.effect(() { widget.onSeen?.call(operand); });
+      return;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ProtoViewEpoch(key: _viewKey, onMounted: _beginView, onUnmounted: _endView, onDetached: _detachInputs, child: const SizedBox.shrink());
+  }
+}
+
+class FlutterGlobalPointerProbeHandle {
+  FlutterGlobalPointerProbeHandle._(this._state);
+  final FlutterGlobalPointerProbeState _state;
+  double get count { if (!_state.mounted) throw StateError('Disposed.'); return _state._read_count(); }
+}

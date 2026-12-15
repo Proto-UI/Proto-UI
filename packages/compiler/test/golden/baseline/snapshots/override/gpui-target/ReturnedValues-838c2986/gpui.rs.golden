@@ -1,0 +1,158 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+#[derive(Clone, Debug, PartialEq)] pub struct ReturnedValuesData0 { pub label: String, pub total: f64 }
+fn __pui_changed_0(l: &ReturnedValuesData0, r: &ReturnedValuesData0) -> bool { (l.label != r.label) || p::diff_f64(l.total, r.total) }
+#[derive(Clone, Debug)] pub struct ReturnedValuesProps {  }
+impl ReturnedValuesProps { pub fn new() -> Self { Self {  } } }
+impl Default for ReturnedValuesProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct ReturnedValuesProjection { current: f64 }
+impl ReturnedValuesProjection { pub fn current(&self) -> f64 { self.current } }
+#[derive(Clone, Debug)] pub enum ReturnedValuesSignal { changed(f64) }
+impl g::EventEmitter<ReturnedValuesSignal> for ReturnedValues {}
+pub struct ReturnedValues { props: ReturnedValuesProps, appearance: Option<Box<dyn Fn(&ReturnedValuesProjection, &mut Sty)>>, field_0: f64, publication: p::PublicationQueue<ReturnedValuesCommand> }
+pub struct ReturnedValuesActions<'a, 'app> { owner: &'a mut ReturnedValues, cx: &'a mut Cx<'app, ReturnedValues> }
+impl ReturnedValuesActions<'_, '_> {
+  pub fn increment(&mut self, arg_0: f64) -> p::ValueOutcome<f64> {
+    if !self.owner.publication.publishing && !p::is_delivering(self.cx) { return self.owner.__pui_value_1(self.cx, arg_0).into(); }
+    p::queue_value(!self.owner.publication.publishing, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_1(cx, arg_0, reply))
+  }
+  pub fn snapshot(&mut self, arg_0: bool) -> p::ValueOutcome<ReturnedValuesData0> {
+    if !self.owner.publication.publishing && !p::is_delivering(self.cx) { return self.owner.__pui_value_2(self.cx, arg_0).into(); }
+    p::queue_value(!self.owner.publication.publishing, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_2(cx, arg_0, reply))
+  }
+  pub fn announce(&mut self, arg_0: f64) -> p::ValueOutcome<f64> {
+    if !self.owner.publication.publishing && !p::is_delivering(self.cx) { return self.owner.__pui_value_3(self.cx, arg_0).into(); }
+    p::queue_value(!self.owner.publication.publishing, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_3(cx, arg_0, reply))
+  }
+  pub fn echo(&mut self, arg_0: String) -> p::ValueOutcome<String> {
+    if !self.owner.publication.publishing && !p::is_delivering(self.cx) { return self.owner.__pui_value_4(self.cx, arg_0).into(); }
+    p::queue_value(!self.owner.publication.publishing, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_4(cx, arg_0, reply))
+  }
+  pub fn idle(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(ReturnedValuesCommand::Action5(), __pui_c), |_, _| {}) }
+}
+enum ReturnedValuesCommand { Props(ReturnedValuesProps), Action5(), Value1(f64, p::ValueReply<f64>), Value2(bool, p::ValueReply<ReturnedValuesData0>), Value3(f64, p::ValueReply<f64>), Value4(String, p::ValueReply<String>) }
+impl ReturnedValues {
+pub fn new(props: ReturnedValuesProps) -> Self {
+  let field_0 = Self::__pui_fn_0();
+  Self { props, appearance: None, field_0, publication: p::PublicationQueue::new() }
+}
+pub fn with_appearance(mut self, s: impl Fn(&ReturnedValuesProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
+pub fn projection(&self) -> ReturnedValuesProjection { ReturnedValuesProjection { current: Self::__pui_fn_6(*(&self.field_0)) } }
+pub fn set_props(&mut self, props: ReturnedValuesProps, cx: &mut Cx<Self>) -> ActionOutcome {  self.__pui_submit(ReturnedValuesCommand::Props(props), cx) }
+pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> ReturnedValuesActions<'a, 'app> { ReturnedValuesActions { owner: self, cx } }
+fn __pui_submit(&mut self, cmd: ReturnedValuesCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  if self.publication.publishing { self.publication.q.push_back(cmd); return Queued; }
+  self.__pui_run(cmd, cx)
+}
+fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+  self.publication.publishing = false;
+  while !self.publication.publishing {
+    let Some(cmd) = self.publication.q.pop_front() else { break; };
+    self.__pui_run(cmd, cx);
+  }
+}
+fn __pui_run(&mut self, cmd: ReturnedValuesCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  match cmd {
+    ReturnedValuesCommand::Props(props) => {
+      let changed = false; self.props = props;
+      if changed {
+        p::begin_delivery(cx);
+        cx.notify();
+        self.publication.mark(cx, true, Self::__pui_resume);
+      }
+      Committed
+    }
+    ReturnedValuesCommand::Action5() => {
+      return Committed;
+    }
+    ReturnedValuesCommand::Value1(arg_0, reply) => { let result = self.__pui_value_1(cx, arg_0); reply.complete(result); Committed }
+    ReturnedValuesCommand::Value2(arg_0, reply) => { let result = self.__pui_value_2(cx, arg_0); reply.complete(result); Committed }
+    ReturnedValuesCommand::Value3(arg_0, reply) => { let result = self.__pui_value_3(cx, arg_0); reply.complete(result); Committed }
+    ReturnedValuesCommand::Value4(arg_0, reply) => { let result = self.__pui_value_4(cx, arg_0); reply.complete(result); Committed }
+  }
+}
+fn __pui_value_1(&mut self, cx: &mut Cx<Self>, arg_0: f64) -> p::ValueCompletion<f64> {
+  let __prev_0 = self.field_0.clone();
+  self.field_0 = ((*(&self.field_0)) + (arg_0));
+  let local_1: f64 = *(&self.field_0);
+  let mut changed = false;
+  changed |= p::diff_f64(__prev_0, self.field_0);
+  if changed {
+    p::begin_delivery(cx);
+    if changed { cx.notify(); }
+    self.publication.mark(cx, true, Self::__pui_resume);
+  }
+  return p::ValueCompletion::Committed(local_1);
+}
+fn __pui_submit_value_1(&mut self, cx: &mut Cx<Self>, arg_0: f64, reply: p::ValueReply<f64>) {
+  if self.publication.publishing { self.publication.q.push_back(ReturnedValuesCommand::Value1(arg_0, reply)); return; }
+  let result = self.__pui_value_1(cx, arg_0); reply.complete(result);
+}
+fn __pui_value_2(&mut self, cx: &mut Cx<Self>, arg_0: bool) -> p::ValueCompletion<ReturnedValuesData0> {
+  if arg_0 {
+    let local_1: ReturnedValuesData0 = ReturnedValuesData0 { total: *(&self.field_0), label: String::from("detailed") };
+    return p::ValueCompletion::Committed(local_1);
+  }
+  let local_2: ReturnedValuesData0 = ReturnedValuesData0 { total: *(&self.field_0), label: String::from("brief") };
+  return p::ValueCompletion::Committed(local_2);
+}
+fn __pui_submit_value_2(&mut self, cx: &mut Cx<Self>, arg_0: bool, reply: p::ValueReply<ReturnedValuesData0>) {
+  if self.publication.publishing { self.publication.q.push_back(ReturnedValuesCommand::Value2(arg_0, reply)); return; }
+  let result = self.__pui_value_2(cx, arg_0); reply.complete(result);
+}
+fn __pui_value_3(&mut self, cx: &mut Cx<Self>, arg_0: f64) -> p::ValueCompletion<f64> {
+  let mut pending_0 = p::PendingWrite::new(&self.field_0);
+  let local_1: f64 = *(pending_0.read());
+  pending_0.write(((*(pending_0.read())) + (arg_0)));
+  let local_2: f64 = *(pending_0.read());
+  let mut changed = false;
+  if let Some(next) = pending_0.finish() {
+    changed |= p::diff_f64(self.field_0, next);
+    self.field_0 = next;
+  }
+  p::begin_delivery(cx);
+  if changed { cx.notify(); }
+  cx.emit(ReturnedValuesSignal::changed(local_1));
+  self.publication.mark(cx, true, Self::__pui_resume);
+  return p::ValueCompletion::Committed(local_2);
+}
+fn __pui_submit_value_3(&mut self, cx: &mut Cx<Self>, arg_0: f64, reply: p::ValueReply<f64>) {
+  if self.publication.publishing { self.publication.q.push_back(ReturnedValuesCommand::Value3(arg_0, reply)); return; }
+  let result = self.__pui_value_3(cx, arg_0); reply.complete(result);
+}
+fn __pui_value_4(&mut self, cx: &mut Cx<Self>, arg_0: String) -> p::ValueCompletion<String> {
+  let local_1: String = arg_0;
+  return p::ValueCompletion::Committed(local_1);
+}
+fn __pui_submit_value_4(&mut self, cx: &mut Cx<Self>, arg_0: String, reply: p::ValueReply<String>) {
+  if self.publication.publishing { self.publication.q.push_back(ReturnedValuesCommand::Value4(arg_0, reply)); return; }
+  let result = self.__pui_value_4(cx, arg_0); reply.complete(result);
+}
+fn __pui_fn_0() -> f64 {
+  return f64::from_bits(0x0000000000000000_u64);
+}
+fn __pui_fn_6(f0: f64) -> f64 {
+  return f0;
+}
+fn __pui_fn_7() -> String {
+  return String::from("ready");
+}
+}
+impl g::Render for ReturnedValues {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    let text_1 = Str::from(Self::__pui_fn_7());
+    {
+      let mut node = g::div().flex().flex_row();
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node = node.child(g::Text::new(("ReturnedValues/1", cx.entity_id()).into(), text_1));
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;

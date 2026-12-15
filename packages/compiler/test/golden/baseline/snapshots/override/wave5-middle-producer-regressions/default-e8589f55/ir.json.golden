@@ -1,0 +1,427 @@
+{
+  "version": 6,
+  "id": "Input",
+  "name": "Input",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+    "start": 339,
+    "end": 1097
+  },
+  "props": [],
+  "consumes": [
+    {
+      "key": "ctxk:0",
+      "binding": {
+        "id": "ctx_flag:1",
+        "name": "flag",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 428,
+          "end": 453
+        }
+      }
+    },
+    {
+      "key": "ctxk:1",
+      "binding": {
+        "id": "ctx_maybe:2",
+        "name": "maybe",
+        "type": "data:0",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 477,
+          "end": 503
+        }
+      }
+    },
+    {
+      "key": "ctxk:2",
+      "binding": {
+        "id": "ctx_outcome:3",
+        "name": "outcome",
+        "type": "data:3",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 529,
+          "end": 557
+        }
+      }
+    }
+  ],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_out:4",
+        "name": "out",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 579,
+          "end": 635
+        }
+      },
+      "init": "init_out:5"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_out:5",
+        "name": "init_out",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 625,
+          "end": 632
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 631,
+            "end": 632
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_probe:6",
+        "name": "probe",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 679,
+          "end": 957
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "context",
+            "id": "ctx_flag:1"
+          },
+          "then": [],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 700,
+            "end": 732
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_m:7",
+            "name": "m",
+            "type": "data:0",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+              "start": 749,
+              "end": 767
+            }
+          },
+          "value": {
+            "kind": "context",
+            "id": "ctx_maybe:2"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 743,
+            "end": 768
+          }
+        },
+        {
+          "kind": "match",
+          "mode": "presence",
+          "discriminant": "kind",
+          "value": {
+            "kind": "ref",
+            "id": "v_m:7"
+          },
+          "cases": [
+            {
+              "tag": "present",
+              "body": []
+            },
+            {
+              "tag": "omitted",
+              "body": []
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 779,
+            "end": 818
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_o:8",
+            "name": "o",
+            "type": "data:3",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+              "start": 835,
+              "end": 855
+            }
+          },
+          "value": {
+            "kind": "context",
+            "id": "ctx_outcome:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 829,
+            "end": 856
+          }
+        },
+        {
+          "kind": "match",
+          "mode": "tagged",
+          "discriminant": "kind",
+          "value": {
+            "kind": "ref",
+            "id": "v_o:8"
+          },
+          "cases": [
+            {
+              "tag": "err",
+              "body": []
+            },
+            {
+              "tag": "ok",
+              "body": []
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 867,
+            "end": 920
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_out:4",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "3ff0000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 931,
+            "end": 947
+          }
+        }
+      ],
+      "dependencies": [
+        "ctx_flag:1",
+        "ctx_maybe:2",
+        "ctx_outcome:3"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_out:9",
+        "name": "proj_out",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 1035,
+          "end": 1038
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_out:4"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_out:4"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1035,
+            "end": 1038
+          }
+        }
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "out",
+      "fn": "proj_out:9"
+    }
+  ],
+  "actions": [
+    {
+      "name": "probe",
+      "fn": "act_probe:6"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+      "start": 1066,
+      "end": 1080
+    }
+  },
+  "types": [
+    {
+      "kind": "presence",
+      "value": "number",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 195,
+        "end": 238
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "value",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 267,
+            "end": 318
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 267,
+        "end": 318
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "error",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 267,
+            "end": 318
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 267,
+        "end": 318
+      }
+    },
+    {
+      "kind": "tagged",
+      "discriminant": "kind",
+      "cases": [
+        {
+          "tag": "err",
+          "payload": "data:2",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 267,
+            "end": 318
+          }
+        },
+        {
+          "tag": "ok",
+          "payload": "data:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 267,
+            "end": 318
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 267,
+        "end": 318
+      }
+    }
+  ],
+  "keys": [
+    {
+      "binding": {
+        "id": "ctxk:0",
+        "name": "Flag",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 135,
+          "end": 168
+        }
+      },
+      "debugName": "flag",
+      "exportName": "Flag"
+    },
+    {
+      "binding": {
+        "id": "ctxk:1",
+        "name": "Maybe",
+        "type": "data:0",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 195,
+          "end": 238
+        }
+      },
+      "debugName": "maybe",
+      "exportName": "Maybe"
+    },
+    {
+      "binding": {
+        "id": "ctxk:2",
+        "name": "Outcome",
+        "type": "data:3",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 267,
+          "end": 318
+        }
+      },
+      "debugName": "outcome",
+      "exportName": "Outcome"
+    }
+  ],
+  "externs": [],
+  "components": []
+}

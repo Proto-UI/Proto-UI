@@ -1,0 +1,5 @@
+{
+  "code": "host-name",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/vue-backend-programs.ts:0-0: web-components cannot expose \"prefix\". HTMLElement member, lifecycle callback, or reserved property already uses this name."
+}

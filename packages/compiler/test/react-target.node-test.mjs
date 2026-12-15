@@ -9,7 +9,8 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import ts from 'typescript';
 import { emitReact } from '@proto.ui/compiler/targets/react';
-import { controlledSelection, readonlyBadge } from './fixtures/backend-programs.ts';
+import { controlledSelection, localCounter, readonlyBadge } from './fixtures/backend-programs.ts';
+import { lowerReference } from './reference/lower.mjs';
 import { authoredBadgeSource } from './fixtures/authoring-source.mjs';
 
 const require = createRequire(import.meta.url);
@@ -33,7 +34,16 @@ test('ordinary React consumer observes committed selection, real click, props an
   const authoredInput = authoredBadgeSource();
   if (retained)
     await writeFile(path.join(directory, 'authored-source.json'), JSON.stringify(authoredInput));
-  for (const program of [readonlyBadge(), controlledSelection(), authoredInput.component]) {
+  const counter = localCounter();
+  const selection = controlledSelection();
+  selection.view.children.push({ kind: 'slot', source: selection.view.source });
+  const connected = structuredClone(selection);
+  connected.name = 'ConnectedSelection';
+  connected.connections = [
+    { event: 'press.commit', fn: connected.view.activate, source: connected.view.source },
+  ];
+  delete connected.view.activate;
+  for (const program of [readonlyBadge(), selection, connected, authoredInput.component, counter]) {
     await writeFile(path.join(directory, `${program.name}.tsx`), emitReact(program));
   }
   const app = path.join(directory, 'app.tsx');
@@ -76,6 +86,21 @@ test('ordinary React consumer observes committed selection, real click, props an
       '.shenko-status-chip { color: rgb(60, 60, 60) } .shenko-status-online { color: rgb(0, 120, 55) } .shenko-status-dot { display: inline-block; width: 6px; height: 6px; }',
   });
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  // Execute the same semantic input in the independent reference and in the
+  // emitted React component, checking against the independently expected trace.
+  const reference = lowerReference(counter)({ props: { initial: 7 } });
+  t.after(() => reference.dispose());
+  const counterTrace = [await page.evaluate(() => window.selectionTrace.counterValue())];
+  const referenceTrace = [reference.handle.count];
+  for (let step = 0; step < 2; step++) {
+    assert.deepEqual(reference.handle.increment(), { status: 'committed' });
+    const result = await page.evaluate(() => window.selectionTrace.incrementCounter());
+    assert.deepEqual(result, { status: 'committed' });
+    counterTrace.push(await page.evaluate(() => window.selectionTrace.counterValue()));
+    referenceTrace.push(reference.handle.count);
+  }
+  assert.deepEqual(referenceTrace, [7, 8, 9]);
+  assert.deepEqual(counterTrace, referenceTrace);
   const authored = page.locator('#authored > span');
   const projection = () => page.evaluate(() => window.selectionTrace.authoredProjection());
   assert.deepEqual(await projection(), ['', 'offline']);
@@ -144,6 +169,25 @@ test('ordinary React consumer observes committed selection, real click, props an
   ]);
   assert.deepEqual(reentered.nested, [['queued', 2]]);
   assert.deepEqual(reentered.primary, ['C', 3]);
+
+  // The slot listener replaces the button before React delivers its collected parent listener.
+  for (const connection of [false, true]) {
+    const beforeReplacement = await snapshot();
+    await page.evaluate((connected) => window.selectionTrace.armReplacement(connected), connection);
+    const slot = primary.getByText('Choose', { exact: true });
+    await slot.click();
+    assert.equal(await page.evaluate(() => window.selectionTrace.retiredStatus()), 'disposed');
+    assert.deepEqual(await snapshot(), { ...beforeReplacement, primary: ['C', 0] });
+    assert.deepEqual(pageErrors, []);
+    assert.match(await primary.innerText(), /^New: C/);
+    await slot.click();
+    assert.deepEqual(await snapshot(), {
+      ...beforeReplacement,
+      primary: ['C', 1],
+      requests: [...beforeReplacement.requests, ['B', 'C', 1]],
+    });
+  }
+
   await page.evaluate(() => window.selectionTrace.hideSecondary());
   assert.equal(await secondary.isVisible(), false);
   assert.equal(

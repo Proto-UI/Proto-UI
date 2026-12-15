@@ -1,0 +1,354 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "source": {
+    "file": "entry.ts",
+    "start": 857,
+    "end": 1343
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_count:1",
+        "name": "count",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 925,
+          "end": 983
+        }
+      },
+      "init": "init_count:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_left:7",
+        "name": "left",
+        "type": "bool",
+        "source": {
+          "file": "entry.ts",
+          "start": 262,
+          "end": 320
+        }
+      },
+      "init": "init_left:8"
+    }
+  ],
+  "domains": [
+    {
+      "kind": "focus",
+      "focused": {
+        "id": "st_focused:4",
+        "name": "focused",
+        "type": "bool",
+        "source": {
+          "file": "entry.ts",
+          "start": 1089,
+          "end": 1102
+        }
+      },
+      "focusVisible": {
+        "id": "st_focusVisible:5",
+        "name": "focusVisible",
+        "type": "bool",
+        "source": {
+          "file": "entry.ts",
+          "start": 1089,
+          "end": 1102
+        }
+      },
+      "source": {
+        "file": "entry.ts",
+        "start": 1089,
+        "end": 1102
+      }
+    }
+  ],
+  "signals": [
+    {
+      "id": "ev_early:10",
+      "name": "early",
+      "type": "unit",
+      "source": {
+        "file": "entry.ts",
+        "start": 775,
+        "end": 798
+      }
+    },
+    {
+      "id": "ev_ :11",
+      "name": " ",
+      "type": "unit",
+      "source": {
+        "file": "entry.ts",
+        "start": 1212,
+        "end": 1233
+      }
+    }
+  ],
+  "capabilities": [
+    {
+      "kind": "focus",
+      "source": {
+        "file": "entry.ts",
+        "start": 1089,
+        "end": 1102
+      },
+      "inputs": [],
+      "meta": {
+        "command": "focusSelf"
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_count:2",
+        "name": "init_count",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 973,
+          "end": 980
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 979,
+            "end": 980
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_bump:3",
+        "name": "bump",
+        "type": "unit",
+        "source": {
+          "file": "entry.ts",
+          "start": 1023,
+          "end": 1066
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_count:1",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "state",
+              "id": "st_count:1"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 1032,
+            "end": 1066
+          }
+        }
+      ],
+      "dependencies": [
+        "st_count:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_count:6",
+        "name": "proj_count",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 1136,
+          "end": 1141
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_count:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_count:1"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 1136,
+            "end": 1141
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "init_left:8",
+        "name": "init_left",
+        "type": "bool",
+        "source": {
+          "file": "entry.ts",
+          "start": 306,
+          "end": 317
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 312,
+            "end": 317
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_left:9",
+        "name": "proj_left",
+        "type": "bool",
+        "source": {
+          "file": "entry.ts",
+          "start": 343,
+          "end": 344
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_left:7"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_left:7"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 343,
+            "end": 344
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:12",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 1328,
+          "end": 1331
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "x"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 1328,
+            "end": 1331
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "count",
+      "fn": "proj_count:6"
+    },
+    {
+      "name": "left",
+      "fn": "proj_left:9"
+    }
+  ],
+  "actions": [
+    {
+      "name": "bumped",
+      "fn": "act_bump:3"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:12",
+        "source": {
+          "file": "entry.ts",
+          "start": 1328,
+          "end": 1331
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 1307,
+      "end": 1333
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

@@ -1,0 +1,1067 @@
+{
+  "version": 6,
+  "id": "PropTaskPolicies",
+  "name": "PropTaskPolicies",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+    "start": 282,
+    "end": 2403
+  },
+  "props": [
+    {
+      "id": "prop:stamp",
+      "name": "stamp",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+        "start": 382,
+        "end": 423
+      },
+      "default": {
+        "kind": "text",
+        "value": "one"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_serialLog:1",
+        "name": "serialLog",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+          "start": 450,
+          "end": 513
+        }
+      },
+      "init": "init_serialLog:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_parallelLog:3",
+        "name": "parallelLog",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+          "start": 539,
+          "end": 604
+        }
+      },
+      "init": "init_parallelLog:4"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_serialLog:2",
+        "name": "init_serialLog",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+          "start": 502,
+          "end": 510
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": ""
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 508,
+            "end": 510
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_parallelLog:4",
+        "name": "init_parallelLog",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+          "start": 593,
+          "end": 601
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": ""
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 599,
+            "end": 601
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "tsk_serial:5",
+        "name": "serial",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+          "start": 706,
+          "end": 1502
+        }
+      },
+      "phase": "task",
+      "params": [
+        {
+          "id": "p_0_id",
+          "name": "id",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 719,
+            "end": 721
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_start:6",
+            "name": "start",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+              "start": 742,
+              "end": 771
+            }
+          },
+          "value": {
+            "kind": "prop",
+            "id": "prop:stamp"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 736,
+            "end": 772
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_serialLog:1",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "bin",
+              "op": "concat",
+              "left": {
+                "kind": "bin",
+                "op": "concat",
+                "left": {
+                  "kind": "bin",
+                  "op": "concat",
+                  "left": {
+                    "kind": "state",
+                    "id": "st_serialLog:1"
+                  },
+                  "right": {
+                    "kind": "ref",
+                    "id": "p_0_id"
+                  }
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": ":start@"
+                  }
+                }
+              },
+              "right": {
+                "kind": "ref",
+                "id": "v_start:6"
+              }
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": ";"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 781,
+            "end": 853
+          }
+        },
+        {
+          "kind": "await",
+          "binding": {
+            "id": "aw_first:7",
+            "name": "first",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+              "start": 868,
+              "end": 873
+            }
+          },
+          "extern": "loadItem",
+          "args": [
+            {
+              "kind": "bin",
+              "op": "concat",
+              "left": {
+                "kind": "ref",
+                "id": "p_0_id"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "-head"
+                }
+              }
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 876,
+            "end": 916
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_middle:8",
+            "name": "middle",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+              "start": 932,
+              "end": 962
+            }
+          },
+          "value": {
+            "kind": "prop",
+            "id": "prop:stamp"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 926,
+            "end": 963
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_serialLog:1",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "bin",
+              "op": "concat",
+              "left": {
+                "kind": "bin",
+                "op": "concat",
+                "left": {
+                  "kind": "bin",
+                  "op": "concat",
+                  "left": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "bin",
+                      "op": "concat",
+                      "left": {
+                        "kind": "bin",
+                        "op": "concat",
+                        "left": {
+                          "kind": "bin",
+                          "op": "concat",
+                          "left": {
+                            "kind": "state",
+                            "id": "st_serialLog:1"
+                          },
+                          "right": {
+                            "kind": "ref",
+                            "id": "p_0_id"
+                          }
+                        },
+                        "right": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "text",
+                            "value": ":head@"
+                          }
+                        }
+                      },
+                      "right": {
+                        "kind": "ref",
+                        "id": "v_start:6"
+                      }
+                    },
+                    "right": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": ">"
+                      }
+                    }
+                  },
+                  "right": {
+                    "kind": "ref",
+                    "id": "v_middle:8"
+                  }
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "="
+                  }
+                }
+              },
+              "right": {
+                "kind": "ref",
+                "id": "aw_first:7"
+              }
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": ";"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 972,
+            "end": 1102
+          }
+        },
+        {
+          "kind": "await",
+          "binding": {
+            "id": "aw_second:9",
+            "name": "second",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+              "start": 1117,
+              "end": 1123
+            }
+          },
+          "extern": "loadItem",
+          "args": [
+            {
+              "kind": "bin",
+              "op": "concat",
+              "left": {
+                "kind": "ref",
+                "id": "p_0_id"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "-tail"
+                }
+              }
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 1126,
+            "end": 1166
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_serialLog:1",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "bin",
+              "op": "concat",
+              "left": {
+                "kind": "bin",
+                "op": "concat",
+                "left": {
+                  "kind": "bin",
+                  "op": "concat",
+                  "left": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "bin",
+                      "op": "concat",
+                      "left": {
+                        "kind": "bin",
+                        "op": "concat",
+                        "left": {
+                          "kind": "bin",
+                          "op": "concat",
+                          "left": {
+                            "kind": "bin",
+                            "op": "concat",
+                            "left": {
+                              "kind": "bin",
+                              "op": "concat",
+                              "left": {
+                                "kind": "bin",
+                                "op": "concat",
+                                "left": {
+                                  "kind": "bin",
+                                  "op": "concat",
+                                  "left": {
+                                    "kind": "state",
+                                    "id": "st_serialLog:1"
+                                  },
+                                  "right": {
+                                    "kind": "ref",
+                                    "id": "p_0_id"
+                                  }
+                                },
+                                "right": {
+                                  "kind": "lit",
+                                  "value": {
+                                    "kind": "text",
+                                    "value": ":end@"
+                                  }
+                                }
+                              },
+                              "right": {
+                                "kind": "ref",
+                                "id": "v_start:6"
+                              }
+                            },
+                            "right": {
+                              "kind": "lit",
+                              "value": {
+                                "kind": "text",
+                                "value": ">"
+                              }
+                            }
+                          },
+                          "right": {
+                            "kind": "ref",
+                            "id": "v_middle:8"
+                          }
+                        },
+                        "right": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "text",
+                            "value": ">"
+                          }
+                        }
+                      },
+                      "right": {
+                        "kind": "prop",
+                        "id": "prop:stamp"
+                      }
+                    },
+                    "right": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": "="
+                      }
+                    }
+                  },
+                  "right": {
+                    "kind": "ref",
+                    "id": "aw_first:7"
+                  }
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "/"
+                  }
+                }
+              },
+              "right": {
+                "kind": "ref",
+                "id": "aw_second:9"
+              }
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": ";"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 1176,
+            "end": 1494
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:stamp",
+        "st_serialLog:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "tsk_parallel:10",
+        "name": "parallel",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+          "start": 1615,
+          "end": 1894
+        }
+      },
+      "phase": "task",
+      "params": [
+        {
+          "id": "p_0_id",
+          "name": "id",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 1628,
+            "end": 1630
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_start:11",
+            "name": "start",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+              "start": 1651,
+              "end": 1680
+            }
+          },
+          "value": {
+            "kind": "prop",
+            "id": "prop:stamp"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 1645,
+            "end": 1681
+          }
+        },
+        {
+          "kind": "await",
+          "binding": {
+            "id": "aw_text:12",
+            "name": "text",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+              "start": 1696,
+              "end": 1700
+            }
+          },
+          "extern": "loadItem",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_id"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 1703,
+            "end": 1733
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_parallelLog:3",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "bin",
+              "op": "concat",
+              "left": {
+                "kind": "bin",
+                "op": "concat",
+                "left": {
+                  "kind": "bin",
+                  "op": "concat",
+                  "left": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "bin",
+                      "op": "concat",
+                      "left": {
+                        "kind": "bin",
+                        "op": "concat",
+                        "left": {
+                          "kind": "bin",
+                          "op": "concat",
+                          "left": {
+                            "kind": "state",
+                            "id": "st_parallelLog:3"
+                          },
+                          "right": {
+                            "kind": "ref",
+                            "id": "p_0_id"
+                          }
+                        },
+                        "right": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "text",
+                            "value": "@"
+                          }
+                        }
+                      },
+                      "right": {
+                        "kind": "ref",
+                        "id": "v_start:11"
+                      }
+                    },
+                    "right": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": ">"
+                      }
+                    }
+                  },
+                  "right": {
+                    "kind": "prop",
+                    "id": "prop:stamp"
+                  }
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "="
+                  }
+                }
+              },
+              "right": {
+                "kind": "ref",
+                "id": "aw_text:12"
+              }
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": ";"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 1743,
+            "end": 1886
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:stamp",
+        "st_parallelLog:3"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_queue:13",
+        "name": "queue",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+          "start": 1960,
+          "end": 2009
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_id",
+          "name": "id",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 1966,
+            "end": 1968
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "tsk_serial:5",
+          "effect": "start",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_id"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 1981,
+            "end": 2003
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_submit:14",
+        "name": "submit",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+          "start": 2072,
+          "end": 2123
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_id",
+          "name": "id",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 2078,
+            "end": 2080
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "tsk_parallel:10",
+          "effect": "start",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_id"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 2093,
+            "end": 2117
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_serialLog:15",
+        "name": "proj_serialLog",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+          "start": 2240,
+          "end": 2249
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_serialLog:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_serialLog:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 2240,
+            "end": 2249
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_parallelLog:16",
+        "name": "proj_parallelLog",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+          "start": 2288,
+          "end": 2299
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_parallelLog:3"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_parallelLog:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 2288,
+            "end": 2299
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:17",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+          "start": 2343,
+          "end": 2362
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_serialLog:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 2343,
+            "end": 2362
+          }
+        }
+      ],
+      "dependencies": [
+        "st_serialLog:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:18",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+          "start": 2364,
+          "end": 2369
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": " | "
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 2364,
+            "end": 2369
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:19",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+          "start": 2371,
+          "end": 2392
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_parallelLog:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 2371,
+            "end": 2392
+          }
+        }
+      ],
+      "dependencies": [
+        "st_parallelLog:3"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "fn": "tsk_serial:5",
+      "policy": "serial",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+        "start": 626,
+        "end": 1508
+      }
+    },
+    {
+      "fn": "tsk_parallel:10",
+      "policy": "parallel",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+        "start": 1531,
+        "end": 1900
+      }
+    }
+  ],
+  "created": [],
+  "projections": [
+    {
+      "name": "serialLog",
+      "fn": "proj_serialLog:15"
+    },
+    {
+      "name": "parallelLog",
+      "fn": "proj_parallelLog:16"
+    }
+  ],
+  "actions": [
+    {
+      "name": "queue",
+      "fn": "act_queue:13"
+    },
+    {
+      "name": "submit",
+      "fn": "act_submit:14"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:17",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+          "start": 2343,
+          "end": 2362
+        }
+      },
+      {
+        "kind": "text",
+        "value": "text:18",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+          "start": 2364,
+          "end": 2369
+        }
+      },
+      {
+        "kind": "text",
+        "value": "text:19",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+          "start": 2371,
+          "end": 2392
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+      "start": 2323,
+      "end": 2394
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [
+    {
+      "binding": {
+        "id": "loadItem",
+        "name": "loadItem",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+          "start": 93,
+          "end": 264
+        }
+      },
+      "name": "fixture.load-keyed-item",
+      "params": [
+        {
+          "id": "p0",
+          "name": "id",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+            "start": 108,
+            "end": 118
+          }
+        }
+      ],
+      "effect": "after-state-commit",
+      "lifetime": "task",
+      "async": true,
+      "targets": [
+        "vue2",
+        "vue3"
+      ]
+    }
+  ],
+  "components": []
+}

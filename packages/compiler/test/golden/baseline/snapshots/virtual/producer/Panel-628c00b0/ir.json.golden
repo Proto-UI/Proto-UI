@@ -1,0 +1,192 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "source": {
+    "file": "entry.ts",
+    "start": 153,
+    "end": 262
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "tsk_fnumber:1",
+        "name": "fnumber",
+        "type": "unit",
+        "source": {
+          "file": "ext-n.ts",
+          "start": 320,
+          "end": 357
+        }
+      },
+      "phase": "task",
+      "params": [],
+      "body": [
+        {
+          "kind": "await",
+          "extern": "load",
+          "args": [],
+          "source": {
+            "file": "ext-n.ts",
+            "start": 335,
+            "end": 354
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "tsk_fstring:2",
+        "name": "fstring",
+        "type": "unit",
+        "source": {
+          "file": "ext-s.ts",
+          "start": 320,
+          "end": 357
+        }
+      },
+      "phase": "task",
+      "params": [],
+      "body": [
+        {
+          "kind": "await",
+          "extern": "load_1",
+          "args": [],
+          "source": {
+            "file": "ext-s.ts",
+            "start": 335,
+            "end": 354
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:3",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 251,
+          "end": 254
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "x"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 251,
+            "end": 254
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [
+    {
+      "fn": "tsk_fnumber:1",
+      "policy": "latest",
+      "source": {
+        "file": "ext-n.ts",
+        "start": 280,
+        "end": 358
+      }
+    },
+    {
+      "fn": "tsk_fstring:2",
+      "policy": "latest",
+      "source": {
+        "file": "ext-s.ts",
+        "start": 280,
+        "end": 358
+      }
+    }
+  ],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:3",
+        "source": {
+          "file": "entry.ts",
+          "start": 251,
+          "end": 254
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 230,
+      "end": 256
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [
+    {
+      "binding": {
+        "id": "load",
+        "name": "load",
+        "type": "number",
+        "source": {
+          "file": "ext-n.ts",
+          "start": 85,
+          "end": 216
+        }
+      },
+      "name": "shared.load",
+      "params": [],
+      "effect": "after-state-commit",
+      "lifetime": "task",
+      "async": true,
+      "targets": [
+        "react"
+      ]
+    },
+    {
+      "binding": {
+        "id": "load_1",
+        "name": "load_1",
+        "type": "text",
+        "source": {
+          "file": "ext-s.ts",
+          "start": 85,
+          "end": 216
+        }
+      },
+      "name": "shared.load",
+      "params": [],
+      "effect": "after-state-commit",
+      "lifetime": "task",
+      "async": true,
+      "targets": [
+        "react"
+      ]
+    }
+  ],
+  "components": []
+}

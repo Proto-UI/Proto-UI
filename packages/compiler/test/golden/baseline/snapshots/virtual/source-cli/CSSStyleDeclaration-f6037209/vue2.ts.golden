@@ -1,0 +1,105 @@
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+function badgeStyle(tone_2: string): readonly string[] {
+    if (tone_2 === "online") {
+        return Object.freeze(["shenko-status-chip", "shenko-status-online"]);
+    }
+    if (tone_2 === "connecting") {
+        return Object.freeze(["shenko-status-chip", "shenko-status-connecting"]);
+    }
+    if (tone_2 === "reconnecting") {
+        return Object.freeze(["shenko-status-chip", "shenko-status-reconnecting"]);
+    }
+    if (tone_2 === "local") {
+        return Object.freeze(["shenko-status-chip", "shenko-status-local"]);
+    }
+    return Object.freeze(["shenko-status-chip"]);
+}
+function style(tone_2: string): readonly string[] {
+    return badgeStyle(tone_2);
+}
+function style_3(tone_2: string): readonly string[] {
+    return style(tone_2);
+}
+export interface CSSStyleDeclarationProjection {
+    readonly label: string;
+    readonly tone: string;
+}
+export interface CSSStyleDeclarationHandle extends CSSStyleDeclarationProjection {
+}
+const CSSStyleDeclarationKey = Symbol();
+const readCSSStyleDeclarationOwner = (vm: object) => (vm as {
+    [CSSStyleDeclarationKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: CSSStyleDeclarationHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[CSSStyleDeclarationKey];
+const CSSStyleDeclaration = Vue.extend({
+    name: "CSSStyleDeclaration",
+    props: {
+        label: {
+            type: String as unknown as PropType<string>,
+            default: ""
+        },
+        tone: {
+            type: String as unknown as PropType<string>,
+            default: "offline"
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: CSSStyleDeclarationProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => ({
+            label: $vm.label as unknown === undefined ? "" : readText($vm.label, "CSSStyleDeclaration.label"),
+            tone: $vm.tone as unknown === undefined ? "offline" : readText($vm.tone, "CSSStyleDeclaration.tone")
+        }));
+        const $initialInputs = $owner.read();
+        Object.defineProperty($vm, CSSStyleDeclarationKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {
+                        class: style_3($renderInputs.tone).join(" "),
+                        style: readCallback($vm.appearance, "CSSStyleDeclaration.appearance")?.(Object.freeze({
+                            label: $renderInputs.label,
+                            tone: $renderInputs.tone
+                        }))
+                    }, [h("i", {
+                            class: "shenko-status-dot"
+                        }, []), $renderInputs.label]);
+                })(),
+                handle: Object.freeze({
+                    get label(): string {
+                        const $inputs = $owner.read();
+                        return $inputs.label;
+                    },
+                    get tone(): string {
+                        const $inputs = $owner.read();
+                        return $inputs.tone;
+                    }
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readCSSStyleDeclarationOwner(this).render(h);
+    },
+    computed: {
+        handle(): CSSStyleDeclarationHandle {
+            return readCSSStyleDeclarationOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readCSSStyleDeclarationOwner(this).beforeDestroy();
+    }
+});
+export { CSSStyleDeclaration };

@@ -1,0 +1,10 @@
+import { defineComponent, h } from "vue";
+const Sample = defineComponent({
+    name: "Sample",
+    setup(_props) {
+        return () => h("div", {
+            tabindex: String(0)
+        }, ["ok"]);
+    }
+});
+export { Sample };

@@ -1,0 +1,422 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "source": {
+    "file": "entry.ts",
+    "start": 433,
+    "end": 809
+  },
+  "props": [
+    {
+      "id": "prop:label",
+      "name": "label",
+      "type": "text",
+      "source": {
+        "file": "entry.ts",
+        "start": 517,
+        "end": 555
+      },
+      "default": {
+        "kind": "text",
+        "value": ""
+      }
+    },
+    {
+      "id": "prop:fallback",
+      "name": "fallback",
+      "type": "text",
+      "source": {
+        "file": "entry.ts",
+        "start": 557,
+        "end": 602
+      },
+      "default": {
+        "kind": "text",
+        "value": "Idle"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "fn_describe:2",
+        "name": "describe",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 255,
+          "end": 413
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_level",
+          "name": "level",
+          "type": "data:2",
+          "source": {
+            "file": "entry.ts",
+            "start": 273,
+            "end": 285
+          }
+        },
+        {
+          "id": "p_1_fallback",
+          "name": "fallback",
+          "type": "text",
+          "source": {
+            "file": "entry.ts",
+            "start": 287,
+            "end": 303
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "match",
+          "mode": "tagged",
+          "discriminant": "kind",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_level"
+          },
+          "cases": [
+            {
+              "tag": "busy",
+              "body": [
+                {
+                  "kind": "return",
+                  "value": {
+                    "kind": "field",
+                    "value": {
+                      "kind": "ref",
+                      "id": "p_0_level"
+                    },
+                    "field": "label"
+                  },
+                  "source": {
+                    "file": "entry.ts",
+                    "start": 386,
+                    "end": 405
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "idle",
+              "body": [
+                {
+                  "kind": "return",
+                  "value": {
+                    "kind": "ref",
+                    "id": "p_1_fallback"
+                  },
+                  "source": {
+                    "file": "entry.ts",
+                    "start": 356,
+                    "end": 372
+                  }
+                }
+              ]
+            }
+          ],
+          "source": {
+            "file": "entry.ts",
+            "start": 321,
+            "end": 407
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "fn_levelOf:3",
+        "name": "levelOf",
+        "type": "data:2",
+        "source": {
+          "file": "entry.ts",
+          "start": 142,
+          "end": 250
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_label",
+          "name": "label",
+          "type": "text",
+          "source": {
+            "file": "entry.ts",
+            "start": 159,
+            "end": 172
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "eq",
+              "left": {
+                "kind": "ref",
+                "id": "p_0_label"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": ""
+                }
+              },
+              "operandType": "text"
+            },
+            "then": {
+              "kind": "tagged",
+              "type": "data:2",
+              "tag": "idle",
+              "payload": {
+                "kind": "record",
+                "type": "data:0",
+                "fields": []
+              }
+            },
+            "else": {
+              "kind": "tagged",
+              "type": "data:2",
+              "tag": "busy",
+              "payload": {
+                "kind": "record",
+                "type": "data:1",
+                "fields": [
+                  {
+                    "name": "label",
+                    "value": {
+                      "kind": "ref",
+                      "id": "p_0_label"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 183,
+            "end": 248
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_text:1",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 645,
+          "end": 719
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "call",
+            "fn": "fn_describe:2",
+            "args": [
+              {
+                "kind": "call",
+                "fn": "fn_levelOf:3",
+                "args": [
+                  {
+                    "kind": "prop",
+                    "id": "prop:label"
+                  }
+                ]
+              },
+              {
+                "kind": "prop",
+                "id": "prop:fallback"
+              }
+            ]
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 653,
+            "end": 719
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:label",
+        "prop:fallback"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:4",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 783,
+          "end": 797
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_text:1"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 783,
+            "end": 797
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_text:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "style:5",
+        "name": "style",
+        "type": "tokens",
+        "source": {
+          "file": "entry.ts",
+          "start": 768,
+          "end": 778
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "chip"
+              ]
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 768,
+            "end": 778
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:4",
+        "source": {
+          "file": "entry.ts",
+          "start": 783,
+          "end": 797
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 743,
+      "end": 799
+    },
+    "style": "style:5"
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [],
+      "source": {
+        "file": "entry.ts",
+        "start": 273,
+        "end": 285
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "label",
+          "type": "text",
+          "source": {
+            "file": "entry.ts",
+            "start": 273,
+            "end": 285
+          }
+        }
+      ],
+      "source": {
+        "file": "entry.ts",
+        "start": 273,
+        "end": 285
+      }
+    },
+    {
+      "kind": "tagged",
+      "discriminant": "kind",
+      "cases": [
+        {
+          "tag": "busy",
+          "payload": "data:1",
+          "source": {
+            "file": "entry.ts",
+            "start": 273,
+            "end": 285
+          }
+        },
+        {
+          "tag": "idle",
+          "payload": "data:0",
+          "source": {
+            "file": "entry.ts",
+            "start": 273,
+            "end": 285
+          }
+        }
+      ],
+      "source": {
+        "file": "entry.ts",
+        "start": 273,
+        "end": 285
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

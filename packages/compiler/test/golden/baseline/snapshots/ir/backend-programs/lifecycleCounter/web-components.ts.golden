@@ -1,0 +1,138 @@
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { readCallback } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export interface LifecycleCounterProjection {
+  readonly count: string;
+}
+interface LifecycleCounterInputs {
+  readonly appearance?: ((projection: LifecycleCounterProjection) => Partial<CSSStyleDeclaration>);
+}
+export class LifecycleCounter extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["appearance"]); }
+  #_app: ((projection: LifecycleCounterProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s!: string;
+  #_in: LifecycleCounterInputs | undefined;
+  #_with<T>(v: LifecycleCounterInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false; #_act = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<LifecycleCounterInputs>(() => this.#_read()); }
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #_bind = bindViewEpoch((root, signal) => {
+  }, () => { observeCallback(this.#a_2()); });
+  #m(): string {
+    return "initial";
+  }
+  #m_2(): string {
+    return this.#s;
+  }
+  get appearance(): ((projection: LifecycleCounterProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: LifecycleCounterProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get count(): string {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_2();
+  }
+  #a(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        this.#s = "mounted";
+        const $previous0 = before;
+        const $c0 = !($previous0 === this.#s);
+        if ($c0)
+            this.#_inv();
+        return committed;
+      });
+    });
+  }
+  #a_2(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchViewCleanup(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("ended", { detail: "ended", bubbles: true, cancelable: true }));
+        });
+      });
+    });
+  }
+  #_read(): LifecycleCounterInputs {
+    return {
+      appearance: readCallback(this.#_app, "LifecycleCounter.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+      this.#_act = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("span");
+      this.#_root = _root;
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale && this.#_act)) {
+      this.#_render();
+    }
+    this.#_bind(this.#_root!);
+    if (!this.#_act && this.isConnected) {
+      this.#_act = true;
+      observeNativeAction(this.#a());
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ count: this.#m_2() })));
+      this.#t!.data = this.#m_2();
+    });
+  }
+}
+interface LifecycleCounterEvents {
+  readonly ended: globalThis.CustomEvent<string>;
+}
+type LifecycleCounterKey = keyof LifecycleCounterEvents | keyof globalThis.HTMLElementEventMap;
+export interface LifecycleCounter {
+  addEventListener<K extends LifecycleCounterKey>(type: K, listener: ((this: LifecycleCounter, event: (K extends keyof LifecycleCounterEvents ? LifecycleCounterEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof LifecycleCounterEvents ? LifecycleCounterEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends LifecycleCounterKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends LifecycleCounterKey>(type: K, listener: ((this: LifecycleCounter, event: (K extends keyof LifecycleCounterEvents ? LifecycleCounterEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof LifecycleCounterEvents ? LifecycleCounterEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends LifecycleCounterKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}

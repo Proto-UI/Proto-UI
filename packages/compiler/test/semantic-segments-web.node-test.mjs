@@ -3,10 +3,13 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import { Window } from 'happy-dom';
 import ts from 'typescript';
+import { CodeWriter } from '../src/emit/code-writer.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
+import { passiveSelection } from './fixtures/backend-programs.ts';
+import { ReferenceFailure } from './reference/execute.mjs';
 import { lowerReference } from './reference/lower.mjs';
 
 const require = createRequire(import.meta.url);
@@ -42,13 +45,19 @@ const padding = () =>
 function program(depth = 20) {
   const routes = Array.from({ length: depth }, (_, i) => {
     const next = i ? `route${i - 1}` : 'earlyHelper';
-    return behavior(`route${i}`, 'unit', 'action', [
-      stmt('if', {
-        test: local(`flag${i}`),
-        then: [invoke(next, bool(false))],
-        else: [invoke(next, bool(true))],
-      }),
-    ], [binding(`flag${i}`, 'bool')]);
+    return behavior(
+      `route${i}`,
+      'unit',
+      'action',
+      [
+        stmt('if', {
+          test: local(`flag${i}`),
+          then: [invoke(next, bool(false))],
+          else: [invoke(next, bool(true))],
+        }),
+      ],
+      [binding(`flag${i}`, 'bool')]
+    );
   });
   return {
     version: 6,
@@ -104,10 +113,13 @@ function program(depth = 20) {
     ],
     behaviors: [
       ...routes,
-      behavior('choose', 'unit', 'action', [
-        invoke(`route${depth - 1}`, local('flag')),
-        set('copied', state('value')),
-      ], [binding('flag', 'bool')]),
+      behavior(
+        'choose',
+        'unit',
+        'action',
+        [invoke(`route${depth - 1}`, local('flag')), set('copied', state('value'))],
+        [binding('flag', 'bool')]
+      ),
       behavior('initialValue', 'text', 'init', [returns(text('initial'))]),
       behavior('initialCopied', 'text', 'init', [returns(text('untouched'))]),
       behavior('readValue', 'text', 'pure', [returns(state('value'))], [], ['value']),
@@ -268,49 +280,17 @@ function load(sourceText, dependencies = {}, performance = globalThis.performanc
 test('converging action calls keep one emitted body per branch depth', (t) => {
   for (const [target, emitter] of Object.entries(emitters)) {
     if (!emitter) continue;
-    const sizes = [4, 12, 20].map((depth) => Buffer.byteLength(emitter(program(depth), {
-      bindings: { 'fixture.segment-load': { module: './task-loader', export: 'load' } },
-    })));
+    const sizes = [4, 12, 20].map((depth) =>
+      Buffer.byteLength(
+        emitter(program(depth), {
+          bindings: { 'fixture.segment-load': { module: './task-loader', export: 'load' } },
+        })
+      )
+    );
     t.diagnostic(`${target} at 4, 12, 20 levels: ${sizes.join(', ')} bytes`);
     assert.ok(sizes[2] - sizes[1] <= 1.25 * (sizes[1] - sizes[0]), `${target}: ${sizes}`);
   }
 });
-
-// The owner is the sole writer. No action, observer or fixed prop can incidentally
-// supply mutable storage or an input owner for this component.
-function passiveSelection() {
-  return {
-    version: 6,
-    id: 'passive-selection',
-    name: 'PassiveSelection',
-    source,
-    types: [{ kind: 'presence', value: 'text', source }],
-    keys: [],
-    externs: [],
-    components: [],
-    props: [{ ...binding('selection', 'data:0'), controlMode: 'dynamic' }],
-    consumes: [],
-    provides: [],
-    capabilities: [],
-    fields: [{ kind: 'state', binding: binding('accepted', 'text'), init: 'initial' }],
-    signals: [binding('request', 'text')],
-    controlled: [{ prop: 'selection', local: 'accepted', signal: 'request', source }],
-    behaviors: [
-      behavior('initial', 'text', 'init', [returns(text('initial'))]),
-      behavior('label', 'text', 'pure', [returns(state('accepted'))], [], ['accepted']),
-    ],
-    actions: [],
-    projections: [],
-    tasks: [],
-    created: [],
-    view: {
-      kind: 'element',
-      tag: 'span',
-      children: [{ kind: 'text', value: 'label', source }],
-      source,
-    },
-  };
-}
 
 async function checkPassiveSelection(t, target, emitter, window) {
   const Vue = target === 'vue2' ? require('vue2') : target === 'vue3' ? require('vue') : undefined;
@@ -410,24 +390,35 @@ test('the web targets execute shared helper, failure, publication and task trace
       await t.test(`${target} accepts and retains input without an authored writer`, (t) =>
         checkPassiveSelection(t, target, emitter, window)
       );
-    await t.test(target, async (t) => {
+    const checkSegments = async (t, omitClock = false) => {
       const pending = [],
         events = [],
         errors = [],
         taskOutcomes = [];
       let clockReads = 0,
         clockFails = false;
-      const { ActionFailure } = require('@proto.ui/compiler/support/actions');
+      const ClockFailure = emitter
+        ? require('@proto.ui/compiler/support/actions').ActionFailure
+        : ReferenceFailure;
       const clock = {
         now() {
           clockReads++;
-          if (clockFails) throw new ActionFailure('clock-failed', source);
+          if (clockFails) throw new ClockFailure('clock-failed', source);
           return 123;
         },
       };
-      const output = emitter?.(program(), {
+      const ir = program();
+      if (emitter && target !== 'web-components') {
+        for (const method of ['line', 'raw', 'capture', 'toString'])
+          t.mock.method(CodeWriter.prototype, method, () => {
+            throw new Error('Legacy emitter reached for a checked Web transaction');
+          });
+      }
+      const generated = emitter?.(ir, {
         bindings: { 'fixture.segment-load': { module: './task-loader', export: 'load' } },
       });
+      const output = omitClock ? generated.replace(/performance\.now\(\)/, '0') : generated;
+      if (omitClock) assert.notEqual(output, generated);
       const Framework =
         target === 'vue2' ? require('vue2') : target === 'vue3' ? require('vue') : undefined;
       const { SegmentProbe } = output
@@ -460,7 +451,7 @@ test('the web targets execute shared helper, failure, publication and task trace
       const onChanged = (value) =>
         events.push({ value, current: handle.current, copied: handle.copied });
       if (target === 'reference') {
-        const instance = lowerReference(program())({
+        const instance = lowerReference(ir)({
           listeners: { changed: onChanged },
           clock,
           externs: { load: () => new Promise((resolve) => pending.push(resolve)) },
@@ -545,8 +536,19 @@ test('the web targets execute shared helper, failure, publication and task trace
       const observation = () => ({ current: handle.current, copied: handle.copied });
       assert.deepEqual(observation(), { current: 'initial', copied: 'untouched' });
 
+      if (omitClock) {
+        clockFails = true;
+        assert.equal((await run('observeReturn')).status, 'committed');
+        assert.equal(clockReads, 0);
+        assert.deepEqual(observation(), { current: 'uncommitted', copied: 'continued' });
+        assert.deepEqual(errors, []);
+        return;
+      }
       // Twenty inversions preserve the argument. The early return exits only the leaf.
-      for (const [flag, value] of [[true, 'helper'], [false, 'helper-tail']]) {
+      for (const [flag, value] of [
+        [true, 'helper'],
+        [false, 'helper-tail'],
+      ]) {
         assert.equal((await run('choose', flag)).status, 'committed');
         assert.deepEqual(observation(), { current: value, copied: value });
       }
@@ -653,6 +655,11 @@ test('the web targets execute shared helper, failure, publication and task trace
           ['completed', 'completed', 'completed', 'failed', 'failed']
         );
       assert.deepEqual(errors, []);
-    });
+    };
+    await t.test(target, (t) => checkSegments(t));
+    if (emitter && target !== 'web-components')
+      await t.test(`${target} loses rollback when the generated clock read is omitted`, (t) =>
+        checkSegments(t, true)
+      );
   }
 });

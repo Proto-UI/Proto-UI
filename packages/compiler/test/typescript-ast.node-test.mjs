@@ -270,6 +270,34 @@ test('host leaf bridging rejects broken or multiple expressions before printing'
     assert.throws(() => hostExpression(source), /Invalid target expression/);
 });
 
+test('name allocation skips occupied suffixes without changing legacy names or scope isolation', () => {
+  const reserved = ['x', 'x_2', 'x_4', 'next_3', '_v', 'return'];
+  const actual = new NameAllocator(reserved);
+  const used = new Set(reserved);
+  const legacy = (hint, set) => {
+    const base = hint.replace(/[^A-Za-z0-9_$]+/g, '_').replace(/^(\d)/, '_$1') || '_v';
+    let name = base;
+    for (let suffix = 2; set.has(name); suffix++) name = `${base}_${suffix}`;
+    set.add(name);
+    return name;
+  };
+  const hints = ['x', 'x_5', 'x', 'next', 'next_2', 'next', 'return', '你好', '', '9x', 'x_2'];
+  for (let i = 0; i < 30; i++) {
+    const hint = hints[i % hints.length];
+    assert.equal(actual.take(hint), legacy(hint, used));
+    const left = actual.scope(),
+      right = actual.scope();
+    const childNames = new Set(used);
+    for (const h of hints) {
+      const expected = legacy(h, childNames);
+      assert.equal(left.take(h), expected);
+      assert.equal(right.take(h), expected);
+    }
+  }
+  const many = new NameAllocator([]);
+  for (let i = 1; i <= 8000; i++) assert.equal(many.take('next'), i === 1 ? 'next' : `next_${i}`);
+});
+
 test('ImportBag declarations type-check and erase type-only defaults while retaining aliased values', async (t) => {
   const imports = new ImportBag(new NameAllocator());
   const shape = imports.addDefault('mixed-fixture', 'Shape', true);

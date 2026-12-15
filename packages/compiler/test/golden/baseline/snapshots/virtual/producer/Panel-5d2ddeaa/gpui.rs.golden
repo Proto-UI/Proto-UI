@@ -1,0 +1,69 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+#[derive(Clone, Debug)] pub struct PanelProps { pub locked: bool }
+impl PanelProps { pub fn new() -> Self { Self { locked: false } } }
+impl Default for PanelProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct PanelProjection {  }
+impl PanelProjection {  }
+pub struct Panel { props: PanelProps, appearance: Option<Box<dyn Fn(&PanelProjection, &mut Sty)>>, field_0: String, resolve_token: Box<dyn Fn(&str, &mut Sty)> }
+impl Panel {
+pub fn new(props: PanelProps, resolve_token: impl Fn(&str, &mut Sty) + 'static) -> Self {
+  let field_0 = Self::__pui_fn_0();
+  Self { props, appearance: None, field_0, resolve_token: Box::new(resolve_token) }
+}
+pub fn with_appearance(mut self, s: impl Fn(&PanelProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
+pub fn projection(&self) -> PanelProjection { PanelProjection {  } }
+pub fn set_props(&mut self, props: PanelProps, cx: &mut Cx<Self>) -> ActionOutcome {
+  let changed = false; self.props = props;
+  if changed {
+    cx.notify();
+  }
+  Committed
+}
+fn __pui_action_2(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+  let __prev_0 = self.field_0.clone();
+  'scope_1: {
+    if *(&self.props.locked) {
+      break 'scope_1;
+    }
+    self.field_0 = String::from("done");
+  }
+  let mut changed = false;
+  changed |= (__prev_0 != self.field_0);
+  if changed {
+    if changed { cx.notify(); }
+  }
+  return Committed;
+}
+fn __pui_fn_0() -> String {
+  return String::from("idle");
+}
+fn __pui_fn_3(f0: &str) -> String {
+  return String::from(f0);
+}
+fn __pui_fn_4() -> g::ArcCow<'static, [Str]> {
+  return { static T: &[Str] = &[Str::new_static("go")]; g::ArcCow::Borrowed(T) };
+}
+}
+impl g::Render for Panel {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    let text_1 = Str::from(Self::__pui_fn_3((&self.field_0).as_str()));
+    {
+      let mut node = g::div().id(("Panel", cx.entity_id())).role(g::Role::Button);
+      node = node.aria_label(text_1.clone());
+      for t in (Self::__pui_fn_4()).iter() { (self.resolve_token)(t.as_str(), node.style()); }
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node = node.tab_index(0);
+      node = node.on_click(cx.listener(|view, ev: &g::ClickEvent, window, cx| { p::dispatch_action(true, view, cx, move |__pui_v, __pui_c| __pui_v.__pui_action_2(__pui_c), |_, _| {});  }));
+      node = node.child(text_1);
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;

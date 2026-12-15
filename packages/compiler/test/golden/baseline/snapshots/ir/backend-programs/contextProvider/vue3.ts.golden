@@ -1,0 +1,21 @@
+import { missingInput, readText } from "@proto.ui/compiler/support/values";
+import { type InjectionKey, type PropType, defineComponent, h, provide } from "vue";
+const LEVEL: InjectionKey<() => string> = Symbol("level");
+export { LEVEL as LEVEL };
+const ContextProvider = defineComponent({
+    name: "ContextProvider",
+    props: {
+        value: {
+            type: String as unknown as PropType<string>,
+            required: true
+        }
+    },
+    setup(props, { slots: $slots }) {
+        provide(LEVEL, () => props.value as unknown === undefined ? missingInput("ContextProvider.value") : readText(props.value, "ContextProvider.value"));
+        return () => (() => {
+            const value = props.value as unknown === undefined ? missingInput("ContextProvider.value") : readText(props.value, "ContextProvider.value");
+            return $slots.default?.() ?? [];
+        })();
+    }
+});
+export { ContextProvider };

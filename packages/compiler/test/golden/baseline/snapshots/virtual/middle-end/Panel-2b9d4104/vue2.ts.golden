@@ -1,0 +1,97 @@
+import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+export interface PanelProjection {
+    readonly first: number;
+    readonly second: number;
+}
+export interface PanelHandle extends PanelProjection {
+    apply(): ActionDispatch<void>;
+}
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: PanelHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
+const Panel = Vue.extend({
+    name: "Panel",
+    props: {
+        base: {
+            type: Number as unknown as PropType<number>,
+            default: 1
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: PanelProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => ({
+            base: $vm.base as unknown === undefined ? 1 : readNumber($vm.base, "Panel.base")
+        }));
+        const $initialInputs = $owner.read();
+        const first: number = 0;
+        const second: number = 0;
+        const stateCell = Vue.observable({
+            value: Object.freeze({ "st_first:1": first, "st_second:3": second }) as {
+                readonly "st_first:1": number;
+                readonly "st_second:3": number;
+            }
+        });
+        function apply(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let first_2: number = stateCell.value["st_first:1"];
+                let second_2: number = stateCell.value["st_second:3"];
+                const n = $inputs.base + 5;
+                first_2 = n;
+                second_2 = n + 1;
+                stateCell.value = Object.freeze({ "st_first:1": first_2, "st_second:3": second_2 });
+                return;
+            });
+        }
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {
+                        style: readCallback($vm.appearance, "Panel.appearance")?.(Object.freeze({
+                            first: stateCell.value["st_first:1"],
+                            second: stateCell.value["st_second:3"]
+                        }))
+                    }, ["ok"]);
+                })(),
+                handle: Object.freeze({
+                    get first(): number {
+                        $owner.read();
+                        return stateCell.value["st_first:1"];
+                    },
+                    get second(): number {
+                        $owner.read();
+                        return stateCell.value["st_second:3"];
+                    },
+                    apply: apply
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    },
+    computed: {
+        handle(): PanelHandle {
+            return readPanelOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
+    }
+});
+export { Panel };

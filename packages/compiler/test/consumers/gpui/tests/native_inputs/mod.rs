@@ -2,13 +2,69 @@ use generated_gpui_consumer::native_inputs::{
     ContextScope, NativeInputs, NativeInputsProps, NativeInputsSignal, SAMPLE,
 };
 use gpui::{
-    div, point, prelude::*, px, AnyView, InputEvent, KeyDownEvent, KeyUpEvent, Keystroke,
-    Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, TestAppContext, Window,
+    AnyView, InputEvent, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers, MouseButton,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, TestAppContext, Window, div, point, prelude::*,
+    px,
 };
 use std::{cell::RefCell, rc::Rc};
 
 struct Surface {
     view: Option<AnyView>,
+}
+fn check_moves(
+    cx: &mut TestAppContext,
+    window: gpui::WindowHandle<Surface>,
+    position: gpui::Point<gpui::Pixels>,
+    log: &RefCell<Vec<String>>,
+    enable: impl Fn(&mut TestAppContext),
+    eligible: impl Fn(&mut TestAppContext) -> bool,
+) {
+    for pressed_button in [None, Some(MouseButton::Left)] {
+        enable(cx);
+        let buttons = if pressed_button.is_some() {
+            "mouse:active"
+        } else {
+            "mouse:none"
+        };
+        for entry in [true, false] {
+            assert_eq!(eligible(cx), entry);
+            log.borrow_mut().clear();
+            let outcome = window
+                .update(cx, |_, window, app| {
+                    window.dispatch_event(
+                        MouseMoveEvent {
+                            position,
+                            pressed_button,
+                            ..Default::default()
+                        }
+                        .to_platform_input(),
+                        app,
+                    )
+                })
+                .unwrap();
+            cx.run_until_parked();
+            // Idle cancels only when enabled. Active cancels only when disabled.
+            assert_eq!(
+                outcome.default_prevented,
+                entry == pressed_button.is_none(),
+                "entry={entry}, {buttons}: all predicates precede the first disable"
+            );
+            assert_eq!(
+                &*log.borrow(),
+                &[
+                    "eligible:false",
+                    "pointer.move",
+                    buttons,
+                    "eligible:true",
+                    "eligible:false",
+                    "pointer.move",
+                    buttons,
+                ],
+                "every registration publishes in order, including duplicate pointer deliveries"
+            );
+            assert!(!eligible(cx));
+        }
+    }
 }
 
 #[gpui::test]
@@ -40,6 +96,9 @@ fn global_pointer_input_observes_its_window_outside_the_root_and_retires_with_th
                 .borrow_mut()
                 .push(format!("{}:{}", value.pointerType, value.pointerButtons)),
             NativeGlobalInputsSignal::entry(value) => out.borrow_mut().push(value.clone()),
+            NativeGlobalInputsSignal::eligibility(value) => {
+                out.borrow_mut().push(format!("eligible:{value}"))
+            }
             _ => panic!("unsupported fact was emitted"),
         })
     });
@@ -67,26 +126,15 @@ fn global_pointer_input_observes_its_window_outside_the_root_and_retires_with_th
         log.borrow().is_empty(),
         "global means the painted owner window, not every application window"
     );
-    let outcome = window
-        .update(cx, |_, window, app| {
-            window.dispatch_event(
-                MouseMoveEvent {
-                    position: outside,
-                    ..Default::default()
-                }
-                .to_platform_input(),
-                app,
-            )
-        })
-        .unwrap();
-    cx.run_until_parked();
-    assert!(
-        outcome.default_prevented,
-        "all global deadline predicates use entry state before any global actions"
-    );
-    assert_eq!(
-        &*log.borrow(),
-        &["pointer.move", "mouse:none", "pointer.move", "mouse:none"]
+    check_moves(
+        cx,
+        window,
+        outside,
+        &log,
+        |cx| {
+            owner.update(cx, |owner, cx| owner.actions(cx).enable());
+        },
+        |cx| owner.read_with(cx, |owner, _| owner.projection().eligible()),
     );
     log.borrow_mut().clear();
     window
@@ -177,6 +225,9 @@ fn native_input_deadlines_use_entry_state_and_pointer_facts_are_honest(cx: &mut 
                 .borrow_mut()
                 .push(format!("{}:{}", value.pointerType, value.pointerButtons)),
             NativeInputsSignal::entry(value) => out.borrow_mut().push(value.clone()),
+            NativeInputsSignal::eligibility(value) => {
+                out.borrow_mut().push(format!("eligible:{value}"))
+            }
             _ => panic!("unsupported fact was emitted"),
         })
     });
@@ -199,57 +250,15 @@ fn native_input_deadlines_use_entry_state_and_pointer_facts_are_honest(cx: &mut 
         .unwrap();
     cx.run_until_parked();
     log.borrow_mut().clear();
-    owner.update(cx, |owner, cx| owner.actions(cx).enable());
-    let outcome = window
-        .update(cx, |_, window, app| {
-            window.dispatch_event(
-                MouseMoveEvent {
-                    position: inside,
-                    ..Default::default()
-                }
-                .to_platform_input(),
-                app,
-            )
-        })
-        .unwrap();
-    cx.run_until_parked();
-    assert!(
-        outcome.default_prevented,
-        "response reads eligible=true before the first registration disables it"
-    );
-    assert!(!owner.read_with(cx, |owner, _| owner.projection().eligible()));
-    assert_eq!(
-        &*log.borrow(),
-        &["pointer.move", "mouse:none", "pointer.move", "mouse:none"],
-        "separate registrations are delivered independently"
-    );
-    log.borrow_mut().clear();
-    let outcome = window
-        .update(cx, |_, window, app| {
-            window.dispatch_event(
-                MouseMoveEvent {
-                    position: inside,
-                    pressed_button: Some(MouseButton::Left),
-                    ..Default::default()
-                }
-                .to_platform_input(),
-                app,
-            )
-        })
-        .unwrap();
-    cx.run_until_parked();
-    assert!(
-        !outcome.default_prevented,
-        "the next native input uses the new committed snapshot"
-    );
-    assert_eq!(
-        &*log.borrow(),
-        &[
-            "pointer.move",
-            "mouse:active",
-            "pointer.move",
-            "mouse:active"
-        ]
+    check_moves(
+        cx,
+        window,
+        inside,
+        &log,
+        |cx| {
+            owner.update(cx, |owner, cx| owner.actions(cx).enable());
+        },
+        |cx| owner.read_with(cx, |owner, _| owner.projection().eligible()),
     );
     log.borrow_mut().clear();
     window
@@ -266,10 +275,11 @@ fn native_input_deadlines_use_entry_state_and_pointer_facts_are_honest(cx: &mut 
         })
         .unwrap();
     cx.run_until_parked();
-    assert!(log
-        .borrow()
-        .windows(2)
-        .any(|entries| entries == ["pointer.up", "mouse:unknown"]));
+    assert!(
+        log.borrow()
+            .windows(2)
+            .any(|entries| entries == ["pointer.up", "mouse:unknown"])
+    );
     log.borrow_mut().clear();
     window
         .update(cx, |_, window, app| {

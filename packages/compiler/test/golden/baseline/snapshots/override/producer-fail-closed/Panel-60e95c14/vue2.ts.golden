@@ -1,0 +1,67 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import Vue, { type CreateElement, type VNode } from "vue";
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
+const Panel = Vue.extend({
+    name: "Panel",
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        function created(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return;
+            });
+        }
+        function disposed($dispatch = dispatchAction): ActionDispatch<void> {
+            return $dispatch($owner, () => {
+                return;
+            });
+        }
+        const $viewEpoch = bindViewEpoch(undefined, () => observeCallback(disposed(dispatchViewCleanup)));
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {}, []),
+                mounted() {
+                    $viewEpoch($vm.$el);
+                    observeNativeAction(created());
+                },
+                activated() {
+                    $viewEpoch($vm.$el);
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    },
+    mounted() {
+        readPanelOwner(this).mounted();
+    },
+    activated() {
+        readPanelOwner(this).activated();
+    },
+    deactivated() {
+        readPanelOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
+    }
+});
+export { Panel };

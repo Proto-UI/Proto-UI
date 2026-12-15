@@ -17,23 +17,38 @@ export const memberAccessExpr = (obj: string, prop: string) =>
 
 export class NameAllocator {
   readonly #used: Set<string>;
+  #nextSuffix = new Map<string, number>();
+  #module: NameAllocator = this;
+  #locals?: Set<string>;
   constructor(reserved: Iterable<string> = RESERVED_WORDS) {
     this.#used = new Set(reserved);
   }
 
-  take(hint: string): string {
+  // A lazy import must also be visible from scopes allocated before its first use.
+  take(hint: string, forImport = false): string {
+    const locals = forImport ? this.#module.#locals : undefined;
     const base = hint.replace(/[^A-Za-z0-9_$]+/g, '_').replace(/^(\d)/, '_$1') || '_v';
     let name = base;
-    for (let suffix = 2; this.#used.has(name); suffix++) name = `${base}_${suffix}`;
+    if (this.has(base) || locals?.has(base)) {
+      // Used names never leave this scope. Earlier suffixes cannot become free.
+      let suffix = this.#nextSuffix.get(base) ?? 2;
+      do name = `${base}_${suffix++}`;
+      while (this.has(name) || locals?.has(name));
+      this.#nextSuffix.set(base, suffix);
+    }
     this.#used.add(name);
+    if (this !== this.#module) (this.#module.#locals ??= new Set()).add(name);
     return name;
   }
 
   has(name: string): boolean {
-    return this.#used.has(name);
+    return this.#used.has(name) || (this !== this.#module && this.#module.#used.has(name));
   }
   scope(): NameAllocator {
-    return new NameAllocator(this.#used);
+    const child = new NameAllocator(this.#used);
+    child.#module = this.#module;
+    child.#nextSuffix = new Map(this.#nextSuffix);
+    return child;
   }
 }
 
@@ -75,6 +90,19 @@ export class CodeWriter {
     if (footer) this.line(footer);
     return this;
   }
+  capture(fn: () => void): string {
+    const start = this.#lines.length,
+      depth = this.#depth;
+    this.#depth = 0;
+    try {
+      fn();
+      return this.#lines.slice(start).join('\n');
+    } finally {
+      this.#lines.length = start;
+      this.#depth = depth;
+    }
+  }
+
   blank(): this {
     if (this.#lines.length > 0 && this.#lines.at(-1)) this.#lines.push('');
     return this;
@@ -115,7 +143,7 @@ export class ImportBag {
       if (!typeOnly) existing.typeOnly = false;
       return existing.local;
     }
-    const local = this.#names.take(hint);
+    const local = this.#names.take(hint, true);
     entry.named.set(exported, { local, typeOnly });
     return local;
   }
@@ -127,7 +155,7 @@ export class ImportBag {
       return entry.defaultName;
     }
     entry.defaultTypeOnly = typeOnly;
-    return (entry.defaultName = this.#names.take(hint));
+    return (entry.defaultName = this.#names.take(hint, true));
   }
 
   declarations(): ts.ImportDeclaration[] {

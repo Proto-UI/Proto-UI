@@ -1,0 +1,145 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "source": {
+    "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+    "start": 195,
+    "end": 649
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "drv_first:1",
+        "name": "first",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+          "start": 300,
+          "end": 314
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "8000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+            "start": 306,
+            "end": 314
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_second:2",
+        "name": "second",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+          "start": 300,
+          "end": 314
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "7ff8000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+            "start": 306,
+            "end": 314
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_third:3",
+        "name": "third",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+          "start": 300,
+          "end": 314
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "7ff0000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+            "start": 306,
+            "end": 314
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "first",
+      "fn": "drv_first:1"
+    },
+    {
+      "name": "second",
+      "fn": "drv_second:2"
+    },
+    {
+      "name": "third",
+      "fn": "drv_third:3"
+    }
+  ],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+      "start": 625,
+      "end": 636
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

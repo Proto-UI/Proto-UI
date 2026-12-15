@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import * as React from 'react';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createAnatomyFamily, definePrototype, tw } from '@proto.ui/core';
+import { asPrototypeRef, createAnatomyFamily, definePrototype, tw } from '@proto.ui/core';
+import { definePrototype as defineAuthored } from '@proto.ui/core/authoring';
 import { asOverlay } from '@proto.ui/hooks';
 import { asTransition } from '../../../prototypes/base/src/tools';
 import { MaterialPaintReservationRegistry } from '../../../modules/feedback/src/material/paint-reservation';
@@ -59,6 +60,151 @@ function makeReservationRegistry(targets: Record<string, HTMLElement>) {
     },
   };
 }
+
+describe('React authored children', () => {
+  const counter = defineAuthored({
+    name: 'react-keyed-counter',
+    setup(def) {
+      const { label } = def.props.define({ label: { type: 'string' } });
+      const count = def.state.define<number>('count', { initialize: () => 0 });
+      def.event.on(
+        'press.commit',
+        def.action('increment', (run) => {
+          run.set(count, run.get(count) + 1);
+        })
+      );
+      return (r) => r.el('button', {}, [`${r.get(label)} ${r.get(count)}`]);
+    },
+  });
+
+  it('moves state with numeric and string keys and resets only the replaced child', async () => {
+    const list = defineAuthored({
+      name: 'react-keyed-list',
+      setup(def) {
+        const { reverse, replace } = def.props.define({
+          reverse: { type: 'boolean', default: false },
+          replace: { type: 'boolean', default: false },
+        });
+        return (r) => {
+          const numeric = r.child(counter, {
+            key: r.get(replace) ? 2 : 1,
+            props: { label: 'number' },
+          });
+          const text = r.child(counter, { key: '1', props: { label: 'string' } });
+          return r.el('div', {}, r.get(reverse) ? [text, numeric] : [numeric, text]);
+        };
+      },
+    });
+    const List = createReactAdapter(React)(list);
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    const render = (reverse: boolean, replace: boolean) =>
+      settle(() => root.render(React.createElement(List, { reverse, replace })));
+    try {
+      await render(false, false);
+      const [numeric, text] = container.querySelectorAll('button');
+      await settle(() => numeric.click());
+      expect(container.textContent).toBe('number 1string 0');
+
+      await render(true, false);
+      expect(container.textContent).toBe('string 0number 1');
+      expect(container.querySelectorAll('button')[1]).toBe(numeric);
+      await settle(() => text.click());
+      await render(true, true);
+      expect(container.textContent).toBe('string 1number 0');
+      expect(container.querySelector('button')).toBe(text);
+      expect(numeric.isConnected).toBe(false);
+    } finally {
+      await settle(() => root.unmount());
+      container.remove();
+    }
+  });
+
+  it('isolates inherited host options across adaptations and keeps root props and tags local', async () => {
+    const mounted = vi.fn();
+    let scheduledBy: string | undefined;
+    const leaf = definePrototype({
+      name: 'react-options-leaf',
+      setup(def) {
+        def.props.define({ label: { type: 'string' } });
+        def.lifecycle.onMounted((run) => {
+          mounted(run.props.get().label, run.meta?.get('theme'), scheduledBy);
+        });
+        return (r) => r.el('span', 'leaf');
+      },
+    });
+    const branch = defineAuthored({
+      name: 'react-options-branch',
+      setup() {
+        return (r) => r.child(leaf, { key: 'leaf', props: { label: 'child' } });
+      },
+    });
+    const parent = defineAuthored({
+      name: 'react-options-parent',
+      setup() {
+        return (r) => r.child(branch, { key: 'branch', props: {} });
+      },
+    });
+    const adapt = createReactAdapter(React);
+    const mounts: string[] = [];
+    const configure = (theme: string) =>
+      adapt(parent, {
+        rootTag: 'section',
+        getProps: () => ({}),
+        getMeta: (key) => (key === 'theme' ? theme : undefined),
+        schedule(task) {
+          scheduledBy = theme;
+          try {
+            task();
+          } finally {
+            scheduledBy = undefined;
+          }
+        },
+        diagnostics: {
+          onLifecycleEvent(event) {
+            if (event.type === 'mount.mounted') mounts.push(theme);
+          },
+        },
+      });
+    const Light = configure('light');
+    const Dark = configure('dark');
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    try {
+      await settle(() =>
+        root.render(
+          React.createElement(
+            React.Fragment,
+            null,
+            React.createElement(Light),
+            React.createElement(Dark)
+          )
+        )
+      );
+      expect(container.querySelectorAll('section > div > div > span')).toHaveLength(2);
+      expect(mounted).toHaveBeenCalledWith('child', 'light', 'light');
+      expect(mounted).toHaveBeenCalledWith('child', 'dark', 'dark');
+      expect(mounts.sort()).toEqual(['dark', 'dark', 'dark', 'light', 'light', 'light']);
+    } finally {
+      await settle(() => root.unmount());
+      container.remove();
+    }
+  });
+
+  it('rejects an object key before any user-defined coercion', () => {
+    const coerce = vi.fn(() => '1');
+    const type = {
+      ...asPrototypeRef(counter),
+      invocation: { key: { [Symbol.toPrimitive]: coerce }, props: { label: 'invalid' } },
+    };
+    expect(() =>
+      renderTemplateToReact(React, { type }, { authoredChild: createReactAdapter(React) })
+    ).toThrow(/child key must be a string or number/);
+    expect(coerce).not.toHaveBeenCalled();
+  });
+});
 
 describe('React template keyed paint-reservation and decoration targets', () => {
   it('tears down paint-reservation binding and inline styles when replaced by an ordinary div', async () => {

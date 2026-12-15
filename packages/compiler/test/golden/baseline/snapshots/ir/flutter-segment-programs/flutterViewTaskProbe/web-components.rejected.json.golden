@@ -1,0 +1,5 @@
+{
+  "code": "extern-unbound",
+  "category": "extern-unbound",
+  "message": "flutter-segments.proto.ts:0-1: Extern fixture.flutter-read does not declare target web-components."
+}

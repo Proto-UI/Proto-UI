@@ -1,0 +1,82 @@
+import { LiveInputs, dispatchAction, observeCallback } from "@proto.ui/compiler/support/actions";
+import { omittedInput, presentInput, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: string;
+};
+function initialize_accepted(selection_2: Data0): string {
+    const matched = selection_2;
+    if (matched.kind === "present") {
+        const accepted_2 = matched.value;
+        return accepted_2;
+    }
+    else {
+        return "initial";
+    }
+}
+const PassiveSelectionKey = Symbol();
+const readPassiveSelectionOwner = (vm: object) => (vm as {
+    [PassiveSelectionKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly created: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[PassiveSelectionKey];
+const PassiveSelection = Vue.extend({
+    name: "PassiveSelection",
+    model: {
+        prop: "selection",
+        event: "request"
+    },
+    props: {
+        selection: {
+            type: String as unknown as PropType<string>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $readInputs = () => ({
+            selection: $vm.selection as unknown === undefined ? omittedInput : presentInput(readText($vm.selection, "PassiveSelection.selection"))
+        });
+        const $initialInputs = $readInputs();
+        const accepted: string = initialize_accepted($initialInputs.selection);
+        const stateCell = Vue.observable({
+            value: Object.freeze({ $inputs: $initialInputs, accepted: accepted }) as {
+                readonly $inputs: typeof $initialInputs;
+                readonly accepted: string;
+            }
+        });
+        const $owner = new LiveInputs(() => stateCell.value.$inputs);
+        Object.defineProperty($vm, PassiveSelectionKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {}, [stateCell.value.accepted]);
+                })(),
+                created() {
+                    $vm.$watch($readInputs, $after => observeCallback(dispatchAction($owner, () => {
+                        stateCell.value = Object.freeze({ $inputs: $after, accepted: $after.selection.kind === "present" && (stateCell.value.$inputs.selection.kind === "omitted" || !(stateCell.value.$inputs.selection.value === $after.selection.value)) ? $after.selection.value : stateCell.value.accepted });
+                    })));
+                },
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPassiveSelectionOwner(this).render(h);
+    },
+    created() {
+        readPassiveSelectionOwner(this).created();
+    },
+    beforeDestroy() {
+        readPassiveSelectionOwner(this).beforeDestroy();
+    }
+});
+export { PassiveSelection };

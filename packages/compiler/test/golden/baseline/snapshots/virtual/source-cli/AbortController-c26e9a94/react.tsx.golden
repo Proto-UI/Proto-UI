@@ -1,0 +1,96 @@
+import { type ActionDispatch, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { useFixedInputs } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { HostValueError, omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+export interface AbortControllerProps {
+    readonly active?: boolean;
+    readonly defaultActive?: boolean;
+    readonly disabled?: boolean;
+    readonly onActiveChange?: (value: Data1) => void;
+    readonly appearance?: (projection: AbortControllerProjection) => CSSProperties;
+    readonly ref?: Ref<AbortControllerHandle>;
+}
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: boolean;
+};
+type Data1 = {
+    readonly active: boolean;
+};
+function active(active_3: Data0, localActive_2: boolean): boolean {
+    const input = active_3;
+    return input.kind === "present" ? input.value : localActive_2;
+}
+function text(active_3: Data0, localActive_2: boolean): string {
+    return active(active_3, localActive_2) ? "On" : "Off";
+}
+export interface AbortControllerProjection {
+    readonly active: boolean;
+    readonly disabled: boolean;
+}
+export interface AbortControllerHandle extends AbortControllerProjection {
+    activate(): ActionDispatch<void>;
+}
+const AbortController = forwardRef<AbortControllerHandle, AbortControllerProps>((props, ref) => {
+    const $published = useFixedInputs(props, () => ({
+        active: Object.hasOwn(props, "active") ? presentInput(readBool(props.active, "AbortController.active")) : omittedInput,
+        defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "AbortController.defaultActive") : false,
+        disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "AbortController.disabled") : false,
+        $signal_activeChange: readCallback(props.onActiveChange, "AbortController.onActiveChange"),
+        appearance: readCallback(props.appearance, "AbortController.appearance")
+    }), ($before, $after) => {
+        if ($before.active.kind !== $after.active.kind)
+            throw new HostValueError("the same input presence for this instance", "AbortController.active");
+    });
+    const $owner = useRetainedInputs($published);
+    const [localActive, set_localActive] = useState<boolean>(() => $published.defaultActive);
+    const localActiveRef = useRef(localActive);
+    function activate(): ActionDispatch<void> {
+        return dispatchAction($owner, $inputs => {
+            let localActive_2: boolean = localActiveRef.current;
+            let pendingEffect: [
+                Data1
+            ] | undefined;
+            if ($inputs.disabled) {
+                return;
+            }
+            const next = !active($inputs.active, localActive_2);
+            if ($inputs.active.kind === "omitted") {
+                localActive_2 = next;
+            }
+            pendingEffect = [Object.freeze({ active: next })];
+            set_localActive(localActiveRef.current = localActive_2);
+            return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
+                $inputs.$signal_activeChange?.(pendingEffect![0]);
+            });
+        });
+    }
+    const $handle = useRef<AbortControllerHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get active(): boolean {
+            const $inputs = $owner.read();
+            return active($inputs.active, localActiveRef.current);
+        },
+        get disabled(): boolean {
+            const $inputs = $owner.read();
+            return $inputs.disabled;
+        },
+        activate: activate
+    }), [$owner], createElement("button", {
+        type: "button",
+        className: "authoring-toggle",
+        style: $published.appearance?.(Object.freeze({
+            active: active($published.active, localActive),
+            disabled: $published.disabled
+        })),
+        onClick: () => {
+            if (!$owner.active())
+                return;
+            observeNativeAction(activate());
+        }
+    }, text($published.active, localActive)));
+});
+export { AbortController };

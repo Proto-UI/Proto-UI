@@ -105,6 +105,44 @@ function boundaryProbe(label) {
   };
 }
 
+// Exercise the native prop resolver before the compiled value readers run.
+function defaultsProbe(name, withObserver) {
+  const ir = boundaryProbe('visible-label');
+  ir.name = ir.id = name;
+  ir.props = [
+    { ...ir.props[0], options: ['first', 'second'], default: { kind: 'text', value: 'first' } },
+    { ...ir.props[1], default: { kind: 'bool', value: true } },
+    { ...ir.props[2], default: { kind: 'tokens', values: ['root'] } },
+    { ...binding('count', 'number'), default: { kind: 'number', bits: '0000000000000000' } },
+  ];
+  if (withObserver) {
+    ir.behaviors.push(behavior('changed', 'unit', 'action', []));
+    ir.observers = [{ watched: ['readFlag'], fn: 'changed', source }];
+  }
+  return ir;
+}
+
+const checkDefaults = `
+  window.defaults = () => [PlainDefaults, WatchedDefaults].map(Component => {
+    const first = mount(Component, {}), empty = mount(Component, { flag: undefined }),
+      explicit = mount(Component, { flag: false, [labelProp]: 'second' });
+    try {
+      const invalid = [];
+      for (const props of [{ [labelProp]: 'other' }, ...(TRUSTED_HOST_TYPES ? [] : [{ flag: '' }, { flag: 'flag' }])]) {
+        let mounted;
+        try { mounted = mount(Component, props); void mounted.handle.flag; invalid.push('accepted'); }
+        catch (error) { invalid.push(error.code); }
+        finally { mounted?.dispose(); }
+      }
+      return {
+        flags: [first.handle.flag, empty.handle.flag, explicit.handle.flag],
+        labels: [first.handle.label, explicit.handle.label],
+        tokens: [...first.handle.tokens], independent: first.handle.tokens !== empty.handle.tokens,
+        invalid,
+      };
+    } finally { first.dispose(); empty.dispose(); explicit.dispose(); }
+  });`;
+
 const hostSetup = {
   vue2: `import Vue from 'vue';
     let hostError;
@@ -213,6 +251,17 @@ test('native segment hosts preserve value domains, signed zero and owned snapsho
             trustedHostTypes,
           })
         );
+        const vue = target !== 'web-components';
+        if (vue) {
+          for (const name of ['PlainDefaults', 'WatchedDefaults']) {
+            const file = path.join(hostDirectory, `${name}.ts`);
+            files.push(file);
+            await writeFile(
+              file,
+              emit(defaultsProbe(name, name === 'WatchedDefaults'), { trustedHostTypes })
+            );
+          }
+        }
         const diagnostics = ts.getPreEmitDiagnostics(
           ts.createProgram(files, {
             target: ts.ScriptTarget.ES2022,
@@ -238,7 +287,10 @@ test('native segment hosts preserve value domains, signed zero and owned snapsho
         }[target];
         await writeFile(
           app,
-          `import { Numeric } from './Numeric'; import { Boundary } from './Boundary';\nconst labelProp = ${JSON.stringify(labelProp)};\n${hostSetup[target]}\n${probe}`
+          `import { Numeric } from './Numeric'; import { Boundary } from './Boundary';\nconst labelProp = ${JSON.stringify(labelProp)};\n${hostSetup[target]}\n${probe}\n` +
+            (vue
+              ? `import { PlainDefaults } from './PlainDefaults'; import { WatchedDefaults } from './WatchedDefaults';\n${checkDefaults}`
+              : '')
         );
         const bundled = await build({
           entryPoints: [app],
@@ -256,6 +308,19 @@ test('native segment hosts preserve value domains, signed zero and owned snapsho
         try {
           await page.setContent('<main></main>');
           await page.addScriptTag({ content: bundled.outputFiles[0].text });
+          if (vue) {
+            const observations = await page.evaluate(() => window.defaults());
+            assert.deepEqual(
+              observations,
+              [0, 1].map(() => ({
+                flags: [true, true, false],
+                labels: ['first', 'second'],
+                tokens: ['root'],
+                independent: true,
+                invalid: Array(trustedHostTypes ? 1 : 3).fill('invalid-host-value'),
+              }))
+            );
+          }
           const observed = await page.evaluate(() => window.probe());
           assert.deepEqual(observed.numbers, [
             ['committed', true, false],

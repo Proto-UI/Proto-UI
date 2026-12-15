@@ -1,0 +1,39 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+function folded(value_2: string): string {
+    return value_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+}
+function text_3(value_2: string): string {
+    return folded(value_2);
+}
+const FoldProbeKey = Symbol();
+const readFoldProbeOwner = (vm: object) => (vm as {
+    [FoldProbeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[FoldProbeKey];
+const FoldProbe = Vue.extend({
+    name: "FoldProbe",
+    props: {
+        value: {
+            type: String as unknown as PropType<string>,
+            default: "A\u093E|B\u20DD|\u00C9\u0130|\uFB03 \uFF21|\u039F\u03A3"
+        }
+    },
+    data() {
+        const $vm = this;
+        Object.defineProperty($vm, FoldProbeKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const value = $vm.value as unknown === undefined ? "A\u093E|B\u20DD|\u00C9\u0130|\uFB03 \uFF21|\u039F\u03A3" : readText($vm.value, "FoldProbe.value");
+                    return h("span", {}, ["a|b|ei|ffi a|\u03BF\u03C2", " / ", text_3(value)]);
+                })()
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readFoldProbeOwner(this).render(h);
+    }
+});
+export { FoldProbe };

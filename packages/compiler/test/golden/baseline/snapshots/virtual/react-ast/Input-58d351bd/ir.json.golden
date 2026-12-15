@@ -1,0 +1,92 @@
+{
+  "version": 6,
+  "id": "Input",
+  "name": "Input",
+  "source": {
+    "file": "entry.ts",
+    "start": 93,
+    "end": 314
+  },
+  "props": [
+    {
+      "id": "prop:label",
+      "name": "label",
+      "type": "text",
+      "source": {
+        "file": "entry.ts",
+        "start": 191,
+        "end": 234
+      },
+      "default": {
+        "kind": "text",
+        "value": "input"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "text:1",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 281,
+          "end": 302
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:label"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 281,
+            "end": 302
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:label"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:1",
+        "source": {
+          "file": "entry.ts",
+          "start": 281,
+          "end": 302
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 260,
+      "end": 304
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

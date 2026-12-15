@@ -1,0 +1,63 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { ownMember, readBool, readObject } from "@proto.ui/compiler/support/values";
+import { type InjectionKey, defineComponent, h, onBeforeUnmount, onMounted, provide, shallowRef } from "vue";
+const ACTIVE: InjectionKey<() => Data0> = Symbol("active");
+type Data0 = {
+    readonly active: boolean;
+};
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => Object.freeze({ active: readBool(ownMember(o, "active", $o), $o + ".active") }))(readObject($v, $o));
+}
+function sameData0(a: Data0, b: Data0): boolean {
+    return a.active === b.active;
+}
+function provide_active(active_2: boolean): Data0 {
+    return Object.freeze({ active: active_2 });
+}
+export interface ObservedProjection {
+}
+export interface ObservedHandle extends ObservedProjection {
+    toggle(): ActionDispatch<void>;
+}
+const Observed = defineComponent({
+    name: "Observed",
+    emits: {
+        changed: (_v: boolean) => true,
+        ready: (_v: string) => true
+    },
+    setup(_props, { emit: $emit, expose: $expose }) {
+        const $owner = new LiveInputs(() => undefined);
+        const active = shallowRef<boolean>(false);
+        function boot(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $emit("ready", "settled");
+                });
+            });
+        }
+        function toggle(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let active_2: boolean = active.value;
+                active_2 = true;
+                active.value = active_2;
+                return sendSignals($owner, () => {
+                    $emit("changed", true);
+                });
+            });
+        }
+        provide(ACTIVE, () => provide_active(active.value));
+        onMounted(() => {
+            observeNativeAction(boot());
+        });
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            toggle: toggle
+        });
+        return () => h("button", {
+            type: "button"
+        }, ["Toggle"]);
+    }
+});
+export { Observed };

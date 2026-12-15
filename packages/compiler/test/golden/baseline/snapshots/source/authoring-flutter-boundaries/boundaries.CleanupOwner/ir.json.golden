@@ -1,0 +1,290 @@
+{
+  "version": 6,
+  "id": "CleanupOwner",
+  "name": "CleanupOwner",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
+    "start": 1356,
+    "end": 1963
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_value:1",
+        "name": "value",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
+          "start": 1432,
+          "end": 1490
+        }
+      },
+      "init": "init_value:2"
+    }
+  ],
+  "signals": [
+    {
+      "id": "ev_notice:3",
+      "name": "notice",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
+        "start": 1511,
+        "end": 1545
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_value:2",
+        "name": "init_value",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
+          "start": 1480,
+          "end": 1487
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
+            "start": 1486,
+            "end": 1487
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_cleanupFirst:4",
+        "name": "cleanupFirst",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
+          "start": 1604,
+          "end": 1638
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ev_notice:3",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "first"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
+            "start": 1613,
+            "end": 1638
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_cleanupSecond:5",
+        "name": "cleanupSecond",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
+          "start": 1700,
+          "end": 1735
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ev_notice:3",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "second"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
+            "start": 1709,
+            "end": 1735
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_value:6",
+        "name": "proj_value",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
+          "start": 1769,
+          "end": 1774
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_value:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_value:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
+            "start": 1769,
+            "end": 1774
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_increment:7",
+        "name": "increment",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
+          "start": 1849,
+          "end": 1892
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_value:1",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "state",
+              "id": "st_value:1"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
+            "start": 1858,
+            "end": 1892
+          }
+        }
+      ],
+      "dependencies": [
+        "st_value:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:8",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
+          "start": 1943,
+          "end": 1952
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "cleanup"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
+            "start": 1943,
+            "end": 1952
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "unmounted": [
+    "act_cleanupFirst:4",
+    "act_cleanupSecond:5"
+  ],
+  "projections": [
+    {
+      "name": "value",
+      "fn": "proj_value:6"
+    }
+  ],
+  "actions": [
+    {
+      "name": "increment",
+      "fn": "act_increment:7"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:8",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
+          "start": 1943,
+          "end": 1952
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
+      "start": 1922,
+      "end": 1954
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

@@ -1,0 +1,33 @@
+import 'package:flutter/widgets.dart';
+
+class Reachable extends StatefulWidget {
+  const Reachable({super.key});
+  @override State<Reachable> createState() => ReachableState();
+}
+
+class ReachableState extends State<Reachable> {
+  late final bool _flag;
+
+  @override
+  void initState() {
+    super.initState();
+    _flag = _init_flag();
+  }
+
+  bool _init_flag() {
+    return true;
+  }
+
+  String _label(bool value) {
+    return 'live';
+  }
+
+  String _text() {
+    return _label(_flag);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(_text());
+  }
+}

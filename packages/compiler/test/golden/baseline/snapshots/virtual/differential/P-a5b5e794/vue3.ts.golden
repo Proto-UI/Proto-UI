@@ -1,0 +1,11 @@
+import { defineComponent, h } from "vue";
+function text(): string {
+    return "ok";
+}
+const P = defineComponent({
+    name: "P",
+    setup(_props) {
+        return () => h("i", null, [text()]);
+    }
+});
+export { P };

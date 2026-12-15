@@ -1,0 +1,348 @@
+/** Native TypeScript data declarations and value comparison, independent of the host. */
+import ts from 'typescript';
+import {
+  lookupDataType,
+  type ComponentIR,
+  type DataField,
+  type DataRef,
+  type DataType,
+  type Expr,
+  type ScalarType,
+  type ValueType,
+} from '../ir.ts';
+import type { CheckedComponent } from '../passes.ts';
+import { reject } from '../targets/validate.ts';
+import type { NameAllocator } from './code-writer.ts';
+import {
+  call,
+  factory as tsFactory,
+  identifier,
+  member,
+  printNode,
+  readonlyField,
+  scalarType,
+  textType,
+} from './typescript-ast.ts';
+import { tsBlock, tsParam } from './typescript-flow.ts';
+import { lowerReadValue } from './typescript-input.ts';
+
+export interface DataContext {
+  ir: Pick<ComponentIR, 'types'>;
+  dataUsage: Map<DataRef, DataUsage>;
+  needSameTokens: boolean;
+  sameTokensName?: string;
+}
+
+export interface DataUsage {
+  alias: string;
+  eqName: string;
+  sameName: string;
+  readName: string;
+  reader?: ts.FunctionDeclaration;
+  used: boolean;
+  eq: boolean;
+  same: boolean;
+}
+
+/** `Data{i}` and its equality helper names for every data type of the unit, allocated in type order. */
+export function allocDataUsage(ir: ComponentIR, names: NameAllocator): Map<DataRef, DataUsage> {
+  return new Map(
+    ir.types.map((_, index) => {
+      const alias = names.take(`Data${index}`);
+      return [
+        `data:${index}`,
+        {
+          alias,
+          eqName: names.take(`equal${alias}`),
+          sameName: names.take(`same${alias}`),
+          readName: names.take(`read${alias}`),
+          used: false,
+          eq: false,
+          same: false,
+        },
+      ] as const;
+    })
+  );
+}
+
+const SCALAR_TS: Record<ScalarType, string> = {
+  bool: printNode(scalarType('bool')),
+  number: printNode(scalarType('number')),
+  text: printNode(scalarType('text')),
+  unit: printNode(scalarType('unit')),
+  tokens: printNode(scalarType('tokens')),
+};
+function isScalar(type: ValueType): type is ScalarType {
+  return Object.hasOwn(SCALAR_TS, type);
+}
+function dataAlias(ctx: DataContext, type: DataRef): string {
+  const usage = ctx.dataUsage.get(type)!;
+  usage.used = true;
+  return usage.alias;
+}
+export function emitTsType(ctx: DataContext, type: ValueType): string {
+  return isScalar(type) ? SCALAR_TS[type] : dataAlias(ctx, type);
+}
+export function tsTypeNode(ctx: DataContext, type: ValueType): ts.TypeNode {
+  return isScalar(type)
+    ? scalarType(type)
+    : tsFactory.createTypeReferenceNode(dataAlias(ctx, type));
+}
+
+/** The source can compare a tag as text outside its declared union. Widen only
+ * that comparison, retaining narrowing for all reachable payload reads. */
+export function lowerCheckedEquality(
+  ctx: DataContext,
+  checked: CheckedComponent,
+  expr: Extract<Expr, { kind: 'bin' }>,
+  left: ts.Expression,
+  right: ts.Expression
+): ts.Expression {
+  const tag =
+    expr.left.kind === 'tag' ? expr.left : expr.right.kind === 'tag' ? expr.right : undefined;
+  const literal = tag === expr.left ? expr.right : expr.left;
+  if (tag && literal.kind === 'lit' && literal.value.kind === 'text') {
+    const type = lookupDataType(ctx.ir.types, checked.expressionTypes.get(tag.value)!);
+    const text = literal.value.value;
+    if (
+      type?.kind === 'tagged'
+        ? !type.cases.some((arm) => arm.tag === text)
+        : type?.kind === 'presence' && text !== 'present' && text !== 'omitted'
+    ) {
+      if (tag === expr.left) left = f.createAsExpression(left, scalarType('text'));
+      else right = f.createAsExpression(right, scalarType('text'));
+    }
+  }
+  return lowerEquality(ctx, expr.operandType, left, right);
+}
+
+export function lowerEquality(
+  ctx: DataContext,
+  type: ValueType | undefined,
+  left: ts.Expression,
+  right: ts.Expression,
+  commitSame = false
+): ts.Expression {
+  if (type === 'number' && commitSame)
+    return call(member(identifier('Object'), 'is'), [left, right]);
+  const dataType = type && lookupDataType(ctx.ir.types, type);
+  if (type === 'tokens' || dataType?.kind === 'text-list') {
+    ctx.needSameTokens = true;
+    return call(identifier(ctx.sameTokensName ?? 'sameTokens'), [left, right]);
+  }
+  if (!dataType || dataType.kind === 'text-literal')
+    return tsFactory.createBinaryExpression(left, ts.SyntaxKind.EqualsEqualsEqualsToken, right);
+  const usage = ctx.dataUsage.get(type as DataRef)!;
+  usage.used = true;
+  if (commitSame) usage.same = true;
+  else usage.eq = true;
+  return call(identifier(commitSame ? usage.sameName : usage.eqName), [left, right]);
+}
+
+function dataTypeNode(ctx: DataContext, data: DataType): ts.TypeNode | undefined {
+  const typeOf = (type: ValueType) =>
+    isScalar(type) ? scalarType(type) : tsFactory.createTypeReferenceNode(dataAlias(ctx, type));
+  const field = (item: DataField) => readonlyField(item.name, typeOf(item.type));
+  switch (data.kind) {
+    case 'part':
+    case 'parts':
+      // Anatomy projections belong to the host API and have no data alias.
+      return undefined;
+    case 'text-list':
+      return scalarType('tokens');
+    case 'text-literal':
+      return textType(data.value);
+    case 'record':
+      return tsFactory.createTypeLiteralNode(data.fields.map(field));
+    case 'presence':
+      return tsFactory.createUnionTypeNode([
+        tsFactory.createTypeLiteralNode([readonlyField('kind', textType('omitted'))]),
+        tsFactory.createTypeLiteralNode([
+          readonlyField('kind', textType('present')),
+          readonlyField('value', typeOf(data.value)),
+        ]),
+      ]);
+    case 'tagged':
+      return tsFactory.createUnionTypeNode(
+        data.cases.map((arm) => {
+          const payload = lookupDataType(ctx.ir.types, arm.payload);
+          if (payload?.kind !== 'record')
+            reject('ir-shape', arm.source, `Tagged arm ${arm.tag} requires record payload.`);
+          return tsFactory.createTypeLiteralNode([
+            readonlyField(data.discriminant, textType(arm.tag)),
+            ...payload.fields.map(field),
+          ]);
+        })
+      );
+  }
+}
+
+const f = tsFactory;
+const id = identifier;
+const str = f.createStringLiteral;
+const ret = f.createReturnStatement;
+const conjunction = (values: readonly ts.Expression[]): ts.Expression =>
+  values.length
+    ? values
+        .slice(1)
+        .reduce<ts.Expression>(
+          (left, right) =>
+            f.createBinaryExpression(left, ts.SyntaxKind.AmpersandAmpersandToken, right),
+          values[0]!
+        )
+    : f.createTrue();
+const fn = (
+  name: string,
+  params: readonly ts.ParameterDeclaration[],
+  type: ts.TypeNode,
+  body: readonly ts.Statement[]
+) =>
+  f.createFunctionDeclaration(undefined, undefined, name, undefined, params, type, tsBlock(body));
+const eq = (a: ts.Expression, b: ts.Expression) => f.createStrictEquality(a, b);
+const a = id('a'),
+  b = id('b');
+
+/** Share one validator per reachable composite, including repeated subrecords.
+ * Like equality helpers, readers follow the checked acyclic type table. */
+export function moduleValueReader(ctx: DataContext, support: (name: string) => ts.Expression) {
+  function read(
+    type: ValueType,
+    raw: ts.Expression,
+    origin: ts.Expression,
+    options?: readonly string[],
+    trusted = false
+  ): ts.Expression {
+    if (options || isScalar(type))
+      return lowerReadValue(ctx.ir, support, type, raw, origin, options, trusted);
+    const data = lookupDataType(ctx.ir.types, type)!;
+    if (data.kind !== 'record' && data.kind !== 'presence' && data.kind !== 'tagged')
+      return lowerReadValue(ctx.ir, support, type, raw, origin, options, trusted);
+    const usage = ctx.dataUsage.get(type)!;
+    usage.reader ??= fn(
+      usage.readName,
+      [
+        tsParam('$v', f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)),
+        tsParam('$o', scalarType('text')),
+      ],
+      tsTypeNode(ctx, type),
+      [ret(lowerReadValue(ctx.ir, support, type, id('$v'), id('$o'), undefined, false, read))]
+    );
+    return call(id(usage.readName), [raw, origin]);
+  }
+  return read;
+}
+
+/** The legacy text shell prints these same native declarations. */
+export function lowerDataDeclarations(ctx: DataContext): ts.Statement[] {
+  // Validation requires data references to point to earlier types; visit users before dependencies.
+  for (let idx = ctx.ir.types.length - 1; idx >= 0; idx--) {
+    const dt = ctx.ir.types[idx]!,
+      usage = ctx.dataUsage.get(`data:${idx}`)!;
+    if (!usage.used) continue;
+    const mark = (vt: ValueType) => {
+      const sub = ctx.dataUsage.get(vt as DataRef);
+      if (sub) sub.used = true;
+      if (!usage.eq && !usage.same) return;
+      const inner = lookupDataType(ctx.ir.types, vt);
+      if (vt === 'tokens' || inner?.kind === 'text-list') ctx.needSameTokens = true;
+      else if (sub && inner?.kind !== 'text-literal') {
+        sub.eq ||= usage.eq;
+        sub.same ||= usage.same;
+      }
+    };
+    if (dt.kind === 'presence') mark(dt.value);
+    else if (dt.kind === 'record') dt.fields.forEach((f) => mark(f.type));
+    else if (dt.kind === 'tagged') dt.cases.forEach((arm) => mark(arm.payload));
+  }
+  const out: ts.Statement[] = [];
+  if (ctx.needSameTokens) {
+    const every = call(member(a, 'every'), [
+      f.createArrowFunction(
+        undefined,
+        undefined,
+        [tsParam('v'), tsParam('i')],
+        undefined,
+        undefined,
+        eq(id('v'), f.createElementAccessExpression(b, id('i')))
+      ),
+    ]);
+    out.push(
+      fn(
+        ctx.sameTokensName ?? 'sameTokens',
+        [tsParam('a', scalarType('tokens')), tsParam('b', scalarType('tokens'))],
+        scalarType('bool'),
+        [ret(conjunction([eq(member(a, 'length'), member(b, 'length')), every]))]
+      )
+    );
+  }
+  ctx.ir.types.forEach((dataType, idx) => {
+    const usage = ctx.dataUsage.get(`data:${idx}`)!;
+    if (!usage.used) return;
+    const node = dataTypeNode(ctx, dataType);
+    if (!node) return;
+    out.push(f.createTypeAliasDeclaration(undefined, usage.alias, undefined, node));
+    const comparison = (name: string, same: boolean) => {
+      const cmp = (type: ValueType, left: ts.Expression, right: ts.Expression) =>
+        lowerEquality(ctx, type, left, right, same);
+      const compareFields = (fields: readonly DataField[], right: ts.Expression = b) =>
+        conjunction(
+          fields.map((field) => cmp(field.type, member(a, field.name), member(right, field.name)))
+        );
+      let body: ts.Statement[];
+      if (dataType.kind === 'record') body = [ret(compareFields(dataType.fields))];
+      else if (dataType.kind === 'presence')
+        body = [
+          ret(
+            f.createConditionalExpression(
+              eq(member(a, 'kind'), str('omitted')),
+              undefined,
+              eq(member(b, 'kind'), str('omitted')),
+              undefined,
+              conjunction([
+                eq(member(b, 'kind'), str('present')),
+                cmp(dataType.value, member(a, 'value'), member(b, 'value')),
+              ])
+            )
+          ),
+        ];
+      else if (dataType.kind === 'tagged') {
+        const disc = dataType.discriminant;
+        const cast = f.createAsExpression(b, f.createTypeQueryNode(a));
+        body = [
+          f.createIfStatement(
+            f.createStrictInequality(member(a, disc), member(b, disc)),
+            ret(f.createFalse())
+          ),
+          f.createSwitchStatement(
+            member(a, disc),
+            f.createCaseBlock(
+              dataType.cases.map((arm) => {
+                const payload = lookupDataType(ctx.ir.types, arm.payload);
+                return f.createCaseClause(str(arm.tag), [
+                  ret(
+                    payload?.kind === 'record'
+                      ? compareFields(payload.fields, cast)
+                      : f.createTrue()
+                  ),
+                ]);
+              })
+            )
+          ),
+        ];
+      } else body = [ret(eq(a, b))];
+      return fn(
+        name,
+        [
+          tsParam('a', f.createTypeReferenceNode(usage.alias)),
+          tsParam('b', f.createTypeReferenceNode(usage.alias)),
+        ],
+        scalarType('bool'),
+        body
+      );
+    };
+    if (usage.reader) out.push(usage.reader);
+    if (usage.eq) out.push(comparison(usage.eqName, false));
+    if (usage.same) out.push(comparison(usage.sameName, true));
+  });
+  return out;
+}

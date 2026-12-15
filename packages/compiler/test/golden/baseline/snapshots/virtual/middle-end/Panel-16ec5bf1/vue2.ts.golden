@@ -1,0 +1,87 @@
+import { LiveInputs, dispatchAction, observeCallback } from "@proto.ui/compiler/support/actions";
+import { omittedInput, presentInput, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: string;
+};
+function initialize_local(value_2: Data0, fallback_2: string): string {
+    const matched = value_2;
+    if (matched.kind === "present") {
+        const accepted = matched.value;
+        return accepted;
+    }
+    else {
+        return fallback_2;
+    }
+}
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly created: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
+const Panel = Vue.extend({
+    name: "Panel",
+    model: {
+        prop: "value",
+        event: "change"
+    },
+    props: {
+        value: {
+            type: String as unknown as PropType<string>,
+            default: undefined
+        },
+        fallback: {
+            type: String as unknown as PropType<string>,
+            default: "init"
+        }
+    },
+    data() {
+        const $vm = this;
+        const $readInputs = () => ({
+            value: $vm.value as unknown === undefined ? omittedInput : presentInput(readText($vm.value, "Panel.value")),
+            fallback: $vm.fallback as unknown === undefined ? "init" : readText($vm.fallback, "Panel.fallback")
+        });
+        const $initialInputs = $readInputs();
+        const local: string = initialize_local($initialInputs.value, $initialInputs.fallback);
+        const stateCell = Vue.observable({
+            value: Object.freeze({ $inputs: $initialInputs, "st_local:1": local }) as {
+                readonly $inputs: typeof $initialInputs;
+                readonly "st_local:1": string;
+            }
+        });
+        const $owner = new LiveInputs(() => stateCell.value.$inputs);
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {}, [stateCell.value["st_local:1"]]);
+                })(),
+                created() {
+                    $vm.$watch($readInputs, $after => observeCallback(dispatchAction($owner, () => {
+                        stateCell.value = Object.freeze({ $inputs: $after, "st_local:1": $after.value.kind === "present" && (stateCell.value.$inputs.value.kind === "omitted" || !(stateCell.value.$inputs.value.value === $after.value.value)) ? $after.value.value : stateCell.value["st_local:1"] });
+                    })));
+                },
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    },
+    created() {
+        readPanelOwner(this).created();
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
+    }
+});
+export { Panel };

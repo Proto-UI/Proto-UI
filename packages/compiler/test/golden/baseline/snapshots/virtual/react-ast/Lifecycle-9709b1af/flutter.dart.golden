@@ -1,0 +1,97 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+class Lifecycle extends StatefulWidget {
+  const Lifecycle({super.key});
+  @override State<Lifecycle> createState() => LifecycleState();
+}
+
+class LifecycleState extends State<Lifecycle> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late bool _closed;
+  final GlobalKey _viewKey = GlobalKey();
+  bool _viewMounted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _closed = _init_closed();
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _endView(errors);
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  void _beginView() {
+    if (!mounted || _viewRetiring) return;
+    if (_viewMounted) return;
+    _viewMounted = true;
+  }
+
+  void _endView([List<FlutterErrorDetails>? parentErrors]) {
+    if (!_viewMounted) return;
+    _viewMounted = false;
+    final errors = parentErrors ?? <FlutterErrorDetails>[];
+    try {
+      _close();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    if (parentErrors == null) {
+      for (final error in errors) {
+        FlutterError.reportError(error);
+      }
+    }
+  }
+
+  bool _init_closed() {
+    return false;
+  }
+
+  ProtoActionDispatch<void> _close() {
+    return _actions.run<void>(() {
+      _closed = true;
+      if (!_viewRetiring) setState(() {});
+      return;
+    });
+  }
+
+  String _text() {
+    return (_closed ? 'closed' : 'open');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ProtoViewEpoch(key: _viewKey, onMounted: _beginView, onUnmounted: _endView, child: Text(_text()));
+  }
+}

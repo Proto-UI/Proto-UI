@@ -1,0 +1,176 @@
+{
+  "version": 6,
+  "id": "Parity",
+  "name": "Parity",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+    "start": 196,
+    "end": 2756
+  },
+  "props": [
+    {
+      "id": "prop:zero_true",
+      "name": "zero_true",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+        "start": 302,
+        "end": 332
+      }
+    },
+    {
+      "id": "prop:nan_false",
+      "name": "nan_false",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+        "start": 513,
+        "end": 543
+      }
+    },
+    {
+      "id": "prop:number_false",
+      "name": "number_false",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+        "start": 659,
+        "end": 692
+      }
+    },
+    {
+      "id": "prop:record_true",
+      "name": "record_true",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+        "start": 780,
+        "end": 812
+      }
+    },
+    {
+      "id": "prop:list_false",
+      "name": "list_false",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+        "start": 1002,
+        "end": 1033
+      }
+    },
+    {
+      "id": "prop:length_false",
+      "name": "length_false",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+        "start": 1156,
+        "end": 1189
+      }
+    },
+    {
+      "id": "prop:keys_false",
+      "name": "keys_false",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+        "start": 1317,
+        "end": 1348
+      }
+    },
+    {
+      "id": "prop:brand_true",
+      "name": "brand_true",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+        "start": 1479,
+        "end": 1510
+      }
+    },
+    {
+      "id": "prop:presence_true",
+      "name": "presence_true",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+        "start": 1682,
+        "end": 1716
+      }
+    },
+    {
+      "id": "prop:option_false",
+      "name": "option_false",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+        "start": 1940,
+        "end": 1973
+      }
+    },
+    {
+      "id": "prop:result_true",
+      "name": "result_true",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+        "start": 2074,
+        "end": 2106
+      }
+    },
+    {
+      "id": "prop:nan_record_false",
+      "name": "nan_record_false",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+        "start": 2308,
+        "end": 2345
+      }
+    },
+    {
+      "id": "prop:nan_list_false",
+      "name": "nan_list_false",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+        "start": 2475,
+        "end": 2510
+      }
+    },
+    {
+      "id": "prop:null_proto_true",
+      "name": "null_proto_true",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+        "start": 2592,
+        "end": 2628
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+      "start": 2724,
+      "end": 2746
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

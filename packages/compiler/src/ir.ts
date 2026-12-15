@@ -6,15 +6,9 @@ import type { MaterialCandidate, MaterialSlot as PortableMaterialSlot } from '@p
 import type { CapabilityKind } from './capabilities.ts';
 export type { CapabilityKind } from './capabilities.ts';
 
-export const PROTO_TARGETS = [
-  'react',
-  'gpui',
-  'vue2',
-  'vue3',
-  'web-components',
-  'flutter',
-] as const;
-export type ProtoTarget = (typeof PROTO_TARGETS)[number];
+import type { ProtoTarget } from '../../core/src/targets.ts';
+export { PROTO_TARGETS, type ProtoTarget } from '../../core/src/targets.ts';
+
 export type ScalarType = 'bool' | 'number' | 'text' | 'unit' | 'tokens';
 export type DataRef = `data:${number}`;
 export type ValueType = ScalarType | DataRef;
@@ -172,7 +166,6 @@ export interface Behavior {
   params: readonly Binding[];
   body: readonly Stmt[];
   dependencies: readonly string[];
-  hookOrigin?: string;
 }
 
 export interface NamedBehavior {
@@ -388,7 +381,6 @@ export type ViewNode = TextRegion | ElementView | ChildView | SlotView | Geometr
 export interface ComponentBody extends WithSource {
   id: string;
   name: string;
-  prototypeName?: string;
   props: readonly InputBinding[];
   consumes: readonly ContextRead[];
   provides: readonly ContextProvide[];

@@ -1,0 +1,124 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "source": {
+    "file": "entry.ts",
+    "start": 101,
+    "end": 385
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_label:1",
+        "name": "label",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 210,
+          "end": 276
+        }
+      },
+      "init": "init_label:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_label:2",
+        "name": "init_label",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 260,
+          "end": 273
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "ready"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 266,
+            "end": 273
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:3",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 358,
+          "end": 373
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_label:1"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 358,
+            "end": 373
+          }
+        }
+      ],
+      "dependencies": [
+        "st_label:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:3",
+        "source": {
+          "file": "entry.ts",
+          "start": 358,
+          "end": 373
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 337,
+      "end": 375
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

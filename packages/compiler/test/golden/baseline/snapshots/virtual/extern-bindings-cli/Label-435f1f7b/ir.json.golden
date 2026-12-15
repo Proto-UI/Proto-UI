@@ -1,0 +1,255 @@
+{
+  "version": 6,
+  "id": "Label",
+  "name": "Label",
+  "source": {
+    "file": "app/label.proto.ts",
+    "start": 275,
+    "end": 724
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_label:1",
+        "name": "label",
+        "type": "text",
+        "source": {
+          "file": "app/label.proto.ts",
+          "start": 337,
+          "end": 396
+        }
+      },
+      "init": "init_label:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_label:2",
+        "name": "init_label",
+        "type": "text",
+        "source": {
+          "file": "app/label.proto.ts",
+          "start": 385,
+          "end": 393
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": ""
+            }
+          },
+          "source": {
+            "file": "app/label.proto.ts",
+            "start": 391,
+            "end": 393
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "tsk_load:3",
+        "name": "load",
+        "type": "unit",
+        "source": {
+          "file": "app/label.proto.ts",
+          "start": 452,
+          "end": 554
+        }
+      },
+      "phase": "task",
+      "params": [],
+      "body": [
+        {
+          "kind": "await",
+          "binding": {
+            "id": "aw_value:4",
+            "name": "value",
+            "type": "text",
+            "source": {
+              "file": "app/label.proto.ts",
+              "start": 478,
+              "end": 483
+            }
+          },
+          "extern": "readLabel",
+          "args": [
+            {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "main"
+              }
+            }
+          ],
+          "source": {
+            "file": "app/label.proto.ts",
+            "start": 486,
+            "end": 521
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_label:1",
+          "value": {
+            "kind": "ref",
+            "id": "aw_value:4"
+          },
+          "source": {
+            "file": "app/label.proto.ts",
+            "start": 527,
+            "end": 550
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_refresh:5",
+        "name": "refresh",
+        "type": "unit",
+        "source": {
+          "file": "app/label.proto.ts",
+          "start": 597,
+          "end": 624
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "tsk_load:3",
+          "effect": "start",
+          "args": [],
+          "source": {
+            "file": "app/label.proto.ts",
+            "start": 606,
+            "end": 622
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:6",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "app/label.proto.ts",
+          "start": 701,
+          "end": 716
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_label:1"
+          },
+          "source": {
+            "file": "app/label.proto.ts",
+            "start": 701,
+            "end": 716
+          }
+        }
+      ],
+      "dependencies": [
+        "st_label:1"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "fn": "tsk_load:3",
+      "policy": "latest",
+      "source": {
+        "file": "app/label.proto.ts",
+        "start": 413,
+        "end": 555
+      }
+    }
+  ],
+  "created": [
+    "act_refresh:5"
+  ],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:6",
+        "source": {
+          "file": "app/label.proto.ts",
+          "start": 701,
+          "end": 716
+        }
+      }
+    ],
+    "source": {
+      "file": "app/label.proto.ts",
+      "start": 680,
+      "end": 718
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [
+    {
+      "binding": {
+        "id": "readLabel",
+        "name": "readLabel",
+        "type": "text",
+        "source": {
+          "file": "app/label.proto.ts",
+          "start": 93,
+          "end": 252
+        }
+      },
+      "name": "labels.browser",
+      "params": [
+        {
+          "id": "p0",
+          "name": "key",
+          "type": "text",
+          "source": {
+            "file": "app/label.proto.ts",
+            "start": 108,
+            "end": 119
+          }
+        }
+      ],
+      "effect": "after-state-commit",
+      "lifetime": "task",
+      "async": true,
+      "targets": [
+        "react",
+        "flutter"
+      ]
+    }
+  ],
+  "components": []
+}

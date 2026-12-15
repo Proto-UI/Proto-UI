@@ -1,0 +1,167 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+class Shelf extends StatefulWidget {
+  const Shelf({super.key, this.first = 'a', this.second = 'b'});
+  final String first;
+  final String second;
+  @override State<Shelf> createState() => ShelfState();
+}
+
+class ShelfState extends State<Shelf> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  late final ShelfHandle handle = ShelfHandle._(this);
+  late bool _pressed;
+
+  @override
+  void initState() {
+    super.initState();
+    _pressed = _init_pressed();
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  bool _init_pressed() {
+    return false;
+  }
+
+  ProtoActionDispatch<void> _press() {
+    return _actions.run<void>(() {
+      _pressed = true;
+      return;
+    });
+  }
+
+  bool _proj_pressed() {
+    return _pressed;
+  }
+
+  String _child_key() {
+    return widget.first;
+  }
+
+  String _cp_label() {
+    return widget.first;
+  }
+
+  String _text() {
+    return '|';
+  }
+
+  String _child_key_2() {
+    return widget.second;
+  }
+
+  String _cp_label_2() {
+    return widget.second;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(button: true, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () { _press(); }, child: Row(mainAxisSize: MainAxisSize.min, children: [Tally(key: ValueKey<String>(_child_key()), label: _cp_label()), Text(_text()), Tally(key: ValueKey<String>(_child_key_2()), label: _cp_label_2())])));
+  }
+}
+
+class ShelfHandle {
+  ShelfHandle._(this._state);
+  final ShelfState _state;
+  bool get pressed { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_pressed(); }
+}
+
+class Tally extends StatefulWidget {
+  const Tally({super.key, this.label = ''});
+  final String label;
+  @override State<Tally> createState() => TallyState();
+}
+
+class TallyState extends State<Tally> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late final TallyHandle handle = TallyHandle._(this);
+  late bool _on;
+
+  @override
+  void initState() {
+    super.initState();
+    _on = _init_on();
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  bool _init_on() {
+    return false;
+  }
+
+  ProtoActionDispatch<void> _flip() {
+    return _actions.run<void>(() {
+      _on = !(_on);
+      if (!_viewRetiring) setState(() {});
+      return;
+    });
+  }
+
+  bool _proj_on() {
+    return _on;
+  }
+
+  String _text() {
+    return widget.label;
+  }
+
+  String _text_2() {
+    return (_on ? '+' : '-');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(button: true, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () { _flip(); }, child: Row(mainAxisSize: MainAxisSize.min, children: [Text(_text()), Text(_text_2())])));
+  }
+}
+
+class TallyHandle {
+  TallyHandle._(this._state);
+  final TallyState _state;
+  bool get on { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_on(); }
+}

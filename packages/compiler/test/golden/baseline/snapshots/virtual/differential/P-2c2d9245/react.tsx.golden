@@ -1,0 +1,7 @@
+import { createElement } from "react";
+export interface PProps {
+}
+function P(_props: PProps) {
+    return createElement("section", null, "x");
+}
+export { P };

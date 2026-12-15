@@ -1,0 +1,72 @@
+import { defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
+function disabled(count_2: number): boolean {
+    return count_2 >= 4;
+}
+function label(count_2: number, copied_2: number, value_2: number, active_2: boolean): string {
+    const c = count_2;
+    const n = value_2;
+    const step = c === 0 ? "zero" : c === 1 ? "one" : c === 2 ? "two" : c === 3 ? "three" : "four";
+    const numeric = !(n === n) ? "NaN" : 1 / n === -Number.POSITIVE_INFINITY ? "-0" : "+0";
+    return step + ":" + numeric + ":" + (copied_2 === c ? "copied" : "stale") + ":" + (active_2 ? "active" : "idle");
+}
+function text(count_2: number, copied_2: number, value_2: number, active_2: boolean): string {
+    return label(count_2, copied_2, value_2, active_2);
+}
+function disabled_2(count_2: number): boolean {
+    return disabled(count_2);
+}
+const NativeLocal = defineComponent({
+    name: "NativeLocal",
+    setup(_props) {
+        let $viewActive = true;
+        const count = shallowRef<number>(0);
+        const copied = shallowRef<number>(0);
+        const value = shallowRef<number>(0);
+        const active = shallowRef<boolean>(false);
+        function advance(): number {
+            count.value = count.value + 1;
+            copied.value = count.value;
+            active.value = true;
+            if (count.value === 1) {
+                value.value = -0;
+                const operand = copied.value;
+                return operand;
+            }
+            if (count.value === 2) {
+                value.value = Number.NaN;
+                const operand = copied.value;
+                return operand;
+            }
+            if (count.value === 3) {
+                value.value = Number.NaN;
+                const operand = copied.value;
+                return operand;
+            }
+            value.value = 0;
+            active.value = false;
+            const operand = copied.value;
+            return operand;
+        }
+        onActivated(() => {
+            $viewActive = true;
+        });
+        onDeactivated(() => {
+            $viewActive = false;
+        });
+        onBeforeUnmount(() => {
+            $viewActive = false;
+        });
+        return () => h("button", {
+            type: "button",
+            disabled: disabled_2(count.value),
+            onClick: () => {
+                if (!$viewActive)
+                    return;
+                if (disabled_2(count.value))
+                    return;
+                advance();
+            }
+        }, [text(count.value, copied.value, value.value, active.value)]);
+    }
+});
+export { NativeLocal };

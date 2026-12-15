@@ -1,0 +1,5 @@
+{
+  "code": "host-name",
+  "category": "backend-missing",
+  "message": "created.proto.ts:177-229: react cannot expose \"onReady\". Prop \"onReady\" collides with signal \"ready\"."
+}

@@ -1,0 +1,647 @@
+{
+  "version": 6,
+  "id": "NestedTaggedProbe",
+  "name": "NestedTaggedProbe",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+    "start": 168,
+    "end": 1517
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_outcome:1",
+        "name": "outcome",
+        "type": "data:2",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+          "start": 252,
+          "end": 364
+        }
+      },
+      "init": "init_outcome:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_outcome:2",
+        "name": "init_outcome",
+        "type": "data:2",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+          "start": 324,
+          "end": 356
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "tagged",
+            "type": "data:2",
+            "tag": "ok",
+            "payload": {
+              "kind": "record",
+              "type": "data:0",
+              "fields": [
+                {
+                  "name": "value",
+                  "value": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "number",
+                      "bits": "401c000000000000"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+            "start": 330,
+            "end": 356
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_holder:3",
+        "name": "holder",
+        "type": "data:3",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+          "start": 414,
+          "end": 456
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "record",
+            "type": "data:3",
+            "fields": [
+              {
+                "name": "outcome",
+                "value": {
+                  "kind": "state",
+                  "id": "st_outcome:1"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+            "start": 424,
+            "end": 456
+          }
+        }
+      ],
+      "dependencies": [
+        "st_outcome:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_value:4",
+        "name": "value",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+          "start": 497,
+          "end": 629
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_snapshot:5",
+            "name": "snapshot",
+            "type": "data:3",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+              "start": 521,
+              "end": 548
+            }
+          },
+          "value": {
+            "kind": "derived",
+            "id": "drv_holder:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+            "start": 515,
+            "end": 549
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "eq",
+              "left": {
+                "kind": "tag",
+                "value": {
+                  "kind": "field",
+                  "value": {
+                    "kind": "ref",
+                    "id": "v_snapshot:5"
+                  },
+                  "field": "outcome"
+                },
+                "discriminant": "kind"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "ok"
+                }
+              },
+              "operandType": "text"
+            },
+            "then": {
+              "kind": "field",
+              "value": {
+                "kind": "field",
+                "value": {
+                  "kind": "ref",
+                  "id": "v_snapshot:5"
+                },
+                "field": "outcome"
+              },
+              "field": "value"
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "0000000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+            "start": 556,
+            "end": 623
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_holder:3"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_error:6",
+        "name": "error",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+          "start": 670,
+          "end": 785
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_current:7",
+            "name": "current",
+            "type": "data:2",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+              "start": 694,
+              "end": 721
+            }
+          },
+          "value": {
+            "kind": "state",
+            "id": "st_outcome:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+            "start": 688,
+            "end": 722
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "neq",
+              "left": {
+                "kind": "tag",
+                "value": {
+                  "kind": "ref",
+                  "id": "v_current:7"
+                },
+                "discriminant": "kind"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "ok"
+                }
+              },
+              "operandType": "text"
+            },
+            "then": {
+              "kind": "field",
+              "value": {
+                "kind": "ref",
+                "id": "v_current:7"
+              },
+              "field": "error"
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": ""
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+            "start": 729,
+            "end": 779
+          }
+        }
+      ],
+      "dependencies": [
+        "st_outcome:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_aliasedValue:8",
+        "name": "aliasedValue",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+          "start": 840,
+          "end": 979
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_current:9",
+            "name": "current",
+            "type": "data:2",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+              "start": 864,
+              "end": 891
+            }
+          },
+          "value": {
+            "kind": "state",
+            "id": "st_outcome:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+            "start": 858,
+            "end": 892
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_kind:10",
+            "name": "kind",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+              "start": 905,
+              "end": 924
+            }
+          },
+          "value": {
+            "kind": "tag",
+            "value": {
+              "kind": "ref",
+              "id": "v_current:9"
+            },
+            "discriminant": "kind"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+            "start": 899,
+            "end": 925
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "eq",
+              "left": {
+                "kind": "ref",
+                "id": "v_kind:10"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "ok"
+                }
+              },
+              "operandType": "text"
+            },
+            "then": {
+              "kind": "field",
+              "value": {
+                "kind": "ref",
+                "id": "v_current:9"
+              },
+              "field": "value"
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "0000000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+            "start": 932,
+            "end": 973
+          }
+        }
+      ],
+      "dependencies": [
+        "st_outcome:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_missing:11",
+        "name": "missing",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+          "start": 1024,
+          "end": 1135
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_current:12",
+            "name": "current",
+            "type": "data:2",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+              "start": 1048,
+              "end": 1075
+            }
+          },
+          "value": {
+            "kind": "state",
+            "id": "st_outcome:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+            "start": 1042,
+            "end": 1076
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "tag",
+              "value": {
+                "kind": "ref",
+                "id": "v_current:12"
+              },
+              "discriminant": "kind"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "missing"
+              }
+            },
+            "operandType": "text"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+            "start": 1083,
+            "end": 1129
+          }
+        }
+      ],
+      "dependencies": [
+        "st_outcome:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_apply:13",
+        "name": "apply",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+          "start": 1176,
+          "end": 1252
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_next",
+          "name": "next",
+          "type": "data:2",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+            "start": 1182,
+            "end": 1210
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_outcome:1",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_next"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+            "start": 1223,
+            "end": 1246
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "value",
+      "fn": "drv_value:4"
+    },
+    {
+      "name": "error",
+      "fn": "drv_error:6"
+    },
+    {
+      "name": "aliasedValue",
+      "fn": "drv_aliasedValue:8"
+    },
+    {
+      "name": "missing",
+      "fn": "drv_missing:11"
+    }
+  ],
+  "actions": [
+    {
+      "name": "apply",
+      "fn": "act_apply:13"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+      "start": 1485,
+      "end": 1508
+    }
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "value",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+            "start": 252,
+            "end": 364
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+        "start": 252,
+        "end": 364
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "error",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+            "start": 252,
+            "end": 364
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+        "start": 252,
+        "end": 364
+      }
+    },
+    {
+      "kind": "tagged",
+      "discriminant": "kind",
+      "cases": [
+        {
+          "tag": "err",
+          "payload": "data:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+            "start": 252,
+            "end": 364
+          }
+        },
+        {
+          "tag": "ok",
+          "payload": "data:0",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+            "start": 252,
+            "end": 364
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+        "start": 252,
+        "end": 364
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "outcome",
+          "type": "data:2",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+            "start": 385,
+            "end": 457
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+        "start": 385,
+        "end": 457
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

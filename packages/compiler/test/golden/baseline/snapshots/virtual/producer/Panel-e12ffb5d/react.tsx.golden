@@ -1,0 +1,39 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import { createElement, useState } from "react";
+export interface PanelProps {
+    readonly a?: string;
+    readonly b?: string;
+}
+type Data0 = {
+    readonly left: string;
+    readonly right: string;
+};
+function equalData0(a: Data0, b: Data0): boolean {
+    return a.left === b.left && a.right === b.right;
+}
+function init_first(a_2: string): Data0 {
+    return Object.freeze({ left: a_2, right: "r" });
+}
+function init_second(b_2: string): Data0 {
+    return Object.freeze({ left: b_2, right: "r" });
+}
+function describe(same: boolean): string {
+    if (same) {
+        return "same";
+    }
+    return "different";
+}
+function label(first_2: Data0, second_2: Data0): string {
+    return describe(equalData0(first_2, second_2));
+}
+function text(first_2: Data0, second_2: Data0): string {
+    return label(first_2, second_2);
+}
+function Panel(props: PanelProps) {
+    const a = Object.hasOwn(props, "a") ? readText(props.a, "Panel.a") : "x";
+    const b = Object.hasOwn(props, "b") ? readText(props.b, "Panel.b") : "x";
+    const [first] = useState<Data0>(() => init_first(a));
+    const [second] = useState<Data0>(() => init_second(b));
+    return createElement("span", null, text(first, second));
+}
+export { Panel };

@@ -1,0 +1,81 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "source": {
+    "file": "entry.ts",
+    "start": 84,
+    "end": 288
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "drv_item:1",
+        "name": "item",
+        "type": "data:0",
+        "source": {
+          "file": "entry.ts",
+          "start": 177,
+          "end": 194
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "record",
+            "type": "data:0",
+            "fields": []
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 183,
+            "end": 194
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "item",
+      "fn": "drv_item:1"
+    }
+  ],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [],
+    "source": {
+      "file": "entry.ts",
+      "start": 256,
+      "end": 278
+    }
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [],
+      "source": {
+        "file": "entry.ts",
+        "start": 154,
+        "end": 195
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

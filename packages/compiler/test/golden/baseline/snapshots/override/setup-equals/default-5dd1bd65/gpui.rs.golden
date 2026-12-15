@@ -1,0 +1,36 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+#[derive(Clone, Debug)] pub struct ParityProps { pub zero_true: bool, pub nan_false: bool, pub number_false: bool, pub record_true: bool, pub list_false: bool, pub length_false: bool, pub keys_false: bool, pub brand_true: bool, pub presence_true: bool, pub option_false: bool, pub result_true: bool, pub nan_record_false: bool, pub nan_list_false: bool, pub null_proto_true: bool }
+impl ParityProps { pub fn new(arg_0: bool, arg_1: bool, arg_2: bool, arg_3: bool, arg_4: bool, arg_5: bool, arg_6: bool, arg_7: bool, arg_8: bool, arg_9: bool, arg_10: bool, arg_11: bool, arg_12: bool, arg_13: bool) -> Self { Self { zero_true: arg_0, nan_false: arg_1, number_false: arg_2, record_true: arg_3, list_false: arg_4, length_false: arg_5, keys_false: arg_6, brand_true: arg_7, presence_true: arg_8, option_false: arg_9, result_true: arg_10, nan_record_false: arg_11, nan_list_false: arg_12, null_proto_true: arg_13 } } }
+#[derive(Clone, Debug)] pub struct ParityProjection {  }
+impl ParityProjection {  }
+pub struct Parity { props: ParityProps, appearance: Option<Box<dyn Fn(&ParityProjection, &mut Sty)>> }
+impl Parity {
+pub fn new(props: ParityProps) -> Self {
+  Self { props, appearance: None }
+}
+pub fn with_appearance(mut self, s: impl Fn(&ParityProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
+pub fn projection(&self) -> ParityProjection { ParityProjection {  } }
+pub fn set_props(&mut self, props: ParityProps, cx: &mut Cx<Self>) {
+  let changed = false; self.props = props;
+  if changed {
+    cx.notify();
+  }
+}
+}
+impl g::Render for Parity {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    {
+      let mut node = g::div();
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;

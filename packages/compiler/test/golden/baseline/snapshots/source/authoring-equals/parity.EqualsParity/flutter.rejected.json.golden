@@ -1,0 +1,5 @@
+{
+  "code": "host-name",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt:1863-1950: Flutter cannot expose \"__brand\". Reserved data member."
+}

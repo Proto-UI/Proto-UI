@@ -1,0 +1,311 @@
+{
+  "version": 6,
+  "id": "Probe",
+  "name": "Probe",
+  "source": {
+    "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+    "start": 115,
+    "end": 619
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_count:1",
+        "name": "count",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+          "start": 191,
+          "end": 249
+        }
+      },
+      "init": "init_count:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_count:2",
+        "name": "init_count",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+          "start": 239,
+          "end": 246
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "4008000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 245,
+            "end": 246
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "hlp_readBoth:4",
+        "name": "readBoth",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/helpers.ts",
+          "start": 60,
+          "end": 210
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "state",
+              "id": "st_count:1"
+            },
+            "right": {
+              "kind": "state",
+              "id": "st_count:1"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/helpers.ts",
+            "start": 156,
+            "end": 202
+          }
+        }
+      ],
+      "dependencies": [
+        "st_count:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "hlp_write:5",
+        "name": "write",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/helpers.ts",
+          "start": 217,
+          "end": 322
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_value",
+          "name": "value",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/helpers.ts",
+            "start": 274,
+            "end": 287
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_count:1",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_value"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/helpers.ts",
+            "start": 297,
+            "end": 320
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "hlp_readBoth:6",
+        "name": "readBoth",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/helpers.ts",
+          "start": 60,
+          "end": 210
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "state",
+              "id": "st_count:1"
+            },
+            "right": {
+              "kind": "state",
+              "id": "st_count:1"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/helpers.ts",
+            "start": 156,
+            "end": 202
+          }
+        }
+      ],
+      "dependencies": [
+        "st_count:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_exercise:3",
+        "name": "exercise",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+          "start": 297,
+          "end": 475
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_extra",
+          "name": "extra",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 303,
+            "end": 316
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "hlp_write:5",
+          "effect": "invoke",
+          "args": [
+            {
+              "kind": "bin",
+              "op": "add",
+              "left": {
+                "kind": "call",
+                "fn": "hlp_readBoth:4",
+                "args": []
+              },
+              "right": {
+                "kind": "ref",
+                "id": "p_0_extra"
+              }
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 366,
+            "end": 423
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "call",
+            "fn": "hlp_readBoth:6",
+            "args": []
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 432,
+            "end": 467
+          }
+        }
+      ],
+      "dependencies": [
+        "st_count:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_count:7",
+        "name": "proj_count",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+          "start": 557,
+          "end": 562
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_count:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_count:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 557,
+            "end": 562
+          }
+        }
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "count",
+      "fn": "proj_count:7"
+    }
+  ],
+  "actions": [
+    {
+      "name": "exercise",
+      "fn": "act_exercise:3"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+      "start": 586,
+      "end": 609
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

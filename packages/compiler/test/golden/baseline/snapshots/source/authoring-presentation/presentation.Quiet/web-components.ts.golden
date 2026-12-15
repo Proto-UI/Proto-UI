@@ -1,0 +1,93 @@
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
+import { readBool, readNumber } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+interface QuietInputs {
+  readonly shown: boolean;
+  readonly ms: number;
+}
+export class Quiet extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["shown", "ms"]); }
+  #p: boolean | undefined;
+  #p_2: number | undefined;
+  #_in: QuietInputs | undefined;
+  #_with<T>(v: QuietInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0;
+  #_pres = new StructuralPresence();
+  #_geo = new ViewGeometry();
+  #_root: HTMLElement | undefined;
+  #_park: DocumentFragment | undefined;
+  #_bind = bindInputView((root, signal) => {
+    const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
+    this.#_pres.attach($g, signal, "transition", () => this.#_with(this.#_read(), () => ({ present: this.#m(), duration: this.#m_2() })), () => this.#_inv(), undefined);
+  });
+  #m(): boolean {
+    return this.#_in!.shown;
+  }
+  #m_2(): number {
+    return this.#_in!.ms;
+  }
+  get shown(): boolean | undefined { return this.#p; }
+  set shown(value: boolean | undefined) { this.#p = value; this.#_pubView(); this.#_inv(); }
+  get ms(): number | undefined { return this.#p_2; }
+  set ms(value: number | undefined) { this.#p_2 = value; this.#_pubView(); this.#_inv(); }
+  #_read(): QuietInputs {
+    return {
+      shown: this.#p === undefined ? true : readBool(this.#p, "Quiet.shown"),
+      ms: this.#p_2 === undefined ? 80 : readNumber(this.#p_2, "Quiet.ms"),
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("section");
+      this.#_root = _root;
+      const n = this.ownerDocument.createElement("i");
+      _root.append(n);
+      this.append(_root);
+      this.#_inv();
+    } else if (!(this.#_stale)) {
+      this.#_inv();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_park?.replaceChildren();
+      this.#_park = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_pubView(): void {
+    if (!this.#_root) return;
+    this.#_with(this.#_read(), () => {
+      this.#_geo.publishInputs(this.#m(), this.#m_2());
+    });
+  }
+  #_render(): void {
+    this.#_with(this.#_read(), () => {
+      const $rev = this.#_geo.revisionFor(this.#m(), this.#m_2());
+      { if (this.#_pres.keepsContent(this.#m())) { if (this.#_park) { this.#_root!.append(this.#_park); this.#_park = undefined; }  } else if (!this.#_park) { this.#_park = this.ownerDocument.createDocumentFragment(); this.#_park.append(...this.#_root!.childNodes); } }
+      this.#_geo.commit($rev);
+    });
+  }
+}

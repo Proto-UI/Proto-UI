@@ -1,5 +1,6 @@
 export * from './handles';
 export * from './prototype';
+export { PROTO_TARGETS, type ProtoTarget } from './targets.ts';
 export * from './anatomy';
 
 export * from './spec';

@@ -1,0 +1,156 @@
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { omittedInput, presentInput, readBool, readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
+export interface EqualsParityProps {
+    readonly leftNum?: number;
+    readonly rightNum?: number;
+    readonly leftText?: string;
+    readonly rightText?: string;
+    readonly optA?: string;
+    readonly optB?: string;
+    readonly ok?: boolean;
+    readonly appearance?: (projection: EqualsParityProjection) => CSSProperties;
+    readonly ref?: Ref<EqualsParityHandle>;
+}
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: string;
+};
+function equalData0(a: Data0, b: Data0): boolean {
+    return a.kind === "omitted" ? b.kind === "omitted" : b.kind === "present" && a.value === b.value;
+}
+type Data1 = {
+    readonly label: string;
+    readonly score: number;
+};
+function equalData1(a: Data1, b: Data1): boolean {
+    return a.label === b.label && a.score === b.score;
+}
+type Data2 = {
+    readonly value: number;
+};
+function equalData2(a: Data2, b: Data2): boolean {
+    return a.value === b.value;
+}
+type Data3 = {
+    readonly error: string;
+};
+function equalData3(a: Data3, b: Data3): boolean {
+    return a.error === b.error;
+}
+type Data4 = {
+    readonly kind: "err";
+    readonly error: string;
+} | {
+    readonly kind: "ok";
+    readonly value: number;
+};
+function equalData4(a: Data4, b: Data4): boolean {
+    if (a.kind !== b.kind)
+        return false;
+    switch (a.kind) {
+        case "err": return a.error === (b as typeof a).error;
+        case "ok": return a.value === (b as typeof a).value;
+    }
+}
+type Data5 = {
+    readonly __brand: string;
+    readonly debugName: string;
+};
+function equalData5(a: Data5, b: Data5): boolean {
+    return a.__brand === b.__brand && a.debugName === b.debugName;
+}
+type Data6 = {
+    readonly count: number;
+    readonly tag: Data5;
+};
+function equalData6(a: Data6, b: Data6): boolean {
+    return a.count === b.count && equalData5(a.tag, b.tag);
+}
+function records(leftNum_2: number, rightNum_2: number, leftText_2: string, rightText_2: string): string {
+    const a = Object.freeze({ score: leftNum_2, label: leftText_2 });
+    const b = Object.freeze({ score: rightNum_2, label: rightText_2 });
+    return equalData1(a, b) ? "1" : "0";
+}
+function presence(optA_2: Data0, optB_2: Data0): string {
+    const a = optA_2;
+    const b = optB_2;
+    return equalData0(a, b) ? "1" : "0";
+}
+function outcome(leftNum_2: number, rightNum_2: number, leftText_2: string, ok_2: boolean): string {
+    const a = ok_2 ? Object.freeze({ kind: "ok" as const, value: leftNum_2 }) : Object.freeze({ kind: "err" as const, error: leftText_2 });
+    const b = Object.freeze({ kind: "ok" as const, value: rightNum_2 });
+    return equalData4(a, b) ? "1" : "0";
+}
+function branded(leftText_2: string, rightText_2: string): string {
+    const a = Object.freeze({ tag: Object.freeze({ __brand: leftText_2, debugName: "same" }), count: 1 });
+    const b = Object.freeze({ tag: Object.freeze({ __brand: rightText_2, debugName: "same" }), count: 1 });
+    return equalData6(a, b) ? "1" : "0";
+}
+function text(leftNum_2: number, rightNum_2: number, leftText_2: string, rightText_2: string): string {
+    return records(leftNum_2, rightNum_2, leftText_2, rightText_2);
+}
+function text_2(optA_2: Data0, optB_2: Data0): string {
+    return presence(optA_2, optB_2);
+}
+function text_3(leftNum_2: number, rightNum_2: number, leftText_2: string, ok_2: boolean): string {
+    return outcome(leftNum_2, rightNum_2, leftText_2, ok_2);
+}
+function text_4(leftText_2: string, rightText_2: string): string {
+    return branded(leftText_2, rightText_2);
+}
+export interface EqualsParityProjection {
+    readonly records: string;
+    readonly presence: string;
+    readonly outcome: string;
+    readonly branded: string;
+}
+export interface EqualsParityHandle extends EqualsParityProjection {
+}
+const EqualsParity = forwardRef<EqualsParityHandle, EqualsParityProps>((props, ref) => {
+    const leftNum = Object.hasOwn(props, "leftNum") ? readNumber(props.leftNum, "EqualsParity.leftNum") : 0;
+    const rightNum = Object.hasOwn(props, "rightNum") ? readNumber(props.rightNum, "EqualsParity.rightNum") : 0;
+    const leftText = Object.hasOwn(props, "leftText") ? readText(props.leftText, "EqualsParity.leftText") : "a";
+    const rightText = Object.hasOwn(props, "rightText") ? readText(props.rightText, "EqualsParity.rightText") : "a";
+    const optA = Object.hasOwn(props, "optA") ? presentInput(readText(props.optA, "EqualsParity.optA")) : omittedInput;
+    const optB = Object.hasOwn(props, "optB") ? presentInput(readText(props.optB, "EqualsParity.optB")) : omittedInput;
+    const ok = Object.hasOwn(props, "ok") ? readBool(props.ok, "EqualsParity.ok") : true;
+    const $owner = useRetainedInputs({
+        leftNum: leftNum,
+        rightNum: rightNum,
+        leftText: leftText,
+        rightText: rightText,
+        optA: optA,
+        optB: optB,
+        ok: ok
+    });
+    const $handle = useRef<EqualsParityHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get records(): string {
+            const $inputs = $owner.read();
+            return records($inputs.leftNum, $inputs.rightNum, $inputs.leftText, $inputs.rightText);
+        },
+        get presence(): string {
+            const $inputs = $owner.read();
+            return presence($inputs.optA, $inputs.optB);
+        },
+        get outcome(): string {
+            const $inputs = $owner.read();
+            return outcome($inputs.leftNum, $inputs.rightNum, $inputs.leftText, $inputs.ok);
+        },
+        get branded(): string {
+            const $inputs = $owner.read();
+            return branded($inputs.leftText, $inputs.rightText);
+        }
+    }), [$owner], createElement("span", {
+        style: readCallback(props.appearance, "EqualsParity.appearance")?.(Object.freeze({
+            records: records(leftNum, rightNum, leftText, rightText),
+            presence: presence(optA, optB),
+            outcome: outcome(leftNum, rightNum, leftText, ok),
+            branded: branded(leftText, rightText)
+        }))
+    }, text(leftNum, rightNum, leftText, rightText), text_2(optA, optB), text_3(leftNum, rightNum, leftText, ok), text_4(leftText, rightText)));
+});
+export { EqualsParity };

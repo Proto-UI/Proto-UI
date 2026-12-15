@@ -1,0 +1,139 @@
+// Preserve explicit union casts; Dart can narrow some branches more than the IR.
+// ignore_for_file: unnecessary_cast
+
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+final class NestedTaggedProbeData1 {
+  const NestedTaggedProbeData1({required this.error});
+  final String error;
+  @override bool operator ==(Object other) => other is NestedTaggedProbeData1 && error == other.error;
+  @override int get hashCode => Object.hashAll([NestedTaggedProbeData1, error]);
+}
+
+final class NestedTaggedProbeData0 {
+  const NestedTaggedProbeData0({required this.value});
+  final double value;
+  @override bool operator ==(Object other) => other is NestedTaggedProbeData0 && value == other.value;
+  @override int get hashCode => Object.hashAll([NestedTaggedProbeData0, (value == 0.0 ? 0.0 : value)]);
+}
+
+sealed class NestedTaggedProbeData2 { const NestedTaggedProbeData2(); String get kind; }
+
+final class NestedTaggedProbeData2_err extends NestedTaggedProbeData2 {
+  const NestedTaggedProbeData2_err(this.payload);
+  final NestedTaggedProbeData1 payload;
+  @override String get kind => 'err';
+  @override bool operator ==(Object other) => other is NestedTaggedProbeData2_err && payload == other.payload;
+  @override int get hashCode => Object.hash(NestedTaggedProbeData2_err, payload);
+}
+
+final class NestedTaggedProbeData2_ok extends NestedTaggedProbeData2 {
+  const NestedTaggedProbeData2_ok(this.payload);
+  final NestedTaggedProbeData0 payload;
+  @override String get kind => 'ok';
+  @override bool operator ==(Object other) => other is NestedTaggedProbeData2_ok && payload == other.payload;
+  @override int get hashCode => Object.hash(NestedTaggedProbeData2_ok, payload);
+}
+
+final class NestedTaggedProbeData3 {
+  const NestedTaggedProbeData3({required this.outcome});
+  final NestedTaggedProbeData2 outcome;
+  @override bool operator ==(Object other) => other is NestedTaggedProbeData3 && outcome == other.outcome;
+  @override int get hashCode => Object.hashAll([NestedTaggedProbeData3, outcome]);
+}
+
+class NestedTaggedProbe extends StatefulWidget {
+  const NestedTaggedProbe({super.key});
+  @override State<NestedTaggedProbe> createState() => NestedTaggedProbeState();
+}
+
+class NestedTaggedProbeState extends State<NestedTaggedProbe> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late final NestedTaggedProbeHandle handle = NestedTaggedProbeHandle._(this);
+  late NestedTaggedProbeData2 _outcome;
+
+  @override
+  void initState() {
+    super.initState();
+    _outcome = _init_outcome();
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  NestedTaggedProbeData2 _init_outcome() {
+    return NestedTaggedProbeData2_ok(NestedTaggedProbeData0(value: 7.0));
+  }
+
+  NestedTaggedProbeData3 _holder() {
+    return NestedTaggedProbeData3(outcome: _outcome);
+  }
+
+  double _value() {
+    final snapshot = _holder();
+    return ((snapshot.outcome.kind == 'ok') ? (snapshot.outcome as NestedTaggedProbeData2_ok).payload.value : 0.0);
+  }
+
+  String _error() {
+    final current = _outcome;
+    return ((current.kind != 'ok') ? (current as NestedTaggedProbeData2_err).payload.error : '');
+  }
+
+  double _aliasedValue() {
+    final current = _outcome;
+    final kind = current.kind;
+    return ((kind == 'ok') ? (current as NestedTaggedProbeData2_ok).payload.value : 0.0);
+  }
+
+  bool _missing() {
+    final current = _outcome;
+    return (current.kind == 'missing');
+  }
+
+  ProtoActionDispatch<void> _apply(NestedTaggedProbeData2 next) {
+    return _actions.run<void>(() {
+      _outcome = next;
+      return;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox.shrink();
+  }
+}
+
+class NestedTaggedProbeHandle {
+  NestedTaggedProbeHandle._(this._state);
+  final NestedTaggedProbeState _state;
+  double get value { if (!_state.mounted) throw StateError('Disposed.'); return _state._value(); }
+  String get error { if (!_state.mounted) throw StateError('Disposed.'); return _state._error(); }
+  double get aliasedValue { if (!_state.mounted) throw StateError('Disposed.'); return _state._aliasedValue(); }
+  bool get missing { if (!_state.mounted) throw StateError('Disposed.'); return _state._missing(); }
+  ProtoActionDispatch<void> apply(NestedTaggedProbeData2 next) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._apply(next); }
+}

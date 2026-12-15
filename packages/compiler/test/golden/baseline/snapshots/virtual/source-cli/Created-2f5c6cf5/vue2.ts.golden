@@ -1,0 +1,77 @@
+import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+export interface CreatedProjection {
+    readonly phase: string;
+}
+export interface CreatedHandle extends CreatedProjection {
+    canonical(): ActionDispatch<void>;
+    alias1(): ActionDispatch<void>;
+    alias2(): ActionDispatch<void>;
+    alias3(): ActionDispatch<void>;
+}
+const CreatedKey = Symbol();
+const readCreatedOwner = (vm: object) => (vm as {
+    [CreatedKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: CreatedHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[CreatedKey];
+const Created = Vue.extend({
+    name: "Created",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: CreatedProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const phase = Vue.observable({
+            value: "idle" as string
+        });
+        function act(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                phase.value = "called";
+                return;
+            });
+        }
+        Object.defineProperty($vm, CreatedKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {
+                    style: readCallback($vm.appearance, "Created.appearance")?.(Object.freeze({
+                        phase: phase.value
+                    }))
+                }, [phase.value]),
+                handle: Object.freeze({
+                    get phase(): string {
+                        $owner.read();
+                        return phase.value;
+                    },
+                    canonical: act,
+                    alias1: act,
+                    alias2: act,
+                    alias3: act
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readCreatedOwner(this).render(h);
+    },
+    computed: {
+        handle(): CreatedHandle {
+            return readCreatedOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readCreatedOwner(this).beforeDestroy();
+    }
+});
+export { Created };

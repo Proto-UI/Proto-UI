@@ -1,0 +1,108 @@
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+function badgeStyle(tone_2: string): readonly string[] {
+    if (tone_2 === "online") {
+        return Object.freeze(["shenko-status-chip", "shenko-status-online"]);
+    }
+    if (tone_2 === "connecting") {
+        return Object.freeze(["shenko-status-chip", "shenko-status-connecting"]);
+    }
+    if (tone_2 === "reconnecting") {
+        return Object.freeze(["shenko-status-chip", "shenko-status-reconnecting"]);
+    }
+    if (tone_2 === "local") {
+        return Object.freeze(["shenko-status-chip", "shenko-status-local"]);
+    }
+    return Object.freeze(["shenko-status-chip"]);
+}
+function labelTone(tone_2: string): string {
+    return tone_2;
+}
+function style(tone_2: string): readonly string[] {
+    return badgeStyle(labelTone(tone_2));
+}
+function style_3(tone_2: string): readonly string[] {
+    return style(tone_2);
+}
+export interface LinkedProjection {
+    readonly label: string;
+    readonly tone: string;
+}
+export interface LinkedHandle extends LinkedProjection {
+}
+const LinkedKey = Symbol();
+const readLinkedOwner = (vm: object) => (vm as {
+    [LinkedKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: LinkedHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[LinkedKey];
+const Linked = Vue.extend({
+    name: "Linked",
+    props: {
+        label: {
+            type: String as unknown as PropType<string>,
+            default: ""
+        },
+        tone: {
+            type: String as unknown as PropType<string>,
+            default: "offline"
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: LinkedProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => ({
+            label: $vm.label as unknown === undefined ? "" : readText($vm.label, "Linked.label"),
+            tone: $vm.tone as unknown === undefined ? "offline" : readText($vm.tone, "Linked.tone")
+        }));
+        const $initialInputs = $owner.read();
+        Object.defineProperty($vm, LinkedKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {
+                        class: style_3($renderInputs.tone).join(" "),
+                        style: readCallback($vm.appearance, "Linked.appearance")?.(Object.freeze({
+                            label: $renderInputs.label,
+                            tone: $renderInputs.tone
+                        }))
+                    }, [h("i", {
+                            class: "shenko-status-dot"
+                        }, []), $renderInputs.label]);
+                })(),
+                handle: Object.freeze({
+                    get label(): string {
+                        const $inputs = $owner.read();
+                        return $inputs.label;
+                    },
+                    get tone(): string {
+                        const $inputs = $owner.read();
+                        return $inputs.tone;
+                    }
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readLinkedOwner(this).render(h);
+    },
+    computed: {
+        handle(): LinkedHandle {
+            return readLinkedOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readLinkedOwner(this).beforeDestroy();
+    }
+});
+export { Linked };

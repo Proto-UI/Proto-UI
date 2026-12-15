@@ -1,0 +1,41 @@
+import { type ActionDispatch, type ActionResult, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readBool } from "@proto.ui/compiler/support/values";
+import { createElement, useRef, useState } from "react";
+export interface PanelProps {
+    readonly locked?: boolean;
+}
+function Panel(props: PanelProps) {
+    const locked = Object.hasOwn(props, "locked") ? readBool(props.locked, "Panel.locked") : false;
+    const $owner = useRetainedInputs({
+        locked: locked
+    });
+    const [shown, set_shown] = useState<string>(() => "idle");
+    const shownRef = useRef(shown);
+    function press(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = ($inputs: ReturnType<typeof $owner.read>): ActionResult<void> => {
+            inline_1_exit: {
+                if ($inputs.locked) {
+                    break inline_1_exit;
+                }
+                set_shown(shownRef.current = "done");
+            }
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run($owner.read());
+    }
+    return createElement("button", {
+        type: "button",
+        className: "go",
+        onClick: () => {
+            if (!$owner.active())
+                return;
+            observeNativeAction(press());
+        }
+    }, shown);
+}
+export { Panel };

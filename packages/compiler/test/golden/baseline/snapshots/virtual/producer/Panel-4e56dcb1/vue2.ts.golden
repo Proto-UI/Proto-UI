@@ -1,0 +1,95 @@
+import { LiveInputs, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: PanelHandle;
+        readonly provide: () => Record<PropertyKey, unknown>;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
+interface FParts {
+  readonly root: {  };
+  readonly member: {  };
+}
+const FDomain = Symbol("f");
+
+interface PanelProjection {
+  readonly ma: number;
+}
+interface PanelHandle extends PanelProjection {
+}
+interface PanelInputs {
+  readonly appearance?: (p: PanelProjection) => Partial<CSSStyleDeclaration>;
+}
+const Panel = Vue.extend({
+  name: "Panel",
+  props: {
+    appearance: { type: Function as PropType<(p: PanelProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): PanelInputs => ({ appearance: readCallback($vm.appearance, "Panel.appearance") });
+    const $published = $read; let $inputs!: PanelInputs;
+    const $owner = new (LiveInputs)($published);
+    const $part_fam_0 = new (PartParticipant)<FParts, "root">("root", true);
+    const st_a: number = 1;
+    const fn_m = (): number => (st_a * 2);
+    const fn_depth = (n: number): number => {
+      if (n <= 0) {
+          return 0;
+      }
+      const rest = fn_depth(n - 1);
+      return rest + 1;
+    };
+    const fn_depthOf = (n: number): number => fn_depth(n);
+    const fn_text = (): string => (fn_depthOf(3) > 2 ? "deep" : "shallow");
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $part_fam_0.attach($root, $signal, {  });
+    });
+    const $handle: PanelHandle = {
+      get ma() {
+        $owner.read();
+        return fn_m();
+      },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("i", { style: $inputs.appearance?.(Object.freeze({ ma: fn_m() })) }, [fn_text()]);
+    };
+    Object.defineProperty($vm, PanelKey, { value: { render: $render, handle: $handle, provide: () => ({ [FDomain]: $part_fam_0.domain }), mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
+  },
+  render(h: CreateElement): VNode {
+      return readPanelOwner(this).render(h);
+  },
+  computed: {
+      handle(): PanelHandle {
+          return readPanelOwner(this).handle;
+      }
+  },
+  provide(): Record<PropertyKey, unknown> {
+      return readPanelOwner(this).provide();
+  },
+  mounted() {
+      readPanelOwner(this).mounted();
+  },
+  activated() {
+      readPanelOwner(this).activated();
+  },
+  deactivated() {
+      readPanelOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readPanelOwner(this).beforeDestroy();
+  },
+});
+export { Panel, type PanelProjection as PanelProjection, type PanelHandle as PanelHandle };

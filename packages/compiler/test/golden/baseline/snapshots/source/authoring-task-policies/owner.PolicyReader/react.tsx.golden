@@ -1,0 +1,157 @@
+import { fixtureLoadKeyedItem as loadItemExtern } from "./externs";
+import { type ActionDispatch, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+const POLICY_ZONEId = Symbol();
+const POLICY_ZONE = createNativeContext<string, typeof POLICY_ZONEId>(POLICY_ZONEId, "policy-zone", $contextValue => readText($contextValue, "Context \"policy-zone\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+export { POLICY_ZONE as POLICY_ZONE };
+export interface PolicyReaderProps {
+    readonly appearance?: (projection: PolicyReaderProjection) => CSSProperties;
+    readonly ref?: Ref<PolicyReaderHandle>;
+}
+export type LoadItemResult = string;
+function append(log: string, id: string, start: string, end: string, text_2: string): string {
+    return log + id + "@" + start + ">" + end + "=" + text_2 + ";";
+}
+function label(orderedLog_2: string, parallelLog_2: string): string {
+    return orderedLog_2 + " | " + parallelLog_2;
+}
+function text(orderedLog_2: string, parallelLog_2: string): string {
+    return label(orderedLog_2, parallelLog_2);
+}
+type orderedView = {
+    "st_orderedLog:2": string;
+    "ctx_policy-zone:1": string;
+};
+type concurrentView = {
+    "st_parallelLog:4": string;
+    "ctx_policy-zone:1": string;
+};
+export interface PolicyReaderProjection {
+    readonly orderedLog: string;
+    readonly parallelLog: string;
+}
+export interface PolicyReaderHandle extends PolicyReaderProjection {
+    queue(id: string): ActionDispatch<void>;
+    cancelOrdered(): ActionDispatch<void>;
+    restartOrdered(id: string): ActionDispatch<void>;
+    submit(id: string): ActionDispatch<void>;
+}
+const PolicyReader = forwardRef<PolicyReaderHandle, PolicyReaderProps>((_props, ref) => {
+    const context_policy_zone = useRequiredContext(POLICY_ZONE, "PolicyReader.policy-zone");
+    const context_policy_zoneValue = useContextSnapshot(context_policy_zone);
+    const $owner = useRetainedInputs({
+        context_policy_zone: context_policy_zone
+    });
+    const [orderedLog, set_orderedLog] = useState<string>(() => "");
+    const orderedLogRef = useRef(orderedLog);
+    const [parallelLog, set_parallelLog] = useState<string>(() => "");
+    const parallelLogRef = useRef(parallelLog);
+    function ordered($view: orderedView, $task: TaskControl<orderedView, void>, id: string): TaskExit<orderedView, void> {
+        const start = $view["ctx_policy-zone:1"];
+        const operand = id;
+        const arg: string = operand;
+        return $task.await($signal_2 => checkTaskResult(loadItemExtern(arg, $signal_2), $value => readText($value, "fixture.load-keyed-item")), ($view, $task, text_2) => {
+            $view["st_orderedLog:2"] = append($view["st_orderedLog:2"], id, start, $view["ctx_policy-zone:1"], text_2);
+            set_orderedLog(orderedLogRef.current = $view["st_orderedLog:2"]);
+            return $task.complete(undefined);
+        });
+    }
+    const [$orderedTasks] = useState(() => new OwnedTaskGroup<orderedView, void>("serial", $enter => dispatchAction($owner, $inputs => $enter($body => {
+        const $view: orderedView = {
+            "st_orderedLog:2": orderedLogRef.current,
+            "ctx_policy-zone:1": $inputs.context_policy_zone.getSnapshot()
+        };
+        $body($view);
+        return finishAction($owner);
+    }))));
+    function concurrent($view_2: concurrentView, $task_2: TaskControl<concurrentView, void>, id: string): TaskExit<concurrentView, void> {
+        const start = $view_2["ctx_policy-zone:1"];
+        const operand = id;
+        const arg: string = operand;
+        return $task_2.await($signal_2 => checkTaskResult(loadItemExtern(arg, $signal_2), $value => readText($value, "fixture.load-keyed-item")), ($view_2, $task_2, text_2) => {
+            $view_2["st_parallelLog:4"] = append($view_2["st_parallelLog:4"], id, start, $view_2["ctx_policy-zone:1"], text_2);
+            set_parallelLog(parallelLogRef.current = $view_2["st_parallelLog:4"]);
+            return $task_2.complete(undefined);
+        });
+    }
+    const [$concurrentTasks] = useState(() => new OwnedTaskGroup<concurrentView, void>("parallel", $enter_2 => dispatchAction($owner, $inputs => $enter_2($body_2 => {
+        const $view_2: concurrentView = {
+            "st_parallelLog:4": parallelLogRef.current,
+            "ctx_policy-zone:1": $inputs.context_policy_zone.getSnapshot()
+        };
+        $body_2($view_2);
+        return finishAction($owner);
+    }))));
+    function queue(id: string): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readText(id, "PolicyReader.queue.id");
+        return dispatchAction($owner, () => {
+            const operand = id;
+            return sendSignals($owner, () => {
+                $orderedTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => ordered($view_3, $task_3, operand), observeNativeTask);
+            });
+        });
+    }
+    function cancelOrdered(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            return sendSignals($owner, () => {
+                $orderedTasks.cancel($afterCommit => $afterCommit());
+            });
+        });
+    }
+    function restartOrdered(id: string): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readText(id, "PolicyReader.restartOrdered.id");
+        return dispatchAction($owner, () => {
+            const operand = id;
+            return sendSignals($owner, () => {
+                $orderedTasks.cancel($afterCommit => $afterCommit());
+            }, () => {
+                $orderedTasks.start($afterCommit_2 => $afterCommit_2(), ($view_3, $task_3) => ordered($view_3, $task_3, operand), observeNativeTask);
+            });
+        });
+    }
+    function submit(id: string): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readText(id, "PolicyReader.submit.id");
+        return dispatchAction($owner, () => {
+            const operand = id;
+            return sendSignals($owner, () => {
+                $concurrentTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => concurrent($view_3, $task_3, operand), observeNativeTask);
+            });
+        });
+    }
+    const [$retireTasks] = useState(() => () => {
+        $orderedTasks.dispose();
+        $concurrentTasks.dispose();
+    });
+    useTaskLifetime($retireTasks);
+    const $handle = useRef<PolicyReaderHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get orderedLog(): string {
+            $owner.read();
+            return orderedLogRef.current;
+        },
+        get parallelLog(): string {
+            $owner.read();
+            return parallelLogRef.current;
+        },
+        queue: queue,
+        cancelOrdered: cancelOrdered,
+        restartOrdered: restartOrdered,
+        submit: submit
+    }), [$owner], createElement("span", {
+        style: readCallback(_props.appearance, "PolicyReader.appearance")?.(Object.freeze({
+            orderedLog: orderedLog,
+            parallelLog: parallelLog
+        }))
+    }, text(orderedLog, parallelLog)), true);
+});
+export { PolicyReader };

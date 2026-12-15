@@ -1,0 +1,137 @@
+import { fixtureLoadKeyedItem as loadItem } from "./externs";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+export type LoadItemResult = string;
+type serialView = {
+    "st_serialLog:1": string;
+    "prop:stamp": string;
+};
+type parallelView = {
+    "st_parallelLog:3": string;
+    "prop:stamp": string;
+};
+export interface PropTaskPoliciesProjection {
+    readonly serialLog: string;
+    readonly parallelLog: string;
+}
+export interface PropTaskPoliciesHandle extends PropTaskPoliciesProjection {
+    queue(id: string): ActionDispatch<void>;
+    submit(id: string): ActionDispatch<void>;
+}
+const PropTaskPolicies = defineComponent({
+    name: "PropTaskPolicies",
+    props: {
+        stamp: {
+            type: String as unknown as PropType<string>,
+            default: "one"
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: PropTaskPoliciesProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(props, { expose: $expose }) {
+        const $owner = new LiveInputs(() => ({
+            stamp: props.stamp as unknown === undefined ? "one" : readText(props.stamp, "PropTaskPolicies.stamp")
+        }));
+        const $initialInputs = $owner.read();
+        const serialLog = shallowRef<string>("");
+        const parallelLog = shallowRef<string>("");
+        function serial($view: serialView, $task: TaskControl<serialView, void>, id: string): TaskExit<serialView, void> {
+            const start = $view["prop:stamp"];
+            $view["st_serialLog:1"] = $view["st_serialLog:1"] + id + ":start@" + start + ";";
+            const operand = id + "-head";
+            serialLog.value = $view["st_serialLog:1"];
+            const arg: string = operand;
+            return $task.await($signal_2 => checkTaskResult(loadItem(arg, $signal_2), $value => readText($value, "fixture.load-keyed-item")), ($view, $task, first) => {
+                const middle = $view["prop:stamp"];
+                $view["st_serialLog:1"] = $view["st_serialLog:1"] + id + ":head@" + start + ">" + middle + "=" + first + ";";
+                const operand_2 = id + "-tail";
+                serialLog.value = $view["st_serialLog:1"];
+                const arg_2: string = operand_2;
+                return $task.await($signal_3 => checkTaskResult(loadItem(arg_2, $signal_3), $value_2 => readText($value_2, "fixture.load-keyed-item")), ($view, $task, second) => {
+                    $view["st_serialLog:1"] = $view["st_serialLog:1"] + id + ":end@" + start + ">" + middle + ">" + $view["prop:stamp"] + "=" + first + "/" + second + ";";
+                    serialLog.value = $view["st_serialLog:1"];
+                    return $task.complete(undefined);
+                });
+            });
+        }
+        const $serialTasks = new OwnedTaskGroup<serialView, void>("serial", $enter => dispatchAction($owner, $inputs => $enter($body => {
+            const $view: serialView = {
+                "st_serialLog:1": serialLog.value,
+                "prop:stamp": $inputs.stamp
+            };
+            $body($view);
+            return finishAction($owner);
+        })));
+        function parallel($view_2: parallelView, $task_2: TaskControl<parallelView, void>, id: string): TaskExit<parallelView, void> {
+            const start = $view_2["prop:stamp"];
+            const operand = id;
+            const arg: string = operand;
+            return $task_2.await($signal_2 => checkTaskResult(loadItem(arg, $signal_2), $value => readText($value, "fixture.load-keyed-item")), ($view_2, $task_2, text_4) => {
+                $view_2["st_parallelLog:3"] = $view_2["st_parallelLog:3"] + id + "@" + start + ">" + $view_2["prop:stamp"] + "=" + text_4 + ";";
+                parallelLog.value = $view_2["st_parallelLog:3"];
+                return $task_2.complete(undefined);
+            });
+        }
+        const $parallelTasks = new OwnedTaskGroup<parallelView, void>("parallel", $enter_2 => dispatchAction($owner, $inputs => $enter_2($body_2 => {
+            const $view_2: parallelView = {
+                "st_parallelLog:3": parallelLog.value,
+                "prop:stamp": $inputs.stamp
+            };
+            $body_2($view_2);
+            return finishAction($owner);
+        })));
+        function queue(id: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(id, "PropTaskPolicies.queue.id");
+            return dispatchAction($owner, () => {
+                const operand = id;
+                return sendSignals($owner, () => {
+                    $serialTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => serial($view_3, $task_3, operand), observeNativeTask);
+                });
+            });
+        }
+        function submit(id: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(id, "PropTaskPolicies.submit.id");
+            return dispatchAction($owner, () => {
+                const operand = id;
+                return sendSignals($owner, () => {
+                    $parallelTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => parallel($view_3, $task_3, operand), observeNativeTask);
+                });
+            });
+        }
+        onBeforeUnmount(() => {
+            $owner.release();
+            $serialTasks.dispose();
+            $parallelTasks.dispose();
+        });
+        $expose({
+            get serialLog(): string {
+                $owner.read();
+                return serialLog.value;
+            },
+            get parallelLog(): string {
+                $owner.read();
+                return parallelLog.value;
+            },
+            queue: queue,
+            submit: submit
+        });
+        return () => (() => {
+            const $renderInputs = $owner.read();
+            return h("div", {
+                style: readCallback(props.appearance, "PropTaskPolicies.appearance")?.(Object.freeze({
+                    serialLog: serialLog.value,
+                    parallelLog: parallelLog.value
+                }))
+            }, [serialLog.value, " | ", parallelLog.value]);
+        })();
+    }
+});
+export { PropTaskPolicies };

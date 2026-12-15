@@ -1,0 +1,39 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+function caption(label_2: string): string {
+    return "shared " + label_2;
+}
+function text(label_2: string): string {
+    return caption(label_2);
+}
+const ProfileLabelKey = Symbol();
+const readProfileLabelOwner = (vm: object) => (vm as {
+    [ProfileLabelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[ProfileLabelKey];
+const ProfileLabel = Vue.extend({
+    name: "ProfileLabel",
+    props: {
+        label: {
+            type: String as unknown as PropType<string>,
+            default: "default"
+        }
+    },
+    data() {
+        const $vm = this;
+        Object.defineProperty($vm, ProfileLabelKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const label = $vm.label as unknown === undefined ? "default" : readText($vm.label, "ProfileLabel.label");
+                    return h("span", {}, [text(label)]);
+                })()
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readProfileLabelOwner(this).render(h);
+    }
+});
+export { ProfileLabel };

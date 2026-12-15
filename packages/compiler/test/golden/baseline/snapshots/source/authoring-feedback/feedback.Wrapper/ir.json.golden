@@ -1,0 +1,334 @@
+{
+  "version": 6,
+  "id": "Wrapper",
+  "name": "Wrapper",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+    "start": 2285,
+    "end": 2803
+  },
+  "props": [
+    {
+      "id": "prop:label",
+      "name": "label",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+        "start": 2368,
+        "end": 2412
+      },
+      "default": {
+        "kind": "text",
+        "value": "before"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_active:1",
+        "name": "active",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 2434,
+          "end": 2498
+        }
+      },
+      "init": "init_active:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "style-rule",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+        "start": 2622,
+        "end": 2687
+      },
+      "inputs": [
+        {
+          "name": "when",
+          "fn": "rule_when:4",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 2631,
+            "end": 2686
+          }
+        },
+        {
+          "name": "style",
+          "fn": "rule_style:5",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 2672,
+            "end": 2684
+          }
+        }
+      ]
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_active:2",
+        "name": "init_active",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 2484,
+          "end": 2495
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 2490,
+            "end": 2495
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_toggle:3",
+        "name": "toggle",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 2538,
+          "end": 2578
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_active:1",
+          "value": {
+            "kind": "unary",
+            "op": "not",
+            "value": {
+              "kind": "state",
+              "id": "st_active:1"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 2545,
+            "end": 2578
+          }
+        }
+      ],
+      "dependencies": [
+        "st_active:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "rule_when:4",
+        "name": "when",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 2639,
+          "end": 2663
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_active:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 2647,
+            "end": 2663
+          }
+        }
+      ],
+      "dependencies": [
+        "st_active:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "rule_style:5",
+        "name": "rule_style",
+        "type": "tokens",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 2672,
+          "end": 2684
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "active"
+              ]
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 2672,
+            "end": 2684
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:6",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 2730,
+          "end": 2751
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:label"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 2730,
+            "end": 2751
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:label"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:7",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 2788,
+          "end": 2795
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "after"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 2788,
+            "end": 2795
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [
+    {
+      "name": "toggle",
+      "fn": "act_toggle:3"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "section",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:6",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 2730,
+          "end": 2751
+        }
+      },
+      {
+        "kind": "element",
+        "tag": "div",
+        "children": [
+          {
+            "kind": "slot",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+              "start": 2773,
+              "end": 2784
+            }
+          }
+        ],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 2753,
+          "end": 2786
+        }
+      },
+      {
+        "kind": "text",
+        "value": "text:7",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 2788,
+          "end": 2795
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+      "start": 2706,
+      "end": 2797
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

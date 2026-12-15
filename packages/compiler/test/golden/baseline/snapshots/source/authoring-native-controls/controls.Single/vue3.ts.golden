@@ -1,0 +1,179 @@
+import { type ActionDispatch, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { createTextControl } from "@proto.ui/compiler/support/native-controls";
+import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
+import { omittedInput, ownMember, presentInput, readBool, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, shallowRef } from "vue";
+
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: string;
+};
+type Data1 = {};
+type Data2 = {
+    readonly value: string;
+};
+type Data3 = {
+    readonly kind: "none";
+} | {
+    readonly kind: "some";
+    readonly value: string;
+};
+type Data4 = {
+    readonly direction: string;
+    readonly end: number;
+    readonly start: number;
+};
+type Data5 = {
+    readonly value: Data4;
+};
+type Data6 = {
+    readonly kind: "none";
+} | {
+    readonly kind: "some";
+    readonly value: Data4;
+};
+type Data7 = {
+    readonly composing: boolean;
+    readonly data: Data3;
+    readonly inputType: Data3;
+    readonly selection: Data6;
+    readonly type: string;
+    readonly value: string;
+};
+
+interface SingleHandle {
+  rename(a0: string): ActionDispatch;
+  focusSelf(options?: FocusRequestOptions): void;
+}
+interface SingleInputs {
+  readonly value: Data0;
+  readonly defaultValue: string;
+  readonly disabled: boolean;
+  readonly readOnly: boolean;
+  readonly placeholder: string;
+  readonly maxLength: number;
+  readonly fieldName: string;
+}
+const Single = defineComponent({
+  name: "Single",
+  props: {
+    value: { type: String as unknown as PropType<string>, default: undefined },
+    defaultValue: { type: String as unknown as PropType<string>, default: "initial" },
+    disabled: { type: null as unknown as PropType<boolean>, default: false },
+    readOnly: { type: null as unknown as PropType<boolean>, default: false },
+    placeholder: { type: String as unknown as PropType<string>, default: "" },
+    maxLength: { type: Number as unknown as PropType<number>, default: 64 },
+    fieldName: { type: String as unknown as PropType<string>, default: "" },
+  },
+  emits: {
+    edited: (_v: Data7) => true,
+  },
+  setup($props, { emit: $emit, expose: $expose }) {
+    const emit_edited = (v: Data7) => $emit("edited", v);
+    const $read = (): SingleInputs => ({ value: ($props.value as unknown === undefined ? omittedInput : presentInput(readText($props.value, "Single.value"))), defaultValue: ($props.defaultValue as unknown === undefined ? "initial" : readText($props.defaultValue, "Single.defaultValue")), disabled: ($props.disabled as unknown === undefined ? false : readBool($props.disabled, "Single.disabled")), readOnly: ($props.readOnly as unknown === undefined ? false : readBool($props.readOnly, "Single.readOnly")), placeholder: ($props.placeholder as unknown === undefined ? "" : readText($props.placeholder, "Single.placeholder")), maxLength: ($props.maxLength as unknown === undefined ? 64 : readNumber($props.maxLength, "Single.maxLength")), fieldName: ($props.fieldName as unknown === undefined ? "" : readText($props.fieldName, "Single.fieldName")) });
+    const $published = $read; let $inputs!: SingleInputs;
+    const $owner = new (LiveInputs)($published);
+    const $focusTarget = createFocusTarget();
+    const $nativeControl = createTextControl();
+    const init_focused: boolean = false;
+    const init_focusVisible: boolean = false;
+    const init_suffix: string = "";
+    const st_focused = shallowRef<boolean>(init_focused);
+    const st_focusVisible = shallowRef<boolean>(init_focusVisible);
+    const st_suffix = shallowRef<string>(init_suffix);
+    const fn_name = (): string => ($inputs.fieldName + st_suffix.value);
+    const fn_focus_disabled = (): boolean => $inputs.disabled;
+    const fn_text_control_value = (): Data0 => $inputs.value;
+    const fn_text_control_defaultValue = (): string => $inputs.defaultValue;
+    const fn_text_control_disabled = (): boolean => $inputs.disabled;
+    const fn_text_control_readOnly = (): boolean => $inputs.readOnly;
+    const fn_text_control_placeholder = (): string => $inputs.placeholder;
+    const fn_text_control_maxLength = (): number => $inputs.maxLength;
+    const fn_text_control_name = (): string => fn_name();
+    const $syncNative = (): void => {
+      $inputs = $owner.read();
+      $nativeControl.update({ value: fn_text_control_value(), defaultValue: fn_text_control_defaultValue(), disabled: fn_text_control_disabled(), readOnly: fn_text_control_readOnly(), placeholder: fn_text_control_placeholder(), maxLength: fn_text_control_maxLength(), name: fn_text_control_name() });
+    };
+    const act_rename = (next: string): ActionDispatch => {
+      if ($owner.active()) {
+        readText(next, "Single.rename.next");
+      }
+      if (!$owner.active()) return disposed;
+      const $run = () => {
+        st_suffix.value = next;
+        $syncNative();
+        return committed;
+      };
+      if (deferAction) return deferAction($owner, $run);
+      $owner.read();
+      return $run() ?? committed;
+    };
+    const act_publish = (facts: Data7): ActionDispatch => {
+      if ($owner.active()) {
+        facts = (o => Object.freeze({ composing: readBool(ownMember(o, "composing", "Single.publish.facts"), "Single.publish.facts" + ".composing"), data: (o => {
+        switch (readEnum(ownMember(o, "kind", "Single.publish.facts" + ".data"), ["none", "some"], "Single.publish.facts" + ".data")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "Single.publish.facts" + ".data"), "Single.publish.facts" + ".data" + ".value") });
+        }
+    })(readObject(ownMember(o, "data", "Single.publish.facts"), "Single.publish.facts" + ".data")), inputType: (o => {
+        switch (readEnum(ownMember(o, "kind", "Single.publish.facts" + ".inputType"), ["none", "some"], "Single.publish.facts" + ".inputType")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "Single.publish.facts" + ".inputType"), "Single.publish.facts" + ".inputType" + ".value") });
+        }
+    })(readObject(ownMember(o, "inputType", "Single.publish.facts"), "Single.publish.facts" + ".inputType")), selection: (o => {
+        switch (readEnum(ownMember(o, "kind", "Single.publish.facts" + ".selection"), ["none", "some"], "Single.publish.facts" + ".selection")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: (o => Object.freeze({ direction: readText(ownMember(o, "direction", "Single.publish.facts" + ".selection" + ".value"), "Single.publish.facts" + ".selection" + ".value" + ".direction"), end: readNumber(ownMember(o, "end", "Single.publish.facts" + ".selection" + ".value"), "Single.publish.facts" + ".selection" + ".value" + ".end"), start: readNumber(ownMember(o, "start", "Single.publish.facts" + ".selection" + ".value"), "Single.publish.facts" + ".selection" + ".value" + ".start") }))(readObject(ownMember(o, "value", "Single.publish.facts" + ".selection"), "Single.publish.facts" + ".selection" + ".value")) });
+        }
+    })(readObject(ownMember(o, "selection", "Single.publish.facts"), "Single.publish.facts" + ".selection")), type: readText(ownMember(o, "type", "Single.publish.facts"), "Single.publish.facts" + ".type"), value: readText(ownMember(o, "value", "Single.publish.facts"), "Single.publish.facts" + ".value") }))(readObject(facts, "Single.publish.facts"));
+      }
+      return dispatchAction($owner, () => {
+        const operand = facts;
+        return sendSignals($owner, () => {
+            emit_edited(operand);
+        });
+      });
+    };
+    const act_publishFocus = (value0: boolean, value1: boolean): ActionDispatch => {
+      if ($owner.active()) {
+        readBool(value0, "Single.publishFocus.value0");
+        readBool(value1, "Single.publishFocus.value1");
+      }
+      if (!$owner.active()) return disposed;
+      const $run = () => {
+        st_focused.value = value0;
+        $syncNative();
+        st_focusVisible.value = value1;
+        $syncNative();
+        return committed;
+      };
+      if (deferAction) return deferAction($owner, $run);
+      $owner.read();
+      return $run() ?? committed;
+    };
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $focusTarget.attach($root, $signal, (f, v) => { observeNativeAction(act_publishFocus(f, v)); }, () => !(fn_focus_disabled()));
+      $nativeControl.attach($root, $signal, ($f) => { observeNativeAction(act_publish($f)); }); $syncNative();
+    });
+    const $handle: SingleHandle = {
+      rename(a0: string) { return act_rename(a0); },
+      focusSelf(options) { $focusTarget.focusSelf(options); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("input", { tabindex: (fn_focus_disabled() ? "-1" : "0"), ref: $inputRoot }, []);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onUpdated(() => { $syncNative(); });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Single, type SingleHandle as SingleHandle };

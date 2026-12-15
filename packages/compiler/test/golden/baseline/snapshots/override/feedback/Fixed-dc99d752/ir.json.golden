@@ -1,0 +1,1159 @@
+{
+  "version": 6,
+  "id": "Fixed",
+  "name": "Fixed",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+    "start": 1584,
+    "end": 1838
+  },
+  "props": [
+    {
+      "id": "prop:size",
+      "name": "size",
+      "type": "number",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+        "start": 1154,
+        "end": 1204
+      },
+      "default": {
+        "kind": "number",
+        "bits": "4038000000000000"
+      }
+    },
+    {
+      "id": "prop:strokeWidth",
+      "name": "strokeWidth",
+      "type": "number",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+        "start": 1206,
+        "end": 1249
+      },
+      "default": {
+        "kind": "number",
+        "bits": "4000000000000000"
+      }
+    },
+    {
+      "id": "prop:stroke",
+      "name": "stroke",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+        "start": 1251,
+        "end": 1298
+      },
+      "default": {
+        "kind": "text",
+        "value": "currentColor"
+      }
+    },
+    {
+      "id": "prop:fill",
+      "name": "fill",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+        "start": 1300,
+        "end": 1341
+      },
+      "default": {
+        "kind": "text",
+        "value": "none"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "svg_viewBox:1",
+        "name": "svg_viewBox",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 809,
+          "end": 820
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "0 0 24 24"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 809,
+            "end": 820
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "svg_width:2",
+        "name": "svg_width",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 829,
+          "end": 843
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "mul",
+            "left": {
+              "kind": "prop",
+              "id": "prop:size"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "4000000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 829,
+            "end": 843
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:size"
+      ]
+    },
+    {
+      "binding": {
+        "id": "svg_height:3",
+        "name": "svg_height",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 853,
+          "end": 863
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:size"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 853,
+            "end": 863
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:size"
+      ]
+    },
+    {
+      "binding": {
+        "id": "svg_strokeWidth:4",
+        "name": "svg_strokeWidth",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 878,
+          "end": 890
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:strokeWidth"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 878,
+            "end": 890
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:strokeWidth"
+      ]
+    },
+    {
+      "binding": {
+        "id": "svg_stroke:5",
+        "name": "svg_stroke",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 900,
+          "end": 909
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:stroke"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 900,
+            "end": 909
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:stroke"
+      ]
+    },
+    {
+      "binding": {
+        "id": "svg_fill:6",
+        "name": "svg_fill",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 917,
+          "end": 927
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:fill"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 917,
+            "end": 927
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:fill"
+      ]
+    },
+    {
+      "binding": {
+        "id": "svg_strokeLinecap:7",
+        "name": "svg_strokeLinecap",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 944,
+          "end": 951
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "round"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 944,
+            "end": 951
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "svg_strokeLinejoin:8",
+        "name": "svg_strokeLinejoin",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 969,
+          "end": 976
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "round"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 969,
+            "end": 976
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "svg_opacity:9",
+        "name": "svg_opacity",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 217,
+          "end": 220
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "3fe0000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 217,
+            "end": 220
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "svg_x:10",
+        "name": "svg_x",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 244,
+          "end": 245
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "3ff0000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 244,
+            "end": 245
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "svg_y:11",
+        "name": "svg_y",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 250,
+          "end": 253
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "2"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 250,
+            "end": 253
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "svg_width:12",
+        "name": "svg_width",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 262,
+          "end": 263
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "4008000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 262,
+            "end": 263
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "svg_height:13",
+        "name": "svg_height",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 273,
+          "end": 274
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "4010000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 273,
+            "end": 274
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "svg_rx:14",
+        "name": "svg_rx",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 280,
+          "end": 281
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "3ff0000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 280,
+            "end": 281
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "svg_x1:15",
+        "name": "svg_x1",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 301,
+          "end": 302
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 301,
+            "end": 302
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "svg_y1:16",
+        "name": "svg_y1",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 308,
+          "end": 309
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "3ff0000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 308,
+            "end": 309
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "svg_x2:17",
+        "name": "svg_x2",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 315,
+          "end": 316
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "4000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 315,
+            "end": 316
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "svg_y2:18",
+        "name": "svg_y2",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 322,
+          "end": 323
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "4008000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 322,
+            "end": 323
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "svg_points:19",
+        "name": "svg_points",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 355,
+          "end": 364
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "0,1 2,3"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 355,
+            "end": 364
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "svg_cx:20",
+        "name": "svg_cx",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 387,
+          "end": 388
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "3ff0000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 387,
+            "end": 388
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "svg_cy:21",
+        "name": "svg_cy",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 394,
+          "end": 395
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "4000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 394,
+            "end": 395
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "svg_rx:22",
+        "name": "svg_rx",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 401,
+          "end": 402
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "4008000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 401,
+            "end": 402
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "svg_ry:23",
+        "name": "svg_ry",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 408,
+          "end": 409
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "4010000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 408,
+            "end": 409
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "svg_points:24",
+        "name": "svg_points",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 436,
+          "end": 449
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "1,2 3,4 5,6"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 436,
+            "end": 449
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "svg",
+    "tag": "svg",
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+      "start": 784,
+      "end": 996
+    },
+    "attributes": [
+      {
+        "name": "viewBox",
+        "fn": "svg_viewBox:1",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 800,
+          "end": 820
+        }
+      },
+      {
+        "name": "width",
+        "fn": "svg_width:2",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 822,
+          "end": 843
+        }
+      },
+      {
+        "name": "height",
+        "fn": "svg_height:3",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 845,
+          "end": 863
+        }
+      },
+      {
+        "name": "strokeWidth",
+        "fn": "svg_strokeWidth:4",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 865,
+          "end": 890
+        }
+      },
+      {
+        "name": "stroke",
+        "fn": "svg_stroke:5",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 892,
+          "end": 909
+        }
+      },
+      {
+        "name": "fill",
+        "fn": "svg_fill:6",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 911,
+          "end": 927
+        }
+      },
+      {
+        "name": "strokeLinecap",
+        "fn": "svg_strokeLinecap:7",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 929,
+          "end": 951
+        }
+      },
+      {
+        "name": "strokeLinejoin",
+        "fn": "svg_strokeLinejoin:8",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 953,
+          "end": 976
+        }
+      }
+    ],
+    "children": [
+      {
+        "kind": "svg",
+        "tag": "g",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 200,
+          "end": 454
+        },
+        "attributes": [
+          {
+            "name": "opacity",
+            "fn": "svg_opacity:9",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+              "start": 208,
+              "end": 220
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "svg",
+            "tag": "rect",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+              "start": 230,
+              "end": 284
+            },
+            "attributes": [
+              {
+                "name": "x",
+                "fn": "svg_x:10",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+                  "start": 241,
+                  "end": 245
+                }
+              },
+              {
+                "name": "y",
+                "fn": "svg_y:11",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+                  "start": 247,
+                  "end": 253
+                }
+              },
+              {
+                "name": "width",
+                "fn": "svg_width:12",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+                  "start": 255,
+                  "end": 263
+                }
+              },
+              {
+                "name": "height",
+                "fn": "svg_height:13",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+                  "start": 265,
+                  "end": 274
+                }
+              },
+              {
+                "name": "rx",
+                "fn": "svg_rx:14",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+                  "start": 276,
+                  "end": 281
+                }
+              }
+            ],
+            "children": []
+          },
+          {
+            "kind": "svg",
+            "tag": "line",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+              "start": 286,
+              "end": 326
+            },
+            "attributes": [
+              {
+                "name": "x1",
+                "fn": "svg_x1:15",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+                  "start": 297,
+                  "end": 302
+                }
+              },
+              {
+                "name": "y1",
+                "fn": "svg_y1:16",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+                  "start": 304,
+                  "end": 309
+                }
+              },
+              {
+                "name": "x2",
+                "fn": "svg_x2:17",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+                  "start": 311,
+                  "end": 316
+                }
+              },
+              {
+                "name": "y2",
+                "fn": "svg_y2:18",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+                  "start": 318,
+                  "end": 323
+                }
+              }
+            ],
+            "children": []
+          },
+          {
+            "kind": "svg",
+            "tag": "polyline",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+              "start": 332,
+              "end": 367
+            },
+            "attributes": [
+              {
+                "name": "points",
+                "fn": "svg_points:19",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+                  "start": 347,
+                  "end": 364
+                }
+              }
+            ],
+            "children": []
+          },
+          {
+            "kind": "svg",
+            "tag": "ellipse",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+              "start": 369,
+              "end": 412
+            },
+            "attributes": [
+              {
+                "name": "cx",
+                "fn": "svg_cx:20",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+                  "start": 383,
+                  "end": 388
+                }
+              },
+              {
+                "name": "cy",
+                "fn": "svg_cy:21",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+                  "start": 390,
+                  "end": 395
+                }
+              },
+              {
+                "name": "rx",
+                "fn": "svg_rx:22",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+                  "start": 397,
+                  "end": 402
+                }
+              },
+              {
+                "name": "ry",
+                "fn": "svg_ry:23",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+                  "start": 404,
+                  "end": 409
+                }
+              }
+            ],
+            "children": []
+          },
+          {
+            "kind": "svg",
+            "tag": "polygon",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+              "start": 414,
+              "end": 452
+            },
+            "attributes": [
+              {
+                "name": "points",
+                "fn": "svg_points:24",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+                  "start": 428,
+                  "end": 449
+                }
+              }
+            ],
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

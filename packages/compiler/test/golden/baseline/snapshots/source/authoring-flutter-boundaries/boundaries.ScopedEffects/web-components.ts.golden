@@ -1,0 +1,184 @@
+import { type ActionDispatch, type ActionResult, DisposedInstanceError, LiveInputs, actionValue, dispatchAction, disposed, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
+import { readBool, readCallback, readNumber } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export interface ScopedEffectsProjection {
+  readonly value: number;
+}
+interface ScopedEffectsInputs {
+  readonly appearance?: ((projection: ScopedEffectsProjection) => Partial<CSSStyleDeclaration>);
+}
+export class ScopedEffects extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["appearance"]); }
+  #_app: ((projection: ScopedEffectsProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s!: number;
+  #_in: ScopedEffectsInputs | undefined;
+  #_with<T>(v: ScopedEffectsInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<ScopedEffectsInputs>(() => this.#_read()); }
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #m(): number {
+    return 0;
+  }
+  #m_2(): number {
+    return this.#s;
+  }
+  #m_3(): number {
+    return this.#s;
+  }
+  #m_4(): string {
+    return "effects";
+  }
+  get appearance(): ((projection: ScopedEffectsProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: ScopedEffectsProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get value(): number {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_3();
+  }
+  run(amount: number, early: boolean, extra: boolean): ActionDispatch<number> {
+    if (!this.#_owner.active()) return disposed;
+    const amountV = readNumber(amount, "ScopedEffects.run.amount");
+    const earlyV = readBool(early, "ScopedEffects.run.early");
+    const extraV = readBool(extra, "ScopedEffects.run.extra");
+    return dispatchAction(this.#_owner, ($inputs): ActionResult<number> => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        let pending = before;
+        let pendingEffect: [
+        ] | undefined;
+        let pendingEffect_2: [
+            number
+        ] | undefined;
+        let pendingEffect_3: [
+            number
+        ] | undefined;
+        let pendingEffect_4: [
+            number
+        ] | undefined;
+        let pendingEffect_5: [
+            number
+        ] | undefined;
+        pendingEffect = [];
+        helper: {
+            pending = amountV;
+            pendingEffect_2 = [pending];
+            if (earlyV) {
+                break helper;
+            }
+            pending = pending + 10;
+            pendingEffect_3 = [pending];
+        }
+        if (extraV) {
+            pendingEffect_4 = [pending + 100];
+        }
+        pending = pending + 1;
+        pendingEffect_5 = [pending];
+        const operand = pending;
+        const $o0 = this.#m_2();
+        const $previous0 = before;
+        this.#s = pending;
+        const $c0 = !Object.is($previous0, this.#s);
+        if ($c0)
+            this.#_inv();
+        const $n0 = this.#m_2(), $oc0 = !Object.is($o0, $n0);
+        if ($oc0)
+            observeCallback(this.#a());
+        return actionValue(sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("notice", { detail: -1, bubbles: true, cancelable: true }));
+        }, pendingEffect_2 === undefined ? undefined : () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("notice", { detail: pendingEffect_2![0], bubbles: true, cancelable: true }));
+        }, pendingEffect_3 === undefined ? undefined : () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("notice", { detail: pendingEffect_3![0], bubbles: true, cancelable: true }));
+        }, pendingEffect_4 === undefined ? undefined : () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("notice", { detail: pendingEffect_4![0], bubbles: true, cancelable: true }));
+        }, pendingEffect_5 === undefined ? undefined : () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("notice", { detail: pendingEffect_5![0], bubbles: true, cancelable: true }));
+        }), operand);
+      });
+    });
+  }
+  #a(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const operand = this.#s;
+        return sendSignals(this.#_owner, () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("observed", { detail: operand, bubbles: true, cancelable: true }));
+        });
+      });
+    });
+  }
+  #_read(): ScopedEffectsInputs {
+    return {
+      appearance: readCallback(this.#_app, "ScopedEffects.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("span");
+      this.#_root = _root;
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ value: this.#m_3() })));
+      this.#t!.data = this.#m_4();
+    });
+  }
+}
+interface ScopedEffectsEvents {
+  readonly notice: globalThis.CustomEvent<number>;
+  readonly observed: globalThis.CustomEvent<number>;
+}
+type ScopedEffectsKey = keyof ScopedEffectsEvents | keyof globalThis.HTMLElementEventMap;
+export interface ScopedEffects {
+  addEventListener<K extends ScopedEffectsKey>(type: K, listener: ((this: ScopedEffects, event: (K extends keyof ScopedEffectsEvents ? ScopedEffectsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof ScopedEffectsEvents ? ScopedEffectsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends ScopedEffectsKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends ScopedEffectsKey>(type: K, listener: ((this: ScopedEffects, event: (K extends keyof ScopedEffectsEvents ? ScopedEffectsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof ScopedEffectsEvents ? ScopedEffectsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends ScopedEffectsKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}

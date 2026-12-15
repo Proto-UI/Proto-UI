@@ -10,6 +10,7 @@ import {
   capabilityInputIssue,
   isSvgTag,
   materialError,
+  nativeControlIssue,
   PREFERENCE_KEYS,
 } from './capabilities.ts';
 import {
@@ -226,7 +227,6 @@ interface BehaviorOptions {
   ctxSyms?: ReadonlySet<ts.Symbol>;
   bound?: Map<ts.Symbol, HandleValue>;
   env?: StaticEnv;
-  hookOrigin?: string;
   argTypes?: IR.ValueType[];
 }
 
@@ -314,7 +314,6 @@ interface CompBuilder {
   helperCache: WeakMap<object, string>;
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
   renderFn?: ts.FunctionLikeDeclaration;
-  currentHook?: string;
   traits?: Map<string, unknown>;
 }
 
@@ -577,7 +576,8 @@ class ModuleProducer {
     expr: ts.Expression,
     env: StaticEnv,
     depth = 0,
-    active = new Set<ts.FunctionLikeDeclaration>()
+    active = new Set<ts.FunctionLikeDeclaration>(),
+    selectedCallee?: Extract<StaticVal, { kind: 'fn' }>
   ): StaticVal | undefined {
     if (depth > 24) return undefined;
     const inner = unwrap(expr);
@@ -645,7 +645,7 @@ class ModuleProducer {
     }
     if (ts.isCallExpression(inner)) {
       // Fold the body the callee holds, not the checker's type-picked signature.
-      const callee = ev(inner.expression),
+      const callee = selectedCallee ?? ev(inner.expression),
         body = callee?.kind === 'fn' ? callee.decl.body : undefined;
       if (callee?.kind === 'fn' && body) {
         const sig = callee.decl,
@@ -2282,7 +2282,6 @@ class ModuleProducer {
       params,
       body,
       dependencies: [...deps],
-      ...(opts.hookOrigin ? { hookOrigin: opts.hookOrigin } : {}),
     };
   }
 
@@ -2468,7 +2467,7 @@ class ModuleProducer {
     phase: IR.Behavior['phase'],
     f: NonNullable<ReturnType<ModuleProducer['fnOf']>>,
     rt: IR.ValueType,
-    o: { hookOrigin?: string; argTypes?: IR.ValueType[] } = {}
+    o: { argTypes?: IR.ValueType[] } = {}
   ): void {
     comp.behaviors.push(
       this.lowerBehavior(comp, id, name, phase, f.decl, rt, {
@@ -2686,7 +2685,6 @@ class ModuleProducer {
         this.run.watch(o, this.run.site, false);
         return o;
       }),
-      // As the printed protoTextFold and protoTextContains.
       text: this.run.obj({
         fold: this.run.fn((v: unknown) =>
           this.textOf(v).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
@@ -2722,8 +2720,7 @@ class ModuleProducer {
       hName = this.declName(pick(decl, 'name'), this.at(decl, 'name', hsite), 'Hook');
     const hooks = (comp.hooks ??= new Map()),
       previous = hooks.get(hName),
-      setup = pick(decl, 'setup'),
-      prev = comp.currentHook;
+      setup = pick(decl, 'setup');
     if (previous && previous.caller !== caller)
       fail(
         'producer/hook-name-collision',
@@ -2748,7 +2745,6 @@ class ModuleProducer {
       installed: false,
     };
     hooks.set(hName, installation);
-    comp.currentHook = hName;
     try {
       const r = Reflect.apply(setup, undefined, [comp.def]);
       installation.result = r;
@@ -2756,7 +2752,6 @@ class ModuleProducer {
       return r;
     } finally {
       if (!installation.installed) hooks.delete(hName);
-      comp.currentHook = prev;
     }
   }
 
@@ -2960,7 +2955,6 @@ class ModuleProducer {
     const h = (i: number) => this.asHandle(a[i]);
     const need = (v: unknown, code: string, msg: string) =>
       this.fnOf(v, site, code, msg) ?? fail(code, site, msg);
-    const hookOrigin = comp.currentHook;
     if (path === 'derive' || path === 'action' || path === 'task') {
       const derived = path === 'derive',
         task = path === 'task',
@@ -3017,7 +3011,7 @@ class ModuleProducer {
           derived ? 'pure' : task ? 'task' : 'action',
           fn.decl,
           rt,
-          { hookOrigin, argTypes, ...fn, ctxSyms: this.callbackContext(fn.decl) }
+          { argTypes, ...fn, ctxSyms: this.callbackContext(fn.decl) }
         )
       );
       if (task)
@@ -3122,7 +3116,7 @@ class ModuleProducer {
       const vt = this.lowerTypeArg(site, 0, () => this.returnType(init.decl)),
         id = comp.nextId(`st_${name}`),
         initId = comp.nextId(`init_${name}`);
-      this.lowerFn(comp, initId, `init_${name}`, 'init', init, vt, { hookOrigin });
+      this.lowerFn(comp, initId, `init_${name}`, 'init', init, vt);
       comp.fields.push({
         kind: 'state',
         binding: { id, name, type: vt, source: this.spanOf(site) },
@@ -3534,8 +3528,8 @@ class ModuleProducer {
 
   compilePrototype(p: Extract<Made, { kind: 'proto' }>, publicName?: string): IR.ComponentBody {
     const call = p.site,
-      protoName = this.declName(pick(p.decl, 'name'), this.at(p.decl, 'name', call), 'Prototype'),
       setup = pick(p.decl, 'setup');
+    this.declName(pick(p.decl, 'name'), this.at(p.decl, 'name', call), 'Prototype');
     if (typeof setup !== 'function')
       fail(
         'producer/setup',
@@ -3730,19 +3724,36 @@ class ModuleProducer {
               value.node !== expression &&
               isSvg(value.node, value.env ?? rEnv);
       };
+      // Only SVG child positions accept recursively nested geometry lists.
+      // Each item keeps the environment of the call that constructed it.
+      const geometryItems = (value: StaticVal, env: StaticEnv): IR.Geometry[] => {
+        if (value.kind === 'arr') return value.items.flatMap((item) => geometryItems(item, env));
+        if (value.kind === 'expr') {
+          const nodes = inlineShape(value.node, value.env ?? env, true).svgNodes;
+          if (nodes) return nodes;
+        }
+        fail('producer/svg', nodeOf(value), 'Expected view.svg.*.');
+      };
       const inlineShape = (
         expr: ts.Expression,
         rEnv: StaticEnv,
         nestedSvg = false
       ): { svgNodes?: IR.Geometry[]; viewNode?: IR.ViewNode } => {
         const u = unwrap(expr);
+        if (nestedSvg && ts.isArrayLiteralExpression(u)) {
+          const list = this.evalStatic(u, rEnv);
+          if (list?.kind === 'arr') return { svgNodes: geometryItems(list, rEnv) };
+          fail('producer/svg', u, 'The compiler cannot determine the SVG child list.');
+        }
         if (ts.isIdentifier(u)) {
           const s = this.symOf(u);
           const v = s ? (rEnv.get(s) ?? this.evalStatic(u, rEnv)) : undefined;
-          if (v?.kind === 'expr') return inlineShape(v.node, v.env ?? rEnv, nestedSvg);
+          if (nestedSvg && v?.kind === 'arr') return { svgNodes: geometryItems(v, rEnv) };
+          if (v?.kind === 'expr' && v.node !== u)
+            return inlineShape(v.node, v.env ?? rEnv, nestedSvg);
         }
         if (ts.isCallExpression(u)) {
-          const pa = ts.isPropertyAccessExpression(u.expression) && u.expression;
+          const pa = calledMember(u);
           if (pa && isSvg(pa.expression, rEnv))
             return { svgNodes: [lowerSvgTag(pa.name.text, u, rEnv, nestedSvg)] };
           if (
@@ -3755,7 +3766,7 @@ class ModuleProducer {
             ? (rEnv.get(this.symOf(u.expression)!) ?? this.evalStatic(u.expression, rEnv))
             : this.evalStatic(u.expression, rEnv);
           // A geometry picked from a table of shape functions by a key known only at run time.
-          const ea = cal?.kind === 'expr' && unwrap(cal.node),
+          const ea = cal?.kind === 'expr' ? unwrap(cal.node) : !cal && unwrap(u.expression),
             cEnv = (cal?.kind === 'expr' && cal.env) || rEnv;
           const tab =
             ea &&
@@ -3770,8 +3781,7 @@ class ModuleProducer {
             !tab.partial &&
             tab.props.size
           ) {
-            const sel = this.evalStatic(ea.argumentExpression, cEnv),
-              a = u.arguments[0];
+            const sel = this.evalStatic(ea.argumentExpression, cEnv);
             const gc: IR.GeometryChoice = {
               kind: 'geometry-choice',
               selector: vRead(
@@ -3783,28 +3793,23 @@ class ModuleProducer {
               cases: [...tab.props].map(([key, entry]) => {
                 if (entry.kind !== 'fn')
                   fail('producer/view', ea, `Table entry ${key} must be a shape function.`);
-                const fn = entry.decl,
-                  bEnv = new Map(entry.env),
-                  p = paramsOf(fn)[0],
-                  ps = p && ts.isIdentifier(p.name) && this.symOf(p.name);
-                if (ps && a) bEnv.set(ps, { kind: 'expr', node: a, env: rEnv });
-                const b = fn.body!,
-                  bad =
-                    ts.isBlock(b) &&
-                    b.statements.find(
-                      (s) => !plain(s) && !ts.isReturnStatement(s) && !ts.isVariableStatement(s)
-                    );
-                const ret = bad
-                  ? odd(bad)
-                  : ts.isBlock(b)
-                    ? b.statements.find(ts.isReturnStatement)?.expression
-                    : b;
-                const children = ret && inlineShape(ret, bEnv, nestedSvg).svgNodes;
+                // Use the ordinary helper binder for captures, defaults, locals and all arguments.
+                const result = this.evalStatic(u, rEnv, 0, new Set(), entry);
+                const children =
+                  nestedSvg && result?.kind === 'arr'
+                    ? geometryItems(result, rEnv)
+                    : result?.kind === 'expr' && result.node !== u
+                      ? inlineShape(result.node, result.env ?? rEnv, nestedSvg).svgNodes
+                      : undefined;
                 return {
                   key,
                   children:
                     children ??
-                    fail('producer/view', ret ?? b, `Table entry ${key} must return SVG geometry.`),
+                    fail(
+                      'producer/view',
+                      entry.decl,
+                      `Table entry ${key} must return SVG geometry.`
+                    ),
                 };
               }),
               source: this.spanOf(u),
@@ -3813,6 +3818,7 @@ class ModuleProducer {
           }
           // A helper the compiler reads through its declaration folds as any other call does.
           const v = cal?.kind === 'fn' && this.evalStatic(u, rEnv);
+          if (nestedSvg && v && v.kind === 'arr') return { svgNodes: geometryItems(v, rEnv) };
           if (v && v.kind === 'expr' && v.node !== u)
             return inlineShape(v.node, v.env ?? rEnv, nestedSvg);
         }
@@ -3830,32 +3836,16 @@ class ModuleProducer {
         if (!isSvgTag(tag)) fail('producer/svg', expr, `Unknown svg ${tag}.`);
         checkArguments(expr, tag === 'g' ? 0 : 1, tag === 'svg' || tag === 'g' ? 2 : 1);
         const childArg = expr.arguments[1] && unwrap(expr.arguments[1]);
-        const kids = childArg
-          ? ts.isArrayLiteralExpression(childArg)
-            ? [...childArg.elements]
-            : [childArg]
-          : [];
         return {
           kind: 'svg',
           tag,
           source: this.spanOf(expr),
           attributes: optReads(this.opts(expr.arguments[0], rEnv), 'svg_', rEnv),
-          children: kids.flatMap((c) => {
-            const ex = inlineShape(c as ts.Expression, rEnv, true);
-            return ex.svgNodes ?? [lowerSvg(c as ts.Expression, rEnv, true)];
-          }),
+          children: childArg
+            ? (inlineShape(childArg, rEnv, true).svgNodes ??
+              fail('producer/svg', childArg, 'Expected view.svg.*.'))
+            : [],
         };
-      };
-      const lowerSvg = (raw: ts.Expression, rEnv: StaticEnv, nested = false): IR.Geometry => {
-        const expr = unwrap(raw);
-        if (ts.isCallExpression(expr)) {
-          const member = calledMember(expr);
-          if (member && isSvg(member.expression, rEnv))
-            return lowerSvgTag(member.name.text, expr, rEnv, nested);
-        }
-        const ex = inlineShape(expr, rEnv, nested);
-        if (ex.svgNodes?.[0]) return ex.svgNodes[0];
-        fail('producer/svg', expr, 'Expected view.svg.*.');
       };
       const lowerView = (raw: ts.Expression, rEnv: StaticEnv): IR.ViewNode => {
         const expr = unwrap(raw);
@@ -4014,29 +4004,8 @@ class ModuleProducer {
         rootExpr = comp.renderFn.body;
       }
       const rootView = lowerView(rootExpr, topRenderEnv) as IR.RootView;
-      const hasNativeCap = comp.capabilities.some(
-        (c) => CAPABILITY_REGISTRY[c.kind]?.category === 'native'
-      );
-      const isNativeRoot =
-        rootView.kind === 'element' &&
-        rootView.tag === 'native-control' &&
-        !rootView.children.length;
-      const hasNativeNode = (n: IR.ViewNode): boolean =>
-        n.kind === 'element' && (n.tag === 'native-control' || n.children.some(hasNativeNode));
-      if (hasNativeCap && !isNativeRoot)
-        rejectSource(
-          'PUI_NATIVE_ROOT',
-          'native-control',
-          rootExpr,
-          'Native control requires renderer.nativeControl() root.'
-        );
-      if (!hasNativeCap && hasNativeNode(rootView))
-        rejectSource(
-          'PUI_NATIVE_ROOT',
-          'native-control',
-          rootExpr,
-          'renderer.nativeControl() requires a native control capability.'
-        );
+      const controlIssue = nativeControlIssue(comp.capabilities, rootView);
+      if (controlIssue) rejectSource('PUI_NATIVE_ROOT', 'native-control', rootExpr, controlIssue);
       if (comp.capabilities.some((c) => c.kind === 'trigger')) {
         let directTriggers = 0;
         const walkView = (n: IR.ViewNode) => {
@@ -4059,7 +4028,6 @@ class ModuleProducer {
       return {
         id: comp.compId,
         name,
-        prototypeName: protoName,
         source: this.spanOf(call),
         props: comp.props,
         consumes: comp.consumes,

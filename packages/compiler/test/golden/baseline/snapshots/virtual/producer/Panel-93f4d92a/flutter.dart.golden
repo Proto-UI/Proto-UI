@@ -1,0 +1,29 @@
+import 'package:flutter/widgets.dart';
+
+class Panel extends StatefulWidget {
+  const Panel({super.key});
+  @override State<Panel> createState() => PanelState();
+}
+
+class PanelState extends State<Panel> {
+  late final double _a;
+
+  @override
+  void initState() {
+    super.initState();
+    _a = _init_a();
+  }
+
+  double _init_a() {
+    return 1.0;
+  }
+
+  String _text() {
+    return 'hook';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(_text());
+  }
+}

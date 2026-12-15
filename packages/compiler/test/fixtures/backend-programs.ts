@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { PROTO_TARGETS } from '../../src/ir.ts';
 import type {
   Behavior,
   Binding,
@@ -21,6 +22,7 @@ const text = (value: string): Expr => ({ kind: 'lit', value: { kind: 'text', val
 const num = (bits: string): Expr => ({ kind: 'lit', value: { kind: 'number', bits } });
 const tokens = (...values: string[]): Expr => ({ kind: 'lit', value: { kind: 'tokens', values } });
 const ref = (kind: 'prop' | 'state' | 'capture' | 'ref', id: string): Expr => ({ kind, id });
+const context = (id: string): Expr => ({ kind: 'context', id });
 const call = (fn: string, ...args: Expr[]): Expr => ({ kind: 'call', fn, args });
 const bin = (
   op: 'add' | 'mul' | 'concat' | 'eq',
@@ -118,6 +120,64 @@ export function readonlyBadge(): ComponentIR {
       ),
     ],
     view: textView('span', 'badgeLabel'),
+  };
+}
+
+// Only the owner supplies new values here. No action, observer or fixed prop
+// can incidentally supply mutable storage or an input owner.
+export function passiveSelection(): ComponentIR {
+  return {
+    ...emptyBase,
+    id: 'passive-selection',
+    name: 'PassiveSelection',
+    types: [{ kind: 'presence', value: 'text', source }],
+    props: [{ ...bind('selection', 'data:0'), controlMode: 'dynamic' }],
+    fields: [{ kind: 'state', binding: bind('accepted', 'text'), init: 'initial' }],
+    signals: [bind('request', 'text')],
+    controlled: [{ prop: 'selection', local: 'accepted', signal: 'request', source }],
+    behaviors: [
+      read('initial', 'text', [], text('initial'), 'init'),
+      read('label', 'text', ['accepted'], ref('state', 'accepted')),
+    ],
+    actions: [],
+    projections: [],
+    view: textView('span', 'label'),
+  };
+}
+
+export function dynamicSelection(): ComponentIR {
+  const passive = passiveSelection();
+  return {
+    ...passive,
+    id: 'dynamic-selection',
+    name: 'DynamicSelection',
+    projections: [{ name: 'current', fn: 'label' }],
+    actions: [
+      { name: 'choose', fn: 'choose' },
+      { name: 'discard', fn: 'discard' },
+    ],
+    behaviors: [
+      ...passive.behaviors,
+      beh(
+        'choose',
+        'text',
+        'action',
+        ['accepted'],
+        [emit('request', ref('ref', 'candidate')), ret(call('label'))],
+        [bind('candidate', 'text')]
+      ),
+      beh(
+        'discard',
+        'unit',
+        'action',
+        [],
+        [
+          set('accepted', text('unpublished')),
+          emit('request', text('unpublished')),
+          fail('selection-refused'),
+        ]
+      ),
+    ],
   };
 }
 
@@ -397,6 +457,201 @@ export function localCounter(): ComponentIR {
       ),
     ],
   };
+}
+
+export function contextReader(): ComponentIR {
+  const key = bind('levelKey', 'text', 'LEVEL'),
+    level = bind('level', 'text');
+  return {
+    ...emptyBase,
+    id: 'context-reader',
+    name: 'ContextReader',
+    props: [],
+    fields: [],
+    signals: [],
+    projections: [],
+    actions: [],
+    keys: [{ binding: key, debugName: 'level', exportName: 'LEVEL' }],
+    consumes: [{ key: key.id, binding: level }],
+    behaviors: [read('visibleLevel', 'text', [level.id], context(level.id))],
+    view: textView('span', 'visibleLevel'),
+  };
+}
+
+export function contextProvider(): ComponentIR {
+  const key = bind('levelKey', 'text', 'LEVEL'),
+    value = bind('value', 'text');
+  return {
+    ...emptyBase,
+    id: 'context-provider',
+    name: 'ContextProvider',
+    props: [value],
+    fields: [],
+    signals: [],
+    projections: [],
+    actions: [],
+    keys: [{ binding: key, debugName: 'level', exportName: 'LEVEL' }],
+    provides: [{ key: key.id, fn: 'providedLevel', source }],
+    behaviors: [read('providedLevel', 'text', [value.id], ref('prop', value.id))],
+    view: { kind: 'slot', source },
+  };
+}
+
+export function lifecycleCounter(): ComponentIR {
+  return {
+    ...emptyBase,
+    id: 'lifecycle-counter',
+    name: 'LifecycleCounter',
+    props: [],
+    fields: [{ kind: 'state', binding: bind('count', 'text'), init: 'initialCount' }],
+    signals: [bind('ended', 'text')],
+    projections: [{ name: 'count', fn: 'currentCount' }],
+    actions: [],
+    created: ['created'],
+    unmounted: ['unmounted'],
+    view: textView('span', 'currentCount'),
+    behaviors: [
+      read('initialCount', 'text', [], text('initial'), 'init'),
+      read('currentCount', 'text', ['count'], ref('state', 'count')),
+      beh('created', 'unit', 'action', ['count'], [set('count', text('mounted')), ret()]),
+      beh('unmounted', 'unit', 'action', [], [emit('ended', text('ended')), ret()]),
+    ],
+  };
+}
+
+export function nativeTaskCounter(): ComponentIR {
+  return {
+    ...emptyBase,
+    id: 'native-task-counter',
+    name: 'NativeTaskCounter',
+    types: [
+      { kind: 'text-literal', value: 'invalid-duration', source },
+      { kind: 'record', fields: [{ name: 'value', type: 'number', source }], source },
+      { kind: 'record', fields: [{ name: 'error', type: 'data:0', source }], source },
+      {
+        kind: 'tagged',
+        discriminant: 'kind',
+        cases: [
+          { tag: 'ok', payload: 'data:1', source },
+          { tag: 'err', payload: 'data:2', source },
+        ],
+        source,
+      },
+    ],
+    props: [],
+    fields: [{ kind: 'state', binding: bind('status', 'text'), init: 'initialStatus' }],
+    signals: [bind('finished', 'text')],
+    projections: [{ name: 'status', fn: 'currentStatus' }],
+    actions: [{ name: 'begin', fn: 'begin' }],
+    tasks: [{ fn: 'load', policy: 'latest', lifetime: 'view', source }],
+    externs: [
+      {
+        intrinsic: 'delay',
+        binding: bind('delay', 'data:3'),
+        name: 'native.delay',
+        params: [bind('milliseconds', 'number')],
+        effect: 'after-state-commit',
+        lifetime: 'task',
+        async: true,
+        targets: PROTO_TARGETS,
+      },
+    ],
+    view: {
+      kind: 'element',
+      tag: 'button',
+      activate: 'begin',
+      children: [{ kind: 'text', value: 'currentStatus', source }],
+      source,
+    },
+    behaviors: [
+      read('initialStatus', 'text', [], text('idle'), 'init'),
+      read('currentStatus', 'text', ['status'], ref('state', 'status')),
+      beh(
+        'begin',
+        'unit',
+        'action',
+        [],
+        [
+          {
+            kind: 'call',
+            fn: 'load',
+            effect: 'start',
+            args: [],
+            source,
+          },
+          ret(),
+        ]
+      ),
+      beh(
+        'load',
+        'unit',
+        'task',
+        ['status'],
+        [
+          {
+            kind: 'await',
+            extern: 'delay',
+            args: [num('0000000000000000')],
+            source,
+          },
+          set('status', text('done')),
+          emit('finished', text('done')),
+          ret(),
+        ]
+      ),
+    ],
+  };
+}
+
+export function nativeTaskResult(): ComponentIR {
+  const ir = nativeTaskCounter();
+  ir.id = 'native-task-result';
+  ir.name = 'NativeTaskResult';
+  ir.signals = [bind('finished', 'number')];
+  const begin = ir.behaviors.find((fn) => fn.binding.id === 'begin')!,
+    load = ir.behaviors.find((fn) => fn.binding.id === 'load')!;
+  begin.body = [
+    {
+      kind: 'call',
+      fn: 'load',
+      effect: 'start',
+      args: [num('401c000000000000')],
+      source,
+    },
+    ret(),
+  ];
+  load.binding = bind('load', 'number');
+  load.params = [bind('amount', 'number')];
+  load.body = [
+    {
+      kind: 'await',
+      extern: 'delay',
+      args: [num('0000000000000000')],
+      source,
+    },
+    set('status', text('done')),
+    emit('finished', ref('ref', 'amount')),
+    ret(ref('ref', 'amount')),
+  ];
+  return ir;
+}
+
+export function nativeTaskMultiAwait(): ComponentIR {
+  const ir = nativeTaskResult();
+  ir.id = 'native-task-multi-await';
+  ir.name = 'NativeTaskMultiAwait';
+  const load = ir.behaviors.find((fn) => fn.binding.id === 'load')!,
+    firstAwait = load.body[0]!;
+  load.body = [
+    firstAwait,
+    set('status', text('first')),
+    emit('finished', num('401c000000000000')),
+    { ...firstAwait },
+    set('status', text('done')),
+    emit('finished', num('4020000000000000')),
+    ret(num('4020000000000000')),
+  ];
+  return ir;
 }
 
 export function latchedVersion(): ComponentIR {

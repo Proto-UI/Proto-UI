@@ -5,6 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { build } from 'esbuild';
 import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { bundleInputConsumer, emitters } from './fixtures/input-consumer.mjs';
@@ -211,6 +212,127 @@ test('preferences and material feedback run consistently across all four Web tar
   t.after(() => rm(dir, { recursive: true, force: true }));
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
+
+  await t.test(
+    'adoption transfers the default media listeners and preserves explicit sources',
+    async () => {
+      const { outputFiles } = await build({
+        stdin: {
+          contents: `export { PreferenceObserver } from '@proto.ui/compiler/support/preferences';
+          export { MaterialSurface } from '@proto.ui/compiler/support/material';`,
+          resolveDir: path.join(repoRoot, 'packages/compiler'),
+        },
+        globalName: 'support',
+        bundle: true,
+        write: false,
+      });
+      const page = await browser.newPage();
+      const errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      try {
+        await page.addScriptTag({ content: outputFiles[0].text });
+        const snapshots = await page.evaluate(() => {
+          const frame = document.createElement('iframe');
+          document.body.append(frame);
+          const target = frame.contentDocument;
+          const root = document.createElement('div');
+          document.body.append(root);
+          const life = new AbortController();
+          const keys = ['preference.reducedTransparency'];
+          const observer = new support.PreferenceObserver(keys);
+          const surface = new support.MaterialSurface();
+          const active = [0, 0];
+          let subscriptions = 0;
+          let releases = 0;
+          const custom = {
+            get: () => 'reduce',
+            subscribe() {
+              subscriptions++;
+              return () => releases++;
+            },
+          };
+          for (const [index, doc] of [document, target].entries()) {
+            const win = doc.defaultView;
+            const match = win.matchMedia.bind(win);
+            win.matchMedia = (query) => {
+              const list = match(query);
+              if (!query.startsWith('(prefers-reduced-transparency:')) return list;
+              const add = list.addEventListener.bind(list);
+              const remove = list.removeEventListener.bind(list);
+              list.addEventListener = (...args) => {
+                add(...args);
+                active[index]++;
+              };
+              list.removeEventListener = (...args) => {
+                remove(...args);
+                active[index]--;
+              };
+              return list;
+            };
+          }
+          const geometry = {
+            current: () => ({
+              root,
+              generation: 1,
+              revision: 1,
+              bounds: root.getBoundingClientRect(),
+              measurable: true,
+            }),
+            listen(signal, publish) {
+              const resize = new ResizeObserver(() => publish(this.current()));
+              resize.observe(root);
+              signal.addEventListener('abort', () => resize.disconnect(), { once: true });
+            },
+          };
+          const slot = {
+            version: 2,
+            shape: { kind: 'rounded-rect', geometry: 'style' },
+            source: { kind: 'in-app-backdrop' },
+            fallback: { fill: 'style', foreground: 'style' },
+          };
+          const readings = [];
+          observer.attach(root, life.signal, ([value]) => readings.push(value));
+          surface.attach(geometry, root, life.signal, slot, () => []);
+          const steps = [];
+          const sample = () => steps.push([...active, subscriptions, releases]);
+          sample();
+          target.body.append(target.adoptNode(root));
+          observer.update();
+          surface.update();
+          sample();
+          observer.update(custom);
+          surface.update(custom);
+          sample();
+          document.body.append(document.adoptNode(root));
+          observer.update(custom);
+          surface.update(custom);
+          sample();
+          const explicit = readings.at(-1);
+          observer.update();
+          surface.update();
+          sample();
+          life.abort();
+          sample();
+          return { steps, retired: observer.get(keys[0]), explicit };
+        });
+        assert.deepEqual(errors, []);
+        assert.deepEqual(snapshots, {
+          steps: [
+            [2, 0, 0, 0],
+            [0, 2, 0, 0],
+            [0, 0, 2, 0],
+            [0, 0, 2, 0],
+            [2, 0, 2, 2],
+            [0, 0, 2, 2],
+          ],
+          retired: 'unknown',
+          explicit: 'reduce',
+        });
+      } finally {
+        await page.close();
+      }
+    }
+  );
 
   for (const host of Object.keys(emitters)) {
     await t.test(host, async () => {

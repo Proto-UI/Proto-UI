@@ -1,0 +1,93 @@
+{
+  "version": 6,
+  "id": "NativeControlLabel",
+  "name": "NativeControlLabel",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
+    "start": 546,
+    "end": 732
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "control-label",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
+        "start": 612,
+        "end": 628
+      },
+      "inputs": [],
+      "meta": {
+        "kind": "label",
+        "naming": true,
+        "activation": true
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "text:1",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
+          "start": 714,
+          "end": 721
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "Label"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
+            "start": 714,
+            "end": 721
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:1",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
+          "start": 714,
+          "end": 721
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
+      "start": 693,
+      "end": 723
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

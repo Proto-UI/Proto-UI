@@ -1,0 +1,35 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+export interface BadgeProjection {
+}
+export interface BadgeHandle extends BadgeProjection {
+    act(): ActionDispatch<void>;
+}
+const Badge = defineComponent({
+    name: "Badge",
+    emits: {
+        changed: (_v: number) => true
+    },
+    setup(_props, { emit: $emit, expose: $expose }) {
+        const $owner = new LiveInputs(() => undefined);
+        const count = shallowRef<number>(0);
+        function act(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let count_2: number = count.value;
+                count_2 = 1;
+                count.value = count_2;
+                return sendSignals($owner, () => {
+                    $emit("changed", 1);
+                });
+            });
+        }
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            act: act
+        });
+        return () => h("span", null, []);
+    }
+});
+export { Badge };

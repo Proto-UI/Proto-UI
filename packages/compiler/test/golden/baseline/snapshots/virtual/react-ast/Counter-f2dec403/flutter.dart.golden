@@ -1,0 +1,74 @@
+import 'package:flutter/widgets.dart';
+
+class Counter extends StatefulWidget {
+  const Counter({super.key});
+  @override State<Counter> createState() => CounterState();
+}
+
+class CounterState extends State<Counter> {
+  late final double _seed;
+  late double __props;
+  late bool _reached;
+
+  @override
+  void initState() {
+    super.initState();
+    _seed = _init_seed();
+    __props = _init__props();
+    _reached = _init_reached();
+  }
+
+  double _init_seed() {
+    return 2.0;
+  }
+
+  double _add(double value, double increment) {
+    return (value + increment);
+  }
+
+  double _init__props() {
+    return _add(_seed, 2.0);
+  }
+
+  bool _init_reached() {
+    return false;
+  }
+
+  void _increment() {
+    helperExit: {
+      if ((__props == 4.0)) {
+        __props = _add(__props, _seed);
+        _reached = true;
+        break helperExit;
+      }
+      __props = _add(__props, _seed);
+    }
+    __props = _add(__props, 1.0);
+    setState(() {});
+    return;
+  }
+
+  String _label(double value) {
+    final saved = value;
+    if ((saved >= 10.0)) {
+      return 'ten';
+    }
+    if ((saved == 7.0)) {
+      return 'seven';
+    }
+    return 'four';
+  }
+
+  String _text() {
+    return _label(__props);
+  }
+
+  String _text_2() {
+    return (_reached ? ':yes' : ':no');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(button: true, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () { _increment(); }, child: Row(mainAxisSize: MainAxisSize.min, children: [Text(_text()), Text(_text_2())])));
+  }
+}

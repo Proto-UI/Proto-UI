@@ -1,0 +1,35 @@
+import { readEnum } from "@proto.ui/compiler/support/values";
+import { createElement } from "react";
+export interface DynamicProps {
+    readonly name?: "curve" | "ring";
+}
+function Dynamic(props: DynamicProps) {
+    const name = Object.hasOwn(props, "name") ? readEnum(props.name, ["curve", "ring"], "Dynamic.name") : "curve";
+    return createElement("svg", {
+        viewBox: "0 0 24 24",
+        width: 18,
+        height: 18,
+        strokeWidth: 1,
+        stroke: "black",
+        fill: "none",
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+    }, ...((geometry: string) => {
+        switch (geometry) {
+            case "curve": return [createElement("path", {
+                    d: "M1 2L9 10"
+                })];
+            case "ring": return [createElement("g", {
+                    transform: "translate(1 1)"
+                }, createElement("circle", {
+                    cx: 4,
+                    cy: 5,
+                    r: 3
+                }), createElement("path", {
+                    d: "M8 8L7 7"
+                }))];
+            default: return [];
+        }
+    })(name));
+}
+export { Dynamic };

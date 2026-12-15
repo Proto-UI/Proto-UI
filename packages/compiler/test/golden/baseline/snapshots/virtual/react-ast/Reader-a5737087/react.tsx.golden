@@ -1,0 +1,17 @@
+import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { readNumber } from "@proto.ui/compiler/support/values";
+import { createElement } from "react";
+const LEVELId = Symbol();
+const LEVEL = createNativeContext<number, typeof LEVELId>(LEVELId, "level", $contextValue => readNumber($contextValue, "Context \"level\""), ($contextLeft, $contextRight) => Object.is($contextLeft, $contextRight));
+export { LEVEL as LEVEL };
+export interface ReaderProps {
+}
+function text(level: number): string {
+    return level === 1 ? "one" : "many";
+}
+function Reader(_props: ReaderProps) {
+    const context_level = useRequiredContext(LEVEL, "Reader.level");
+    const context_levelValue = useContextSnapshot(context_level);
+    return createElement("span", null, text(context_levelValue));
+}
+export { Reader };

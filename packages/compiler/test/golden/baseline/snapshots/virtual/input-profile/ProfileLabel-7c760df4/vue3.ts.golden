@@ -1,0 +1,24 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import { type PropType, defineComponent, h } from "vue";
+function caption(label_2: string): string {
+    return "shared " + label_2;
+}
+function text(label_2: string): string {
+    return caption(label_2);
+}
+const ProfileLabel = defineComponent({
+    name: "ProfileLabel",
+    props: {
+        label: {
+            type: String as unknown as PropType<string>,
+            default: "default"
+        }
+    },
+    setup(props) {
+        return () => (() => {
+            const label = props.label as unknown === undefined ? "default" : readText(props.label, "ProfileLabel.label");
+            return h("span", null, [text(label)]);
+        })();
+    }
+});
+export { ProfileLabel };

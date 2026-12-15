@@ -902,9 +902,10 @@ test('check --audit measures the emitted module, its runtime support and reached
   assert.equal(unit.source, at('src/tabs.proto.ts'));
   assert.equal(unit.output, at('host/src/generated/Panel.ts'));
   assert.equal(unit.audit.dispatchAction, 'retained');
-  assert.ok(
-    unit.audit.supportImports['@proto.ui/compiler/support/react'].includes('dispatchAction')
-  );
+  const dispatchers = Object.entries(unit.audit.supportImports)
+    .filter(([, names]) => names.includes('dispatchAction'))
+    .map(([specifier]) => specifier);
+  assert.equal(dispatchers.length, 1);
   assert.deepEqual(unit.audit.boundExterns, {
     'authoring.load-tab': bindings['authoring.load-tab'],
   });
@@ -917,8 +918,14 @@ test('check --audit measures the emitted module, its runtime support and reached
     format: 'esm',
     target: 'es2022',
     write: false,
+    metafile: true,
     external: ['react', 'react-dom', 'vue', './tabs-loader'],
   });
+  const entry = bundled.metafile.inputs[path.basename(unit.output)];
+  const directSupport = entry.imports.flatMap(({ original }) =>
+    original?.startsWith('@proto.ui/compiler/support/') ? [original] : []
+  );
+  assert.deepEqual(new Set(Object.keys(unit.audit.supportImports)), new Set(directSupport));
   assert.equal(unit.audit.minifiedBundleBytes, bundled.outputFiles[0].contents.byteLength);
   const human = await pui(tmpdir(), ...args);
   assert.equal(human.status, 0);
@@ -929,7 +936,7 @@ test('check --audit measures the emitted module, its runtime support and reached
     `minified ${unit.audit.minifiedBundleBytes} B`,
     'dispatchAction retained',
     'trustedHostTypes false',
-    '@proto.ui/compiler/support/react',
+    ...directSupport,
     'authoring.load-tab -> ./tabs-loader#loadTab',
   ])
     assert.ok(human.stdout.includes(fact), fact);

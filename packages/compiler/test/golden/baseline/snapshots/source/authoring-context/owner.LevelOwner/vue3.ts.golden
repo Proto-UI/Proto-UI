@@ -1,0 +1,117 @@
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { requireProvider } from "@proto.ui/compiler/support/context";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onBeforeUnmount, provide, shallowRef } from "vue";
+
+const OTHER: InjectionKey<() => string> = Symbol("level");
+const LEVEL: InjectionKey<() => string> = Symbol("level");
+export { OTHER, LEVEL };
+
+interface LevelReaderProjection {
+  readonly initial: string;
+  readonly current: string;
+}
+interface LevelReaderHandle extends LevelReaderProjection {
+}
+interface LevelReaderInputs {
+  readonly appearance?: (p: LevelReaderProjection) => CSSProperties;
+}
+const LevelReader = defineComponent({
+  name: "LevelReader",
+  props: {
+    appearance: { type: Function as PropType<(p: LevelReaderProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): LevelReaderInputs => ({ appearance: readCallback($props.appearance, "LevelReader.appearance") });
+    const $published = $read; let $inputs!: LevelReaderInputs;
+    let $alive = true;
+    const ctx_level = requireProvider(inject(LEVEL, undefined), "level", "LevelReader.level");
+    $inputs = $published();
+    const i_readText = (): string => ctx_level();
+    const st_initial: string = i_readText();
+    const fn_readText = (): string => ctx_level();
+    const fn_readText_2 = (): string => ctx_level();
+    const fn_visibleLevel = (): string => fn_readText_2();
+    const fn_proj_initial = (): string => st_initial;
+    const fn_proj_current = (): string => ctx_level();
+    const fn_text = (): string => st_initial;
+    const fn_text_2 = (): string => " / ";
+    const fn_text_3 = (): string => fn_visibleLevel();
+    const $handle: LevelReaderHandle = {
+      get initial() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        return fn_proj_initial();
+      },
+      get current() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        $inputs = $published();
+        return fn_proj_current();
+      },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ initial: fn_proj_initial(), current: fn_proj_current() })) }, [fn_text(), fn_text_2(), fn_text_3()]);
+    };
+    onBeforeUnmount(() => { $alive = false; });
+    $expose($handle);
+    return $render;
+  },
+});
+export { LevelReader, type LevelReaderProjection as LevelReaderProjection, type LevelReaderHandle as LevelReaderHandle };
+
+interface LevelOwnerProjection {
+  readonly value: string;
+}
+interface LevelOwnerHandle extends LevelOwnerProjection {
+  select(a0: string): ActionDispatch;
+}
+interface LevelOwnerInputs {
+  readonly seed: string;
+  readonly appearance?: (p: LevelOwnerProjection) => CSSProperties;
+}
+const LevelOwner = defineComponent({
+  name: "LevelOwner",
+  props: {
+    seed: { type: String as unknown as PropType<string>, default: "first" },
+    appearance: { type: Function as PropType<(p: LevelOwnerProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): LevelOwnerInputs => ({ seed: ($props.seed as unknown === undefined ? "first" : readText($props.seed, "LevelOwner.seed")), appearance: readCallback($props.appearance, "LevelOwner.appearance") });
+    const $published = $read; let $inputs!: LevelOwnerInputs;
+    const $owner = new (LiveInputs)($published);
+    $inputs = $published();
+    const init_value: string = $inputs.seed;
+    const st_value = shallowRef<string>(init_value);
+    const fn_provide_level = (): string => "other";
+    const fn_readText_3 = (): string => st_value.value;
+    const fn_provide_level_2 = (): string => fn_readText_3();
+    const fn_proj_value = (): string => st_value.value;
+    const fn_child_key = (): string => "stable";
+    const act_select = (next: string): ActionDispatch => {
+      if ($owner.active()) {
+        readText(next, "LevelOwner.select.next");
+      }
+      return dispatchAction($owner, () => {
+        st_value.value = next;
+        return committed;
+      });
+    };
+    const $handle: LevelOwnerHandle = {
+      get value() {
+        $owner.read();
+        return fn_proj_value();
+      },
+      select(a0: string) { return act_select(a0); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("div", { style: $inputs.appearance?.(Object.freeze({ value: fn_proj_value() })) }, [h(LevelReader, { key: fn_child_key() })]);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    provide(OTHER, () => fn_provide_level());
+    provide(LEVEL, () => fn_provide_level_2());
+    $expose($handle);
+    return $render;
+  },
+});
+export { LevelOwner, type LevelOwnerProjection as LevelOwnerProjection, type LevelOwnerHandle as LevelOwnerHandle };

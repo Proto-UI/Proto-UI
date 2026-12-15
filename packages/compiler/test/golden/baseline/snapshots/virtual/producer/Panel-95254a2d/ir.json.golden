@@ -1,0 +1,367 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "source": {
+    "file": "entry.ts",
+    "start": 227,
+    "end": 724
+  },
+  "props": [
+    {
+      "id": "prop:value",
+      "name": "value",
+      "type": "text",
+      "source": {
+        "file": "entry.ts",
+        "start": 321,
+        "end": 359
+      },
+      "default": {
+        "kind": "text",
+        "value": ""
+      }
+    },
+    {
+      "id": "prop:second",
+      "name": "second",
+      "type": "text",
+      "source": {
+        "file": "entry.ts",
+        "start": 361,
+        "end": 405
+      },
+      "default": {
+        "kind": "text",
+        "value": "right"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "hlp_select:2",
+        "name": "select",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 114,
+          "end": 206
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_prefix",
+          "name": "prefix",
+          "type": "text",
+          "source": {
+            "file": "entry.ts",
+            "start": 115,
+            "end": 129
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "ref",
+              "id": "p_0_prefix"
+            },
+            "right": {
+              "kind": "prop",
+              "id": "prop:value"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 181,
+            "end": 206
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:value"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_first:1",
+        "name": "first",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 493,
+          "end": 533
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "call",
+            "fn": "hlp_select:2",
+            "args": [
+              {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "1:"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 501,
+            "end": 533
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:value"
+      ]
+    },
+    {
+      "binding": {
+        "id": "hlp_select:4",
+        "name": "select",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 114,
+          "end": 206
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_prefix",
+          "name": "prefix",
+          "type": "text",
+          "source": {
+            "file": "entry.ts",
+            "start": 115,
+            "end": 129
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "ref",
+              "id": "p_0_prefix"
+            },
+            "right": {
+              "kind": "prop",
+              "id": "prop:second"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 181,
+            "end": 206
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:second"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_second:3",
+        "name": "second",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 585,
+          "end": 619
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "call",
+            "fn": "hlp_select:4",
+            "args": [
+              {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "2:"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 593,
+            "end": 619
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:second"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:5",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 664,
+          "end": 684
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_first:1"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 664,
+            "end": 684
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_first:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:6",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 686,
+          "end": 689
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "|"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 686,
+            "end": 689
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:7",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 691,
+          "end": 712
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_second:3"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 691,
+            "end": 712
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_second:3"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:5",
+        "source": {
+          "file": "entry.ts",
+          "start": 664,
+          "end": 684
+        }
+      },
+      {
+        "kind": "text",
+        "value": "text:6",
+        "source": {
+          "file": "entry.ts",
+          "start": 686,
+          "end": 689
+        }
+      },
+      {
+        "kind": "text",
+        "value": "text:7",
+        "source": {
+          "file": "entry.ts",
+          "start": 691,
+          "end": 712
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 643,
+      "end": 714
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

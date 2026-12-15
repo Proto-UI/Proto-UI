@@ -111,17 +111,14 @@ export function snapshotOwnedTemplateBlueprint(input: unknown): TemplateChildren
       // A dense array owns exactly length plus its index fields. This catches
       // symbols, non-enumerable extras, holes and custom iteration methods.
       if (captured.keys.length !== length + 1) fail('array hole or extra field');
-      for (const key of captured.keys) {
-        if (key === 'length') continue;
-        if (typeof key !== 'string' || !/^(0|[1-9][0-9]*)$/.test(key))
-          fail('unsupported array field');
-        const index = Number(key);
-        if (!Number.isSafeInteger(index) || index >= length) fail('unsupported array field');
+      // Check membership before reading any getter. The exact key count above
+      // leaves no room for extra fields once every required index is present.
+      for (let i = 0; i < length; i++) {
+        if (!captured.has(String(i))) fail('unsupported array field');
       }
       const result: T[] = [];
       for (let i = 0; i < length; i++) {
         const key = String(i);
-        if (!captured.has(key)) fail('array hole');
         const child = captured.read(key);
         if (child === undefined) fail('undefined array item');
         result.push(item(child));
@@ -152,25 +149,19 @@ export function snapshotOwnedTemplateBlueprint(input: unknown): TemplateChildren
         record(source, ['kind']);
         return Object.freeze({ kind: 'slot' as const });
       }
-      if (kind === 'decoration') {
-        record(source, ['kind', 'target']);
-        const target = captured.read('target');
-        if (!target || typeof target !== 'object') fail('invalid decoration target');
-        return Object.freeze({
-          kind: 'decoration' as const,
-          target: target as OwnedDecorationTarget,
-        });
-      }
-      if (kind === 'paint-reservation') {
-        record(source, ['kind', 'target']);
-        const target = captured.read('target');
-        if (!target || typeof target !== 'object') fail('invalid material paint reservation');
-        return Object.freeze({
-          kind: 'paint-reservation' as const,
-          target: target as MaterialPaintReservation,
-        });
-      }
-      return fail('unsupported template type');
+      if (kind !== 'decoration' && kind !== 'paint-reservation')
+        return fail('unsupported template type');
+      record(source, ['kind', 'target']);
+      const target = captured.read('target');
+      if (!target || typeof target !== 'object')
+        fail(
+          kind === 'decoration' ? 'invalid decoration target' : 'invalid material paint reservation'
+        );
+      return Object.freeze<ReservedType>(
+        kind === 'decoration'
+          ? { kind, target: target as OwnedDecorationTarget }
+          : { kind, target: target as MaterialPaintReservation }
+      );
     });
   };
   const props = (tag: SvgTemplateTag, value: unknown): object => {
@@ -234,14 +225,15 @@ export function snapshotOwnedTemplateBlueprint(input: unknown): TemplateChildren
       }
       const rawStyle = captured.read('style');
       const rawChildren = captured.read('children');
-      if (typeof nodeType === 'object' && nodeType.kind === 'paint-reservation') {
-        if (rawStyle !== undefined) fail('paint reservation is an unstyled owned part');
-        return Object.freeze({ type: nodeType, children: children(rawChildren) });
-      }
       if (typeof nodeType === 'object') {
-        if (rawStyle !== undefined || (rawChildren !== null && rawChildren !== undefined))
-          fail('slot must be an empty unstyled node');
-        return Object.freeze({ type: nodeType, children: null });
+        const paint = nodeType.kind === 'paint-reservation';
+        if (rawStyle !== undefined || (!paint && rawChildren !== null && rawChildren !== undefined))
+          fail(
+            paint
+              ? 'paint reservation is an unstyled owned part'
+              : 'slot must be an empty unstyled node'
+          );
+        return Object.freeze({ type: nodeType, children: paint ? children(rawChildren) : null });
       }
       const result: TemplateNode = { type: nodeType, children: children(rawChildren) };
       if (rawStyle !== undefined) result.style = style(rawStyle);
@@ -291,7 +283,7 @@ export function equalOwnedTemplateBlueprint(
     const keys = Object.keys(aa);
     if (keys.length !== Object.keys(bb).length) return false;
     for (const key of keys) {
-      if (!Object.prototype.hasOwnProperty.call(bb, key)) return false;
+      if (!Object.hasOwn(bb, key)) return false;
       if (key === 'target' && (aa.kind === 'decoration' || aa.kind === 'paint-reservation')) {
         if (!Object.is(aa[key], bb[key])) return false;
       } else if (!equal(aa[key], bb[key])) return false;

@@ -1,0 +1,47 @@
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount } from "vue";
+function matches(): boolean {
+    return "\u00E9i\u0307\uFB01\uFF41".includes("\u00E9");
+}
+function text(): string {
+    return "\u00E9i\u0307\uFB01\uFF41";
+}
+export interface CaseLabelProjection {
+    readonly value: string;
+    readonly matches: boolean;
+}
+export interface CaseLabelHandle extends CaseLabelProjection {
+}
+const CaseLabel = defineComponent({
+    name: "CaseLabel",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: CaseLabelProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(_props, { expose: $expose }) {
+        const $owner = new LiveInputs(() => undefined);
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            get value(): string {
+                $owner.read();
+                return "\u00E9i\u0307\uFB01\uFF41";
+            },
+            get matches(): boolean {
+                $owner.read();
+                return matches();
+            }
+        });
+        return () => h("span", {
+            style: readCallback(_props.appearance, "CaseLabel.appearance")?.(Object.freeze({
+                value: "\u00E9i\u0307\uFB01\uFF41",
+                matches: matches()
+            }))
+        }, [text()]);
+    }
+});
+export { CaseLabel };

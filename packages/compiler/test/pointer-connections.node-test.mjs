@@ -4,10 +4,19 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { chromium } from 'playwright-core';
-import { bundleInputConsumer, emitters } from './fixtures/input-consumer.mjs';
+import { CodeWriter } from '@proto.ui/compiler/emit/code-writer';
+import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { flutterGlobalPointerProbe } from './fixtures/flutter-segment-programs.ts';
+import {
+  bundleInputConsumer,
+  emitters,
+  inputTraces,
+  nativeInputTargets,
+} from './fixtures/input-consumer.mjs';
 import { DisposedInstanceError, observeNativeActions } from '@proto.ui/compiler/support/actions';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
+import { analyzeComponent } from '@proto.ui/compiler/middle';
 
 const fixture = new URL('./fixtures/authoring-pointer/pressable.proto.ts.txt', import.meta.url);
 const hosts = Object.keys(emitters);
@@ -112,6 +121,117 @@ test('compiled pointer connections follow one trusted mouse trace alike on React
   assert.deepEqual(errors, Object.fromEntries(hosts.map((host) => [host, []])));
 });
 
+async function traceGlobalPointers({ target, name }) {
+  const sdk = window.consumer;
+  const Component = sdk[name];
+  const host = document.body.appendChild(document.createElement('main'));
+  const steps = [],
+    seen = [];
+  let handle, dispose;
+  const appearance = ({ count }) => ({ zIndex: String(count) });
+  const onSeen = (value) => seen.push([value, handle.count]);
+  if (target === 'react') {
+    const root = sdk.createRoot(host),
+      ref = { current: null };
+    sdk.flushSync(() => root.render(sdk.createElement(Component, { ref, appearance, onSeen })));
+    handle = ref.current;
+    dispose = () => root.unmount();
+  } else if (target === 'vue2') {
+    const vm = new sdk.Vue({
+      render: (h) => h(Component, { ref: 'probe', props: { appearance }, on: { seen: onSeen } }),
+    }).$mount();
+    host.append(vm.$el);
+    handle = vm.$refs.probe.handle;
+    dispose = () => vm.$destroy();
+  } else {
+    const app = sdk.createApp(Component, { appearance, onSeen });
+    handle = app.mount(host);
+    dispose = () => app.unmount();
+  }
+
+  const inputs = [
+    ['pointerdown', 'mouse', 1],
+    ['pointermove', 'pen', 4],
+    ['click', 'mouse', 0],
+    ['pointerup', 'touch', 0],
+    ['pointercancel', 'unsupported', 0],
+  ];
+  const record = () =>
+    steps.push([handle.count, host.firstElementChild.style.zIndex, seen.splice(0)]);
+  record();
+  for (const [type, pointerType, buttons] of inputs) {
+    const send = () =>
+      type === 'click'
+        ? host.firstElementChild.click()
+        : window.dispatchEvent(new PointerEvent(type, { pointerType, buttons }));
+    if (target === 'react') sdk.flushSync(send);
+    else {
+      send();
+      await (sdk.Vue ?? sdk).nextTick();
+    }
+    record();
+  }
+  dispose();
+  // A leaked listener can still sample the event even if the action refuses to run.
+  let reads = 0;
+  class RetiredSample extends PointerEvent {
+    get pointerType() {
+      reads++;
+      return super.pointerType;
+    }
+    get buttons() {
+      reads++;
+      return super.buttons;
+    }
+  }
+  for (const [type, pointerType, buttons] of inputs)
+    window.dispatchEvent(new RetiredSample(type, { pointerType, buttons }));
+  host.remove();
+  return { steps, retired: { reads, seen } };
+}
+
+test('global pointer connections publish normalized samples and retire with the Web view', async (t) => {
+  const ir = flutterGlobalPointerProbe();
+  const expected = {
+    steps: [
+      [0, '0', []],
+      [1, '1', [['pointer.down:mouse:active', 1]]],
+      [2, '2', [['pointer.move:pen:active', 2]]],
+      [2, '2', []],
+      [3, '3', [['pointer.up:touch:none', 3]]],
+      [4, '4', [['pointer.cancel:unknown:none', 4]]],
+    ],
+    retired: { reads: 0, seen: [] },
+  };
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const target of nativeInputTargets)
+    await t.test(target, async (t) => {
+      for (const method of ['line', 'raw', 'capture', 'toString'])
+        t.mock.method(CodeWriter.prototype, method, () => {
+          throw new Error(`Legacy emitter reached for ${target} global pointers`);
+        });
+      const original = emitters[target](ir);
+      // Keep the listener, sampling and epoch check. Drop only the generated move dispatch.
+      const dropped = original.replace(
+        /(\baddEventListener\s*\(\s*["']pointermove["'][^{]*\{[^{}]*?)\bobserveNativeAction\w*\s*\([^;{}]*\);/,
+        '$1'
+      );
+      assert.notEqual(dropped, original, 'expected a global pointermove dispatch');
+      typecheckNativeModule(original, target);
+      const traces = await inputTraces(
+        browser,
+        target,
+        ir.name,
+        { original, dropped },
+        traceGlobalPointers
+      );
+      assert.deepEqual(traces.original, expected);
+      const mutant = traces.dropped;
+      assert.deepEqual(mutant.steps[2], [1, '1', []]);
+    });
+});
+
 test('a target refuses the connections it cannot deliver as the Adapter does', () => {
   // A composed child's press would also reach a native pointerdown listener on the parent's root.
   const panel = authoredSource(
@@ -119,13 +239,36 @@ test('a target refuses the connections it cannot deliver as the Adapter does', (
     'Panel'
   );
   assert.equal(panel.status, 'produced', JSON.stringify(panel.diagnostics));
-  for (const emit of Object.values(emitters)) {
-    assert.throws(
-      () => emit(panel.component),
-      (error) =>
-        error.code === 'host-lowering' &&
-        /pointer\.down on a root that composes a child component/.test(error.message)
-    );
+  for (const [host, emit] of Object.entries(emitters)) {
+    for (const run of [() => analyzeComponent(panel.component, host), () => emit(panel.component)])
+      assert.throws(
+        run,
+        (error) =>
+          error.code === 'host-lowering' &&
+          /pointer\.down on a root that composes a child component/.test(error.message)
+      );
+  }
+  // The same input is admitted by the isolated-press host, not the trigger-route hosts.
+  const press = {
+    ...panel.component,
+    connections: panel.component.connections.map((connection) => ({
+      ...connection,
+      event: 'press.commit',
+    })),
+  };
+  for (const [host, emit] of Object.entries(emitters)) {
+    if (host === 'web-components') {
+      assert.doesNotThrow(() => analyzeComponent(press, host));
+      assert.doesNotThrow(() => emit(press));
+    } else {
+      for (const run of [() => analyzeComponent(press, host), () => emit(press)])
+        assert.throws(
+          run,
+          (error) =>
+            error.code === 'host-lowering' &&
+            /press\.commit on a root that composes a child component/.test(error.message)
+        );
+    }
   }
   // Absence is the only spelling of no connections, so a receiver that reads none never sees the member.
   const pressable = authoredSource(fixture, 'Pressable').component;

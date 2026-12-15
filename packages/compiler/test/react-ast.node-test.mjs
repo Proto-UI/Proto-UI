@@ -12,7 +12,9 @@ import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { CodeWriter } from '../src/emit/code-writer.ts';
-import { lowerLocalReact } from '../src/emit/react-ast.ts';
+import { lowerLocalModule } from '../src/emit/typescript-local.ts';
+import { reactLocalBinding } from '../src/hosts/react.ts';
+const lowerLocalReact = (unit) => lowerLocalModule(unit, reactLocalBinding);
 import { printFile } from '../src/emit/typescript-ast.ts';
 import { emitReact } from '../src/targets/react.ts';
 
@@ -298,7 +300,7 @@ test('native AST modules type-check and preserve state, captures, slots and butt
   assert.deepEqual(errors, []);
 });
 
-test('host inputs, readonly Context and lifecycle declarations retain the general realization', async (t) => {
+test('native React modules retain readonly input, Context and lifecycle behavior', async (t) => {
   const directory = await mkdtemp(path.join(tmpdir(), 'proto-react-ast-boundaries-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   for (const [name, source] of [
@@ -333,7 +335,7 @@ test('host inputs, readonly Context and lifecycle declarations retain the genera
     const ir = await authored(t, source, name);
     const unit = analyzeComponent(ir, 'react');
     assert.equal(unit.bodies.get(ir.id).localOnly, false);
-    assert.equal(lowerLocalReact(unit), undefined);
+    assert.ok(lowerLocalReact(unit), `${name} uses the native module backend`);
     await writeFile(path.join(directory, `${name}.ts`), emitReact(ir, { minimumReact: '19.2' }));
   }
   const entry = path.join(directory, 'client.tsx');

@@ -1,0 +1,14 @@
+import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { readText } from "@proto.ui/compiler/support/values";
+import { createElement } from "react";
+const LEVELId = Symbol();
+const LEVEL = createNativeContext<string, typeof LEVELId>(LEVELId, "level", $contextValue => readText($contextValue, "Context \"level\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+export { LEVEL as LEVEL };
+export interface ContextReaderProps {
+}
+function ContextReader(_props: ContextReaderProps) {
+    const context_level = useRequiredContext(LEVEL, "ContextReader.level");
+    const context_levelValue = useContextSnapshot(context_level);
+    return createElement("span", null, context_levelValue);
+}
+export { ContextReader };

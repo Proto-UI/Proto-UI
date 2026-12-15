@@ -1,0 +1,30 @@
+import { readEnum } from "@proto.ui/compiler/support/values";
+import { type PropType, defineComponent, h } from "vue";
+const Panel = defineComponent({
+    name: "Panel",
+    props: {
+        kind: {
+            type: String as unknown as PropType<"first" | "second">,
+            default: "first"
+        }
+    },
+    setup(props) {
+        return () => (() => {
+            const kind = props.kind as unknown === undefined ? "first" : readEnum(props.kind, ["first", "second"], "Panel.kind");
+            return h("div", null, [...((geometry: string) => {
+                    switch (geometry) {
+                        case "first": return [h("circle", {
+                                cx: 0,
+                                cy: 0,
+                                r: 2
+                            }, [])];
+                        case "second": return [h("path", {
+                                d: "M0 0"
+                            }, [])];
+                        default: return [];
+                    }
+                })(kind)]);
+        })();
+    }
+});
+export { Panel };

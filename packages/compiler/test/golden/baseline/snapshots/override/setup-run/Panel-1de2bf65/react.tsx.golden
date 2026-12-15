@@ -1,0 +1,10 @@
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { createElement } from "react";
+export interface PanelProps {
+    readonly onAccepted?: (value: string) => void;
+}
+function Panel(_props: PanelProps) {
+    readCallback(_props.onAccepted, "Panel.onAccepted");
+    return createElement("div", null);
+}
+export { Panel };

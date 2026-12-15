@@ -1,0 +1,33 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+const SampleKey = Symbol();
+const readSampleOwner = (vm: object) => (vm as {
+    [SampleKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[SampleKey];
+const Sample = Vue.extend({
+    name: "Sample",
+    props: {
+        label: {
+            type: String as unknown as PropType<string>,
+            default: "hi"
+        }
+    },
+    data() {
+        const $vm = this;
+        Object.defineProperty($vm, SampleKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const label = $vm.label as unknown === undefined ? "hi" : readText($vm.label, "Sample.label");
+                    return h("div", {}, [label]);
+                })()
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readSampleOwner(this).render(h);
+    }
+});
+export { Sample };

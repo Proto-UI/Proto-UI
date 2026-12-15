@@ -1,0 +1,49 @@
+import { type ActionDispatch, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+
+interface WrapperHandle {
+  toggle(): ActionDispatch;
+}
+interface WrapperInputs {
+  readonly label: string;
+}
+const Wrapper = defineComponent({
+  name: "Wrapper",
+  props: {
+    label: { type: String as unknown as PropType<string>, default: "before" },
+  },
+  setup($props, { slots: $slots, expose: $expose }) {
+    const $read = (): WrapperInputs => ({ label: ($props.label as unknown === undefined ? "before" : readText($props.label, "Wrapper.label")) });
+    const $published = $read; let $inputs!: WrapperInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_active: boolean = false;
+    const st_active = shallowRef<boolean>(init_active);
+    const fn_when = (): boolean => st_active.value;
+    const fn_rule_style = (): readonly string[] => Object.freeze(["active"]);
+    const fn_text = (): string => $inputs.label;
+    const fn_text_2 = (): string => "after";
+    const act_toggle = (): ActionDispatch => {
+      if (!$owner.active()) return disposed;
+      const $run = () => {
+        st_active.value = (!st_active.value);
+        return committed;
+      };
+      if (deferAction) return deferAction($owner, $run);
+      $owner.read();
+      return $run() ?? committed;
+    };
+    const $handle: WrapperHandle = {
+      toggle() { return act_toggle(); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("section", { class: mergeTwTokensV0([...(fn_when() ? fn_rule_style() : [])]).tokens }, [fn_text(), h("div", null, [...($slots.default?.() ?? [])]), fn_text_2()]);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Wrapper, type WrapperHandle as WrapperHandle };

@@ -1,0 +1,53 @@
+import { type ActionDispatch, type ActionResult, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
+import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { createElement, useInsertionEffect, useState } from "react";
+export interface InputTestProps {
+}
+type Data0 = {
+    readonly altKey: boolean;
+    readonly code: string;
+    readonly ctrlKey: boolean;
+    readonly key: string;
+    readonly metaKey: boolean;
+    readonly repeat: boolean;
+    readonly shiftKey: boolean;
+};
+function preventDefault(facts: Data0): boolean {
+    return facts.key.includes(" ");
+}
+function InputTest(_props: InputTestProps) {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        _root.ownerDocument.defaultView?.addEventListener("keydown", sample => {
+            const facts = keyFacts(sample);
+            if ($signal.aborted)
+                return;
+            if (preventDefault(facts) && sample.cancelable) {
+                if ($signal.aborted)
+                    return;
+                sample.preventDefault();
+            }
+            if ($signal.aborted)
+                return;
+            observeNativeAction(run());
+        }, { signal: $signal });
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const $owner = useRetainedInputs(undefined);
+    const [enabled] = useState<boolean>(() => true);
+    function run(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = (): ActionResult<void> => {
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    return createElement("button", {
+        ref: $bindView,
+        type: "button"
+    }, "Test");
+}
+export { InputTest };

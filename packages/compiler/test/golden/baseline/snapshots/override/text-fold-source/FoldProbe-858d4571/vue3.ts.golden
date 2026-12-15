@@ -1,0 +1,24 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import { type PropType, defineComponent, h } from "vue";
+function folded(value_2: string): string {
+    return value_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+}
+function text_3(value_2: string): string {
+    return folded(value_2);
+}
+const FoldProbe = defineComponent({
+    name: "FoldProbe",
+    props: {
+        value: {
+            type: String as unknown as PropType<string>,
+            default: "A\u093E|B\u20DD|\u00C9\u0130|\uFB03 \uFF21|\u039F\u03A3"
+        }
+    },
+    setup(props) {
+        return () => (() => {
+            const value = props.value as unknown === undefined ? "A\u093E|B\u20DD|\u00C9\u0130|\uFB03 \uFF21|\u039F\u03A3" : readText(props.value, "FoldProbe.value");
+            return h("span", null, ["a|b|ei|ffi a|\u03BF\u03C2", " / ", text_3(value)]);
+        })();
+    }
+});
+export { FoldProbe };

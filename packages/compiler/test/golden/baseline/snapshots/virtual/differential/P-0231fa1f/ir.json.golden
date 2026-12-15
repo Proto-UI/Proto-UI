@@ -1,0 +1,295 @@
+{
+  "version": 6,
+  "id": "P",
+  "name": "P",
+  "source": {
+    "file": "main.ts",
+    "start": 338,
+    "end": 489
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "fn_fmt:2",
+        "name": "fmt",
+        "type": "text",
+        "source": {
+          "file": "main.ts",
+          "start": 149,
+          "end": 171
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_x",
+          "name": "x",
+          "type": "text",
+          "source": {
+            "file": "main.ts",
+            "start": 150,
+            "end": 159
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "a"
+              }
+            },
+            "right": {
+              "kind": "ref",
+              "id": "p_0_x"
+            }
+          },
+          "source": {
+            "file": "main.ts",
+            "start": 164,
+            "end": 171
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_a:1",
+        "name": "a",
+        "type": "text",
+        "source": {
+          "file": "main.ts",
+          "start": 258,
+          "end": 272
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "call",
+            "fn": "fn_fmt:2",
+            "args": [
+              {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "!"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "main.ts",
+            "start": 264,
+            "end": 272
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "fn_fmt:4",
+        "name": "fmt",
+        "type": "text",
+        "source": {
+          "file": "main.ts",
+          "start": 149,
+          "end": 171
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_x",
+          "name": "x",
+          "type": "text",
+          "source": {
+            "file": "main.ts",
+            "start": 150,
+            "end": 159
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "b"
+              }
+            },
+            "right": {
+              "kind": "ref",
+              "id": "p_0_x"
+            }
+          },
+          "source": {
+            "file": "main.ts",
+            "start": 164,
+            "end": 171
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_b:3",
+        "name": "b",
+        "type": "text",
+        "source": {
+          "file": "main.ts",
+          "start": 258,
+          "end": 272
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "call",
+            "fn": "fn_fmt:4",
+            "args": [
+              {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "!"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "main.ts",
+            "start": 264,
+            "end": 272
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:5",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "main.ts",
+          "start": 453,
+          "end": 464
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_a:1"
+          },
+          "source": {
+            "file": "main.ts",
+            "start": 453,
+            "end": 464
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_a:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:6",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "main.ts",
+          "start": 466,
+          "end": 477
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_b:3"
+          },
+          "source": {
+            "file": "main.ts",
+            "start": 466,
+            "end": 477
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_b:3"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:5",
+        "source": {
+          "file": "main.ts",
+          "start": 453,
+          "end": 464
+        }
+      },
+      {
+        "kind": "text",
+        "value": "text:6",
+        "source": {
+          "file": "main.ts",
+          "start": 466,
+          "end": 477
+        }
+      }
+    ],
+    "source": {
+      "file": "main.ts",
+      "start": 433,
+      "end": 479
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

@@ -1,0 +1,151 @@
+export class NativeLocal extends HTMLElement {
+  #s!: number;
+  #s_2!: number;
+  #s_3!: number;
+  #s_4!: boolean;
+  #_stale = false; #_ver = 0; #_created = false; #_ret = false;
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #m(): number {
+    return 0;
+  }
+  #m_2(): number {
+    return 0;
+  }
+  #m_3(): number {
+    return 0;
+  }
+  #m_4(): boolean {
+    return false;
+  }
+  #m_5(): boolean {
+    return this.#s >= 4;
+  }
+  #m_6(): string {
+    const c = this.#s;
+    const n = this.#s_3;
+    const step = c === 0 ? "zero" : c === 1 ? "one" : c === 2 ? "two" : c === 3 ? "three" : "four";
+    const numeric = !(n === n) ? "NaN" : 1 / n === -Number.POSITIVE_INFINITY ? "-0" : "+0";
+    return step + ":" + numeric + ":" + (this.#s_2 === c ? "copied" : "stale") + ":" + (this.#s_4 ? "active" : "idle");
+  }
+  #m_7(): string {
+    return this.#m_6();
+  }
+  #m_8(): boolean {
+    return this.#m_5();
+  }
+  #a(): void {
+    this.#_create();
+    const before = this.#s;
+    const before_2 = this.#s_2;
+    const before_3 = this.#s_4;
+    const before_4 = this.#s_3;
+    this.#s = this.#s + 1;
+    this.#s_2 = this.#s;
+    this.#s_4 = true;
+    if (this.#s === 1) {
+        this.#s_3 = -0;
+        const operand = this.#s_2;
+        const $previous0 = before;
+        const $previous1 = before_2;
+        const $previous2 = before_3;
+        const $previous3 = before_4;
+        const $c0 = !Object.is($previous0, this.#s);
+        const $c1 = !Object.is($previous1, this.#s_2);
+        const $c2 = !($previous2 === this.#s_4);
+        const $c3 = !Object.is($previous3, this.#s_3);
+        if ($c0 || $c1 || $c2 || $c3)
+            this.#_inv();
+        return;
+    }
+    if (this.#s === 2) {
+        this.#s_3 = Number.NaN;
+        const operand = this.#s_2;
+        const $previous0 = before;
+        const $previous1 = before_2;
+        const $previous2 = before_3;
+        const $previous3 = before_4;
+        const $c0 = !Object.is($previous0, this.#s);
+        const $c1 = !Object.is($previous1, this.#s_2);
+        const $c2 = !($previous2 === this.#s_4);
+        const $c3 = !Object.is($previous3, this.#s_3);
+        if ($c0 || $c1 || $c2 || $c3)
+            this.#_inv();
+        return;
+    }
+    if (this.#s === 3) {
+        this.#s_3 = Number.NaN;
+        const operand = this.#s_2;
+        const $previous0 = before;
+        const $previous1 = before_2;
+        const $previous2 = before_3;
+        const $previous3 = before_4;
+        const $c0 = !Object.is($previous0, this.#s);
+        const $c1 = !Object.is($previous1, this.#s_2);
+        const $c2 = !($previous2 === this.#s_4);
+        const $c3 = !Object.is($previous3, this.#s_3);
+        if ($c0 || $c1 || $c2 || $c3)
+            this.#_inv();
+        return;
+    }
+    this.#s_3 = 0;
+    this.#s_4 = false;
+    const operand = this.#s_2;
+    const $previous0 = before;
+    const $previous1 = before_2;
+    const $previous2 = before_3;
+    const $previous3 = before_4;
+    const $c0 = !Object.is($previous0, this.#s);
+    const $c1 = !Object.is($previous1, this.#s_2);
+    const $c2 = !($previous2 === this.#s_4);
+    const $c3 = !Object.is($previous3, this.#s_3);
+    if ($c0 || $c1 || $c2 || $c3)
+        this.#_inv();
+    return;
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#s_2 = this.#m_2();
+    this.#s_3 = this.#m_3();
+    this.#s_4 = this.#m_4();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (this.#_ret) {
+      this.#_ret = false;
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("button");
+      _root.type = "button";
+      this.#_root = _root;
+      _root.addEventListener("click", () => { if (this.#_root !== _root) return; if (this.#m_8()) return; this.#a(); });
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_ret = true;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    (this.#_root! as HTMLButtonElement).disabled = this.#m_8();
+    this.#t!.data = this.#m_7();
+  }
+}

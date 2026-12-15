@@ -1,0 +1,55 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount } from "vue";
+type Data0 = {
+    readonly offset: number;
+};
+function ordinary(value: Data0): number {
+    return value.offset;
+}
+export interface ProbeProjection {
+    readonly count: number;
+}
+export interface ProbeHandle extends ProbeProjection {
+    exercise(): ActionDispatch<number>;
+}
+const Probe = defineComponent({
+    name: "Probe",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: ProbeProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(_props, { expose: $expose }) {
+        const $owner = new LiveInputs(() => undefined);
+        const count: number = 0;
+        function exercise(): ActionDispatch<number> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<number> => {
+                const operand = ordinary(Object.freeze({ offset: 99 }));
+                return actionValue(committed, operand);
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            get count(): number {
+                $owner.read();
+                return count;
+            },
+            exercise: exercise
+        });
+        return () => h("span", {
+            style: readCallback(_props.appearance, "Probe.appearance")?.(Object.freeze({
+                count: count
+            }))
+        }, []);
+    }
+});
+export { Probe };

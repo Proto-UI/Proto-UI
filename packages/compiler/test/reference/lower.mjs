@@ -2,9 +2,9 @@
  * Test-only lowering from semantic HIR to executable closures. It deliberately imports no
  * compiler passes, target emitter or production scheduler: authored helpers remain calls,
  * and a private write set defines the transaction instead of trusting realized commits.
- * Scalar/value owners may share a UI execution domain. The oracle does not render a host tree.
+ * Lower logical children, text and local input bindings without simulating a native renderer.
  */
-import { createReferenceFactory, compare, sync } from './execute.mjs';
+import { createReferenceFactory, compare, ReferenceFailure, sync } from './execute.mjs';
 
 export class ReferenceUnsupported extends Error {}
 const unsupported = (detail) => {
@@ -24,29 +24,80 @@ const literal = (value) =>
 const equal = (left, right) => compare(left, right, (a, b) => a === b);
 
 export function lowerReference(ir) {
-  for (const key of [
-    'components',
-    'capabilities',
-    'controlled',
-    'domains',
-    'provides',
-    'created',
-    'unmounted',
-  ])
-    if (ir[key]?.length) unsupported(`${key} is outside the single-instance reference slice`);
-  if (ir.tasks.some((task) => task.lifetime === 'view')) unsupported('view-owned task lifetime');
-  if (ir.props.some((prop) => prop.controlMode)) unsupported('controlled inputs');
-  if (ir.types.some((type) => type.kind === 'part' || type.kind === 'parts'))
-    unsupported('host handle values');
+  const bodies = new Map(),
+    models = new Map(),
+    visiting = new Set();
+  for (const body of [ir, ...ir.components]) {
+    if (bodies.has(body.id)) unsupported(`duplicate component ${body.id}`);
+    bodies.set(body.id, body);
+  }
+  const keys = new Map(ir.keys.map((key) => [key.binding.id, key.debugName]));
+  function component(id) {
+    if (models.has(id)) return models.get(id);
+    const body = bodies.get(id);
+    if (!body) unsupported(`unknown component ${id}`);
+    if (visiting.has(id)) unsupported(`recursive component ${id}`);
+    visiting.add(id);
+    const model = lowerBody(body, ir.types, keys, component, body === ir);
+    visiting.delete(id);
+    models.set(id, model);
+    return model;
+  }
+  const root = component(ir.id);
+  if (models.size !== bodies.size) unsupported('unlinked component declarations');
+  return createReferenceFactory(root);
+}
+
+function lowerBody(ir, types, keys, component, root) {
+  if (ir.domains?.length) unsupported('domains are outside the logical reference slice');
+  const dynamic = new Map(),
+    ownerOf = new Map(),
+    optional = new Map();
+  for (const prop of ir.props) {
+    const type = prop.type.startsWith('data:') && types[Number(prop.type.slice(5))];
+    if (type?.kind !== 'presence') continue;
+    if (!root) unsupported('optional host input outside the root');
+    optional.set(prop.id, prop.controlMode);
+  }
+  for (const pair of ir.controlled ?? []) {
+    const input = ir.props.find((p) => p.id === pair.prop);
+    if (pair.local === undefined && optional.has(pair.prop) && input.controlMode !== 'dynamic') {
+      optional.set(pair.prop, 'fixed-instance');
+      continue;
+    }
+    const field = ir.fields.find((f) => f.binding.id === pair.local);
+    const type = input?.type.startsWith('data:') && types[Number(input.type.slice(5))];
+    if (
+      !root ||
+      input?.controlMode !== 'dynamic' ||
+      type?.kind !== 'presence' ||
+      !field ||
+      field.binding.type !== type.value ||
+      ownerOf.has(pair.local) ||
+      dynamic.has(pair.prop)
+    )
+      unsupported('controlled input outside a root dynamic pair');
+    dynamic.set(pair.prop, pair.local);
+    ownerOf.set(pair.local, pair.prop);
+  }
+  if (ir.tasks.some((task) => task.lifetime !== undefined && task.lifetime !== 'view'))
+    unsupported('unknown task lifetime');
+  if (ir.tasks.some((task) => !['latest', 'parallel', 'serial'].includes(task.policy)))
+    unsupported('unknown task policy');
   if (
     ir.props.some(
       (prop) =>
-        prop.type.startsWith('data:') && ir.types[Number(prop.type.slice(5))]?.kind === 'presence'
+        prop.controlMode && !dynamic.has(prop.id) && optional.get(prop.id) !== 'fixed-instance'
     )
   )
-    unsupported('optional host input boundaries');
-  if (ir.connections?.some((connection) => connection.response))
-    unsupported('input-deadline responses');
+    unsupported('controlled inputs');
+  if (types.some((type) => type.kind === 'part' || type.kind === 'parts'))
+    unsupported('host handle values');
+  const consumes = new Map();
+  for (const { binding, key } of ir.consumes) {
+    if (!keys.has(key)) unsupported(`unknown Context key ${key}`);
+    consumes.set(binding.id, key);
+  }
   const definitions = new Map(ir.behaviors.map((fn) => [fn.binding.id, fn]));
   const signalNames = new Map(ir.signals.map((signal) => [signal.id, signal.name]));
   const lowered = new Map(),
@@ -57,7 +108,7 @@ export function lowerReference(ir) {
     const fn = definitions.get(id);
     if (!fn) unsupported(`unknown behavior ${id}`);
     lowering.add(id);
-    const body = block(fn.body);
+    const body = block(fn.body, fn.phase);
     const invoke = function* (runtime, execution, args) {
       const locals = new Map(fn.params.map((param, index) => [param.id, args[index]]));
       return (yield* body({ runtime, execution, locals }))?.value;
@@ -66,7 +117,12 @@ export function lowerReference(ir) {
     lowering.delete(id);
     return invoke;
   };
-  const expression = (node) => {
+  const pure = (id) => {
+    if (definitions.get(id)?.phase !== 'pure') unsupported(`expected pure behavior ${id}`);
+    return compiled(id);
+  };
+  const lowerExpression = (node, readOnly) => {
+    const expression = (child) => lowerExpression(child, readOnly);
     const read = (id, frame) =>
       frame.execution.tx.writes.has(id)
         ? frame.execution.tx.writes.get(id)
@@ -83,13 +139,18 @@ export function lowerReference(ir) {
         return (frame) => read(node.id, frame);
       case 'prop':
         return (frame) => frame.runtime.props.get(node.id);
-      case 'context':
-        return (frame) => frame.runtime.context.get(node.id);
+      case 'context': {
+        if (!consumes.has(node.id)) unsupported(`unknown Context read ${node.id}`);
+        const key = consumes.get(node.id);
+        return (frame) => frame.runtime.context.get(key);
+      }
       case 'derived': {
-        const fn = compiled(node.id);
+        const fn = pure(node.id);
         return (frame) => sync(fn(frame.runtime, frame.execution, []));
       }
       case 'call': {
+        if (!['pure', 'init'].includes(definitions.get(node.fn)?.phase))
+          unsupported(`effectful expression call ${node.fn}`);
         const fn = compiled(node.fn),
           args = node.args.map(expression);
         return (frame) =>
@@ -153,7 +214,7 @@ export function lowerReference(ir) {
       }
       case 'tagged': {
         const payload = expression(node.payload),
-          type = ir.types[Number(node.type.slice(5))];
+          type = types[Number(node.type.slice(5))];
         if (type?.kind !== 'tagged' && type?.kind !== 'presence')
           unsupported(`tagged type ${node.type}`);
         if (type.kind === 'presence')
@@ -167,7 +228,7 @@ export function lowerReference(ir) {
         return (frame) => Object.freeze(items.map((item) => item(frame)));
       }
       case 'capOp': {
-        if (node.cap === 'clock' && node.op === 'now' && !node.args.length)
+        if (!readOnly && node.cap === 'clock' && node.op === 'now' && !node.args.length)
           return (frame) => frame.runtime.clock.now();
         unsupported(`capability operation ${node.cap}.${node.op}`);
         break;
@@ -176,7 +237,11 @@ export function lowerReference(ir) {
         unsupported(`expression ${node.kind}`);
     }
   };
-  const statement = (node) => {
+  const statement = (node, phase) => {
+    const readOnly = phase === 'pure' || phase === 'init';
+    const expression = (value) => lowerExpression(value, readOnly);
+    if (readOnly && ['set', 'emit', 'fail', 'await'].includes(node.kind))
+      unsupported(`${node.kind} in ${phase} behavior`);
     switch (node.kind) {
       case 'let': {
         const value = expression(node.value);
@@ -192,11 +257,20 @@ export function lowerReference(ir) {
       }
       case 'emit': {
         const value = expression(node.value);
+        const name = signalNames.get(node.target);
         return function* (frame) {
           const payload = value(frame);
-          frame.execution.tx.effects.push(() =>
-            frame.runtime.listeners[signalNames.get(node.target)]?.(payload)
-          );
+          const { listeners } = frame.runtime;
+          frame.execution.tx.effects.push((errors) => {
+            const listener = listeners[name];
+            if (listener == null) return;
+            if (typeof listener !== 'function') throw new TypeError(`Invalid listener for ${name}`);
+            try {
+              listener.call(listeners, payload);
+            } catch (error) {
+              errors.push(error);
+            }
+          });
         };
       }
       case 'return': {
@@ -207,12 +281,12 @@ export function lowerReference(ir) {
       }
       case 'fail':
         return function* () {
-          throw { reason: node.reason, source: node.source };
+          throw new ReferenceFailure(node.reason, node.source);
         };
       case 'if': {
         const condition = expression(node.test),
-          yes = block(node.then),
-          no = block(node.else);
+          yes = block(node.then, phase),
+          no = block(node.else, phase);
         return function* (frame) {
           return yield* (condition(frame) ? yes : no)({ ...frame, locals: new Map(frame.locals) });
         };
@@ -220,7 +294,10 @@ export function lowerReference(ir) {
       case 'match': {
         const value = expression(node.value),
           arms = new Map(
-            node.cases.map((arm) => [arm.tag, { body: block(arm.body), binding: arm.binding }])
+            node.cases.map((arm) => [
+              arm.tag,
+              { body: block(arm.body, phase), binding: arm.binding },
+            ])
           );
         return function* (frame) {
           const result = value(frame),
@@ -236,6 +313,9 @@ export function lowerReference(ir) {
       case 'call': {
         const args = node.args.map(expression);
         if (!node.effect || node.effect === 'invoke') {
+          const callee = definitions.get(node.fn)?.phase;
+          if (callee === 'task' || (readOnly && callee === 'action'))
+            unsupported(`cannot invoke ${node.fn} in ${phase} behavior`);
           const fn = compiled(node.fn);
           return function* (frame) {
             yield* fn(
@@ -245,7 +325,7 @@ export function lowerReference(ir) {
             );
           };
         }
-        if (node.effect !== 'start' && node.effect !== 'cancel')
+        if (readOnly || (node.effect !== 'start' && node.effect !== 'cancel'))
           unsupported(`effect ${node.effect}`);
         return function* (frame) {
           const values = args.map((arg) => arg(frame));
@@ -257,6 +337,7 @@ export function lowerReference(ir) {
         };
       }
       case 'await': {
+        if (phase !== 'task') unsupported(`await in ${phase} behavior`);
         const args = node.args.map(expression);
         return function* (frame) {
           const value = yield { external: node.extern, args: args.map((arg) => arg(frame)) };
@@ -267,8 +348,8 @@ export function lowerReference(ir) {
         unsupported(`statement ${node.kind}; expected semantic HIR, not realized commits`);
     }
   };
-  const block = (nodes) => {
-    const steps = nodes.map(statement);
+  const block = (nodes, phase) => {
+    const steps = nodes.map((node) => statement(node, phase));
     return function* (frame) {
       for (const step of steps) {
         const result = yield* step(frame);
@@ -278,24 +359,165 @@ export function lowerReference(ir) {
   };
   for (const fn of ir.behaviors) compiled(fn.binding.id);
 
-  const action = (id) => ({
-    invoke: compiled(id),
-    returnsValue: definitions.get(id).binding.type !== 'unit',
-  });
-  return createReferenceFactory({
+  const action = (id) => {
+    const fn = definitions.get(id);
+    if (fn?.phase !== 'action') unsupported(`expected action ${id}`);
+    return { invoke: compiled(id), returnsValue: fn.binding.type !== 'unit' };
+  };
+  const provides = new Map();
+  for (const { key, fn } of ir.provides) {
+    if (!keys.has(key) || provides.has(key)) unsupported(`unknown or duplicate provider ${key}`);
+    provides.set(key, pure(fn));
+  }
+
+  // Host wrappers contribute text order but never introduce a logical owner.
+  const children = [],
+    content = [];
+  function visit(node) {
+    if (node.kind === 'element') {
+      if (node.activate || node.disabled || node.tag === 'native-control')
+        unsupported('element-specific input behavior');
+      node.children.forEach(visit);
+    } else if (node.kind === 'text') {
+      const value = pure(node.value);
+      content.push((read) => read(value));
+    } else if (node.kind === 'child') {
+      const model = component(node.component),
+        key = pure(node.key),
+        inputs = new Map();
+      for (const input of node.props) {
+        const prop = model.props.find((candidate) => candidate.name === input.name);
+        if (!prop || inputs.has(prop.id))
+          unsupported(`unknown or duplicate child prop ${input.name}`);
+        inputs.set(prop.id, pure(input.fn));
+      }
+      for (const prop of model.props) {
+        if (inputs.has(prop.id)) continue;
+        if (prop.default === undefined) unsupported(`missing child prop ${prop.name}`);
+        inputs.set(prop.id, () => prop.default);
+      }
+      children.push({ model, key, inputs });
+      content.push((read, child) => child(read(key)).text);
+    } else unsupported(`view ${node.kind}`);
+  }
+  visit(ir.view);
+
+  // Only immediate, zero-duration presence has a deterministic physical boundary here.
+  let present;
+  for (const cap of ir.capabilities) {
+    if (
+      cap.kind !== 'presence' ||
+      present ||
+      cap.callback ||
+      !['transition', 'immediate'].includes(cap.mode)
+    )
+      unsupported(`host capability ${cap.kind}`);
+    const inputs = new Map(cap.inputs.map(({ name, fn }) => [name, fn]));
+    for (const key of inputs.keys())
+      if (key !== 'present' && key !== 'duration') unsupported(`presence input ${key}`);
+    if (cap.mode === 'transition' || inputs.has('duration')) {
+      const duration = definitions.get(inputs.get('duration'));
+      const step = duration?.body[0];
+      if (
+        duration?.phase !== 'pure' ||
+        duration.body.length !== 1 ||
+        step.kind !== 'return' ||
+        step.value?.kind !== 'lit' ||
+        step.value.value.kind !== 'number' ||
+        literal(step.value.value) !== 0
+      )
+        unsupported('timed host presence');
+    }
+    present = pure(inputs.get('present'));
+  }
+  const connections = new Map();
+  for (const { event, scope, payload, fn, response } of ir.connections ?? []) {
+    if (scope) unsupported(`${scope} input ${event}`);
+    const group = connections.get(event) ?? { responses: [], actions: [] };
+    if (payload) {
+      const record = types[Number(payload.slice(5))];
+      if (
+        record?.kind !== 'record' ||
+        record.fields.some((f) => !['text', 'bool'].includes(f.type))
+      )
+        unsupported(`input payload ${payload}`);
+      if (group.payload && group.payload !== payload)
+        unsupported(`inconsistent payloads for ${event}`);
+      group.payload = payload;
+      const fields = record.fields.map(({ name, type }) => [
+        name,
+        type === 'bool' ? 'boolean' : 'string',
+      ]);
+      group.snapshot = (facts) => {
+        const values = {};
+        for (const [name, type] of fields) {
+          if (typeof facts?.[name] !== type)
+            throw new TypeError(`Expected ${event}.${name}: ${type}`);
+          values[name] = facts[name];
+        }
+        return Object.freeze(values);
+      };
+    }
+    if (response) {
+      if (
+        response.kind !== 'prevent-default' ||
+        definitions.get(response.when)?.binding.type !== 'bool'
+      )
+        unsupported(`input response for ${event}`);
+      group.responses.push(pure(response.when));
+    }
+    for (const id of response ? [fn, response.when] : [fn]) {
+      const params = definitions.get(id)?.params;
+      if (
+        !params ||
+        params.length > 1 ||
+        (params.length && (!payload || params[0].type !== payload))
+      )
+        unsupported(`input arguments for ${id}`);
+    }
+    group.actions.push(action(fn));
+    connections.set(event, group);
+  }
+  return {
+    children,
+    text: (read, child) => content.map((part) => part(read, child)).join(''),
+    connections,
+    created: ir.created.map(action),
+    unmounted: (ir.unmounted ?? []).map(action),
+    present,
+    provides,
+    required: ir.consumes.map(({ key, binding }) => ({
+      key,
+      debugName: keys.get(key),
+      origin: `${ir.name}.${binding.name}`,
+    })),
+    dynamic,
+    optional,
     props: ir.props.map((prop) => ({
       id: prop.id,
+      name: prop.name,
       default: prop.default ? literal(prop.default) : undefined,
     })),
-    fields: ir.fields.map((field) => ({ id: field.binding.id, init: compiled(field.init) })),
+    fields: ir.fields.map((field) => ({
+      id: field.binding.id,
+      init: compiled(field.init),
+      owner: ownerOf.get(field.binding.id),
+    })),
     observers: (ir.observers ?? []).map((observer) => ({
-      watched: observer.watched.map(compiled),
+      watched: observer.watched.map(pure),
       fn: action(observer.fn),
     })),
-    projections: ir.projections.map((item) => ({ name: item.name, fn: compiled(item.fn) })),
+    projections: ir.projections.map((item) => ({ name: item.name, fn: pure(item.fn) })),
     actions: ir.actions.map((item) => ({ name: item.name, fn: action(item.fn) })),
     tasks: new Map(
-      ir.tasks.map((task) => [task.fn, { invoke: compiled(task.fn), policy: task.policy }])
+      ir.tasks.map((task) => [
+        task.fn,
+        {
+          invoke: compiled(task.fn),
+          policy: task.policy,
+          viewOwned: task.lifetime === 'view',
+        },
+      ])
     ),
-  });
+  };
 }

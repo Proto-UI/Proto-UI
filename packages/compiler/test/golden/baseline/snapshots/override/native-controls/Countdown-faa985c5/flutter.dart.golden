@@ -1,0 +1,236 @@
+// Preserve explicit union casts; Dart can narrow some branches more than the IR.
+// ignore_for_file: unnecessary_cast
+
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+final class CountdownData2 {
+  const CountdownData2({required this.error});
+  final String error;
+  @override bool operator ==(Object other) => other is CountdownData2 && error == other.error;
+  @override int get hashCode => Object.hashAll([CountdownData2, error]);
+}
+
+final class CountdownData0 {
+  const CountdownData0({required this.value});
+  final double value;
+  @override bool operator ==(Object other) => other is CountdownData0 && value == other.value;
+  @override int get hashCode => Object.hashAll([CountdownData0, (value == 0.0 ? 0.0 : value)]);
+}
+
+sealed class CountdownData3 { const CountdownData3(); String get kind; }
+
+final class CountdownData3_err extends CountdownData3 {
+  const CountdownData3_err(this.payload);
+  final CountdownData2 payload;
+  @override String get kind => 'err';
+  @override bool operator ==(Object other) => other is CountdownData3_err && payload == other.payload;
+  @override int get hashCode => Object.hash(CountdownData3_err, payload);
+}
+
+final class CountdownData3_ok extends CountdownData3 {
+  const CountdownData3_ok(this.payload);
+  final CountdownData0 payload;
+  @override String get kind => 'ok';
+  @override bool operator ==(Object other) => other is CountdownData3_ok && payload == other.payload;
+  @override int get hashCode => Object.hash(CountdownData3_ok, payload);
+}
+
+class Countdown extends StatefulWidget {
+  const Countdown({super.key, this.onElapsed});
+  final ValueChanged<double>? onElapsed;
+  @override State<Countdown> createState() => CountdownState();
+}
+
+class CountdownState extends State<Countdown> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late final OwnedTaskGroup<void> _tasks = OwnedTaskGroup(_actions, TaskPolicy.latest);
+  late final CountdownHandle handle = CountdownHandle._(this);
+  late double _remaining;
+  late double _deadline;
+  late double _fired;
+  late String _status;
+
+  @override
+  void initState() {
+    super.initState();
+    _remaining = _init_remaining();
+    _deadline = _init_deadline();
+    _fired = _init_fired();
+    _status = _init_status();
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _tasks.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  double _init_remaining() {
+    return 0.0;
+  }
+
+  double _init_deadline() {
+    return 0.0;
+  }
+
+  double _init_fired() {
+    return 0.0;
+  }
+
+  String _init_status() {
+    return 'idle';
+  }
+
+  ProtoActionDispatch<void> _report() {
+    return _actions.run<void>(() {
+      final operand = _fired;
+      _actions.effect(() { widget.onElapsed?.call(operand); });
+      return;
+    });
+  }
+
+  double _obs_0() {
+    return _fired;
+  }
+
+  ProtoTaskInvocation<void> _timer(double duration) {
+    return _tasks.start((task) {
+      var pending_deadline = _deadline;
+      var pending_status = _status;
+      pending_deadline = (protoNow() + duration);
+      pending_status = 'waiting';
+      final operand = duration;
+      _deadline = pending_deadline;
+      _status = pending_status;
+      if (!_viewRetiring) setState(() {});
+      task.wait<CountdownData3>(() => protoDelay(operand).map<CountdownData3>((time) => time == null ? CountdownData3_err(CountdownData2(error: 'invalid-duration')) : CountdownData3_ok(CountdownData0(value: time))), (result) {
+        var pending_status_2 = _status;
+        var pending_fired = _fired;
+        switch (result) {
+          case CountdownData3_err():
+            pending_status_2 = result.payload.error;
+            _status = pending_status_2;
+            if (!_viewRetiring) setState(() {});
+            task.complete();
+            return;
+          case CountdownData3_ok():
+            break;
+        }
+        pending_fired = (result as CountdownData3_ok).payload.value;
+        pending_status_2 = 'finished';
+        final beforeCommit = _obs_0();
+        _fired = pending_fired;
+        _status = pending_status_2;
+        if (!_viewRetiring) setState(() {});
+        final afterCommit = _obs_0();
+        final observerChanged = !sameNumber(beforeCommit, afterCommit);
+        if (observerChanged) _report();
+        task.complete();
+        return;
+      });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _start(double duration) {
+    return _actions.run<void>(() {
+      final operand = duration;
+      _actions.effect(() { _timer(operand); });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _pause() {
+    return _actions.run<void>(() {
+      var pending_remaining = _remaining;
+      var pending_status = _status;
+      pending_remaining = (_deadline - protoNow());
+      pending_status = 'paused';
+      _remaining = pending_remaining;
+      _status = pending_status;
+      if (!_viewRetiring) setState(() {});
+      _actions.effect(() { _tasks.cancel(); });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _resume() {
+    return _actions.run<void>(() {
+      final operand = _remaining;
+      _actions.effect(() { _timer(operand); });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _stop() {
+    return _actions.run<void>(() {
+      var pending_status = _status;
+      pending_status = 'stopped';
+      _status = pending_status;
+      if (!_viewRetiring) setState(() {});
+      _actions.effect(() { _tasks.cancel(); });
+      return;
+    });
+  }
+
+  double _proj_remaining() {
+    return _remaining;
+  }
+
+  double _proj_fired() {
+    return _fired;
+  }
+
+  String _proj_status() {
+    return _status;
+  }
+
+  String _text() {
+    return _status;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(_text());
+  }
+}
+
+class CountdownHandle {
+  CountdownHandle._(this._state);
+  final CountdownState _state;
+  double get remaining { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_remaining(); }
+  double get fired { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_fired(); }
+  String get status { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_status(); }
+  ProtoActionDispatch<void> start(double duration) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._start(duration); }
+  ProtoActionDispatch<void> pause() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._pause(); }
+  ProtoActionDispatch<void> resume() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._resume(); }
+  ProtoActionDispatch<void> stop() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._stop(); }
+}

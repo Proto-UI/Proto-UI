@@ -1,0 +1,46 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "source": {
+    "file": "packages/compiler/test/fixtures/setup-call.proto.ts",
+    "start": 88,
+    "end": 326
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [
+    {
+      "id": "ev_accepted:1",
+      "name": "accepted",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/setup-call.proto.ts",
+        "start": 223,
+        "end": 267
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/setup-call.proto.ts",
+      "start": 292,
+      "end": 314
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

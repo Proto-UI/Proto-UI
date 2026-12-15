@@ -1,0 +1,335 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
+import { HostValueError, acceptedInputs, omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText, readTokens } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef, watchEffect } from "vue";
+function sameTokens(a: readonly string[], b: readonly string[]): boolean {
+    return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: string;
+};
+function equalData0(a: Data0, b: Data0): boolean {
+    return a.kind === "omitted" ? b.kind === "omitted" : b.kind === "present" && a.value === b.value;
+}
+type Data1 = {};
+function equalData1(a: Data1, b: Data1): boolean {
+    return true;
+}
+type Data2 = "v1";
+type Data3 = {
+    readonly label: string;
+    readonly score: number;
+    readonly tokens: readonly string[];
+    readonly version: Data2;
+};
+function readData3($v: unknown, $o: string): Data3 {
+    return (o => Object.freeze({ label: readText(ownMember(o, "label", $o), $o + ".label"), score: readNumber(ownMember(o, "score", $o), $o + ".score"), tokens: readTokens(ownMember(o, "tokens", $o), $o + ".tokens"), version: readEnum(ownMember(o, "version", $o), ["v1"], $o + ".version") }))(readObject($v, $o));
+}
+function equalData3(a: Data3, b: Data3): boolean {
+    return a.label === b.label && a.score === b.score && sameTokens(a.tokens, b.tokens) && a.version === b.version;
+}
+type Data4 = {
+    readonly value: Data3;
+};
+type Data5 = {
+    readonly kind: "none";
+} | {
+    readonly kind: "some";
+    readonly value: Data3;
+};
+type Data6 = {
+    readonly value: number;
+};
+function equalData6(a: Data6, b: Data6): boolean {
+    return a.value === b.value;
+}
+type Data7 = {
+    readonly error: string;
+};
+function equalData7(a: Data7, b: Data7): boolean {
+    return a.error === b.error;
+}
+type Data8 = {
+    readonly kind: "err";
+    readonly error: string;
+} | {
+    readonly kind: "ok";
+    readonly value: number;
+};
+function equalData8(a: Data8, b: Data8): boolean {
+    if (a.kind !== b.kind)
+        return false;
+    switch (a.kind) {
+        case "err": return a.error === (b as typeof a).error;
+        case "ok": return a.value === (b as typeof a).value;
+    }
+}
+type Data9 = {
+    readonly count: number;
+};
+function equalData9(a: Data9, b: Data9): boolean {
+    return a.count === b.count;
+}
+type Data10 = {
+    readonly reason: string;
+};
+function equalData10(a: Data10, b: Data10): boolean {
+    return a.reason === b.reason;
+}
+type Data11 = {
+    readonly status: "failed";
+    readonly reason: string;
+} | {
+    readonly status: "idle";
+} | {
+    readonly status: "ready";
+    readonly count: number;
+};
+function equalData11(a: Data11, b: Data11): boolean {
+    if (a.status !== b.status)
+        return false;
+    switch (a.status) {
+        case "failed": return a.reason === (b as typeof a).reason;
+        case "idle": return true;
+        case "ready": return a.count === (b as typeof a).count;
+    }
+}
+type Data12 = {
+    readonly chip: Data3;
+    readonly phase: Data11;
+};
+function equalData12(a: Data12, b: Data12): boolean {
+    return equalData3(a.chip, b.chip) && equalData11(a.phase, b.phase);
+}
+type Data13 = {
+    readonly kind: "err";
+    readonly error: string;
+} | {
+    readonly kind: "ok";
+    readonly value: Data3;
+};
+function readData13($v: unknown, $o: string): Data13 {
+    return (o => {
+        switch (readEnum(ownMember(o, "kind", $o), ["err", "ok"], $o)) {
+            case "err": return Object.freeze({ kind: "err" as const, error: readText(ownMember(o, "error", $o), $o + ".error") });
+            case "ok": return Object.freeze({ kind: "ok" as const, value: readData3(ownMember(o, "value", $o), $o + ".value") });
+        }
+    })(readObject($v, $o));
+}
+function init_current(): Data5 {
+    return Object.freeze({ kind: "none" as const });
+}
+function init_lastOutcome(): Data8 {
+    return Object.freeze({ kind: "ok" as const, value: 0 });
+}
+function summary(leftNum_2: number, leftText_2: string, current_2: Data5, lastOutcome_2: Data8): Data12 {
+    const held = current_2;
+    const outcome = lastOutcome_2;
+    const phase = outcome.kind === "err" ? Object.freeze({ status: "failed" as const, reason: outcome.error }) : held.kind === "some" ? Object.freeze({ status: "ready" as const, count: 1 }) : Object.freeze({ status: "idle" as const });
+    const chip = held.kind === "some" ? held.value : Object.freeze({ tokens: Object.freeze(["chip", "idle"]), label: leftText_2, score: leftNum_2, version: "v1" });
+    return Object.freeze({ phase: phase, chip: chip });
+}
+function sameChip(leftNum_2: number, rightNum_2: number, leftText_2: string, rightText_2: string): boolean {
+    const a = Object.freeze({ version: "v1", score: leftNum_2, label: leftText_2, tokens: Object.freeze(["chip", "active"]) });
+    const b = Object.freeze({ version: "v1", score: rightNum_2, label: rightText_2, tokens: Object.freeze(["chip", "active"]) });
+    return equalData3(a, b);
+}
+function sameSelf(leftNum_2: number, leftText_2: string, current_2: Data5, lastOutcome_2: Data8): boolean {
+    const held = summary(leftNum_2, leftText_2, current_2, lastOutcome_2);
+    return equalData12(held, held);
+}
+function samePresence(optA_2: Data0, optB_2: Data0): boolean {
+    const a = optA_2;
+    const b = optB_2;
+    return equalData0(a, b);
+}
+function sameOutcome(leftNum_2: number, rightNum_2: number, leftText_2: string, ok_2: boolean): boolean {
+    const a = ok_2 ? Object.freeze({ kind: "ok" as const, value: leftNum_2 }) : Object.freeze({ kind: "err" as const, error: leftText_2 });
+    const b = Object.freeze({ kind: "ok" as const, value: rightNum_2 });
+    return equalData8(a, b);
+}
+function banner(leftNum_2: number, leftText_2: string, current_2: Data5, lastOutcome_2: Data8): string {
+    const currentSummary = summary(leftNum_2, leftText_2, current_2, lastOutcome_2);
+    const prefix = currentSummary.chip.version;
+    const phase = currentSummary.phase;
+    switch (phase.status) {
+        case "failed": {
+            return prefix + ":failed:" + phase.reason;
+            break;
+        }
+        case "idle": {
+            return prefix + ":idle:" + currentSummary.chip.label;
+            break;
+        }
+        case "ready": {
+            return prefix + ":ready:" + currentSummary.chip.label;
+            break;
+        }
+    }
+}
+function text(leftNum_2: number, leftText_2: string, current_2: Data5, lastOutcome_2: Data8): string {
+    return banner(leftNum_2, leftText_2, current_2, lastOutcome_2);
+}
+export interface CompositeProbeProjection {
+    readonly summary: Data12;
+    readonly banner: string;
+    readonly sameChip: boolean;
+    readonly sameSelf: boolean;
+    readonly samePresence: boolean;
+    readonly sameOutcome: boolean;
+}
+export interface CompositeProbeHandle extends CompositeProbeProjection {
+    apply(next: Data13): ActionDispatch<void>;
+}
+const CompositeProbe = defineComponent({
+    name: "CompositeProbe",
+    props: {
+        gate: {
+            type: String as unknown as PropType<string>,
+            default: undefined
+        },
+        leftNum: {
+            type: Number as unknown as PropType<number>,
+            default: 0
+        },
+        rightNum: {
+            type: Number as unknown as PropType<number>,
+            default: 0
+        },
+        leftText: {
+            type: String as unknown as PropType<string>,
+            default: "a"
+        },
+        rightText: {
+            type: String as unknown as PropType<string>,
+            default: "a"
+        },
+        optA: {
+            type: String as unknown as PropType<string>,
+            default: undefined
+        },
+        optB: {
+            type: String as unknown as PropType<string>,
+            default: undefined
+        },
+        ok: {
+            type: null as unknown as PropType<boolean>,
+            default: true
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: CompositeProbeProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    emits: {
+        changed: (_v: Data12) => true
+    },
+    setup(props, { emit: $emit, expose: $expose }) {
+        const publishedProps = shallowRef<typeof props>();
+        watchEffect(() => {
+            publishedProps.value = { ...props };
+        });
+        const $owner = new LiveInputs(acceptedInputs(() => ({
+            gate: publishedProps.value!.gate as unknown === undefined ? omittedInput : presentInput(readText(publishedProps.value!.gate, "CompositeProbe.gate")),
+            leftNum: publishedProps.value!.leftNum as unknown === undefined ? 0 : readNumber(publishedProps.value!.leftNum, "CompositeProbe.leftNum"),
+            rightNum: publishedProps.value!.rightNum as unknown === undefined ? 0 : readNumber(publishedProps.value!.rightNum, "CompositeProbe.rightNum"),
+            leftText: publishedProps.value!.leftText as unknown === undefined ? "a" : readText(publishedProps.value!.leftText, "CompositeProbe.leftText"),
+            rightText: publishedProps.value!.rightText as unknown === undefined ? "a" : readText(publishedProps.value!.rightText, "CompositeProbe.rightText"),
+            optA: publishedProps.value!.optA as unknown === undefined ? omittedInput : presentInput(readText(publishedProps.value!.optA, "CompositeProbe.optA")),
+            optB: publishedProps.value!.optB as unknown === undefined ? omittedInput : presentInput(readText(publishedProps.value!.optB, "CompositeProbe.optB")),
+            ok: publishedProps.value!.ok as unknown === undefined ? true : readBool(publishedProps.value!.ok, "CompositeProbe.ok"),
+            appearance: readCallback(publishedProps.value!.appearance, "CompositeProbe.appearance")
+        }), ($before, $after) => {
+            if ($before.gate.kind !== $after.gate.kind)
+                throw new HostValueError("the same input presence for this instance", "CompositeProbe.gate");
+        }));
+        const $initialInputs = $owner.read();
+        const current: Data5 = init_current();
+        const lastOutcome: Data8 = init_lastOutcome();
+        const stateCell = shallowRef<{
+            readonly "st_current:1": Data5;
+            readonly "st_lastOutcome:3": Data8;
+        }>(Object.freeze({ "st_current:1": current, "st_lastOutcome:3": lastOutcome }));
+        function apply(next: Data13): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            next = readData13(next, "CompositeProbe.apply.next");
+            return dispatchAction($owner, $inputs => {
+                let current_2: Data5 = stateCell.value["st_current:1"];
+                let lastOutcome_2: Data8 = stateCell.value["st_lastOutcome:3"];
+                let pendingEffect: [
+                    Data12
+                ] | undefined;
+                const gate_2 = $inputs.gate;
+                if (gate_2.kind === "present") {
+                    if (gate_2.value === "locked") {
+                        return;
+                    }
+                }
+                switch (next.kind) {
+                    case "err": {
+                        current_2 = Object.freeze({ kind: "none" as const });
+                        lastOutcome_2 = Object.freeze({ kind: "err" as const, error: next.error });
+                        break;
+                    }
+                    case "ok": {
+                        current_2 = Object.freeze({ kind: "some" as const, value: next.value });
+                        lastOutcome_2 = Object.freeze({ kind: "ok" as const, value: next.value.score });
+                        break;
+                    }
+                }
+                pendingEffect = [summary($inputs.leftNum, $inputs.leftText, current_2, lastOutcome_2)];
+                stateCell.value = Object.freeze({ "st_current:1": current_2, "st_lastOutcome:3": lastOutcome_2 });
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    $emit("changed", pendingEffect![0]);
+                });
+            });
+        }
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            get summary(): Data12 {
+                const $inputs = $owner.read();
+                return summary($inputs.leftNum, $inputs.leftText, stateCell.value["st_current:1"], stateCell.value["st_lastOutcome:3"]);
+            },
+            get banner(): string {
+                const $inputs = $owner.read();
+                return banner($inputs.leftNum, $inputs.leftText, stateCell.value["st_current:1"], stateCell.value["st_lastOutcome:3"]);
+            },
+            get sameChip(): boolean {
+                const $inputs = $owner.read();
+                return sameChip($inputs.leftNum, $inputs.rightNum, $inputs.leftText, $inputs.rightText);
+            },
+            get sameSelf(): boolean {
+                const $inputs = $owner.read();
+                return sameSelf($inputs.leftNum, $inputs.leftText, stateCell.value["st_current:1"], stateCell.value["st_lastOutcome:3"]);
+            },
+            get samePresence(): boolean {
+                const $inputs = $owner.read();
+                return samePresence($inputs.optA, $inputs.optB);
+            },
+            get sameOutcome(): boolean {
+                const $inputs = $owner.read();
+                return sameOutcome($inputs.leftNum, $inputs.rightNum, $inputs.leftText, $inputs.ok);
+            },
+            apply: apply
+        });
+        return () => (() => {
+            const $renderInputs = $owner.read();
+            return h("span", {
+                style: $renderInputs.appearance?.(Object.freeze({
+                    summary: summary($renderInputs.leftNum, $renderInputs.leftText, stateCell.value["st_current:1"], stateCell.value["st_lastOutcome:3"]),
+                    banner: banner($renderInputs.leftNum, $renderInputs.leftText, stateCell.value["st_current:1"], stateCell.value["st_lastOutcome:3"]),
+                    sameChip: sameChip($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.rightText),
+                    sameSelf: sameSelf($renderInputs.leftNum, $renderInputs.leftText, stateCell.value["st_current:1"], stateCell.value["st_lastOutcome:3"]),
+                    samePresence: samePresence($renderInputs.optA, $renderInputs.optB),
+                    sameOutcome: sameOutcome($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.ok)
+                }))
+            }, [text($renderInputs.leftNum, $renderInputs.leftText, stateCell.value["st_current:1"], stateCell.value["st_lastOutcome:3"])]);
+        })();
+    }
+});
+export { CompositeProbe };

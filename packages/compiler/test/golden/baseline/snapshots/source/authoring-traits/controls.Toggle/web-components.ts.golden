@@ -1,0 +1,403 @@
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
+
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: boolean;
+};
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export interface ToggleProjection {
+  readonly focused: boolean;
+  readonly focusVisible: boolean;
+  readonly ended: number;
+  readonly active: boolean;
+  readonly pressed: boolean;
+}
+interface ToggleInputs {
+  readonly disabled: boolean;
+  readonly focusDisabled: boolean;
+  readonly active: Data0;
+  readonly instanceAssociations?: InstanceAssociations;
+  readonly puiTriggerParent?: TriggerRoute;
+  readonly appearance?: ((projection: ToggleProjection) => Partial<CSSStyleDeclaration>);
+}
+export class Toggle extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["disabled", "focusDisabled", "active", "instanceAssociations", "puiTriggerParent", "appearance"]); }
+  #p: boolean | undefined;
+  #p_2: boolean | undefined;
+  #p_3: boolean | undefined;
+  #_app: ((projection: ToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #_t_instanceAssociations: InstanceAssociations | undefined;
+  #_t_puiTriggerParent: TriggerRoute | undefined;
+  #s!: boolean;
+  #s_2!: boolean;
+  #s_3!: boolean;
+  #s_4!: boolean;
+  #s_5!: number;
+  #_in: ToggleInputs | undefined;
+  #_with<T>(v: ToggleInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<ToggleInputs>(() => this.#_read()); }
+  #_foc = createFocusTarget();
+  #_trig = new TriggerRoute();
+  #_lbl = createLabelParticipant();
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #_bind = bindViewEpoch((root, signal) => {
+    this.#_trig.attach(root, signal, this.#_t_puiTriggerParent, true, { start: [() => {
+    observeNativeAction(this.#a_2());
+}], end: [() => {
+    try {
+        observeNativeAction(this.#a());
+    }
+    catch (error) {
+        globalThis.reportError(error);
+    }
+    if (signal.aborted)
+        return;
+    observeNativeAction(this.#a_3());
+}], commit: [() => {
+    observeNativeAction(this.#a_4());
+}] }, () => this.#_with(this.#_owner.read(), () => !(this.#m_21() || this.#m_6())));
+    this.#_foc.attach(root, signal, (f, v) => { observeNativeAction(this.#a_5(f, v)); }, () => this.#_with(this.#_owner.read(), () => !(this.#m_21() || this.#m_6() || this.#m())), this.#_trig);
+    this.#_lbl.attach(root, signal, { naming: false, activation: false }, (cur, src) => { if ((cur() && (() => this.#_with(this.#_owner.read(), () => !(this.#m_21() || this.#m_6())))())) this.#_foc.focusSelf({ reason: src === "pointer" ? "pointer" : "programmatic" }); if ((cur() && (() => this.#_with(this.#_owner.read(), () => !(this.#m_21() || this.#m_6())))())) observeNativeAction(this.#a_4()); }, this.#_trig);
+  }, () => { observeCallback(this.#a()); });
+  #m(): boolean {
+    return this.#_in!.focusDisabled;
+  }
+  #m_2(): boolean {
+    return this.#s;
+  }
+  #m_3(): boolean {
+    return this.#s_2;
+  }
+  #m_4(): boolean {
+    return this.#s;
+  }
+  #m_5(): readonly string[] {
+    return Object.freeze(["bg-blue-500", "focused"]);
+  }
+  #m_6(): boolean {
+    return this.#_in!.disabled;
+  }
+  #m_7(): boolean {
+    return this.#s_2;
+  }
+  #m_8(): readonly string[] {
+    return Object.freeze(["bg-green-500", "visible"]);
+  }
+  #m_9(): boolean {
+    return false;
+  }
+  #m_10(): boolean {
+    return false;
+  }
+  #m_11(): number {
+    return 0;
+  }
+  #m_12(): number {
+    return this.#s_5;
+  }
+  #m_13(): boolean {
+    return this.#_in!.disabled;
+  }
+  #m_14(): boolean {
+    return this.#s_3;
+  }
+  #m_15(): boolean {
+    return this.#s_4;
+  }
+  #m_16(): boolean {
+    return this.#s_3;
+  }
+  #m_17(): boolean {
+    return this.#s_3;
+  }
+  #m_18(): readonly string[] {
+    return Object.freeze(["bg-red-500", "active"]);
+  }
+  #m_19(): string {
+    return this.#s_3 ? "On" : "Off";
+  }
+  #m_20(): readonly string[] {
+    return Object.freeze(["bg-gray-500", "base"]);
+  }
+  #m_21(): boolean {
+    return this.#_in!.disabled;
+  }
+  #m_22(): boolean {
+    return false;
+  }
+  #m_23(): boolean {
+    return false;
+  }
+  #m_24(): boolean {
+    const matched = this.#_in!.active;
+    if (matched.kind === "present") {
+        const accepted = matched.value;
+        return accepted;
+    }
+    else {
+        return this.#m_9();
+    }
+  }
+  get disabled(): boolean | undefined { return this.#p; }
+  set disabled(value: boolean | undefined) {
+    if (!this.#_created || !this.#_owner.active()) { this.#p = value; this.#_inv(); return; }
+    const $before = this.#_owner.read();
+    this.#p = value; this.#_inv();
+    const $after = this.#_owner.read();
+    if (this.#_owner.active()) observeCallback(dispatchAction(this.#_owner, () => {
+      const $prev = this.#_with($before, () => [this.#m_13()] as const);
+      const $next = this.#_with($after, () => [this.#m_13()] as const);
+      const $ch0 = !($prev[0] === $next[0]);
+      if ($ch0) observeCallback(this.#a());
+    }));
+  }
+  get focusDisabled(): boolean | undefined { return this.#p_2; }
+  set focusDisabled(value: boolean | undefined) { this.#p_2 = value; this.#_inv(); }
+  get active(): boolean {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_14();
+  }
+  set active(value: boolean | undefined) {
+    if (!this.#_created || !this.#_owner.active()) { this.#p_3 = value; this.#_inv(); return; }
+    const $before = this.#_owner.read();
+    this.#p_3 = value; this.#_inv();
+    const $after = this.#_owner.read();
+    if (this.#_owner.active()) observeCallback(dispatchAction(this.#_owner, () => {
+      if ($after.active.kind === "present") {
+        const $p0 = this.#s_3; this.#s_3 = $after.active.value;
+        const $c0 = !($p0 === this.#s_3);
+        if ($c0) this.#_inv();
+      }
+    }));
+  }
+  get appearance(): ((projection: ToggleProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: ToggleProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get instanceAssociations(): InstanceAssociations | undefined { return this.#_t_instanceAssociations; }
+  set instanceAssociations(value: InstanceAssociations | undefined) { this.#_t_instanceAssociations = value; this.#_lbl.update(value); }
+  get puiTriggerParent(): TriggerRoute | undefined { return this.#_t_puiTriggerParent; }
+  set puiTriggerParent(value: TriggerRoute | undefined) { this.#_t_puiTriggerParent = value; }
+  get focused(): boolean {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_2();
+  }
+  get focusVisible(): boolean {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_3();
+  }
+  get ended(): number {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_12();
+  }
+  get pressed(): boolean {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_15();
+  }
+  #a(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchViewCleanup(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_4;
+        let pending = before;
+        pending = false;
+        const $previous0 = before;
+        this.#s_4 = pending;
+        const $c0 = !($previous0 === this.#s_4);
+        if ($c0)
+            this.#_inv();
+        return committed;
+      });
+    });
+  }
+  #a_2(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_4;
+        let pending = before;
+        pending = true;
+        const $previous0 = before;
+        this.#s_4 = pending;
+        const $c0 = !($previous0 === this.#s_4);
+        if ($c0)
+            this.#_inv();
+        return committed;
+      });
+    });
+  }
+  #a_3(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_5;
+        let pending = before;
+        pending = pending + 1;
+        const $previous0 = before;
+        this.#s_5 = pending;
+        const $c0 = !Object.is($previous0, this.#s_5);
+        if ($c0)
+            this.#_inv();
+        return committed;
+      });
+    });
+  }
+  #a_4(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_3;
+        let pending = before;
+        let pendingEffect: [
+            boolean
+        ] | undefined;
+        if (this.#_in!.disabled) {
+            return committed;
+        }
+        const next = !pending;
+        if (this.#_in!.active.kind === "omitted") {
+            pending = next;
+        }
+        pendingEffect = [next];
+        const $previous0 = before;
+        this.#s_3 = pending;
+        const $c0 = !($previous0 === this.#s_3);
+        if ($c0)
+            this.#_inv();
+        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => {
+            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("request", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+        });
+      });
+    });
+  }
+  #a_5(value0: boolean, value1: boolean): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const value0V = readBool(value0, "Toggle.publishFocus.value0");
+    const value1V = readBool(value1, "Toggle.publishFocus.value1");
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        let pending = before;
+        const before_2 = this.#s_2;
+        let pending_2 = before_2;
+        pending = value0V;
+        pending_2 = value1V;
+        const $previous0 = before;
+        const $previous1 = before_2;
+        this.#s = pending;
+        this.#s_2 = pending_2;
+        const $c0 = !($previous0 === this.#s);
+        const $c1 = !($previous1 === this.#s_2);
+        if ($c0 || $c1)
+            this.#_inv();
+        return committed;
+      });
+    });
+  }
+  focusSelf(options?: FocusRequestOptions): void { this.#_foc.focusSelf(options); }
+  #_read(): ToggleInputs {
+    return {
+      disabled: this.#p === undefined ? false : readBool(this.#p, "Toggle.disabled"),
+      focusDisabled: this.#p_2 === undefined ? false : readBool(this.#p_2, "Toggle.focusDisabled"),
+      active: this.#p_3 === undefined ? omittedInput : presentInput(readBool(this.#p_3, "Toggle.active")),
+      instanceAssociations: this.#_t_instanceAssociations,
+      puiTriggerParent: this.#_t_puiTriggerParent,
+      appearance: readCallback(this.#_app, "Toggle.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#_with(this.#_owner.read(), () => {
+      this.#s = this.#m_22();
+      this.#s_2 = this.#m_23();
+      this.#s_3 = this.#m_24();
+      this.#s_4 = this.#m_10();
+      this.#s_5 = this.#m_11();
+      this.#_created = true;
+    });
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("button");
+      _root.type = "button";
+      _root.setAttribute("role", "button");
+      _root.setAttribute("data-pui-a11y-actions", "activate");
+      this.#_root = _root;
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.className = mergeTwTokensV0([...this.#m_20(), ...(this.#m_4() ? this.#m_5() : []), ...(this.#m_7() ? this.#m_8() : []), ...(this.#m_17() ? this.#m_18() : [])]).tokens.join(" ");
+      (this.#_root! as HTMLButtonElement).disabled = this.#m_21();
+      this.#_root!.setAttribute("tabindex", this.#m() ? "-1" : "0");
+      this.#_root!.setAttribute("aria-pressed", this.#m_16() ? "true" : "false");
+      this.#_root!.setAttribute("aria-disabled", this.#m_6() ? "true" : "false");
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ focused: this.#m_2(), focusVisible: this.#m_3(), ended: this.#m_12(), active: this.#m_14(), pressed: this.#m_15() })));
+      this.#t!.data = this.#m_19();
+    });
+  }
+}
+interface ToggleEvents {
+  readonly request: globalThis.CustomEvent<boolean>;
+}
+type ToggleKey = keyof ToggleEvents | keyof globalThis.HTMLElementEventMap;
+export interface Toggle {
+  addEventListener<K extends ToggleKey>(type: K, listener: ((this: Toggle, event: (K extends keyof ToggleEvents ? ToggleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof ToggleEvents ? ToggleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends ToggleKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends ToggleKey>(type: K, listener: ((this: Toggle, event: (K extends keyof ToggleEvents ? ToggleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof ToggleEvents ? ToggleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends ToggleKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}

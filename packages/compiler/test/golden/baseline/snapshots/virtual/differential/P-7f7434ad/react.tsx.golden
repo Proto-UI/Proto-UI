@@ -1,0 +1,19 @@
+import { readNumber } from "@proto.ui/compiler/support/values";
+import { createElement } from "react";
+export interface PProps {
+    readonly n?: number;
+}
+function add(a: number, b: number): number {
+    return a + b;
+}
+function d(n_2: number): string {
+    return add(n_2, 10) === 11 ? "y" : "n";
+}
+function text(n_2: number): string {
+    return d(n_2);
+}
+function P(props: PProps) {
+    const n = Object.hasOwn(props, "n") ? readNumber(props.n, "P.n") : 1;
+    return createElement("span", null, text(n));
+}
+export { P };

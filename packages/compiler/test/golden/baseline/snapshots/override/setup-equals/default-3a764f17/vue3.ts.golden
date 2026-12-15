@@ -1,0 +1,33 @@
+import { missingInput, readBool } from "@proto.ui/compiler/support/values";
+import { type PropType, defineComponent, h } from "vue";
+const Parity = defineComponent({
+    name: "Parity",
+    props: {
+        shape0_false: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        shape1_false: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        shape2_false: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        shape3_false: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        }
+    },
+    setup(props) {
+        return () => (() => {
+            const shape0_false = props.shape0_false as unknown === undefined ? missingInput("Parity.shape0_false") : readBool(props.shape0_false, "Parity.shape0_false");
+            const shape1_false = props.shape1_false as unknown === undefined ? missingInput("Parity.shape1_false") : readBool(props.shape1_false, "Parity.shape1_false");
+            const shape2_false = props.shape2_false as unknown === undefined ? missingInput("Parity.shape2_false") : readBool(props.shape2_false, "Parity.shape2_false");
+            const shape3_false = props.shape3_false as unknown === undefined ? missingInput("Parity.shape3_false") : readBool(props.shape3_false, "Parity.shape3_false");
+            return h("div", null, []);
+        })();
+    }
+});
+export { Parity };

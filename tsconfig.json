@@ -2,6 +2,7 @@
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
+      "@proto.ui/adapter-base/authoring-tasks": ["packages/adapters/base/src/authoring-tasks.ts"],
       "@proto.ui/core/authoring": ["packages/core/src/authoring.ts"],
       "@proto.ui/core/value-equality": ["packages/core/src/value-equality.ts"],
       "@proto.ui/core/internal": ["packages/core/src/internal.ts"],
@@ -67,6 +68,7 @@
     "moduleResolution": "Bundler",
     "strict": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true
   }
 }

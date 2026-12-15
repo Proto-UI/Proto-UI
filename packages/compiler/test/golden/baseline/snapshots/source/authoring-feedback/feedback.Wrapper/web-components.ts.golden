@@ -1,0 +1,122 @@
+import { type ActionDispatch, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { bindContentSlot } from "@proto.ui/compiler/support/elements";
+import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { readText } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+interface WrapperInputs {
+  readonly label: string;
+}
+export class Wrapper extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["label"]); }
+  #p: string | undefined;
+  #s!: boolean;
+  #_in: WrapperInputs | undefined;
+  #_with<T>(v: WrapperInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<WrapperInputs>(() => this.#_read()); }
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #t_4: Text | undefined;
+  #u: (() => void) | undefined;
+  #m(): boolean {
+    return false;
+  }
+  #m_2(): boolean {
+    return this.#s;
+  }
+  #m_3(): readonly string[] {
+    return Object.freeze(["active"]);
+  }
+  #m_4(): string {
+    return this.#_in!.label;
+  }
+  #m_5(): string {
+    return "after";
+  }
+  get label(): string | undefined { return this.#p; }
+  set label(value: string | undefined) { this.#p = value; this.#_inv(); }
+  toggle(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = ($inputs: WrapperInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        this.#s = !this.#s;
+        const $previous0 = before;
+        const $c0 = !($previous0 === this.#s);
+        if ($c0)
+            this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #_read(): WrapperInputs {
+    return {
+      label: this.#p === undefined ? "before" : readText(this.#p, "Wrapper.label"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("section");
+      this.#_root = _root;
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      const n = this.ownerDocument.createElement("div");
+      const t_2 = this.ownerDocument.createTextNode(""); n.append(t_2);
+      const t_3 = this.ownerDocument.createTextNode(""); n.append(t_3);
+      _root.append(n);
+      this.#t_4 = this.ownerDocument.createTextNode(""); _root.append(this.#t_4);
+      this.append(_root);
+      this.#u = bindContentSlot(this, _root, t_2, t_3);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#u?.();
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#t_4 = undefined;
+      this.#u = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.className = mergeTwTokensV0([...(this.#m_2() ? this.#m_3() : [])]).tokens.join(" ");
+      this.#t!.data = this.#m_4();
+      this.#t_4!.data = this.#m_5();
+    });
+  }
+}

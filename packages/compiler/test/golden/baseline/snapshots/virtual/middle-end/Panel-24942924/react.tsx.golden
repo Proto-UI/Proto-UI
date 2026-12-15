@@ -1,0 +1,36 @@
+import { type ActionDispatch, type ActionResult, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type Ref, createElement, forwardRef, useRef, useState } from "react";
+export interface PanelProps {
+    readonly ref?: Ref<PanelHandle>;
+}
+export interface PanelProjection {
+}
+export interface PanelHandle extends PanelProjection {
+    go(): ActionDispatch<void>;
+}
+const Panel = forwardRef<PanelHandle, PanelProps>((_props, ref) => {
+    const $owner = useRetainedInputs(undefined);
+    const [n, set_n] = useState<number>(() => 1);
+    const nRef = useRef(n);
+    const [m, set_m] = useState<number>(() => 0);
+    const mRef = useRef(m);
+    function go(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = (): ActionResult<void> => {
+            const old = nRef.current;
+            set_n(nRef.current = 0);
+            set_m(mRef.current = old);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    const $handle = useRef<PanelHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        go: go
+    }), [$owner], createElement("span", null, "ok"));
+});
+export { Panel };

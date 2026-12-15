@@ -1,0 +1,210 @@
+{
+  "version": 6,
+  "id": "Created",
+  "name": "Created",
+  "source": {
+    "file": "created.proto.ts",
+    "start": 76,
+    "end": 512
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_phase:1",
+        "name": "phase",
+        "type": "text",
+        "source": {
+          "file": "created.proto.ts",
+          "start": 160,
+          "end": 223
+        }
+      },
+      "init": "init_phase:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_phase:2",
+        "name": "init_phase",
+        "type": "text",
+        "source": {
+          "file": "created.proto.ts",
+          "start": 208,
+          "end": 220
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "idle"
+            }
+          },
+          "source": {
+            "file": "created.proto.ts",
+            "start": 214,
+            "end": 220
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_act:3",
+        "name": "act",
+        "type": "unit",
+        "source": {
+          "file": "created.proto.ts",
+          "start": 279,
+          "end": 315
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_a0",
+          "name": "a0",
+          "type": "text",
+          "source": {
+            "file": "created.proto.ts",
+            "start": 285,
+            "end": 287
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_phase:1",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_a0"
+          },
+          "source": {
+            "file": "created.proto.ts",
+            "start": 294,
+            "end": 313
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_phase:4",
+        "name": "proj_phase",
+        "type": "text",
+        "source": {
+          "file": "created.proto.ts",
+          "start": 427,
+          "end": 432
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_phase:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_phase:1"
+          },
+          "source": {
+            "file": "created.proto.ts",
+            "start": 427,
+            "end": 432
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:5",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "created.proto.ts",
+          "start": 482,
+          "end": 501
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_phase:1"
+          },
+          "source": {
+            "file": "created.proto.ts",
+            "start": 482,
+            "end": 501
+          }
+        }
+      ],
+      "dependencies": [
+        "st_phase:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "phase",
+      "fn": "proj_phase:4"
+    }
+  ],
+  "actions": [
+    {
+      "name": "canonical",
+      "fn": "act_act:3"
+    },
+    {
+      "name": "alias1",
+      "fn": "act_act:3"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:5",
+        "source": {
+          "file": "created.proto.ts",
+          "start": 482,
+          "end": 501
+        }
+      }
+    ],
+    "source": {
+      "file": "created.proto.ts",
+      "start": 458,
+      "end": 503
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

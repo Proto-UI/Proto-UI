@@ -1,0 +1,290 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+#[derive(Clone, Debug, PartialEq)] pub struct CountdownData0 { pub value: f64 }
+fn __pui_changed_0(l: &CountdownData0, r: &CountdownData0) -> bool { p::diff_f64(l.value, r.value) }
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)] pub struct CountdownData1 { _p: () }
+impl CountdownData1 { pub const fn as_str(&self) -> &'static str { "invalid-duration" } }
+fn __pui_changed_1(l: &CountdownData1, r: &CountdownData1) -> bool { false }
+#[derive(Clone, Debug, PartialEq)] pub struct CountdownData2 { pub error: CountdownData1 }
+fn __pui_changed_2(l: &CountdownData2, r: &CountdownData2) -> bool { __pui_changed_1(&(l.error), &(r.error)) }
+#[derive(Clone, Debug, PartialEq)] pub enum CountdownData3 { Case0(CountdownData2), Case1(CountdownData0) }
+impl CountdownData3 {
+  pub fn kind(&self) -> &'static str { match self { Self::Case0(_) => "err", Self::Case1(_) => "ok" } }
+  pub fn err(a0: CountdownData1) -> Self { Self::Case0(CountdownData2 { error: a0 }) }
+  pub fn as_err(&self) -> Option<&CountdownData2> { match self { Self::Case0(p) => Some(p), _ => None } }
+  pub fn ok(a0: f64) -> Self { Self::Case1(CountdownData0 { value: a0 }) }
+  pub fn as_ok(&self) -> Option<&CountdownData0> { match self { Self::Case1(p) => Some(p), _ => None } }
+}
+fn __pui_changed_3(l: &CountdownData3, r: &CountdownData3) -> bool { match (l, r) { (CountdownData3::Case0(a), CountdownData3::Case0(b)) => __pui_changed_2(a, b), (CountdownData3::Case1(a), CountdownData3::Case1(b)) => __pui_changed_0(a, b), _ => true } }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)] pub struct MissingContext { pub key: &'static str, pub file: &'static str, pub start: u64, pub end: u64 }
+#[derive(Clone)] pub struct ContextScope {  }
+impl Default for ContextScope { fn default() -> Self { Self {  } } }
+impl ContextScope {
+  fn same(&self, o: &Self) -> bool { true }
+  fn withdraw(&mut self, cx: &mut g::App) {  }
+}
+#[derive(Clone, Debug)] pub struct CountdownProps {  }
+impl CountdownProps { pub fn new() -> Self { Self {  } } }
+impl Default for CountdownProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct CountdownProjection { remaining: f64, fired: f64, status: String }
+impl CountdownProjection { pub fn remaining(&self) -> f64 { self.remaining } pub fn fired(&self) -> f64 { self.fired } pub fn status(&self) -> &str { self.status.as_str() } }
+#[derive(Clone, Debug)] pub enum CountdownSignal { elapsed(f64) }
+impl g::EventEmitter<CountdownSignal> for Countdown {}
+pub struct CountdownTasks<'a> { owner: &'a Countdown }
+impl CountdownTasks<'_> { pub fn timer(&self) -> Option<ot::TaskHandle<Countdown, (), p::SegmentFailure>> { self.owner.owned_task_0.latest() } }
+pub struct Countdown { props: CountdownProps, appearance: Option<Box<dyn Fn(&CountdownProjection, &mut Sty)>>, field_0: f64, field_1: f64, field_2: f64, field_3: String, observer_value_0: f64, publication: p::PublicationQueue<CountdownCommand>, owned_task_0: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>, scope: ContextScope, retired: bool }
+pub struct CountdownActions<'a, 'app> { owner: &'a mut Countdown, cx: &'a mut Cx<'app, Countdown> }
+impl CountdownActions<'_, '_> {
+  pub fn start(&mut self, arg_0: f64) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(CountdownCommand::Action7(arg_0), __pui_c), |_, _| {}) }
+  pub fn pause(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(CountdownCommand::Action8(), __pui_c), |_, _| {}) }
+  pub fn resume(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(CountdownCommand::Action9(), __pui_c), |_, _| {}) }
+  pub fn stop(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(CountdownCommand::Action10(), __pui_c), |_, _| {}) }
+}
+enum CountdownCommand { Sync(Option<ContextScope>, Option<CountdownProps>), Action7(f64), Action8(), Action9(), Action10(), Action4() }
+impl Countdown {
+pub fn tasks(&self) -> CountdownTasks<'_> { CountdownTasks { owner: self } }
+fn __pui_observe_release(cx: &Cx<Self>) { cx.on_release(|o: &mut Self, a| o.__pui_release(a)).detach(); }
+fn __pui_release(&mut self, app: &mut g::App) {
+  if ::core::mem::replace(&mut self.retired, true) { return; }
+  self.publication.retire(app);
+  self.owned_task_0.retire(app);
+  self.scope.withdraw(app);
+  p::replace_opt(app, &mut self.appearance, None);
+}
+fn __pui_retire(&mut self, cx: &mut Cx<Self>) { self.__pui_release(cx); }
+pub fn mount(props: CountdownProps, scope: &ContextScope, app: &mut g::App) -> Result<g::Entity<Self>, MissingContext> {
+  Ok(Self::__pui_mount(props, scope, app))
+}
+fn __pui_mount(props: CountdownProps, scope: &ContextScope, app: &mut g::App) -> g::Entity<Self> {
+  use g::AppContext as _;
+  app.new(|cx| {
+    let field_0 = Self::__pui_fn_0();
+    let field_1 = Self::__pui_fn_1();
+    let field_2 = Self::__pui_fn_2();
+    let field_3 = Self::__pui_fn_3();
+    let observer_value_0 = Self::__pui_fn_5(*(&field_2));
+    Self::__pui_observe_release(cx);
+    let mut owner = Self { props, appearance: None, field_0, field_1, field_2, field_3, observer_value_0, publication: p::PublicationQueue::new(), owned_task_0: ot::OwnedTaskGroup::new(cx, ot::TaskPolicy::Latest), scope: scope.clone(), retired: false };
+    owner
+  })
+}
+pub fn set_appearance(&mut self, style: impl Fn(&CountdownProjection, &mut Sty) + 'static, cx: &mut Cx<Self>) {
+  if self.retired { p::release_after_update(cx, style); return; }
+  p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+  cx.notify();
+}
+pub fn child_scope(&self) -> ContextScope { ContextScope {  } }
+pub fn rebind(&mut self, scope: &ContextScope, cx: &mut Cx<Self>) -> Result<(), MissingContext> {
+  if !(self.retired) { self.__pui_submit(CountdownCommand::Sync(Some(scope.clone()), None), cx); }
+  Ok(())
+}
+fn __pui_sync(&mut self, sc: Option<&ContextScope>, pr: Option<CountdownProps>, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+  let moved = if let Some(scope) = sc { if self.scope.same(scope) { false } else {  self.scope.withdraw(cx); self.scope = scope.clone(); true } } else { false };
+  let changed = if let Some(props) = pr { let c = false; self.props = props; moved || c } else { sc.is_none() || moved };
+  if changed {
+    p::begin_delivery(cx);
+    self.__pui_refresh(moved, cx); cx.notify();
+    self.publication.mark(cx, true, Self::__pui_resume);
+  }
+}
+fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+}
+fn __pui_link(&mut self, props: CountdownProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+  self.__pui_submit(CountdownCommand::Sync(Some(scope.clone()), Some(props)), cx);
+}
+pub fn projection(&self) -> CountdownProjection { CountdownProjection { remaining: Self::__pui_fn_11(*(&self.field_0)), fired: Self::__pui_fn_12(*(&self.field_2)), status: Self::__pui_fn_13((&self.field_3).as_str()) } }
+pub fn set_props(&mut self, props: CountdownProps, cx: &mut Cx<Self>) -> ActionOutcome {  self.__pui_submit(CountdownCommand::Sync(None, Some(props)), cx) }
+pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> CountdownActions<'a, 'app> { CountdownActions { owner: self, cx } }
+fn __pui_submit(&mut self, cmd: CountdownCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  if self.retired { return Disposed; }
+  if self.publication.publishing { self.publication.q.push_back(cmd); return Queued; }
+  self.__pui_run(cmd, cx)
+}
+fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+  self.publication.publishing = false;
+  while !self.publication.publishing {
+    let Some(cmd) = self.publication.q.pop_front() else { break; };
+    self.__pui_run(cmd, cx);
+  }
+}
+fn __pui_run(&mut self, cmd: CountdownCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  match cmd {
+    CountdownCommand::Sync(s, p) => { self.__pui_sync(s.as_ref(), p, cx); Committed }
+    CountdownCommand::Action7(arg_0) => {
+      let local_1: f64 = arg_0;
+      p::begin_delivery(cx);
+      let start_arg_2 = local_1;
+      self.owned_task_0.defer(cx, move |owner, cx| owner.__pui_task_6_entry(cx, start_arg_2));
+      self.publication.mark(cx, true, Self::__pui_resume);
+      return Committed;
+    }
+    CountdownCommand::Action8() => {
+      let mut pending_0 = p::PendingWrite::new(&self.field_0);
+      let mut pending_3 = p::PendingWrite::new(&self.field_3);
+      pending_0.write(((*(&self.field_1)) - ((::std::time::SystemTime::now().duration_since(::std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64() * 1000.0)))));
+      pending_3.write(String::from("paused"));
+      let mut changed = false;
+      if let Some(next) = pending_0.finish() {
+        changed |= p::diff_f64(self.field_0, next);
+        self.field_0 = next;
+      }
+      if let Some(next) = pending_3.finish() {
+        changed |= (self.field_3 != next);
+        self.field_3 = next;
+      }
+      p::begin_delivery(cx);
+      if changed { self.__pui_refresh(false, cx); cx.notify(); }
+      self.owned_task_0.defer_cancel(cx);
+      self.publication.mark(cx, true, Self::__pui_resume);
+      return Committed;
+    }
+    CountdownCommand::Action9() => {
+      let local_1: f64 = *(&self.field_0);
+      p::begin_delivery(cx);
+      let start_arg_2 = local_1;
+      self.owned_task_0.defer(cx, move |owner, cx| owner.__pui_task_6_entry(cx, start_arg_2));
+      self.publication.mark(cx, true, Self::__pui_resume);
+      return Committed;
+    }
+    CountdownCommand::Action10() => {
+      let mut pending_3 = p::PendingWrite::new(&self.field_3);
+      pending_3.write(String::from("stopped"));
+      let mut changed = false;
+      if let Some(next) = pending_3.finish() {
+        changed |= (self.field_3 != next);
+        self.field_3 = next;
+      }
+      p::begin_delivery(cx);
+      if changed { self.__pui_refresh(false, cx); cx.notify(); }
+      self.owned_task_0.defer_cancel(cx);
+      self.publication.mark(cx, true, Self::__pui_resume);
+      return Committed;
+    }
+    CountdownCommand::Action4() => {
+      let local_1: f64 = *(&self.field_2);
+      p::begin_delivery(cx);
+      cx.emit(CountdownSignal::elapsed(local_1));
+      self.publication.mark(cx, true, Self::__pui_resume);
+      return Committed;
+    }
+  }
+}
+fn __pui_fn_0() -> f64 {
+  return f64::from_bits(0x0000000000000000_u64);
+}
+fn __pui_fn_1() -> f64 {
+  return f64::from_bits(0x0000000000000000_u64);
+}
+fn __pui_fn_2() -> f64 {
+  return f64::from_bits(0x0000000000000000_u64);
+}
+fn __pui_fn_3() -> String {
+  return String::from("idle");
+}
+fn __pui_fn_5(f2: f64) -> f64 {
+  return f2;
+}
+fn __pui_fn_11(f0: f64) -> f64 {
+  return f0;
+}
+fn __pui_fn_12(f2: f64) -> f64 {
+  return f2;
+}
+fn __pui_fn_13(f3: &str) -> String {
+  return String::from(f3);
+}
+fn __pui_fn_14(f3: &str) -> String {
+  return String::from(f3);
+}
+fn __pui_task_6_seg_1(&mut self, cx: &mut Cx<Self>, aw_1: CountdownData3) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+  let mut pending_1 = p::PendingWrite::new(&self.field_1);
+  let mut pending_3 = p::PendingWrite::new(&self.field_3);
+  let mut pending_2 = p::PendingWrite::new(&self.field_2);
+  match &aw_1 {
+    CountdownData3::Case0(arm_1) => {
+      pending_3.write((arm_1).error);
+      let mut changed = false;
+      if let Some(next) = pending_3.finish() {
+        changed |= (self.field_3 != next);
+        self.field_3 = next;
+      }
+      if changed {
+        p::begin_delivery(cx);
+        if changed { self.__pui_refresh(false, cx); cx.notify(); }
+        self.publication.mark(cx, true, Self::__pui_resume);
+      }
+      return Ok(ot::TaskStep::complete(()));
+    }
+    CountdownData3::Case1(arm_2) => {
+    }
+  }
+  pending_2.write(((&aw_1).as_ok().unwrap()).value);
+  pending_3.write(String::from("finished"));
+  let mut changed = false;
+  if let Some(next) = pending_2.finish() {
+    changed |= p::diff_f64(self.field_2, next);
+    self.field_2 = next;
+  }
+  if let Some(next) = pending_3.finish() {
+    changed |= (self.field_3 != next);
+    self.field_3 = next;
+  }
+  let observer_changed_0 = {
+    let next = Self::__pui_fn_5(*(&self.field_2));
+    let changed = p::diff_f64(self.observer_value_0, next);
+    self.observer_value_0 = next;
+    changed
+  };
+  if changed || observer_changed_0 {
+    p::begin_delivery(cx);
+    if observer_changed_0 { self.publication.q.push_back(CountdownCommand::Action4()); }
+    if changed { self.__pui_refresh(false, cx); cx.notify(); }
+    self.publication.mark(cx, true, Self::__pui_resume);
+  }
+  return Ok(ot::TaskStep::complete(()));
+}
+fn __pui_task_6_entry(&mut self, cx: &mut Cx<Self>, cap_0: f64) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+  let mut pending_1 = p::PendingWrite::new(&self.field_1);
+  let mut pending_3 = p::PendingWrite::new(&self.field_3);
+  let mut pending_2 = p::PendingWrite::new(&self.field_2);
+  pending_1.write((((::std::time::SystemTime::now().duration_since(::std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64() * 1000.0))) + (cap_0)));
+  pending_3.write(String::from("waiting"));
+  let local_1: f64 = cap_0;
+  let mut changed = false;
+  if let Some(next) = pending_1.finish() {
+    self.field_1 = next;
+  }
+  if let Some(next) = pending_3.finish() {
+    changed |= (self.field_3 != next);
+    self.field_3 = next;
+  }
+  if changed {
+    p::begin_delivery(cx);
+    if changed { self.__pui_refresh(false, cx); cx.notify(); }
+    self.publication.mark(cx, true, Self::__pui_resume);
+  }
+  let ext_arg_2_0 = local_1;
+  return Ok(ot::TaskStep::awaiting(move |cx| { let ms = ext_arg_2_0; ot::TaskOperation::cancellable(cx.background_executor().spawn(async move { cx.background_executor().timer(::std::time::Duration::from_secs_f64(ms.max(0.0) / 1000.0)).await; CountdownData3::ok(ms) })) }, move |owner: &mut Self, cx, aw_1| owner.__pui_task_6_seg_1(cx, aw_1)));
+}
+}
+impl g::Render for Countdown {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    let text_1 = Str::from(Self::__pui_fn_14((&self.field_3).as_str()));
+    {
+      let mut node = g::div().flex().flex_row();
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node = node.child(g::Text::new(("Countdown/1", cx.entity_id()).into(), text_1));
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;

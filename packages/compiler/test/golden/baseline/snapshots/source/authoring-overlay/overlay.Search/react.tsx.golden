@@ -1,0 +1,26 @@
+import { readText } from "@proto.ui/compiler/support/react";
+import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { createElement } from "react";
+
+export interface SearchProps {
+  readonly item?: string;
+  readonly query?: string;
+}
+function readSearchInputs($props: SearchProps) {
+  return { item: (Object.hasOwn($props, "item") ? readText($props.item, "Search.item") : ""), query: (Object.hasOwn($props, "query") ? readText($props.query, "Search.query") : "") };
+}
+type SearchInputs = ReturnType<typeof readSearchInputs>;
+function matches(item: string, query: string): boolean {
+  return item.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().includes(query.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase());
+}
+function when(item: string, query: string): boolean {
+  return matches(item, query);
+}
+function text(item: string, query: string): string {
+  return matches(item, query) ? item : "";
+}
+function Search($props: SearchProps) {
+  const $inputs = readSearchInputs($props);
+  return createElement("span", { className: mergeTwTokensV0([...(when($inputs.item, $inputs.query) ? Object.freeze(["match"]) : [])]).tokens.join(" ") }, text($inputs.item, $inputs.query));
+}
+export { Search };

@@ -1,0 +1,57 @@
+import { LiveInputs, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import Vue, { type CreateElement, type VNode } from "vue";
+
+const SampleKey = Symbol();
+const readSampleOwner = (vm: object) => (vm as {
+    [SampleKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly provide: () => Record<PropertyKey, unknown>;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[SampleKey];
+interface Wave9_probe_familyParts {
+  readonly root: {  };
+}
+const Wave9_probe_familyDomain = Symbol("wave9-probe-family");
+
+const Sample = Vue.extend({
+  name: "Sample",
+  data() {
+    const $vm = this;
+    const $owner = new (LiveInputs)(() => undefined);
+    const $part_fam_0 = new (PartParticipant)<Wave9_probe_familyParts, "root">("root", true);
+    const fn_text = (): string => "ok";
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $part_fam_0.attach($root, $signal, {  });
+    });
+    const $render = (h: CreateElement): VNode => {
+      return h("div", {  }, [fn_text()]);
+    };
+    Object.defineProperty($vm, SampleKey, { value: { render: $render, provide: () => ({ [Wave9_probe_familyDomain]: $part_fam_0.domain }), mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
+  },
+  render(h: CreateElement): VNode {
+      return readSampleOwner(this).render(h);
+  },
+  provide(): Record<PropertyKey, unknown> {
+      return readSampleOwner(this).provide();
+  },
+  mounted() {
+      readSampleOwner(this).mounted();
+  },
+  activated() {
+      readSampleOwner(this).activated();
+  },
+  deactivated() {
+      readSampleOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readSampleOwner(this).beforeDestroy();
+  },
+});
+export { Sample };

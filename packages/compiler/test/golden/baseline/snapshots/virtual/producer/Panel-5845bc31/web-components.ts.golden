@@ -1,0 +1,73 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { missingProvider } from "@proto.ui/compiler/support/context";
+import { ElementProvider, bindInputView, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
+
+const count = createElementContext<number>("provider parts count");
+
+interface ProviderPartsParts {
+  readonly root: {  };
+  readonly item: {  };
+}
+const ProviderPartsDomain = createElementContext<PartDomain<ProviderPartsParts>>("ProviderParts");
+
+export class Panel extends HTMLElement {
+  #c: () => number = missingProvider("provider parts count", "Panel.provider parts count"); #u_c: (() => void) | undefined;
+  #part_fam_0 = new (PartParticipant)<ProviderPartsParts, "root">("root", true);
+  readonly #_dom_part_fam_0 = new ElementProvider(this, ProviderPartsDomain, () => this.#part_fam_0.domain!);
+  #_stale = false; #_ver = 0; #_act = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<undefined>(() => undefined); }
+  #_root: HTMLElement | undefined;
+  #_bind = bindInputView((root, signal) => {
+    this.#part_fam_0.attach(root, signal, {  });
+  });
+  #a(): ActionDispatch<number> {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs): ActionResult<number> => {
+      const operand = this.#part_fam_0.partsOf("item").length;
+      return actionValue(committed, operand);
+    });
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_act = false;
+    }
+    this.#u_c?.();
+    this.#u_c = requestContext(this, count, (read) => {
+      this.#c = read; this.#_inv();
+    });
+    if (this.#u_c === undefined) this.#c = missingProvider("provider parts count", "Panel.provider parts count");
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("div");
+      this.#_root = _root;
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale && this.#_act)) {
+      this.#_render();
+    }
+    this.#_bind(this.#_root!);
+    if (!this.#_act && this.isConnected) {
+      this.#_act = true;
+      observeNativeAction(this.#a());
+    }
+  }
+  disconnectedCallback(): void {
+    this.#_bind(null);
+    if (!this.#_root) { this.#u_c?.(); return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      this.#u_c?.(); this.#u_c = undefined; 
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+  }
+}

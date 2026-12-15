@@ -1,0 +1,38 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, observeCallback } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
+function text(closed_2: boolean): string {
+    return closed_2 ? "closed" : "open";
+}
+const Lifecycle = defineComponent({
+    name: "Lifecycle",
+    setup(_props) {
+        const $owner = new LiveInputs(() => undefined);
+        const closed = shallowRef<boolean>(false);
+        function close($dispatch = dispatchAction): ActionDispatch<void> {
+            return $dispatch($owner, () => {
+                closed.value = true;
+                return;
+            });
+        }
+        const $viewEpoch = bindViewEpoch(undefined, () => observeCallback(close(dispatchViewCleanup)));
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+        });
+        onActivated(() => {
+            $viewEpoch($bindView.value);
+        });
+        onDeactivated(() => {
+            $viewEpoch(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch(null);
+            $owner.release();
+        });
+        return () => h("span", {
+            ref: $bindView
+        }, [text(closed.value)]);
+    }
+});
+export { Lifecycle };

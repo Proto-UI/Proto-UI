@@ -1,0 +1,268 @@
+import { fixtureTransitionTimer as waitTransitionTimer } from "./externs";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { readBool, readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+type Data0 = {
+    readonly generation: number;
+};
+export type WaitTransitionTimerResult = string;
+function init_phase(appear_2: boolean): string {
+    return appear_2 ? "entering" : "closed";
+}
+function init_generation(appear_2: boolean): number {
+    return appear_2 ? 1 : 0;
+}
+function present(phase_2: string): boolean {
+    return !(phase_2 === "closed");
+}
+function style(phase_2: string): readonly string[] {
+    return present(phase_2) ? Object.freeze(["transition-present"]) : Object.freeze(["transition-closed"]);
+}
+type timerView = {
+    "st_phase:1": string;
+    "st_generation:3": number;
+};
+export interface AuthoringTransitionProjection {
+    readonly phase: string;
+    readonly present: boolean;
+    readonly generation: number;
+}
+export interface AuthoringTransitionHandle extends AuthoringTransitionProjection {
+    enter(): ActionDispatch<void>;
+    leave(): ActionDispatch<void>;
+    complete(token: number): ActionDispatch<void>;
+}
+const AuthoringTransitionKey = Symbol();
+const readAuthoringTransitionOwner = (vm: object) => (vm as {
+    [AuthoringTransitionKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: AuthoringTransitionHandle;
+        readonly mounted: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[AuthoringTransitionKey];
+const AuthoringTransition = Vue.extend({
+    name: "AuthoringTransition",
+    props: {
+        appear: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: AuthoringTransitionProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => ({
+            appear: $vm.appear as unknown === undefined ? false : readBool($vm.appear, "AuthoringTransition.appear")
+        }));
+        const $initialInputs = $owner.read();
+        const phase: string = init_phase($initialInputs.appear);
+        const generation: number = init_generation($initialInputs.appear);
+        const stateCell = Vue.observable({
+            value: Object.freeze({ "st_phase:1": phase, "st_generation:3": generation }) as {
+                readonly "st_phase:1": string;
+                readonly "st_generation:3": number;
+            }
+        });
+        function timer($view: timerView, $task: TaskControl<timerView, void>, expectedGeneration: number, kind: string): TaskExit<timerView, void> {
+            const operand = expectedGeneration;
+            const operand_2 = kind;
+            const arg: number = operand;
+            const arg_2: string = operand_2;
+            return $task.await($signal_2 => checkTaskResult(waitTransitionTimer(arg, arg_2, $signal_2), $value => readText($value, "fixture.transition-timer")), ($view, $task) => {
+                if (!($view["st_generation:3"] === expectedGeneration)) {
+                    return $task.complete(undefined);
+                }
+                if (kind === "enter") {
+                    if ($view["st_phase:1"] === "entering") {
+                        $view["st_phase:1"] = "entered";
+                    }
+                    stateCell.value = Object.freeze({ "st_phase:1": $view["st_phase:1"], "st_generation:3": stateCell.value["st_generation:3"] });
+                    return $task.complete(undefined);
+                }
+                if (kind === "leave") {
+                    if ($view["st_phase:1"] === "leaving") {
+                        $view["st_phase:1"] = "closed";
+                    }
+                }
+                stateCell.value = Object.freeze({ "st_phase:1": $view["st_phase:1"], "st_generation:3": stateCell.value["st_generation:3"] });
+                return $task.complete(undefined);
+            });
+        }
+        const $timerTasks = new OwnedTaskGroup<timerView, void>("latest", $enter => dispatchAction($owner, () => $enter($body => {
+            const $view: timerView = {
+                "st_phase:1": stateCell.value["st_phase:1"],
+                "st_generation:3": stateCell.value["st_generation:3"]
+            };
+            $body($view);
+            return finishAction($owner);
+        })));
+        function bootstrap(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let pendingEffect: [
+                    Data0
+                ] | undefined;
+                let pendingEffect_2: [
+                    number
+                ] | undefined;
+                if (!$inputs.appear) {
+                    return;
+                }
+                const gen = stateCell.value["st_generation:3"];
+                pendingEffect = [Object.freeze({ generation: gen })];
+                pendingEffect_2 = [gen];
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    $vm.$emit("before-enter", pendingEffect![0]);
+                }, pendingEffect_2 === undefined ? undefined : () => {
+                    $timerTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => timer($view_2, $task_2, pendingEffect_2![0], "enter"), observeNativeTask);
+                });
+            });
+        }
+        function enter(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let generation_2: number = stateCell.value["st_generation:3"];
+                let phase_2: string = stateCell.value["st_phase:1"];
+                const next = generation_2 + 1;
+                generation_2 = next;
+                phase_2 = "entering";
+                const operand = Object.freeze({ generation: next });
+                const operand_2 = next;
+                stateCell.value = Object.freeze({ "st_phase:1": phase_2, "st_generation:3": generation_2 });
+                return sendSignals($owner, () => {
+                    $vm.$emit("before-enter", operand);
+                }, () => {
+                    $timerTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => timer($view_2, $task_2, operand_2, "enter"), observeNativeTask);
+                });
+            });
+        }
+        function leave(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let generation_2: number = stateCell.value["st_generation:3"];
+                let phase_2: string = stateCell.value["st_phase:1"];
+                let pendingEffect: [
+                    Data0
+                ] | undefined;
+                let pendingEffect_2: [
+                    number
+                ] | undefined;
+                if (phase_2 === "closed") {
+                    return;
+                }
+                const next = generation_2 + 1;
+                generation_2 = next;
+                phase_2 = "leaving";
+                pendingEffect = [Object.freeze({ generation: next })];
+                pendingEffect_2 = [next];
+                stateCell.value = Object.freeze({ "st_phase:1": phase_2, "st_generation:3": generation_2 });
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    $vm.$emit("before-leave", pendingEffect![0]);
+                }, pendingEffect_2 === undefined ? undefined : () => {
+                    $timerTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => timer($view_2, $task_2, pendingEffect_2![0], "leave"), observeNativeTask);
+                });
+            });
+        }
+        function complete(token: number): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readNumber(token, "AuthoringTransition.complete.token");
+            return dispatchAction($owner, () => {
+                let phase_2: string = stateCell.value["st_phase:1"];
+                let pendingEffect: [
+                ] | undefined;
+                let pendingEffect_2: [
+                    Data0
+                ] | undefined;
+                let pendingEffect_3: [
+                ] | undefined;
+                let pendingEffect_4: [
+                    Data0
+                ] | undefined;
+                if (!(stateCell.value["st_generation:3"] === token)) {
+                    return;
+                }
+                const current = phase_2;
+                if (current === "entering") {
+                    pendingEffect = [];
+                    phase_2 = "entered";
+                    pendingEffect_2 = [Object.freeze({ generation: token })];
+                    stateCell.value = Object.freeze({ "st_phase:1": phase_2, "st_generation:3": stateCell.value["st_generation:3"] });
+                    return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                        $timerTasks.cancel($afterCommit => $afterCommit());
+                    }, pendingEffect_2 === undefined ? undefined : () => {
+                        $vm.$emit("after-enter", pendingEffect_2![0]);
+                    });
+                }
+                if (current === "leaving") {
+                    pendingEffect_3 = [];
+                    phase_2 = "closed";
+                    pendingEffect_4 = [Object.freeze({ generation: token })];
+                }
+                stateCell.value = Object.freeze({ "st_phase:1": phase_2, "st_generation:3": stateCell.value["st_generation:3"] });
+                return sendSignals($owner, pendingEffect_3 === undefined ? undefined : () => {
+                    $timerTasks.cancel($afterCommit => $afterCommit());
+                }, pendingEffect_4 === undefined ? undefined : () => {
+                    $vm.$emit("after-leave", pendingEffect_4![0]);
+                });
+            });
+        }
+        Object.defineProperty($vm, AuthoringTransitionKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("div", {
+                        class: style(stateCell.value["st_phase:1"]).join(" "),
+                        style: readCallback($vm.appearance, "AuthoringTransition.appearance")?.(Object.freeze({
+                            phase: stateCell.value["st_phase:1"],
+                            present: present(stateCell.value["st_phase:1"]),
+                            generation: stateCell.value["st_generation:3"]
+                        }))
+                    }, [stateCell.value["st_phase:1"]]);
+                })(),
+                handle: Object.freeze({
+                    get phase(): string {
+                        $owner.read();
+                        return stateCell.value["st_phase:1"];
+                    },
+                    get present(): boolean {
+                        $owner.read();
+                        return present(stateCell.value["st_phase:1"]);
+                    },
+                    get generation(): number {
+                        $owner.read();
+                        return stateCell.value["st_generation:3"];
+                    },
+                    enter: enter,
+                    leave: leave,
+                    complete: complete
+                }),
+                mounted() {
+                    observeNativeAction(bootstrap());
+                },
+                beforeDestroy() {
+                    $owner.release();
+                    $timerTasks.dispose();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readAuthoringTransitionOwner(this).render(h);
+    },
+    computed: {
+        handle(): AuthoringTransitionHandle {
+            return readAuthoringTransitionOwner(this).handle;
+        }
+    },
+    mounted() {
+        readAuthoringTransitionOwner(this).mounted();
+    },
+    beforeDestroy() {
+        readAuthoringTransitionOwner(this).beforeDestroy();
+    }
+});
+export { AuthoringTransition };

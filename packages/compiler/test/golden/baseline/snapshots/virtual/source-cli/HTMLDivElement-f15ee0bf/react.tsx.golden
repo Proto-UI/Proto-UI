@@ -1,0 +1,69 @@
+import { type ActionDispatch, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+export interface HTMLDivElementProps {
+    readonly seed?: string;
+    readonly onReady?: (value: Data0) => void;
+    readonly appearance?: (projection: HTMLDivElementProjection) => CSSProperties;
+    readonly ref?: Ref<HTMLDivElementHandle>;
+}
+type Data0 = {
+    readonly after: string;
+    readonly before: string;
+};
+export interface HTMLDivElementProjection {
+    readonly phase: string;
+}
+export interface HTMLDivElementHandle extends HTMLDivElementProjection {
+}
+const HTMLDivElement = forwardRef<HTMLDivElementHandle, HTMLDivElementProps>((props, ref) => {
+    const seed = Object.hasOwn(props, "seed") ? readText(props.seed, "HTMLDivElement.seed") : "unconfigured";
+    const $owner = useRetainedInputs({
+        seed: seed,
+        $signal_ready: readCallback(props.onReady, "HTMLDivElement.onReady")
+    });
+    const [phase, set_phase] = useState<string>(() => seed);
+    const phaseRef = useRef(phase);
+    function boot(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            let phase_2: string = phaseRef.current;
+            const before = phase_2;
+            phase_2 = "ready";
+            const operand = Object.freeze({ before: before, after: phase_2 });
+            set_phase(phaseRef.current = phase_2);
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_ready?.(operand);
+            });
+        });
+    }
+    function settle(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            let phase_2: string = phaseRef.current;
+            const before = phase_2;
+            phase_2 = "settled";
+            const operand = Object.freeze({ before: before, after: phase_2 });
+            set_phase(phaseRef.current = phase_2);
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_ready?.(operand);
+            });
+        });
+    }
+    useCreatedActions($owner, () => {
+        observeNativeAction(boot());
+        observeNativeAction(settle());
+    });
+    const $handle = useRef<HTMLDivElementHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get phase(): string {
+            $owner.read();
+            return phaseRef.current;
+        }
+    }), [$owner], createElement("div", {
+        style: readCallback(props.appearance, "HTMLDivElement.appearance")?.(Object.freeze({
+            phase: phase
+        }))
+    }, phase));
+});
+export { HTMLDivElement };

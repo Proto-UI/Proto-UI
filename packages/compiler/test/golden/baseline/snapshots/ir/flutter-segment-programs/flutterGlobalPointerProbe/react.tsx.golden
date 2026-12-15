@@ -1,0 +1,125 @@
+import { type ActionDispatch, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch, pointerFacts } from "@proto.ui/compiler/support/elements";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { ownMember, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
+export interface FlutterGlobalPointerProbeProps {
+    readonly onSeen?: (value: string) => void;
+    readonly appearance?: (projection: FlutterGlobalPointerProbeProjection) => CSSProperties;
+    readonly ref?: Ref<FlutterGlobalPointerProbeHandle>;
+}
+type Data0 = {
+    readonly pointerType: string;
+    readonly pointerButtons: string;
+};
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => Object.freeze({ pointerType: readText(ownMember(o, "pointerType", $o), $o + ".pointerType"), pointerButtons: readText(ownMember(o, "pointerButtons", $o), $o + ".pointerButtons") }))(readObject($v, $o));
+}
+export interface FlutterGlobalPointerProbeProjection {
+    readonly count: number;
+}
+export interface FlutterGlobalPointerProbeHandle extends FlutterGlobalPointerProbeProjection {
+}
+const FlutterGlobalPointerProbe = forwardRef<FlutterGlobalPointerProbeHandle, FlutterGlobalPointerProbeProps>((_props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        _root.ownerDocument.defaultView?.addEventListener("pointerdown", sample => {
+            const facts = pointerFacts(sample);
+            if ($signal.aborted)
+                return;
+            observeNativeAction(input0(facts));
+        }, { signal: $signal });
+        _root.ownerDocument.defaultView?.addEventListener("pointermove", sample => {
+            const facts = pointerFacts(sample);
+            if ($signal.aborted)
+                return;
+            observeNativeAction(input1(facts));
+        }, { signal: $signal });
+        _root.ownerDocument.defaultView?.addEventListener("pointerup", sample => {
+            const facts = pointerFacts(sample);
+            if ($signal.aborted)
+                return;
+            observeNativeAction(input2(facts));
+        }, { signal: $signal });
+        _root.ownerDocument.defaultView?.addEventListener("pointercancel", sample => {
+            const facts = pointerFacts(sample);
+            if ($signal.aborted)
+                return;
+            observeNativeAction(input3(facts));
+        }, { signal: $signal });
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const $owner = useRetainedInputs({
+        $signal_seen: readCallback(_props.onSeen, "FlutterGlobalPointerProbe.onSeen")
+    });
+    const [count, set_count] = useState<number>(() => 0);
+    const countRef = useRef(count);
+    function input0(facts: Data0): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        facts = readData0(facts, "FlutterGlobalPointerProbe.input0.facts");
+        return dispatchAction($owner, () => {
+            let count_2: number = countRef.current;
+            count_2 = count_2 + 1;
+            const operand = "pointer.down:" + facts.pointerType + ":" + facts.pointerButtons;
+            set_count(countRef.current = count_2);
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_seen?.(operand);
+            });
+        });
+    }
+    function input1(facts: Data0): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        facts = readData0(facts, "FlutterGlobalPointerProbe.input1.facts");
+        return dispatchAction($owner, () => {
+            let count_2: number = countRef.current;
+            count_2 = count_2 + 1;
+            const operand = "pointer.move:" + facts.pointerType + ":" + facts.pointerButtons;
+            set_count(countRef.current = count_2);
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_seen?.(operand);
+            });
+        });
+    }
+    function input2(facts: Data0): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        facts = readData0(facts, "FlutterGlobalPointerProbe.input2.facts");
+        return dispatchAction($owner, () => {
+            let count_2: number = countRef.current;
+            count_2 = count_2 + 1;
+            const operand = "pointer.up:" + facts.pointerType + ":" + facts.pointerButtons;
+            set_count(countRef.current = count_2);
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_seen?.(operand);
+            });
+        });
+    }
+    function input3(facts: Data0): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        facts = readData0(facts, "FlutterGlobalPointerProbe.input3.facts");
+        return dispatchAction($owner, () => {
+            let count_2: number = countRef.current;
+            count_2 = count_2 + 1;
+            const operand = "pointer.cancel:" + facts.pointerType + ":" + facts.pointerButtons;
+            set_count(countRef.current = count_2);
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_seen?.(operand);
+            });
+        });
+    }
+    const $handle = useRef<FlutterGlobalPointerProbeHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get count(): number {
+            $owner.read();
+            return countRef.current;
+        }
+    }), [$owner], createElement("div", {
+        ref: $bindView,
+        style: readCallback(_props.appearance, "FlutterGlobalPointerProbe.appearance")?.(Object.freeze({
+            count: count
+        }))
+    }));
+});
+export { FlutterGlobalPointerProbe };

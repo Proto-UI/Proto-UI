@@ -1,0 +1,39 @@
+import 'package:flutter/widgets.dart';
+
+class DeliveryBadge extends StatefulWidget {
+  const DeliveryBadge({super.key, required this.connected, required this.caption});
+  final bool connected;
+  final String caption;
+  @override State<DeliveryBadge> createState() => DeliveryBadgeState();
+}
+
+class DeliveryBadgeState extends State<DeliveryBadge> {
+  late final DeliveryBadgeHandle handle = DeliveryBadgeHandle._(this);
+
+  bool _availableValue() {
+    return widget.connected;
+  }
+
+  String _suffix(String labelArg) {
+    return (labelArg + ' ✓');
+  }
+
+  String _badgeLabel() {
+    if (_availableValue()) {
+      return _suffix(widget.caption);
+    } else {
+      return 'Offline';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(_badgeLabel());
+  }
+}
+
+class DeliveryBadgeHandle {
+  DeliveryBadgeHandle._(this._state);
+  final DeliveryBadgeState _state;
+  bool get available { if (!_state.mounted) throw StateError('Disposed.'); return _state._availableValue(); }
+}

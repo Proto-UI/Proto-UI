@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "entry.ts:2014-2034: gpui does not implement capability preferences. There is no preference publisher."
+}

@@ -38,11 +38,18 @@ Not covered: programs whose `produceComponentIR` call returns `unavailable` (neg
 
 ## Storage
 
-The default layout is one `snapshots.archive.golden` file. It contains the complete logical file map as a JSON array of `[relativeName, text]` pairs, sorted by name and raw-deflated together. Shared compression retains repeated output without dropping programs, targets, diagnostics or bytes. The v1 envelope records the SHA-256 and uncompressed UTF-8 byte length of the entire JSON payload. The stored archive must remain within the unchanged `MAX_BASELINE_BYTES` budget of 2 MiB.
+The default layout is one plain UTF-8 text file per logical baseline under `baseline/snapshots/`, named exactly by its logical file name. `baseline/snapshots.index.json` lists those names in sorted order. The files are the sole authority for snapshot bytes. A content change affects only that snapshot in Git. Adding or removing a logical name also changes the index.
 
-`readBaseline` unfolds the archive into the same logical file map used by comparison and per-file diffs. It checks the header, compressed stream, trailing bytes, digest, length and UTF-8 encoding before accepting the JSON. Entries must have unique relative POSIX names and string values. Empty path segments, dot segments, backslashes, drive separators and control characters are rejected. Every logical file has a program directory and a `.golden` suffix.
+`readBaseline` loads the index into the same logical file map used by comparison and per-file diffs. It requires the stored files to be exactly the indexed set (no missing, unlisted or duplicate paths) and decodes every file as strict canonical UTF-8 before accepting it. Entries must have unique relative POSIX names. Empty path segments, dot segments, backslashes, drive separators and control characters are rejected, and an index entry may not escape the snapshot directory. Every logical file has a program directory and a `.golden` suffix.
 
-Existing individually compressed v1 files and plain files remain readable. An archive mixed with individual files is rejected, so neither layout can silently shadow the other. `--update` replaces the previous layout and removes stale files; `--plain` and `--export` preserve the individual-file workflow. `baselineBytes` measures actual stored files, while comparisons operate on every expanded logical file.
+Every recorded baseline is UTF-8 text, so the layout stores no binary snapshot. The writer rejects ill-formed Unicode.
+
+The legacy single `snapshots.archive.golden` (a v1 envelope carrying a raw-deflated JSON array of `[name, text]` pairs) and directories of individual plain or v1-encoded files remain readable. The layouts cannot be mixed. `--update` writes the complete next layout beside the current one, checks both budgets before installation, then swaps the directories and removes stale files from the previous one. An interrupted swap restores the previous layout on the next read if the destination is absent. With both trees present, reads use the installed layout and writes stop until the `.golden-swap` directory is reconciled. An unrelated `.backup` sibling is never used. `--plain` and `--export` preserve the flat individual-file workflow. A shared compiler change can therefore rewrite many per-entry files, which keeps review possible while the diff remains large. `baselineBytes` measures actual stored files, `canonicalBytes` measures the same payload re-encoded as the legacy archive, and `capture.mjs` enforces both the `MAX_BASELINE_BYTES` budget of 2 MiB on canonical content and the `MAX_BASELINE_STORAGE_BYTES` budget of 16 MiB on the committed tree. `verify-archive.mjs` checks the committed layout and can compare it against a legacy archive. These checks protect storage and byte reproducibility. They do not establish that the generated output is semantically correct, so snapshot changes still require an independent semantic review:
+
+```sh
+node packages/compiler/test/golden/verify-archive.mjs
+node packages/compiler/test/golden/verify-archive.mjs --archive "$SAVED_V1_ARCHIVE"
+```
 
 Determinism: line endings are pinned to LF and the checkout path is replaced by `<repo>`; virtual projects are replayed under the checkout with an empty `tsconfig.json` standing in for the temporary project's missing one. The same baselines pass from a checkout at another path.
 

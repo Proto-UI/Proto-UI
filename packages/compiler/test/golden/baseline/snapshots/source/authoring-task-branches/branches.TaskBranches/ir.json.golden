@@ -1,0 +1,820 @@
+{
+  "version": 6,
+  "id": "TaskBranches",
+  "name": "TaskBranches",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+    "start": 94,
+    "end": 1589
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_status:1",
+        "name": "status",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+          "start": 171,
+          "end": 235
+        }
+      },
+      "init": "init_status:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_fired:3",
+        "name": "fired",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+          "start": 255,
+          "end": 313
+        }
+      },
+      "init": "init_fired:4"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_status:2",
+        "name": "init_status",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+          "start": 220,
+          "end": 232
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "idle"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 226,
+            "end": 232
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_fired:4",
+        "name": "init_fired",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+          "start": 303,
+          "end": 310
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 309,
+            "end": 310
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "tsk_guarded:5",
+        "name": "guarded",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+          "start": 393,
+          "end": 651
+        }
+      },
+      "phase": "task",
+      "params": [
+        {
+          "id": "p_0_duration",
+          "name": "duration",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 406,
+            "end": 414
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_status:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "start"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 427,
+            "end": 453
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "gt",
+            "left": {
+              "kind": "ref",
+              "id": "p_0_duration"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "0000000000000000"
+              }
+            }
+          },
+          "then": [
+            {
+              "kind": "await",
+              "binding": {
+                "id": "aw_result:6",
+                "name": "result",
+                "type": "data:3",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+                  "start": 494,
+                  "end": 500
+                }
+              },
+              "extern": "ext:0",
+              "args": [
+                {
+                  "kind": "ref",
+                  "id": "p_0_duration"
+                }
+              ],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+                "start": 503,
+                "end": 538
+              }
+            },
+            {
+              "kind": "match",
+              "mode": "tagged",
+              "discriminant": "kind",
+              "value": {
+                "kind": "ref",
+                "id": "aw_result:6"
+              },
+              "cases": [
+                {
+                  "tag": "err",
+                  "body": []
+                },
+                {
+                  "tag": "ok",
+                  "body": [
+                    {
+                      "kind": "set",
+                      "target": "st_fired:3",
+                      "value": {
+                        "kind": "field",
+                        "value": {
+                          "kind": "ref",
+                          "id": "aw_result:6"
+                        },
+                        "field": "value"
+                      },
+                      "source": {
+                        "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+                        "start": 574,
+                        "end": 604
+                      }
+                    }
+                  ]
+                }
+              ],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+                "start": 548,
+                "end": 604
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 460,
+            "end": 612
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_status:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "after"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 619,
+            "end": 645
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "tsk_retried:7",
+        "name": "retried",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+          "start": 732,
+          "end": 1015
+        }
+      },
+      "phase": "task",
+      "params": [
+        {
+          "id": "p_0_duration",
+          "name": "duration",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 745,
+            "end": 753
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "await",
+          "binding": {
+            "id": "aw_first:8",
+            "name": "first",
+            "type": "data:3",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+              "start": 772,
+              "end": 777
+            }
+          },
+          "extern": "ext:0",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_duration"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 780,
+            "end": 815
+          }
+        },
+        {
+          "kind": "match",
+          "mode": "tagged",
+          "discriminant": "kind",
+          "value": {
+            "kind": "ref",
+            "id": "aw_first:8"
+          },
+          "cases": [
+            {
+              "tag": "err",
+              "body": [
+                {
+                  "kind": "set",
+                  "target": "st_status:1",
+                  "value": {
+                    "kind": "field",
+                    "value": {
+                      "kind": "ref",
+                      "id": "aw_first:8"
+                    },
+                    "field": "error"
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+                    "start": 875,
+                    "end": 905
+                  }
+                },
+                {
+                  "kind": "await",
+                  "extern": "ext:0",
+                  "args": [
+                    {
+                      "kind": "ref",
+                      "id": "p_0_duration"
+                    }
+                  ],
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+                    "start": 916,
+                    "end": 951
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "ok",
+              "body": []
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 823,
+            "end": 977
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_status:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "done"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 984,
+            "end": 1009
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "tsk_nested:9",
+        "name": "nested",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+          "start": 1094,
+          "end": 1281
+        }
+      },
+      "phase": "task",
+      "params": [
+        {
+          "id": "p_0_duration",
+          "name": "duration",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 1107,
+            "end": 1115
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "gt",
+            "left": {
+              "kind": "ref",
+              "id": "p_0_duration"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "0000000000000000"
+              }
+            }
+          },
+          "then": [
+            {
+              "kind": "if",
+              "test": {
+                "kind": "bin",
+                "op": "gt",
+                "left": {
+                  "kind": "ref",
+                  "id": "p_0_duration"
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "4024000000000000"
+                  }
+                }
+              },
+              "then": [
+                {
+                  "kind": "await",
+                  "extern": "ext:0",
+                  "args": [
+                    {
+                      "kind": "ref",
+                      "id": "p_0_duration"
+                    }
+                  ],
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+                    "start": 1187,
+                    "end": 1222
+                  }
+                }
+              ],
+              "else": [],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+                "start": 1156,
+                "end": 1233
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 1128,
+            "end": 1241
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_status:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "nested"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 1248,
+            "end": 1275
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_go:10",
+        "name": "go",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+          "start": 1358,
+          "end": 1471
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_d",
+          "name": "d",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 1364,
+            "end": 1365
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "tsk_guarded:5",
+          "effect": "start",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_d"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 1380,
+            "end": 1402
+          }
+        },
+        {
+          "kind": "call",
+          "fn": "tsk_retried:7",
+          "effect": "start",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_d"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 1411,
+            "end": 1433
+          }
+        },
+        {
+          "kind": "call",
+          "fn": "tsk_nested:9",
+          "effect": "start",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_d"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 1442,
+            "end": 1463
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_status:11",
+        "name": "proj_status",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+          "start": 1511,
+          "end": 1517
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_status:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_status:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 1511,
+            "end": 1517
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:12",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+          "start": 1562,
+          "end": 1578
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_status:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 1562,
+            "end": 1578
+          }
+        }
+      ],
+      "dependencies": [
+        "st_status:1"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "fn": "tsk_guarded:5",
+      "policy": "latest",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+        "start": 335,
+        "end": 652
+      }
+    },
+    {
+      "fn": "tsk_retried:7",
+      "policy": "latest",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+        "start": 674,
+        "end": 1016
+      }
+    },
+    {
+      "fn": "tsk_nested:9",
+      "policy": "latest",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+        "start": 1037,
+        "end": 1282
+      }
+    }
+  ],
+  "created": [],
+  "projections": [
+    {
+      "name": "status",
+      "fn": "proj_status:11"
+    }
+  ],
+  "actions": [
+    {
+      "name": "go",
+      "fn": "act_go:10"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:12",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+          "start": 1562,
+          "end": 1578
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+      "start": 1541,
+      "end": 1580
+    }
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "value",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 520,
+            "end": 527
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+        "start": 520,
+        "end": 527
+      }
+    },
+    {
+      "kind": "text-literal",
+      "value": "invalid-duration",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+        "start": 520,
+        "end": 527
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "error",
+          "type": "data:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 520,
+            "end": 527
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+        "start": 520,
+        "end": 527
+      }
+    },
+    {
+      "kind": "tagged",
+      "discriminant": "kind",
+      "cases": [
+        {
+          "tag": "err",
+          "payload": "data:2",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 520,
+            "end": 527
+          }
+        },
+        {
+          "tag": "ok",
+          "payload": "data:0",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 520,
+            "end": 527
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+        "start": 520,
+        "end": 527
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [
+    {
+      "intrinsic": "delay",
+      "binding": {
+        "id": "ext:0",
+        "name": "delay",
+        "type": "data:3",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+          "start": 520,
+          "end": 527
+        }
+      },
+      "name": "delay",
+      "params": [
+        {
+          "id": "ms",
+          "name": "milliseconds",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+            "start": 520,
+            "end": 527
+          }
+        }
+      ],
+      "effect": "after-state-commit",
+      "lifetime": "task",
+      "async": true,
+      "targets": [
+        "react",
+        "gpui",
+        "vue2",
+        "vue3",
+        "web-components",
+        "flutter"
+      ]
+    }
+  ],
+  "components": []
+}

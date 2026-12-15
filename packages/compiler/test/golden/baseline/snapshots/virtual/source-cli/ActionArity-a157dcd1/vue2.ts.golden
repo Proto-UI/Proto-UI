@@ -1,0 +1,125 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { ownMember, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+type Data0 = {
+    readonly p0: string;
+};
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => Object.freeze({ p0: readText(ownMember(o, "p0", $o), $o + ".p0") }))(readObject($v, $o));
+}
+type Data1 = {
+    readonly p1: string;
+};
+function readData1($v: unknown, $o: string): Data1 {
+    return (o => Object.freeze({ p1: readText(ownMember(o, "p1", $o), $o + ".p1") }))(readObject($v, $o));
+}
+type Data2 = {
+    readonly p2: string;
+};
+function readData2($v: unknown, $o: string): Data2 {
+    return (o => Object.freeze({ p2: readText(ownMember(o, "p2", $o), $o + ".p2") }))(readObject($v, $o));
+}
+export interface ActionArityProjection {
+    readonly last: string;
+}
+export interface ActionArityHandle extends ActionArityProjection {
+    act0(): ActionDispatch<void>;
+    act1(input0: Data0): ActionDispatch<void>;
+    act2(input0: Data0, input1: Data1): ActionDispatch<void>;
+    act3(input0: Data0, input1: Data1, input2: Data2): ActionDispatch<void>;
+}
+const ActionArityKey = Symbol();
+const readActionArityOwner = (vm: object) => (vm as {
+    [ActionArityKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ActionArityHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[ActionArityKey];
+const ActionArity = Vue.extend({
+    name: "ActionArity",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: ActionArityProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const last = Vue.observable({
+            value: "" as string
+        });
+        function act0(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                last.value = "act0";
+                return;
+            });
+        }
+        function act1(input0: Data0): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            input0 = readData0(input0, "ActionArity.act1.input0");
+            return dispatchAction($owner, () => {
+                last.value = "act1:" + input0.p0;
+                return;
+            });
+        }
+        function act2(input0: Data0, input1: Data1): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            input0 = readData0(input0, "ActionArity.act2.input0");
+            input1 = readData1(input1, "ActionArity.act2.input1");
+            return dispatchAction($owner, () => {
+                last.value = "act2:" + input0.p0 + "," + input1.p1;
+                return;
+            });
+        }
+        function act3(input0: Data0, input1: Data1, input2: Data2): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            input0 = readData0(input0, "ActionArity.act3.input0");
+            input1 = readData1(input1, "ActionArity.act3.input1");
+            input2 = readData2(input2, "ActionArity.act3.input2");
+            return dispatchAction($owner, () => {
+                last.value = "act3:" + input0.p0 + "," + input1.p1 + "," + input2.p2;
+                return;
+            });
+        }
+        Object.defineProperty($vm, ActionArityKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {
+                    style: readCallback($vm.appearance, "ActionArity.appearance")?.(Object.freeze({
+                        last: last.value
+                    }))
+                }, []),
+                handle: Object.freeze({
+                    get last(): string {
+                        $owner.read();
+                        return last.value;
+                    },
+                    act0: act0,
+                    act1: act1,
+                    act2: act2,
+                    act3: act3
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readActionArityOwner(this).render(h);
+    },
+    computed: {
+        handle(): ActionArityHandle {
+            return readActionArityOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readActionArityOwner(this).beforeDestroy();
+    }
+});
+export { ActionArity };

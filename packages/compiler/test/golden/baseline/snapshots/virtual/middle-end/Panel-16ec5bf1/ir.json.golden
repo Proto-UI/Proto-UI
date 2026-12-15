@@ -1,0 +1,182 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "source": {
+    "file": "entry.ts",
+    "start": 84,
+    "end": 596
+  },
+  "props": [
+    {
+      "id": "prop:value",
+      "name": "value",
+      "type": "data:0",
+      "source": {
+        "file": "entry.ts",
+        "start": 176,
+        "end": 241
+      },
+      "controlMode": "dynamic"
+    },
+    {
+      "id": "prop:fallback",
+      "name": "fallback",
+      "type": "text",
+      "source": {
+        "file": "entry.ts",
+        "start": 251,
+        "end": 296
+      },
+      "default": {
+        "kind": "text",
+        "value": "init"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_local:1",
+        "name": "local",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 328,
+          "end": 411
+        }
+      },
+      "init": "init_local:2"
+    }
+  ],
+  "signals": [
+    {
+      "id": "ev_change:3",
+      "name": "change",
+      "type": "text",
+      "source": {
+        "file": "entry.ts",
+        "start": 434,
+        "end": 468
+      }
+    }
+  ],
+  "controlled": [
+    {
+      "prop": "prop:value",
+      "signal": "ev_change:3",
+      "local": "st_local:1",
+      "source": {
+        "file": "entry.ts",
+        "start": 476,
+        "end": 525
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_local:2",
+        "name": "init_local",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 376,
+          "end": 408
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:fallback"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 384,
+            "end": 408
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:fallback"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:4",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 569,
+          "end": 584
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_local:1"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 569,
+            "end": 584
+          }
+        }
+      ],
+      "dependencies": [
+        "st_local:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:4",
+        "source": {
+          "file": "entry.ts",
+          "start": 569,
+          "end": 584
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 548,
+      "end": 586
+    }
+  },
+  "types": [
+    {
+      "kind": "presence",
+      "value": "text",
+      "source": {
+        "file": "entry.ts",
+        "start": 176,
+        "end": 241
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

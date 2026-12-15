@@ -1,0 +1,42 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+type Data0 = {
+    readonly value: number;
+};
+type Data1 = {
+    readonly error: string;
+};
+type Data2 = {
+    readonly kind: "err";
+    readonly error: string;
+} | {
+    readonly kind: "ok";
+    readonly value: number;
+};
+type Data3 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: Data2;
+};
+const InputKey = Symbol();
+const readInputOwner = (vm: object) => (vm as {
+    [InputKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[InputKey];
+const Input = Vue.extend({
+    name: "Input",
+    data() {
+        const $vm = this;
+        Object.defineProperty($vm, InputKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {}, [])
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readInputOwner(this).render(h);
+    }
+});
+export { Input };

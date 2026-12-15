@@ -1,0 +1,12 @@
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { createElement } from "react";
+export interface HookProbeProps {
+    readonly onFirst?: (value: void) => void;
+    readonly onSecond?: (value: void) => void;
+}
+function HookProbe(_props: HookProbeProps) {
+    readCallback(_props.onFirst, "HookProbe.onFirst");
+    readCallback(_props.onSecond, "HookProbe.onSecond");
+    return createElement("span", null);
+}
+export { HookProbe };

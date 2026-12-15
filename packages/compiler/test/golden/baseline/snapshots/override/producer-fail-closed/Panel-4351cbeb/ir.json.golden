@@ -1,0 +1,141 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "source": {
+    "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+    "start": 286,
+    "end": 483
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "text:1",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+          "start": 257,
+          "end": 261
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "a"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+            "start": 257,
+            "end": 261
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:2",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+          "start": 257,
+          "end": 261
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "b"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+            "start": 257,
+            "end": 261
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "section",
+    "children": [
+      {
+        "kind": "element",
+        "tag": "button",
+        "children": [
+          {
+            "kind": "text",
+            "value": "text:1",
+            "source": {
+              "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+              "start": 257,
+              "end": 261
+            }
+          }
+        ],
+        "source": {
+          "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+          "start": 242,
+          "end": 263
+        }
+      },
+      {
+        "kind": "element",
+        "tag": "span",
+        "children": [
+          {
+            "kind": "text",
+            "value": "text:2",
+            "source": {
+              "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+              "start": 257,
+              "end": 261
+            }
+          }
+        ],
+        "source": {
+          "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+          "start": 242,
+          "end": 263
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+      "start": 428,
+      "end": 470
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

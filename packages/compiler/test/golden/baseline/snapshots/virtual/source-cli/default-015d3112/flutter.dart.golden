@@ -1,0 +1,127 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+final class ToggleData1 {
+  const ToggleData1({required this.active});
+  final bool active;
+  @override bool operator ==(Object other) => other is ToggleData1 && active == other.active;
+  @override int get hashCode => Object.hashAll([ToggleData1, active]);
+}
+
+class Toggle extends StatefulWidget {
+  const Toggle({super.key, this.active, this.defaultActive = false, this.disabled = false, this.onActiveChange});
+  final bool? active;
+  final bool defaultActive;
+  final bool disabled;
+  final ValueChanged<ToggleData1>? onActiveChange;
+  @override State<Toggle> createState() => ToggleState();
+}
+
+class ToggleState extends State<Toggle> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late Toggle _inputs;
+  late final ToggleHandle handle = ToggleHandle._(this);
+  late bool _constructor;
+
+  @override
+  void initState() {
+    super.initState();
+    _inputs = widget;
+    _constructor = _init_constructor();
+  }
+
+  @override
+  void didUpdateWidget(covariant Toggle oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ((oldWidget.active == null) != (widget.active == null)) throw ArgumentError('Fixed input "active" cannot switch presence.');
+    _inputs = widget;
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  bool _init_constructor() {
+    return _inputs.defaultActive;
+  }
+
+  bool _active() {
+    final input = _inputs.active;
+    return ((input != null) ? input : _constructor);
+  }
+
+  ProtoActionDispatch<void> _activate() {
+    return _actions.run<void>(() {
+      var pending_constructor = _constructor;
+      bool read_active() {
+        final input = _inputs.active;
+        return ((input != null) ? input : pending_constructor);
+      }
+      (ToggleData1,)? pendingEffect;
+      if (_inputs.disabled) {
+        return;
+      }
+      final next = !(read_active());
+      if ((_inputs.active == null)) {
+        pending_constructor = next;
+      }
+      pendingEffect = (ToggleData1(active: next),);
+      _constructor = pending_constructor;
+      if (!_viewRetiring) setState(() {});
+      final effectSnapshot = pendingEffect;
+      pendingEffect = null;
+      if (effectSnapshot case final (ToggleData1,) preparedEffect) {
+        _actions.effect(() { widget.onActiveChange?.call(preparedEffect.$1); });
+      }
+      return;
+    });
+  }
+
+  bool _proj_disabled() {
+    return _inputs.disabled;
+  }
+
+  String _text() {
+    return (_active() ? 'On' : 'Off');
+  }
+
+  List<String> _style() {
+    return const <String>['authoring-toggle'];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(button: true, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () { _activate(); }, child: TokenStyle(tokens: _style(), child: Text(_text()))));
+  }
+}
+
+class ToggleHandle {
+  ToggleHandle._(this._state);
+  final ToggleState _state;
+  bool get active { if (!_state.mounted) throw StateError('Disposed.'); return _state._active(); }
+  bool get disabled { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_disabled(); }
+  ProtoActionDispatch<void> Constructor() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._activate(); }
+}

@@ -1,0 +1,49 @@
+import { type ActionDispatch, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { useFixedInputs } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { HostValueError, omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
+import { type Ref, createElement, forwardRef, useRef } from "react";
+export interface ToggleProps {
+    readonly active?: boolean;
+    readonly onActiveChange?: (value: Data1) => void;
+    readonly ref?: Ref<ToggleHandle>;
+}
+type Data1 = {
+    readonly active: boolean;
+};
+export interface ToggleProjection {
+}
+export interface ToggleHandle extends ToggleProjection {
+    activate(): ActionDispatch<void>;
+}
+const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
+    const $published = useFixedInputs(props, () => ({
+        active: Object.hasOwn(props, "active") ? presentInput(readBool(props.active, "Toggle.active")) : omittedInput,
+        $signal_activeChange: readCallback(props.onActiveChange, "Toggle.onActiveChange")
+    }), ($before, $after) => {
+        if ($before.active.kind !== $after.active.kind)
+            throw new HostValueError("the same input presence for this instance", "Toggle.active");
+    });
+    const $owner = useRetainedInputs($published);
+    function activate(): ActionDispatch<void> {
+        return dispatchAction($owner, $inputs => {
+            const active_2 = $inputs.active;
+            const operand = Object.freeze({ active: active_2.kind === "present" ? !active_2.value : true });
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_activeChange?.(operand);
+            });
+        });
+    }
+    const $handle = useRef<ToggleHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        activate: activate
+    }), [$owner], createElement("button", {
+        type: "button",
+        onClick: () => {
+            if (!$owner.active())
+                return;
+            observeNativeAction(activate());
+        }
+    }, "Toggle"));
+});
+export { Toggle };

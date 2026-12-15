@@ -1,0 +1,44 @@
+import 'package:flutter/widgets.dart';
+
+class Panel extends StatefulWidget {
+  const Panel({super.key, this.value = '', this.second = 'right'});
+  final String value;
+  final String second;
+  @override State<Panel> createState() => PanelState();
+}
+
+class PanelState extends State<Panel> {
+
+  String _select(String prefix) {
+    return (prefix + widget.value);
+  }
+
+  String _first() {
+    return _select('1:');
+  }
+
+  String _select_2(String prefix) {
+    return (prefix + widget.second);
+  }
+
+  String _second() {
+    return _select_2('2:');
+  }
+
+  String _text() {
+    return _first();
+  }
+
+  String _text_2() {
+    return '|';
+  }
+
+  String _text_3() {
+    return _second();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(mainAxisSize: MainAxisSize.min, children: [Text(_text()), Text(_text_2()), Text(_text_3())]);
+  }
+}

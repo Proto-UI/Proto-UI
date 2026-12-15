@@ -1,0 +1,89 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindInputView, bindPress } from "@proto.ui/compiler/support/elements";
+import { readBool, readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+const InputKey = Symbol();
+const readInputOwner = (vm: object) => (vm as {
+    [InputKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: InputHandle;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[InputKey];
+
+interface InputProjection {
+  readonly count: number;
+}
+interface InputHandle extends InputProjection {
+}
+interface InputInputs {
+  readonly disabled: boolean;
+  readonly appearance?: (p: InputProjection) => Partial<CSSStyleDeclaration>;
+}
+const Input = Vue.extend({
+  name: "Input",
+  props: {
+    disabled: { type: null as unknown as PropType<boolean>, default: false },
+    appearance: { type: Function as PropType<(p: InputProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): InputInputs => ({ disabled: ($vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "Input.disabled")), appearance: readCallback($vm.appearance, "Input.appearance") });
+    const $published = $read; let $inputs!: InputInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_count: number = 0;
+    const $st: { st_count: { readonly value: number } } = Vue.observable({ st_count: Object.freeze({ value: init_count }) });
+    const fn_acc_disabled = (): boolean => $inputs.disabled;
+    const fn_proj_count = (): number => $st.st_count.value;
+    const act_inc = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        const nextNum = ($st.st_count.value + 1);
+        if (!Object.is($st.st_count.value, nextNum))
+            $st.st_count = Object.freeze({ value: nextNum });
+        return committed;
+      });
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      bindPress($root, $signal, { commit: [() => {
+    observeNativeAction(act_inc());
+}] }, () => { $inputs = $owner.read(); return !(fn_acc_disabled()); });
+    });
+    const $handle: InputHandle = {
+      get count() {
+        $owner.read();
+        return fn_proj_count();
+      },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("button", { style: $inputs.appearance?.(Object.freeze({ count: fn_proj_count() })), attrs: { type: "button", role: "button", "aria-disabled": fn_acc_disabled() ? "true" : "false" } }, []);
+    };
+    Object.defineProperty($vm, InputKey, { value: { render: $render, handle: $handle, mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
+  },
+  render(h: CreateElement): VNode {
+      return readInputOwner(this).render(h);
+  },
+  computed: {
+      handle(): InputHandle {
+          return readInputOwner(this).handle;
+      }
+  },
+  mounted() {
+      readInputOwner(this).mounted();
+  },
+  activated() {
+      readInputOwner(this).activated();
+  },
+  deactivated() {
+      readInputOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readInputOwner(this).beforeDestroy();
+  },
+});
+export { Input, type InputProjection as InputProjection, type InputHandle as InputHandle };

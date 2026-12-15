@@ -1,0 +1,147 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+type loadView = {
+    status: string;
+    $outcome: ActionResult;
+};
+export interface NativeTaskMultiAwaitProjection {
+    readonly status: string;
+}
+export interface NativeTaskMultiAwaitHandle extends NativeTaskMultiAwaitProjection {
+    begin(): ActionDispatch<void>;
+}
+const NativeTaskMultiAwaitKey = Symbol();
+const readNativeTaskMultiAwaitOwner = (vm: object) => (vm as {
+    [NativeTaskMultiAwaitKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: NativeTaskMultiAwaitHandle;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[NativeTaskMultiAwaitKey];
+const NativeTaskMultiAwait = Vue.extend({
+    name: "NativeTaskMultiAwait",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: NativeTaskMultiAwaitProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        let $viewActive = true;
+        const $owner = new LiveInputs(() => undefined);
+        const status = Vue.observable({
+            value: "idle" as string
+        });
+        function load($view: loadView, $task: TaskControl<loadView, number>, amount: number): TaskExit<loadView, number> {
+            const arg: number = 0;
+            return $task.await($signal_2 => ownedDelay(arg, $signal_2), ($view, $task) => {
+                $view.status = "first";
+                status.value = $view.status;
+                $view.$outcome = sendSignals($owner, () => {
+                    $vm.$emit("finished", 7);
+                });
+                const arg_2: number = 0;
+                return $task.await($signal_3 => ownedDelay(arg_2, $signal_3), ($view, $task) => {
+                    $view.status = "done";
+                    status.value = $view.status;
+                    $view.$outcome = sendSignals($owner, () => {
+                        $vm.$emit("finished", 8);
+                    });
+                    return $task.complete(8);
+                });
+            });
+        }
+        const $loadTasks = new OwnedTaskGroup<loadView, number>("latest", $enter => dispatchAction($owner, () => $enter($body => {
+            const $view: loadView = {
+                status: status.value,
+                $outcome: committed
+            };
+            $body($view);
+            return $view.$outcome;
+        })), true);
+        function begin(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $loadTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => load($view_2, $task_2, 7), observeNativeTask);
+                });
+            });
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $loadTasks.bindView($signal);
+        });
+        Object.defineProperty($vm, NativeTaskMultiAwaitKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("button", {
+                    style: readCallback($vm.appearance, "NativeTaskMultiAwait.appearance")?.(Object.freeze({
+                        status: status.value
+                    })),
+                    on: {
+                        click: () => {
+                            if (!$viewActive)
+                                return;
+                            if (!$owner.active())
+                                return;
+                            observeNativeAction(begin());
+                        }
+                    },
+                    attrs: {
+                        type: "button"
+                    }
+                }, [status.value]),
+                handle: Object.freeze({
+                    get status(): string {
+                        $owner.read();
+                        return status.value;
+                    },
+                    begin: begin
+                }),
+                mounted() {
+                    $viewEpoch($vm.$el);
+                },
+                activated() {
+                    $viewActive = true;
+                    $viewEpoch($vm.$el);
+                },
+                deactivated() {
+                    $viewActive = false;
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewActive = false;
+                    $viewEpoch(null);
+                    $owner.release();
+                    $loadTasks.dispose();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readNativeTaskMultiAwaitOwner(this).render(h);
+    },
+    computed: {
+        handle(): NativeTaskMultiAwaitHandle {
+            return readNativeTaskMultiAwaitOwner(this).handle;
+        }
+    },
+    mounted() {
+        readNativeTaskMultiAwaitOwner(this).mounted();
+    },
+    activated() {
+        readNativeTaskMultiAwaitOwner(this).activated();
+    },
+    deactivated() {
+        readNativeTaskMultiAwaitOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readNativeTaskMultiAwaitOwner(this).beforeDestroy();
+    }
+});
+export { NativeTaskMultiAwait };

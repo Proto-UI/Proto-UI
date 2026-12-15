@@ -1,0 +1,640 @@
+/** Vue native storage, VNode construction and lifecycle. No Proto IR or behavior traversal. */
+import ts from 'typescript';
+import { svgAttributeName } from '../capabilities.ts';
+import { vueEvents, vueProp } from '../targets/host-props.ts';
+import type {
+  LocalHostBinding,
+  NativeInput,
+  NativeContextRead,
+  NativeContextProvider,
+  NativeSignal,
+} from '../emit/typescript-local.ts';
+import {
+  call,
+  factory as f,
+  identifier as id,
+  member,
+  property,
+  readonlyField,
+  scalarType,
+} from '../emit/typescript-ast.ts';
+import {
+  tsVariable as variable,
+  tsParam as param,
+  tsBlock as block,
+} from '../emit/typescript-flow.ts';
+
+const object = (entries: readonly ts.ObjectLiteralElementLike[]) =>
+  f.createObjectLiteralExpression(entries, true);
+const ret = f.createReturnStatement;
+const stmt = f.createExpressionStatement;
+const arrow = (params: readonly ts.ParameterDeclaration[], body: ts.Expression | ts.Block) =>
+  f.createArrowFunction(undefined, undefined, params, undefined, undefined, body);
+const method = (
+  name: string,
+  params: readonly ts.ParameterDeclaration[],
+  body: readonly ts.Statement[],
+  type?: ts.TypeNode
+) =>
+  f.createMethodDeclaration(
+    undefined,
+    undefined,
+    name,
+    undefined,
+    undefined,
+    params,
+    type,
+    block(body)
+  );
+
+// Vue's Boolean constructor casts absent props and attribute strings before validation.
+// Preserve the raw value for the checked reader, including fixed-instance presence.
+export function vuePropConstructor(domain: NativeInput['domain']) {
+  if (domain === 'number') return 'Number';
+  if (domain === 'text' || domain === 'text-literal') return 'String';
+  if (domain === 'tokens' || domain === 'text-list') return 'Array';
+  return null;
+}
+
+// Vue patches individual props in sequence. One pre-flush publication keeps sync
+// observers of exposed getters on the last complete set until patching finishes.
+export function vueInputFrame(props: string, name: string, vue: (name: string) => ts.Identifier) {
+  const value = member(id(name), 'value');
+  const init = f.createCallExpression(vue('shallowRef'), [f.createTypeQueryNode(id(props))], []);
+  const publish = f.createAssignment(
+    value,
+    f.createObjectLiteralExpression([f.createSpreadAssignment(id(props))])
+  );
+  return {
+    read: f.createNonNullExpression(value),
+    setup: [
+      variable(name, init),
+      stmt(call(vue('watchEffect'), [arrow([], block([stmt(publish)]))])),
+    ],
+  };
+}
+
+// Vue 2 can call render through a Proxy and hooks on the raw instance. A hidden
+// property on the instance gives both receivers the same closure without data proxies.
+export function vue2Instance(
+  key: ts.Identifier,
+  read: ts.Identifier,
+  element: ts.TypeNode,
+  vnode: ts.TypeNode,
+  handle: string | undefined,
+  provides: boolean,
+  hooks: readonly string[]
+) {
+  const renderParams = [param('h', element)];
+  const fields = [
+    readonlyField('render', f.createFunctionTypeNode(undefined, renderParams, vnode)),
+  ];
+  const access = (key: string) => member(call(read, [f.createThis()]), key);
+  const options: ts.ObjectLiteralElementLike[] = [
+    method('render', renderParams, [ret(call(access('render'), [id('h')]))], vnode),
+  ];
+  if (handle) {
+    const type = f.createTypeReferenceNode(handle);
+    fields.push(readonlyField('handle', type));
+    options.push(
+      property('computed', object([method('handle', [], [ret(access('handle'))], type)]))
+    );
+  }
+  if (provides) {
+    const type = f.createTypeReferenceNode('Record', [
+      f.createTypeReferenceNode('PropertyKey'),
+      f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword),
+    ]);
+    fields.push(readonlyField('provide', f.createFunctionTypeNode(undefined, [], type)));
+    options.push(method('provide', [], [ret(call(access('provide')))], type));
+  }
+  for (const name of hooks) {
+    fields.push(readonlyField(name, f.createFunctionTypeNode(undefined, [], scalarType('unit'))));
+    options.push(method(name, [], [stmt(call(access(name)))]));
+  }
+  const instance = f.createTypeLiteralNode([
+    f.createPropertySignature(
+      undefined,
+      f.createComputedPropertyName(key),
+      undefined,
+      f.createTypeLiteralNode(fields)
+    ),
+  ]);
+  const reader = arrow(
+    [param('vm', f.createKeywordTypeNode(ts.SyntaxKind.ObjectKeyword))],
+    f.createElementAccessExpression(f.createAsExpression(id('vm'), instance), key)
+  );
+  return { declarations: [variable(key, call(id('Symbol'))), variable(read, reader)], options };
+}
+
+export type VueApi = typeof vue2LocalBinding | typeof vue3LocalBinding;
+
+/** The two versions use the same language compiler; this binding chooses only SDK operations. */
+function vueLocalBinding<const T extends { target: string; composition: boolean }>(api: T) {
+  const legacy = !api.composition;
+  const bind: LocalHostBinding = ({
+    names,
+    imports,
+    localName,
+    authoredName,
+    props,
+    hasChildren,
+    hasEvents,
+    hasOwner,
+    projectsInputs,
+    trustedHostTypes,
+  }) => {
+    const vue = (name: string, typeOnly = false) => id(imports.add('vue', name, name, typeOnly));
+    const hName = legacy ? names.take('h') : vue('h').text;
+    const h = id(hName),
+      vm = id(names.take('$vm')),
+      slots = id(names.take('$slots'));
+    const frame =
+      !legacy && projectsInputs
+        ? vueInputFrame(props, names.take('publishedProps'), vue)
+        : undefined;
+    const inputSource = legacy ? vm : (frame?.read ?? id(props));
+    const active = id(names.take('$viewActive'));
+    const owner = names.take('$owner');
+    const ownerExpr = id(owner);
+    const releaseOwner = () => [stmt(call(member(ownerExpr, 'release')))];
+    let emit: ts.Identifier | undefined;
+    const emits: ts.PropertyAssignment[] = [];
+    let model: ts.PropertyAssignment | undefined;
+    const watchers: ts.Statement[] = [];
+    const inputNames = new Set<string>();
+    const contextDeclarations: ts.Statement[] = [];
+    const contextInjections: {
+      name: string;
+      key: ts.Expression;
+      type: ts.TypeNode;
+      debugName: string;
+      origin: string;
+    }[] = [];
+    let contextProviders: ts.PropertyAssignment[] | undefined;
+    const assignActive = (on: ts.Expression) => stmt(f.createAssignment(active, on));
+    const children = (value: ts.Expression) =>
+      f.createBinaryExpression(
+        value,
+        ts.SyntaxKind.QuestionQuestionToken,
+        f.createArrayLiteralExpression()
+      );
+    const slot = () =>
+      children(
+        legacy
+          ? member(member(vm, '$slots'), 'default')
+          : f.createCallChain(
+              member(slots, 'default'),
+              f.createToken(ts.SyntaxKind.QuestionDotToken),
+              undefined,
+              []
+            )
+      );
+    const inputProperties: ts.PropertyAssignment[] = [];
+    function input(spec: NativeInput) {
+      const name = vueProp(spec.name);
+      inputNames.add(name);
+      const constructor = vuePropConstructor(spec.domain);
+      const type = f.createAsExpression(
+        f.createAsExpression(
+          constructor ? id(constructor) : f.createNull(),
+          f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)
+        ),
+        f.createTypeReferenceNode(vue('PropType', true), [spec.type])
+      );
+      const defaultValue = spec.defaultValue ?? id('undefined');
+      inputProperties.push(
+        property(
+          name,
+          object([
+            property('type', type),
+            spec.optional
+              ? property('default', spec.defaultFactory ? arrow([], defaultValue) : defaultValue)
+              : property('required', f.createTrue()),
+          ])
+        )
+      );
+      return member(inputSource, name);
+    }
+    return {
+      inputAbsence: 'defined-value',
+      input,
+      signal(spec: NativeSignal) {
+        const events = vueEvents(spec.name, spec.model, !legacy);
+        if (legacy && spec.model !== undefined)
+          model = property(
+            'model',
+            object([
+              property('prop', f.createStringLiteral(vueProp(spec.model))),
+              property('event', f.createStringLiteral(events[0]!)),
+            ])
+          );
+        if (!legacy) {
+          for (const name of events)
+            emits.push(
+              property(name, arrow(spec.unit ? [] : [param('_v', spec.type)], f.createTrue()))
+            );
+        }
+        if (!hasOwner) return;
+        if (!legacy) emit ??= id(names.take('$emit'));
+        const send = (name: string, args: readonly ts.Expression[]) =>
+          call(emit ?? member(vm, '$emit'), [f.createStringLiteral(name), ...args]);
+        if (events.length === 1) return (args) => send(events[0]!, args);
+        // Both public events observe the very same prepared payload, even on reentry.
+        const publish = arrow(
+          spec.unit ? [] : [param('value', spec.type)],
+          block(events.map((name) => stmt(send(name, spec.unit ? [] : [id('value')]))))
+        );
+        return (args) => call(publish, args);
+      },
+      contextKey(key, type, _check, _same) {
+        const local = names.take(key.binding.name),
+          valueType = f.createFunctionTypeNode(undefined, [], type),
+          keyType = !legacy
+            ? f.createTypeReferenceNode(vue('InjectionKey', true), [valueType])
+            : undefined;
+        contextDeclarations.push(
+          variable(
+            local,
+            f.createCallExpression(id('Symbol'), undefined, [f.createStringLiteral(key.debugName)]),
+            keyType
+          )
+        );
+        if (key.exportName)
+          contextDeclarations.push(
+            f.createExportDeclaration(
+              undefined,
+              false,
+              f.createNamedExports([f.createExportSpecifier(false, id(local), id(key.exportName))])
+            )
+          );
+        return id(local);
+      },
+      contextRead(key, type, debugName, origin): NativeContextRead {
+        if (legacy) {
+          // Vue 2 still proxies injections and normalized props onto the same instance.
+          let name;
+          do name = names.take(`context_${debugName}`);
+          while (inputNames.has(name));
+          contextInjections.push({ name, key, type, debugName, origin });
+          return {
+            initialize: member(vm, name),
+            value: (reference) => call(reference, []),
+          };
+        }
+        const inject = vue('inject'),
+          requireProvider = id(
+            imports.add('@proto.ui/compiler/support/context', 'requireProvider')
+          ),
+          provider = call(requireProvider, [
+            call(inject, [key, id('undefined')]),
+            f.createStringLiteral(debugName),
+            f.createStringLiteral(origin),
+          ]);
+        return { initialize: provider, value: (reference) => call(reference) };
+      },
+      contextProvide(key, _rendered, read): NativeContextProvider {
+        if (legacy) {
+          (contextProviders ??= []).push(
+            f.createPropertyAssignment(f.createComputedPropertyName(key), read)
+          );
+          return { setup: [], wrap: (view) => view };
+        }
+        return {
+          setup: [stmt(call(vue('provide'), [key, read]))],
+          wrap: (view) => view,
+        };
+      },
+      appearance(type, origin) {
+        const styleType = legacy
+          ? f.createTypeReferenceNode(id('Partial'), [
+              f.createTypeReferenceNode(id('CSSStyleDeclaration')),
+            ])
+          : f.createTypeReferenceNode(vue('CSSProperties', true));
+        const raw = input({
+          name: 'appearance',
+          optional: true,
+          type: f.createFunctionTypeNode(undefined, [param('projection', type)], styleType),
+        });
+        if (trustedHostTypes) return raw;
+        const read = id(imports.add('@proto.ui/compiler/support/values', 'readCallback'));
+        return call(read, [raw, f.createStringLiteral(origin)]);
+      },
+      storage(name, type, writable) {
+        if (legacy && hasOwner && writable) {
+          // Vue 2's setter considers +0 and -0 equal. A frozen scalar box
+          // preserves both values while keeping handle watchers reactive.
+          const numeric = type.kind === ts.SyntaxKind.NumberKeyword;
+          const cell = member(id(name), 'value'),
+            place = numeric ? member(cell, 'value') : cell;
+          const boxed = (value: ts.Expression) =>
+            numeric
+              ? call(member(id('Object'), 'freeze'), [object([property('value', value)])])
+              : value;
+          const Vue = id(imports.addDefault('vue', 'Vue'));
+          return {
+            live: place,
+            rendered: place,
+            initialize(initial) {
+              const value = f.createAsExpression(initial, type);
+              return [
+                variable(
+                  name,
+                  call(member(Vue, 'observable'), [object([property('value', boxed(value))])])
+                ),
+              ];
+            },
+            write(next) {
+              return [stmt(f.createAssignment(cell, boxed(next)))];
+            },
+          };
+        }
+        const value = id(name),
+          place = !legacy && writable ? member(value, 'value') : value;
+        return {
+          live: place,
+          rendered: place,
+          initialize(initial) {
+            return [
+              legacy || !writable
+                ? variable(name, initial, type, legacy && writable)
+                : variable(name, f.createCallExpression(vue('shallowRef'), [type], [initial])),
+            ];
+          },
+          write(next) {
+            if (!writable) throw new TypeError('Cannot write a readonly Vue storage place.');
+            return [stmt(f.createAssignment(place, next))];
+          },
+        };
+      },
+      slot,
+      flattenSlots: true,
+      publicOwner: {
+        expression: ownerExpr,
+        admit(read, check) {
+          return call(id(imports.add('@proto.ui/compiler/support/values', 'acceptedInputs')), [
+            read,
+            check,
+          ]);
+        },
+        initialize(_inputs, reader) {
+          const liveInputs = id(imports.add('@proto.ui/compiler/support/actions', 'LiveInputs'));
+          return [variable(owner, f.createNewExpression(liveInputs, undefined, [reader]))];
+        },
+        observe(read, accept) {
+          const registration = stmt(
+            call(legacy ? member(vm, '$watch') : vue('watch'), [read, accept])
+          );
+          if (!legacy) return [registration];
+          watchers.push(registration);
+          return [];
+        },
+      },
+      stable: (name, initializer) => variable(name, initializer),
+      ...(hasEvents
+        ? { inactive: f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, active) }
+        : {}),
+      ...(legacy ? { notify: () => stmt(call(member(vm, '$forceUpdate'))) } : {}),
+      element(tag, svg, attributes, kids) {
+        const plain: ts.PropertyAssignment[] = [],
+          attrs: ts.PropertyAssignment[] = [];
+        for (const [key, raw] of attributes) {
+          if (!svg && key === 'onClick') {
+            plain.push(
+              legacy ? property('on', object([property('click', raw)])) : property(key, raw)
+            );
+          } else if (key === 'ref') {
+            if (!legacy) plain.push(property(key, raw));
+          } else if (!svg && key === 'className') plain.push(property('class', raw));
+          else if (!svg && key === 'style') plain.push(property(key, raw));
+          else {
+            const name = svg ? svgAttributeName(key) : key === 'tabIndex' ? 'tabindex' : key;
+            const value = !svg && key === 'tabIndex' ? call(id('String'), [raw]) : raw;
+            (legacy ? attrs : plain).push(property(name, value));
+          }
+        }
+        if (attrs.length) plain.push(property('attrs', object(attrs)));
+        return call(h, [
+          f.createStringLiteral(tag),
+          plain.length || legacy ? object(plain) : f.createNull(),
+          f.createArrayLiteralExpression(kids),
+        ]);
+      },
+      module(body, view, rootSlot, handle, lifetime) {
+        const { bind, created, retire } = lifetime ?? { created: [], retire: [] };
+        const epoch = bind && id(names.take('$viewEpoch'));
+        const bindRoot = (on: boolean) =>
+          epoch && bind
+            ? [
+                stmt(
+                  call(epoch, [
+                    on
+                      ? legacy
+                        ? member(vm, '$el')
+                        : member(id(bind.name), 'value')
+                      : f.createNull(),
+                  ])
+                ),
+              ]
+            : [];
+        const mount = [...bindRoot(true), ...created];
+        const dispose = [...bindRoot(false), ...(hasOwner ? releaseOwner() : []), ...retire];
+        const hooks = bind && epoch ? [variable(epoch.text, bind.initializer)] : [];
+        const entries: ts.ObjectLiteralElementLike[] = [
+          property('name', f.createStringLiteral(authoredName)),
+        ];
+        if (model) entries.push(model);
+        if (inputProperties.length) entries.push(property('props', object(inputProperties)));
+        if (legacy && contextInjections.length) {
+          const missingProvider = id(
+            imports.add('@proto.ui/compiler/support/context', 'missingProvider')
+          );
+          entries.push(
+            property(
+              'inject',
+              object(
+                contextInjections.map(({ name, key, debugName, origin }) =>
+                  property(
+                    name,
+                    object([
+                      property('from', key),
+                      property(
+                        'default',
+                        arrow(
+                          [],
+                          call(missingProvider, [
+                            f.createStringLiteral(debugName),
+                            f.createStringLiteral(origin),
+                          ])
+                        )
+                      ),
+                    ])
+                  )
+                )
+              )
+            )
+          );
+        }
+        const activity = hasEvents ? [variable(active.text, f.createTrue(), undefined, true)] : [];
+        const activityStep = (on: boolean) =>
+          hasEvents ? [assignActive(on ? f.createTrue() : f.createFalse())] : [];
+        if (!legacy) {
+          const bindings: ts.BindingElement[] = [];
+          if (hasChildren) bindings.push(f.createBindingElement(undefined, 'slots', slots));
+          if (emits.length) entries.push(property('emits', object(emits)));
+          if (emit) bindings.push(f.createBindingElement(undefined, 'emit', emit));
+          const params = [param(props)];
+          const setupBody = [...(frame?.setup ?? []), ...activity, ...body, ...hooks];
+          if (bind)
+            setupBody.push(
+              variable(
+                bind.name,
+                f.createCallExpression(
+                  vue('shallowRef'),
+                  [
+                    f.createUnionTypeNode([
+                      f.createTypeReferenceNode('HTMLElement'),
+                      f.createLiteralTypeNode(f.createNull()),
+                    ]),
+                  ],
+                  [f.createNull()]
+                )
+              )
+            );
+          const hook = (name: string, steps: ts.Statement[]) => {
+            if (steps.length) setupBody.push(stmt(call(vue(name), [arrow([], block(steps))])));
+          };
+          hook('onMounted', mount);
+          hook('onActivated', [...activityStep(true), ...bindRoot(true)]);
+          hook('onDeactivated', [...activityStep(false), ...bindRoot(false)]);
+          hook('onBeforeUnmount', [...activityStep(false), ...dispose]);
+          if (handle) {
+            const expose = id(names.take('$expose'));
+            bindings.push(f.createBindingElement(undefined, 'expose', expose));
+            setupBody.push(stmt(call(expose, [object(handle.properties)])));
+          }
+          if (bindings.length)
+            params.push(
+              f.createParameterDeclaration(
+                undefined,
+                undefined,
+                f.createObjectBindingPattern(bindings)
+              )
+            );
+          setupBody.push(ret(arrow([], view)));
+          entries.push(method('setup', params, setupBody));
+          return [variable(localName, call(vue('defineComponent'), [object(entries)]))];
+        }
+        const createElementType = f.createTypeReferenceNode(vue('CreateElement', true));
+        const vnodeType = f.createTypeReferenceNode(vue('VNode', true));
+        let renderBody: ts.Expression | ts.Block = view;
+        if (rootSlot) {
+          const selected = id(names.take('children'));
+          renderBody = block([
+            variable(selected, view),
+            ret(
+              f.createConditionalExpression(
+                f.createStrictEquality(member(selected, 'length'), f.createNumericLiteral(1)),
+                undefined,
+                f.createNonNullExpression(f.createElementAccessExpression(selected, 0)),
+                undefined,
+                call(h, [
+                  f.createStringLiteral('span'),
+                  object([
+                    property(
+                      'style',
+                      object([property('display', f.createStringLiteral('contents'))])
+                    ),
+                  ]),
+                  selected,
+                ])
+              )
+            ),
+          ]);
+        }
+        const renderFn = f.createArrowFunction(
+          undefined,
+          undefined,
+          [param(hName, createElementType)],
+          vnodeType,
+          undefined,
+          renderBody
+        );
+        const state: ts.ObjectLiteralElementLike[] = [property('render', renderFn)];
+        if (contextProviders) state.push(method('provide', [], [ret(object(contextProviders))]));
+        if (handle)
+          state.push(
+            property('handle', call(member(id('Object'), 'freeze'), [object(handle.properties)]))
+          );
+        const hookNames: string[] = [];
+        const hook = (name: string, steps: ts.Statement[]) => {
+          if (!steps.length) return;
+          hookNames.push(name);
+          state.push(method(name, [], steps));
+        };
+        hook('created', watchers);
+        hook('mounted', mount);
+        hook('activated', [...activityStep(true), ...bindRoot(true)]);
+        hook('deactivated', [...activityStep(false), ...bindRoot(false)]);
+        hook('beforeDestroy', [...activityStep(false), ...dispose]);
+        const key = id(names.take(`${localName}Key`));
+        const instance = vue2Instance(
+          key,
+          id(names.take(`read${localName}Owner`)),
+          createElementType,
+          vnodeType,
+          handle?.typeName,
+          Boolean(contextProviders),
+          hookNames
+        );
+        const attach = call(member(id('Object'), 'defineProperty'), [
+          vm,
+          key,
+          object([property('value', object(state))]),
+        ]);
+        entries.push(
+          method(
+            'data',
+            [],
+            [
+              variable(vm, f.createThis()),
+              ...activity,
+              ...body,
+              ...hooks,
+              stmt(attach),
+              ret(object([])),
+            ]
+          ),
+          ...instance.options
+        );
+        const Vue = id(imports.addDefault('vue', 'Vue'));
+        // Vue 2 does not infer injected instance members from the inject option.
+        const ctor = contextInjections.length
+          ? f.createAsExpression(
+              Vue,
+              f.createTypeReferenceNode(vue('VueConstructor', true), [
+                f.createIntersectionTypeNode([
+                  f.createTypeReferenceNode(Vue),
+                  f.createTypeLiteralNode(
+                    contextInjections.map(({ name, type }) =>
+                      readonlyField(name, f.createFunctionTypeNode(undefined, [], type))
+                    )
+                  ),
+                ]),
+              ])
+            )
+          : Vue;
+        return [
+          ...instance.declarations,
+          variable(localName, call(member(ctor, 'extend'), [object(entries)])),
+        ];
+      },
+      declarations() {
+        return contextDeclarations;
+      },
+    };
+  };
+  return Object.freeze(Object.assign(bind, api));
+}
+export const vue2LocalBinding = vueLocalBinding({ target: 'vue2', composition: false });
+export const vue3LocalBinding = vueLocalBinding({ target: 'vue3', composition: true });

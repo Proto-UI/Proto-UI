@@ -1,0 +1,218 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+final class PressableData0 {
+  const PressableData0({required this.pressed});
+  final bool pressed;
+  @override bool operator ==(Object other) => other is PressableData0 && pressed == other.pressed;
+  @override int get hashCode => Object.hashAll([PressableData0, pressed]);
+}
+
+class Pressable extends StatefulWidget {
+  const Pressable({super.key, this.disabled = false, this.onLeft});
+  final bool disabled;
+  final ValueChanged<PressableData0>? onLeft;
+  @override State<Pressable> createState() => PressableState();
+}
+
+class PressableState extends State<Pressable> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late final PressableHandle handle = PressableHandle._(this);
+  late bool _hovered;
+  late bool _pressed;
+  late double _moves;
+  late double _leaves;
+  late double _commits;
+
+  @override
+  void initState() {
+    super.initState();
+    _hovered = _init_hovered();
+    _pressed = _init_pressed();
+    _moves = _init_moves();
+    _leaves = _init_leaves();
+    _commits = _init_commits();
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  bool _init_hovered() {
+    return false;
+  }
+
+  bool _init_pressed() {
+    return false;
+  }
+
+  double _init_moves() {
+    return 0.0;
+  }
+
+  double _init_leaves() {
+    return 0.0;
+  }
+
+  double _init_commits() {
+    return 0.0;
+  }
+
+  ProtoActionDispatch<void> _enter() {
+    return _actions.run<void>(() {
+      if (widget.disabled) {
+        return;
+      }
+      _hovered = true;
+      if (!_viewRetiring) setState(() {});
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _leave() {
+    return _actions.run<void>(() {
+      var pending_hovered = _hovered;
+      var pending_pressed = _pressed;
+      final abandoned = pending_pressed;
+      pending_hovered = false;
+      pending_pressed = false;
+      final operand = PressableData0(pressed: abandoned);
+      _hovered = pending_hovered;
+      _pressed = pending_pressed;
+      if (!_viewRetiring) setState(() {});
+      _actions.effect(() { widget.onLeft?.call(operand); });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _countLeave() {
+    return _actions.run<void>(() {
+      _leaves = (_leaves + 1.0);
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _down() {
+    return _actions.run<void>(() {
+      if (widget.disabled) {
+        return;
+      }
+      _pressed = true;
+      if (!_viewRetiring) setState(() {});
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _up() {
+    return _actions.run<void>(() {
+      _pressed = false;
+      if (!_viewRetiring) setState(() {});
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _move() {
+    return _actions.run<void>(() {
+      _moves = (_moves + 1.0);
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _cancel() {
+    return _actions.run<void>(() {
+      _hovered = false;
+      _pressed = false;
+      if (!_viewRetiring) setState(() {});
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _commit() {
+    return _actions.run<void>(() {
+      _pressed = false;
+      _commits = (_commits + 1.0);
+      if (!_viewRetiring) setState(() {});
+      return;
+    });
+  }
+
+  bool _proj_hovered() {
+    return _hovered;
+  }
+
+  bool _proj_pressed() {
+    return _pressed;
+  }
+
+  double _proj_moves() {
+    return _moves;
+  }
+
+  double _proj_leaves() {
+    return _leaves;
+  }
+
+  double _proj_commits() {
+    return _commits;
+  }
+
+  String _label(bool hovered, bool pressed) {
+    if (pressed) {
+      return 'pressed';
+    }
+    if (hovered) {
+      return 'hovered';
+    }
+    return 'resting';
+  }
+
+  String _shown() {
+    return _label(_hovered, _pressed);
+  }
+
+  String _text() {
+    return _shown();
+  }
+
+  List<String> _style() {
+    return const <String>['pressable'];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(onEnter: (e) { _enter(); }, onExit: (e) { _leave(); _countLeave(); }, onHover: (e) { _move(); }, child: Listener(onPointerDown: (e) { _down(); }, onPointerMove: (e) { _move(); }, onPointerUp: (e) { _up(); }, onPointerCancel: (e) { _cancel(); }, child: Semantics(button: true, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () { _commit(); }, child: TokenStyle(tokens: _style(), child: Text(_text()))))));
+  }
+}
+
+class PressableHandle {
+  PressableHandle._(this._state);
+  final PressableState _state;
+  bool get hovered { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_hovered(); }
+  bool get pressed { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_pressed(); }
+  double get moves { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_moves(); }
+  double get leaves { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_leaves(); }
+  double get commits { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_commits(); }
+}

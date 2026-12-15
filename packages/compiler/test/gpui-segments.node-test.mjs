@@ -120,6 +120,10 @@ serde_json = "1"
     ],
   });
   const modules = { counter, version: latchedVersion(), ledger: mixedLedger() };
+  // Required fields retain their public names even when an imported unit variant
+  // would capture a same-named constructor parameter. The Rust trace calls new by position.
+  modules.ledger.props.find((p) => p.id === 'allowed').name = 'Queued';
+  modules.ledger.props.find((p) => p.id === 'initial').name = 'Disposed';
   // Public argument names must not capture the generated dispatch closure's parameters.
   modules.version.behaviors.find((fn) => fn.binding.id === 'verify').params[0].name = 'cx';
   modules.ledger.behaviors.find((fn) => fn.binding.id === 'rename').params[0].name = 'view';

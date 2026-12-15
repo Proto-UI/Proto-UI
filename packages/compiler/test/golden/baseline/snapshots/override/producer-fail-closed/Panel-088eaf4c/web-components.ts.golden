@@ -1,0 +1,144 @@
+import { type ActionDispatch, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
+import { bindInputView, bindPress } from "@proto.ui/compiler/support/elements";
+import { createFocusTarget } from "@proto.ui/compiler/support/traits";
+import { readBool } from "@proto.ui/compiler/support/values";
+
+type Data0 = "Control";
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+interface PanelInputs {
+  readonly instanceAssociations?: InstanceAssociations;
+}
+export class Panel extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["instanceAssociations"]); }
+  #_t_instanceAssociations: InstanceAssociations | undefined;
+  #s!: boolean;
+  #s_2!: boolean;
+  #s_3!: boolean;
+  #_in: PanelInputs | undefined;
+  #_with<T>(v: PanelInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<PanelInputs>(() => this.#_read()); }
+  #_foc = createFocusTarget();
+  #_lbl = createLabelParticipant();
+  #_root: HTMLElement | undefined;
+  #_bind = bindInputView((root, signal) => {
+    bindPress(root, signal, { commit: [() => { observeNativeAction(this.#a_2()); }] }, () => this.#_with(this.#_owner.read(), () => !(this.#m_5())));
+    this.#_foc.attach(root, signal, (f, v) => { observeNativeAction(this.#a(f, v)); }, () => this.#_with(this.#_owner.read(), () => !(this.#m_5() || this.#m_3())));
+    this.#_lbl.attach(root, signal, { naming: false, activation: false }, (cur, src) => { if ((cur() && (() => this.#_with(this.#_owner.read(), () => !(this.#m_5())))())) this.#_foc.focusSelf({ reason: src === "pointer" ? "pointer" : "programmatic" }); if ((cur() && (() => this.#_with(this.#_owner.read(), () => !(this.#m_5())))())) observeNativeAction(this.#a_2()); });
+  });
+  #m(): boolean {
+    return false;
+  }
+  #m_2(): Data0 {
+    return "Control";
+  }
+  #m_3(): boolean {
+    return false;
+  }
+  #m_4(): Data0 {
+    return this.#m_2();
+  }
+  #m_5(): boolean {
+    return this.#s_3;
+  }
+  #m_6(): boolean {
+    return false;
+  }
+  #m_7(): boolean {
+    return false;
+  }
+  get instanceAssociations(): InstanceAssociations | undefined { return this.#_t_instanceAssociations; }
+  set instanceAssociations(value: InstanceAssociations | undefined) { this.#_t_instanceAssociations = value; this.#_lbl.update(value); }
+  #a(value0: boolean, value1: boolean): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const value0V = readBool(value0, "Panel.publishFocus.value0");
+    const value1V = readBool(value1, "Panel.publishFocus.value1");
+    const $run = ($inputs: PanelInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        const before_2 = this.#s_2;
+        this.#s = value0V;
+        this.#s_2 = value1V;
+        const $previous0 = before;
+        const $previous1 = before_2;
+        const $c0 = !($previous0 === this.#s);
+        const $c1 = !($previous1 === this.#s_2);
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #a_2(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = ($inputs: PanelInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #_read(): PanelInputs {
+    return {
+      instanceAssociations: this.#_t_instanceAssociations,
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m_6();
+    this.#s_2 = this.#m_7();
+    this.#s_3 = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("div");
+      _root.setAttribute("role", "heading");
+      _root.setAttribute("data-pui-a11y-actions", "activate");
+      this.#_root = _root;
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_root!.setAttribute("tabindex", this.#m_3() ? "-1" : "0");
+    this.#_root!.setAttribute("aria-label", this.#m_4());
+    this.#_root!.setAttribute("aria-disabled", this.#m_5() ? "true" : "false");
+  }
+}

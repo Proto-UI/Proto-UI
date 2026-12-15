@@ -1,0 +1,30 @@
+import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+export interface ClockProjection {
+}
+export interface ClockHandle extends ClockProjection {
+    sample(): ActionDispatch<void>;
+}
+const Clock = defineComponent({
+    name: "Clock",
+    setup(_props, { expose: $expose }) {
+        const $owner = new LiveInputs(() => undefined);
+        const sample_2 = shallowRef<number>(0);
+        function sample(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let sample_3: number = sample_2.value;
+                sample_3 = performance.now();
+                sample_2.value = sample_3;
+                return;
+            });
+        }
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            sample: sample
+        });
+        return () => h("span", null, []);
+    }
+});
+export { Clock };

@@ -1,0 +1,62 @@
+import { readBool } from "@proto.ui/compiler/support/values";
+import { createElement, useState } from "react";
+export interface PanelProps {
+    readonly left?: boolean;
+    readonly right?: boolean;
+}
+type Data0 = {
+    readonly value: string;
+};
+type Data1 = {
+    readonly error: string;
+};
+type Data2 = {
+    readonly kind: "err";
+    readonly error: string;
+} | {
+    readonly kind: "ok";
+    readonly value: string;
+};
+function init_first(left_2: boolean): Data2 {
+    return left_2 ? Object.freeze({ kind: "ok" as const, value: "left-ok" }) : Object.freeze({ kind: "err" as const, error: "left-error/" });
+}
+function init_second(right_2: boolean): Data2 {
+    return right_2 ? Object.freeze({ kind: "ok" as const, value: "right-ok" }) : Object.freeze({ kind: "err" as const, error: "right-error" });
+}
+function describe(first_2: Data2, second_2: Data2): string {
+    const tag = first_2.kind;
+    switch (first_2.kind) {
+        case "err": {
+            const other = second_2.kind;
+            switch (second_2.kind) {
+                case "err": {
+                    return first_2.error + second_2.error;
+                    break;
+                }
+                case "ok": {
+                    return first_2.error + second_2.value;
+                    break;
+                }
+            }
+            break;
+        }
+        case "ok": {
+            break;
+        }
+    }
+    return first_2.value;
+}
+function label(first_2: Data2, second_2: Data2): string {
+    return describe(first_2, second_2);
+}
+function text(first_2: Data2, second_2: Data2): string {
+    return label(first_2, second_2);
+}
+function Panel(props: PanelProps) {
+    const left = Object.hasOwn(props, "left") ? readBool(props.left, "Panel.left") : false;
+    const right = Object.hasOwn(props, "right") ? readBool(props.right, "Panel.right") : false;
+    const [first] = useState<Data2>(() => init_first(left));
+    const [second] = useState<Data2>(() => init_second(right));
+    return createElement("span", null, text(first, second));
+}
+export { Panel };

@@ -1,0 +1,53 @@
+import { missingInput, readBool } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+const ParityKey = Symbol();
+const readParityOwner = (vm: object) => (vm as {
+    [ParityKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[ParityKey];
+const Parity = Vue.extend({
+    name: "Parity",
+    props: {
+        same_true: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        equal_true: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        different_false: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        nested_true: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        nested_different_false: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        }
+    },
+    data() {
+        const $vm = this;
+        Object.defineProperty($vm, ParityKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const same_true = $vm.same_true as unknown === undefined ? missingInput("Parity.same_true") : readBool($vm.same_true, "Parity.same_true");
+                    const equal_true = $vm.equal_true as unknown === undefined ? missingInput("Parity.equal_true") : readBool($vm.equal_true, "Parity.equal_true");
+                    const different_false = $vm.different_false as unknown === undefined ? missingInput("Parity.different_false") : readBool($vm.different_false, "Parity.different_false");
+                    const nested_true = $vm.nested_true as unknown === undefined ? missingInput("Parity.nested_true") : readBool($vm.nested_true, "Parity.nested_true");
+                    const nested_different_false = $vm.nested_different_false as unknown === undefined ? missingInput("Parity.nested_different_false") : readBool($vm.nested_different_false, "Parity.nested_different_false");
+                    return h("div", {}, []);
+                })()
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readParityOwner(this).render(h);
+    }
+});
+export { Parity };

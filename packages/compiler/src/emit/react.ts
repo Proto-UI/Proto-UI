@@ -1,4 +1,5 @@
 /** React host realization with a direct TypeScript AST path for proven local components. */
+import ts from 'typescript';
 import {
   bitsToNumber,
   capabilityActionIds,
@@ -9,35 +10,46 @@ import {
   viewNodes,
   type CapabilityKind,
   type CapabilityUse,
-  type ChildView,
-  type CommitEffect,
   type ComponentBody,
   type ComponentIR,
   type DataRef,
   type ElementView,
   type Expr,
-  type Geometry,
   type InputBinding,
-  type SourceSpan,
-  type Stmt,
   type ValueType,
-  type ViewNode,
 } from '../ir.ts';
-import { lowerLocalReact } from './react-ast.ts';
-import { printFile } from './typescript-ast.ts';
-import { capabilityTag, PREFERENCE_KEYS } from '../capabilities.ts';
+import {
+  printExpression,
+  printNode,
+  factory as tsFactory,
+  identifier,
+  member,
+  call,
+  hostExpression,
+} from './typescript-ast.ts';
+import { tsVariable, tsBlock, tsParam, tsTaskCall, type TsDelivery } from './typescript-flow.ts';
+import { PREFERENCE_KEYS } from '../capabilities.ts';
 import {
   affectedObservers,
-  analyzeComponent,
   mapExpr,
   runReadsInputs,
   trivialPureValue,
+  type LoweredUnit,
 } from '../middle.ts';
-import { requireExternBinding, type ReactExternBindings } from '../targets/extern-bindings.ts';
-import { reject, unsupportedHostName } from '../targets/validate.ts';
+import type { ReactExternBindings } from '../targets/extern-bindings.ts';
+import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
+import { validateReactProps } from '../targets/host-props.ts';
+import {
+  controlledInputs,
+  fixedInputCheck,
+  inputSelector,
+  lowerInputRead,
+} from './typescript-input.ts';
+import { reactCallback, reactInputState } from '../hosts/react.ts';
+import { moduleValueReader } from './typescript-data.ts';
+import { reject } from '../targets/validate.ts';
 import {
   CodeWriter,
-  IDENT_RE,
   ImportBag,
   NameAllocator,
   memberAccessExpr as mem,
@@ -45,35 +57,28 @@ import {
   quoteStr as q,
 } from './code-writer.ts';
 import {
-  SCALAR_READ,
-  actionCompletion,
   allocDataUsage,
-  anatomyCallCode,
   bodyFacts,
   buildAnatomyFamilies,
   capInputFn,
   capObjLiteral,
-  checkChildParentTopology,
-  checkSignalEventCollisions,
   collectAnatomyClaims,
   collectPresViewVals,
   collectTraitPropTypes,
-  collectWindowRenderers,
   emitAnatomyClaimAttachments,
   emitAnatomyInterfaces,
   emitDataDecls,
   emitDispatchShell,
-  emitDomEventConnection,
+  emitDomEventConnections,
   emitEquality,
-  emitEffectCallback,
-  emitExpr as emitTsExpr,
+  lowerEquality,
+  emitView,
+  emitExprNode as emitTsExprNode,
   emitHandleInterface,
   emitPartAliases,
   emitPresentationAttachments,
   emitProjectionInterface,
   emitPropsInterface,
-  emitReadValue,
-  emitTaskCommitSelection,
   emitTaskPublication,
   emitTraitAttachments,
   emitTsType,
@@ -83,7 +88,6 @@ import {
   moduleTsContext,
   observeDiff,
   overlayKeepsExpr,
-  propPresence,
   rootA11yEntries,
   spanLit,
   emitStmtList,
@@ -100,7 +104,6 @@ export interface ReactEmitOptions {
   readonly minimumReact?: string;
 }
 
-const RESERVED = new Set(['key', 'ref', '__self', '__source', '__proto__']);
 const VERSIONED = /^use(?:PublishedInputs|ProvidedContext|Retained|TaskLifetime)/;
 const SUP = '@proto.ui/compiler/support/';
 const PRES_CTRLS = [
@@ -130,60 +133,6 @@ export function supportsEarlierReact(minimum?: string): boolean {
   return maj < 19 || (maj === 19 && min < 2);
 }
 
-/** Reject owned root input listeners that would hear composed children, or incomplete trigger surfaces. */
-function checkOwnedRootInput(ir: ComponentIR): void {
-  const byId = new Map(componentBodies(ir).map((b) => [b.id, b]));
-  const find = <K extends CapabilityKind>(b: ComponentBody, k: K) =>
-    capabilityOf(b.capabilities, k);
-  const sites = (v: ViewNode) =>
-    [...viewNodes(v)].filter((n): n is ChildView => n.kind === 'child');
-  for (const body of componentBodies(ir)) {
-    if (!sites(body.view).length) continue;
-    const nextTrig = (b: ComponentBody) =>
-      find(b, 'trigger')
-        ? sites(b.view)
-            .map((s) => byId.get(s.component)!)
-            .find((c) => find(c, 'trigger'))
-        : undefined;
-    const grouped = nextTrig(body);
-    if (grouped) {
-      let leaf = grouped;
-      for (let n = nextTrig(leaf); n; n = nextTrig(leaf)) leaf = n;
-      const acc = find(body, 'accessible'),
-        proj = find(leaf, 'accessible');
-      const bad =
-        (body.view.kind === 'element' && body.view.tag === 'button') ||
-        (Boolean(find(body, 'focus')) && !find(leaf, 'focus')) ||
-        (Boolean(acc) &&
-          ((acc!.meta?.role !== undefined && acc!.meta.role !== proj?.meta?.role) ||
-            Boolean(capInputFn(acc, 'name') || capInputFn(acc, 'pressed')) ||
-            (Boolean(capInputFn(acc, 'disabled')) && !capInputFn(proj, 'disabled')) ||
-            (Boolean(acc!.callback) && !proj?.callback)));
-      if (bad)
-        reject(
-          'host-lowering',
-          acc?.source ?? find(body, 'trigger')!.source,
-          'The react target needs a shared focus and accessibility projection for this trigger surface.',
-          [body.id, leaf.id]
-        );
-    }
-    const conn = body.connections?.find(
-      ({ event, scope }) =>
-        !scope &&
-        (event === 'pointer.down' ||
-          event.startsWith('key.') ||
-          (event.startsWith('press.') && !grouped))
-    );
-    if (conn)
-      reject(
-        'host-lowering',
-        conn.source,
-        `The react target does not lower ${q(body.name)} yet: it connects ${conn.event} on a root that composes a child component, which would also hear the child's input.`,
-        [body.id]
-      );
-  }
-}
-
 interface ExprHooks {
   prop: (p: InputBinding) => string;
   field: (id: string) => string;
@@ -191,36 +140,21 @@ interface ExprHooks {
   part?: (famId: string) => string;
   locals: Map<string, string>;
 }
-/** React's statement printing: leaves receive printed values; a return its printed value. */
-type ReactOps = Pick<StmtOps, 'fail' | 'task' | 'commit'> & {
-  set?: (t: string, v: string, sc: NameAllocator) => void;
-  emit?: (t: string, v: string, sc: NameAllocator) => void;
-  call?: (st: Extract<Stmt, { kind: 'call' }>, args: string[], sc: NameAllocator) => void;
-  ret?: (v?: string) => void;
+type ReactOps = Pick<StmtOps, 'fail' | 'task' | 'publish' | 'result' | 'delivery'> & {
+  set?: (t: string, v: ts.Expression, sc: NameAllocator) => readonly ts.Statement[];
 };
 
 /** Emit a complete TypeScript/TSX React module for a Structured HIR v6 component unit. */
-export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions = {}): string {
+export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {}): string {
   const earlier = supportsEarlierReact(options.minimumReact),
     trusted = options.trustedHostTypes ?? false;
-  checkChildParentTopology(
-    authored,
-    (component) =>
-      `The React backend does not yet support logical keyed child identity for ${q(component)} across different host element parents. This is a missing backend capability for valid component topology, even when the current keys are distinct.`
-  );
-  checkOwnedRootInput(authored);
-
-  const unit = analyzeComponent(authored, 'react'),
-    ir = unit.ir,
+  const ir = unit.ir,
     bodies = componentBodies(ir);
-  const localAst = lowerLocalReact(unit, options.componentName);
-  if (localAst) return printFile(localAst);
   const triggerBodies = triggerBodyIds(bodies);
-  const windowRenderers = collectWindowRenderers(bodies);
 
   const names = new NameAllocator();
   const reservedNames =
-    'Error RangeError Object Number String Symbol Promise ReturnType HTMLElement performance $props $ref $inputs $self $owner $handle $view $task $tasks $signal $effects $before $after $bindInputs $run $retireTasks $geometry $overlay $window $presence $material $preferences $nativeControl $focusTarget $triggerRoute $labelParticipant $portalOwner $setPortalOwner $refresh $revision $windowRequest $publishView $updateNativeControl $sample $facts'.split(
+    'Error RangeError Object Number String Symbol Promise ReturnType HTMLElement performance $props $ref $inputs $self $owner $handle $tasks $signal $effects $before $after $bindInputs $run $retireTasks $geometry $overlay $window $presence $material $preferences $nativeControl $focusTarget $triggerRoute $labelParticipant $portalOwner $setPortalOwner $refresh $revision $windowRequest $publishView $updateNativeControl $sample $facts'.split(
       ' '
     );
   for (const r of reservedNames) names.take(r);
@@ -242,19 +176,32 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         )
       : useMod(n === 'useCreatedActions' ? 'react/retained' : 'react', n, t);
 
-  const claimed = new Map<string, string>();
-  const claim = (n: string, owner: string, src: SourceSpan) => {
-    const prev = claimed.get(n);
-    if (prev !== undefined)
-      unsupportedHostName('react', n, src, 'Two native exports require this module binding.', [
-        prev,
-        owner,
-      ]);
-    claimed.set(n, owner);
-  };
+  const claim = moduleExports(unit);
+
+  const compNames = new Map(
+    bodies.map((b) => {
+      const pub = b === ir && options.componentName ? options.componentName : b.name;
+      validateReactProps(b, unit.bodies.get(b.id)!);
+      const facts = bodyFacts(b, triggerBodies);
+      claim(pub, b.id, b.source);
+      claim(`${pub}Props`, b.id, b.source);
+      if (b.projections.length) claim(`${pub}Projection`, b.id, b.source);
+      if (facts.hasHandle) claim(`${pub}Handle`, b.id, b.source);
+      return [
+        b.id,
+        {
+          pub,
+          local: names.take(pub),
+          facts,
+          propsT: names.take(`${pub}Props`),
+          projT: b.projections.length ? names.take(`${pub}Projection`) : '',
+          handleT: facts.hasHandle ? names.take(`${pub}Handle`) : '',
+        },
+      ] as const;
+    })
+  );
 
   const dataUsage = allocDataUsage(ir, names);
-  const neededReaders = new Set<number>();
 
   const usedKeys = new Set(
     bodies.flatMap((b) => [...b.consumes.map((c) => c.key), ...b.provides.map((p) => p.key)])
@@ -262,75 +209,23 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
   const keys = new Map<string, { key: ComponentIR['keys'][number]; name: string }>();
   for (const k of ir.keys) {
     if (k.exportName === undefined && !usedKeys.has(k.binding.id)) continue;
-    if (k.exportName !== undefined) claim(k.exportName, k.binding.id, k.binding.source);
     keys.set(k.binding.id, { key: k, name: names.take(k.exportName ?? k.binding.name) });
   }
 
   const families = buildAnatomyFamilies(ir, names);
 
-  const externs = new Map<
-    string,
-    { extern: ComponentIR['externs'][number]; local: string; result: string; localResult: string }
-  >();
-  for (const { extern, source, callPath } of unit.reachedExterns) {
-    const b = requireExternBinding(extern, 'react', options.bindings, source, callPath);
-    if (!IDENT_RE.test(b.export) || !b.module.trim() || /[\u0000-\u001f\u007f]/u.test(b.module)) {
-      unsupportedHostName(
-        'react',
-        extern.name,
-        source,
-        'Use a nonempty module specifier and a native export identifier.',
-        [...callPath]
-      );
-    }
-    const local = imports.add(b.module, b.export, `${extern.binding.name}Extern`);
-    const result = `${cap1(extern.binding.name)}Result`;
-    claim(result, extern.binding.id, extern.binding.source);
-    externs.set(extern.binding.id, { extern, local, result, localResult: names.take(result) });
-  }
-
-  const compNames = new Map(
-    bodies.map((b) => {
-      const pub = b === ir && options.componentName ? options.componentName : b.name;
-      for (const p of b.props)
-        if (RESERVED.has(p.name))
-          unsupportedHostName('react', p.name, p.source, 'Reserved React prop name.', [p.id]);
-      const propMap = new Map(b.props.map((p) => [p.name, p]));
-      checkSignalEventCollisions('react', b.signals, propMap);
-      const hasHandle =
-        b.projections.length > 0 ||
-        b.actions.length > 0 ||
-        Boolean(capabilityOf(b.capabilities, 'focus')?.meta?.command) ||
-        Boolean(capabilityOf(b.capabilities, 'file-picker')?.meta?.reset);
-      claim(pub, b.id, b.source);
-      claim(`${pub}Props`, b.id, b.source);
-      if (b.projections.length) claim(`${pub}Projection`, b.id, b.source);
-      if (hasHandle) claim(`${pub}Handle`, b.id, b.source);
-      return [b.id, { pub, local: names.take(pub) }] as const;
-    })
-  );
-
   const tsCtx = moduleTsContext(unit, names, imports, dataUsage, null as never, {
     trustedHostTypes: trusted,
-    bindings: options.bindings,
   });
+  const externs = bindTaskExterns(unit, tsCtx, names, imports, options.bindings, claim, true);
+
   const tsType = (t: ValueType) => emitTsType(tsCtx, t);
   const eqExpr = (t: ValueType | undefined, a: string, b: string, same = false) =>
     emitEquality(tsCtx, t, a, b, same);
-  const readVal = (t: ValueType, raw: string, orig: string, trustS = false): string => {
-    if (!isData(t))
-      return trustS && (t === 'bool' || t === 'number')
-        ? raw
-        : `${useSup(SCALAR_READ[t]!)}(${raw}, ${orig})`;
-    const dt = lookupDataType(ir.types, t)!;
-    if (dt.kind === 'text-literal' && trustS) return raw;
-    if (dt.kind === 'text-list') return `${useSup('readTextList')}(${raw}, ${orig})`;
-    if (dt.kind === 'part' || dt.kind === 'parts') return raw;
-    dataUsage.get(t)!.used = true;
-    const idx = Number(t.slice(5));
-    neededReaders.add(idx);
-    return `readData${idx}(${raw}, ${orig})`;
-  };
+  const support = (name: string) => identifier(useSup(name));
+  const readValue = moduleValueReader(tsCtx, support);
+  const readVal = (type: ValueType, raw: string, origin: string) =>
+    printExpression(readValue(type, hostExpression(raw), hostExpression(origin)));
   const nans = new Map<string, string>();
   const nanConst = (hex: string) =>
     nans.get(hex) ?? nans.set(hex, names.take(`nan_${hex}`)).get(hex)!;
@@ -357,14 +252,22 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
   // Emit each component body in the compilation unit.
   for (const body of bodies) {
     const info = unit.bodies.get(body.id)!,
-      { pub, local } = compNames.get(body.id)!;
-    const propsT = names.take(`${pub}Props`),
-      projT = names.take(`${pub}Projection`),
-      handleT = names.take(`${pub}Handle`);
-
+      { pub, local, propsT, projT, handleT, facts: component } = compNames.get(body.id)!;
     const cap = <K extends CapabilityKind>(k: K) => capabilityOf(body.capabilities, k);
-    const { hasPres, nativeCap, loneBtn, conns, focusCmd, resetCmd, hasHandle, composesTrigger } =
-      bodyFacts(body, triggerBodies);
+    const {
+      hasPres,
+      nativeCap,
+      nativeControl,
+      nativeTag,
+      styleRules,
+      matRules,
+      loneBtn,
+      conns,
+      focusCmd,
+      resetCmd,
+      hasHandle,
+      composesTrigger,
+    } = component;
     const focusCap = cap('focus'),
       accCap = cap('accessible'),
       trigCap = cap('trigger');
@@ -374,8 +277,6 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
     const winCap = cap('window'),
       presCap = cap('presence'),
       matCap = cap('material');
-    const styleRules = body.capabilities.filter((c) => c.kind === 'style-rule');
-    const matRules = body.capabilities.filter((c) => c.kind === 'material-rule');
 
     const claims = collectAnatomyClaims(body, families, (family) => `$inj_${family.slot}`);
 
@@ -400,7 +301,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
     const endViewEarly =
       needsInputView && Boolean(body.unmounted?.length || focusCap || prefCap || hasPres);
 
-    const traitProps = collectTraitPropTypes(body.capabilities, 'react', useMod);
+    const traitProps = collectTraitPropTypes(info.reservedProps, useMod);
     const hasHostIn =
       body.props.length > 0 ||
       body.signals.length > 0 ||
@@ -531,7 +432,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       ctx: (id) =>
         mode === 'render' ? ctxs.get(id)!.val : `${inE}.${ctxs.get(id)!.src}.getSnapshot()`,
     });
-    const emitExpr = (e: Expr, h: ExprHooks): string => {
+    const emitNode = (e: Expr, h: ExprHooks) => {
       curPart = h.part;
       tsCtx.localNames = h.locals;
       tsCtx.hooks = {
@@ -541,8 +442,9 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         readContext: (c) => h.ctx(c.binding.id),
         anatomyPart: (famId) => h.part?.(famId) ?? `$${families.get(famId)!.slot}`,
       } as HostHooks;
-      return emitTsExpr(tsCtx, bindExpr(e));
+      return emitTsExprNode(tsCtx, bindExpr(e));
     };
+    const emitExpr = (e: Expr, h: ExprHooks): string => printExpression(emitNode(e, h));
     const callPure = (id: string, h: ExprHooks, args: readonly Expr[] = []) =>
       emitExpr(args.length ? { kind: 'call', fn: id, args } : { kind: 'derived', id }, h);
     /** {@link StmtOps} over `h`; shared structured flow retains these local bindings. */
@@ -550,16 +452,13 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       tsCtx.localNames = h.locals;
       return {
         ...o,
-        evalExpr: (e) => emitExpr(e, h),
+        evalNode: (e) => emitNode(e, h),
         bindLocal: (b, v) => h.locals.set(b.id, v),
-        ret: (v) => o.ret?.(v && emitExpr(v, h)),
         leaf: (s, sc) => {
-          if (s.kind === 'set') o.set?.(s.target, emitExpr(s.value, h), sc);
-          else if (s.kind === 'emit') o.emit?.(s.target, emitExpr(s.value, h), sc);
-          else if (s.kind === 'call') {
-            const args = s.args.map((a) => emitExpr(a, h));
-            const callee = (s.effect ?? 'invoke') === 'invoke' ? fns.get(s.fn) : undefined;
-            if (!callee) return o.call?.(s, args, sc);
+          if (s.kind === 'set') {
+            if (!o.set) reject('host-lowering', s.source, 'React write has no host realization.');
+            return o.set(s.target, emitNode(s.value, h), sc);
+          } else if (s.kind === 'call') {
             reject(
               'host-lowering',
               s.source,
@@ -570,47 +469,75 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         },
       };
     };
-    const effectClosure = (
-      effect: CommitEffect,
-      h: ExprHooks,
-      scope: NameAllocator,
-      code: (context: ExprHooks) => string
-    ): string => {
-      tsCtx.localNames = h.locals;
-      return emitEffectCallback(
-        tsCtx,
-        effect,
-        scope,
-        () => code(h),
-        `$i: ${hasIn ? inputsT : 'undefined'}`
-      );
-    };
+    const delivery = (task: boolean): TsDelivery => ({
+      owner: task ? member(identifier('$view'), '$owner') : identifier('$owner'),
+      support: (name) => identifier(useSup(name)),
+      input: tsParam(
+        '$i',
+        hasIn
+          ? tsFactory.createTypeReferenceNode(inputsT)
+          : tsFactory.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)
+      ),
+      signal: (target, value) =>
+        tsFactory.createCallChain(
+          member(identifier('$i'), eventPropName(sigs.get(target)!.name, 'onCamelCase')),
+          tsFactory.createToken(ts.SyntaxKind.QuestionDotToken),
+          undefined,
+          [value()]
+        ),
+      task(kind, id, args, scope) {
+        const target = tasks.get(id)!;
+        if (task) return call(member(identifier('$view'), `$${kind}_${target.key}`), args);
+        return tsTaskCall(
+          member(identifier('$tasks'), target.key),
+          scope,
+          kind === 'start'
+            ? {
+                run: identifier(target.fnName),
+                args,
+                observe: identifier(useSup('observeNativeTask')),
+              }
+            : undefined
+        );
+      },
+    });
 
+    const callback = (name: string) =>
+      printExpression(
+        reactCallback(
+          '$props',
+          name,
+          `${pub}.${name}`,
+          trusted ? undefined : support('readCallback')
+        )
+      );
     const readProp = (p: InputBinding): string => {
-      const raw = mem('$props', p.name),
-        orig = q(`${pub}.${p.name}`),
-        { pres, inner, missing, present, omitted } = propPresence(ir, p, orig, useSup);
-      const trustS =
-        trusted &&
-        (inner === 'bool' ||
-          inner === 'number' ||
-          (isData(inner) && lookupDataType(ir.types, inner)?.kind === 'text-literal'));
-      let val = p.options
-        ? `${useSup('readEnum')}(${raw}, [${p.options.map(q).join(', ')}], ${orig})`
-        : readVal(inner, raw, orig, trustS);
-      const own = p.controlMode === 'dynamic' ? undefined : `Object.hasOwn($props, ${q(p.name)})`;
-      if (trusted && !pres && (!own || p.default === undefined)) return val;
-      if (own && trustS) val = `(${raw} ?? ${missing()})`;
-      return own
-        ? `(${own} ? ${present(val)} : ${omitted()})`
-        : `(${raw} === undefined ? ${omitted()} : ${present(val)})`;
+      const props = identifier('$props');
+      const raw = member(props, p.name);
+      const own = call(member(identifier('Object'), 'hasOwn'), [
+        props,
+        tsFactory.createStringLiteral(p.name),
+      ]);
+      return printExpression(
+        lowerInputRead(
+          ir,
+          p,
+          raw,
+          tsFactory.createStringLiteral(`${pub}.${p.name}`),
+          support,
+          trusted,
+          'own-property',
+          own,
+          readValue
+        )
+      );
     };
 
     // Emit component public TypeScript interfaces and input reader.
     w.blank();
     emitProjectionInterface(w, true, projT, body, (fn) => tsType(fns.get(fn)!.binding.type));
     emitPropsInterface(tsCtx, w, propsT, [
-      ...(windowRenderers.has(body.id)
+      ...(info.rendersWindow
         ? [`readonly renderItem: (key: string) => ${useR('ReactNode', true)};`]
         : []),
       ...(hasSlot(body.view) ? [`readonly children?: ${useR('ReactNode', true)};`] : []),
@@ -645,16 +572,13 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         const items = [
           ...body.props.map((p) => `${pk(p.name)}: ${readProp(p)}`),
           ...body.signals.map((s) => {
-            const cb = eventPropName(s.name, 'onCamelCase'),
-              raw = mem('$props', cb);
-            return `${pk(cb)}: ${trusted ? raw : `${useSup('readCallback')}(${raw}, ${q(`${pub}.${cb}`)})`}`;
+            const cb = eventPropName(s.name, 'onCamelCase');
+            return `${pk(cb)}: ${callback(cb)}`;
           }),
           ...traitProps.map(([k]) => `${pk(k)}: ${mem('$props', k)}`),
           ...claims.map((c) => `${pk(c.family.slot)}: $${c.family.slot}`),
           ...(fixedProps.length && body.projections.length
-            ? [
-                `appearance: ${trusted ? '$props.appearance' : `${useSup('readCallback')}($props.appearance, ${q(`${pub}.appearance`)})`}`,
-              ]
+            ? [`appearance: ${callback('appearance')}`]
             : []),
         ];
         w.line(`return { ${items.join(', ')} };`);
@@ -663,7 +587,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
     if (hasIn) {
       const ctxT = `{ ${[...ctxs.values()].flatMap((c) => [`readonly ${c.src}: ${useSup('ContextValue', true)}<${tsType(c.binding.type)}>`, ...(c.snap ? [`readonly ${c.snap}: ${tsType(c.binding.type)}`] : [])]).join('; ')} }`;
       w.line(
-        `type ${inputsT} = ${hasHostIn && hasCtx ? `ReturnType<typeof ${readInFn}> & ${ctxT}` : hasHostIn ? `ReturnType<typeof ${readInFn}>` : hasCtx ? ctxT : 'undefined'};`
+        `type ${inputsT} = ${hasHostIn && hasCtx ? `ReturnType<typeof ${readInFn}> & ${ctxT}` : hasHostIn ? `ReturnType<typeof ${readInFn}>` : ctxT};`
       );
     }
 
@@ -715,7 +639,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
                 ctx: (id) => capN.get(id)!,
                 part: (famId) => capP.get(famId)!,
               },
-              { ret: (v) => w.line(v ? `return ${v};` : 'return;') }
+              {}
             )
           );
         }
@@ -790,7 +714,6 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       const fn = fns.get(t.fn)!,
         tk = tasks.get(t.fn)!,
         retT = tsType(fn.binding.type);
-      const plan = info.behaviors.get(t.fn)!.task!;
       w.line(
         `type ${tk.viewT} = { ${taskSlots(t.fn)
           .map(([k, ty]) => `${pk(k)}: ${ty}`)
@@ -817,46 +740,19 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         part: (famId) => mem('$view', families.get(famId)!.slot),
       };
       const tOps = stmtOps(tH, {
-        commit: (boundary, scope) => {
-          emitTaskCommitSelection(w, plan, boundary, '$view');
-          if (!boundary.effects.length) return;
-          const effects = boundary.effects.map((effect) =>
-            effectClosure(effect, tH, scope, (snapshot) => {
-              if (effect.kind === 'emit')
-                return `${mem('$i', eventPropName(sigs.get(effect.target)!.name, 'onCamelCase'))}?.(${emitExpr(effect.value, snapshot)})`;
-              const args = effect.args.map((arg) => emitExpr(arg, snapshot));
-              if (effect.effect === 'start')
-                return `${mem('$view', `$start_${tasks.get(effect.fn)!.key}`)}(${args.join(', ')})`;
-              if (effect.effect === 'cancel')
-                return `${mem('$view', `$cancel_${tasks.get(effect.fn)!.key}`)}()`;
-              if (effect.cap === 'anatomy') return anatomyCallCode(effect.op ?? effect.fn, args);
-              reject(
-                'host-lowering',
-                effect.source,
-                `React cannot deliver ${effect.cap}.${effect.op} from a task.`
-              );
-            })
-          );
-          w.line(
-            `$view.$deliver = () => ${useSup('sendSignals')}($view.$owner, ${effects.join(', ')});`
-          );
-        },
-        set: (tgt, val) => w.line(`${mem('$view', taskFieldKeys.get(tgt)!)} = ${val};`),
+        delivery: delivery(true),
+        set: (tgt, val) => [
+          tsFactory.createExpressionStatement(
+            tsFactory.createAssignment(member(identifier('$view'), taskFieldKeys.get(tgt)!), val)
+          ),
+        ],
         fail: (st) =>
           w.line(`throw new ${useSup('ActionFailure')}(${q(st.reason)}, ${spanLit(st.source)});`),
         task: {
           plan: info.behaviors.get(t.fn)!.task!,
           view: '$view',
-          discard: '_',
-          joinSig: () => `($view: ${tk.viewT}, $task: ${ctrlT}): ${exitT}`,
-          command: (st) => {
-            const args = () => [...st.args.map((a) => emitExpr(a, tH)), '$signal'].join(', ');
-            if (ir.externs.find((e) => e.binding.id === st.extern)!.intrinsic === 'delay')
-              return `($signal) => ${useMod('owned-tasks', 'ownedDelay')}(${args()})`;
-            const ext = externs.get(st.extern)!,
-              raw = `${ext.local}(${args()})`;
-            return `($signal) => ${useSup('checkTaskResult')}(${raw}, ($v) => ${readVal(ext.extern.binding.type, '$v', q(ext.extern.name))})`;
-          },
+          joinTypes: () => [tk.viewT, ctrlT, exitT],
+          command: externs.command(),
         },
       });
       w.block(`function ${tk.fnName}(${ps.join(', ')}): ${exitT} {`, () =>
@@ -884,11 +780,8 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
           `new (${useMod('preferences', 'PreferenceObserver')})([${items.map(q).join(', ')}])`
         );
       }
-      if (nativeCap)
-        ctrl(
-          '$nativeControl',
-          `${useMod('native-controls', nativeCap.kind === 'text-control' ? 'createTextControl' : nativeCap.kind === 'image-view' ? 'createImageView' : 'createFilePicker')}()`
-        );
+      if (nativeControl)
+        ctrl('$nativeControl', `${useMod('native-controls', nativeControl.factory)}()`);
       for (const c of claims)
         ctrl(
           `$${c.family.slot}`,
@@ -927,14 +820,9 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       // 2. Snapshot consumed contexts and validate host props.
       const inVal = hasIn ? '$inputs' : 'undefined',
         claimArgs = claims.map((c) => `$${c.family.slot}`);
-      const readCall = claimArgs.length
-        ? `${readInFn}($props, ${claimArgs.join(', ')})`
-        : `${readInFn}($props)`;
-      const fixedRd = claimArgs.length
-        ? `(p: ${propsT}) => ${readInFn}(p, ${claimArgs.join(', ')})`
-        : readInFn;
+      const readCall = `${readInFn}(${['$props', ...claimArgs].join(', ')})`;
       const hostExpr = fixedProps.length
-        ? `${useSup('useFixedInputs')}($props, ${fixedRd}, ($a, $b) => { ${fixedProps.map((p) => `if (${mem('$a', p.name)}.kind !== ${mem('$b', p.name)}.kind) throw new ${useSup('HostValueError')}("the same input presence for this instance", ${q(`${pub}.${p.name}`)});`).join(' ')} })`
+        ? `${useSup('useFixedInputs')}($props, () => ${readCall}, ${printExpression(fixedInputCheck(fixedProps, pub, support('HostValueError')))})`
         : readCall;
       for (const c of ctxs.values()) {
         w.line(
@@ -954,18 +842,27 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         sets = new Map<string, string>();
       const lSc = actSc.scope(),
         selfInit: string[] = [];
+      const dynamic = controlledInputs(body, info);
+      const prior = new Map<string, string>();
       const fieldPlan = body.fields.map((f) => {
         const id = f.binding.id,
           hint = f.binding.name,
           wr = info.writtenFields.has(id),
           vr = viewFields.has(id);
         const loc = lSc.take(hint),
-          sl = wr && (vr || !needsSync) ? lSc.take(`set${cap1(hint)}`) : undefined;
+          inputs = dynamic.get(id),
+          cell = inputs && lSc.take(`${hint}Cell`),
+          sl = !cell && wr && (vr || !needsSync) ? lSc.take(`set${cap1(hint)}`) : undefined;
         const rl = !needsSync && wr ? lSc.take(`${hint}Ref`) : undefined;
         // The allocated local also identifies record storage, including equal labels from hooks.
-        lFld.set(id, needsSync ? mem('$self', loc) : rl ? `${rl}.current` : loc);
+        lFld.set(
+          id,
+          cell ? `${cell}.current` : needsSync ? mem('$self', loc) : rl ? `${rl}.current` : loc
+        );
+        if (cell && info.observers.fieldDependencies.has(id))
+          prior.set(id, lSc.take(`${hint}Before`));
         if (sl) sets.set(id, sl);
-        return { f, id, loc, sl, rl };
+        return { f, id, loc, sl, rl, inputs, cell };
       });
       const lH = makeHooks('pub', '$inputs', lFld);
 
@@ -998,9 +895,9 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         `{ ${nativeCap!.inputs.map((i) => `${pk(i.name)}: ${callPure(i.fn, h)}`).join(', ')} }`;
 
       // 4. Bind view-epoch events and capabilities; end view before releasing $owner.
+      const obsCall = (fnId: string, args = '') =>
+        `${useSup('observeNativeAction')}(${actNames.get(fnId)!}(${args}))`;
       if (needsInputView) {
-        const obsCall = (fnId: string, args = '') =>
-          `${useSup('observeNativeAction')}(${actNames.get(fnId)!}(${args}))`;
         const emitAttach = (): void => {
           for (const t of body.tasks)
             if (t.lifetime === 'view')
@@ -1008,42 +905,27 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
           const presses = new Map<string, string[]>(),
             addP = (ph: string, cb: string) =>
               (presses.get(ph) ?? presses.set(ph, []).get(ph)!).push(cb);
-          for (const c of conns) {
-            const pred = c.response ? fns.get(c.response.when) : undefined,
-              steps: string[] = [];
-            const snap = new Map<string, string>(),
-              at = (id: string) => snap.get(id)!,
-              sc = names.scope();
-            if (pred) {
-              if (info.behaviors.get(pred.binding.id)?.readsInputs && hasIn)
-                steps.push('const $inputs = $owner.read();');
-              for (const d of captures.get(pred.binding.id) ?? []) {
-                const v = sc.take(
-                  props.get(d)?.name ?? ctxs.get(d)?.binding.name ?? fields.get(d)!.binding.name
-                );
-                snap.set(d, v);
-                steps.push(
-                  `const ${v} = ${props.has(d) ? lH.prop(props.get(d)!) : ctxs.has(d) ? lH.ctx(d) : lH.field(d)};`
-                );
-              }
-            }
-            const pH: ExprHooks = { locals: new Map(), prop: (p) => at(p.id), field: at, ctx: at };
-            emitDomEventConnection(
-              w,
-              imports,
-              c,
-              steps,
-              pred &&
-                callPure(
-                  pred.binding.id,
-                  pH,
-                  pred.params.length ? [{ kind: 'ref', id: '$facts' }] : []
-                ),
-              fns.get(c.fn),
-              (a) => obsCall(c.fn, a),
-              presses
-            );
-          }
+          if (conns.length)
+            emitDomEventConnections(w, tsCtx, conns, fns, presses, {
+              action: (key) => actNames.get(key)!,
+              observe: useSup('observeNativeAction'),
+              inputs: hasIn ? '$owner.read()' : undefined,
+              explicit: {
+                scope: lSc,
+                captures,
+                read: (d) =>
+                  props.has(d) ? lH.prop(props.get(d)!) : ctxs.has(d) ? lH.ctx(d) : lH.field(d),
+                invoke: (pred, args, at) =>
+                  emitNode(
+                    {
+                      kind: 'call',
+                      fn: pred.binding.id,
+                      args: args.map((fact) => ({ kind: 'ref', id: fact.text })),
+                    },
+                    { locals: new Map(), prop: (p) => at(p.id), field: at, ctx: at }
+                  ),
+              },
+            });
           const elig = (ids: (string | undefined)[]) => {
             const gs = [...new Set(ids.filter((x): x is string => Boolean(x)))];
             if (!gs.length) return '';
@@ -1074,7 +956,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
             prefSource: '$owner.read().preferenceSource',
             labelCap,
             nativeCap,
-            actionCall: (fn, args) => obsCall(fn, args),
+            actionCall: obsCall,
           });
           if (hasPres) {
             const rep = (k: CapabilityKind) => {
@@ -1107,7 +989,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
             stateBody: (fn) =>
               `{ ${info.behaviors.get(fn)?.readsInputs ? readInStmt : ''}return ${callPure(fn, lH)}; }`,
             actionFn: (name) => body.actions.find((x) => x.name === name)!.fn,
-            actionCall: (fn, args) => obsCall(fn, args),
+            actionCall: obsCall,
             subHasParam: (fn) => fns.get(fn)!.params.length > 0,
           });
         };
@@ -1143,14 +1025,33 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         w.line(
           `const $owner = ${useSup(hasHandle || body.tasks.length ? 'useRetainedInputs' : 'usePublishedInputs')}(${inVal});`
         );
-      for (const { f, id, loc, sl, rl } of fieldPlan) {
+      for (const { f, id, loc, sl, rl, inputs, cell } of fieldPlan) {
         const init = callPure(f.init, makeHooks('render', inVal, rFld));
+        rFld.set(id, loc);
+        if (inputs && cell) {
+          const select = inputSelector(inputs, (a, b) =>
+            lowerEquality(tsCtx, f.binding.type, a, b, true)
+          );
+          w.line(
+            printNode(
+              reactInputState(
+                identifier(useSup('useInputState')),
+                cell,
+                loc,
+                prior.get(id),
+                identifier(inVal),
+                hostExpression(init),
+                select
+              )
+            )
+          );
+          continue;
+        }
         w.line(
           `const [${sl ? `${loc}, ${sl}` : loc}] = ${useR('useState')}<${tsType(f.binding.type)}>(() => ${init});`
         );
         if (needsSync) selfInit.push(loc);
         else if (rl) w.line(`const ${rl} = ${useR('useRef')}(${loc});`);
-        rFld.set(id, loc);
       }
       if (needsSync && selfInit.length) ctrl('$self', `({ ${selfInit.join(', ')} })`);
       if (hasPres)
@@ -1164,35 +1065,61 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
           w.line(`$nativeControl.update(${nativeObj(lH)});`);
         });
 
-      const emitWrite = (id: string, val: string, s: NameAllocator, cmp = false) => {
-        const t = fields.get(id)!.binding.type,
+      const writeNodes = (
+        id: string,
+        value: ts.Expression,
+        scope: NameAllocator,
+        compare = false
+      ): ts.Statement[] => {
+        const type = fields.get(id)!.binding.type,
           setter = sets.get(id),
-          cur = lFld.get(id)!;
-        const held = (setter || cmp) && !IDENT_RE.test(val) ? s.take('next') : val;
-        if (held !== val) w.line(`const ${held} = ${val};`);
-        if (cmp || (setter && (t === 'tokens' || isData(t))))
-          w.block(`if (!${eqExpr(t, cur, held, true)}) {`, () => {
-            w.line(`${cur} = ${held};`);
-            if (setter) w.line(`${setter}(${held});`);
-          });
-        else {
-          w.line(`${cur} = ${held};`);
-          if (setter) w.line(`${setter}(${held});`);
+          current = hostExpression(lFld.get(id)!);
+        const nodes: ts.Statement[] = [];
+        const simple =
+          ts.isIdentifier(value) ||
+          value.kind === ts.SyntaxKind.TrueKeyword ||
+          value.kind === ts.SyntaxKind.FalseKeyword;
+        let held = value;
+        if ((setter || compare) && !simple) {
+          const name = scope.take('next');
+          nodes.push(tsVariable(name, value));
+          held = identifier(name);
         }
+        const writes = [
+          tsFactory.createExpressionStatement(tsFactory.createAssignment(current, held)),
+        ];
+        if (setter)
+          writes.push(tsFactory.createExpressionStatement(call(identifier(setter), [held])));
+        if (compare || (setter && (type === 'tokens' || isData(type))))
+          nodes.push(
+            tsFactory.createIfStatement(
+              tsFactory.createPrefixUnaryExpression(
+                ts.SyntaxKind.ExclamationToken,
+                lowerEquality(tsCtx, type, current, held, true)
+              ),
+              tsBlock(writes)
+            )
+          );
+        else nodes.push(...writes);
+        return nodes;
+      };
+      const emitWrite = (id: string, value: string, scope: NameAllocator, compare = false) => {
+        for (const node of writeNodes(id, hostExpression(value), scope, compare))
+          for (const line of printNode(node).split('\n')) w.line(line);
       };
       const emitObserve = (
-        written: readonly string[],
+        observed: ReturnType<typeof affectedObservers>,
         before: ExprHooks,
         after: ExprHooks,
-        publish: () => void,
+        publish: (() => void) | undefined,
         s: NameAllocator
       ) => {
-        const diff = observeDiff(w, tsCtx, fns, affectedObservers(info.observers, written), {
+        const diff = observeDiff(w, tsCtx, fns, observed, {
           name: (c, f) => s.take(`${c ? 'chg' : 'prev'}_${f.binding.name}`),
           read: (id, a) => callPure(id, a ? after : before),
           fire: (fn) => `${useSup('observeCallback')}(${actNames.get(fn)!}())`,
         });
-        publish();
+        publish?.();
         diff();
       };
 
@@ -1217,7 +1144,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
                   const ts = names.scope();
                   emitTaskPublication(w, f.task!, '$view', (published) =>
                     emitObserve(
-                      published,
+                      affectedObservers(info.observers, published),
                       lH,
                       lH,
                       () => {
@@ -1263,7 +1190,6 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         if (fn?.phase !== 'action') continue;
         const f = info.behaviors.get(id)!,
           cleanup = body.unmounted?.includes(id) ?? false;
-        const obs = affectedObservers(info.observers, [...f.writes]);
         const reenter = f.execution.reenter;
         const stage = f.execution.stageWrites;
         const carriesValue = !info.localOnly && fn.binding.type !== 'unit';
@@ -1280,75 +1206,39 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         }
         const sched = cleanup ? sc.take('dispatch') : '';
         if (cleanup) ps.push(`${sched} = ${useSup('dispatchAction')}`);
-        const readsIn =
-          f.readsInputs ||
-          f.emits.size > 0 ||
-          obs.some((o) => o.watched.some((x) => info.behaviors.get(x)?.readsInputs));
+        const readsIn = f.emits.size > 0 || runReadsInputs(info, f, [...f.writes]);
 
         const emitInner = () => {
-          const staged = new Map<string, string>(),
-            fMap = new Map(lFld);
+          const staged = new Map<string, string>();
           if (stage)
             for (const wid of f.writes) {
               const v = sc.take(`w_${fields.get(wid)!.binding.name}`);
               staged.set(wid, v);
-              fMap.set(wid, v);
               w.line(`let ${v} = ${lFld.get(wid)!};`);
             }
-          const aH: ExprHooks = { ...makeHooks('pub', '$inputs', fMap), locals },
-            pH: ExprHooks = { ...lH, locals };
-          const completion = actionCompletion(w, carriesValue, useSup);
-          const effectCode = (effect: CommitEffect, snapshot: ExprHooks): string => {
-            if (effect.kind === 'emit')
-              return `${mem('$i', eventPropName(sigs.get(effect.target)!.name, 'onCamelCase'))}?.(${emitExpr(effect.value, snapshot)})`;
-            const args = effect.args.map((arg) => emitExpr(arg, snapshot));
-            if (effect.effect === 'start') {
-              const task = tasks.get(effect.fn)!;
-              return `${mem('$tasks', task.key)}.start(($e) => $e(), ($view, $task) => ${task.fnName}(${['$view', '$task', ...args].join(', ')}), ${useSup('observeNativeTask')})`;
-            }
-            if (effect.effect === 'cancel')
-              return `${mem('$tasks', tasks.get(effect.fn)!.key)}.cancel(($e) => $e())`;
-            if (effect.cap === 'anatomy') return anatomyCallCode(effect.op ?? effect.fn, args);
-            reject(
-              'host-lowering',
-              effect.source,
-              `React cannot deliver ${effect.cap}.${effect.op}.`
-            );
-          };
+          const pH: ExprHooks = { ...lH, locals },
+            aH: ExprHooks = stage ? { ...pH, field: (id) => staged.get(id) ?? lH.field(id) } : pH;
           const ops = stmtOps(aH, {
-            set: (target, value, scope) => {
-              if (stage) w.line(`${staged.get(target)!} = ${value};`);
-              else emitWrite(target, value, scope);
-            },
-            commit: (boundary, scope) => {
-              if (stage && boundary.fields.length)
-                emitObserve(
-                  boundary.fields,
-                  pH,
-                  pH,
-                  () => {
-                    for (const field of boundary.fields)
-                      emitWrite(field, staged.get(field)!, scope);
-                    if (hasPres) w.line('$publishView();');
-                    if (nativeCap) w.line('$updateNativeControl();');
-                  },
-                  scope
-                );
-              if (!stage && boundary.fields.length) {
+            set: (target, value, scope) =>
+              stage
+                ? [
+                    tsFactory.createExpressionStatement(
+                      tsFactory.createAssignment(identifier(staged.get(target)!), value)
+                    ),
+                  ]
+                : writeNodes(target, value, scope),
+            delivery: delivery(false),
+            result: carriesValue ? 'value' : 'void',
+            publish(fields, scope) {
+              const publish = () => {
+                if (stage) for (const field of fields) emitWrite(field, staged.get(field)!, scope);
                 if (hasPres) w.line('$publishView();');
                 if (nativeCap) w.line('$updateNativeControl();');
-              }
-              const effects = boundary.effects.map((effect) =>
-                effectClosure(effect, aH, scope, (snapshot) => effectCode(effect, snapshot))
-              );
-              completion.commit(
-                effects.length
-                  ? `${useSup('sendSignals')}($owner, ${effects.join(', ')})`
-                  : undefined,
-                scope
-              );
+              };
+              if (stage)
+                emitObserve(affectedObservers(info.observers, fields), pH, pH, publish, scope);
+              else publish();
             },
-            ret: completion.ret,
             fail: ({ reason, source }) =>
               w.line(
                 reenter
@@ -1389,7 +1279,9 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       }
 
       // 8. Wire input-change observers, created actions, and render effects.
-      if (info.observers.inputDependencies.length) {
+      const { bindings } = info.inputPublication;
+      const inputObservers = affectedObservers(info.observers, bindings);
+      if (inputObservers.length) {
         const deps = info.observers.inputDependencies.map((id) => {
           const c = ctxs.get(id);
           if (c) return c.val;
@@ -1402,35 +1294,19 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         const sH = (s: string): ExprHooks => ({
           locals: new Map(),
           prop: (p) => mem(s, p.name),
-          field: (id) => lFld.get(id)!,
+          field: (id) =>
+            dynamic.has(id) ? (s === '$before' ? prior : rFld).get(id)! : lFld.get(id)!,
           ctx: (id) => `${s}.${ctxs.get(id)!.snap ?? `${ctxs.get(id)!.src}.getSnapshot()`}`,
         });
-        const { bindings, controlled } = info.inputPublication;
         w.block(
           `${useSup('useInputPublication')}(${inVal}, ($before, $after) => ${useSup('observeCallback')}(${useSup('dispatchAction')}($owner, () => {`,
-          () => {
-            const os = names.scope();
-            emitObserve(
-              bindings,
-              sH('$before'),
-              sH('$after'),
-              () => {
-                for (const pair of controlled) {
-                  const inp = mem('$after', props.get(pair.prop)!.name);
-                  w.block(`if (${inp}.kind === "present") {`, () =>
-                    emitWrite(pair.local, `${inp}.value`, os)
-                  );
-                }
-              },
-              os
-            );
-          },
+          () => emitObserve(inputObservers, sH('$before'), sH('$after'), undefined, names.scope()),
           `})), [${deps.join(', ')}]);`
         );
       }
       if (body.created.length)
         w.line(
-          `${useSup('useCreatedActions')}($owner, () => { ${body.created.map((id) => `${useSup('observeNativeAction')}(${actNames.get(id)!}());`).join(' ')} });`
+          `${useSup('useCreatedActions')}($owner, () => { ${body.created.map((id) => `${obsCall(id)};`).join(' ')} });`
         );
 
       const rH = makeHooks('render', inVal, rFld);
@@ -1452,120 +1328,114 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
 
       // 9. Render view tree directly to React.createElement calls.
       const h = useR('createElement');
-      const renderGeo = (node: Geometry): string => {
-        if (node.kind === 'geometry-choice') {
-          const arms = node.cases
-            .map(
-              (arm) =>
-                `case ${q(arm.key)}: return [${arm.children.map((ch) => (ch.kind === 'geometry-choice' ? `...${renderGeo(ch)}` : renderGeo(ch))).join(', ')}];`
-            )
-            .join(' ');
-          return `(() => { switch (${callPure(node.selector, rH)}) { ${arms} } throw new RangeError("Unknown geometry key"); })()`;
-        }
-        const as = node.attributes.map((a) => `${pk(a.name)}: ${callPure(a.fn, rH)}`),
-          ks = node.children.map((ch) =>
-            ch.kind === 'geometry-choice' ? `...${renderGeo(ch)}` : renderGeo(ch)
-          );
-        return `${h}(${q(node.tag)}, ${as.length ? `{ ${as.join(', ')} }` : 'null'}${ks.length ? `, ${ks.join(', ')}` : ''})`;
-      };
-      const renderView = (node: ViewNode): string => {
-        if (node.kind === 'slot')
-          return node === body.view
+      const view = emitView(body.view, {
+        read: (id) => callPure(id, rH),
+        action: (id) => actNames.get(id)!,
+        renderText: (value) => value,
+        renderSlot: (node) =>
+          node === body.view
             ? `${h}(${useR('Fragment')}, null, $props.children)`
-            : '$props.children';
-        if (node.kind === 'text') return callPure(node.value, rH);
-        if (node.kind === 'child') {
+            : '$props.children',
+        renderChild: (node, key, props) => {
           const ps = [
-            `key: ${callPure(node.key, rH)}`,
-            ...node.props.map((p) => `${pk(p.name)}: ${callPure(p.fn, rH)}`),
-            ...(windowRenderers.has(node.component) ? ['renderItem: $props.renderItem'] : []),
+            `key: ${key}`,
+            ...props.map((p) => `${pk(p.name)}: ${p.value}`),
+            ...(unit.bodies.get(node.component)!.rendersWindow
+              ? ['renderItem: $props.renderItem']
+              : []),
             ...(trigCap && triggerBodies.has(node.component)
               ? ['puiTriggerParent: $triggerRoute']
               : []),
           ];
           return `${h}(${compNames.get(node.component)!.local}, { ${ps.join(', ')} })`;
-        }
-        if (node.kind === 'svg' || node.kind === 'geometry-choice') return renderGeo(node);
-        const isRoot = node === body.view,
-          a: string[] = [],
-          tag = node.tag === 'native-control' ? (capabilityTag(nativeCap!) ?? 'input') : node.tag;
-        if (node.tag === 'button') a.push('type: "button"');
-        if (node.tag === 'native-control' && nativeCap?.kind === 'file-picker')
-          a.push('type: "file"');
-        if (node.tabIndex) a.push(`tabIndex: Number(${callPure(node.tabIndex, rH)})`);
-        else if (
-          isRoot &&
-          !hasTriggerChild &&
-          focusCap &&
-          (node.tag !== 'button' || capInputFn(focusCap, 'disabled'))
-        ) {
-          const fd = capInputFn(focusCap, 'disabled');
-          a.push(fd ? `tabIndex: ${callPure(fd, rH)} ? -1 : 0` : 'tabIndex: 0');
-        }
-        if (isRoot && !hasTriggerChild)
-          for (const { name, value } of rootA11yEntries(accCap, (id) => callPure(id, rH)))
-            a.push(`${pk(name)}: ${value}`);
-        const cls = styleExpr(node, rH);
-        if (cls) {
-          const sFn = node.style ? fns.get(node.style) : undefined,
-            rv =
-              !styleRules.length && sFn?.body.length === 1 && sFn.body[0]!.kind === 'return'
-                ? sFn.body[0]!.value
+        },
+        renderSvg: (node, attrs, children) => {
+          const as = attrs.map((a) => `${pk(a.name)}: ${a.value}`),
+            ks = children.map((code, i) =>
+              node.children[i]!.kind === 'geometry-choice' ? `...${code}` : code
+            );
+          return `${h}(${q(node.tag)}, ${as.length ? `{ ${as.join(', ')} }` : 'null'}${ks.length ? `, ${ks.join(', ')}` : ''})`;
+        },
+        renderElement: (node, _attrs, renderChildren) => {
+          const isRoot = node === body.view,
+            a: string[] = [],
+            tag = nativeTag ?? node.tag;
+          if (node.tag === 'button') a.push('type: "button"');
+          if (node.tag === 'native-control' && nativeCap?.kind === 'file-picker')
+            a.push('type: "file"');
+          if (node.tabIndex) a.push(`tabIndex: Number(${callPure(node.tabIndex, rH)})`);
+          else if (
+            isRoot &&
+            !hasTriggerChild &&
+            focusCap &&
+            (node.tag !== 'button' || capInputFn(focusCap, 'disabled'))
+          ) {
+            const fd = capInputFn(focusCap, 'disabled');
+            a.push(fd ? `tabIndex: ${callPure(fd, rH)} ? -1 : 0` : 'tabIndex: 0');
+          }
+          if (isRoot && !hasTriggerChild)
+            for (const { name, value } of rootA11yEntries(accCap, (id) => callPure(id, rH)))
+              a.push(`${pk(name)}: ${value}`);
+          const cls = styleExpr(node, rH);
+          if (cls) {
+            const sFn = node.style ? fns.get(node.style) : undefined,
+              rv =
+                !styleRules.length && sFn?.body.length === 1 && sFn.body[0]!.kind === 'return'
+                  ? sFn.body[0]!.value
+                  : undefined;
+            a.push(
+              rv?.kind === 'lit' && rv.value.kind === 'tokens'
+                ? `className: ${q(rv.value.values.join(' '))}`
+                : `className: ${cls}.join(" ")`
+            );
+          }
+          if (node.disabled) a.push(`disabled: ${callPure(node.disabled, rH)}`);
+          const clickFn =
+            node.activate && (!isRoot || !trigCap)
+              ? node.activate
+              : isRoot
+                ? loneBtn?.fn
                 : undefined;
-          a.push(
-            rv?.kind === 'lit' && rv.value.kind === 'tokens'
-              ? `className: ${q(rv.value.values.join(' '))}`
-              : `className: ${cls}.join(" ")`
+          if (clickFn) {
+            // A descendant can synchronously replace this owner after React collects listeners.
+            const steps = hasOwner ? ['if (!$owner.active()) return;'] : [];
+            if (node.disabled) {
+              if (info.behaviors.get(node.disabled)?.readsInputs && hasIn)
+                steps.push('const $inputs = $owner.read();');
+              steps.push(`if (${callPure(node.disabled, lH)}) return;`);
+            }
+            steps.push(info.localOnly ? `${actNames.get(clickFn)!}();` : `${obsCall(clickFn)};`);
+            a.push(`onClick: () => { ${steps.join(' ')} }`);
+          }
+          if (isRoot && needsInputView) a.push('ref: $bindInputs');
+          if (isRoot && body.projections.length) {
+            const cb = fixedProps.length ? '$inputs.appearance' : callback('appearance');
+            a.push(
+              `style: ${cb}?.(Object.freeze({ ${body.projections.map(({ name, fn }) => `${pk(name)}: ${callPure(fn, rH)}`).join(', ')} }))`
+            );
+          }
+          let ks = renderChildren().map((code, i) =>
+            node.children[i]!.kind === 'geometry-choice' ? `...${code}` : code
           );
-        }
-        if (node.disabled) a.push(`disabled: ${callPure(node.disabled, rH)}`);
-        const clickFn =
-          node.activate && (!isRoot || !trigCap) ? node.activate : isRoot ? loneBtn?.fn : undefined;
-        if (clickFn) {
-          const ls = node.disabled
-            ? [
-                ...(info.behaviors.get(node.disabled)?.readsInputs && hasIn
-                  ? ['const $inputs = $owner.read();']
-                  : []),
-                `if (${callPure(node.disabled, lH)}) return;`,
-              ]
-            : [];
-          a.push(
-            `onClick: () => { ${[...ls, info.localOnly ? `${actNames.get(clickFn)!}();` : `${useSup('observeNativeAction')}(${actNames.get(clickFn)!}());`].join(' ')} }`
-          );
-        }
-        if (isRoot && needsInputView) a.push('ref: $bindInputs');
-        if (isRoot && body.projections.length) {
-          const cb = fixedProps.length
-            ? '$inputs.appearance'
-            : trusted
-              ? '$props.appearance'
-              : `${useSup('readCallback')}($props.appearance, ${q(`${pub}.appearance`)})`;
-          a.push(
-            `style: ${cb}?.(Object.freeze({ ${body.projections.map(({ name, fn }) => `${pk(name)}: ${callPure(fn, rH)}`).join(', ')} }))`
-          );
-        }
-        let ks = node.children.map((ch) =>
-          ch.kind === 'geometry-choice' ? `...${renderGeo(ch)}` : renderView(ch)
-        );
-        if (isRoot && winCap) {
-          const row = `${h}("div", { key: $k, "data-window-key": $k, style: $window.rowStyle($windowRequest.start + $i) }, $props.renderItem?.($k))`;
-          ks = [
-            `${h}("div", { style: $window.trackStyle }, $windowRequest ? $windowRequest.keys.map(($k, $i) => ${row}) : [])`,
-          ];
-        }
-        const kArg =
-          isRoot && (presCap || ovCap)
-            ? `...(${keepsExpr(rH)} ? [${ks.join(', ')}] : [])`
-            : ks.join(', ');
-        const el = `${h}(${q(tag)}, ${a.length ? `{ ${a.join(', ')} }` : 'null'}${kArg ? `, ${kArg}` : ''})`;
-        return isRoot && ovCap
-          ? `${h}(${useR('Fragment')}, null, ${h}("span", { ref: $setPortalOwner, style: { display: "contents" } }), $portalOwner ? ${useDom('createPortal')}(${el}, $overlay.target($portalOwner)) : null)`
-          : el;
-      };
+          if (isRoot && winCap) {
+            const row = `${h}("div", { key: $k, "data-window-key": $k, style: $window.rowStyle($windowRequest.start + $i) }, $props.renderItem?.($k))`;
+            ks = [
+              `${h}("div", { style: $window.trackStyle }, $windowRequest ? $windowRequest.keys.map(($k, $i) => ${row}) : [])`,
+            ];
+          }
+          const kArg =
+            isRoot && (presCap || ovCap)
+              ? `...(${keepsExpr(rH)} ? [${ks.join(', ')}] : [])`
+              : ks.join(', ');
+          const el = `${h}(${q(tag)}, ${a.length ? `{ ${a.join(', ')} }` : 'null'}${kArg ? `, ${kArg}` : ''})`;
+          return isRoot && ovCap
+            ? `${h}(${useR('Fragment')}, null, ${h}("span", { ref: $setPortalOwner, style: { display: "contents" } }), $portalOwner ? ${useDom('createPortal')}(${el}, $overlay.target($portalOwner)) : null)`
+            : el;
+        },
+      });
 
       // 10. Wrap context/anatomy providers and return view or retained handle.
-      let view = renderView(body.view);
+      let wrapped = view;
       const provs: [string, string][] = [];
       for (const pr of body.provides) {
         const kn = keys.get(pr.key)!.name,
@@ -1579,13 +1449,13 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         provs.push([kn, vn]);
       }
       for (const [kn, vn] of provs.reverse())
-        view = `${h}(${kn}.Provider, { value: ${vn} }, ${view})`;
+        wrapped = `${h}(${kn}.Provider, { value: ${vn} }, ${wrapped})`;
       for (const c of claims)
         if (c.role === 'root')
-          view = `${h}(${c.family.channel}.Provider, { value: $${c.family.slot}.domain }, ${view})`;
+          wrapped = `${h}(${c.family.channel}.Provider, { value: $${c.family.slot}.domain }, ${wrapped})`;
 
       if (hasHandle) {
-        w.line(`const $view = ${view};`);
+        w.line(`const $view = ${wrapped};`);
         w.line(`const $handle = ${useR('useRef')}<${handleT} | null>(null);`);
         w.block(
           `return ${useSup('useRetainedHandle')}($owner, $ref, () => ($handle.current ??= Object.freeze({`,
@@ -1612,8 +1482,8 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       } else
         w.line(
           body.tasks.length
-            ? `return ${useSup('useRetainedView')}($owner, ${view});`
-            : `return ${view};`
+            ? `return ${useSup('useRetainedView')}($owner, ${wrapped});`
+            : `return ${wrapped};`
         );
     };
 
@@ -1630,23 +1500,9 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
 
   // Emit extern result aliases, anatomy part aliases, runtime host-value readers, and NaN constants.
   const headW = new CodeWriter(),
-    readW = new CodeWriter(),
     constW = new CodeWriter();
-  for (const { extern, result, localResult } of externs.values()) {
-    headW.line(
-      localResult === result
-        ? `export type ${result} = ${tsType(extern.binding.type)};`
-        : `type ${localResult} = ${tsType(extern.binding.type)}; export type { ${localResult} as ${result} };`
-    );
-  }
+  for (const node of externs.declarations) headW.line(printNode(node));
   emitPartAliases(ir, dataUsage, families, headW);
-  for (let i = ir.types.length - 1; i >= 0; i--) {
-    if (!neededReaders.has(i)) continue;
-    const ref: DataRef = `data:${i}`;
-    readW.block(`function readData${i}($v: unknown, $o: string): ${tsType(ref)} {`, () =>
-      readW.line(`return ${emitReadValue(tsCtx, ref, '$v', '$o', undefined, false, readVal)};`)
-    );
-  }
   for (const [hex, c] of nans)
     constW.line(
       `const ${c} = ${useSup('numberFromBits')}(0x${hex.slice(0, 8)}, 0x${hex.slice(8)});`
@@ -1656,7 +1512,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
   imports.emit(out);
   out.blank();
   emitDataDecls(tsCtx, out);
-  for (const sec of [readW, headW, constW]) {
+  for (const sec of [headW, constW]) {
     const txt = sec.toString();
     if (txt) out.raw(txt.trimEnd());
   }

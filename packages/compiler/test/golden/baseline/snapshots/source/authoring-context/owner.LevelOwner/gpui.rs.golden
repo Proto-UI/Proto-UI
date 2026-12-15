@@ -1,0 +1,282 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+pub type OtherValue = String;
+pub type LevelValue = String;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)] pub struct MissingContext { pub key: &'static str, pub file: &'static str, pub start: u64, pub end: u64 }
+#[derive(Clone, Copy)] pub struct __PuiContextKey0(());
+impl pc::NominalKey for __PuiContextKey0 { type Value = String; fn changed(a: &String, b: &String) -> bool { (*a != *b) } }
+impl __PuiContextKey0 {
+  pub(super) const KEY: Self = Self(());
+  pub const fn binding_id(self) -> &'static str { "ctxk:0" }
+  pub fn provider(self, v: String) -> pc::Provider<Self> { pc::Provider::new(v) }
+}
+impl ScopeKey for __PuiContextKey0 { fn bind(self, s: &mut ContextScope, v: Prov<Self>) { s.provider_0 = Some(v); } }
+#[derive(Clone, Copy)] pub struct __PuiContextKey1(());
+impl pc::NominalKey for __PuiContextKey1 { type Value = String; fn changed(a: &String, b: &String) -> bool { (*a != *b) } }
+impl __PuiContextKey1 {
+  pub(super) const KEY: Self = Self(());
+  pub const fn binding_id(self) -> &'static str { "ctxk:1" }
+  pub fn provider(self, v: String) -> pc::Provider<Self> { pc::Provider::new(v) }
+}
+impl ScopeKey for __PuiContextKey1 { fn bind(self, s: &mut ContextScope, v: Prov<Self>) { s.provider_1 = Some(v); } }
+#[derive(Clone)] pub struct ContextScope { provider_0: Option<Prov<__PuiContextKey0>>, provider_1: Option<Prov<__PuiContextKey1>> }
+impl Default for ContextScope { fn default() -> Self { Self { provider_0: None, provider_1: None } } }
+pub trait ScopeKey: pc::NominalKey { fn bind(self, s: &mut ContextScope, v: Prov<Self>); }
+impl ContextScope { pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self { let mut s = self.clone(); k.bind(&mut s, e); s } }
+impl ContextScope {
+  fn same(&self, o: &Self) -> bool { self.provider_0 == o.provider_0 && self.provider_1 == o.provider_1 }
+  fn withdraw(&mut self, cx: &mut g::App) { self.provider_0.take(); self.provider_1.take(); }
+}
+#[derive(Clone, Debug)] pub struct LevelOwnerProps { pub seed: String }
+impl LevelOwnerProps { pub fn new() -> Self { Self { seed: String::from("first") } } }
+impl Default for LevelOwnerProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct LevelOwnerProjection { value: String }
+impl LevelOwnerProjection { pub fn value(&self) -> &str { self.value.as_str() } }
+pub struct LevelOwner { props: LevelOwnerProps, appearance: Option<Box<dyn Fn(&LevelOwnerProjection, &mut Sty)>>, field_0: String, publication: p::PublicationQueue<LevelOwnerCommand>, scope: ContextScope, retired: bool, provider_0: Option<Prov<__PuiContextKey0>>, provider_1: Option<Prov<__PuiContextKey1>>, child_0: Option<(Str, g::Entity<LevelReader>)> }
+pub struct LevelOwnerActions<'a, 'app> { owner: &'a mut LevelOwner, cx: &'a mut Cx<'app, LevelOwner> }
+impl LevelOwnerActions<'_, '_> {
+  pub fn select(&mut self, arg_0: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(LevelOwnerCommand::Action1(arg_0), __pui_c), |_, _| {}) }
+}
+enum LevelOwnerCommand { Sync(Option<ContextScope>, Option<LevelOwnerProps>), Action1(String) }
+impl LevelOwner {
+fn __pui_observe_release(cx: &Cx<Self>) { cx.on_release(|o: &mut Self, a| o.__pui_release(a)).detach(); }
+fn __pui_release(&mut self, app: &mut g::App) {
+  if ::core::mem::replace(&mut self.retired, true) { return; }
+  self.publication.retire(app);
+  self.provider_0.take();
+  self.provider_1.take();
+  if let Some((_, ch)) = self.child_0.take() { ch.update(app, |o, c| o.__pui_retire(c)); }
+  self.scope.withdraw(app);
+  p::replace_opt(app, &mut self.appearance, None);
+}
+fn __pui_retire(&mut self, cx: &mut Cx<Self>) { self.__pui_release(cx); }
+pub fn mount(props: LevelOwnerProps, scope: &ContextScope, app: &mut g::App) -> Result<g::Entity<Self>, MissingContext> {
+  Ok(Self::__pui_mount(props, scope, app))
+}
+fn __pui_mount(props: LevelOwnerProps, scope: &ContextScope, app: &mut g::App) -> g::Entity<Self> {
+  use g::AppContext as _;
+  app.new(|cx| {
+    let field_0 = Self::__pui_fn_0((&props.seed).as_str());
+    let provider_0 = { let v = Self::__pui_fn_2(); cx.new(|_| __PuiContextKey0::KEY.provider(v)) };
+    let provider_1 = { let v = Self::__pui_fn_4((&field_0).as_str()); cx.new(|_| __PuiContextKey1::KEY.provider(v)) };
+    Self::__pui_observe_release(cx);
+    let mut owner = Self { props, appearance: None, field_0, publication: p::PublicationQueue::new(), scope: scope.clone(), retired: false, provider_0: Some(provider_0), provider_1: Some(provider_1), child_0: None };
+    owner.__pui_children(cx);
+    owner
+  })
+}
+pub fn set_appearance(&mut self, style: impl Fn(&LevelOwnerProjection, &mut Sty) + 'static, cx: &mut Cx<Self>) {
+  if self.retired { p::release_after_update(cx, style); return; }
+  p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+  cx.notify();
+}
+pub fn child_scope(&self) -> ContextScope { ContextScope { provider_0: self.provider_0.clone(), provider_1: self.provider_1.clone() } }
+pub fn rebind(&mut self, scope: &ContextScope, cx: &mut Cx<Self>) -> Result<(), MissingContext> {
+  if !(self.retired) { self.__pui_submit(LevelOwnerCommand::Sync(Some(scope.clone()), None), cx); }
+  Ok(())
+}
+fn __pui_sync(&mut self, sc: Option<&ContextScope>, pr: Option<LevelOwnerProps>, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+  let moved = if let Some(scope) = sc { if self.scope.same(scope) { false } else {  self.scope.withdraw(cx); self.scope = scope.clone(); true } } else { false };
+  let changed = if let Some(props) = pr { let c = false; self.props = props; moved || c } else { sc.is_none() || moved };
+  if changed {
+    p::begin_delivery(cx);
+    self.__pui_refresh(moved, cx); cx.notify();
+    self.publication.mark(cx, true, Self::__pui_resume);
+  }
+}
+fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+  { let v = Self::__pui_fn_4((&self.field_0).as_str()); self.provider_1.as_ref().unwrap().update(cx, |p, cx| p.publish(v, cx)); }
+  if moved { self.__pui_children(cx); }
+}
+fn __pui_children(&mut self, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+  let key_0 = Str::from(Self::__pui_fn_6());
+  let scope = self.child_scope();
+  let mut prev_1 = [self.child_0.take()];
+  {
+    let props = LevelReaderProps {  };
+    let ret = prev_1.iter_mut().find(|e| e.as_ref().is_some_and(|(k, _)| *k == key_0)).and_then(Option::take);
+    let ch = if let Some((_, c)) = ret { c.update(cx, |v, c| v.__pui_link(props, &scope, c)); c } else { LevelReader::__pui_mount(props, &scope, cx) };
+    self.child_0 = Some((key_0, ch));
+  }
+  for (_, ch) in prev_1.into_iter().flatten() { ch.update(cx, |o, c| o.__pui_retire(c)); }
+}
+fn __pui_link(&mut self, props: LevelOwnerProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+  self.__pui_submit(LevelOwnerCommand::Sync(Some(scope.clone()), Some(props)), cx);
+}
+pub fn projection(&self) -> LevelOwnerProjection { LevelOwnerProjection { value: Self::__pui_fn_5((&self.field_0).as_str()) } }
+pub fn set_props(&mut self, props: LevelOwnerProps, cx: &mut Cx<Self>) -> ActionOutcome {  self.__pui_submit(LevelOwnerCommand::Sync(None, Some(props)), cx) }
+pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> LevelOwnerActions<'a, 'app> { LevelOwnerActions { owner: self, cx } }
+fn __pui_submit(&mut self, cmd: LevelOwnerCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  if self.retired { return Disposed; }
+  if self.publication.publishing { self.publication.q.push_back(cmd); return Queued; }
+  self.__pui_run(cmd, cx)
+}
+fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+  self.publication.publishing = false;
+  while !self.publication.publishing {
+    let Some(cmd) = self.publication.q.pop_front() else { break; };
+    self.__pui_run(cmd, cx);
+  }
+}
+fn __pui_run(&mut self, cmd: LevelOwnerCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  match cmd {
+    LevelOwnerCommand::Sync(s, p) => { self.__pui_sync(s.as_ref(), p, cx); Committed }
+    LevelOwnerCommand::Action1(arg_0) => {
+      let __prev_0 = self.field_0.clone();
+      self.field_0 = arg_0;
+      let mut changed = false;
+      changed |= (__prev_0 != self.field_0);
+      if changed {
+        p::begin_delivery(cx);
+        if changed { self.__pui_refresh(false, cx); cx.notify(); }
+        self.publication.mark(cx, true, Self::__pui_resume);
+      }
+      return Committed;
+    }
+  }
+}
+fn __pui_fn_0(p0: &str) -> String {
+  return String::from(p0);
+}
+fn __pui_fn_2() -> String {
+  return String::from("other");
+}
+fn __pui_fn_3(f0: &str) -> String {
+  return String::from(f0);
+}
+fn __pui_fn_4(f0: &str) -> String {
+  return Self::__pui_fn_3(f0);
+}
+fn __pui_fn_5(f0: &str) -> String {
+  return String::from(f0);
+}
+fn __pui_fn_6() -> String {
+  return String::from("stable");
+}
+}
+impl g::Render for LevelOwner {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    {
+      let mut node = g::div();
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node = node.children(self.child_0.as_ref().map(|(_, c)| c.clone()));
+      node
+    }
+  }
+}
+#[derive(Clone, Debug)] pub struct LevelReaderProps {  }
+impl LevelReaderProps { pub fn new() -> Self { Self {  } } }
+impl Default for LevelReaderProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct LevelReaderProjection { initial: String, current: String }
+impl LevelReaderProjection { pub fn initial(&self) -> &str { self.initial.as_str() } pub fn current(&self) -> &str { self.current.as_str() } }
+pub struct LevelReader { props: LevelReaderProps, appearance: Option<Box<dyn Fn(&LevelReaderProjection, &mut Sty)>>, field_0: String, scope: ContextScope, retired: bool, context_1: pc::BoundContext<__PuiContextKey1> }
+impl LevelReader {
+fn __pui_observe_release(cx: &Cx<Self>) { cx.on_release(|o: &mut Self, a| o.__pui_release(a)).detach(); }
+fn __pui_release(&mut self, app: &mut g::App) {
+  if ::core::mem::replace(&mut self.retired, true) { return; }
+  self.context_1.retire();
+  self.scope.withdraw(app);
+  p::replace_opt(app, &mut self.appearance, None);
+}
+fn __pui_retire(&mut self, cx: &mut Cx<Self>) { self.__pui_release(cx); }
+pub fn mount(props: LevelReaderProps, scope: &ContextScope, app: &mut g::App) -> Result<g::Entity<Self>, MissingContext> {
+  if scope.provider_1.is_none() { return Err(MissingContext { key: "ctxk:1", file: "packages/compiler/test/fixtures/authoring-context/owner.proto.ts.txt", start: 434, end: 460 }); }
+  Ok(Self::__pui_mount(props, scope, app))
+}
+fn __pui_mount(props: LevelReaderProps, scope: &ContextScope, app: &mut g::App) -> g::Entity<Self> {
+  use g::AppContext as _;
+  app.new(|cx| {
+    let context_1 = pc::BoundContext::bind(scope.provider_1.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_1.provider() == Some(&pv) { o.__pui_sync(None, None, c); });
+    let field_0 = Self::__pui_fn_1((&*context_1.read()).as_str());
+    let mut owner = Self { props, appearance: None, field_0, scope: scope.clone(), retired: false, context_1 };
+    owner
+  })
+}
+pub fn set_appearance(&mut self, style: impl Fn(&LevelReaderProjection, &mut Sty) + 'static, cx: &mut Cx<Self>) {
+  if self.retired { p::release_after_update(cx, style); return; }
+  if self.appearance.is_none() { Self::__pui_observe_release(cx); }
+  p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+  cx.notify();
+}
+pub fn child_scope(&self) -> ContextScope { ContextScope { provider_0: self.scope.provider_0.clone(), provider_1: self.scope.provider_1.clone() } }
+pub fn rebind(&mut self, scope: &ContextScope, cx: &mut Cx<Self>) -> Result<(), MissingContext> {
+  if scope.provider_1.is_none() { return Err(MissingContext { key: "ctxk:1", file: "packages/compiler/test/fixtures/authoring-context/owner.proto.ts.txt", start: 434, end: 460 }); }
+  if !(self.retired) { self.__pui_sync(Some(scope), None, cx); }
+  Ok(())
+}
+fn __pui_sync(&mut self, sc: Option<&ContextScope>, pr: Option<LevelReaderProps>, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+  let moved = if let Some(scope) = sc { if self.scope.same(scope) { false } else { if self.context_1.provider() != scope.provider_1.as_ref() { self.context_1 = pc::BoundContext::bind(scope.provider_1.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_1.provider() == Some(&pv) { o.__pui_sync(None, None, c); }); } self.scope.withdraw(cx); self.scope = scope.clone(); true } } else { false };
+  let changed = if let Some(props) = pr { let c = false; self.props = props; moved || c } else { sc.is_none() || moved };
+  if changed {
+    self.__pui_refresh(moved, cx); cx.notify();
+  }
+}
+fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+}
+fn __pui_link(&mut self, props: LevelReaderProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+  self.__pui_sync(Some(scope), Some(props), cx);
+}
+pub fn projection(&self) -> LevelReaderProjection { LevelReaderProjection { initial: Self::__pui_fn_4((&self.field_0).as_str()), current: Self::__pui_fn_5((&*self.context_1.read()).as_str()) } }
+pub fn set_props(&mut self, props: LevelReaderProps, cx: &mut Cx<Self>) {
+  if self.retired { return ; }
+  self.__pui_sync(None, Some(props), cx);
+}
+fn __pui_fn_0(c1: &str) -> String {
+  return String::from(c1);
+}
+fn __pui_fn_1(c1: &str) -> String {
+  return Self::__pui_fn_0(c1);
+}
+fn __pui_fn_2(c1: &str) -> String {
+  return String::from(c1);
+}
+fn __pui_fn_3(c1: &str) -> String {
+  return Self::__pui_fn_2(c1);
+}
+fn __pui_fn_4(f0: &str) -> String {
+  return String::from(f0);
+}
+fn __pui_fn_5(c1: &str) -> String {
+  return String::from(c1);
+}
+fn __pui_fn_6(f0: &str) -> String {
+  return String::from(f0);
+}
+fn __pui_fn_7() -> String {
+  return String::from(" / ");
+}
+fn __pui_fn_8(c1: &str) -> String {
+  return Self::__pui_fn_3(c1);
+}
+}
+impl g::Render for LevelReader {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    let text_1 = Str::from(Self::__pui_fn_6((&self.field_0).as_str()));
+    let text_2 = Str::from(Self::__pui_fn_7());
+    let text_3 = Str::from(Self::__pui_fn_8((&*self.context_1.read()).as_str()));
+    {
+      let mut node = g::div().flex().flex_row();
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node = node.child(g::Text::new(("LevelReader/1", cx.entity_id()).into(), text_1));
+      node = node.child(g::Text::new(("LevelReader/2", cx.entity_id()).into(), text_2));
+      node = node.child(g::Text::new(("LevelReader/3", cx.entity_id()).into(), text_3));
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;
+#[allow(non_upper_case_globals)] pub const OTHER: __pui_generated::__PuiContextKey0 = __pui_generated::__PuiContextKey0::KEY;
+#[allow(non_upper_case_globals)] pub const LEVEL: __pui_generated::__PuiContextKey1 = __pui_generated::__PuiContextKey1::KEY;

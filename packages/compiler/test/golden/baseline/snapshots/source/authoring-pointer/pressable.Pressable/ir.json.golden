@@ -1,0 +1,1232 @@
+{
+  "version": 6,
+  "id": "Pressable",
+  "name": "Pressable",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+    "start": 314,
+    "end": 2844
+  },
+  "props": [
+    {
+      "id": "prop:disabled",
+      "name": "disabled",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+        "start": 415,
+        "end": 460
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_hovered:1",
+        "name": "hovered",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 485,
+          "end": 550
+        }
+      },
+      "init": "init_hovered:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_pressed:3",
+        "name": "pressed",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 572,
+          "end": 637
+        }
+      },
+      "init": "init_pressed:4"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_moves:5",
+        "name": "moves",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 657,
+          "end": 715
+        }
+      },
+      "init": "init_moves:6"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_leaves:7",
+        "name": "leaves",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 736,
+          "end": 795
+        }
+      },
+      "init": "init_leaves:8"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_commits:9",
+        "name": "commits",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 817,
+          "end": 877
+        }
+      },
+      "init": "init_commits:10"
+    }
+  ],
+  "signals": [
+    {
+      "id": "ev_left:12",
+      "name": "left",
+      "type": "data:0",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+        "start": 1100,
+        "end": 1146
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_hovered:2",
+        "name": "init_hovered",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 536,
+          "end": 547
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 542,
+            "end": 547
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_pressed:4",
+        "name": "init_pressed",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 623,
+          "end": 634
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 629,
+            "end": 634
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_moves:6",
+        "name": "init_moves",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 705,
+          "end": 712
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 711,
+            "end": 712
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_leaves:8",
+        "name": "init_leaves",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 785,
+          "end": 792
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 791,
+            "end": 792
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_commits:10",
+        "name": "init_commits",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 867,
+          "end": 874
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 873,
+            "end": 874
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_enter:11",
+        "name": "enter",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 918,
+          "end": 1005
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "prop",
+            "id": "prop:disabled"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+                "start": 962,
+                "end": 969
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 933,
+            "end": 969
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_hovered:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 976,
+            "end": 999
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:disabled"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_leave:13",
+        "name": "leave",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 1186,
+          "end": 1350
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_abandoned:14",
+            "name": "abandoned",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+              "start": 1207,
+              "end": 1235
+            }
+          },
+          "value": {
+            "kind": "state",
+            "id": "st_pressed:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 1201,
+            "end": 1236
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_hovered:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 1243,
+            "end": 1267
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_pressed:3",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 1274,
+            "end": 1298
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_left:12",
+          "value": {
+            "kind": "record",
+            "type": "data:0",
+            "fields": [
+              {
+                "name": "pressed",
+                "value": {
+                  "kind": "ref",
+                  "id": "v_abandoned:14"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 1305,
+            "end": 1344
+          }
+        }
+      ],
+      "dependencies": [
+        "st_pressed:3"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_countLeave:15",
+        "name": "countLeave",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 1401,
+          "end": 1459
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_leaves:7",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "state",
+              "id": "st_leaves:7"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 1416,
+            "end": 1453
+          }
+        }
+      ],
+      "dependencies": [
+        "st_leaves:7"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_down:16",
+        "name": "down",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 1498,
+          "end": 1585
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "prop",
+            "id": "prop:disabled"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+                "start": 1542,
+                "end": 1549
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 1513,
+            "end": 1549
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_pressed:3",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 1556,
+            "end": 1579
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:disabled"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_up:17",
+        "name": "up",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 1620,
+          "end": 1665
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_pressed:3",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 1635,
+            "end": 1659
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_move:18",
+        "name": "move",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 1704,
+          "end": 1760
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_moves:5",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "state",
+              "id": "st_moves:5"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 1719,
+            "end": 1754
+          }
+        }
+      ],
+      "dependencies": [
+        "st_moves:5"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_cancel:19",
+        "name": "cancel",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 1803,
+          "end": 1879
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_hovered:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 1818,
+            "end": 1842
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_pressed:3",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 1849,
+            "end": 1873
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_commit:20",
+        "name": "commit",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 1922,
+          "end": 2013
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_pressed:3",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 1937,
+            "end": 1961
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_commits:9",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "state",
+              "id": "st_commits:9"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 1968,
+            "end": 2007
+          }
+        }
+      ],
+      "dependencies": [
+        "st_commits:9"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_hovered:21",
+        "name": "proj_hovered",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 2469,
+          "end": 2476
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_hovered:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_hovered:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 2469,
+            "end": 2476
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_pressed:22",
+        "name": "proj_pressed",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 2511,
+          "end": 2518
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_pressed:3"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_pressed:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 2511,
+            "end": 2518
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_moves:23",
+        "name": "proj_moves",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 2551,
+          "end": 2556
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_moves:5"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_moves:5"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 2551,
+            "end": 2556
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_leaves:24",
+        "name": "proj_leaves",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 2590,
+          "end": 2596
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_leaves:7"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_leaves:7"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 2590,
+            "end": 2596
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_commits:25",
+        "name": "proj_commits",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 2631,
+          "end": 2638
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_commits:9"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_commits:9"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 2631,
+            "end": 2638
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "fn_label:27",
+        "name": "label",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 149,
+          "end": 297
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_hovered",
+          "name": "hovered",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 164,
+            "end": 180
+          }
+        },
+        {
+          "id": "p_1_pressed",
+          "name": "pressed",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 182,
+            "end": 198
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "ref",
+            "id": "p_1_pressed"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "pressed"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+                "start": 225,
+                "end": 242
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 212,
+            "end": 242
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "ref",
+            "id": "p_0_hovered"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "hovered"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+                "start": 258,
+                "end": 275
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 245,
+            "end": 275
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "resting"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 278,
+            "end": 295
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_shown:26",
+        "name": "shown",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 2680,
+          "end": 2731
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "call",
+            "fn": "fn_label:27",
+            "args": [
+              {
+                "kind": "state",
+                "id": "st_hovered:1"
+              },
+              {
+                "kind": "state",
+                "id": "st_pressed:3"
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 2688,
+            "end": 2731
+          }
+        }
+      ],
+      "dependencies": [
+        "st_hovered:1",
+        "st_pressed:3"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:28",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 2814,
+          "end": 2833
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_shown:26"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 2814,
+            "end": 2833
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_shown:26"
+      ]
+    },
+    {
+      "binding": {
+        "id": "style:29",
+        "name": "style",
+        "type": "tokens",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 2794,
+          "end": 2809
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "pressable"
+              ]
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 2794,
+            "end": 2809
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "connections": [
+    {
+      "event": "pointer.enter",
+      "fn": "act_enter:11",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+        "start": 2021,
+        "end": 2057
+      }
+    },
+    {
+      "event": "pointer.leave",
+      "fn": "act_leave:13",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+        "start": 2063,
+        "end": 2099
+      }
+    },
+    {
+      "event": "pointer.leave",
+      "fn": "act_countLeave:15",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+        "start": 2191,
+        "end": 2232
+      }
+    },
+    {
+      "event": "pointer.down",
+      "fn": "act_down:16",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+        "start": 2238,
+        "end": 2272
+      }
+    },
+    {
+      "event": "pointer.up",
+      "fn": "act_up:17",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+        "start": 2278,
+        "end": 2308
+      }
+    },
+    {
+      "event": "pointer.move",
+      "fn": "act_move:18",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+        "start": 2314,
+        "end": 2348
+      }
+    },
+    {
+      "event": "pointer.cancel",
+      "fn": "act_cancel:19",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+        "start": 2354,
+        "end": 2392
+      }
+    },
+    {
+      "event": "press.commit",
+      "fn": "act_commit:20",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+        "start": 2398,
+        "end": 2434
+      }
+    }
+  ],
+  "projections": [
+    {
+      "name": "hovered",
+      "fn": "proj_hovered:21"
+    },
+    {
+      "name": "pressed",
+      "fn": "proj_pressed:22"
+    },
+    {
+      "name": "moves",
+      "fn": "proj_moves:23"
+    },
+    {
+      "name": "leaves",
+      "fn": "proj_leaves:24"
+    },
+    {
+      "name": "commits",
+      "fn": "proj_commits:25"
+    }
+  ],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "button",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:28",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+          "start": 2814,
+          "end": 2833
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+      "start": 2763,
+      "end": 2835
+    },
+    "style": "style:29"
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "pressed",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+            "start": 1100,
+            "end": 1146
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt",
+        "start": 1100,
+        "end": 1146
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

@@ -1,0 +1,68 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+function text(count_2: number): string {
+    return count_2 === 2 ? "two" : count_2 === 1 ? "one" : "zero";
+}
+const LocalCounterKey = Symbol();
+const readLocalCounterOwner = (vm: object) => (vm as {
+    [LocalCounterKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[LocalCounterKey];
+const LocalCounter = Vue.extend({
+    name: "LocalCounter",
+    data() {
+        const $vm = this;
+        let $viewActive = true;
+        let count: number = 0;
+        function increment(): void {
+            const before = count;
+            count = count + 1;
+            if (!Object.is(before, count)) {
+                $vm.$forceUpdate();
+            }
+            return;
+        }
+        Object.defineProperty($vm, LocalCounterKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("button", {
+                    on: {
+                        click: () => {
+                            if (!$viewActive)
+                                return;
+                            increment();
+                        }
+                    },
+                    attrs: {
+                        type: "button"
+                    }
+                }, [text(count)]),
+                activated() {
+                    $viewActive = true;
+                },
+                deactivated() {
+                    $viewActive = false;
+                },
+                beforeDestroy() {
+                    $viewActive = false;
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readLocalCounterOwner(this).render(h);
+    },
+    activated() {
+        readLocalCounterOwner(this).activated();
+    },
+    deactivated() {
+        readLocalCounterOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readLocalCounterOwner(this).beforeDestroy();
+    }
+});
+export { LocalCounter };

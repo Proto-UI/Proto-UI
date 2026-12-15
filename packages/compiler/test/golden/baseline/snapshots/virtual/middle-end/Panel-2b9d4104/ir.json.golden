@@ -1,0 +1,373 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "source": {
+    "file": "entry.ts",
+    "start": 623,
+    "end": 972
+  },
+  "props": [
+    {
+      "id": "prop:base",
+      "name": "base",
+      "type": "number",
+      "source": {
+        "file": "entry.ts",
+        "start": 745,
+        "end": 781
+      },
+      "default": {
+        "kind": "number",
+        "bits": "3ff0000000000000"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_first:1",
+        "name": "first",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 179,
+          "end": 237
+        }
+      },
+      "init": "init_first:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_second:3",
+        "name": "second",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 262,
+          "end": 321
+        }
+      },
+      "init": "init_second:4"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_first:2",
+        "name": "init_first",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 227,
+          "end": 234
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 233,
+            "end": 234
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_second:4",
+        "name": "init_second",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 311,
+          "end": 318
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 317,
+            "end": 318
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_setBoth:5",
+        "name": "setBoth",
+        "type": "unit",
+        "source": {
+          "file": "entry.ts",
+          "start": 388,
+          "end": 474
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_n",
+          "name": "n",
+          "type": "number",
+          "source": {
+            "file": "entry.ts",
+            "start": 394,
+            "end": 395
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_first:1",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_n"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 412,
+            "end": 430
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_second:3",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "ref",
+              "id": "p_0_n"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 441,
+            "end": 464
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_first:6",
+        "name": "proj_first",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 511,
+          "end": 516
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_first:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_first:1"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 511,
+            "end": 516
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_second:7",
+        "name": "proj_second",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 554,
+          "end": 560
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_second:3"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_second:3"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 554,
+            "end": 560
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_apply:8",
+        "name": "apply",
+        "type": "unit",
+        "source": {
+          "file": "entry.ts",
+          "start": 826,
+          "end": 870
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "act_setBoth:5",
+          "effect": "invoke",
+          "args": [
+            {
+              "kind": "bin",
+              "op": "add",
+              "left": {
+                "kind": "prop",
+                "id": "prop:base"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "4014000000000000"
+                }
+              }
+            }
+          ],
+          "source": {
+            "file": "entry.ts",
+            "start": 835,
+            "end": 868
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:base"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:9",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 956,
+          "end": 960
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "ok"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 956,
+            "end": 960
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "first",
+      "fn": "proj_first:6"
+    },
+    {
+      "name": "second",
+      "fn": "proj_second:7"
+    }
+  ],
+  "actions": [
+    {
+      "name": "apply",
+      "fn": "act_apply:8"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:9",
+        "source": {
+          "file": "entry.ts",
+          "start": 956,
+          "end": 960
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 935,
+      "end": 962
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

@@ -1,0 +1,55 @@
+import { LiveInputs, dispatchAction, observeCallback } from "@proto.ui/compiler/support/actions";
+import { omittedInput, presentInput, readText } from "@proto.ui/compiler/support/values";
+import { type PropType, defineComponent, h, onBeforeUnmount, shallowRef, watch } from "vue";
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: string;
+};
+function initialize_accepted(selection_2: Data0): string {
+    const matched = selection_2;
+    if (matched.kind === "present") {
+        const accepted_2 = matched.value;
+        return accepted_2;
+    }
+    else {
+        return "initial";
+    }
+}
+const PassiveSelection = defineComponent({
+    name: "PassiveSelection",
+    props: {
+        selection: {
+            type: String as unknown as PropType<string>,
+            default: undefined
+        }
+    },
+    emits: {
+        request: (_v: string) => true,
+        "update:selection": (_v: string) => true
+    },
+    setup(props, { emit: $emit }) {
+        const $readInputs = () => ({
+            selection: props.selection as unknown === undefined ? omittedInput : presentInput(readText(props.selection, "PassiveSelection.selection"))
+        });
+        const $initialInputs = $readInputs();
+        const accepted: string = initialize_accepted($initialInputs.selection);
+        const stateCell = shallowRef<{
+            readonly $inputs: typeof $initialInputs;
+            readonly accepted: string;
+        }>(Object.freeze({ $inputs: $initialInputs, accepted: accepted }));
+        const $owner = new LiveInputs(() => stateCell.value.$inputs);
+        watch($readInputs, $after => observeCallback(dispatchAction($owner, () => {
+            stateCell.value = Object.freeze({ $inputs: $after, accepted: $after.selection.kind === "present" && (stateCell.value.$inputs.selection.kind === "omitted" || !(stateCell.value.$inputs.selection.value === $after.selection.value)) ? $after.selection.value : stateCell.value.accepted });
+        })));
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        return () => (() => {
+            const $renderInputs = $owner.read();
+            return h("span", null, [stateCell.value.accepted]);
+        })();
+    }
+});
+export { PassiveSelection };

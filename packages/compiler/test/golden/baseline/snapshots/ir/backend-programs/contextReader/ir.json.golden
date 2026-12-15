@@ -1,0 +1,106 @@
+{
+  "version": 6,
+  "externs": [],
+  "created": [],
+  "tasks": [],
+  "keys": [
+    {
+      "binding": {
+        "id": "levelKey",
+        "name": "LEVEL",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "debugName": "level",
+      "exportName": "LEVEL"
+    }
+  ],
+  "consumes": [
+    {
+      "key": "levelKey",
+      "binding": {
+        "id": "level",
+        "name": "level",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      }
+    }
+  ],
+  "provides": [],
+  "components": [],
+  "types": [],
+  "capabilities": [],
+  "source": {
+    "file": "packages/compiler/test/fixtures/backend-programs.ts",
+    "start": 0,
+    "end": 0
+  },
+  "id": "context-reader",
+  "name": "ContextReader",
+  "props": [],
+  "fields": [],
+  "signals": [],
+  "projections": [],
+  "actions": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "visibleLevel",
+        "name": "visibleLevel",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "pure",
+      "dependencies": [
+        "level"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "context",
+            "id": "level"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "params": []
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "source": {
+      "file": "packages/compiler/test/fixtures/backend-programs.ts",
+      "start": 0,
+      "end": 0
+    },
+    "children": [
+      {
+        "kind": "text",
+        "value": "visibleLevel",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      }
+    ]
+  }
+}

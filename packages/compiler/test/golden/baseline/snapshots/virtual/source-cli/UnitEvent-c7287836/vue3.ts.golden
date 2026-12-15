@@ -1,0 +1,11 @@
+import { defineComponent, h } from "vue";
+const UnitEvent = defineComponent({
+    name: "UnitEvent",
+    emits: {
+        empty: () => true
+    },
+    setup(_props) {
+        return () => h("span", null, ["unit"]);
+    }
+});
+export { UnitEvent };

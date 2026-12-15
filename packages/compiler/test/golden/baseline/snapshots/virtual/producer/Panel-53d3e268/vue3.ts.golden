@@ -1,0 +1,75 @@
+import { readBool } from "@proto.ui/compiler/support/values";
+import { type PropType, defineComponent, h } from "vue";
+type Data0 = {
+    readonly value: string;
+};
+type Data1 = {
+    readonly error: string;
+};
+type Data2 = {
+    readonly kind: "err";
+    readonly error: string;
+} | {
+    readonly kind: "ok";
+    readonly value: string;
+};
+function init_first(left_2: boolean): Data2 {
+    return left_2 ? Object.freeze({ kind: "ok" as const, value: "left-ok" }) : Object.freeze({ kind: "err" as const, error: "left-error/" });
+}
+function init_second(right_2: boolean): Data2 {
+    return right_2 ? Object.freeze({ kind: "ok" as const, value: "right-ok" }) : Object.freeze({ kind: "err" as const, error: "right-error" });
+}
+function describe(first_2: Data2, second_2: Data2): string {
+    const tag = first_2.kind;
+    switch (first_2.kind) {
+        case "err": {
+            const other = second_2.kind;
+            switch (second_2.kind) {
+                case "err": {
+                    return first_2.error + second_2.error;
+                    break;
+                }
+                case "ok": {
+                    return first_2.error + second_2.value;
+                    break;
+                }
+            }
+            break;
+        }
+        case "ok": {
+            break;
+        }
+    }
+    return first_2.value;
+}
+function label(first_2: Data2, second_2: Data2): string {
+    return describe(first_2, second_2);
+}
+function text(first_2: Data2, second_2: Data2): string {
+    return label(first_2, second_2);
+}
+const Panel = defineComponent({
+    name: "Panel",
+    props: {
+        left: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        },
+        right: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        }
+    },
+    setup(props) {
+        const left = props.left as unknown === undefined ? false : readBool(props.left, "Panel.left");
+        const right = props.right as unknown === undefined ? false : readBool(props.right, "Panel.right");
+        const first: Data2 = init_first(left);
+        const second: Data2 = init_second(right);
+        return () => (() => {
+            const left = props.left as unknown === undefined ? false : readBool(props.left, "Panel.left");
+            const right = props.right as unknown === undefined ? false : readBool(props.right, "Panel.right");
+            return h("span", null, [text(first, second)]);
+        })();
+    }
+});
+export { Panel };

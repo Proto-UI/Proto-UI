@@ -7,14 +7,12 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
-import { analyzeComponent } from '@proto.ui/compiler/middle';
+import { emitReact } from '@proto.ui/compiler/targets/react';
 import {
   requireExternBinding,
   selectExternBindings,
 } from '@proto.ui/compiler/targets/extern-bindings';
 import { ComponentIRDiagnostic, validateComponent } from '@proto.ui/compiler/targets/validate';
-import { CodeWriter } from '@proto.ui/compiler/emit/code-writer';
-import { createTsEmitContext, emitExternImports } from '@proto.ui/compiler/emit/ts-common';
 
 const cli = fileURLToPath(new URL('../src/cli-entry.mjs', import.meta.url));
 const entry = 'app/label.proto.ts';
@@ -119,35 +117,20 @@ test('selectExternBindings and requireExternBinding support all 6 targets includ
       err.bindings.length >= 3
   );
 
-  // emitExternImports wires ESM bindings through ImportBag
-  const unit = analyzeComponent(produced.component, 'react');
-  const ctx = createTsEmitContext(
-    unit,
-    produced.component,
-    {
-      target: 'react',
-      readProp: () => '',
-      readState: () => '',
-      readCapture: () => '',
-      readContext: () => '',
-      writeState: () => '',
-      emitSignal: () => '',
-      startTask: () => '',
-      cancelTask: () => '',
-      awaitExtern: () => '',
-      renderElement: () => '',
-      renderSvg: () => '',
-      renderText: () => '',
-      renderSlot: () => '',
-      renderChild: () => '',
-    },
-    { bindings: selectExternBindings(doc, 'react', '--bindings') }
-  );
-  const map = emitExternImports(ctx, reached);
-  assert.equal(map.size, 1);
-  const cw = new CodeWriter();
-  ctx.imports.emit(cw);
-  assert.match(cw.toString(), /import \{ readLabel \} from "\.\/browser-labels";/);
+  const bindings = selectExternBindings(doc, 'react', '--bindings');
+  const generated = emitReact(produced.component, { bindings });
+  assert.match(generated, /import \{ readLabel as \w+ \} from "\.\/browser-labels";/);
+  for (const invalid of [{ export: 'bad-export' }, { module: '  ' }, { module: 'a\0b' }])
+    assert.throws(
+      () =>
+        emitReact(produced.component, {
+          bindings: { [loader]: { ...bindings[loader], ...invalid } },
+        }),
+      (error) =>
+        error instanceof ComponentIRDiagnostic &&
+        /native export identifier/.test(error.message) &&
+        JSON.stringify(error.bindings) === JSON.stringify(reached[0].callPath)
+    );
 });
 
 test('selectExternBindings rejects invalid flutter and ESM tables', () => {

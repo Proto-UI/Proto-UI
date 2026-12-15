@@ -1,0 +1,109 @@
+{
+  "version": 6,
+  "id": "P",
+  "name": "P",
+  "source": {
+    "file": "main.ts",
+    "start": 283,
+    "end": 420
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "drv_title:1",
+        "name": "title",
+        "type": "text",
+        "source": {
+          "file": "main.ts",
+          "start": 252,
+          "end": 262
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "ok"
+            }
+          },
+          "source": {
+            "file": "main.ts",
+            "start": 258,
+            "end": 262
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:2",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "main.ts",
+          "start": 397,
+          "end": 408
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_title:1"
+          },
+          "source": {
+            "file": "main.ts",
+            "start": 397,
+            "end": 408
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_title:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "i",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:2",
+        "source": {
+          "file": "main.ts",
+          "start": 397,
+          "end": 408
+        }
+      }
+    ],
+    "source": {
+      "file": "main.ts",
+      "start": 379,
+      "end": 410
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

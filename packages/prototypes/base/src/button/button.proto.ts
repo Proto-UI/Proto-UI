@@ -104,12 +104,9 @@ function setupButton(def: DefHandle<ButtonProps, ButtonExposes>): void {
   // P-BASE-BUTTON-KEYBOARD-ACTIVATION, P-BASE-BUTTON-KEYBOARD-SPACE-PREVENT-DEFAULT,
   // HC-DEFAULT-ACTION-0001: prevention is requested through the portable
   // control facade, never through a raw host preventDefault function.
-  def.event.onGlobal('key.down', (_run, ev) => {
-    const detail = ev;
-    if (disabled.get()) return;
-    if (!focused.get()) return;
-    if (detail?.key !== ' ') return;
-    ev.control.requestDefaultActionPrevention({
+  def.event.onGlobal('key.down', (_run, event) => {
+    if (disabled.get() || !focused.get() || event.key !== ' ') return;
+    event.control.requestDefaultActionPrevention({
       reason: 'button.space-activation',
       source: 'base-button',
     });

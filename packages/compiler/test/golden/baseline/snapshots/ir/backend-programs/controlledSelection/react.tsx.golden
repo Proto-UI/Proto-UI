@@ -1,0 +1,128 @@
+import { type ActionDispatch, type ActionResult, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+export interface SelectionControlProps {
+    readonly controlled: boolean;
+    readonly accepted: string;
+    readonly candidate: string;
+    readonly initial: string;
+    readonly disabled: boolean;
+    readonly prefix: string;
+    readonly onRequested?: (value: string) => void;
+    readonly appearance?: (projection: SelectionControlProjection) => CSSProperties;
+    readonly ref?: Ref<SelectionControlHandle>;
+}
+function actual(controlled_2: boolean, accepted_2: string, chosen_2: string): string {
+    if (controlled_2) {
+        return accepted_2;
+    }
+    else {
+        return chosen_2;
+    }
+}
+function decorate(capturedPrefix_2: string, selectionArg: string): string {
+    return capturedPrefix_2 + selectionArg;
+}
+function label(controlled_2: boolean, accepted_2: string, chosen_2: string, capturedPrefix_2: string): string {
+    return decorate(capturedPrefix_2, actual(controlled_2, accepted_2, chosen_2));
+}
+export interface SelectionControlProjection {
+    readonly selection: string;
+    readonly attempts: number;
+}
+export interface SelectionControlHandle extends SelectionControlProjection {
+    choose(): ActionDispatch<void>;
+    discard(): ActionDispatch<void>;
+}
+const SelectionControl = forwardRef<SelectionControlHandle, SelectionControlProps>((props, ref) => {
+    const controlled = Object.hasOwn(props, "controlled") ? readBool(props.controlled, "SelectionControl.controlled") : missingInput("SelectionControl.controlled");
+    const accepted = Object.hasOwn(props, "accepted") ? readText(props.accepted, "SelectionControl.accepted") : missingInput("SelectionControl.accepted");
+    const candidate = Object.hasOwn(props, "candidate") ? readText(props.candidate, "SelectionControl.candidate") : missingInput("SelectionControl.candidate");
+    const initial = Object.hasOwn(props, "initial") ? readText(props.initial, "SelectionControl.initial") : missingInput("SelectionControl.initial");
+    const disabled = Object.hasOwn(props, "disabled") ? readBool(props.disabled, "SelectionControl.disabled") : missingInput("SelectionControl.disabled");
+    const prefix = Object.hasOwn(props, "prefix") ? readText(props.prefix, "SelectionControl.prefix") : missingInput("SelectionControl.prefix");
+    const $owner = useRetainedInputs({
+        controlled: controlled,
+        accepted: accepted,
+        candidate: candidate,
+        initial: initial,
+        disabled: disabled,
+        prefix: prefix,
+        $signal_requested: readCallback(props.onRequested, "SelectionControl.onRequested")
+    });
+    const [chosen, set_chosen] = useState<string>(() => initial);
+    const chosenRef = useRef(chosen);
+    const [editCount, set_editCount] = useState<number>(() => 0);
+    const editCountRef = useRef(editCount);
+    const [capturedPrefix] = useState<string>(() => prefix);
+    function activate(): ActionDispatch<void> {
+        return dispatchAction($owner, $inputs => {
+            let editCount_2: number = editCountRef.current;
+            let chosen_2: string = chosenRef.current;
+            let pendingEffect: [
+                string
+            ] | undefined;
+            if ($inputs.disabled) {
+                return;
+            }
+            else {
+                editCount_2 = editCount_2 + 1;
+                if ($inputs.controlled) {
+                }
+                else {
+                    chosen_2 = $inputs.candidate;
+                }
+                pendingEffect = [$inputs.candidate];
+                set_editCount(editCountRef.current = editCount_2);
+                set_chosen(chosenRef.current = chosen_2);
+                return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
+                    $inputs.$signal_requested?.(pendingEffect![0]);
+                });
+            }
+        });
+    }
+    function rejectSegment(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = (): ActionResult<void> => {
+            let chosen_2: string = chosenRef.current;
+            let editCount_2: number = editCountRef.current;
+            chosen_2 = "unpublished";
+            editCount_2 = 9;
+            return { status: "failed", reason: "selection-refused", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } };
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    const $handle = useRef<SelectionControlHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get selection(): string {
+            const $inputs = $owner.read();
+            return actual($inputs.controlled, $inputs.accepted, chosenRef.current);
+        },
+        get attempts(): number {
+            $owner.read();
+            return editCountRef.current;
+        },
+        choose: activate,
+        discard: rejectSegment
+    }), [$owner], createElement("button", {
+        type: "button",
+        style: readCallback(props.appearance, "SelectionControl.appearance")?.(Object.freeze({
+            selection: actual(controlled, accepted, chosen),
+            attempts: editCount
+        })),
+        disabled: disabled,
+        onClick: () => {
+            if (!$owner.active())
+                return;
+            const $inputs = $owner.read();
+            if ($inputs.disabled)
+                return;
+            observeNativeAction(activate());
+        }
+    }, label(controlled, accepted, chosen, capturedPrefix)));
+});
+export { SelectionControl };

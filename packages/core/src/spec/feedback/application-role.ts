@@ -38,6 +38,7 @@ const COMPOSITE_DISPLAY_TOKENS = new Set([
 // D-FEEDBACK-STYLE-ROLE-RESOLUTION-0001-L: exact H1 admission, not a
 // family-wide transform promise. Physical recipe support is checked separately.
 const ROOT_GEOMETRY_TOKENS = new Set([
+  'relative',
   'translate-y-px',
   'translate-x-0',
   // D-FEEDBACK-STYLE-ROLE-RESOLUTION-0001-RESIDENT-SPACING: exact 1.25rem only.
@@ -129,8 +130,6 @@ const PLACEMENT_PREFIXES = [
   'grow-',
   'h-',
   'inset-',
-  'inset-x-',
-  'inset-y-',
   'left-',
   'm-',
   'max-h-',
@@ -186,8 +185,6 @@ const SURFACE_PREFIXES = [
   'flex-wrap',
   'font-',
   'gap-',
-  'gap-x-',
-  'gap-y-',
   'grid-cols-',
   'grid-flow-',
   'grid-rows-',
@@ -226,22 +223,18 @@ const SURFACE_PREFIXES = [
   'zoom-',
 ] as const;
 
-function withoutNegativePrefix(token: string): string {
-  return token.startsWith('-') ? token.slice(1) : token;
-}
-
-function startsWithAny(token: string, prefixes: readonly string[]): boolean {
-  return prefixes.some((prefix) => token.startsWith(prefix));
-}
-
-function isPlacementFlexItemToken(token: string): boolean {
-  return /^flex-(?:1|auto|initial|none|\[)/.test(token);
+function matchesRole(
+  token: string,
+  exact: ReadonlySet<string>,
+  prefixes: readonly string[]
+): boolean {
+  return exact.has(token) || prefixes.some((prefix) => token.startsWith(prefix));
 }
 
 function resolution(
   token: string,
   role: TwTokenApplicationRole,
-  roleSource: TwTokenApplicationRoleSource
+  roleSource: TwTokenApplicationRoleSource = 'canonical'
 ): TwTokenApplicationRoleResolution {
   return Object.freeze({ token, role, roleSource });
 }
@@ -254,41 +247,40 @@ function resolution(
  * semantic decision supplies enough evidence to classify them.
  */
 export function classifyTwTokenApplicationRoleV0(token: string): TwTokenApplicationRoleResolution {
-  if (token === 'overflow-y-auto') return resolution(token, 'surface', 'canonical');
-  if (token === 'scroll-my-1' || token === 'scroll-my-1.5')
-    return resolution(token, 'placement', 'canonical');
-  if (isPlaceholderColorTokenV0(token)) return resolution(token, 'surface', 'canonical');
+  if (
+    token === 'overflow-y-auto' ||
+    token === 'field-sizing-content' ||
+    token === 'field-sizing-fixed' ||
+    isPlaceholderColorTokenV0(token)
+  )
+    return resolution(token, 'surface');
+  if (token === 'scroll-my-1' || token === 'scroll-my-1.5') return resolution(token, 'placement');
   // I1 exact admission precedes negative normalization; no visibility family widening.
-  if (token === 'hidden') return resolution(token, 'root-participation', 'canonical');
-  if (token === 'relative') return resolution(token, 'root-geometry', 'canonical');
+  if (token === 'hidden') return resolution(token, 'root-participation');
   // Check exact author tokens before normalizing negative prefixes; H1 does
   // not automatically admit negative, arbitrary, axis or other family variants.
   if (ROOT_GEOMETRY_TOKENS.has(token) || isPercentageRootTranslationV1(token))
-    return resolution(token, 'root-geometry', 'canonical');
-  if (token === 'pointer-events-none') return resolution(token, 'hit-testing', 'canonical');
-  if (token === 'field-sizing-content' || token === 'field-sizing-fixed') {
-    return resolution(token, 'surface', 'canonical');
-  }
-  const comparable = withoutNegativePrefix(token);
+    return resolution(token, 'root-geometry');
+  if (token === 'pointer-events-none') return resolution(token, 'hit-testing');
+  const comparable = token.startsWith('-') ? token.slice(1) : token;
 
-  if (UNRESOLVED_EXACT_TOKENS.has(comparable) || startsWithAny(comparable, UNRESOLVED_PREFIXES)) {
+  if (matchesRole(comparable, UNRESOLVED_EXACT_TOKENS, UNRESOLVED_PREFIXES)) {
     return resolution(token, 'unresolved', 'unresolved');
   }
 
   if (COMPOSITE_DISPLAY_TOKENS.has(comparable)) {
-    return resolution(token, 'composite', 'canonical');
+    return resolution(token, 'composite');
   }
 
   if (
-    PLACEMENT_EXACT_TOKENS.has(comparable) ||
-    startsWithAny(comparable, PLACEMENT_PREFIXES) ||
-    isPlacementFlexItemToken(comparable)
+    matchesRole(comparable, PLACEMENT_EXACT_TOKENS, PLACEMENT_PREFIXES) ||
+    /^flex-(?:1|auto|initial|none|\[)/.test(comparable)
   ) {
-    return resolution(token, 'placement', 'canonical');
+    return resolution(token, 'placement');
   }
 
-  if (SURFACE_EXACT_TOKENS.has(comparable) || startsWithAny(comparable, SURFACE_PREFIXES)) {
-    return resolution(token, 'surface', 'canonical');
+  if (matchesRole(comparable, SURFACE_EXACT_TOKENS, SURFACE_PREFIXES)) {
+    return resolution(token, 'surface');
   }
 
   return resolution(token, 'surface', 'fallback');

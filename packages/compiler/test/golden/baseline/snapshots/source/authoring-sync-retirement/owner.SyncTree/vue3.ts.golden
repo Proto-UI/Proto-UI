@@ -1,0 +1,162 @@
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { requireProvider } from "@proto.ui/compiler/support/context";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onBeforeUnmount, provide, shallowRef } from "vue";
+
+const SYNC_TONE: InjectionKey<() => string> = Symbol("tone");
+const BRANCH_CHOICE: InjectionKey<() => string> = Symbol("branch-choice");
+export { SYNC_TONE, BRANCH_CHOICE };
+
+interface SyncLeafProjection {
+  readonly id: string;
+  readonly tone: string;
+  readonly choice: string;
+}
+interface SyncLeafHandle extends SyncLeafProjection {
+}
+interface SyncLeafInputs {
+  readonly id: string;
+  readonly appearance?: (p: SyncLeafProjection) => CSSProperties;
+}
+const SyncLeaf = defineComponent({
+  name: "SyncLeaf",
+  props: {
+    id: { type: String as unknown as PropType<string>, default: "" },
+    appearance: { type: Function as PropType<(p: SyncLeafProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): SyncLeafInputs => ({ id: ($props.id as unknown === undefined ? "" : readText($props.id, "SyncLeaf.id")), appearance: readCallback($props.appearance, "SyncLeaf.appearance") });
+    const $published = $read; let $inputs!: SyncLeafInputs;
+    let $alive = true;
+    const ctx_tone = requireProvider(inject(SYNC_TONE, undefined), "tone", "SyncLeaf.tone");
+    const ctx_branch_choice = requireProvider(inject(BRANCH_CHOICE, undefined), "branch-choice", "SyncLeaf.branch-choice");
+    const fn_proj_id = (): string => $inputs.id;
+    const fn_proj_tone = (): string => ctx_tone();
+    const fn_proj_choice = (): string => ctx_branch_choice();
+    const fn_text = (): string => $inputs.id;
+    const fn_text_2 = (): string => ":";
+    const fn_text_3 = (): string => ctx_tone();
+    const fn_text_4 = (): string => "/";
+    const fn_text_5 = (): string => ctx_branch_choice();
+    const fn_style = (): readonly string[] => Object.freeze(["sync-leaf"]);
+    const $handle: SyncLeafHandle = {
+      get id() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        $inputs = $published();
+        return fn_proj_id();
+      },
+      get tone() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        $inputs = $published();
+        return fn_proj_tone();
+      },
+      get choice() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        $inputs = $published();
+        return fn_proj_choice();
+      },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("span", { class: fn_style(), style: $inputs.appearance?.(Object.freeze({ id: fn_proj_id(), tone: fn_proj_tone(), choice: fn_proj_choice() })) }, [fn_text(), fn_text_2(), fn_text_3(), fn_text_4(), fn_text_5()]);
+    };
+    onBeforeUnmount(() => { $alive = false; });
+    $expose($handle);
+    return $render;
+  },
+});
+export { SyncLeaf, type SyncLeafProjection as SyncLeafProjection, type SyncLeafHandle as SyncLeafHandle };
+
+interface SyncBranchProjection {
+  readonly id: string;
+  readonly tone: string;
+  readonly choice: string;
+}
+interface SyncBranchHandle extends SyncBranchProjection {
+  select(a0: string): ActionDispatch;
+}
+interface SyncBranchInputs {
+  readonly id: string;
+  readonly appearance?: (p: SyncBranchProjection) => CSSProperties;
+}
+const SyncBranch = defineComponent({
+  name: "SyncBranch",
+  props: {
+    id: { type: String as unknown as PropType<string>, default: "" },
+    appearance: { type: Function as PropType<(p: SyncBranchProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): SyncBranchInputs => ({ id: ($props.id as unknown === undefined ? "" : readText($props.id, "SyncBranch.id")), appearance: readCallback($props.appearance, "SyncBranch.appearance") });
+    const $published = $read; let $inputs!: SyncBranchInputs;
+    const $owner = new (LiveInputs)($published);
+    const ctx_tone_2 = requireProvider(inject(SYNC_TONE, undefined), "tone", "SyncBranch.tone");
+    $inputs = $published();
+    const init_choice: string = $inputs.id;
+    const st_choice = shallowRef<string>(init_choice);
+    const fn_provide_branch_choice = (): string => st_choice.value;
+    const fn_proj_id_2 = (): string => $inputs.id;
+    const fn_proj_tone_2 = (): string => ctx_tone_2();
+    const fn_proj_choice_2 = (): string => st_choice.value;
+    const fn_child_key = (): string => "detail";
+    const fn_cp_id = (): string => $inputs.id;
+    const act_select = (next: string): ActionDispatch => {
+      if ($owner.active()) {
+        readText(next, "SyncBranch.select.next");
+      }
+      return dispatchAction($owner, () => {
+        st_choice.value = next;
+        return committed;
+      });
+    };
+    const $handle: SyncBranchHandle = {
+      get id() {
+        $inputs = $owner.read();
+        return fn_proj_id_2();
+      },
+      get tone() {
+        $inputs = $owner.read();
+        return fn_proj_tone_2();
+      },
+      get choice() {
+        $owner.read();
+        return fn_proj_choice_2();
+      },
+      select(a0: string) { return act_select(a0); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("div", { style: $inputs.appearance?.(Object.freeze({ id: fn_proj_id_2(), tone: fn_proj_tone_2(), choice: fn_proj_choice_2() })) }, [h(SyncLeaf, { key: fn_child_key(), id: fn_cp_id() })]);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    provide(BRANCH_CHOICE, () => fn_provide_branch_choice());
+    $expose($handle);
+    return $render;
+  },
+});
+export { SyncBranch, type SyncBranchProjection as SyncBranchProjection, type SyncBranchHandle as SyncBranchHandle };
+
+interface SyncTreeInputs {
+  readonly first: string;
+  readonly second: string;
+}
+const SyncTree = defineComponent({
+  name: "SyncTree",
+  props: {
+    first: { type: String as unknown as PropType<string>, default: "A" },
+    second: { type: String as unknown as PropType<string>, default: "B" },
+  },
+  setup($props) {
+    const $read = (): SyncTreeInputs => ({ first: ($props.first as unknown === undefined ? "A" : readText($props.first, "SyncTree.first")), second: ($props.second as unknown === undefined ? "B" : readText($props.second, "SyncTree.second")) });
+    const $published = $read; let $inputs!: SyncTreeInputs;
+    const fn_child_key_2 = (): string => $inputs.first;
+    const fn_cp_id_2 = (): string => $inputs.first;
+    const fn_child_key_3 = (): string => $inputs.second;
+    const fn_cp_id_3 = (): string => $inputs.second;
+    const $render = () => {
+      $inputs = $published();
+      return h("div", null, [h(SyncBranch, { key: fn_child_key_2(), id: fn_cp_id_2() }), h(SyncBranch, { key: fn_child_key_3(), id: fn_cp_id_3() })]);
+    };
+    return $render;
+  },
+});
+export { SyncTree };

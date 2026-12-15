@@ -1,0 +1,23 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+const HookProbeKey = Symbol();
+const readHookProbeOwner = (vm: object) => (vm as {
+    [HookProbeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[HookProbeKey];
+const HookProbe = Vue.extend({
+    name: "HookProbe",
+    data() {
+        const $vm = this;
+        Object.defineProperty($vm, HookProbeKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {}, [])
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readHookProbeOwner(this).render(h);
+    }
+});
+export { HookProbe };

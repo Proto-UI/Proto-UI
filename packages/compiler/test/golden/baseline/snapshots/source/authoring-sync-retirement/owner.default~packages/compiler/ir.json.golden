@@ -1,0 +1,1063 @@
+{
+  "version": 6,
+  "id": "Owner",
+  "name": "Owner",
+  "source": {
+    "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+    "start": 1516,
+    "end": 1967
+  },
+  "props": [
+    {
+      "id": "prop:first",
+      "name": "first",
+      "type": "text",
+      "source": {
+        "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+        "start": 1613,
+        "end": 1652
+      },
+      "default": {
+        "kind": "text",
+        "value": "A"
+      }
+    },
+    {
+      "id": "prop:second",
+      "name": "second",
+      "type": "text",
+      "source": {
+        "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+        "start": 1660,
+        "end": 1700
+      },
+      "default": {
+        "kind": "text",
+        "value": "B"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "child_key:1",
+        "name": "child_key",
+        "type": "text",
+        "source": {
+          "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+          "start": 1786,
+          "end": 1807
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:first"
+          },
+          "source": {
+            "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+            "start": 1786,
+            "end": 1807
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:first"
+      ]
+    },
+    {
+      "binding": {
+        "id": "cp_id:2",
+        "name": "cp_id",
+        "type": "text",
+        "source": {
+          "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+          "start": 1822,
+          "end": 1843
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:first"
+          },
+          "source": {
+            "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+            "start": 1822,
+            "end": 1843
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:first"
+      ]
+    },
+    {
+      "binding": {
+        "id": "child_key:3",
+        "name": "child_key",
+        "type": "text",
+        "source": {
+          "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+          "start": 1886,
+          "end": 1908
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:second"
+          },
+          "source": {
+            "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+            "start": 1886,
+            "end": 1908
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:second"
+      ]
+    },
+    {
+      "binding": {
+        "id": "cp_id:4",
+        "name": "cp_id",
+        "type": "text",
+        "source": {
+          "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+          "start": 1923,
+          "end": 1945
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:second"
+          },
+          "source": {
+            "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+            "start": 1923,
+            "end": 1945
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:second"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "child",
+        "component": "SyncBranch",
+        "key": "child_key:1",
+        "props": [
+          {
+            "name": "id",
+            "fn": "cp_id:2",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 1818,
+              "end": 1843
+            }
+          }
+        ],
+        "source": {
+          "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+          "start": 1756,
+          "end": 1848
+        }
+      },
+      {
+        "kind": "child",
+        "component": "SyncBranch",
+        "key": "child_key:3",
+        "props": [
+          {
+            "name": "id",
+            "fn": "cp_id:4",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 1919,
+              "end": 1945
+            }
+          }
+        ],
+        "source": {
+          "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+          "start": 1856,
+          "end": 1950
+        }
+      }
+    ],
+    "source": {
+      "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+      "start": 1729,
+      "end": 1958
+    }
+  },
+  "types": [],
+  "keys": [
+    {
+      "binding": {
+        "id": "ctxk:0",
+        "name": "SYNC_TONE",
+        "type": "text",
+        "source": {
+          "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+          "start": 108,
+          "end": 140
+        }
+      },
+      "debugName": "tone",
+      "exportName": "SYNC_TONE"
+    },
+    {
+      "binding": {
+        "id": "ctxk:1",
+        "name": "BRANCH_CHOICE",
+        "type": "text",
+        "source": {
+          "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+          "start": 171,
+          "end": 212
+        }
+      },
+      "debugName": "branch-choice",
+      "exportName": "BRANCH_CHOICE"
+    }
+  ],
+  "externs": [],
+  "components": [
+    {
+      "id": "SyncLeaf",
+      "name": "SyncLeaf",
+      "source": {
+        "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+        "start": 239,
+        "end": 738
+      },
+      "props": [
+        {
+          "id": "prop:id",
+          "name": "id",
+          "type": "text",
+          "source": {
+            "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+            "start": 330,
+            "end": 365
+          },
+          "default": {
+            "kind": "text",
+            "value": ""
+          }
+        }
+      ],
+      "consumes": [
+        {
+          "key": "ctxk:0",
+          "binding": {
+            "id": "ctx_tone:1",
+            "name": "tone",
+            "type": "text",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 387,
+              "end": 417
+            }
+          }
+        },
+        {
+          "key": "ctxk:1",
+          "binding": {
+            "id": "ctx_branch-choice:2",
+            "name": "branch-choice",
+            "type": "text",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 438,
+              "end": 472
+            }
+          }
+        }
+      ],
+      "provides": [],
+      "fields": [],
+      "signals": [],
+      "capabilities": [],
+      "behaviors": [
+        {
+          "binding": {
+            "id": "proj_id:3",
+            "name": "proj_id",
+            "type": "text",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 501,
+              "end": 509
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "prop:id"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "prop",
+                "id": "prop:id"
+              },
+              "source": {
+                "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+                "start": 501,
+                "end": 509
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "proj_tone:4",
+            "name": "proj_tone",
+            "type": "text",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 541,
+              "end": 545
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "ctx_tone:1"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "context",
+                "id": "ctx_tone:1"
+              },
+              "source": {
+                "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+                "start": 541,
+                "end": 545
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "proj_choice:5",
+            "name": "proj_choice",
+            "type": "text",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 579,
+              "end": 585
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "ctx_branch-choice:2"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "context",
+                "id": "ctx_branch-choice:2"
+              },
+              "source": {
+                "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+                "start": 579,
+                "end": 585
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "text:6",
+            "name": "text",
+            "type": "text",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 659,
+              "end": 677
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "prop",
+                "id": "prop:id"
+              },
+              "source": {
+                "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+                "start": 659,
+                "end": 677
+              }
+            }
+          ],
+          "dependencies": [
+            "prop:id"
+          ]
+        },
+        {
+          "binding": {
+            "id": "text:7",
+            "name": "text",
+            "type": "text",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 679,
+              "end": 682
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": ":"
+                }
+              },
+              "source": {
+                "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+                "start": 679,
+                "end": 682
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "text:8",
+            "name": "text",
+            "type": "text",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 684,
+              "end": 698
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "context",
+                "id": "ctx_tone:1"
+              },
+              "source": {
+                "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+                "start": 684,
+                "end": 698
+              }
+            }
+          ],
+          "dependencies": [
+            "ctx_tone:1"
+          ]
+        },
+        {
+          "binding": {
+            "id": "text:9",
+            "name": "text",
+            "type": "text",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 700,
+              "end": 703
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "/"
+                }
+              },
+              "source": {
+                "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+                "start": 700,
+                "end": 703
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "text:10",
+            "name": "text",
+            "type": "text",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 705,
+              "end": 721
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "context",
+                "id": "ctx_branch-choice:2"
+              },
+              "source": {
+                "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+                "start": 705,
+                "end": 721
+              }
+            }
+          ],
+          "dependencies": [
+            "ctx_branch-choice:2"
+          ]
+        },
+        {
+          "binding": {
+            "id": "style:11",
+            "name": "style",
+            "type": "tokens",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 632,
+              "end": 647
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "tokens",
+                  "values": [
+                    "sync-leaf"
+                  ]
+                }
+              },
+              "source": {
+                "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+                "start": 632,
+                "end": 647
+              }
+            }
+          ],
+          "dependencies": []
+        }
+      ],
+      "tasks": [],
+      "created": [],
+      "projections": [
+        {
+          "name": "id",
+          "fn": "proj_id:3"
+        },
+        {
+          "name": "tone",
+          "fn": "proj_tone:4"
+        },
+        {
+          "name": "choice",
+          "fn": "proj_choice:5"
+        }
+      ],
+      "actions": [],
+      "view": {
+        "kind": "element",
+        "tag": "span",
+        "children": [
+          {
+            "kind": "text",
+            "value": "text:6",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 659,
+              "end": 677
+            }
+          },
+          {
+            "kind": "text",
+            "value": "text:7",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 679,
+              "end": 682
+            }
+          },
+          {
+            "kind": "text",
+            "value": "text:8",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 684,
+              "end": 698
+            }
+          },
+          {
+            "kind": "text",
+            "value": "text:9",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 700,
+              "end": 703
+            }
+          },
+          {
+            "kind": "text",
+            "value": "text:10",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 705,
+              "end": 721
+            }
+          }
+        ],
+        "source": {
+          "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+          "start": 607,
+          "end": 729
+        },
+        "style": "style:11"
+      }
+    },
+    {
+      "id": "SyncBranch",
+      "name": "SyncBranch",
+      "source": {
+        "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+        "start": 767,
+        "end": 1498
+      },
+      "props": [
+        {
+          "id": "prop:id",
+          "name": "id",
+          "type": "text",
+          "source": {
+            "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+            "start": 860,
+            "end": 895
+          },
+          "default": {
+            "kind": "text",
+            "value": ""
+          }
+        }
+      ],
+      "consumes": [
+        {
+          "key": "ctxk:0",
+          "binding": {
+            "id": "ctx_tone:1",
+            "name": "tone",
+            "type": "text",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 917,
+              "end": 947
+            }
+          }
+        }
+      ],
+      "provides": [
+        {
+          "key": "ctxk:1",
+          "fn": "prov_branch-choice:5",
+          "source": {
+            "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+            "start": 1144,
+            "end": 1204
+          }
+        }
+      ],
+      "fields": [
+        {
+          "kind": "state",
+          "binding": {
+            "id": "st_choice:2",
+            "name": "choice",
+            "type": "text",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 968,
+              "end": 1046
+            }
+          },
+          "init": "init_choice:3"
+        }
+      ],
+      "signals": [],
+      "capabilities": [],
+      "behaviors": [
+        {
+          "binding": {
+            "id": "init_choice:3",
+            "name": "init_choice",
+            "type": "text",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 1017,
+              "end": 1043
+            }
+          },
+          "phase": "init",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "prop",
+                "id": "prop:id"
+              },
+              "source": {
+                "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+                "start": 1025,
+                "end": 1043
+              }
+            }
+          ],
+          "dependencies": [
+            "prop:id"
+          ]
+        },
+        {
+          "binding": {
+            "id": "act_select:4",
+            "name": "select",
+            "type": "unit",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 1088,
+              "end": 1137
+            }
+          },
+          "phase": "action",
+          "params": [
+            {
+              "id": "p_0_next",
+              "name": "next",
+              "type": "text",
+              "source": {
+                "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+                "start": 1094,
+                "end": 1106
+              }
+            }
+          ],
+          "body": [
+            {
+              "kind": "set",
+              "target": "st_choice:2",
+              "value": {
+                "kind": "ref",
+                "id": "p_0_next"
+              },
+              "source": {
+                "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+                "start": 1113,
+                "end": 1135
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "prov_branch-choice:5",
+            "name": "provide_branch-choice",
+            "type": "text",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 1179,
+              "end": 1203
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_choice:2"
+              },
+              "source": {
+                "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+                "start": 1187,
+                "end": 1203
+              }
+            }
+          ],
+          "dependencies": [
+            "st_choice:2"
+          ]
+        },
+        {
+          "binding": {
+            "id": "proj_id:6",
+            "name": "proj_id",
+            "type": "text",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 1233,
+              "end": 1241
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "prop:id"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "prop",
+                "id": "prop:id"
+              },
+              "source": {
+                "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+                "start": 1233,
+                "end": 1241
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "proj_tone:7",
+            "name": "proj_tone",
+            "type": "text",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 1273,
+              "end": 1277
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "ctx_tone:1"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "context",
+                "id": "ctx_tone:1"
+              },
+              "source": {
+                "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+                "start": 1273,
+                "end": 1277
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "proj_choice:8",
+            "name": "proj_choice",
+            "type": "text",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 1311,
+              "end": 1317
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "st_choice:2"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_choice:2"
+              },
+              "source": {
+                "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+                "start": 1311,
+                "end": 1317
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "child_key:9",
+            "name": "child_key",
+            "type": "text",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 1435,
+              "end": 1443
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "detail"
+                }
+              },
+              "source": {
+                "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+                "start": 1435,
+                "end": 1443
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "cp_id:10",
+            "name": "cp_id",
+            "type": "text",
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 1458,
+              "end": 1476
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "prop",
+                "id": "prop:id"
+              },
+              "source": {
+                "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+                "start": 1458,
+                "end": 1476
+              }
+            }
+          ],
+          "dependencies": [
+            "prop:id"
+          ]
+        }
+      ],
+      "tasks": [],
+      "created": [],
+      "projections": [
+        {
+          "name": "id",
+          "fn": "proj_id:6"
+        },
+        {
+          "name": "tone",
+          "fn": "proj_tone:7"
+        },
+        {
+          "name": "choice",
+          "fn": "proj_choice:8"
+        }
+      ],
+      "actions": [
+        {
+          "name": "select",
+          "fn": "act_select:4"
+        }
+      ],
+      "view": {
+        "kind": "element",
+        "tag": "div",
+        "children": [
+          {
+            "kind": "child",
+            "component": "SyncLeaf",
+            "key": "child_key:9",
+            "props": [
+              {
+                "name": "id",
+                "fn": "cp_id:10",
+                "source": {
+                  "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+                  "start": 1454,
+                  "end": 1476
+                }
+              }
+            ],
+            "source": {
+              "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+              "start": 1407,
+              "end": 1481
+            }
+          }
+        ],
+        "source": {
+          "file": "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
+          "start": 1380,
+          "end": 1489
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+#[derive(Clone, Debug, PartialEq)] pub struct ParityData0 { pub style: g::ArcCow<'static, [Str]> }
+fn __pui_changed_0(l: &ParityData0, r: &ParityData0) -> bool { (l.style != r.style) }
+#[derive(Clone, Debug)] pub struct ParityProps { pub same_true: bool, pub equal_true: bool, pub different_false: bool, pub nested_true: bool, pub nested_different_false: bool }
+impl ParityProps { pub fn new(arg_0: bool, arg_1: bool, arg_2: bool, arg_3: bool, arg_4: bool) -> Self { Self { same_true: arg_0, equal_true: arg_1, different_false: arg_2, nested_true: arg_3, nested_different_false: arg_4 } } }
+#[derive(Clone, Debug)] pub struct ParityProjection {  }
+impl ParityProjection {  }
+pub struct Parity { props: ParityProps, appearance: Option<Box<dyn Fn(&ParityProjection, &mut Sty)>> }
+impl Parity {
+pub fn new(props: ParityProps) -> Self {
+  Self { props, appearance: None }
+}
+pub fn with_appearance(mut self, s: impl Fn(&ParityProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
+pub fn projection(&self) -> ParityProjection { ParityProjection {  } }
+pub fn set_props(&mut self, props: ParityProps, cx: &mut Cx<Self>) {
+  let changed = false; self.props = props;
+  if changed {
+    cx.notify();
+  }
+}
+}
+impl g::Render for Parity {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    {
+      let mut node = g::div();
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;

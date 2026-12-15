@@ -1,0 +1,114 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { ElementProvider, bindInputView, createElementContext } from "@proto.ui/compiler/support/elements";
+import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
+import { readBool } from "@proto.ui/compiler/support/values";
+
+type Data1 = () => Focus_evaluationParts["root"];
+type Data2 = {};
+
+interface Focus_evaluationParts {
+  readonly root: { readonly focusSelf: (options?: FocusRequestOptions) => void };
+}
+const Focus_evaluationDomain = createElementContext<PartDomain<Focus_evaluationParts>>("focus-evaluation");
+
+export class Probe extends HTMLElement {
+  #s!: boolean;
+  #s_2!: boolean;
+  #part_fam_0 = new (PartParticipant)<Focus_evaluationParts, "root">("root", true);
+  readonly #_dom_part_fam_0 = new ElementProvider(this, Focus_evaluationDomain, () => this.#part_fam_0.domain!);
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<undefined>(() => undefined); }
+  #_foc = createFocusTarget();
+  #_root: HTMLElement | undefined;
+  #_bind = bindInputView((root, signal) => {
+    this.#_foc.attach(root, signal, (f, v) => { observeNativeAction(this.#a(f, v)); }, undefined);
+    this.#part_fam_0.attach(root, signal, { focusSelf: (o) => this.#_foc.focusSelf(o) });
+  });
+  #m(value: number): string {
+    return "keyboard";
+  }
+  #m_2(value_0: string): Data2 {
+    return Object.freeze({});
+  }
+  #m_3(value_0: Data1, value_1: Data2): Data1 {
+    return value_0;
+  }
+  #m_4(): boolean {
+    return false;
+  }
+  #m_5(): boolean {
+    return false;
+  }
+  exercise(): ActionDispatch<number> {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs): ActionResult<number> => {
+      this.#_create();
+      const operand = this.#m_3(this.#part_fam_0.partsOf("root")[0]!, this.#m_2(this.#m(performance.now())));
+      const operand_2 = performance.now();
+      return actionValue(sendSignals(this.#_owner, () => {
+          operand().focusSelf({});
+      }), operand_2);
+    });
+  }
+  #a(value0: boolean, value1: boolean): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const value0V = readBool(value0, "Probe.publishFocus.value0");
+    const value1V = readBool(value1, "Probe.publishFocus.value1");
+    const $run = () => {
+      this.#_create();
+      const before = this.#s;
+      const before_2 = this.#s_2;
+      this.#s = value0V;
+      this.#s_2 = value1V;
+      const $previous0 = before;
+      const $previous1 = before_2;
+      const $c0 = !($previous0 === this.#s);
+      const $c1 = !($previous1 === this.#s_2);
+      return committed;
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run() ?? committed;
+  }
+  focusSelf(options?: FocusRequestOptions): void { this.#_foc.focusSelf(options); }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m_4();
+    this.#s_2 = this.#m_5();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("button");
+      _root.type = "button";
+      this.#_root = _root;
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+  }
+}

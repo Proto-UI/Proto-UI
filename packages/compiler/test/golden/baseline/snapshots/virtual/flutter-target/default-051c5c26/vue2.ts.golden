@@ -1,0 +1,63 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import Vue, { type CreateElement, type VNode } from "vue";
+export interface BadgeProjection {
+}
+export interface BadgeHandle extends BadgeProjection {
+    act(): ActionDispatch<void>;
+}
+const BadgeKey = Symbol();
+const readBadgeOwner = (vm: object) => (vm as {
+    [BadgeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: BadgeHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[BadgeKey];
+const Badge = Vue.extend({
+    name: "Badge",
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const count = Vue.observable({
+            value: Object.freeze({
+                value: 0 as number
+            })
+        });
+        function act(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let count_2: number = count.value.value;
+                count_2 = 1;
+                count.value = Object.freeze({
+                    value: count_2
+                });
+                return sendSignals($owner, () => {
+                    $vm.$emit("changed", 1);
+                });
+            });
+        }
+        Object.defineProperty($vm, BadgeKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {}, []),
+                handle: Object.freeze({
+                    act: act
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readBadgeOwner(this).render(h);
+    },
+    computed: {
+        handle(): BadgeHandle {
+            return readBadgeOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readBadgeOwner(this).beforeDestroy();
+    }
+});
+export { Badge };

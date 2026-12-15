@@ -1,0 +1,103 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+bool sameDynamicSelectionData0(String? left, String? right) => left == null || right == null ? left == right : sameValue(left, right);
+
+class DynamicSelection extends StatefulWidget {
+  const DynamicSelection({super.key, this.selection, this.onRequest});
+  final String? selection;
+  final ValueChanged<String>? onRequest;
+  @override State<DynamicSelection> createState() => DynamicSelectionState();
+}
+
+class DynamicSelectionState extends State<DynamicSelection> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late final DynamicSelectionHandle handle = DynamicSelectionHandle._(this);
+  late String _accepted;
+
+  @override
+  void initState() {
+    super.initState();
+    _accepted = _initialize_accepted();
+  }
+
+  @override
+  void didUpdateWidget(covariant DynamicSelection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selection != null && !sameDynamicSelectionData0(widget.selection, oldWidget.selection)) _accepted = widget.selection!;
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  String _initial() {
+    return 'initial';
+  }
+
+  String _label() {
+    return _accepted;
+  }
+
+  ProtoActionDispatch<String> _choose(String candidate) {
+    return _actions.run<String>(() {
+      final operand = candidate;
+      final operand_2 = _label();
+      _actions.effect(() { widget.onRequest?.call(operand); });
+      return operand_2;
+    });
+  }
+
+  ProtoActionDispatch<void> _discard() {
+    return _actions.run<void>(() {
+      { final _ = 'unpublished'; }
+      throw const ProtoActionFailure('selection-refused');
+    });
+  }
+
+  String _initialize_accepted() {
+    final matched = widget.selection;
+    if (matched != null) {
+      final accepted = matched;
+      return accepted;
+    } else {
+      return _initial();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(_label());
+  }
+}
+
+class DynamicSelectionHandle {
+  DynamicSelectionHandle._(this._state);
+  final DynamicSelectionState _state;
+  String get current { if (!_state.mounted) throw StateError('Disposed.'); return _state._label(); }
+  ProtoActionDispatch<String> choose(String candidate) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._choose(candidate); }
+  ProtoActionDispatch<void> discard() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._discard(); }
+}

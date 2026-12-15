@@ -1,0 +1,455 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+pub type OwnershipButtonData0 = Option<bool>;
+fn __pui_changed_0(l: &OwnershipButtonData0, r: &OwnershipButtonData0) -> bool { match (l, r) { (Some(a), Some(b)) => (*a != *b), (None, None) => false, _ => true } }
+#[derive(Clone, Debug, PartialEq)] pub struct OwnershipButtonData1 { pub zero: bool }
+fn __pui_changed_1(l: &OwnershipButtonData1, r: &OwnershipButtonData1) -> bool { (l.zero != r.zero) }
+#[derive(Clone, Debug, PartialEq)] pub struct OwnershipButtonData2 { pub left: f64, pub right: f64 }
+fn __pui_changed_2(l: &OwnershipButtonData2, r: &OwnershipButtonData2) -> bool { p::diff_f64(l.left, r.left) || p::diff_f64(l.right, r.right) }
+#[derive(Clone, Debug, PartialEq)] pub struct OwnershipButtonData3 { pub quiet: bool }
+fn __pui_changed_3(l: &OwnershipButtonData3, r: &OwnershipButtonData3) -> bool { (l.quiet != r.quiet) }
+pub type LevelValue = f64;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)] pub struct MissingContext { pub key: &'static str, pub file: &'static str, pub start: u64, pub end: u64 }
+#[derive(Clone, Copy)] pub struct __PuiContextKey0(());
+impl pc::NominalKey for __PuiContextKey0 { type Value = f64; fn changed(a: &f64, b: &f64) -> bool { p::diff_f64(*a, *b) } }
+impl __PuiContextKey0 {
+  pub(super) const KEY: Self = Self(());
+  pub const fn binding_id(self) -> &'static str { "ctxk:0" }
+  pub fn provider(self, v: f64) -> pc::Provider<Self> { pc::Provider::new(v) }
+}
+impl ScopeKey for __PuiContextKey0 { fn bind(self, s: &mut ContextScope, v: Prov<Self>) { s.provider_0 = Some(v); } }
+#[derive(Clone)] pub struct ContextScope { provider_0: Option<Prov<__PuiContextKey0>> }
+impl Default for ContextScope { fn default() -> Self { Self { provider_0: None } } }
+pub trait ScopeKey: pc::NominalKey { fn bind(self, s: &mut ContextScope, v: Prov<Self>); }
+impl ContextScope { pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self { let mut s = self.clone(); k.bind(&mut s, e); s } }
+impl ContextScope {
+  fn same(&self, o: &Self) -> bool { self.provider_0 == o.provider_0 }
+  fn withdraw(&mut self, cx: &mut g::App) { self.provider_0.take(); }
+}
+#[derive(Clone, Debug)] pub struct OwnershipButtonProps { pub active: OwnershipButtonData0, pub initial: bool, pub disabled: bool, pub fixed: OwnershipButtonData0 }
+impl OwnershipButtonProps { pub fn new() -> Self { Self { active: None, initial: false, disabled: false, fixed: None } } }
+impl Default for OwnershipButtonProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct OwnershipButtonProjection { active: bool, pressed: bool, left: f64, right: f64 }
+impl OwnershipButtonProjection { pub fn active(&self) -> bool { self.active } pub fn pressed(&self) -> bool { self.pressed } pub fn left(&self) -> f64 { self.left } pub fn right(&self) -> f64 { self.right } }
+#[derive(Clone, Debug)] pub enum OwnershipButtonSignal { request(bool), entry(String), sample(OwnershipButtonData2) }
+impl g::EventEmitter<OwnershipButtonSignal> for OwnershipButton {}
+#[derive(Clone, Copy, Debug, Eq, PartialEq)] pub struct OwnershipButtonInputError { pub field: &'static str, pub was_present: bool, pub requested_present: bool }
+impl g::EventEmitter<OwnershipButtonInputError> for OwnershipButton {}
+pub struct OwnershipButton { props: OwnershipButtonProps, appearance: Option<Box<dyn Fn(&OwnershipButtonProjection, &mut Sty)>>, field_0: bool, field_1: bool, field_2: f64, field_3: f64, observer_value_0: f64, observer_value_1: f64, observer_value_2: OwnershipButtonData1, observer_value_3: OwnershipButtonData0, observer_value_4: bool, observer_value_5: bool, observer_value_6: OwnershipButtonData3, publication: p::PublicationQueue<OwnershipButtonCommand>, view_epoch: p::view_epoch::ViewEpoch, ending: bool, cleanup_pending: usize, cleanup_owner: Option<g::Entity<Self>>, scope: ContextScope, retired: bool, context_0: pc::BoundContext<__PuiContextKey0> }
+pub struct OwnershipButtonActions<'a, 'app> { owner: &'a mut OwnershipButton, cx: &'a mut Cx<'app, OwnershipButton> }
+impl OwnershipButtonActions<'_, '_> {
+  pub fn publish(&mut self, arg_0: f64) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.ending && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(OwnershipButtonCommand::Action6(arg_0), __pui_c), |_, _| {}) }
+  pub fn discard(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.ending && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(OwnershipButtonCommand::Action7(), __pui_c), |_, _| {}) }
+  pub fn activate(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.ending && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(OwnershipButtonCommand::Action5(), __pui_c), |_, _| {}) }
+}
+enum OwnershipButtonCommand { Sync(Option<ContextScope>, Option<OwnershipButtonProps>), Provider0(Prov<__PuiContextKey0>), Action6(f64), Action7(), Action5(), Action22(), Action23(), Action8(), Action11(), Action13(), Action16(), Action19(), Action21(), Unmounted22, Unmounted23 }
+impl OwnershipButton {
+fn __pui_observe_release(cx: &Cx<Self>) { cx.on_release(|o: &mut Self, a| o.__pui_release(a)).detach(); }
+fn __pui_release(&mut self, app: &mut g::App) {
+  if ::core::mem::replace(&mut self.retired, true) { return; }
+  self.publication.retire(app);
+  self.context_0.retire();
+  self.scope.withdraw(app);
+  p::replace_opt(app, &mut self.appearance, None);
+}
+fn __pui_queue_unmounted(&mut self, cx: &mut Cx<Self>) {
+  self.cleanup_pending -= 1;
+  self.publication.q.push_back(OwnershipButtonCommand::Unmounted22);
+  self.publication.q.push_back(OwnershipButtonCommand::Unmounted23);
+  if !self.publication.publishing { self.__pui_resume(cx); }
+}
+fn __pui_unmounted(&mut self, cx: &mut Cx<Self>) {
+  if self.retired || self.ending { return; }
+  self.cleanup_owner = Some(cx.entity());
+  self.cleanup_pending += 1;
+  p::dispatch_action(true, self, cx, |owner, cx| { owner.__pui_queue_unmounted(cx); Committed }, |_, _| {});
+}
+fn __pui_finish_cleanup(&mut self, cx: &mut Cx<Self>) {
+  if self.cleanup_pending != 0 { return; }
+  if self.ending { self.__pui_release(cx); }
+  p::replace_opt(cx, &mut self.cleanup_owner, None);
+}
+fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+  if self.retired || self.ending { return; }
+  self.ending = true;
+  let (cleanup, discarded): (::std::collections::VecDeque<_>, ::std::collections::VecDeque<_>) = self.publication.q.drain(..).partition(|command| matches!(command, OwnershipButtonCommand::Unmounted22 | OwnershipButtonCommand::Unmounted23));
+  self.publication.q = cleanup; p::release_after_update(cx, discarded);
+  let cleanup = self.view_epoch.end();
+  self.cleanup_pending += 1;
+  let owner = cx.entity(); self.cleanup_owner = Some(owner.clone());
+  cx.defer(move |app| owner.update(app, |owner, cx| {
+    p::dispatch_action(true, owner, cx, move |owner, cx| { if cleanup { owner.__pui_queue_unmounted(cx); } else { owner.cleanup_pending -= 1; if !owner.publication.publishing && owner.publication.q.is_empty() { owner.__pui_finish_cleanup(cx); } } Committed }, |_, _| {});
+  }));
+}
+pub fn mount(props: OwnershipButtonProps, scope: &ContextScope, app: &mut g::App) -> Result<g::Entity<Self>, MissingContext> {
+  if scope.provider_0.is_none() { return Err(MissingContext { key: "ctxk:0", file: "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt", start: 2192, end: 2218 }); }
+  Ok(Self::__pui_mount(props, scope, app))
+}
+fn __pui_mount(props: OwnershipButtonProps, scope: &ContextScope, app: &mut g::App) -> g::Entity<Self> {
+  use g::AppContext as _;
+  app.new(|cx| {
+    let context_0 = pc::BoundContext::bind(scope.provider_0.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_0.provider() == Some(&pv) { o.__pui_submit(OwnershipButtonCommand::Provider0(pv), c); });
+    let field_0 = Self::__pui_fn_29(&props.active, *(&props.initial));
+    let field_1 = Self::__pui_fn_1();
+    let field_2 = Self::__pui_fn_2();
+    let field_3 = Self::__pui_fn_3();
+    let observer_value_0 = Self::__pui_fn_9(*(&field_2));
+    let observer_value_1 = Self::__pui_fn_10(*(&field_3));
+    let observer_value_2 = Self::__pui_fn_12(*(&field_2));
+    let observer_value_3 = Self::__pui_fn_14(&props.active);
+    let observer_value_4 = Self::__pui_fn_15(*(&field_0));
+    let observer_value_5 = Self::__pui_fn_17(*(&props.disabled));
+    let observer_value_6 = Self::__pui_fn_20(*(&*context_0.read()));
+    Self::__pui_observe_release(cx);
+    let mut owner = Self { props, appearance: None, field_0, field_1, field_2, field_3, observer_value_0, observer_value_1, observer_value_2, observer_value_3, observer_value_4, observer_value_5, observer_value_6, publication: p::PublicationQueue::new(), view_epoch: p::view_epoch::ViewEpoch::default(), ending: false, cleanup_pending: 0, cleanup_owner: None, scope: scope.clone(), retired: false, context_0 };
+    owner
+  })
+}
+pub fn set_appearance(&mut self, style: impl Fn(&OwnershipButtonProjection, &mut Sty) + 'static, cx: &mut Cx<Self>) {
+  if self.retired || self.ending { p::release_after_update(cx, style); return; }
+  p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+  cx.notify();
+}
+pub fn child_scope(&self) -> ContextScope { ContextScope { provider_0: self.scope.provider_0.clone() } }
+pub fn rebind(&mut self, scope: &ContextScope, cx: &mut Cx<Self>) -> Result<(), MissingContext> {
+  if scope.provider_0.is_none() { return Err(MissingContext { key: "ctxk:0", file: "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt", start: 2192, end: 2218 }); }
+  if !(self.retired || self.ending) { self.__pui_submit(OwnershipButtonCommand::Sync(Some(scope.clone()), None), cx); }
+  Ok(())
+}
+fn __pui_sync(&mut self, sc: Option<&ContextScope>, pr: Option<OwnershipButtonProps>, cx: &mut Cx<Self>) {
+  if self.retired || self.ending { return; }
+  let moved = if let Some(scope) = sc { if self.scope.same(scope) { false } else { if self.context_0.provider() != scope.provider_0.as_ref() { self.context_0 = pc::BoundContext::bind(scope.provider_0.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_0.provider() == Some(&pv) { o.__pui_submit(OwnershipButtonCommand::Provider0(pv), c); }); } self.scope.withdraw(cx); self.scope = scope.clone(); true } } else { false };
+  let changed = if let Some(props) = pr { let c = __pui_changed_0(&(self.props.active), &(props.active)) || (self.props.disabled != props.disabled); self.props = props; moved || c } else { sc.is_none() || moved };
+  if changed {
+    p::begin_delivery(cx);
+    if let Some(value) = &self.props.active { self.field_0 = *value; }
+    let observer_changed_3 = {
+      let next = Self::__pui_fn_14(&self.props.active);
+      let changed = __pui_changed_0(&(self.observer_value_3), &(next));
+      self.observer_value_3 = next;
+      changed
+    };
+    let observer_changed_4 = {
+      let next = Self::__pui_fn_15(*(&self.field_0));
+      let changed = (self.observer_value_4 != next);
+      self.observer_value_4 = next;
+      changed
+    };
+    let observer_changed_5 = {
+      let next = Self::__pui_fn_17(*(&self.props.disabled));
+      let changed = (self.observer_value_5 != next);
+      self.observer_value_5 = next;
+      changed
+    };
+    let observer_changed_6 = {
+      let next = Self::__pui_fn_20(*(&*self.context_0.read()));
+      let changed = __pui_changed_3(&(self.observer_value_6), &(next));
+      self.observer_value_6 = next;
+      changed
+    };
+    if observer_changed_3 || observer_changed_4 { self.publication.q.push_back(OwnershipButtonCommand::Action13()); }
+    if observer_changed_5 { self.publication.q.push_back(OwnershipButtonCommand::Action16()); }
+    if observer_changed_6 { self.publication.q.push_back(OwnershipButtonCommand::Action19()); }
+    self.__pui_refresh(moved, cx); cx.notify();
+    self.publication.mark(cx, true, Self::__pui_resume);
+  }
+}
+fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+}
+fn __pui_link(&mut self, props: OwnershipButtonProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+  if let Err(e) = (|| -> Result<(), OwnershipButtonInputError> { if self.props.fixed.is_some() != props.fixed.is_some() { return Err(OwnershipButtonInputError { field: "fixed", was_present: self.props.fixed.is_some(), requested_present: props.fixed.is_some() }); } Ok(()) })() { cx.emit(e); return; }
+  self.__pui_submit(OwnershipButtonCommand::Sync(Some(scope.clone()), Some(props)), cx);
+}
+pub fn projection(&self) -> OwnershipButtonProjection { OwnershipButtonProjection { active: Self::__pui_fn_24(*(&self.field_0)), pressed: Self::__pui_fn_25(*(&self.field_1)), left: Self::__pui_fn_26(*(&self.field_2)), right: Self::__pui_fn_27(*(&self.field_3)) } }
+pub fn set_props(&mut self, props: OwnershipButtonProps, cx: &mut Cx<Self>) -> Result<ActionOutcome, OwnershipButtonInputError> { if self.props.fixed.is_some() != props.fixed.is_some() { return Err(OwnershipButtonInputError { field: "fixed", was_present: self.props.fixed.is_some(), requested_present: props.fixed.is_some() }); } Ok(self.__pui_submit(OwnershipButtonCommand::Sync(None, Some(props)), cx)) }
+pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> OwnershipButtonActions<'a, 'app> { OwnershipButtonActions { owner: self, cx } }
+fn __pui_submit(&mut self, cmd: OwnershipButtonCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  if self.retired || self.ending { return Disposed; }
+  if self.publication.publishing { self.publication.q.push_back(cmd); return Queued; }
+  self.__pui_run(cmd, cx)
+}
+fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+  if self.retired { return; }
+  self.publication.publishing = false;
+  while !self.publication.publishing {
+    let Some(cmd) = self.publication.q.pop_front() else { break; };
+    self.__pui_run(cmd, cx);
+  }
+  if !self.publication.publishing && self.publication.q.is_empty() { self.__pui_finish_cleanup(cx); }
+}
+fn __pui_run(&mut self, cmd: OwnershipButtonCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  match cmd {
+    OwnershipButtonCommand::Sync(s, p) => { self.__pui_sync(s.as_ref(), p, cx); Committed }
+    OwnershipButtonCommand::Provider0(pv) => { if self.context_0.provider() == Some(&pv) { self.__pui_sync(None, None, cx); } Committed }
+    OwnershipButtonCommand::Action6(arg_0) => {
+      let mut pending_2 = p::PendingWrite::new(&self.field_2);
+      let mut pending_3 = p::PendingWrite::new(&self.field_3);
+      pending_2.write(arg_0);
+      pending_3.write(((arg_0) + (f64::from_bits(0x3ff0000000000000_u64))));
+      let mut changed = false;
+      if let Some(next) = pending_2.finish() {
+        changed |= p::diff_f64(self.field_2, next);
+        self.field_2 = next;
+      }
+      if let Some(next) = pending_3.finish() {
+        changed |= p::diff_f64(self.field_3, next);
+        self.field_3 = next;
+      }
+      let observer_changed_0 = {
+        let next = Self::__pui_fn_9(*(&self.field_2));
+        let changed = p::diff_f64(self.observer_value_0, next);
+        self.observer_value_0 = next;
+        changed
+      };
+      let observer_changed_1 = {
+        let next = Self::__pui_fn_10(*(&self.field_3));
+        let changed = p::diff_f64(self.observer_value_1, next);
+        self.observer_value_1 = next;
+        changed
+      };
+      let observer_changed_2 = {
+        let next = Self::__pui_fn_12(*(&self.field_2));
+        let changed = __pui_changed_1(&(self.observer_value_2), &(next));
+        self.observer_value_2 = next;
+        changed
+      };
+      p::begin_delivery(cx);
+      if observer_changed_0 || observer_changed_1 { self.publication.q.push_back(OwnershipButtonCommand::Action8()); }
+      if observer_changed_2 { self.publication.q.push_back(OwnershipButtonCommand::Action11()); }
+      if changed { self.__pui_refresh(false, cx); cx.notify(); }
+      cx.emit(OwnershipButtonSignal::entry(String::from("first")));
+      cx.emit(OwnershipButtonSignal::entry(String::from("second")));
+      self.publication.mark(cx, true, Self::__pui_resume);
+      return Committed;
+    }
+    OwnershipButtonCommand::Action7() => {
+      let mut pending_2 = p::PendingWrite::new(&self.field_2);
+      pending_2.write(f64::from_bits(0x4022000000000000_u64));
+      let mut changed = false;
+      if let Some(next) = pending_2.finish() {
+        changed |= p::diff_f64(self.field_2, next);
+        self.field_2 = next;
+      }
+      let observer_changed_0 = {
+        let next = Self::__pui_fn_9(*(&self.field_2));
+        let changed = p::diff_f64(self.observer_value_0, next);
+        self.observer_value_0 = next;
+        changed
+      };
+      let observer_changed_2 = {
+        let next = Self::__pui_fn_12(*(&self.field_2));
+        let changed = __pui_changed_1(&(self.observer_value_2), &(next));
+        self.observer_value_2 = next;
+        changed
+      };
+      if changed || observer_changed_0 || observer_changed_2 {
+        p::begin_delivery(cx);
+        if observer_changed_0 { self.publication.q.push_back(OwnershipButtonCommand::Action8()); }
+        if observer_changed_2 { self.publication.q.push_back(OwnershipButtonCommand::Action11()); }
+        if changed { self.__pui_refresh(false, cx); cx.notify(); }
+        self.publication.mark(cx, true, Self::__pui_resume);
+      }
+      return Committed;
+    }
+    OwnershipButtonCommand::Action5() => {
+      let mut pending_0 = p::PendingWrite::new(&self.field_0);
+      let mut effect_1: Option<(bool,)> = None;
+      let local_2: bool = !(*(pending_0.read()));
+      if ((if (&self.props.active).is_some() { "present" } else { "omitted" }) == "omitted") {
+        pending_0.write(local_2);
+      }
+      effect_1 = Some((local_2,));
+      let mut changed = false;
+      if let Some(next) = pending_0.finish() {
+        changed |= (self.field_0 != next);
+        self.field_0 = next;
+      }
+      let observer_changed_4 = {
+        let next = Self::__pui_fn_15(*(&self.field_0));
+        let changed = (self.observer_value_4 != next);
+        self.observer_value_4 = next;
+        changed
+      };
+      p::begin_delivery(cx);
+      if observer_changed_4 { self.publication.q.push_back(OwnershipButtonCommand::Action13()); }
+      if changed { self.__pui_refresh(false, cx); cx.notify(); }
+      if let Some(prepared_3) = effect_1.take() {
+        cx.emit(OwnershipButtonSignal::request((prepared_3).0));
+      }
+      self.publication.mark(cx, true, Self::__pui_resume);
+      return Committed;
+    }
+    OwnershipButtonCommand::Action22() | OwnershipButtonCommand::Unmounted22 => {
+      let mut pending_1 = p::PendingWrite::new(&self.field_1);
+      pending_1.write(false);
+      let local_1: String = (if *(pending_1.read()) { String::from("still pressed") } else { String::from("clean") });
+      let mut changed = false;
+      if let Some(next) = pending_1.finish() {
+        changed |= (self.field_1 != next);
+        self.field_1 = next;
+      }
+      p::begin_delivery(cx);
+      if changed { self.__pui_refresh(false, cx); cx.notify(); }
+      cx.emit(OwnershipButtonSignal::entry(local_1));
+      self.publication.mark(cx, true, Self::__pui_resume);
+      return Committed;
+    }
+    OwnershipButtonCommand::Action23() | OwnershipButtonCommand::Unmounted23 => {
+      p::begin_delivery(cx);
+      cx.emit(OwnershipButtonSignal::entry(String::from("after clean")));
+      self.publication.mark(cx, true, Self::__pui_resume);
+      return Committed;
+    }
+    OwnershipButtonCommand::Action8() => {
+      let local_1: OwnershipButtonData2 = OwnershipButtonData2 { left: *(&self.field_2), right: *(&self.field_3) };
+      p::begin_delivery(cx);
+      cx.emit(OwnershipButtonSignal::sample(local_1));
+      self.publication.mark(cx, true, Self::__pui_resume);
+      return Committed;
+    }
+    OwnershipButtonCommand::Action11() => {
+      p::begin_delivery(cx);
+      cx.emit(OwnershipButtonSignal::entry(String::from("shape")));
+      self.publication.mark(cx, true, Self::__pui_resume);
+      return Committed;
+    }
+    OwnershipButtonCommand::Action13() => {
+      let local_1: String = (if *(&self.field_0) { String::from("active") } else { String::from("inactive") });
+      p::begin_delivery(cx);
+      cx.emit(OwnershipButtonSignal::entry(local_1));
+      self.publication.mark(cx, true, Self::__pui_resume);
+      return Committed;
+    }
+    OwnershipButtonCommand::Action16() => {
+      let mut pending_1 = p::PendingWrite::new(&self.field_1);
+      let mut effect_1: Option<()> = None;
+      if *(&self.props.disabled) {
+        pending_1.write(false);
+      }
+      effect_1 = Some(());
+      let mut changed = false;
+      if let Some(next) = pending_1.finish() {
+        changed |= (self.field_1 != next);
+        self.field_1 = next;
+      }
+      p::begin_delivery(cx);
+      if changed { self.__pui_refresh(false, cx); cx.notify(); }
+      if let Some(prepared_2) = effect_1.take() {
+        cx.emit(OwnershipButtonSignal::entry(String::from("disabled")));
+      }
+      self.publication.mark(cx, true, Self::__pui_resume);
+      return Committed;
+    }
+    OwnershipButtonCommand::Action19() => {
+      let local_1: String = (if (Self::__pui_fn_18(*(&*self.context_0.read()))).quiet { String::from("quiet") } else { String::from("busy") });
+      p::begin_delivery(cx);
+      cx.emit(OwnershipButtonSignal::entry(local_1));
+      self.publication.mark(cx, true, Self::__pui_resume);
+      return Committed;
+    }
+    OwnershipButtonCommand::Action21() => {
+      let mut pending_1 = p::PendingWrite::new(&self.field_1);
+      pending_1.write(true);
+      let mut changed = false;
+      if let Some(next) = pending_1.finish() {
+        changed |= (self.field_1 != next);
+        self.field_1 = next;
+      }
+      if changed {
+        p::begin_delivery(cx);
+        if changed { self.__pui_refresh(false, cx); cx.notify(); }
+        self.publication.mark(cx, true, Self::__pui_resume);
+      }
+      return Committed;
+    }
+  }
+}
+fn __pui_fn_0(p1: bool) -> bool {
+  return p1;
+}
+fn __pui_fn_1() -> bool {
+  return false;
+}
+fn __pui_fn_2() -> f64 {
+  return f64::from_bits(0x0000000000000000_u64);
+}
+fn __pui_fn_3() -> f64 {
+  return f64::from_bits(0x0000000000000000_u64);
+}
+fn __pui_fn_4(f2: f64) -> OwnershipButtonData1 {
+  return OwnershipButtonData1 { zero: (f2 == f64::from_bits(0x0000000000000000_u64)) };
+}
+fn __pui_fn_9(f2: f64) -> f64 {
+  return f2;
+}
+fn __pui_fn_10(f3: f64) -> f64 {
+  return f3;
+}
+fn __pui_fn_12(f2: f64) -> OwnershipButtonData1 {
+  return Self::__pui_fn_4(f2);
+}
+fn __pui_fn_14(p0: &OwnershipButtonData0) -> OwnershipButtonData0 {
+  return (p0).clone();
+}
+fn __pui_fn_15(f0: bool) -> bool {
+  return f0;
+}
+fn __pui_fn_17(p2: bool) -> bool {
+  return p2;
+}
+fn __pui_fn_18(c0: f64) -> OwnershipButtonData3 {
+  return OwnershipButtonData3 { quiet: (c0 == f64::from_bits(0x0000000000000000_u64)) };
+}
+fn __pui_fn_20(c0: f64) -> OwnershipButtonData3 {
+  return Self::__pui_fn_18(c0);
+}
+fn __pui_fn_24(f0: bool) -> bool {
+  return f0;
+}
+fn __pui_fn_25(f1: bool) -> bool {
+  return f1;
+}
+fn __pui_fn_26(f2: f64) -> f64 {
+  return f2;
+}
+fn __pui_fn_27(f3: f64) -> f64 {
+  return f3;
+}
+fn __pui_fn_28(f0: bool) -> String {
+  return (if f0 { String::from("On") } else { String::from("Off") });
+}
+fn __pui_fn_29(p0: &OwnershipButtonData0, p1: bool) -> bool {
+  match p0 {
+    Some(local_1) => {
+      return (*local_1);
+    }
+    None => {
+      return Self::__pui_fn_0(p1);
+    }
+  }
+}
+}
+impl g::Render for OwnershipButton {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    let text_1 = Str::from(Self::__pui_fn_28(*(&self.field_0)));
+    let node = {
+      let mut node = g::div().id(("OwnershipButton", cx.entity_id())).role(g::Role::Button);
+      node = node.aria_label(text_1.clone());
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node = node.tab_index(0);
+      node = node.on_any_mouse_down(cx.listener(|view, ev: &g::MouseDownEvent, window, cx| { if view.retired || view.ending { return; } p::dispatch_action(!view.retired && !view.ending && !view.publication.publishing, view, cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(OwnershipButtonCommand::Action21(), __pui_c), |_, _| {}); }));
+      node = node.child(text_1);
+      node
+    };
+    if self.retired || self.ending { node.into_any_element() } else { p::view_epoch::view_epoch(node, self.view_epoch.clone(), cx.entity(), Self::__pui_unmounted).into_any_element() }
+  }
+}
+}
+pub use self::__pui_generated::*;
+#[allow(non_upper_case_globals)] pub const LEVEL: __pui_generated::__PuiContextKey0 = __pui_generated::__PuiContextKey0::KEY;

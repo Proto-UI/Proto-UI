@@ -1,0 +1,683 @@
+{
+  "version": 6,
+  "id": "TaskHelperTransaction",
+  "name": "TaskHelperTransaction",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+    "start": 362,
+    "end": 1527
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_message:1",
+        "name": "message",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+          "start": 450,
+          "end": 518
+        }
+      },
+      "init": "init_message:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_observed:3",
+        "name": "observed",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+          "start": 541,
+          "end": 609
+        }
+      },
+      "init": "init_observed:4"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_message:2",
+        "name": "init_message",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+          "start": 500,
+          "end": 515
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "waiting"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 506,
+            "end": 515
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_observed:4",
+        "name": "init_observed",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+          "start": 592,
+          "end": 606
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "unread"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 598,
+            "end": 606
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "hlp_writeChoice:6",
+        "name": "writeChoice",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+          "start": 135,
+          "end": 345
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_first",
+          "name": "first",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 203,
+            "end": 216
+          }
+        },
+        {
+          "id": "p_1_last",
+          "name": "last",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 218,
+            "end": 230
+          }
+        },
+        {
+          "id": "p_2_early",
+          "name": "early",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 232,
+            "end": 246
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_message:1",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_first"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 258,
+            "end": 289
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "ref",
+            "id": "p_2_early"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+                "start": 303,
+                "end": 310
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 292,
+            "end": 310
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_message:1",
+          "value": {
+            "kind": "ref",
+            "id": "p_1_last"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 313,
+            "end": 343
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "tsk_copy:5",
+        "name": "copy",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+          "start": 727,
+          "end": 970
+        }
+      },
+      "phase": "task",
+      "params": [
+        {
+          "id": "p_0_first",
+          "name": "first",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 740,
+            "end": 745
+          }
+        },
+        {
+          "id": "p_1_last",
+          "name": "last",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 747,
+            "end": 751
+          }
+        },
+        {
+          "id": "p_2_early",
+          "name": "early",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 753,
+            "end": 758
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "hlp_writeChoice:6",
+          "effect": "invoke",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_first"
+            },
+            {
+              "kind": "ref",
+              "id": "p_1_last"
+            },
+            {
+              "kind": "ref",
+              "id": "p_2_early"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 773,
+            "end": 820
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_staged:7",
+            "name": "staged",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+              "start": 835,
+              "end": 869
+            }
+          },
+          "value": {
+            "kind": "state",
+            "id": "st_message:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 829,
+            "end": 870
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_message:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "published"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 879,
+            "end": 918
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_observed:3",
+          "value": {
+            "kind": "ref",
+            "id": "v_staged:7"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 927,
+            "end": 962
+          }
+        }
+      ],
+      "dependencies": [
+        "st_message:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_created:8",
+        "name": "created",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+          "start": 1030,
+          "end": 1087
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "tsk_copy:5",
+          "effect": "start",
+          "args": [
+            {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "created"
+              }
+            },
+            {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "unreached"
+              }
+            },
+            {
+              "kind": "lit",
+              "value": {
+                "kind": "bool",
+                "value": true
+              }
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 1039,
+            "end": 1085
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_submit:9",
+        "name": "submit",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+          "start": 1190,
+          "end": 1259
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_first",
+          "name": "first",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 1196,
+            "end": 1201
+          }
+        },
+        {
+          "id": "p_1_last",
+          "name": "last",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 1203,
+            "end": 1207
+          }
+        },
+        {
+          "id": "p_2_early",
+          "name": "early",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 1209,
+            "end": 1214
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "tsk_copy:5",
+          "effect": "start",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_first"
+            },
+            {
+              "kind": "ref",
+              "id": "p_1_last"
+            },
+            {
+              "kind": "ref",
+              "id": "p_2_early"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 1221,
+            "end": 1257
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_message:10",
+        "name": "proj_message",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+          "start": 1378,
+          "end": 1385
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_message:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_message:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 1378,
+            "end": 1385
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_observed:11",
+        "name": "proj_observed",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+          "start": 1421,
+          "end": 1429
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_observed:3"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_observed:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 1421,
+            "end": 1429
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:12",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+          "start": 1472,
+          "end": 1489
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_message:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 1472,
+            "end": 1489
+          }
+        }
+      ],
+      "dependencies": [
+        "st_message:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:13",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+          "start": 1491,
+          "end": 1496
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": " / "
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 1491,
+            "end": 1496
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:14",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+          "start": 1498,
+          "end": 1516
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_observed:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+            "start": 1498,
+            "end": 1516
+          }
+        }
+      ],
+      "dependencies": [
+        "st_observed:3"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "fn": "tsk_copy:5",
+      "policy": "latest",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+        "start": 628,
+        "end": 976
+      }
+    }
+  ],
+  "created": [
+    "act_created:8"
+  ],
+  "projections": [
+    {
+      "name": "message",
+      "fn": "proj_message:10"
+    },
+    {
+      "name": "observed",
+      "fn": "proj_observed:11"
+    }
+  ],
+  "actions": [
+    {
+      "name": "submit",
+      "fn": "act_submit:9"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:12",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+          "start": 1472,
+          "end": 1489
+        }
+      },
+      {
+        "kind": "text",
+        "value": "text:13",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+          "start": 1491,
+          "end": 1496
+        }
+      },
+      {
+        "kind": "text",
+        "value": "text:14",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+          "start": 1498,
+          "end": 1516
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-task-helper/task-helper.proto.ts.txt",
+      "start": 1451,
+      "end": 1518
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

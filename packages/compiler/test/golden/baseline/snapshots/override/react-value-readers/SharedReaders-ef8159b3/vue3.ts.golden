@@ -1,0 +1,62 @@
+import { requireProvider } from "@proto.ui/compiler/support/context";
+import { ownMember, readNumber, readObject } from "@proto.ui/compiler/support/values";
+import { type InjectionKey, defineComponent, h, inject } from "vue";
+const SHARED: InjectionKey<() => Data4> = Symbol("shared");
+export { SHARED as SHARED };
+type Data0 = {
+    readonly value: number;
+};
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => Object.freeze({ value: readNumber(ownMember(o, "value", $o), $o + ".value") }))(readObject($v, $o));
+}
+function sameData0(a: Data0, b: Data0): boolean {
+    return Object.is(a.value, b.value);
+}
+type Data1 = {
+    readonly a: Data0;
+    readonly b: Data0;
+};
+function readData1($v: unknown, $o: string): Data1 {
+    return (o => Object.freeze({ a: readData0(ownMember(o, "a", $o), $o + ".a"), b: readData0(ownMember(o, "b", $o), $o + ".b") }))(readObject($v, $o));
+}
+function sameData1(a: Data1, b: Data1): boolean {
+    return sameData0(a.a, b.a) && sameData0(a.b, b.b);
+}
+type Data2 = {
+    readonly a: Data1;
+    readonly b: Data1;
+};
+function readData2($v: unknown, $o: string): Data2 {
+    return (o => Object.freeze({ a: readData1(ownMember(o, "a", $o), $o + ".a"), b: readData1(ownMember(o, "b", $o), $o + ".b") }))(readObject($v, $o));
+}
+function sameData2(a: Data2, b: Data2): boolean {
+    return sameData1(a.a, b.a) && sameData1(a.b, b.b);
+}
+type Data3 = {
+    readonly a: Data2;
+    readonly b: Data2;
+};
+function readData3($v: unknown, $o: string): Data3 {
+    return (o => Object.freeze({ a: readData2(ownMember(o, "a", $o), $o + ".a"), b: readData2(ownMember(o, "b", $o), $o + ".b") }))(readObject($v, $o));
+}
+function sameData3(a: Data3, b: Data3): boolean {
+    return sameData2(a.a, b.a) && sameData2(a.b, b.b);
+}
+type Data4 = {
+    readonly a: Data3;
+    readonly b: Data3;
+};
+function readData4($v: unknown, $o: string): Data4 {
+    return (o => Object.freeze({ a: readData3(ownMember(o, "a", $o), $o + ".a"), b: readData3(ownMember(o, "b", $o), $o + ".b") }))(readObject($v, $o));
+}
+function sameData4(a: Data4, b: Data4): boolean {
+    return sameData3(a.a, b.a) && sameData3(a.b, b.b);
+}
+const SharedReaders = defineComponent({
+    name: "SharedReaders",
+    setup(_props) {
+        const context_shared = requireProvider(inject(SHARED, undefined), "shared", "SharedReaders.shared");
+        return () => h("div", null, []);
+    }
+});
+export { SharedReaders };

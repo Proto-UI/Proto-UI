@@ -1,0 +1,130 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, dispatchAction, disposed, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
+import { omittedInput, presentInput, readCallback, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: string;
+};
+function initialize_accepted(selection_2: Data0): string {
+    const matched = selection_2;
+    if (matched.kind === "present") {
+        const accepted_2 = matched.value;
+        return accepted_2;
+    }
+    else {
+        return "initial";
+    }
+}
+export interface DynamicSelectionProjection {
+    readonly current: string;
+}
+export interface DynamicSelectionHandle extends DynamicSelectionProjection {
+    choose(candidate: string): ActionDispatch<string>;
+    discard(): ActionDispatch<void>;
+}
+const DynamicSelectionKey = Symbol();
+const readDynamicSelectionOwner = (vm: object) => (vm as {
+    [DynamicSelectionKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: DynamicSelectionHandle;
+        readonly created: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[DynamicSelectionKey];
+const DynamicSelection = Vue.extend({
+    name: "DynamicSelection",
+    model: {
+        prop: "selection",
+        event: "request"
+    },
+    props: {
+        selection: {
+            type: String as unknown as PropType<string>,
+            default: undefined
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: DynamicSelectionProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $readInputs = () => ({
+            selection: $vm.selection as unknown === undefined ? omittedInput : presentInput(readText($vm.selection, "DynamicSelection.selection"))
+        });
+        const $initialInputs = $readInputs();
+        const accepted: string = initialize_accepted($initialInputs.selection);
+        const stateCell = Vue.observable({
+            value: Object.freeze({ $inputs: $initialInputs, accepted: accepted }) as {
+                readonly $inputs: typeof $initialInputs;
+                readonly accepted: string;
+            }
+        });
+        const $owner = new LiveInputs(() => stateCell.value.$inputs);
+        function choose(candidate: string): ActionDispatch<string> {
+            if (!$owner.active())
+                return disposed;
+            readText(candidate, "DynamicSelection.choose.candidate");
+            return dispatchAction($owner, (): ActionResult<string> => {
+                const operand = candidate;
+                const operand_2 = stateCell.value.accepted;
+                return actionValue(sendSignals($owner, () => {
+                    $vm.$emit("request", operand);
+                }), operand_2);
+            });
+        }
+        function discard(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let accepted_2: string = stateCell.value.accepted;
+                accepted_2 = "unpublished";
+                return { status: "failed", reason: "selection-refused", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } };
+            });
+        }
+        Object.defineProperty($vm, DynamicSelectionKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {
+                        style: readCallback($vm.appearance, "DynamicSelection.appearance")?.(Object.freeze({
+                            current: stateCell.value.accepted
+                        }))
+                    }, [stateCell.value.accepted]);
+                })(),
+                handle: Object.freeze({
+                    get current(): string {
+                        $owner.read();
+                        return stateCell.value.accepted;
+                    },
+                    choose: choose,
+                    discard: discard
+                }),
+                created() {
+                    $vm.$watch($readInputs, $after => observeCallback(dispatchAction($owner, () => {
+                        stateCell.value = Object.freeze({ $inputs: $after, accepted: $after.selection.kind === "present" && (stateCell.value.$inputs.selection.kind === "omitted" || !(stateCell.value.$inputs.selection.value === $after.selection.value)) ? $after.selection.value : stateCell.value.accepted });
+                    })));
+                },
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readDynamicSelectionOwner(this).render(h);
+    },
+    computed: {
+        handle(): DynamicSelectionHandle {
+            return readDynamicSelectionOwner(this).handle;
+        }
+    },
+    created() {
+        readDynamicSelectionOwner(this).created();
+    },
+    beforeDestroy() {
+        readDynamicSelectionOwner(this).beforeDestroy();
+    }
+});
+export { DynamicSelection };

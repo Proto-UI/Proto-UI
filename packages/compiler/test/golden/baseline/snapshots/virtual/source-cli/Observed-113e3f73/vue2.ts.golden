@@ -1,0 +1,100 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { ownMember, readBool, readObject } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type VNode } from "vue";
+const ACTIVE = Symbol("active");
+type Data0 = {
+    readonly active: boolean;
+};
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => Object.freeze({ active: readBool(ownMember(o, "active", $o), $o + ".active") }))(readObject($v, $o));
+}
+function sameData0(a: Data0, b: Data0): boolean {
+    return a.active === b.active;
+}
+function provide_active(active_2: boolean): Data0 {
+    return Object.freeze({ active: active_2 });
+}
+export interface ObservedProjection {
+}
+export interface ObservedHandle extends ObservedProjection {
+    toggle(): ActionDispatch<void>;
+}
+const ObservedKey = Symbol();
+const readObservedOwner = (vm: object) => (vm as {
+    [ObservedKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ObservedHandle;
+        readonly provide: () => Record<PropertyKey, unknown>;
+        readonly mounted: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[ObservedKey];
+const Observed = Vue.extend({
+    name: "Observed",
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const active = Vue.observable({
+            value: false as boolean
+        });
+        function boot(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $vm.$emit("ready", "settled");
+                });
+            });
+        }
+        function toggle(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let active_2: boolean = active.value;
+                active_2 = true;
+                active.value = active_2;
+                return sendSignals($owner, () => {
+                    $vm.$emit("changed", true);
+                });
+            });
+        }
+        Object.defineProperty($vm, ObservedKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("button", {
+                    attrs: {
+                        type: "button"
+                    }
+                }, ["Toggle"]),
+                provide() {
+                    return {
+                        [ACTIVE]: () => provide_active(active.value)
+                    };
+                },
+                handle: Object.freeze({
+                    toggle: toggle
+                }),
+                mounted() {
+                    observeNativeAction(boot());
+                },
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readObservedOwner(this).render(h);
+    },
+    computed: {
+        handle(): ObservedHandle {
+            return readObservedOwner(this).handle;
+        }
+    },
+    provide(): Record<PropertyKey, unknown> {
+        return readObservedOwner(this).provide();
+    },
+    mounted() {
+        readObservedOwner(this).mounted();
+    },
+    beforeDestroy() {
+        readObservedOwner(this).beforeDestroy();
+    }
+});
+export { Observed };

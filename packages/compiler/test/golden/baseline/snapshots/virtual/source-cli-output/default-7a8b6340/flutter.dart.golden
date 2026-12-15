@@ -1,0 +1,69 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+class Linked extends StatefulWidget {
+  const Linked({super.key, this.label = '', this.tone = 'offline'});
+  final String label;
+  final String tone;
+  @override State<Linked> createState() => LinkedState();
+}
+
+class LinkedState extends State<Linked> {
+  late final LinkedHandle handle = LinkedHandle._(this);
+
+  List<String> _badgeStyle(String tone) {
+    if ((tone == 'online')) {
+      return const <String>['shenko-status-chip', 'shenko-status-online'];
+    }
+    if ((tone == 'connecting')) {
+      return const <String>['shenko-status-chip', 'shenko-status-connecting'];
+    }
+    if ((tone == 'reconnecting')) {
+      return const <String>['shenko-status-chip', 'shenko-status-reconnecting'];
+    }
+    if ((tone == 'local')) {
+      return const <String>['shenko-status-chip', 'shenko-status-local'];
+    }
+    return const <String>['shenko-status-chip'];
+  }
+
+  String _labelTone(String tone) {
+    return tone;
+  }
+
+  List<String> _style() {
+    return _badgeStyle(_labelTone(widget.tone));
+  }
+
+  String _proj_label() {
+    return widget.label;
+  }
+
+  String _proj_tone() {
+    return widget.tone;
+  }
+
+  List<String> _style_2() {
+    return const <String>['shenko-status-dot'];
+  }
+
+  String _text() {
+    return widget.label;
+  }
+
+  List<String> _style_3() {
+    return _style();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TokenStyle(tokens: _style_3(), child: Row(mainAxisSize: MainAxisSize.min, children: [TokenStyle(tokens: _style_2(), child: const SizedBox.shrink()), Text(_text())]));
+  }
+}
+
+class LinkedHandle {
+  LinkedHandle._(this._state);
+  final LinkedState _state;
+  String get label { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_label(); }
+  String get tone { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_tone(); }
+}

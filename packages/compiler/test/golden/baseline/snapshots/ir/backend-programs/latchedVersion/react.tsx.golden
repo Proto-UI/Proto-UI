@@ -1,0 +1,51 @@
+import { type ActionDispatch, type ActionResult, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+export interface LatchedVersionProps {
+    readonly initial?: number;
+    readonly appearance?: (projection: LatchedVersionProjection) => CSSProperties;
+    readonly ref?: Ref<LatchedVersionHandle>;
+}
+export interface LatchedVersionProjection {
+    readonly count: number;
+}
+export interface LatchedVersionHandle extends LatchedVersionProjection {
+    verify(expected: number): ActionDispatch<void>;
+}
+const LatchedVersion = forwardRef<LatchedVersionHandle, LatchedVersionProps>((props, ref) => {
+    const initial = Object.hasOwn(props, "initial") ? readNumber(props.initial, "LatchedVersion.initial") : 0;
+    const $owner = useRetainedInputs({
+        initial: initial
+    });
+    const [count] = useState<number>(() => initial);
+    function verify(expected: number): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readNumber(expected, "LatchedVersion.verify.expected");
+        const $run = (): ActionResult<void> => {
+            if (count === expected) {
+                return committed;
+            }
+            else {
+                return { status: "failed", reason: "stale", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } };
+            }
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    const $handle = useRef<LatchedVersionHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get count(): number {
+            $owner.read();
+            return count;
+        },
+        verify: verify
+    }), [$owner], createElement("span", {
+        style: readCallback(props.appearance, "LatchedVersion.appearance")?.(Object.freeze({
+            count: count
+        }))
+    }));
+});
+export { LatchedVersion };

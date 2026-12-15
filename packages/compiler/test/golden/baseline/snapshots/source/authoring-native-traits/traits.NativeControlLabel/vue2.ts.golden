@@ -1,0 +1,65 @@
+import { LiveInputs, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+const NativeControlLabelKey = Symbol();
+const readNativeControlLabelOwner = (vm: object) => (vm as {
+    [NativeControlLabelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly created: () => void;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[NativeControlLabelKey];
+
+interface NativeControlLabelInputs {
+  readonly instanceAssociations?: InstanceAssociations;
+}
+const NativeControlLabel = Vue.extend({
+  name: "NativeControlLabel",
+  props: {
+    instanceAssociations: { type: Object as PropType<InstanceAssociations>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): NativeControlLabelInputs => ({ instanceAssociations: $vm.instanceAssociations });
+    const $published = $read; let $inputs!: NativeControlLabelInputs;
+    const $owner = new (LiveInputs)($published);
+    const $labelParticipant = createLabelParticipant();
+    const fn_text = (): string => "Label";
+    const $init = () => {
+      $vm.$watch('instanceAssociations', (v: any) => $labelParticipant.update(v), { immediate: true });
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $labelParticipant.attach($root, $signal, { naming: true, activation: true });
+    });
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", {  }, [fn_text()]);
+    };
+    Object.defineProperty($vm, NativeControlLabelKey, { value: { render: $render, created: $init, mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
+  },
+  render(h: CreateElement): VNode {
+      return readNativeControlLabelOwner(this).render(h);
+  },
+  created() {
+      readNativeControlLabelOwner(this).created();
+  },
+  mounted() {
+      readNativeControlLabelOwner(this).mounted();
+  },
+  activated() {
+      readNativeControlLabelOwner(this).activated();
+  },
+  deactivated() {
+      readNativeControlLabelOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readNativeControlLabelOwner(this).beforeDestroy();
+  },
+});
+export { NativeControlLabel };

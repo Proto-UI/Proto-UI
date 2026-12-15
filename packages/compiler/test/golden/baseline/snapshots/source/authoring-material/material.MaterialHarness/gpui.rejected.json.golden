@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt:232-279: gpui does not implement capability preferences. There is no preference publisher."
+}
