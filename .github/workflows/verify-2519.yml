@@ -1,4 +1,4 @@
-name: Verify actual Context unsubscriptions across nested moves
+name: Verify WC and GPUI separately on current main
 on:
   push:
     branches: [verify/2519-after-2609-search-and-regressions]
@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 6c7e927b2582fe0a69ad5549c3c8a72d610dcff2
+          ref: 920e20003e3e95ea107a9bd5884c772eead1dc68
           persist-credentials: false
           path: work
       - uses: ./work/.github/actions/setup-pnpm
@@ -29,9 +29,9 @@ jobs:
         run: |
           set -euo pipefail
           test '${{ runner.environment }}' = github-hosted
-          test "$(git rev-parse HEAD)" = 6c7e927b2582fe0a69ad5549c3c8a72d610dcff2
-          test "$(git rev-parse 'HEAD^{tree}')" = 7cb2578da0b2b04972d09c89fa739ef06e869002
-          git apply ../driver/.github/workflows/2519-r4.patch
+          test "$(git rev-parse HEAD)" = 920e20003e3e95ea107a9bd5884c772eead1dc68
+          test "$(git rev-parse 'HEAD^{tree}')" = 2fbf375e21a55491584d1a7517e165dd911ac92b
+          git apply --exclude=packages/compiler/src/emit/gpui.ts ../driver/.github/workflows/2519-r4.patch
           sha256sum --check - <<'SHA'
           5cb569af059bd04385c8283c8bc880204a27eaf18e7f468f6a9215d3c99a6101  packages/compiler/src/emit/web-components.ts
           48e62d793a66bb2dd4c6e864e0cb07d309115e903d648f0155c076d4c3cb3f36  packages/compiler/test/ownership-hosts.node-test.mjs
@@ -125,5 +125,102 @@ jobs:
             ${{ runner.temp }}/routes.json
       - name: Verify full golden corpus and storage budgets
         if: always() && steps.snapshots.outcome != 'skipped'
+        working-directory: work
+        run: node --test --test-concurrency=1 packages/compiler/test/{golden-snapshot,golden-storage}.node-test.mjs
+  gpui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      RUSTUP_TOOLCHAIN: 1.98.1
+      CARGO_BUILD_JOBS: '1'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      BOT: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/workflows
+          path: driver
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 920e20003e3e95ea107a9bd5884c772eead1dc68
+          persist-credentials: false
+          path: work
+      - uses: ./work/.github/actions/setup-pnpm
+        with:
+          ignore-scripts: 'true'
+          activate-corepack: 'false'
+          install: 'false'
+      - name: Bind the feature delta to the reviewed tree
+        working-directory: work
+        run: |
+          set -euo pipefail
+          test '${{ runner.environment }}' = github-hosted
+          test "$(git rev-parse HEAD)" = 920e20003e3e95ea107a9bd5884c772eead1dc68
+          test "$(git rev-parse 'HEAD^{tree}')" = 2fbf375e21a55491584d1a7517e165dd911ac92b
+          git apply --include=packages/compiler/src/emit/gpui.ts ../driver/.github/workflows/2519-r4.patch
+          sha256sum --check - <<'SHA'
+          bd3b96cb1adda3a9673c6c4e735f8a0e0ea9ab90209fb92e8d8db1f68ee2e564  packages/compiler/src/emit/gpui.ts
+          SHA
+          corepack pnpm@10.32.1 install --frozen-lockfile --ignore-scripts
+          echo "PUI_CHROMIUM_EXECUTABLE=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          google-chrome --version
+          node --version
+      - name: Compiler gates with normal package dependencies
+        id: gates
+        working-directory: work
+        run: corepack pnpm@10.32.1 -s check:compiler-gates
+      - name: Prepare pinned Rust SDK toolchain
+        working-directory: work
+        run: |
+          set -euo pipefail
+          echo "CARGO_TARGET_DIR=$RUNNER_TEMP/compiler-04-cargo-target" >> "$GITHUB_ENV"
+          echo "PROTO_UI_GPUI_CONSUMER_DIR=$RUNNER_TEMP/consumers" >> "$GITHUB_ENV"
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          rustc --version --verbose
+          cargo --version
+          mkdir -p "$RUNNER_TEMP/consumers"
+          pkg-config --modversion openssl
+      - name: Cache source-checked Cargo compilation
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ${{ runner.temp }}/compiler-04-cargo-target
+          key: compiler-04-linux-rust-1.98.1-${{ hashFiles('work/packages/compiler/support/gpui/Cargo.toml', 'work/native/gpui/Cargo.lock') }}
+      - name: Compile SDK consumer and verify the original native task, value and parameter cases
+        working-directory: work
+        run: |
+          set -euo pipefail
+          node --test --test-concurrency=1 --test-reporter=spec packages/compiler/test/{gpui-continuations,gpui-segments,gpui-target}.node-test.mjs
+      - name: Skip the enclosing join in generated Rust only
+        working-directory: work
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          consumers=("$PROTO_UI_GPUI_CONSUMER_DIR"/proto-gpui-consumer-*)
+          test "${#consumers[@]}" = 1
+          pristine=${consumers[0]}
+          mutant=$RUNNER_TEMP/skip-join
+          cp -a "$pristine" "$mutant"
+          cd "$mutant"
+          file=src/structured_task_flow.rs
+          resume='return self.__pui_task_4_join_1(cx, cap_1, cap_2, cap_0, cap_3, cap_4, cap_5, join_write_1, join_write_2);'
+          test "$(grep -Fc "$resume" "$pristine/$file")" = 1
+          awk -v anchor="$resume" 'index($0,anchor){print "return Ok(ot::TaskStep::complete(()));"; next}{print}' "$pristine/$file" > "$file"
+          cmp tests/structured_flow/mod.rs "$pristine/tests/structured_flow/mod.rs"
+          sha256sum "$pristine/$file" "$file"
+          status=0
+          cargo test --frozen --test native -- structured_flow::conditional_await_joins_consume_each_prepared_site_once --color never > result.log 2>&1 || status=$?
+          cat result.log
+          test "$status" = 101
+          grep -Fq 'test structured_flow::conditional_await_joins_consume_each_prepared_site_once ... FAILED' result.log
+          grep -Fq 'assertion' result.log
+          grep -Fq 'branch' result.log
+          grep -Fq 'left' result.log
+      - name: Verify unchanged generated corpus and storage thresholds
+        if: always() && steps.gates.outcome == 'success'
         working-directory: work
         run: node --test --test-concurrency=1 packages/compiler/test/{golden-snapshot,golden-storage}.node-test.mjs
