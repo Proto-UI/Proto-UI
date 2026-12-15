@@ -29,7 +29,7 @@ import { CodeWriter } from './code-writer.ts';
 import { emitFlow } from './flow.ts';
 import { gpuiObservers } from './gpui-observers.ts';
 import { gpuiInputHandlers, validateGpuiConnections } from './gpui-events.ts';
-import { argument, memberName, publicIdent } from './rust-names.ts';
+import { argument, memberName, parameterSuffix, publicIdent } from './rust-names.ts';
 
 const BIN_OPS: Record<string, string> = {
   add: '+',
@@ -1776,16 +1776,16 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
       body.actions.forEach((a, i) => {
         const fn = beh(a.fn);
         const fm = fn.params.map((_, j) => argument(j));
-        const ps = fn.params.map((p, j) => `${fm[j]}: ${ty(p.type)}`).join(', ');
+        const ps = parameterSuffix(fn.params, ty);
         if (fn.binding.type === 'unit') {
           w.line(
-            `pub fn ${actIds[i]}(&mut self${ps ? `, ${ps}` : ''}) -> ActionOutcome { ${dispatch(a.fn, 'self.owner', 'self.cx', fm)} }`
+            `pub fn ${actIds[i]}(&mut self${ps}) -> ActionOutcome { ${dispatch(a.fn, 'self.owner', 'self.cx', fm)} }`
           );
         } else {
           const index = behIdx.get(a.fn)!;
           const args = fm.length ? `, ${fm.join(', ')}` : '';
           w.block(
-            `pub fn ${actIds[i]}(&mut self${ps ? `, ${ps}` : ''}) -> p::ValueOutcome<${ty(fn.binding.type)}> {`,
+            `pub fn ${actIds[i]}(&mut self${ps}) -> p::ValueOutcome<${ty(fn.binding.type)}> {`,
             () => {
               if (scoped)
                 w.line(
@@ -1811,16 +1811,11 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
   if (!needsQueue) {
     for (const id of unitEntries) {
       const i = behIdx.get(id)!;
-      const ps = beh(id)
-        .params.map((p, j) => `${argument(j)}: ${ty(p.type)}`)
-        .join(', ');
-      m.block(
-        `fn __pui_action_${i}(&mut self, cx: &mut Cx<Self>${ps ? `, ${ps}` : ''}) -> ActionOutcome {`,
-        () => {
-          if (scoped) m.line(`if ${inactive} { return Disposed; }`);
-          emitActionBody(id, m);
-        }
-      );
+      const ps = parameterSuffix(beh(id).params, ty);
+      m.block(`fn __pui_action_${i}(&mut self, cx: &mut Cx<Self>${ps}) -> ActionOutcome {`, () => {
+        if (scoped) m.line(`if ${inactive} { return Disposed; }`);
+        emitActionBody(id, m);
+      });
     }
   } else {
     const vars = [
@@ -1915,17 +1910,14 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     const fn = beh(id),
       i = behIdx.get(id)!,
       result = `p::ValueCompletion<${ty(fn.binding.type)}>`;
-    const params = fn.params.map((p, j) => `${argument(j)}: ${ty(p.type)}`);
+    const params = parameterSuffix(fn.params, ty);
     const args = fn.params.map((_, j) => argument(j));
+    m.block(`fn __pui_value_${i}(&mut self, cx: &mut Cx<Self>${params}) -> ${result} {`, () => {
+      if (scoped) m.line(`if ${inactive} { return p::ValueCompletion::Disposed; }`);
+      emitActionBody(id, m, 'value');
+    });
     m.block(
-      `fn __pui_value_${i}(&mut self, cx: &mut Cx<Self>${params.length ? `, ${params.join(', ')}` : ''}) -> ${result} {`,
-      () => {
-        if (scoped) m.line(`if ${inactive} { return p::ValueCompletion::Disposed; }`);
-        emitActionBody(id, m, 'value');
-      }
-    );
-    m.block(
-      `fn __pui_submit_value_${i}(&mut self, cx: &mut Cx<Self>${params.length ? `, ${params.join(', ')}` : ''}, reply: p::ValueReply<${ty(fn.binding.type)}>) {`,
+      `fn __pui_submit_value_${i}(&mut self, cx: &mut Cx<Self>${params}, reply: p::ValueReply<${ty(fn.binding.type)}>) {`,
       () => {
         if (scoped)
           m.line(`if ${inactive} { reply.complete(p::ValueCompletion::Disposed); return; }`);
