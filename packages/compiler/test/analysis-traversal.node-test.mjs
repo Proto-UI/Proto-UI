@@ -171,7 +171,7 @@ test('invalid type declarations still precede public part diagnostics', () => {
   }
 });
 
-test('long conditional tasks carry the original parameter up to its first read', () => {
+test('long conditional tasks carry the original parameter up to its first read', (t) => {
   const ref = (id) => ({ kind: 'ref', id });
   const steps = Array.from({ length: 2048 }, (_, i) => ({
     kind: 'if',
@@ -183,16 +183,33 @@ test('long conditional tasks carry the original parameter up to its first read',
     ],
     else: [],
   }));
-  const plan = planTask([...steps, { kind: 'return', value: ref('prefix'), source }]);
-  for (const [i, step] of steps.entries()) {
-    const expected = i === steps.length - 1 ? ['prefix'] : ['active', 'prefix'];
-    const resume = plan.resumes.get(step.then[0]);
-    const join = plan.splits.get(step);
-    assert.deepEqual(resume.locals, expected);
-    assert.deepEqual(join.locals, expected);
-    assert.deepEqual(resume.body, [step.then[1]]);
-    assert.equal(join.body.length, 1, 'no continuation retains the overlapping suffix');
-    if (i + 1 < steps.length) assert.equal(join.body[0], steps[i + 1]);
+  const tail = { kind: 'return', value: ref('prefix'), source };
+  planTask([...steps.slice(0, 128), tail]);
+  for (const count of [128, 512, steps.length]) {
+    const body = [...steps.slice(0, count), tail];
+    let plan;
+    const times = Array.from({ length: 3 }, () => {
+      const start = performance.now();
+      plan = planTask(body);
+      return performance.now() - start;
+    });
+    const median = times.sort((a, b) => a - b)[1];
+    t.diagnostic(
+      `${count} conditional awaits, ${plan.resumes.size} resumes, ${plan.splits.size} joins, median plan ${median.toFixed(2)} ms`
+    );
+    assert.equal(plan.resumes.size, count);
+    assert.equal(plan.splits.size, count);
+    for (let i = 0; i < count; i++) {
+      const step = body[i];
+      const expected = i === count - 1 ? ['prefix'] : ['active', 'prefix'];
+      const resume = plan.resumes.get(step.then[0]);
+      const join = plan.splits.get(step);
+      assert.deepEqual(resume.locals, expected);
+      assert.deepEqual(join.locals, expected);
+      assert.deepEqual(resume.body, [step.then[1]]);
+      assert.equal(join.body.length, 1, 'no continuation retains the overlapping suffix');
+      assert.equal(join.body[0], body[i + 1]);
+    }
   }
 });
 

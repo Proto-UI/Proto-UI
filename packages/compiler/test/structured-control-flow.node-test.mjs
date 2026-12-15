@@ -38,10 +38,11 @@ function stress(count, conditional) {
 
 // These were only sixteen ordinary independent conditions and eight thousand flat writes:
 // neither input needs a depth limit increase, suffix duplication, or a recursive list walker.
-test('independent conditions keep one common suffix on all six printers', () => {
+test('independent conditions keep one common suffix on all six printers', (t) => {
   for (const [target, emit] of Object.entries(emitters)) {
+    emit(stress(16, true));
     let previous;
-    for (const count of [16, 64]) {
+    for (const count of [16, 64, 256]) {
       const ir = stress(count, true);
       const unit = analyzeComponent(ir, target);
       const fn = unit.ir.behaviors.find((fn) => fn.binding.id === 'increment');
@@ -51,11 +52,21 @@ test('independent conditions keep one common suffix on all six printers', () => 
         statements <= count * 4 + 2,
         `${target}: ${statements} statements for ${count} conditions`
       );
-      const output = emit(ir);
-      assert.ok(output.length < count * 1200 + 30000, `${target}: unexpectedly expanded output`);
+      let output;
+      const times = Array.from({ length: 3 }, () => {
+        const start = performance.now();
+        output = emit(ir);
+        return performance.now() - start;
+      });
+      const median = times.sort((a, b) => a - b)[1];
+      const bytes = Buffer.byteLength(output);
+      t.diagnostic(
+        `${target}: ${count} conditions, ${statements} statements, ${bytes} bytes, median emit ${median.toFixed(2)} ms`
+      );
+      assert.ok(bytes < count * 1200 + 30000, `${target}: unexpectedly expanded output`);
       if (previous)
-        assert.ok(output.length < previous * 4.5, `${target}: output grew faster than input`);
-      previous = output.length;
+        assert.ok(bytes < previous * 4.5, `${target}: output grew faster than input`);
+      previous = bytes;
       if (!['gpui', 'flutter'].includes(target)) {
         const file = ts.createSourceFile(
           'control.tsx',

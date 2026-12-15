@@ -51,6 +51,30 @@ fn helper_exit_preserves_caller_suffix_and_operand_snapshots(cx: &mut TestAppCon
 }
 
 #[gpui::test]
+fn converging_calls_preserve_each_branch_and_the_caller_suffix(cx: &mut TestAppContext) {
+    let owner = cx
+        .update(|app| {
+            StructuredTaskFlow::mount(
+                StructuredTaskFlowProps::default(),
+                &ContextScope::default(),
+                app,
+            )
+        })
+        .unwrap();
+    // Twenty inversions preserve the flag. Only the false path runs the leaf's tail.
+    for (flag, expected) in [(true, "TF".repeat(10)), (false, "FT".repeat(10) + "!")] {
+        assert_eq!(
+            owner.update(cx, |owner, cx| owner.actions(cx).choose(flag)),
+            ActionOutcome::Committed
+        );
+        owner.read_with(cx, |owner, _| {
+            assert_eq!(owner.projection().first(), expected);
+            assert_eq!(owner.projection().second(), expected);
+        });
+    }
+}
+
+#[gpui::test]
 fn conditional_await_joins_consume_each_prepared_site_once(cx: &mut TestAppContext) {
     for wait_first in [false, true] {
         for should_fail in [false, true] {

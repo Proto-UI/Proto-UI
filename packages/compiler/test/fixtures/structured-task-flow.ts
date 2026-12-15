@@ -1,8 +1,8 @@
-import type { Binding, ComponentIR, Expr, Stmt } from '../../src/ir.ts';
+import type { Behavior, Binding, ComponentIR, Expr, Stmt } from '../../src/ir.ts';
 import { capturedPair } from './native-semantics.ts';
 
 /** Semantic HIR stresses guarded effect sites across skipped and resumed task branches. */
-export function structuredTaskFlow(): ComponentIR {
+export function structuredTaskFlow(routeDepth = 0): ComponentIR {
   const ir = capturedPair(),
     source = ir.source;
   ir.id = 'structured-task-flow';
@@ -81,6 +81,63 @@ export function structuredTaskFlow(): ComponentIR {
       ],
     },
   ];
+  if (routeDepth) {
+    // Both arms call the same helper. Recording every choice distinguishes a dropped
+    // pair of inversions from a correct route even when the final flag agrees.
+    const bool = (value: boolean): Expr => ({ kind: 'lit', value: { kind: 'bool', value } });
+    const append = (left: Expr, suffix: string): Expr => ({
+      kind: 'bin',
+      op: 'concat',
+      left,
+      right: text(suffix),
+    });
+    const invoke = (level: number, flag: Expr, path: Expr): Stmt => ({
+      kind: 'call',
+      fn: `route${level}`,
+      args: [flag, path],
+      effect: 'invoke',
+      source,
+    });
+    const routes: Behavior[] = [];
+    for (let i = 0; i <= routeDepth; i++) {
+      const flag = binding(`flag${i}`, 'bool');
+      const path = binding(`path${i}`, 'text');
+      const next = (taken: boolean) =>
+        invoke(i - 1, bool(!taken), append(ref(path.id), taken ? 'T' : 'F'));
+      const branch = (then: Stmt[], otherwise: Stmt[] = []): Stmt => ({
+        kind: 'if',
+        test: ref(flag.id),
+        then,
+        else: otherwise,
+        source,
+      });
+      routes.push({
+        binding: binding(`route${i}`, 'unit'),
+        phase: 'action',
+        params: [flag, path],
+        dependencies: [],
+        body: i
+          ? [branch([next(true)], [next(false)])]
+          : [
+              set('first', ref(path.id)),
+              branch([{ kind: 'return', source }]),
+              set('first', append(state('first'), '!')),
+            ],
+      });
+    }
+    ir.actions = [...ir.actions, { name: 'choose', fn: 'choose' }];
+    ir.behaviors = [
+      ...ir.behaviors,
+      ...routes,
+      {
+        binding: binding('choose', 'unit'),
+        phase: 'action',
+        params: [binding('initialFlag', 'bool')],
+        dependencies: [],
+        body: [invoke(routeDepth, ref('initialFlag'), text('')), set('second', state('first'))],
+      },
+    ];
+  }
   return ir;
 }
 
