@@ -5,7 +5,6 @@ import {
   type MaterialSlot as PortableMaterialSlot,
 } from '@proto.ui/core';
 import {
-  PROTO_TARGETS,
   viewNodes,
   type CapabilityUse,
   type MaterialSlot,
@@ -238,17 +237,6 @@ export type CapabilitySlice<K extends CapabilityKind> = {
 export interface CapabilitySpec extends CapabilityDeclaration {
   kind: CapabilityKind;
   singleton: boolean;
-  /** Public inverse index. Declarations live exclusively on the target. */
-  targets: Readonly<Partial<Record<ProtoTarget, CapabilityTargetBinding>>>;
-}
-
-function targetsFor(kind: CapabilityKind): CapabilitySpec['targets'] {
-  const targets: Partial<Record<ProtoTarget, CapabilityTargetBinding>> = {};
-  for (const target of PROTO_TARGETS) {
-    const binding = TARGET_DESCRIPTIONS[target].capabilities[kind];
-    if (binding) targets[target] = binding;
-  }
-  return Object.freeze(targets);
 }
 
 /** Rules and anatomy may appear several times on one component; every other capability at most once. */
@@ -259,15 +247,16 @@ export const CAPABILITY_REGISTRY: Readonly<Record<CapabilityKind, CapabilitySpec
       {
         kind,
         singleton: row.category !== 'rule' && row.category !== 'anatomy',
-        targets: targetsFor(kind as CapabilityKind),
         ...row,
       },
     ])
   ) as Record<CapabilityKind, CapabilitySpec>
 );
 
-export const capabilitySupported = (kind: CapabilityKind, target: ProtoTarget): boolean =>
-  Object.hasOwn(TARGET_DESCRIPTIONS[target].capabilities, kind);
+export function capabilitySupported(kind: CapabilityKind, target: ProtoTarget): boolean {
+  const { realizations } = TARGET_DESCRIPTIONS[target];
+  return Object.hasOwn(realizations, kind) && realizations[kind].role !== 'unsupported';
+}
 
 /** Portable input presence rules are shared by source recording and direct-IR validation. */
 export function capabilityInputIssue(
@@ -305,43 +294,6 @@ export function capabilityMetadataIssue(use: CapabilityUse): string | undefined 
               ? Array.isArray(value)
               : value !== null && typeof value === 'object' && !Array.isArray(value);
     if (!valid) return `Invalid ${use.kind} metadata ${key}.`;
-  }
-  return undefined;
-}
-
-/** The middle end checks every supplied option against the selected host before emission. */
-export function capabilityTargetIssue(
-  use: CapabilityUse,
-  target: ProtoTarget,
-  callbackArity: number
-): string | undefined {
-  const binding = TARGET_DESCRIPTIONS[target].realizations[use.kind];
-  if (binding.role === 'unsupported')
-    return `${target} does not implement capability ${use.kind}. ${binding.reason}`;
-  for (const input of use.inputs) {
-    if (binding.inputs && !binding.inputs.includes(input.name))
-      return `${target} does not implement ${use.kind} input ${input.name}.`;
-  }
-  if (use.mode && binding.modes && !binding.modes.includes(use.mode))
-    return `${target} does not implement ${use.kind} mode ${use.mode}.`;
-  for (const [name, value] of Object.entries(use.policies ?? {})) {
-    if (binding.policies && !binding.policies[name]?.includes(value))
-      return `${target} does not implement ${use.kind} policy ${name}=${value}.`;
-  }
-  for (const [name, value] of Object.entries(use.meta ?? {})) {
-    if (value !== undefined && binding.metadata && !binding.metadata.includes(name))
-      return `${target} does not implement ${use.kind} metadata ${name}.`;
-    if (
-      value !== undefined &&
-      binding.metadataValues?.[name] &&
-      !binding.metadataValues[name]!.some((candidate) => candidate === value)
-    )
-      return `${target} does not implement ${use.kind} metadata ${name}=${String(value)}.`;
-  }
-  if (use.callback) {
-    if (binding.callback === 'none') return `${target} does not implement ${use.kind} callbacks.`;
-    if (binding.callback === 'nullary' && callbackArity !== 0)
-      return `${target} implements ${use.kind} callbacks without a payload only.`;
   }
   return undefined;
 }

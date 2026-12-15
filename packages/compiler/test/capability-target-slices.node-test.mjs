@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { capabilitySupported } from '../src/capabilities.ts';
 import { analyzeComponent } from '../src/middle.ts';
+import { TARGET_DESCRIPTIONS } from '../src/target-description.ts';
 import { validateComponent } from '../src/targets/validate.ts';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 
@@ -78,10 +79,18 @@ function component(capability, parameterTypes = []) {
 
 const input = (name, fn) => ({ name, fn, source });
 
+function selected(ir, target, kind = ir.capabilities[0].kind) {
+  const facts = analyzeComponent(ir, target).bodies.get(ir.id);
+  assert.equal(capabilitySupported(kind, target), true, `${target}:${kind}`);
+  assert.ok(facts.realizations.has(kind), `${target}:${kind}`);
+  assert.equal(facts.realizations.get(kind), TARGET_DESCRIPTIONS[target].realizations[kind]);
+  return facts;
+}
+
 function missing(ir, target, detail) {
   // These programs are valid portable IR. Rejection belongs to the target analysis,
   // so clients get the same located result without invoking a source printer.
-  assert.doesNotThrow(() => validateComponent(ir));
+  validateComponent(ir);
   assert.throws(
     () => analyzeComponent(ir, target),
     (error) => {
@@ -94,48 +103,62 @@ function missing(ir, target, detail) {
   );
 }
 
-test('target analysis checks supplied capability inputs and policies', () => {
-  for (const target of ['gpui']) {
-    assert.doesNotThrow(() =>
-      analyzeComponent(
-        component({ kind: 'positioning', inputs: [input('x', 'offset'), input('y', 'offset')] }),
-        target
-      )
-    );
-    missing(
-      component({ kind: 'positioning', inputs: [input('sideOffset', 'offset')] }),
-      target,
-      /positioning input sideOffset/
-    );
-    missing(
-      component({ kind: 'positioning', policies: { placement: 'top' } }),
-      target,
-      /placement=top/
+test('unknown capability kinds fail IR validation at the declaration before host selection', () => {
+  const declaration = { ...source, start: 40, end: 60 };
+  for (const kind of ['unregistered', 'constructor', 'toString', '__proto__']) {
+    const ir = component({ kind, callback: 'unresolved' });
+    ir.capabilities[0].source = declaration;
+    assert.equal(capabilitySupported(kind, 'react'), false, kind);
+    assert.throws(
+      () => analyzeComponent(ir, 'react'),
+      { code: 'ir-shape', category: 'invalid-ir', source: declaration, bindings: [ir.id] },
+      kind
     );
   }
-  assert.doesNotThrow(() =>
-    analyzeComponent(
-      component({
-        kind: 'positioning',
-        inputs: [input('sideOffset', 'offset')],
-        policies: { placement: 'top' },
-      }),
-      'react'
-    )
+});
+
+test('target analysis checks supplied capability inputs and policies', () => {
+  selected(
+    component({ kind: 'positioning', inputs: [input('x', 'offset'), input('y', 'offset')] }),
+    'gpui'
+  );
+  missing(
+    component({ kind: 'positioning', inputs: [input('sideOffset', 'offset')] }),
+    'gpui',
+    /positioning input sideOffset/
+  );
+  missing(
+    component({ kind: 'positioning', policies: { placement: 'top' } }),
+    'gpui',
+    /placement=top/
+  );
+  selected(
+    component({
+      kind: 'positioning',
+      inputs: [input('sideOffset', 'offset')],
+      policies: { placement: 'top' },
+    }),
+    'react'
   );
 });
 
 test('target analysis rejects unsupported callbacks and payloads before emission', () => {
   const callback = component({ kind: 'positioning', callback: 'onSample' });
+  selected(component({ kind: 'positioning' }), 'gpui');
   missing(callback, 'gpui', /positioning callbacks/);
+  assert.equal(capabilitySupported('positioning', 'flutter'), false);
   missing(callback, 'flutter', /capability positioning/);
+  selected(callback, 'vue3');
   const edit = component({ kind: 'text-control', callback: 'onSample' });
   edit.view.tag = 'native-control';
+  const control = component({ kind: 'text-control' });
+  control.view = edit.view;
+  selected(control, 'flutter');
   missing(edit, 'flutter', /text-control callbacks/);
   const boundary = component({ kind: 'boundary', callback: 'onSample' }, ['text']);
+  selected(component({ kind: 'boundary', callback: 'onSample' }), 'gpui');
   missing(boundary, 'gpui', /without a payload/);
-  assert.doesNotThrow(() => analyzeComponent(boundary, 'flutter'));
-  assert.doesNotThrow(() => analyzeComponent(callback, 'vue3'));
+  selected(boundary, 'flutter');
 });
 
 test('capability metadata and target-specific input slices use the same analysis boundary', () => {
@@ -146,14 +169,14 @@ test('capability metadata and target-specific input slices use the same analysis
     callback: 'onSample',
   });
   missing(outside, 'gpui', /closeOnOutsidePress/);
-  assert.doesNotThrow(() => analyzeComponent(outside, 'flutter'));
+  selected(outside, 'flutter');
   const escape = component({
     kind: 'boundary',
     inputs: [input('closeOnEscape', 'enabled')],
     callback: 'onSample',
   });
   missing(escape, 'flutter', /closeOnEscape/);
-  assert.doesNotThrow(() => analyzeComponent(escape, 'gpui'));
+  selected(escape, 'gpui');
 });
 
 test('Flutter does not accept scroll, portal, control or accessibility options that it ignores', () => {
@@ -172,12 +195,12 @@ test('Flutter does not accept scroll, portal, control or accessibility options t
   ]) {
     const ir = component(declaration);
     missing(ir, 'flutter', /does not implement/);
-    assert.doesNotThrow(() => analyzeComponent(ir, 'react'));
+    selected(ir, 'react');
   }
   const namedControl = component({ kind: 'text-control', inputs: [input('name', 'label')] });
   namedControl.view.tag = 'native-control';
   missing(namedControl, 'flutter', /text-control input name/);
-  assert.doesNotThrow(() => analyzeComponent(namedControl, 'react'));
+  selected(namedControl, 'react');
 });
 
 test('style rules require a root that receives the selected host style binding', () => {
@@ -205,7 +228,7 @@ test('style rules require a root that receives the selected host style binding',
     view: { kind: 'svg', tag: 'svg', attributes: [], children: [], source: viewSource },
   };
   const styled = (program, target) => {
-    const facts = analyzeComponent(program, target).bodies.get(program.id);
+    const facts = selected(program, target, 'style-rule');
     assert.equal(facts.realizations.get('style-rule').role, 'translated', target);
     assert.ok(facts.reachedBehaviors.has('tokens'), target);
   };
@@ -228,37 +251,31 @@ test('style rules require a root that receives the selected host style binding',
     for (const target of web) styled(native, target);
     missing(native, 'flutter', /style-rule on root kind native-control/);
     const plain = { ...native, capabilities: native.capabilities.slice(0, 1) };
-    const facts = analyzeComponent(plain, 'flutter').bodies.get(plain.id);
+    const facts = selected(plain, 'flutter');
     assert.equal(facts.realizations.get(control.kind).role, 'native');
   }
 });
 
 test('host selection records only reached implementations and applies their storage requirements', () => {
   const ir = component({ kind: 'focus' });
-  for (const [target, role, mechanism, sync] of [
-    ['react', 'translated', 'createFocusTarget', true],
-    ['vue2', 'translated', 'createFocusTarget', true],
-    ['vue3', 'translated', 'createFocusTarget', true],
-    ['web-components', 'translated', 'createFocusTarget', true],
-    ['gpui', 'native', 'FocusHandle', false],
-    ['flutter', 'native', 'FocusNode', false],
+  for (const [target, role, sync] of [
+    ['react', 'translated', true],
+    ['vue2', 'translated', true],
+    ['vue3', 'translated', true],
+    ['web-components', 'translated', true],
+    ['gpui', 'native', false],
+    ['flutter', 'native', false],
   ]) {
-    const facts = analyzeComponent(ir, target).bodies.get(ir.id);
+    const facts = selected(ir, target);
     assert.deepEqual([...facts.realizations.keys()], ['focus'], target);
-    const selected = facts.realizations.get('focus');
-    assert.equal(selected.role, role, target);
-    assert.equal(selected.mechanism, mechanism, target);
+    assert.equal(facts.realizations.get('focus').role, role, target);
     assert.equal(facts.needsSyncRecord, sync, target);
-    if (sync) assert.match(selected.reason, /focus-visible/);
+    if (sync) assert.match(facts.realizations.get('focus').reason, /focus-visible/);
   }
   const scope = component({ kind: 'focusScope' });
   missing(scope, 'gpui', /scoped entry or restoration/);
   assert.equal(capabilitySupported('focusScope', 'gpui'), false);
-  assert.equal(
-    analyzeComponent(scope, 'flutter').bodies.get(scope.id).realizations.get('focusScope')
-      .mechanism,
-    'FocusScope'
-  );
+  assert.equal(selected(scope, 'flutter').realizations.get('focusScope').role, 'native');
 });
 
 test('authored viewport options reserve the renderer only on hosts with a renderer prop', () => {
@@ -270,13 +287,12 @@ test('authored viewport options reserve the renderer only on hosts with a render
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   const ir = result.component;
   for (const target of ['react', 'vue2', 'vue3', 'web-components']) {
-    const unit = analyzeComponent(ir, target);
-    const selected = unit.bodies.get(ir.id).realizations;
-    assert.equal(selected.get('scroll').role, 'translated');
-    assert.equal(selected.get('window').role, 'emulated');
-    assert.match(selected.get('window').reason, /keyed range/);
+    const facts = selected(ir, target, 'window');
+    assert.equal(facts.realizations.get('scroll').role, 'translated');
+    assert.equal(facts.realizations.get('window').role, 'emulated');
+    assert.match(facts.realizations.get('window').reason, /keyed range/);
     assert.deepEqual(
-      unit.bodies.get(ir.id).reservedProps,
+      facts.reservedProps,
       target === 'react' || target === 'web-components' ? ['renderItem'] : []
     );
   }

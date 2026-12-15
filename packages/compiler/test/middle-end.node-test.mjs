@@ -8,7 +8,6 @@ import { createProtoProgram, PROTO_TARGETS } from '@proto.ui/compiler/frontend';
 import { AUTHORING_DECLARATIONS, produceComponentIR } from '@proto.ui/compiler/producer';
 import {
   affectedObservers,
-  analyzeBody,
   analyzeComponent,
   expandActionHelpers,
   lowerControlledInputs,

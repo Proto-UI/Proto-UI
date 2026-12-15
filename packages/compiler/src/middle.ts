@@ -3,7 +3,6 @@
  * controlled inputs and explicit segment commits precede shared host facts,
  * observer/publication plans, task continuations and native move analysis.
  */
-import { capabilityTargetIssue } from './capabilities.ts';
 import { runComponentPasses, type CheckedComponent, type PassTrace } from './passes.ts';
 import {
   TARGET_DESCRIPTIONS,
@@ -565,17 +564,47 @@ function childIds(body: ComponentBody): string[] {
   return result;
 }
 
-export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'): BodyAnalysis {
-  return selectBody(body, target, childIds(body).length > 0, false);
+/** Portable IR validation has already checked the kind and callback binding. */
+function selectCapability(
+  use: CapabilityUse,
+  description: TargetDescription,
+  callbackArity: number | undefined
+): CapabilityImplementation | string {
+  const { name: target, realizations } = description;
+  const binding = realizations[use.kind];
+  if (binding.role === 'unsupported')
+    return `${target} does not implement capability ${use.kind}. ${binding.reason}`;
+  for (const input of use.inputs) {
+    if (binding.inputs && !binding.inputs.includes(input.name))
+      return `${target} does not implement ${use.kind} input ${input.name}.`;
+  }
+  if (use.mode && binding.modes && !binding.modes.includes(use.mode))
+    return `${target} does not implement ${use.kind} mode ${use.mode}.`;
+  for (const [name, value] of Object.entries(use.policies ?? {})) {
+    if (binding.policies && !binding.policies[name]?.includes(value))
+      return `${target} does not implement ${use.kind} policy ${name}=${value}.`;
+  }
+  for (const [name, value] of Object.entries(use.meta ?? {})) {
+    if (value !== undefined && binding.metadata && !binding.metadata.includes(name))
+      return `${target} does not implement ${use.kind} metadata ${name}.`;
+    const choices = binding.metadataValues?.[name];
+    if (value !== undefined && choices && !choices.some((candidate) => candidate === value))
+      return `${target} does not implement ${use.kind} metadata ${name}=${String(value)}.`;
+  }
+  if (use.callback) {
+    if (binding.callback === 'none') return `${target} does not implement ${use.kind} callbacks.`;
+    if (binding.callback === 'nullary' && callbackArity !== 0)
+      return `${target} implements ${use.kind} callbacks without a payload only.`;
+  }
+  return binding;
 }
 
 function selectBody(
   body: ComponentBody,
-  target: ProtoTarget,
+  description: TargetDescription,
   hasChildren: boolean,
   forwardsWindow: boolean
 ): BodyAnalysis {
-  const description = TARGET_DESCRIPTIONS[target];
   const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
   const realizations = new Map<CapabilityKind, CapabilityImplementation>();
   const reservedProps: ReservedHostProp[] = [];
@@ -585,14 +614,16 @@ function selectBody(
   };
   let needsCapabilityRecord = false;
   for (const cap of body.capabilities) {
-    const callbackArity = cap.callback ? byId.get(cap.callback)!.params.length : 0;
-    const issue = capabilityTargetIssue(cap, target, callbackArity);
-    if (issue)
-      reject('host-lowering', cap.source, issue, [
+    const binding = selectCapability(
+      cap,
+      description,
+      cap.callback ? byId.get(cap.callback)?.params.length : 0
+    );
+    if (typeof binding === 'string')
+      reject('host-lowering', cap.source, binding, [
         body.id,
         ...(cap.callback ? [cap.callback] : []),
       ]);
-    const binding = description.capabilities[cap.kind]!;
     if (binding.roots) {
       const root = body.view;
       const kind = root.kind === 'element' && root.tag === 'native-control' ? root.tag : root.kind;
@@ -600,7 +631,7 @@ function selectBody(
         reject(
           'host-lowering',
           cap.source,
-          `${target} does not implement ${cap.kind} on root kind ${kind}. Supported roots: ${binding.roots.join(', ')}.`,
+          `${description.name} does not implement ${cap.kind} on root kind ${kind}. Supported roots: ${binding.roots.join(', ')}.`,
           [body.id]
         );
     }
@@ -608,8 +639,10 @@ function selectBody(
     reserve(binding);
     needsCapabilityRecord ||= binding.needsSyncRecord === true;
   }
-  if (forwardsWindow && !realizations.has('window') && description.capabilities.window)
-    reserve(description.capabilities.window);
+  if (forwardsWindow && !realizations.has('window')) {
+    const binding = description.realizations.window;
+    if (binding.role !== 'unsupported') reserve(binding);
+  }
   const fieldIds = new Set(body.fields.map((field) => field.binding.id));
   const inputIds = new Set([
     ...body.props.map((prop) => prop.id),
@@ -1047,7 +1080,7 @@ export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react')
         const select = <T extends ComponentBody>(body: T): T => {
           const analysis = selectBody(
             body,
-            target,
+            description,
             children.get(body.id)!.length > 0,
             windows.has(body.id)
           );

@@ -218,23 +218,12 @@ export interface TargetDescription {
   /** Root input routing when a view composes another logical component. */
   readonly composedRootInput: 'verified-trigger' | 'declared-trigger' | 'isolated-press' | 'native';
   readonly realizations: Realizations;
-  readonly capabilities: Readonly<Partial<Record<CapabilityKind, CapabilityImplementation>>>;
 }
 
-function describe(
-  host: Omit<TargetDescription, 'capabilities' | 'fileExtension' | 'ownership'>
-): TargetDescription {
-  const capabilities: Partial<Record<CapabilityKind, CapabilityImplementation>> = {};
-  for (const kind of Object.keys(host.realizations) as CapabilityKind[]) {
-    const decision = Object.freeze(host.realizations[kind]);
-    if (decision.role !== 'unsupported') capabilities[kind] = decision;
-  }
+function describe(host: Omit<TargetDescription, 'fileExtension' | 'ownership'>): TargetDescription {
+  for (const decision of Object.values(host.realizations)) Object.freeze(decision);
   Object.freeze(host.realizations);
-  return Object.freeze({
-    ...host,
-    ...LANGUAGES[host.language],
-    capabilities: Object.freeze(capabilities),
-  });
+  return Object.freeze({ ...host, ...LANGUAGES[host.language] });
 }
 
 export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription>> = Object.freeze({

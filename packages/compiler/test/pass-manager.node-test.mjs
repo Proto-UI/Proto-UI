@@ -3,7 +3,6 @@ import test from 'node:test';
 import { runComponentPasses } from '../src/passes.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { TARGET_DESCRIPTIONS } from '../src/target-description.ts';
-import { CAPABILITY_REGISTRY } from '../src/capabilities.ts';
 import { PROTO_TARGETS } from '../src/ir.ts';
 import { flutterTransactionProbe } from './fixtures/flutter-segment-programs.ts';
 
@@ -91,7 +90,7 @@ test('analysis owns statement identities and cannot precede another rewrite', ()
   );
 });
 
-test('all real targets use the checked pipeline and registry-selected host mechanisms', () => {
+test('all targets finish the checked pipeline with host analysis for the selected target', () => {
   for (const target of PROTO_TARGETS) {
     const unit = analyzeComponent(flutterTransactionProbe(), target);
     assert.equal(unit.description, TARGET_DESCRIPTIONS[target]);
@@ -107,12 +106,6 @@ test('all real targets use the checked pipeline and registry-selected host mecha
       ]
     );
     assert.equal(unit.passes.at(-1).produces, 'host-analysis');
-    for (const [kind, capability] of Object.entries(CAPABILITY_REGISTRY))
-      assert.equal(
-        unit.description.capabilities[kind],
-        capability.targets[target],
-        `${target}:${kind}`
-      );
     assert.equal(unit.description.language === 'rust', unit.description.ownership === 'move');
     assert.equal(
       unit.description.fileExtension,
