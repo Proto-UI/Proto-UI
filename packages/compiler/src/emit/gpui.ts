@@ -484,7 +484,7 @@ interface StmtCtx extends EmitEnv {
   mode: 'pure' | 'direct' | 'value' | 'task';
   staged: ReadonlySet<string>;
   taskFn?: number;
-  join?: TaskJoin;
+  sw: CodeWriter;
   seq: { n: number };
   labels?: ReadonlyMap<string, string>;
 }
@@ -834,12 +834,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
   const taskSegs: string[] = [];
   let segSeq = 0;
 
-  const emitStmts = (
-    ss: readonly Stmt[],
-    sw: CodeWriter,
-    initial: StmtCtx,
-    tail = false
-  ): boolean => {
+  const emitStmts = (ss: readonly Stmt[], initial: StmtCtx): boolean => {
     const fork = (ctx: StmtCtx): StmtCtx => ({
       ...ctx,
       locals: new Map(ctx.locals),
@@ -847,10 +842,11 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     });
     return emitFlow<StmtCtx, TaskJoin>(
       ss,
-      fork(initial),
+      // Each task continuation writes to its own Rust method. Only branch arms fork locals.
+      initial,
       {
         leaf: (s, ctx) => {
-          const { locals } = ctx;
+          const { locals, sw } = ctx;
           const env = () => ctx;
           if (s.kind === 'let') {
             const n = `local_${++ctx.seq.n}`;
@@ -1014,13 +1010,13 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
         },
         scope: (s, ctx, emitBody) => {
           const label = `scope_${++ctx.seq.n}`;
-          sw.block(`'${label}: {`, () => {
+          ctx.sw.block(`'${label}: {`, () => {
             emitBody(s.body, fork({ ...ctx, labels: new Map(ctx.labels).set(s.label, label) }));
           });
           return false;
         },
         branch: (s, ctx, split, _join, emitArm) => {
-          const { locals, narrowed } = ctx;
+          const { locals, narrowed, sw } = ctx;
           const env = () => ctx;
           const sub = (branch: readonly Stmt[], al = locals, an = narrowed) =>
             emitArm(branch, fork({ ...ctx, locals: al, narrowed: an }));
@@ -1110,27 +1106,18 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
           ? {
               task: {
                 plan: initial.facts.task!,
-                join: (next, ctx, outer) => {
+                join: (next, ctx, _outer, emitJoin) => {
                   const { locals, narrowed } = ctx;
                   const name = `__pui_task_${ctx.taskFn!}_join_${++segSeq}`;
                   const captures = next.locals.flatMap((id) => {
                     const local = locals.get(id);
                     return local ? [[id, local[0], local[1]] as [string, string, LocalType]] : [];
                   });
-                  emitTaskSeg(
-                    ctx.taskFn!,
-                    name,
-                    next.body,
-                    captures,
-                    undefined,
-                    outer,
-                    true,
-                    narrowed
-                  );
+                  emitTaskSeg(ctx.taskFn!, name, emitJoin, captures, undefined, true, narrowed);
                   return { name, locals: captures.map(([id]) => id) };
                 },
-                suspend: (s, next, ctx, join) => {
-                  const { locals, narrowed } = ctx;
+                suspend: (s, next, ctx, _join, resume) => {
+                  const { locals, narrowed, sw } = ctx;
                   const env = () => ctx;
                   const ei = extIdx.get(s.extern)!;
                   const ext = ir.externs[ei]!;
@@ -1163,10 +1150,10 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
                   sw.line(
                     `return Ok(ot::TaskStep::awaiting(${start}, move |owner: &mut Self, cx, ${aw ? aw[1] : '_'}| owner.${sm}(cx${passPart})));`
                   );
-                  emitTaskSeg(ctx.taskFn!, sm, next.body, caps, aw, join, false, narrowed);
+                  emitTaskSeg(ctx.taskFn!, sm, resume, caps, aw, false, narrowed);
                 },
                 finish: (ctx, join) => {
-                  const { locals } = ctx;
+                  const { locals, sw } = ctx;
                   if (!join) sw.line('return Ok(ot::TaskStep::complete(()));');
                   else {
                     const args = join.locals.map((id) => ownLocal(locals.get(id)!));
@@ -1185,19 +1172,16 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
               },
             }
           : {}),
-      },
-      tail,
-      initial.join
+      }
     );
   };
 
   const emitTaskSeg = (
     fnIdx: number,
     name: string,
-    ss: readonly Stmt[],
+    emitSegment: (ctx: StmtCtx) => void,
     caps: readonly [string, string, LocalType][],
     aw?: [string, string, ValueType],
-    join?: TaskJoin,
     carryState = false,
     known?: EmitEnv['narrowed']
   ) => {
@@ -1222,26 +1206,20 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
         }
         const locals = new Map<string, Local>(caps.map((c, i) => [c[0], [`cap_${i}`, c[2], true]]));
         if (aw) locals.set(aw[0], [aw[1], aw[2], true]);
-        emitStmts(
-          ss,
-          mw,
-          {
-            mode: 'task',
-            facts: f,
-            locals,
-            // The tag remains true for a carried immutable value. Pattern holder
-            // names belong to the caller's Rust block and cannot cross this method.
-            narrowed: new Map<string, [string, string?]>(
-              [...(known ?? [])].map(([id, [tag]]) => [id, [tag]])
-            ),
-            read: makeRead(staged),
-            staged,
-            taskFn: fnIdx,
-            join,
-            seq: { n: 0 },
-          },
-          true
-        );
+        emitSegment({
+          sw: mw,
+          mode: 'task',
+          facts: f,
+          locals,
+          // Rust pattern bindings are local to the preceding method. Only the tag survives.
+          narrowed: new Map<string, [string, string?]>(
+            [...(known ?? [])].map(([id, [tag]]) => [id, [tag]])
+          ),
+          read: makeRead(staged),
+          staged,
+          taskFn: fnIdx,
+          seq: { n: 0 },
+        });
       }
     );
     taskSegs.push(mw.toString().trimEnd());
@@ -1264,7 +1242,8 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
         aw.line(`let __prev_${place[1]} = self.field_${place[1]}.clone();`)
       );
     }
-    const terminal = emitStmts(fn.body, aw, {
+    const terminal = emitStmts(fn.body, {
+      sw: aw,
       mode,
       facts: f,
       locals,
@@ -1427,7 +1406,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
       emitTaskSeg(
         fi,
         `__pui_task_${fi}_entry`,
-        fn.body,
+        (ctx) => emitStmts(fn.body, ctx),
         fn.params.map((p, ai) => [p.id, `a${ai}`, p.type])
       );
     });
@@ -1949,7 +1928,8 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
         const p = places.get(id)!;
         return [`${p[0]}${p[1]}`, p[3], cp(p[3])];
       };
-      emitStmts(fn.body, m, {
+      emitStmts(fn.body, {
+        sw: m,
         mode: 'pure',
         facts: facts(fn.binding.id),
         locals,
