@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { lowerReference, ReferenceUnsupported } from './reference/lower.mjs';
 import {
+  flutterDelayProbe,
   flutterTransactionProbe,
   flutterTaskProbe,
   flutterViewTaskProbe,
@@ -23,7 +24,8 @@ function taskInstance(policy) {
     context: { environmentKey: 1 },
     listeners: { changed: (value) => events.push(value) },
     externs: {
-      read: (label, signal) => new Promise((resolve) => pending.push({ label, signal, resolve })),
+      read: (label, signal) =>
+        new Promise((resolve, reject) => pending.push({ label, signal, resolve, reject })),
     },
   });
   return { ...instance, pending, events };
@@ -61,6 +63,98 @@ test('reference helper returns, failed publication and observer reservation have
   assert.equal(handle.marker, 0);
   instance.dispose();
   assert.deepEqual(handle.mark(), { status: 'disposed' });
+});
+
+test('reference actions report authored failure and preserve thrown values through the queue', async (t) => {
+  const ir = flutterTransactionProbe();
+  const mark = ir.behaviors.find((fn) => fn.binding.id === 'mark');
+  mark.body.splice(1, 0, {
+    kind: 'set',
+    target: 'marker',
+    value: { kind: 'capOp', cap: 'clock', op: 'now', args: [] },
+    source: ir.source,
+  });
+  let thrown, receipt;
+  const root = lowerReference(ir)({
+    clock: {
+      now() {
+        throw thrown;
+      },
+    },
+    listeners: {
+      first() {
+        receipt = root.handle.mark();
+      },
+    },
+  });
+  t.after(root.dispose);
+  const { handle } = root;
+  const lookalike = { reason: 'rejected-segment', source: ir.source };
+  assert.deepEqual(handle.queuedFailure(), { status: 'failed', ...lookalike });
+  for (const value of [new Error('clock'), undefined, null, false, 0, NaN, '', lookalike]) {
+    thrown = value;
+    assert.throws(
+      () => handle.mark(),
+      (error) => Object.is(error, value)
+    );
+  }
+  assert.deepEqual(handle.run(1, false), { status: 'committed', value: 3 });
+  assert.equal(receipt.status, 'queued');
+  await assert.rejects(receipt.completion, (error) => error === lookalike);
+  assert.equal(handle.marker, 0);
+});
+
+test('reference reports listener failures without concealing an invalid listener binding', (t) => {
+  const instantiate = lowerReference(flutterTransactionProbe());
+  const events = [];
+  const owner = instantiate({
+    listeners: {
+      first() {
+        throw null;
+      },
+      second(value) {
+        events.push(value);
+        throw false;
+      },
+    },
+  });
+  t.after(owner.dispose);
+  assert.deepEqual(owner.handle.run(1, false), {
+    status: 'effect-failed',
+    errors: [null, false],
+    value: 3,
+  });
+  assert.deepEqual(events, [3]);
+  assert.equal(owner.handle.sum, 3);
+
+  const invalid = instantiate({ listeners: { first: 0 } });
+  t.after(invalid.dispose);
+  assert.throws(() => invalid.handle.run(1, false), /Invalid listener for first/);
+  assert.equal(invalid.handle.sum, 3);
+});
+
+test('reference surfaces a demanded missing match arm before the first task await', (t) => {
+  const ir = flutterDelayProbe();
+  const task = ir.behaviors.find((fn) => fn.phase === 'task');
+  const wait = task.body.find((step) => step.kind === 'await');
+  const match = task.body.find((step) => step.kind === 'match');
+  task.body.splice(task.body.indexOf(wait), 0, {
+    ...match,
+    value: {
+      kind: 'tagged',
+      type: ir.externs[0].binding.type,
+      tag: 'ok',
+      payload: { kind: 'record', fields: [{ name: 'value', value: wait.args[0] }] },
+    },
+    cases: match.cases.filter((arm) => arm.tag !== 'ok'),
+  });
+  const root = lowerReference(ir)();
+  t.after(root.dispose);
+  assert.throws(
+    () => root.handle.begin(1),
+    (error) => error instanceof ReferenceUnsupported && /unmatched tag ok/.test(error.message)
+  );
+  assert.equal(root.handle.status, 'idle');
 });
 
 test('reference latest tasks preserve captured values, refresh reads and reject cancelled completion', async () => {
@@ -121,8 +215,47 @@ test('reference serial runs start with current inputs and cancellation withdraws
   await tick();
   assert.equal(last.signal.aborted, true);
   assert.equal(probe.pending.at(-1).label, 'first:c');
+  h.begin('retired', false);
+  const stale = probe.pending.at(-1);
+  h.cancel();
+  h.begin('e', false);
+  h.begin('f', false);
+  const fresh = probe.pending.at(-1);
+  stale.reject(false);
+  await tick();
+  assert.equal(probe.pending.at(-1), fresh);
+  assert.equal(fresh.label, 'first:e');
+  assert.equal(fresh.signal.aborted, false);
+  fresh.reject(undefined);
+  await tick();
+  assert.equal(probe.pending.at(-1).label, 'first:f');
   assert.equal(h.value, 'b:last-b');
   probe.dispose();
+});
+
+test('reference serial tasks advance once after each external throw and rejection', async (t) => {
+  const calls = [],
+    events = [];
+  const root = lowerReference(flutterTaskProbe('serial'))({
+    context: { environmentKey: 1 },
+    listeners: { changed: (label) => events.push(label) },
+    externs: {
+      read(label) {
+        calls.push(label);
+        if (label === 'second:a') throw 0;
+        if (label === 'first:b') return Promise.reject(undefined);
+        return Promise.resolve(label);
+      },
+    },
+  });
+  t.after(root.dispose);
+  const h = root.handle;
+  for (const label of ['a', 'b', 'c']) h.begin(label, false);
+  assert.deepEqual(calls, ['first:a']);
+  await tick();
+  assert.deepEqual(calls, ['first:a', 'second:a', 'first:b', 'first:c', 'second:c']);
+  assert.deepEqual(events, [...calls, 'done:c']);
+  assert.deepEqual([h.value, h.phase, h.observed], ['c:second:c', 'complete', 3]);
 });
 
 test('reference serial delivery failure retains publication but cannot issue another await', async () => {
@@ -403,6 +536,13 @@ test('reference local presses submit child work and serial invocations read thei
     },
   });
   const child = root.child('stable');
+  const press = child.dispatch;
+  root.hide();
+  assert.deepEqual(press('press.commit'), { status: 'detached' });
+  assert.deepEqual(pending, []);
+  root.show();
+  assert.equal(root.child('stable'), child);
+  assert.equal(child.dispatch, press);
   child.dispatch('press.commit');
   child.dispatch('press.commit');
   root.handle.select('next');

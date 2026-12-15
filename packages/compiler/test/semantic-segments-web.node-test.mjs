@@ -9,6 +9,7 @@ import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 import { passiveSelection } from './fixtures/backend-programs.ts';
+import { ReferenceFailure } from './reference/execute.mjs';
 import { lowerReference } from './reference/lower.mjs';
 
 const require = createRequire(import.meta.url);
@@ -396,11 +397,13 @@ test('the web targets execute shared helper, failure, publication and task trace
         taskOutcomes = [];
       let clockReads = 0,
         clockFails = false;
-      const { ActionFailure } = require('@proto.ui/compiler/support/actions');
+      const ClockFailure = emitter
+        ? require('@proto.ui/compiler/support/actions').ActionFailure
+        : ReferenceFailure;
       const clock = {
         now() {
           clockReads++;
-          if (clockFails) throw new ActionFailure('clock-failed', source);
+          if (clockFails) throw new ClockFailure('clock-failed', source);
           return 123;
         },
       };

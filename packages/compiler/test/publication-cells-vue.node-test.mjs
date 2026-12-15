@@ -257,7 +257,14 @@ async function tracePairs({ runtime, inputs, fixedRoute }) {
   }
   if (fixedRoute) return run(sdk[fixedRoute]);
   const traces = {};
-  for (const route of ['native', 'legacy', 'nativeDropped', 'legacyDropped'])
+  for (const route of [
+    'native',
+    'press',
+    'legacy',
+    'nativeDropped',
+    'pressDropped',
+    'legacyDropped',
+  ])
     traces[route] = await run(sdk[route]);
   return traces;
 }
@@ -285,9 +292,13 @@ function assertPublications(runtime, route, steps, expected) {
 
 test('dynamic selection and ordinary inputs publish atomically on native and legacy hosts', async (t) => {
   const ir = pairedSelection();
-  const legacy = {
+  const press = {
     ...ir,
     connections: [{ event: 'press.commit', fn: 'discard', source: ir.source }],
+  };
+  const legacy = {
+    ...press,
+    capabilities: [{ kind: 'focus', inputs: [], source: ir.source }],
   };
   const inputs = [
     { selection: 'A', marker: 'X' },
@@ -316,13 +327,13 @@ test('dynamic selection and ordinary inputs publish atomically on native and leg
           content: await bundlePairs(
             runtime,
             emit,
-            { native: ir, legacy },
+            { native: ir, press, legacy },
             { dropSelection: true }
           ),
         });
         const traces = await page.evaluate(tracePairs, { runtime, inputs });
         assert.deepEqual(errors, []);
-        for (const route of ['native', 'legacy']) {
+        for (const route of ['native', 'press', 'legacy']) {
           const steps = traces[route],
             dropped = traces[`${route}Dropped`];
           assert.deepEqual(

@@ -1,4 +1,12 @@
 /** Test-only scheduling of lowered closures. This module never receives expression or statement IR. */
+export class ReferenceFailure extends Error {
+  constructor(reason, source) {
+    super(reason);
+    this.reason = reason;
+    this.source = source;
+  }
+}
+
 export const compare = (left, right, scalar) => {
   if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object')
     return scalar(left, right);
@@ -40,6 +48,7 @@ export function createReferenceFactory(root) {
         throw new TypeError(`Missing reference input ${prop.name}`);
       inputs.set(prop.id, optional ? presence(value) : value);
     }
+    // Root visibility gates input for the whole tree without detaching views or replacing leases.
     const host = { domain, externs, clock, hidden: false };
     return createOwner(root, host, listeners, inputs, new Map(Object.entries(context))).mount();
   };
@@ -167,11 +176,7 @@ export function createReferenceFactory(root) {
           errors.push({ code: 'disposed' });
           break;
         }
-        try {
-          effect();
-        } catch (error) {
-          errors.push(error);
-        }
+        effect(errors);
       }
       return errors;
     }
@@ -195,7 +200,8 @@ export function createReferenceFactory(root) {
       try {
         value = sync(fn.invoke(runtime, execution, args));
       } catch (error) {
-        return { status: 'failed', reason: error.reason ?? error.message, source: error.source };
+        if (!(error instanceof ReferenceFailure)) throw error;
+        return { status: 'failed', reason: error.reason, source: error.source };
       }
       const errors = publish(execution);
       const result = errors.length ? { status: 'effect-failed', errors } : { status: 'committed' };
@@ -254,18 +260,20 @@ export function createReferenceFactory(root) {
       queue.push(() => advance(id, run));
     }
     function finish(id, run) {
+      if (!run.active) return;
       run.active = false;
       taskRuns.get(id)?.delete(run);
       const next = taskWaiting.get(id)?.shift();
       if (next && alive) start(id, next);
     }
-    function advance(id, run, value, rejected = false) {
+    function advance(id, run, value) {
       if (!alive || !run.active) return;
       let result;
       try {
-        result = rejected ? run.iterator.throw(value) : run.iterator.next(value);
-      } catch {
+        result = run.iterator.next(value);
+      } catch (error) {
         finish(id, run);
+        if (!(error instanceof ReferenceFailure)) throw error;
         return;
       }
       const errors = publish(run.execution);
@@ -275,8 +283,10 @@ export function createReferenceFactory(root) {
         return;
       }
       const external = externs[result.value.external];
-      if (!external)
+      if (typeof external !== 'function') {
+        finish(id, run);
         throw new Error(`Reference execution: missing external ${result.value.external}`);
+      }
       let pending;
       try {
         pending = external(...result.value.args, run.controller.signal);
@@ -285,7 +295,7 @@ export function createReferenceFactory(root) {
       }
       Promise.resolve(pending).then(
         (answer) => enqueue(() => advance(id, run, answer)),
-        (error) => enqueue(() => advance(id, run, error, true))
+        () => enqueue(() => finish(id, run))
       );
     }
     function dispatch(source, event, { facts, preventDefault } = {}) {

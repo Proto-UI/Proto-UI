@@ -500,46 +500,50 @@ const taskMount = {
       return { host, start() { host.querySelector('button').click(); }, dispose() { app.unmount(); host.remove(); } }; }`,
 };
 
-const taskClient = `import { NativeTaskCounter } from 'generated:NativeTaskCounter';
-  window.exerciseNativeTask = async () => { const events = [], instance = mount(value => events.push(value));
-    try { instance.start(); await new Promise(resolve => setTimeout(resolve, 25)); const done = instance.host.textContent;
-      instance.dispose(); const retiredEvents = [], retired = mount(value => retiredEvents.push(value)); retired.start(); retired.dispose();
-      await new Promise(resolve => setTimeout(resolve, 25)); return { done, events, retiredEvents }; }
-    finally { instance.dispose(); } };
-`;
-
-const typedTaskMount = {
-  vue2: taskMount.vue2.replaceAll('NativeTaskCounter', 'NativeTaskResult'),
-  react: taskMount.react.replaceAll('NativeTaskCounter', 'NativeTaskResult'),
-  vue3: taskMount.vue3.replaceAll('NativeTaskCounter', 'NativeTaskResult'),
-};
-
-const typedTaskClient = `import { NativeTaskResult } from 'generated:NativeTaskResult';
-  window.exerciseTypedNativeTask = async () => { const events = [], instance = mount(value => events.push(value));
-    try { instance.start(); await new Promise(resolve => setTimeout(resolve, 25)); return {
-      done: instance.host.textContent, events }; }
-    finally { instance.dispose(); } };
-`;
-
-const multiTaskMount = {
-  vue2: typedTaskMount.vue2.replaceAll('NativeTaskResult', 'NativeTaskMultiAwait'),
-  react: typedTaskMount.react.replaceAll('NativeTaskResult', 'NativeTaskMultiAwait'),
-  vue3: typedTaskMount.vue3.replaceAll('NativeTaskResult', 'NativeTaskMultiAwait'),
-};
-
-const multiTaskClient = `import { NativeTaskMultiAwait } from 'generated:NativeTaskMultiAwait';
-  const events = [], retiredEvents = [], instance = mount(value => events.push(value));
-  instance.start(); instance.start();
-  window.multiTask = {
-    events, retiredEvents,
-    text: () => instance.host.textContent,
-    retire() {
-      instance.dispose();
-      const retired = mount(value => retiredEvents.push(value));
-      retired.start(); retired.dispose();
-    },
-  };
-`;
+async function exerciseTask(browser, runtime, generated, name, expected, supersede = false) {
+  const client = `import { ${name} as NativeTaskCounter } from 'generated:${name}';
+    const events = [], retiredEvents = [], instance = mount(value => events.push(value));
+    window.task = {
+      events, retiredEvents,
+      start: instance.start,
+      text: () => instance.host.textContent,
+      retire() {
+        instance.dispose();
+        const retired = mount(value => retiredEvents.push(value));
+        retired.start(); retired.dispose();
+      },
+    };`;
+  const bundle = await bundleGenerated(runtime, generated, {
+    mount: taskMount,
+    client,
+    namespace: `native-task-${runtime}`,
+  });
+  const page = await browser.newPage(),
+    errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  try {
+    await page.clock.install({ time: new Date('2025-01-01T00:00:00Z') });
+    await page.clock.pauseAt(new Date('2025-01-01T00:01:00Z'));
+    await page.addScriptTag({ content: bundle.outputFiles[0].text });
+    await page.evaluate((twice) => {
+      window.task.start();
+      if (twice) window.task.start();
+    }, supersede);
+    await page.clock.runFor(25);
+    // A signal can precede React's physical commit even after the delay has expired.
+    await page.waitForFunction(() => window.task.text() === 'done', null, {
+      polling: 10,
+      timeout: 2000,
+    });
+    assert.deepEqual(await page.evaluate(() => window.task.events), expected);
+    await page.evaluate(() => window.task.retire());
+    await page.clock.runFor(25);
+    assert.deepEqual(await page.evaluate(() => window.task.retiredEvents), []);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+}
 
 async function bundleGenerated(target, generated, { mount, client, namespace, keyedLoader }) {
   return build({
@@ -1603,25 +1607,7 @@ test('native task continuation publishes and retires with its owner', async (t) 
           '\ndeclare const instance: NativeTaskCounterHandle; const status: string = instance.status; instance.begin();',
         runtime
       );
-      const bundle = await bundleGenerated(runtime, generated, {
-          mount: taskMount,
-          client: taskClient,
-          namespace: `native-task-${runtime}`,
-        }),
-        page = await browser.newPage(),
-        errors = [];
-      page.on('pageerror', (error) => errors.push(error.message));
-      try {
-        await page.addScriptTag({ content: bundle.outputFiles[0].text });
-        assert.deepEqual(await page.evaluate(() => window.exerciseNativeTask()), {
-          done: 'done',
-          events: ['done'],
-          retiredEvents: [],
-        });
-        assert.deepEqual(errors, []);
-      } finally {
-        await page.close();
-      }
+      await exerciseTask(browser, runtime, generated, ir.name, ['done']);
     });
 });
 
@@ -1641,24 +1627,7 @@ test('native task continuations carry typed parameters and results', async (t) =
         message: /Register extern "native\.delay"/,
       });
       typecheckNativeModule(generated, runtime);
-      const bundle = await bundleGenerated(runtime, generated, {
-          mount: typedTaskMount,
-          client: typedTaskClient,
-          namespace: `native-task-result-${runtime}`,
-        }),
-        page = await browser.newPage(),
-        errors = [];
-      page.on('pageerror', (error) => errors.push(error.message));
-      try {
-        await page.addScriptTag({ content: bundle.outputFiles[0].text });
-        assert.deepEqual(await page.evaluate(() => window.exerciseTypedNativeTask()), {
-          done: 'done',
-          events: [7],
-        });
-        assert.deepEqual(errors, []);
-      } finally {
-        await page.close();
-      }
+      await exerciseTask(browser, runtime, generated, ir.name, [7]);
     });
 });
 
@@ -1672,31 +1641,7 @@ test('native tasks resume across sequential awaits and supersede stale work', as
       const generated = modernTargets[runtime](ir);
       assert.equal(supportsLocalModule(analyzeComponent(ir, runtime)), true);
       typecheckNativeModule(generated, runtime);
-      const bundle = await bundleGenerated(runtime, generated, {
-          mount: multiTaskMount,
-          client: multiTaskClient,
-          namespace: `native-task-multi-${runtime}`,
-        }),
-        page = await browser.newPage(),
-        errors = [];
-      page.on('pageerror', (error) => errors.push(error.message));
-      try {
-        await page.clock.install({ time: new Date('2025-01-01T00:00:00Z') });
-        await page.clock.pauseAt(new Date('2025-01-01T00:01:00Z'));
-        await page.addScriptTag({ content: bundle.outputFiles[0].text });
-        await page.clock.runFor(25);
-        await page.waitForFunction(() => window.multiTask.text() === 'done', null, {
-          polling: 10,
-          timeout: 2000,
-        });
-        assert.deepEqual(await page.evaluate(() => window.multiTask.events), [7, 8]);
-        await page.evaluate(() => window.multiTask.retire());
-        await page.clock.runFor(25);
-        assert.deepEqual(await page.evaluate(() => window.multiTask.retiredEvents), []);
-        assert.deepEqual(errors, []);
-      } finally {
-        await page.close();
-      }
+      await exerciseTask(browser, runtime, generated, ir.name, [7, 8], true);
     });
 });
 

@@ -4,7 +4,7 @@
  * and a private write set defines the transaction instead of trusting realized commits.
  * Lower logical children, text and local input bindings without simulating a native renderer.
  */
-import { createReferenceFactory, compare, sync } from './execute.mjs';
+import { createReferenceFactory, compare, ReferenceFailure, sync } from './execute.mjs';
 
 export class ReferenceUnsupported extends Error {}
 const unsupported = (detail) => {
@@ -257,11 +257,20 @@ function lowerBody(ir, types, keys, component, root) {
       }
       case 'emit': {
         const value = expression(node.value);
+        const name = signalNames.get(node.target);
         return function* (frame) {
           const payload = value(frame);
-          frame.execution.tx.effects.push(() =>
-            frame.runtime.listeners[signalNames.get(node.target)]?.(payload)
-          );
+          const { listeners } = frame.runtime;
+          frame.execution.tx.effects.push((errors) => {
+            const listener = listeners[name];
+            if (listener == null) return;
+            if (typeof listener !== 'function') throw new TypeError(`Invalid listener for ${name}`);
+            try {
+              listener.call(listeners, payload);
+            } catch (error) {
+              errors.push(error);
+            }
+          });
         };
       }
       case 'return': {
@@ -272,7 +281,7 @@ function lowerBody(ir, types, keys, component, root) {
       }
       case 'fail':
         return function* () {
-          throw { reason: node.reason, source: node.source };
+          throw new ReferenceFailure(node.reason, node.source);
         };
       case 'if': {
         const condition = expression(node.test),
