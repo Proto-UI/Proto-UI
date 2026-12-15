@@ -62,6 +62,6 @@ function NoteReader($props: NoteReaderProps) {
     if (deferAction) return deferAction($owner, $run);
     return $run($owner.read()) ?? committed;
   }
-  return createElement("button", { type: "button", onClick: () => { observeNativeAction(note()); } }, noted);
+  return createElement("button", { type: "button", onClick: () => { if (!$owner.active()) return; observeNativeAction(note()); } }, noted);
 }
 export { NoteReader };

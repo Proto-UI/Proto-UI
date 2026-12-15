@@ -30,6 +30,6 @@ function Panel($props: PanelProps) {
     if (deferAction) return deferAction($owner, $run);
     return $run($owner.read()) ?? committed;
   }
-  return createElement("button", { type: "button", className: "go", onClick: () => { observeNativeAction(press()); } }, shown);
+  return createElement("button", { type: "button", className: "go", onClick: () => { if (!$owner.active()) return; observeNativeAction(press()); } }, shown);
 }
 export { Panel };

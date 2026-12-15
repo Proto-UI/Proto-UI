@@ -62,7 +62,7 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>(function Toggle($props, $re
       return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: ToggleInputs) => { const prepared = pendingEffect!; pendingEffect = undefined; $i.onActiveChange?.(prepared[0]); });
     });
   }
-  const $view = createElement("button", { type: "button", className: "authoring-toggle", onClick: () => { observeNativeAction(activate()); }, style: $inputs.appearance?.(Object.freeze({ active: active($inputs.active, constructor), disabled: $inputs.disabled })) }, text($inputs.active, constructor));
+  const $view = createElement("button", { type: "button", className: "authoring-toggle", onClick: () => { if (!$owner.active()) return; observeNativeAction(activate()); }, style: $inputs.appearance?.(Object.freeze({ active: active($inputs.active, constructor), disabled: $inputs.disabled })) }, text($inputs.active, constructor));
   const $handle = useRef<ToggleHandle | null>(null);
   return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
     get active() { const $inputs = $owner.read(); return active($inputs.active, constructorRef.current); },

@@ -92,7 +92,7 @@ const LevelTask = forwardRef<LevelTaskHandle, LevelTaskProps>(function LevelTask
       return sendSignals($owner, ($i: LevelTaskInputs) => { $tasks.$task_check.start($e => $e(), ($view, $task) => task_check($view, $task), observeNativeTask); });
     });
   }
-  const $view = createElement("button", { type: "button", onClick: () => { observeNativeAction(start()); }, style: readCallback($props.appearance, "LevelTask.appearance")?.(Object.freeze({ log: log })) }, log);
+  const $view = createElement("button", { type: "button", onClick: () => { if (!$owner.active()) return; observeNativeAction(start()); }, style: readCallback($props.appearance, "LevelTask.appearance")?.(Object.freeze({ log: log })) }, log);
   const $handle = useRef<LevelTaskHandle | null>(null);
   return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
     get log() { $owner.read(); return $self.log; },

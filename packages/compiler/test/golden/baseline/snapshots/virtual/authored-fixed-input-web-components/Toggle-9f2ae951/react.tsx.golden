@@ -28,7 +28,7 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>(function Toggle($props, $re
       return sendSignals($owner, ($i: ToggleInputs) => { $i.onActiveChange?.(operand); });
     });
   }
-  const $view = createElement("button", { type: "button", onClick: () => { observeNativeAction(activate()); } }, "Toggle");
+  const $view = createElement("button", { type: "button", onClick: () => { if (!$owner.active()) return; observeNativeAction(activate()); } }, "Toggle");
   const $handle = useRef<ToggleHandle | null>(null);
   return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
     activate() { return activate(); },

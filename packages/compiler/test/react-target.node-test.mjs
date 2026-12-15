@@ -35,7 +35,15 @@ test('ordinary React consumer observes committed selection, real click, props an
   if (retained)
     await writeFile(path.join(directory, 'authored-source.json'), JSON.stringify(authoredInput));
   const counter = localCounter();
-  for (const program of [readonlyBadge(), controlledSelection(), authoredInput.component, counter]) {
+  const selection = controlledSelection();
+  selection.view.children.push({ kind: 'slot', source: selection.view.source });
+  const connected = structuredClone(selection);
+  connected.name = 'ConnectedSelection';
+  connected.connections = [
+    { event: 'press.commit', fn: connected.view.activate, source: connected.view.source },
+  ];
+  delete connected.view.activate;
+  for (const program of [readonlyBadge(), selection, connected, authoredInput.component, counter]) {
     await writeFile(path.join(directory, `${program.name}.tsx`), emitReact(program));
   }
   const app = path.join(directory, 'app.tsx');
@@ -161,6 +169,25 @@ test('ordinary React consumer observes committed selection, real click, props an
   ]);
   assert.deepEqual(reentered.nested, [['queued', 2]]);
   assert.deepEqual(reentered.primary, ['C', 3]);
+
+  // The slot listener replaces the button before React delivers its collected parent listener.
+  for (const connection of [false, true]) {
+    const beforeReplacement = await snapshot();
+    await page.evaluate((connected) => window.selectionTrace.armReplacement(connected), connection);
+    const slot = primary.getByText('Choose', { exact: true });
+    await slot.click();
+    assert.equal(await page.evaluate(() => window.selectionTrace.retiredStatus()), 'disposed');
+    assert.deepEqual(await snapshot(), { ...beforeReplacement, primary: ['C', 0] });
+    assert.deepEqual(pageErrors, []);
+    assert.match(await primary.innerText(), /^New: C/);
+    await slot.click();
+    assert.deepEqual(await snapshot(), {
+      ...beforeReplacement,
+      primary: ['C', 1],
+      requests: [...beforeReplacement.requests, ['B', 'C', 1]],
+    });
+  }
+
   await page.evaluate(() => window.selectionTrace.hideSecondary());
   assert.equal(await secondary.isVisible(), false);
   assert.equal(

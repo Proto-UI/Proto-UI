@@ -891,9 +891,9 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         `{ ${nativeCap!.inputs.map((i) => `${pk(i.name)}: ${callPure(i.fn, h)}`).join(', ')} }`;
 
       // 4. Bind view-epoch events and capabilities; end view before releasing $owner.
+      const obsCall = (fnId: string, args = '') =>
+        `${useSup('observeNativeAction')}(${actNames.get(fnId)!}(${args}))`;
       if (needsInputView) {
-        const obsCall = (fnId: string, args = '') =>
-          `${useSup('observeNativeAction')}(${actNames.get(fnId)!}(${args}))`;
         const emitAttach = (): void => {
           for (const t of body.tasks)
             if (t.lifetime === 'view')
@@ -967,7 +967,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
             prefSource: '$owner.read().preferenceSource',
             labelCap,
             nativeCap,
-            actionCall: (fn, args) => obsCall(fn, args),
+            actionCall: obsCall,
           });
           if (hasPres) {
             const rep = (k: CapabilityKind) => {
@@ -1000,7 +1000,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
             stateBody: (fn) =>
               `{ ${info.behaviors.get(fn)?.readsInputs ? readInStmt : ''}return ${callPure(fn, lH)}; }`,
             actionFn: (name) => body.actions.find((x) => x.name === name)!.fn,
-            actionCall: (fn, args) => obsCall(fn, args),
+            actionCall: obsCall,
             subHasParam: (fn) => fns.get(fn)!.params.length > 0,
           });
         };
@@ -1326,7 +1326,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
       }
       if (body.created.length)
         w.line(
-          `${useSup('useCreatedActions')}($owner, () => { ${body.created.map((id) => `${useSup('observeNativeAction')}(${actNames.get(id)!}());`).join(' ')} });`
+          `${useSup('useCreatedActions')}($owner, () => { ${body.created.map((id) => `${obsCall(id)};`).join(' ')} });`
         );
 
       const rH = makeHooks('render', inVal, rFld);
@@ -1417,17 +1417,15 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
                 ? loneBtn?.fn
                 : undefined;
           if (clickFn) {
-            const ls = node.disabled
-              ? [
-                  ...(info.behaviors.get(node.disabled)?.readsInputs && hasIn
-                    ? ['const $inputs = $owner.read();']
-                    : []),
-                  `if (${callPure(node.disabled, lH)}) return;`,
-                ]
-              : [];
-            a.push(
-              `onClick: () => { ${[...ls, info.localOnly ? `${actNames.get(clickFn)!}();` : `${useSup('observeNativeAction')}(${actNames.get(clickFn)!}());`].join(' ')} }`
-            );
+            // A descendant can synchronously replace this owner after React collects listeners.
+            const steps = hasOwner ? ['if (!$owner.active()) return;'] : [];
+            if (node.disabled) {
+              if (info.behaviors.get(node.disabled)?.readsInputs && hasIn)
+                steps.push('const $inputs = $owner.read();');
+              steps.push(`if (${callPure(node.disabled, lH)}) return;`);
+            }
+            steps.push(info.localOnly ? `${actNames.get(clickFn)!}();` : `${obsCall(clickFn)};`);
+            a.push(`onClick: () => { ${steps.join(' ')} }`);
           }
           if (isRoot && needsInputView) a.push('ref: $bindInputs');
           if (isRoot && body.projections.length) {

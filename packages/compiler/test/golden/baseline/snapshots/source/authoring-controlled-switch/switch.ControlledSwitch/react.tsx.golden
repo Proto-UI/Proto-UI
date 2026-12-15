@@ -59,7 +59,7 @@ const ControlledSwitch = forwardRef<ControlledSwitchHandle, ControlledSwitchProp
       return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: ControlledSwitchInputs) => { const prepared = pendingEffect!; pendingEffect = undefined; $i.onActiveChange?.(prepared[0]); });
     });
   }
-  const $view = createElement("button", { type: "button", className: "controlled-switch", disabled: $inputs.disabled, onClick: () => { const $inputs = $owner.read(); if ($inputs.disabled) return; observeNativeAction(activate()); }, style: $inputs.appearance?.(Object.freeze({ active: active($inputs.active, localActive), disabled: $inputs.disabled })) }, text($inputs.active, localActive));
+  const $view = createElement("button", { type: "button", className: "controlled-switch", disabled: $inputs.disabled, onClick: () => { if (!$owner.active()) return; const $inputs = $owner.read(); if ($inputs.disabled) return; observeNativeAction(activate()); }, style: $inputs.appearance?.(Object.freeze({ active: active($inputs.active, localActive), disabled: $inputs.disabled })) }, text($inputs.active, localActive));
   const $handle = useRef<ControlledSwitchHandle | null>(null);
   return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
     get active() { const $inputs = $owner.read(); return active($inputs.active, localActiveRef.current); },
