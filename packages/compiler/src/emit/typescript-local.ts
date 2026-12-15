@@ -87,6 +87,7 @@ export interface NativeInput {
 }
 export interface NativeSignal {
   name: string;
+  model: string | undefined;
   type: ts.TypeNode;
   unit: boolean;
 }
@@ -143,6 +144,11 @@ export interface LocalHost {
   publicOwner: {
     expression: ts.Identifier;
     initialize(inputs: ts.Expression, reader: ts.Expression): readonly ts.Statement[];
+    observe(
+      published: ts.Expression | undefined,
+      sources: readonly { name: string; value: ts.Expression }[],
+      accept: (snapshot: ts.Expression) => ts.Expression
+    ): readonly ts.Statement[];
   };
   stable(name: string, initializer: ts.Expression): ts.Statement;
   appearance(type: ts.TypeNode, origin: string): ts.Expression;
@@ -169,6 +175,7 @@ export interface LocalPublicHandle {
  * do not determine whether its actions can execute transactionally. */
 function ownsInstance(ir: LoweredUnit['ir']): boolean {
   return Boolean(
+    ir.controlled?.length ||
     ir.actions.length ||
     ir.projections.length ||
     ir.created.length ||
@@ -189,12 +196,15 @@ export function supportsLocalModule(unit: LoweredUnit): boolean {
   )
     return false;
   if (info.localOnly) return !ir.keys.length;
+  const pairs = info.inputPublication.controlled;
   if (
     ir.capabilities.length ||
     ir.observers?.length ||
     ir.connections?.length ||
-    ir.controlled?.length ||
-    ir.props.some((input) => input.controlMode)
+    ir.props.some((input) => input.controlMode === 'fixed-instance') ||
+    (ir.controlled?.length ?? 0) !== pairs.length ||
+    ir.props.some((input) => input.controlMode === 'dynamic' && !inputShape(ir, input).presence) ||
+    (pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length)
   )
     return false;
   if (!ownsInstance(ir))
@@ -388,9 +398,11 @@ export function lowerLocalModule(
   );
   const inputs: ts.Statement[] = [];
   const inputReads = new Map<string, ts.Expression>();
+  const controlledNames = new Map<string, string>();
   const inputPlaces = new Map<string, ts.Expression>();
   for (const input of ir.props) {
     const { inner, presence } = inputShape(ir, input);
+    if (input.controlMode === 'dynamic') controlledNames.set(input.id, input.name);
     const type = input.options ? f.createUnionTypeNode(input.options.map(textType)) : typeOf(inner);
     const raw = host.input({
       name: input.name,
@@ -414,7 +426,7 @@ export function lowerLocalModule(
       support,
       options.trustedHostTypes ?? false,
       host.inputAbsence,
-      host.hasOwnInput?.(input.name),
+      input.controlMode === 'dynamic' ? undefined : host.hasOwnInput?.(input.name),
       readValue
     );
     inputs.push(variable(name, value));
@@ -423,13 +435,22 @@ export function lowerLocalModule(
   }
   const liveHostInputs = publicOwner && host.inputAbsence === 'defined-value' && ir.props.length;
   const renderInputs = names.take('$renderInputs');
+  const controlled = info.inputPublication.controlled;
+  const models = new Map(
+    controlled.map(({ signal, prop }) => [signal, controlledNames.get(prop)!])
+  );
   const signalReads = new Map<string, ts.Expression>(),
     signalKeys = new Map<string, string>();
   for (const signal of ir.signals) {
     signalReads.set(
       signal.id,
       host.signal(
-        { name: signal.name, type: typeOf(signal.type), unit: signal.type === 'unit' },
+        {
+          name: signal.name,
+          type: typeOf(signal.type),
+          unit: signal.type === 'unit',
+          model: models.get(signal.id),
+        },
         `${publicName}.${signal.name}`
       )
     );
@@ -650,8 +671,15 @@ export function lowerLocalModule(
   }
   const body: ts.Statement[] = contextReads;
   if (!captureInRender && !liveHostInputs) body.push(...inputs);
+  const published = controlled.length && !liveHostInputs ? id(names.take('$published')) : undefined;
   if (publicOwner) {
-    body.push(...publicOwner.initialize(ownerInputs(inputPlaces), arrow(ownerInputs(inputReads))));
+    if (published) body.push(variable(published, ownerInputs(inputPlaces)));
+    body.push(
+      ...publicOwner.initialize(
+        published ?? ownerInputs(inputPlaces),
+        arrow(ownerInputs(inputReads))
+      )
+    );
     if (liveHostInputs) {
       const initial = names.take('$initialInputs');
       body.push(variable(initial, call(member(publicOwner.expression, 'read'))));
@@ -740,6 +768,48 @@ export function lowerLocalModule(
       signalById = new Map(ir.signals.map((signal) => [signal.id, signal] as const)),
       snapshot = accepted;
     for (const input of ir.props) snapshot.set(input.id, member(id(current), input.name));
+    if (controlled.length) {
+      const sources = info.observers.inputDependencies.map((key) => ({
+        name: controlledNames.get(key)!,
+        value: inputPlaces.get(key)!,
+      }));
+      const accept = (snapshot: ts.Expression) => {
+        const next = new Map<string, ts.Expression>();
+        const changed: ts.Expression[] = [];
+        for (const pair of controlled) {
+          const place = live.get(pair.local)!;
+          const input = member(snapshot, controlledNames.get(pair.prop)!);
+          const present = f.createStrictEquality(
+            member(input, 'kind'),
+            f.createStringLiteral('present')
+          );
+          const value = member(input, 'value');
+          const equal = lowerEquality(
+            data,
+            fields.get(pair.local)!.field.binding.type,
+            place,
+            value,
+            true
+          );
+          changed.push(f.createLogicalAnd(present, f.createLogicalNot(equal)));
+          next.set(
+            pair.local,
+            f.createConditionalExpression(present, undefined, value, undefined, place)
+          );
+        }
+        const writes = publish([...next.keys()], next);
+        const commit = arrow(
+          block([
+            f.createIfStatement(
+              changed.reduce((a, b) => f.createLogicalOr(a, b)),
+              block(writes)
+            ),
+          ])
+        );
+        return call(actions('observeCallback'), [call(actions('dispatchAction'), [owner, commit])]);
+      };
+      body.push(...publicOwner.observe(published, sources, accept));
+    }
     const taskSupport = (name: string, typeOnly = false) =>
       id(imports.add('@proto.ui/compiler/support/owned-tasks', name, name, typeOnly));
     const groups = new Map(

@@ -2,8 +2,8 @@
 import type { ComponentBody, InputBinding } from '../ir.ts';
 import type { BodyAnalysis } from '../middle.ts';
 import type { VueApi } from '../hosts/vue.ts';
-import { checkSignalEventCollisions } from '../emit/ts-common.ts';
-import { unsupportedHostName } from './validate.ts';
+import { checkSignalEventCollisions, eventPropName } from '../emit/ts-common.ts';
+import { reject, unsupportedHostName } from './validate.ts';
 const RESERVED = new Set(['key', 'ref', '__self', '__source', '__proto__']);
 const VUE3_RES = new Set(
   'key ref ref_for ref_key class style is slot onVnodeBeforeMount onVnodeMounted onVnodeBeforeUpdate onVnodeUpdated onVnodeBeforeUnmount onVnodeUnmounted'.split(
@@ -42,10 +42,12 @@ export function validateReactProps(
   checkSignalEventCollisions('react', signals, new Map(props.map((p) => [p.name, p])));
 }
 export function validateVueProps(
-  { props, signals, projections }: ComponentBody,
+  { id, props, signals, projections, controlled = [] }: ComponentBody,
   analysis: BodyAnalysis,
   { target, composition: isVue3 }: VueApi
-): Map<string, InputBinding> {
+) {
+  if (!isVue3 && controlled.length > 1)
+    reject('host-lowering', controlled[1]!.source, 'Vue 2 has a single model option.', [id]);
   const reserved = isVue3 ? VUE3_RES : VUE2_RES;
   const propBySpelling = new Map<string, InputBinding>();
   for (const p of props) {
@@ -70,5 +72,36 @@ export function validateVueProps(
     propBySpelling.set(camel, p);
   }
   if (isVue3) checkSignalEventCollisions(target, signals, propBySpelling, vueProp);
-  return propBySpelling;
+  if (!isVue3 || !controlled.length) return;
+  const signalEvents = new Map(signals.map((s) => [eventPropName(s.name, 'camelCase'), s]));
+  const byId = new Map(props.map((p) => [p.id, p]));
+  for (const pair of controlled) {
+    const prop = byId.get(pair.prop)!;
+    const update = `update:${vueProp(prop.name)}`;
+    const clash = signalEvents.get(update);
+    if (clash && clash.id !== pair.signal)
+      unsupportedHostName(
+        target,
+        prop.name,
+        pair.source,
+        `Signal ${JSON.stringify(clash.name)} claims ${JSON.stringify(update)}.`,
+        [pair.prop, clash.id]
+      );
+    const listener = vueProp(eventPropName(update, 'onCamelCase'));
+    const conflict = propBySpelling.get(listener);
+    if (conflict)
+      unsupportedHostName(
+        target,
+        prop.name,
+        pair.source,
+        `v-model listener ${JSON.stringify(listener)} collides with prop.`,
+        [conflict.id, pair.prop]
+      );
+  }
+}
+
+export function vueEvents(name: string, model: string | undefined, composition: boolean) {
+  const event = eventPropName(name, composition ? 'camelCase' : 'kebab-case');
+  const update = composition && model !== undefined ? `update:${vueProp(model)}` : undefined;
+  return update && update !== event ? [event, update] : [event];
 }

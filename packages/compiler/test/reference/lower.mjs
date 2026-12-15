@@ -24,7 +24,9 @@ const literal = (value) =>
 const equal = (left, right) => compare(left, right, (a, b) => a === b);
 
 export function lowerReference(ir) {
-  const bodies = new Map(), models = new Map(), visiting = new Set();
+  const bodies = new Map(),
+    models = new Map(),
+    visiting = new Set();
   for (const body of [ir, ...ir.components]) {
     if (bodies.has(body.id)) unsupported(`duplicate component ${body.id}`);
     bodies.set(body.id, body);
@@ -36,7 +38,7 @@ export function lowerReference(ir) {
     if (!body) unsupported(`unknown component ${id}`);
     if (visiting.has(id)) unsupported(`recursive component ${id}`);
     visiting.add(id);
-    const model = lowerBody(body, ir.types, keys, component);
+    const model = lowerBody(body, ir.types, keys, component, body === ir);
     visiting.delete(id);
     models.set(id, model);
     return model;
@@ -46,20 +48,41 @@ export function lowerReference(ir) {
   return createReferenceFactory(root);
 }
 
-function lowerBody(ir, types, keys, component) {
-  for (const key of ['controlled', 'domains'])
-    if (ir[key]?.length) unsupported(`${key} is outside the logical reference slice`);
+function lowerBody(ir, types, keys, component, root) {
+  if (ir.domains?.length) unsupported('domains are outside the logical reference slice');
+  const dynamic = new Map(),
+    ownerOf = new Map();
+  for (const pair of ir.controlled ?? []) {
+    const input = ir.props.find((p) => p.id === pair.prop);
+    const field = ir.fields.find((f) => f.binding.id === pair.local);
+    const type = input?.type.startsWith('data:') && types[Number(input.type.slice(5))];
+    if (
+      !root ||
+      input?.controlMode !== 'dynamic' ||
+      type?.kind !== 'presence' ||
+      !field ||
+      field.binding.type !== type.value ||
+      ownerOf.has(pair.local) ||
+      dynamic.has(pair.prop)
+    )
+      unsupported('controlled input outside a root dynamic pair');
+    dynamic.set(pair.prop, pair.local);
+    ownerOf.set(pair.local, pair.prop);
+  }
   if (ir.tasks.some((task) => task.lifetime !== undefined && task.lifetime !== 'view'))
     unsupported('unknown task lifetime');
   if (ir.tasks.some((task) => !['latest', 'parallel', 'serial'].includes(task.policy)))
     unsupported('unknown task policy');
-  if (ir.props.some((prop) => prop.controlMode)) unsupported('controlled inputs');
+  if (ir.props.some((prop) => prop.controlMode && !dynamic.has(prop.id)))
+    unsupported('controlled inputs');
   if (types.some((type) => type.kind === 'part' || type.kind === 'parts'))
     unsupported('host handle values');
   if (
     ir.props.some(
       (prop) =>
-        prop.type.startsWith('data:') && types[Number(prop.type.slice(5))]?.kind === 'presence'
+        !dynamic.has(prop.id) &&
+        prop.type.startsWith('data:') &&
+        types[Number(prop.type.slice(5))]?.kind === 'presence'
     )
   )
     unsupported('optional host input boundaries');
@@ -255,7 +278,10 @@ function lowerBody(ir, types, keys, component) {
       case 'match': {
         const value = expression(node.value),
           arms = new Map(
-            node.cases.map((arm) => [arm.tag, { body: block(arm.body, phase), binding: arm.binding }])
+            node.cases.map((arm) => [
+              arm.tag,
+              { body: block(arm.body, phase), binding: arm.binding },
+            ])
           );
         return function* (frame) {
           const result = value(frame),
@@ -329,7 +355,8 @@ function lowerBody(ir, types, keys, component) {
   }
 
   // Host wrappers contribute text order but never introduce a logical owner.
-  const children = [], content = [];
+  const children = [],
+    content = [];
   function visit(node) {
     if (node.kind === 'element') {
       if (node.activate || node.disabled || node.tag === 'native-control')
@@ -339,10 +366,13 @@ function lowerBody(ir, types, keys, component) {
       const value = pure(node.value);
       content.push((read) => read(value));
     } else if (node.kind === 'child') {
-      const model = component(node.component), key = pure(node.key), inputs = new Map();
+      const model = component(node.component),
+        key = pure(node.key),
+        inputs = new Map();
       for (const input of node.props) {
         const prop = model.props.find((candidate) => candidate.name === input.name);
-        if (!prop || inputs.has(prop.id)) unsupported(`unknown or duplicate child prop ${input.name}`);
+        if (!prop || inputs.has(prop.id))
+          unsupported(`unknown or duplicate child prop ${input.name}`);
         inputs.set(prop.id, pure(input.fn));
       }
       for (const prop of model.props) {
@@ -359,7 +389,12 @@ function lowerBody(ir, types, keys, component) {
   // Only immediate, zero-duration presence has a deterministic physical boundary here.
   let present;
   for (const cap of ir.capabilities) {
-    if (cap.kind !== 'presence' || present || cap.callback || !['transition', 'immediate'].includes(cap.mode))
+    if (
+      cap.kind !== 'presence' ||
+      present ||
+      cap.callback ||
+      !['transition', 'immediate'].includes(cap.mode)
+    )
       unsupported(`host capability ${cap.kind}`);
     const inputs = new Map(cap.inputs.map(({ name, fn }) => [name, fn]));
     for (const key of inputs.keys())
@@ -367,8 +402,14 @@ function lowerBody(ir, types, keys, component) {
     if (cap.mode === 'transition' || inputs.has('duration')) {
       const duration = definitions.get(inputs.get('duration'));
       const step = duration?.body[0];
-      if (duration?.phase !== 'pure' || duration.body.length !== 1 || step.kind !== 'return' ||
-          step.value?.kind !== 'lit' || step.value.value.kind !== 'number' || literal(step.value.value) !== 0)
+      if (
+        duration?.phase !== 'pure' ||
+        duration.body.length !== 1 ||
+        step.kind !== 'return' ||
+        step.value?.kind !== 'lit' ||
+        step.value.value.kind !== 'number' ||
+        literal(step.value.value) !== 0
+      )
         unsupported('timed host presence');
     }
     present = pure(inputs.get('present'));
@@ -379,28 +420,43 @@ function lowerBody(ir, types, keys, component) {
     const group = connections.get(event) ?? { responses: [], actions: [] };
     if (payload) {
       const record = types[Number(payload.slice(5))];
-      if (record?.kind !== 'record' || record.fields.some((f) => !['text', 'bool'].includes(f.type)))
+      if (
+        record?.kind !== 'record' ||
+        record.fields.some((f) => !['text', 'bool'].includes(f.type))
+      )
         unsupported(`input payload ${payload}`);
-      if (group.payload && group.payload !== payload) unsupported(`inconsistent payloads for ${event}`);
+      if (group.payload && group.payload !== payload)
+        unsupported(`inconsistent payloads for ${event}`);
       group.payload = payload;
-      const fields = record.fields.map(({ name, type }) => [name, type === 'bool' ? 'boolean' : 'string']);
+      const fields = record.fields.map(({ name, type }) => [
+        name,
+        type === 'bool' ? 'boolean' : 'string',
+      ]);
       group.snapshot = (facts) => {
         const values = {};
         for (const [name, type] of fields) {
-          if (typeof facts?.[name] !== type) throw new TypeError(`Expected ${event}.${name}: ${type}`);
+          if (typeof facts?.[name] !== type)
+            throw new TypeError(`Expected ${event}.${name}: ${type}`);
           values[name] = facts[name];
         }
         return Object.freeze(values);
       };
     }
     if (response) {
-      if (response.kind !== 'prevent-default' || definitions.get(response.when)?.binding.type !== 'bool')
+      if (
+        response.kind !== 'prevent-default' ||
+        definitions.get(response.when)?.binding.type !== 'bool'
+      )
         unsupported(`input response for ${event}`);
       group.responses.push(pure(response.when));
     }
     for (const id of response ? [fn, response.when] : [fn]) {
       const params = definitions.get(id)?.params;
-      if (!params || params.length > 1 || (params.length && (!payload || params[0].type !== payload)))
+      if (
+        !params ||
+        params.length > 1 ||
+        (params.length && (!payload || params[0].type !== payload))
+      )
         unsupported(`input arguments for ${id}`);
     }
     group.actions.push(action(fn));
@@ -415,14 +471,21 @@ function lowerBody(ir, types, keys, component) {
     present,
     provides,
     required: ir.consumes.map(({ key, binding }) => ({
-      key, debugName: keys.get(key), origin: `${ir.name}.${binding.name}`,
+      key,
+      debugName: keys.get(key),
+      origin: `${ir.name}.${binding.name}`,
     })),
+    dynamic,
     props: ir.props.map((prop) => ({
       id: prop.id,
       name: prop.name,
       default: prop.default ? literal(prop.default) : undefined,
     })),
-    fields: ir.fields.map((field) => ({ id: field.binding.id, init: compiled(field.init) })),
+    fields: ir.fields.map((field) => ({
+      id: field.binding.id,
+      init: compiled(field.init),
+      owner: ownerOf.get(field.binding.id),
+    })),
     observers: (ir.observers ?? []).map((observer) => ({
       watched: observer.watched.map(pure),
       fn: action(observer.fn),
@@ -430,9 +493,14 @@ function lowerBody(ir, types, keys, component) {
     projections: ir.projections.map((item) => ({ name: item.name, fn: pure(item.fn) })),
     actions: ir.actions.map((item) => ({ name: item.name, fn: action(item.fn) })),
     tasks: new Map(
-      ir.tasks.map((task) => [task.fn, {
-        invoke: compiled(task.fn), policy: task.policy, viewOwned: task.lifetime === 'view',
-      }])
+      ir.tasks.map((task) => [
+        task.fn,
+        {
+          invoke: compiled(task.fn),
+          policy: task.policy,
+          viewOwned: task.lifetime === 'view',
+        },
+      ])
     ),
   };
 }

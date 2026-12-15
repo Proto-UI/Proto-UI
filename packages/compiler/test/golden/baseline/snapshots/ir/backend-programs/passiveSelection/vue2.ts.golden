@@ -1,0 +1,74 @@
+import { LiveInputs, dispatchAction, observeCallback } from "@proto.ui/compiler/support/actions";
+import { omittedInput, presentInput, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: string;
+};
+function initialize_accepted(selection_2: Data0): string {
+    const matched = selection_2;
+    if (matched.kind === "present") {
+        const accepted_2 = matched.value;
+        return accepted_2;
+    }
+    else {
+        return "initial";
+    }
+}
+const PassiveSelection = Vue.extend({
+    name: "PassiveSelection",
+    model: {
+        prop: "selection",
+        event: "request"
+    },
+    props: {
+        selection: {
+            type: null as unknown as PropType<string>,
+            default: undefined
+        }
+    },
+    created() {
+        this.puiWatch();
+    },
+    beforeDestroy() {
+        this.puiDispose();
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => ({
+            selection: $vm.selection as unknown === undefined ? omittedInput : presentInput(readText($vm.selection, "PassiveSelection.selection")),
+            $signal_request: (value: string) => {
+                $vm.$emit("request", value);
+            }
+        }));
+        const $initialInputs = $owner.read();
+        const accepted = Vue.observable({
+            value: initialize_accepted($initialInputs.selection) as string
+        });
+        return {
+            puiRender: (h: CreateElement): VNode => (() => {
+                const $renderInputs = $owner.read();
+                return h("span", {}, [accepted.value]);
+            })(),
+            puiWatch() {
+                $vm.$watch(() => [$vm.selection], () => {
+                    const $after = $owner.read();
+                    observeCallback(dispatchAction($owner, () => {
+                        if ($after.selection.kind === "present" && !(accepted.value === $after.selection.value)) {
+                            accepted.value = $after.selection.kind === "present" ? $after.selection.value : accepted.value;
+                        }
+                    }));
+                });
+            },
+            puiDispose() {
+                $owner.release();
+            }
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { PassiveSelection };

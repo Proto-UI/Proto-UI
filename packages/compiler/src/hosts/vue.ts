@@ -1,8 +1,7 @@
 /** Vue native storage, VNode construction and lifecycle. No Proto IR or behavior traversal. */
 import ts from 'typescript';
 import { svgAttributeName } from '../capabilities.ts';
-import { eventPropName } from '../emit/ts-common.ts';
-import { vueProp } from '../targets/host-props.ts';
+import { vueEvents, vueProp } from '../targets/host-props.ts';
 import type {
   LocalHostBinding,
   NativeContextRead,
@@ -75,6 +74,8 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     const releaseOwner = () => [stmt(call(member(ownerExpr, 'release')))];
     let emit: ts.Identifier | undefined;
     const emits: ts.PropertyAssignment[] = [];
+    let model: ts.PropertyAssignment | undefined;
+    const watchers: ts.Statement[] = [];
     const inputNames = new Set<string>();
     // Vue 2 proxies injections, data and normalized props onto the same instance.
     const delegate = (base: string) => {
@@ -137,20 +138,33 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         return member(legacy ? vm : id(props), name);
       },
       signal(spec: NativeSignal) {
-        const name = eventPropName(spec.name, legacy ? 'kebab-case' : 'camelCase');
+        const events = vueEvents(spec.name, spec.model, !legacy);
+        if (legacy && spec.model !== undefined)
+          model = property(
+            'model',
+            object([
+              property('prop', f.createStringLiteral(vueProp(spec.model))),
+              property('event', f.createStringLiteral(events[0]!)),
+            ])
+          );
         if (!legacy) {
           emit ??= id(names.take('$emit'));
-          emits.push(
-            property(name, arrow(spec.unit ? [] : [param('_v', spec.type)], f.createTrue()))
-          );
+          for (const name of events)
+            emits.push(
+              property(name, arrow(spec.unit ? [] : [param('_v', spec.type)], f.createTrue()))
+            );
         }
-        const dispatch = call(emit ?? member(vm, '$emit'), [
-          f.createStringLiteral(name),
-          ...(spec.unit ? [] : [id('value')]),
-        ]);
+        const dispatches = events.map((name) =>
+          call(emit ?? member(vm, '$emit'), [
+            f.createStringLiteral(name),
+            ...(spec.unit ? [] : [id('value')]),
+          ])
+        );
         return arrow(
           spec.unit ? [] : [param('value', spec.type)],
-          legacy ? block([stmt(dispatch)]) : dispatch
+          legacy || dispatches.length > 1
+            ? block(dispatches.map((call) => stmt(call)))
+            : dispatches[0]!
         );
       },
       contextKey(key, type, _check, _same) {
@@ -297,6 +311,28 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           const liveInputs = id(imports.add('@proto.ui/compiler/support/actions', 'LiveInputs'));
           return [variable(owner, f.createNewExpression(liveInputs, undefined, [reader]))];
         },
+        observe(_published, sources, accept) {
+          const getters = sources.map(({ name }) => member(legacy ? vm : id(props), vueProp(name)));
+          const snapshot = names.take('$after');
+          const onChange = arrow(
+            [],
+            block([variable(snapshot, call(member(ownerExpr, 'read'))), stmt(accept(id(snapshot)))])
+          );
+          const registration = stmt(
+            legacy
+              ? call(member(vm, '$watch'), [
+                  arrow([], f.createArrayLiteralExpression(getters)),
+                  onChange,
+                ])
+              : call(vue('watch'), [
+                  f.createArrayLiteralExpression(getters.map((v) => arrow([], v))),
+                  onChange,
+                ])
+          );
+          if (!legacy) return [registration];
+          watchers.push(registration);
+          return [];
+        },
       },
       stable: (name, initializer) => variable(name, initializer),
       ...(hasEvents
@@ -351,6 +387,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         const entries: ts.ObjectLiteralElementLike[] = [
           property('name', f.createStringLiteral(authoredName)),
         ];
+        if (model) entries.push(model);
         if (inputProperties.length) entries.push(property('props', object(inputProperties)));
         if (legacy && contextInjections.length) {
           const missingProvider = id(
@@ -498,6 +535,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           state.push(method(key, [], steps));
           entries.push(method(name, [], [stmt(call(member(f.createThis(), key)))]));
         };
+        hook('created', 'puiWatch', watchers);
         hook('mounted', 'puiMount', mount);
         hook('activated', 'puiActivate', [...activityStep(true), ...bindRoot(true)]);
         hook('deactivated', 'puiDeactivate', [...activityStep(false), ...bindRoot(false)]);

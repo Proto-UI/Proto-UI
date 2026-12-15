@@ -185,6 +185,32 @@ export function reactLocalBinding(
         const useInputs = id(imports.add(retained, 'useRetainedInputs'));
         return [variable(owner, call(useInputs, [inputs]))];
       },
+      observe(published, sources, accept) {
+        const hook = id(imports.add('@proto.ui/compiler/support/react', 'useInputPublication'));
+        const after = names.take('$after');
+        const onChange = f.createArrowFunction(
+          undefined,
+          undefined,
+          [param(names.take('_before')), param(after)],
+          undefined,
+          undefined,
+          accept(id(after))
+        );
+        const deps = sources.map(({ value }) =>
+          f.createConditionalExpression(
+            f.createStrictEquality(member(value, 'kind'), f.createStringLiteral('present')),
+            undefined,
+            member(value, 'value'),
+            undefined,
+            id('undefined')
+          )
+        );
+        return [
+          f.createExpressionStatement(
+            call(hook, [published!, onChange, f.createArrayLiteralExpression(deps)])
+          ),
+        ];
+      },
     },
     stable,
     element(tag, _svg, attributes, children) {

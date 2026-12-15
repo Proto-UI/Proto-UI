@@ -3879,6 +3879,12 @@ export const MANIFEST = [
     export: 'directPair',
   },
   {
+    id: 'ir/backend-programs/dynamicSelection',
+    kind: 'ir',
+    module: 'backend-programs.ts',
+    export: 'dynamicSelection',
+  },
+  {
     id: 'ir/backend-programs/latchedVersion',
     kind: 'ir',
     module: 'backend-programs.ts',
@@ -3919,6 +3925,12 @@ export const MANIFEST = [
     kind: 'ir',
     module: 'backend-programs.ts',
     export: 'orderedSignalLedger',
+  },
+  {
+    id: 'ir/backend-programs/passiveSelection',
+    kind: 'ir',
+    module: 'backend-programs.ts',
+    export: 'passiveSelection',
   },
   {
     id: 'ir/backend-programs/readonlyBadge',

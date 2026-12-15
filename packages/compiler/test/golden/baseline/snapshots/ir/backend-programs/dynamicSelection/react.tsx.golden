@@ -1,0 +1,85 @@
+import { type ActionDispatch, type ActionResult, actionValue, deferAction, dispatchAction, disposed, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
+import { useInputPublication } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { omittedInput, presentInput, readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+export interface DynamicSelectionProps {
+    readonly selection?: string;
+    readonly onRequest?: (value: string) => void;
+    readonly appearance?: (projection: DynamicSelectionProjection) => CSSProperties;
+    readonly ref?: Ref<DynamicSelectionHandle>;
+}
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: string;
+};
+function initialize_accepted(selection_2: Data0): string {
+    const matched = selection_2;
+    if (matched.kind === "present") {
+        const accepted_2 = matched.value;
+        return accepted_2;
+    }
+    else {
+        return "initial";
+    }
+}
+export interface DynamicSelectionProjection {
+    readonly current: string;
+}
+export interface DynamicSelectionHandle extends DynamicSelectionProjection {
+    choose(candidate: string): ActionDispatch<string>;
+    discard(): ActionDispatch<void>;
+}
+const DynamicSelection = forwardRef<DynamicSelectionHandle, DynamicSelectionProps>((props, ref) => {
+    const selection = props.selection === undefined ? omittedInput : presentInput(readText(props.selection, "DynamicSelection.selection"));
+    const $published = {
+        selection: selection,
+        $signal_request: readCallback(props.onRequest, "DynamicSelection.request")
+    };
+    const $owner = useRetainedInputs($published);
+    const [accepted, set_accepted] = useState<string>(() => initialize_accepted(selection));
+    const acceptedRef = useRef(accepted);
+    useInputPublication($published, (_before, $after) => observeCallback(dispatchAction($owner, () => {
+        if ($after.selection.kind === "present" && !(acceptedRef.current === $after.selection.value)) {
+            set_accepted(acceptedRef.current = $after.selection.kind === "present" ? $after.selection.value : acceptedRef.current);
+        }
+    })), [selection.kind === "present" ? selection.value : undefined]);
+    function choose(candidate: string): ActionDispatch<string> {
+        if (!$owner.active())
+            return disposed;
+        readText(candidate, "DynamicSelection.choose.candidate");
+        return dispatchAction($owner, (): ActionResult<string> => {
+            const operand = candidate;
+            const operand_2 = acceptedRef.current;
+            return actionValue(sendSignals($owner, $inputs => $inputs.$signal_request?.(operand)), operand_2);
+        });
+    }
+    function discard(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = (): ActionResult<void> => {
+            let accepted_2: string = acceptedRef.current;
+            accepted_2 = "unpublished";
+            return { status: "failed", reason: "selection-refused", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } };
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    const $handle = useRef<DynamicSelectionHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get current(): string {
+            $owner.read();
+            return acceptedRef.current;
+        },
+        choose: choose,
+        discard: discard
+    }), [$owner], createElement("span", {
+        style: readCallback(props.appearance, "DynamicSelection.appearance")?.(Object.freeze({
+            current: accepted
+        }))
+    }, accepted));
+});
+export { DynamicSelection };

@@ -19,7 +19,6 @@ import {
 } from '../ir.ts';
 import { affectedObservers, runReadsInputs, type TaskPlan, type LoweredUnit } from '../middle.ts';
 import type { VueApi } from '../hosts/vue.ts';
-import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import {
   factory as tsFactory,
@@ -30,7 +29,7 @@ import {
   printNode,
 } from './typescript-ast.ts';
 import { lowerInputRead } from './typescript-input.ts';
-import { vueProp, VUE2_RES, validateVueProps } from '../targets/host-props.ts';
+import { vueProp, VUE2_RES, validateVueProps, vueEvents } from '../targets/host-props.ts';
 import {
   CodeWriter,
   ImportBag,
@@ -75,7 +74,6 @@ import {
   emitTraitAttachments,
   emitTsType,
   emitView,
-  eventPropName,
   inlinePredicateExpr,
   mergeStyleRulesExpr,
   observeDiff,
@@ -141,7 +139,7 @@ function emitComponent(
   w: CodeWriter
 ): void {
   const { body, analysis } = ctx;
-  const { target, composition: isVue3 } = host;
+  const { composition: isVue3 } = host;
   const localOnly = analysis.localOnly;
   const localVue2 = localOnly && !isVue3;
   const vue = (exp: string, typeOnly = false) => ctx.imports.add('vue', exp, exp, typeOnly);
@@ -151,43 +149,13 @@ function emitComponent(
   const cap = <K extends CapabilityKind>(kind: K) => capabilityOf(body.capabilities, kind);
   const fnName = (id: string) => ctx.fnNames.get(id)!;
 
-  // Validate Vue prop names, reserved keys, and controlled v-model bindings.
-  if (!isVue3 && (body.controlled?.length ?? 0) > 1) {
-    reject('host-lowering', body.controlled![1]!.source, 'Vue 2 has a single model option.', [
-      body.id,
-    ]);
-  }
-  const propBySpelling = validateVueProps(body, analysis, host);
-  const controlled = new Map<string, string>();
-  if (isVue3) {
-    const sigByEvent = new Map(body.signals.map((s) => [eventPropName(s.name, 'camelCase'), s]));
-    for (const pair of body.controlled ?? []) {
-      const prop = ctx.propsById.get(pair.prop)!;
-      const update = `update:${vueProp(prop.name)}`;
-      const clash = sigByEvent.get(update);
-      if (clash && clash.id !== pair.signal) {
-        unsupportedHostName(
-          target,
-          prop.name,
-          pair.source,
-          `Signal ${q(clash.name)} claims ${q(update)}.`,
-          [pair.prop, clash.id]
-        );
-      }
-      const listener = vueProp(eventPropName(update, 'onCamelCase'));
-      const conflict = propBySpelling.get(listener);
-      if (conflict) {
-        unsupportedHostName(
-          target,
-          prop.name,
-          pair.source,
-          `v-model listener ${q(listener)} collides with prop.`,
-          [conflict.id, pair.prop]
-        );
-      }
-      controlled.set(pair.signal, update);
-    }
-  }
+  validateVueProps(body, analysis, host);
+  const models = new Map(
+    body.controlled?.map((pair) => [pair.signal, ctx.propsById.get(pair.prop)!.name])
+  );
+  const events = new Map(
+    body.signals.map((s) => [s.id, vueEvents(s.name, models.get(s.id), isVue3)])
+  );
 
   // Derive body capabilities, reactive storage layout, and hygienic names.
   const behaviors = new Map(body.behaviors.map((b) => [b.binding.id, b]));
@@ -541,19 +509,18 @@ function emitComponent(
       for (const s of body.signals) {
         const en = ctx.names.take(`emit_${s.name}`);
         emits.set(s.id, en);
-        const dec = eventPropName(s.name, 'camelCase'),
-          update = controlled.get(s.id);
+        const [dec, update] = events.get(s.id)!;
         const pm = s.type === 'unit' ? '' : `v: ${tsType(s.type)}`,
           ag = s.type === 'unit' ? '' : ', v';
         w.line(
-          `const ${en} = (${pm}) => ${update && update !== dec ? `{ $emit(${q(dec)}${ag}); $emit(${q(update)}${ag}); }` : `$emit(${q(dec)}${ag})`};`
+          `const ${en} = (${pm}) => ${update ? `{ $emit(${q(dec!)}${ag}); $emit(${q(update)}${ag}); }` : `$emit(${q(dec!)}${ag})`};`
         );
       }
     }
     const emitSig = (s: Binding, v: string) =>
       isVue3
         ? `${emits.get(s.id)!}(${s.type === 'unit' ? '' : v})`
-        : `$vm.$emit(${q(eventPropName(s.name, 'kebab-case'))}${s.type === 'unit' ? '' : `, ${v}`})`;
+        : `$vm.$emit(${q(events.get(s.id)![0]!)}${s.type === 'unit' ? '' : `, ${v}`})`;
 
     const commitBindings = {
       expression: (value: import('../ir.ts').Expr) => emitExpr(ctx, value),
@@ -1601,11 +1568,8 @@ function emitComponent(
             'emits: {',
             () => {
               for (const s of body.signals) {
-                const arg = s.type === 'unit' ? '' : `_v: ${tsType(s.type)}`,
-                  dec = eventPropName(s.name, 'camelCase'),
-                  update = controlled.get(s.id);
-                w.line(`${pk(dec)}: (${arg}) => true,`);
-                if (update && update !== dec) w.line(`${pk(update)}: (${arg}) => true,`);
+                const arg = s.type === 'unit' ? '' : `_v: ${tsType(s.type)}`;
+                for (const event of events.get(s.id)!) w.line(`${pk(event)}: (${arg}) => true,`);
               }
             },
             '},'
@@ -1640,7 +1604,7 @@ function emitComponent(
         if (body.controlled?.length) {
           const p = body.controlled[0]!;
           w.line(
-            `model: { prop: ${q(vueProp(ctx.propsById.get(p.prop)!.name))}, event: ${q(eventPropName(ctx.signalsById.get(p.signal)!.name, 'kebab-case'))} },`
+            `model: { prop: ${q(vueProp(ctx.propsById.get(p.prop)!.name))}, event: ${q(events.get(p.signal)![0]!)} },`
           );
         }
         if (hasInputs) emitProps();

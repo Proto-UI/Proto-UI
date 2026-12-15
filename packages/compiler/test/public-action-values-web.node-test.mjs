@@ -17,6 +17,7 @@ import { lowerReference } from './reference/lower.mjs';
 import {
   contextProvider,
   contextReader,
+  dynamicSelection,
   lifecycleCounter,
   nativeTaskCounter,
   nativeTaskMultiAwait,
@@ -900,6 +901,169 @@ test('native public transactions retain the newest accepted multi-input props', 
     });
 });
 
+const selectionMount = {
+  react: `import { createElement, createRef } from 'react';
+    import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
+    function mount(host, initial, request) {
+      const root = createRoot(host), ref = createRef();
+      const update = (selection, onRequest) => flushSync(() => root.render(createElement(DynamicSelection, { ref, selection, onRequest })));
+      update(initial, request);
+      return { current: () => ref.current, update, dispose: () => flushSync(() => root.unmount()) };
+    }`,
+  vue2: `import Vue from 'vue';
+    function mount(host, initial, request) {
+      const vm = new Vue({ data: () => ({ selection: initial, request }), render(h) {
+        return h(DynamicSelection, { ref: 'probe', model: { value: this.selection, callback: this.request } });
+      }}).$mount();
+      host.append(vm.$el);
+      const { prop, event } = vm.$refs.probe.$options.model;
+      return { model: { prop, event }, current: () => vm.$refs.probe.handle, dispose: () => vm.$destroy(),
+        update(value, listener) { vm.selection = value; vm.request = listener; return vm.$nextTick(); } };
+    }`,
+  vue3: `import { createApp, h, nextTick, shallowRef } from 'vue';
+    function mount(host, initial, request, updateSelection) {
+      const ref = shallowRef(), props = shallowRef();
+      function update(selection, onRequest, onUpdate) {
+        props.value = { ref, selection, onRequest, 'onUpdate:selection': onUpdate };
+        return nextTick();
+      }
+      update(initial, request, updateSelection);
+      const app = createApp({ render: () => h(DynamicSelection, props.value) });
+      app.mount(host);
+      return { current: () => ref.value, update, dispose: () => app.unmount() };
+    }`,
+};
+
+const selectionClient = `import { DynamicSelection } from 'generated:DynamicSelection';
+  window.mountSelection = (...args) => {
+    const host = document.body.appendChild(document.createElement('main'));
+    return { text: () => host.querySelector('span').textContent, ...mount(host, ...args) };
+  };`;
+
+async function selectionTrace(mount = window.mountSelection) {
+  async function run(values) {
+    const events = [],
+      steps = [];
+    const listen = (step, name) => (value) => events.push([step, name, value, handle.current]);
+    const args = (i) => [values[i], listen(i, 'request'), listen(i, 'update:selection')];
+    const probe = mount(...args(0)),
+      handle = probe.current();
+    for (let i = 0; i < values.length; i++) {
+      if (i) await probe.update(...args(i));
+      const current = handle.current,
+        chosen = handle.choose(`candidate-${i}`),
+        discarded = handle.discard();
+      await Promise.resolve();
+      steps.push({
+        retained: probe.current() === handle,
+        current,
+        chosen,
+        discarded,
+        after: handle.current,
+        text: probe.text(),
+        events: events.splice(0),
+      });
+    }
+    probe.dispose();
+    return {
+      model: probe.model,
+      steps,
+      retired: [handle.choose('late'), handle.discard()],
+      events,
+    };
+  }
+  return [
+    await run([undefined, 'accepted', undefined, '', undefined, 'again']),
+    await run(['supplied']),
+  ];
+}
+
+test('dynamic selection retains owner values across requests, failures and omission', async (t) => {
+  const ir = dynamicSelection(),
+    create = lowerReference(ir);
+  const reference = await selectionTrace((selection, request) => {
+    const listeners = { request };
+    const instance = create({ props: { selection }, listeners });
+    return {
+      current: () => instance.handle,
+      text: () => instance.text,
+      update(value, listener) {
+        listeners.request = listener;
+        instance.updateProps({ selection: value });
+      },
+      dispose: instance.dispose,
+    };
+  });
+  function expected(target, stale = false) {
+    const disposed = { status: 'disposed' };
+    const values = ['initial', 'accepted', 'accepted', '', '', 'again'];
+    return [stale ? values.map(() => 'initial') : values, ['supplied']].map((values) => ({
+      model: target === 'vue2' ? { prop: 'selection', event: 'request' } : undefined,
+      steps: values.map((current, i) => ({
+        retained: true,
+        current,
+        after: current,
+        text: current,
+        chosen: { status: 'committed', value: current },
+        discarded: { status: 'failed', reason: 'selection-refused', source: ir.source },
+        events: [
+          [i, 'request', `candidate-${i}`, current],
+          ...(target === 'vue3' ? [[i, 'update:selection', `candidate-${i}`, current]] : []),
+        ],
+      })),
+      retired: [disposed, disposed],
+      events: [],
+    }));
+  }
+  assert.deepEqual(reference, expected('reference'));
+  forbidLegacyWriter(t);
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const [target, emit] of Object.entries(modernTargets))
+    await t.test(target, async () => {
+      const generated = emit(ir);
+      typecheckNativeModule(
+        generated +
+          `
+        declare const instance: DynamicSelectionHandle;
+        const current: string = instance.current;
+        const result = instance.choose('candidate');
+        if (result.status === 'committed') { const value: string = result.value; }
+        // @ts-expect-error candidates must be text
+        instance.choose(1);
+        instance.discard();
+      `,
+        target
+      );
+      async function exercise(source) {
+        const bundle = await bundleGenerated(target, source, {
+          mount: selectionMount,
+          client: selectionClient,
+          namespace: 'dynamic-selection',
+        });
+        const page = await browser.newPage(),
+          errors = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        try {
+          await page.addScriptTag({ content: bundle.outputFiles[0].text });
+          const trace = await page.evaluate(selectionTrace);
+          assert.deepEqual(errors, []);
+          return trace;
+        } finally {
+          await page.close();
+        }
+      }
+      assert.deepEqual(await exercise(generated), expected(target));
+      // Suppress only owner publication. Initialization, input reads and dispatch stay intact.
+      const dropped = generated.replace(
+        /if \((?=[\w$]+\.selection\.kind === "present" &&)/,
+        'if (false && '
+      );
+      assert.notEqual(dropped, generated, `${target} missed owner publication`);
+      assert.deepEqual(await exercise(dropped), expected(target, true));
+    });
+});
+
 test('native public transactions preserve activation, disabled state, class tokens, and root style', async (t) => {
   const ir = nativeControlCounter();
   for (const method of ['line', 'raw', 'capture', 'toString'])
@@ -1130,7 +1294,7 @@ test('public Context provision follows the live state, including a normalized Vu
         return [before, early, document.querySelector('b').textContent, handle.count];
       } finally {dispose()}
     };`;
-  forbidEarlierReactCodeWriter(t);
+  forbidLegacyWriter(t);
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(modernTargets))
@@ -1193,7 +1357,7 @@ test('native lifecycle actions run on mount and dispose', async (t) => {
   const ir = lifecycleCounter(),
     browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  forbidEarlierReactCodeWriter(t);
+  forbidLegacyWriter(t);
   for (const runtime of Object.keys(modernTargets))
     await t.test(runtime, async () => {
       const generated = modernTargets[runtime](ir);
@@ -1228,7 +1392,7 @@ test('native task continuation publishes and retires with its owner', async (t) 
   const ir = nativeTaskCounter(),
     browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  forbidEarlierReactCodeWriter(t);
+  forbidLegacyWriter(t);
   for (const runtime of Object.keys(modernTargets))
     await t.test(runtime, async () => {
       const generated = modernTargets[runtime](ir);
@@ -1266,7 +1430,7 @@ test('native task continuations carry typed parameters and results', async (t) =
     browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   delete unbound.externs[0].intrinsic;
   t.after(() => browser.close());
-  forbidEarlierReactCodeWriter(t);
+  forbidLegacyWriter(t);
   for (const runtime of Object.keys(modernTargets))
     await t.test(runtime, async () => {
       const generated = modernTargets[runtime](ir);
@@ -1301,7 +1465,7 @@ test('native tasks resume across sequential awaits and supersede stale work', as
   const ir = nativeTaskMultiAwait(),
     browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  forbidEarlierReactCodeWriter(t);
+  forbidLegacyWriter(t);
   for (const runtime of Object.keys(modernTargets))
     await t.test(runtime, async () => {
       const generated = modernTargets[runtime](ir);
@@ -1329,15 +1493,15 @@ test('native tasks resume across sequential awaits and supersede stale work', as
     });
 });
 
-function forbidEarlierReactCodeWriter(t) {
+function forbidLegacyWriter(t) {
   for (const method of ['line', 'raw', 'capture', 'toString'])
     t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('A retired complete emitter was reached by an earlier React floor');
+      throw new Error('Unexpected legacy emitter for a native module');
     });
 }
 
 test('React earlier floors preserve native Context provider updates', async (t) => {
-  forbidEarlierReactCodeWriter(t);
+  forbidLegacyWriter(t);
   const ir = contextProvider(),
     browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
@@ -1368,7 +1532,7 @@ test('React earlier floors preserve native Context provider updates', async (t) 
 });
 
 test('React earlier floors retain the legacy lease and handle ABI', async (t) => {
-  forbidEarlierReactCodeWriter(t);
+  forbidLegacyWriter(t);
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const minimumReact of ['18.3', '19.1'])
@@ -1626,7 +1790,7 @@ test('public serial view tasks roll back cancellation and retire active and queu
     finalStarts: pair,
     retired: [disposed, disposed, []],
   });
-  forbidEarlierReactCodeWriter(t);
+  forbidLegacyWriter(t);
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const target of Object.keys(modernTargets)) {
@@ -1779,7 +1943,7 @@ test('serial task externs validate completions, advance the queue and abort on d
     bindings = { 'fixture.load-keyed-item': { module: './keyed-loader', export: 'loadKeyedItem' } },
     browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  forbidEarlierReactCodeWriter(t);
+  forbidLegacyWriter(t);
   const client = `import { FailureReader as NativeTaskCounter, EXPECTED_DOCUMENT as LEVEL } from 'generated:FailureReader';
     import { HostValueError } from '@proto.ui/compiler/support/values';
     const failures = [];
@@ -1986,7 +2150,7 @@ test('public context consumers retain live reads and task locals across a delay'
 
   // The logical reference has no host slot. Add it only to the native root.
   ir.view.children.push({ kind: 'slot', source: ir.source });
-  forbidEarlierReactCodeWriter(t);
+  forbidLegacyWriter(t);
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(modernTargets))

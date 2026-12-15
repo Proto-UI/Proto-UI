@@ -123,6 +123,64 @@ export function readonlyBadge(): ComponentIR {
   };
 }
 
+// Only the owner supplies new values here. No action, observer or fixed prop
+// can incidentally supply mutable storage or an input owner.
+export function passiveSelection(): ComponentIR {
+  return {
+    ...emptyBase,
+    id: 'passive-selection',
+    name: 'PassiveSelection',
+    types: [{ kind: 'presence', value: 'text', source }],
+    props: [{ ...bind('selection', 'data:0'), controlMode: 'dynamic' }],
+    fields: [{ kind: 'state', binding: bind('accepted', 'text'), init: 'initial' }],
+    signals: [bind('request', 'text')],
+    controlled: [{ prop: 'selection', local: 'accepted', signal: 'request', source }],
+    behaviors: [
+      read('initial', 'text', [], text('initial'), 'init'),
+      read('label', 'text', ['accepted'], ref('state', 'accepted')),
+    ],
+    actions: [],
+    projections: [],
+    view: textView('span', 'label'),
+  };
+}
+
+export function dynamicSelection(): ComponentIR {
+  const passive = passiveSelection();
+  return {
+    ...passive,
+    id: 'dynamic-selection',
+    name: 'DynamicSelection',
+    projections: [{ name: 'current', fn: 'label' }],
+    actions: [
+      { name: 'choose', fn: 'choose' },
+      { name: 'discard', fn: 'discard' },
+    ],
+    behaviors: [
+      ...passive.behaviors,
+      beh(
+        'choose',
+        'text',
+        'action',
+        ['accepted'],
+        [emit('request', ref('ref', 'candidate')), ret(call('label'))],
+        [bind('candidate', 'text')]
+      ),
+      beh(
+        'discard',
+        'unit',
+        'action',
+        [],
+        [
+          set('accepted', text('unpublished')),
+          emit('request', text('unpublished')),
+          fail('selection-refused'),
+        ]
+      ),
+    ],
+  };
+}
+
 export function controlledSelection(): ComponentIR {
   const mode = 'controlled',
     owner = 'accepted',

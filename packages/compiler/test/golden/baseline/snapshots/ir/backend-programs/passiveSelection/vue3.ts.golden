@@ -1,0 +1,59 @@
+import { LiveInputs, dispatchAction, observeCallback } from "@proto.ui/compiler/support/actions";
+import { omittedInput, presentInput, readText } from "@proto.ui/compiler/support/values";
+import { type PropType, defineComponent, h, onBeforeUnmount, shallowRef, watch } from "vue";
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: string;
+};
+function initialize_accepted(selection_2: Data0): string {
+    const matched = selection_2;
+    if (matched.kind === "present") {
+        const accepted_2 = matched.value;
+        return accepted_2;
+    }
+    else {
+        return "initial";
+    }
+}
+const PassiveSelection = defineComponent({
+    name: "PassiveSelection",
+    props: {
+        selection: {
+            type: null as unknown as PropType<string>,
+            default: undefined
+        }
+    },
+    emits: {
+        request: (_v: string) => true,
+        "update:selection": (_v: string) => true
+    },
+    setup(props, { emit: $emit }) {
+        const $owner = new LiveInputs(() => ({
+            selection: props.selection as unknown === undefined ? omittedInput : presentInput(readText(props.selection, "PassiveSelection.selection")),
+            $signal_request: (value: string) => {
+                $emit("request", value);
+                $emit("update:selection", value);
+            }
+        }));
+        const $initialInputs = $owner.read();
+        const accepted = shallowRef<string>(initialize_accepted($initialInputs.selection));
+        watch([() => props.selection], () => {
+            const $after = $owner.read();
+            observeCallback(dispatchAction($owner, () => {
+                if ($after.selection.kind === "present" && !(accepted.value === $after.selection.value)) {
+                    accepted.value = $after.selection.kind === "present" ? $after.selection.value : accepted.value;
+                }
+            }));
+        });
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        return () => (() => {
+            const $renderInputs = $owner.read();
+            return h("span", null, [accepted.value]);
+        })();
+    }
+});
+export { PassiveSelection };

@@ -1,0 +1,99 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, dispatchAction, disposed, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
+import { omittedInput, presentInput, readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef, watch } from "vue";
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: string;
+};
+function initialize_accepted(selection_2: Data0): string {
+    const matched = selection_2;
+    if (matched.kind === "present") {
+        const accepted_2 = matched.value;
+        return accepted_2;
+    }
+    else {
+        return "initial";
+    }
+}
+export interface DynamicSelectionProjection {
+    readonly current: string;
+}
+export interface DynamicSelectionHandle extends DynamicSelectionProjection {
+    choose(candidate: string): ActionDispatch<string>;
+    discard(): ActionDispatch<void>;
+}
+const DynamicSelection = defineComponent({
+    name: "DynamicSelection",
+    props: {
+        selection: {
+            type: null as unknown as PropType<string>,
+            default: undefined
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: DynamicSelectionProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    emits: {
+        request: (_v: string) => true,
+        "update:selection": (_v: string) => true
+    },
+    setup(props, { emit: $emit, expose: $expose }) {
+        const $owner = new LiveInputs(() => ({
+            selection: props.selection as unknown === undefined ? omittedInput : presentInput(readText(props.selection, "DynamicSelection.selection")),
+            $signal_request: (value: string) => {
+                $emit("request", value);
+                $emit("update:selection", value);
+            }
+        }));
+        const $initialInputs = $owner.read();
+        const accepted = shallowRef<string>(initialize_accepted($initialInputs.selection));
+        watch([() => props.selection], () => {
+            const $after = $owner.read();
+            observeCallback(dispatchAction($owner, () => {
+                if ($after.selection.kind === "present" && !(accepted.value === $after.selection.value)) {
+                    accepted.value = $after.selection.kind === "present" ? $after.selection.value : accepted.value;
+                }
+            }));
+        });
+        function choose(candidate: string): ActionDispatch<string> {
+            if (!$owner.active())
+                return disposed;
+            readText(candidate, "DynamicSelection.choose.candidate");
+            return dispatchAction($owner, (): ActionResult<string> => {
+                const operand = candidate;
+                const operand_2 = accepted.value;
+                return actionValue(sendSignals($owner, $inputs => $inputs.$signal_request?.(operand)), operand_2);
+            });
+        }
+        function discard(): ActionDispatch<void> {
+            return dispatchAction($owner, (): ActionResult<void> => {
+                let accepted_2: string = accepted.value;
+                accepted_2 = "unpublished";
+                return { status: "failed", reason: "selection-refused", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } };
+            });
+        }
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            get current(): string {
+                $owner.read();
+                return accepted.value;
+            },
+            choose: choose,
+            discard: discard
+        });
+        return () => (() => {
+            const $renderInputs = $owner.read();
+            return h("span", {
+                style: readCallback(props.appearance, "DynamicSelection.appearance")?.(Object.freeze({
+                    current: accepted.value
+                }))
+            }, [accepted.value]);
+        })();
+    }
+});
+export { DynamicSelection };
