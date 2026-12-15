@@ -4,7 +4,7 @@ Action and task segment ordering is resolved in the middle end. A segment reache
 
 ## Scope & Limits
 
-The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) owns the accepted semantics. Its draft status tracks incomplete implementation and conformance. This page describes current source files and remaining target work. The checked pass pipeline and consumed target descriptions are implemented. An independent reference lowering covers the single-instance semantic slice described below. Complete host realization descriptions and broader reference coverage remain open.
+The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) owns the accepted semantics. Its draft status tracks incomplete implementation and conformance. This page describes the checked pass pipeline, target decisions and independent execution of logical component trees. Physical host behavior still requires native consumer checks.
 
 ## Pipeline and ownership
 
@@ -146,7 +146,7 @@ Shared TypeScript expression and import lowering uses official factory nodes. Sc
 | File | Responsibility |
 | --- | --- |
 | `test/reference/lower.mjs` | Compile semantic HIR into closures, keeping authored helper calls intact |
-| `test/reference/execute.mjs` | Schedule compiled closures with an independent write set and observer queue |
+| `test/reference/execute.mjs` | Schedule closures with independent write sets and an observer queue shared by logical owners |
 
 The reference imports no production passes, emitters or schedulers. Its executor receives no statement or expression IR. Ordinary generated applications import neither file.
 
@@ -157,8 +157,11 @@ The reference imports no production passes, emitters or schedulers. Its executor
 | Single-instance actions | Scalar and immutable values, initializers, pure derivations, branches, helper returns and typed outcomes |
 | Publication | Operand snapshots, failed-segment rollback, observer reservation and effect-triggered queued calls |
 | Owned tasks | Await boundaries, latest/parallel/serial policies, captured values, fresh Context reads, cancellation and owner retirement |
+| Logical tree | Keyed children, nominal Context keys, provider replacement, input publication and observer order |
+| Host input | Immutable local facts, synchronous default prevention and queued actions tied to a live view |
+| Lifetime | Creation, hiding, detach and reattach, zero-duration presence, cleanup, view and instance tasks |
 
-The reference declines multi-instance composition, host capabilities and handles, controlled or optional host inputs, authored lifecycle hooks, input-deadline responses and view-owned tasks. It rejects realized `commit` input, preserving independence from production segment lowering.
+The host supplies logical attachment and input events. Physical portals, rendering, timed transitions, global input, native widgets, handles and controlled or optional inputs remain outside this reference. It rejects realized `commit` input to preserve independence from production segment lowering.
 
 ### Differential evidence
 
