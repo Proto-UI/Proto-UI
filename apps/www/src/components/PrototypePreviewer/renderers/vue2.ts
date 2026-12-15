@@ -82,21 +82,14 @@ export async function renderDemoVue2(
   const componentRefs = new Map<string, DemoInstance>();
   const componentRefNames = new Set<string>();
   const surfaceStyles = new Map<string, DemoSurfaceStyle>();
-  const propsMap = (
-    (Vue as any).observable ? (Vue as any).observable(Object.create(null)) : Object.create(null)
-  ) as Record<string, Record<string, unknown>>;
-
-  function setReactive(target: Record<string, unknown>, key: string, value: unknown) {
-    if (typeof Vue.set === 'function') Vue.set(target, key, value);
-    else target[key] = value;
-  }
+  // All edits below already schedule a root render. Deep Vue observation would
+  // mutate authored JSON in place and invalidate its plain data descriptors.
+  const propsMap: Record<string, Record<string, unknown>> = Object.create(null);
 
   function initProps(node: DemoChild) {
     if (typeof node === 'string' || node.kind === 'text') return;
     if (node.kind === 'proto' && node.ref) {
-      // Vue 2 observes props recursively in place. Keep the cached demo data
-      // available for later preview owners without reactive accessors.
-      setReactive(propsMap, node.ref, node.props ? structuredClone(node.props) : {});
+      propsMap[node.ref] = node.props ? structuredClone(node.props) : {};
     }
     for (const child of node.children ?? []) initProps(child);
   }
@@ -280,18 +273,13 @@ export async function renderDemoVue2(
       if (!ownsLease(opt, lease) || !Object.hasOwn(propsMap, ref)) return;
       const keys = [...names];
       if (!ownsLease(opt, lease)) return;
-      for (const name of keys) {
-        if (typeof Vue.delete === 'function') Vue.delete(propsMap[ref], name);
-        else delete propsMap[ref][name];
-      }
+      for (const name of keys) delete propsMap[ref][name];
       app.$forceUpdate?.();
     },
     setProps(ref, next) {
       if (!ownsLease(opt, lease)) return;
       if (!Object.hasOwn(propsMap, ref)) return;
-      for (const [key, value] of Object.entries(next)) {
-        setReactive(propsMap[ref], key, value);
-      }
+      propsMap[ref] = { ...propsMap[ref], ...next };
       app.$forceUpdate?.();
       // Vue2's adapter owns host-prop notification and the resulting update.
       // Public call/getExposes refresh component refs when they are consumed.
@@ -315,11 +303,10 @@ export async function renderDemoVue2(
           tx.entries,
           (ref) => propsMap[ref],
           (ref, props) => {
-            setReactive(propsMap, ref, props);
+            propsMap[ref] = props;
           },
           (ref) => {
-            if (typeof Vue.delete === 'function') Vue.delete(propsMap, ref);
-            else delete propsMap[ref];
+            delete propsMap[ref];
             surfaceStyles.delete(ref);
             componentRefNames.delete(ref);
             componentRefs.delete(ref);
