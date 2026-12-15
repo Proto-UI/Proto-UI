@@ -4,6 +4,7 @@ import { svgAttributeName } from '../capabilities.ts';
 import { vueEvents, vueProp } from '../targets/host-props.ts';
 import type {
   LocalHostBinding,
+  NativeInput,
   NativeContextRead,
   NativeContextProvider,
   NativeSignal,
@@ -55,7 +56,6 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     names,
     imports,
     localName,
-    publicName,
     authoredName,
     props,
     hasChildren,
@@ -111,32 +111,30 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
             )
       );
     const inputProperties: ts.PropertyAssignment[] = [];
+    function input(spec: NativeInput) {
+      const name = vueProp(spec.name);
+      inputNames.add(name);
+      const type = f.createAsExpression(
+        f.createAsExpression(f.createNull(), f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)),
+        f.createTypeReferenceNode(vue('PropType', true), [spec.type])
+      );
+      const defaultValue = spec.defaultValue ?? id('undefined');
+      inputProperties.push(
+        property(
+          name,
+          object([
+            property('type', type),
+            spec.optional
+              ? property('default', spec.defaultFactory ? arrow([], defaultValue) : defaultValue)
+              : property('required', f.createTrue()),
+          ])
+        )
+      );
+      return member(legacy ? vm : id(props), name);
+    }
     return {
       inputAbsence: 'defined-value',
-      input(spec) {
-        const name = vueProp(spec.name);
-        inputNames.add(name);
-        const type = f.createAsExpression(
-          f.createAsExpression(
-            f.createNull(),
-            f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)
-          ),
-          f.createTypeReferenceNode(vue('PropType', true), [spec.type])
-        );
-        const defaultValue = spec.defaultValue ?? id('undefined');
-        inputProperties.push(
-          property(
-            name,
-            object([
-              property('type', type),
-              spec.optional
-                ? property('default', spec.defaultFactory ? arrow([], defaultValue) : defaultValue)
-                : property('required', f.createTrue()),
-            ])
-          )
-        );
-        return member(legacy ? vm : id(props), name);
-      },
+      input,
       signal(spec: NativeSignal) {
         const events = vueEvents(spec.name, spec.model, !legacy);
         if (legacy && spec.model !== undefined)
@@ -228,33 +226,14 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
               f.createTypeReferenceNode(id('CSSStyleDeclaration')),
             ])
           : f.createTypeReferenceNode(vue('CSSProperties', true));
-        inputNames.add('appearance');
-        inputProperties.push(
-          property(
-            'appearance',
-            object([
-              property(
-                'type',
-                f.createAsExpression(
-                  f.createAsExpression(
-                    f.createNull(),
-                    f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)
-                  ),
-                  f.createTypeReferenceNode(vue('PropType', true), [
-                    f.createFunctionTypeNode(undefined, [param('projection', type)], styleType),
-                  ])
-                )
-              ),
-              property('default', id('undefined')),
-            ])
-          )
-        );
-        if (trustedHostTypes) return member(legacy ? vm : id(props), 'appearance');
-        const readCallback = id(imports.add('@proto.ui/compiler/support/values', 'readCallback'));
-        return call(readCallback, [
-          member(legacy ? vm : id(props), 'appearance'),
-          f.createStringLiteral(origin || `${publicName}.appearance`),
-        ]);
+        const raw = input({
+          name: 'appearance',
+          optional: true,
+          type: f.createFunctionTypeNode(undefined, [param('projection', type)], styleType),
+        });
+        if (trustedHostTypes) return raw;
+        const read = id(imports.add('@proto.ui/compiler/support/values', 'readCallback'));
+        return call(read, [raw, f.createStringLiteral(origin)]);
       },
       storage(name, type, writable) {
         if (legacy && hasOwner && writable) {

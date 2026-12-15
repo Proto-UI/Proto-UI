@@ -68,7 +68,6 @@ export interface LocalHostContext {
   names: NameAllocator;
   imports: ImportBag;
   localName: string;
-  publicName: string;
   authoredName: string;
   propsName: string;
   props: string;
@@ -306,7 +305,6 @@ export function lowerLocalModule(
     names,
     imports,
     localName,
-    publicName,
     authoredName: ir.name,
     propsName,
     props,
@@ -439,25 +437,18 @@ export function lowerLocalModule(
   const models = new Map(
     controlled.map(({ signal, prop }) => [signal, controlledNames.get(prop)!])
   );
-  const signalReads = new Map<string, ts.Expression>(),
-    signalKeys = new Map<string, string>();
-  for (const signal of ir.signals) {
-    signalReads.set(
-      signal.id,
-      host.signal(
-        {
-          name: signal.name,
-          type: typeOf(signal.type),
-          unit: signal.type === 'unit',
-          model: models.get(signal.id),
-        },
-        `${publicName}.${signal.name}`
-      )
+  const signals = new Map<string, { key: string; unit: boolean }>();
+  const listeners = ir.signals.map(({ id, name, type }) => {
+    const unit = type === 'unit';
+    const callback = host.signal(
+      { name, type: typeOf(type), unit, model: models.get(id) },
+      `${publicName}.${name}`
     );
-    let key = names.take(`$signal_${signal.name}`);
-    while (ir.props.some((p) => p.name === key)) key = names.take(`$signal_${signal.name}`);
-    signalKeys.set(signal.id, key);
-  }
+    let key = names.take(`$signal_${name}`);
+    while (ir.props.some((p) => p.name === key)) key = names.take(`$signal_${name}`);
+    signals.set(id, { key, unit });
+    return property(key, callback);
+  });
   const contexts = ir.consumes.map((item) => item.binding);
   const bindings: readonly Binding[] = [
     ...ir.props,
@@ -469,12 +460,10 @@ export function lowerLocalModule(
   type Environment = Map<string, ts.Expression>;
   const live: Environment = new Map([
     ...inputPlaces,
-    ...signalReads,
     ...[...fields].map(([key, field]) => [key, field.storage.live] as const),
   ]);
   const rendered: Environment = new Map([
     ...(host.inputAbsence === 'own-property' || captureInRender ? inputPlaces : inputReads),
-    ...signalReads,
     ...[...fields].map(([key, field]) => [key, field.storage.rendered] as const),
   ]);
   const contextReads: ts.Statement[] = [],
@@ -514,9 +503,7 @@ export function lowerLocalModule(
     f.createObjectLiteralExpression(
       [
         ...ir.props.map((input) => property(input.name, values.get(input.id)!)),
-        ...ir.signals.map((signal) =>
-          property(signalKeys.get(signal.id)!, signalReads.get(signal.id)!)
-        ),
+        ...listeners,
         ...sources,
       ],
       true
@@ -765,7 +752,6 @@ export function lowerLocalModule(
       exported = [f.createModifier(ts.SyntaxKind.ExportKeyword)],
       handleMembers: ts.TypeElement[] = [],
       properties: ts.ObjectLiteralElementLike[] = [],
-      signalById = new Map(ir.signals.map((signal) => [signal.id, signal] as const)),
       snapshot = accepted;
     for (const input of ir.props) snapshot.set(input.id, member(id(current), input.name));
     if (controlled.length) {
@@ -831,12 +817,12 @@ export function lowerLocalModule(
             ex = (value: Expr) => expression(value, environment, bindings);
           let operation: ts.Expression;
           if (effect.kind === 'emit') {
-            const callback = member(id(current), signalKeys.get(effect.target)!);
+            const { key, unit } = signals.get(effect.target)!;
             operation = f.createCallChain(
-              callback,
+              member(id(current), key),
               f.createToken(ts.SyntaxKind.QuestionDotToken),
               undefined,
-              signalById.get(effect.target)!.type === 'unit' ? [] : [ex(effect.value)]
+              unit ? [] : [ex(effect.value)]
             );
           } else {
             if (effect.effect === 'cap')

@@ -37,7 +37,6 @@ export function reactLocalBinding(
     names,
     imports,
     localName,
-    publicName,
     propsName,
     props,
     hasChildren,
@@ -59,6 +58,18 @@ export function reactLocalBinding(
       call(react('useState'), [arrow(initializer)])
     );
   const inputProperties: ts.PropertySignature[] = [];
+  function callback(
+    name: string,
+    origin: string,
+    args: ts.ParameterDeclaration[],
+    result: ts.TypeNode
+  ) {
+    inputProperties.push(prop(name, f.createFunctionTypeNode(undefined, args, result)));
+    const value = member(id(props), name);
+    if (trustedHostTypes) return value;
+    const read = id(imports.add('@proto.ui/compiler/support/values', 'readCallback'));
+    return call(read, [value, f.createStringLiteral(origin)]);
+  }
   const contextDeclarations: ts.Statement[] = [];
   return {
     inputAbsence: 'own-property',
@@ -70,20 +81,12 @@ export function reactLocalBinding(
       return member(id(props), spec.name);
     },
     signal(spec: NativeSignal, origin) {
-      const name = eventPropName(spec.name, 'onCamelCase');
-      inputProperties.push(
-        prop(
-          name,
-          f.createFunctionTypeNode(
-            undefined,
-            spec.unit ? [] : [param('value', spec.type)],
-            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
-          )
-        )
+      return callback(
+        eventPropName(spec.name, 'onCamelCase'),
+        origin,
+        spec.unit ? [] : [param('value', spec.type)],
+        f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
       );
-      if (trustedHostTypes) return member(id(props), name);
-      const readCallback = id(imports.add('@proto.ui/compiler/support/values', 'readCallback'));
-      return call(readCallback, [member(id(props), name), f.createStringLiteral(origin)]);
     },
     contextKey(key, type, check, same) {
       const local = names.take(key.binding.name),
@@ -136,22 +139,12 @@ export function reactLocalBinding(
       };
     },
     appearance(type, origin) {
-      inputProperties.push(
-        prop(
-          'appearance',
-          f.createFunctionTypeNode(
-            undefined,
-            [param('projection', type)],
-            f.createTypeReferenceNode(react('CSSProperties', true))
-          )
-        )
+      return callback(
+        'appearance',
+        origin,
+        [param('projection', type)],
+        f.createTypeReferenceNode(react('CSSProperties', true))
       );
-      if (trustedHostTypes) return member(id(props), 'appearance');
-      const readCallback = id(imports.add('@proto.ui/compiler/support/values', 'readCallback'));
-      return call(readCallback, [
-        member(id(props), 'appearance'),
-        f.createStringLiteral(origin || `${publicName}.appearance`),
-      ]);
     },
     storage(name, type, writable, hint) {
       const setter = writable ? names.take(`set_${hint}`) : undefined;
