@@ -1,4 +1,4 @@
-name: Verify retained WC observers and synchronous Context relays
+name: Verify actual Context unsubscriptions across nested moves
 on:
   push:
     branches: [verify/2519-after-2609-search-and-regressions]
@@ -34,8 +34,8 @@ jobs:
           git apply ../driver/.github/workflows/2519-r4.patch
           sha256sum --check - <<'SHA'
           5cb569af059bd04385c8283c8bc880204a27eaf18e7f468f6a9215d3c99a6101  packages/compiler/src/emit/web-components.ts
-          0d66e01fa3cddbe0ee060567b5660f4120e6bf71fd8107dd8a9684d5609cebc6  packages/compiler/test/ownership-hosts.node-test.mjs
-          7d4002063461a4babaa6e8da1f859c69a96c2bbc3fde9c71cd40db61ea9ebdbd  packages/compiler/test/consumers/web-components/ownership-client.ts.in
+          48e62d793a66bb2dd4c6e864e0cb07d309115e903d648f0155c076d4c3cb3f36  packages/compiler/test/ownership-hosts.node-test.mjs
+          5d641f95aca6f3488f6f5c39089220d4a2d69819aa17dd037fb1ebe1230d51f4  packages/compiler/test/consumers/web-components/ownership-client.ts.in
           SHA
           corepack pnpm@10.32.1 install --frozen-lockfile --ignore-scripts
           echo "PUI_CHROMIUM_EXECUTABLE=$(command -v google-chrome)" >> "$GITHUB_ENV"
@@ -52,7 +52,7 @@ jobs:
         run: |
           set -euo pipefail
           node --test --test-concurrency=1 --test-reporter=spec packages/compiler/test/{ownership-hosts,context-web-components,compose-web-components,host-state-web-components,authored-action-retirement-web-components,observer-publication-order,ownership,context-task}.node-test.mjs
-      - name: Reintroduce the lost baseline only in the emitted reader
+      - name: Overwrite the new release only in the emitted reader
         if: always() && steps.readers.outcome == 'success'
         working-directory: work
         run: |
@@ -64,10 +64,10 @@ jobs:
           const write=fs.promises.writeFile;
           fs.promises.writeFile=async (path,data,...opts)=>{
             if (String(path).endsWith('/web-components/OwnershipButton.ts')) {
-              const anchor='const $epoch = ++this.#_ver;';
+              const anchor='if ($epoch !== this.#_ver) { $off_c?.(); return; }';
               assert.equal(data.split(anchor).length,2);
-              data=data.replace(anchor,'const $epoch = ++this.#_ver; this.#ci_c = false;');
-              console.log('mutated generated WC baseline only');
+              data=data.replace(anchor,'if ($epoch !== this.#_ver) { $off_c?.(); this.#u_c = $off_c; return; }');
+              console.log('mutated generated WC release only');
             }
             return write(path,data,...opts);
           };
@@ -75,13 +75,13 @@ jobs:
           JS
           log="$RUNNER_TEMP/mutation.log"
           status=0
-          node --import "$RUNNER_TEMP/mutate.mjs" --test --test-reporter=spec --test-name-pattern='compiled change observers' packages/compiler/test/ownership-hosts.node-test.mjs > "$log" 2>&1 || status=$?
+          node --import "$RUNNER_TEMP/mutate.mjs" --test --test-reporter=spec --test-name-pattern='fixed ownership keeps' packages/compiler/test/ownership-hosts.node-test.mjs > "$log" 2>&1 || status=$?
           cat "$log"
           test "$status" -eq 1
-          grep -F 'mutated generated WC baseline only' "$log"
+          grep -F 'mutated generated WC release only' "$log"
           grep -F 'ERR_ASSERTION' "$log"
-          grep -E 'moved: *\[\]' "$log"
-          grep -F "'quiet'" "$log"
+          grep -F 'releases:' "$log"
+          grep -E '[+] +2,' "$log"
       - name: Rebuild snapshots and identify exact migrated consumers
         id: snapshots
         if: always() && steps.gates.outcome != 'skipped'

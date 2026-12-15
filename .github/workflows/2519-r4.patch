@@ -83,7 +83,7 @@
          emitClaimRebind();
 --- a/packages/compiler/test/ownership-hosts.node-test.mjs
 +++ b/packages/compiler/test/ownership-hosts.node-test.mjs
-@@ -75,6 +75,82 @@
+@@ -75,6 +75,88 @@
      events.push(handle.publish(0).status);
    };
    return { first, unchanged, equalShape, failed, afterFailure, nested: publish(3) };
@@ -100,7 +100,7 @@
 +  };
 +}
 +
-+function moveDuringRelay() {
++async function moveDuringRelay() {
 +  const { events, levelParent, listen } = window.ownership;
 +  const busy = levelParent(1);
 +  const quiet = levelParent(0);
@@ -115,7 +115,13 @@
 +  const stale = events.splice(0);
 +  quiet.publish(1);
 +  stop();
-+  return { seen, moved, stale, live: events.splice(0) };
++  const live = events.splice(0);
++  const releases = [[busy.releases, quiet.releases]];
++  window.ownership.dispose();
++  await Promise.resolve();
++  releases.push([busy.releases, quiet.releases]);
++  quiet.move();
++  return { seen, moved, stale, live, releases };
 +}
 +
 +async function moveContextReader() {
@@ -166,7 +172,7 @@
  }
  
  async function ownership() {
-@@ -154,7 +230,7 @@
+@@ -154,7 +236,7 @@
        const content = await bundleInputConsumer(
          path.join(dir, host),
          host,
@@ -175,13 +181,17 @@
          host === 'react' ? 'ownership-client.tsx' : 'ownership-client.ts',
          'shared/ownership.ts'
        );
-@@ -169,6 +245,32 @@
+@@ -169,6 +251,36 @@
          });
          await page.setContent('<main id="app"></main>');
          await page.addScriptTag({ content });
 +        if (host === 'web-components') {
 +          assert.deepEqual(await page.evaluate(moveDuringRelay), {
 +            seen: [true, false, true, false],
++            releases: [
++              [1, 0],
++              [1, 1],
++            ],
 +            moved: ['quiet'],
 +            stale: [],
 +            live: ['busy'],
@@ -208,7 +218,7 @@
          assert.deepEqual(await page.evaluate(commits), {
            first: ['committed', ['first', 'second', [1, 2], 'shape']],
            unchanged: ['committed', ['first', 'second']],
-@@ -281,7 +383,7 @@
+@@ -281,7 +393,7 @@
        const content = await bundleInputConsumer(
          dir,
          host,
@@ -217,13 +227,17 @@
          host === 'react' ? 'ownership-client.tsx' : 'ownership-client.ts',
          'shared/ownership.ts'
        );
-@@ -291,6 +393,14 @@
+@@ -291,6 +403,18 @@
        page.on('pageerror', (error) => errors.push(error.message));
        await page.setContent('<main id="app"></main>');
        await page.addScriptTag({ content });
 +      if (host === 'web-components') {
 +        assert.deepEqual(await page.evaluate(moveDuringRelay), {
 +          seen: [true, false, true, false],
++          releases: [
++            [1, 0],
++            [1, 1],
++          ],
 +          moved: [],
 +          stale: [],
 +          live: [],
@@ -237,12 +251,12 @@
 @@ -1,5 +1,5 @@
 -import { ElementProvider } from '@proto.ui/compiler/support/elements';
 -import { LEVEL, OwnershipButton } from './OwnershipButton';
-+import { ElementProvider, requestContext } from '@proto.ui/compiler/support/elements';
++import { type ContextRequestEvent, ElementProvider, requestContext } from '@proto.ui/compiler/support/elements';
 +import { LEVEL, RELAY, OwnershipButton } from './OwnershipButton';
  import { app, listeners, mounted } from './ownership';
  
  customElements.define('ownership-button', OwnershipButton);
-@@ -16,3 +16,19 @@
+@@ -16,3 +16,32 @@
    owner.active = props.active;
    owner.disabled = props.disabled;
  }, value => { level = value; provider.publish(); }, () => owner.remove());
@@ -255,8 +269,21 @@
 +  levelParent(value: number) {
 +    const parent = document.createElement('section');
 +    app.append(parent);
++    // Count calls to the provider's actual release, even when stale deliveries are ignored.
++    let releases = 0;
++    parent.addEventListener('context-request', event => {
++      const request = event as ContextRequestEvent<number>;
++      if (request.context !== LEVEL || request.contextTarget !== owner) return;
++      const receive = request.callback;
++      Object.assign(request, {
++        callback(read: () => number, off?: () => void) {
++          receive(read, off && (() => { releases++; off(); }));
++        },
++      });
++    });
 +    const local = new ElementProvider(parent, LEVEL, () => value);
 +    return {
++      get releases() { return releases; },
 +      move() { parent.append(owner); },
 +      publish(next: number) { value = next; local.publish(); },
 +    };
