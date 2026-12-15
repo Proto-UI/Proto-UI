@@ -153,27 +153,21 @@ const AsyncTabPanel = (Vue as VueConstructor<Vue & { readonly ctx_authoring_tab_
       switch (state.kind) {
           case "cancelled": {
               return "Cancelled";
-              break;
           }
           case "failed": {
               return state.failure.message;
-              break;
           }
           case "idle": {
               return "Idle";
-              break;
           }
           case "loading": {
               return "Loading";
-              break;
           }
           case "ready": {
               return state.text;
-              break;
           }
           case "stale": {
               return "Selection changed; reload requested content";
-              break;
           }
       }
     };
@@ -199,7 +193,6 @@ const AsyncTabPanel = (Vue as VueConstructor<Vue & { readonly ctx_authoring_tab_
               case "err": {
                   $tv.panel = Object.freeze({ kind: "failed" as const, selected: current, failure: result.error });
                   return $task.complete(undefined);
-                  break;
               }
               case "ok": {
                   break;

@@ -92,27 +92,21 @@ function panelLabel(state: Data8): string {
     switch (state.kind) {
         case "cancelled": {
             return "Cancelled";
-            break;
         }
         case "failed": {
             return state.failure.message;
-            break;
         }
         case "idle": {
             return "Idle";
-            break;
         }
         case "loading": {
             return "Loading";
-            break;
         }
         case "ready": {
             return state.text;
-            break;
         }
         case "stale": {
             return "Selection changed; reload requested content";
-            break;
         }
     }
 }
@@ -160,7 +154,6 @@ const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((_prop
                     $view["st_panel:2"] = Object.freeze({ kind: "failed" as const, selected: current, failure: result.error });
                     set_panel(panelRef.current = $view["st_panel:2"]);
                     return $task.complete(undefined);
-                    break;
                 }
                 case "ok": {
                     break;

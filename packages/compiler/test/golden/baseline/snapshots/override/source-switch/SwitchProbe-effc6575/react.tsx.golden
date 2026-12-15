@@ -61,7 +61,6 @@ const SwitchProbe = forwardRef<SwitchProbeHandle, SwitchProbeProps>((_props, ref
                 }
                 case "r": {
                     return actionValue(committed, "early");
-                    break;
                 }
                 case "z": {
                     set_log(logRef.current = logRef.current + "d");

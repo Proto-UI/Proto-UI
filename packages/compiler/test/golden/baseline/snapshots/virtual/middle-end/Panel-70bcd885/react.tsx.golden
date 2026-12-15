@@ -18,11 +18,9 @@ function describe(level: Data2, fallback_2: string): string {
     switch (level.kind) {
         case "busy": {
             return level.label;
-            break;
         }
         case "idle": {
             return fallback_2;
-            break;
         }
     }
 }

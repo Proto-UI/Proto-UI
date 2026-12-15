@@ -789,7 +789,6 @@ export class Countdown extends HTMLElement {
                   $tv.s_2 = result.error;
                   $tv.$publication = 1;
                   return $task.complete(undefined);
-                  break;
               }
               case "ok": {
                   break;

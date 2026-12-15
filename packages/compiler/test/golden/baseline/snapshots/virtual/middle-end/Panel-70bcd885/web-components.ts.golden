@@ -37,11 +37,9 @@ export class Panel extends HTMLElement {
     switch (level.kind) {
         case "busy": {
             return level.label;
-            break;
         }
         case "idle": {
             return fallback;
-            break;
         }
     }
   }

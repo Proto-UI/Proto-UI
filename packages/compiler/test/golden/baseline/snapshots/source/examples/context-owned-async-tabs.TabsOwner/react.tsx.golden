@@ -175,27 +175,21 @@ function panelLabel(state: Data8): string {
   switch (state.kind) {
       case "cancelled": {
           return "Cancelled";
-          break;
       }
       case "failed": {
           return state.failure.message;
-          break;
       }
       case "idle": {
           return "Idle";
-          break;
       }
       case "loading": {
           return "Loading";
-          break;
       }
       case "ready": {
           return state.text;
-          break;
       }
       case "stale": {
           return "Selection changed; reload requested content";
-          break;
       }
   }
 }
@@ -221,7 +215,6 @@ function task_load($view: AsyncTabPanelLoadView, $task: TaskControl<AsyncTabPane
           case "err": {
               $view.task_panel = Object.freeze({ kind: "failed" as const, selected: current, failure: result.error });
               return $task.complete(undefined);
-              break;
           }
           case "ok": {
               break;

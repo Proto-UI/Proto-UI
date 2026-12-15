@@ -496,6 +496,7 @@ test('emitted TypeScript from ts-common executes analyzed behaviors and tagged m
   };
   const cw = new CodeWriter();
   for (const fn of unit.ir.behaviors) emitBehavior(ctx, fn, cw);
+  assert.doesNotMatch(String(cw), /\bbreak\b/, 'both tagged cases return directly');
   const viewExpr = emitView(unit.ir.view, viewBindings);
   const decls = new CodeWriter();
   emitDataDecls(ctx, decls);

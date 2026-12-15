@@ -50,7 +50,6 @@ const Countdown = forwardRef<CountdownHandle, CountdownProps>((_props, ref) => {
                     $view["st_status:7"] = result.error;
                     set_status(statusRef.current = $view["st_status:7"]);
                     return $task.complete(undefined);
-                    break;
                 }
                 case "ok": {
                     break;
