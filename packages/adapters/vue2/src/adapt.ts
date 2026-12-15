@@ -16,6 +16,7 @@ import type { EffectsPort } from '@proto.ui/core';
 import { createDeferredViewVisualSink, type VisualFeedbackSink } from '@proto.ui/module-feedback';
 import { withoutInstanceAssociations } from '@proto.ui/adapter-base/internal/instance-associations';
 import { normalizeVue2InstanceAssociations } from './instance-associations';
+import { createVue2ArraySnapshot } from './observed';
 import type { InstanceAssociations } from '@proto.ui/core';
 import { IMAGE_VIEW_DECLARATION, resolveWebImageLocalName } from '@proto.ui/module-image-view';
 import {
@@ -204,7 +205,8 @@ type Vue2InternalState<Props extends PropsBaseType> = {
 };
 
 function defaultGetProps<Props extends PropsBaseType>(
-  props: Vue2AdapterProps<Props>
+  props: Vue2AdapterProps<Props>,
+  snapshot: (value: unknown) => unknown
 ): Partial<Props> {
   const {
     class: className,
@@ -219,7 +221,7 @@ function defaultGetProps<Props extends PropsBaseType>(
   const filtered: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(rest)) {
     if (isFrameworkEventProp(key, value)) continue;
-    filtered[key] = value;
+    filtered[key] = snapshot(value);
   }
   return filtered as Partial<Props>;
 }
@@ -249,7 +251,6 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
     type Props = ProtoAdapterProps<TProto>;
     const createVisualSink = opt.createVisualSink;
     const schedule = opt.schedule ?? ((task) => queueMicrotask(task));
-    const getProps = opt.getProps ?? defaultGetProps;
     const getMeta = opt.getMeta ?? createDefaultMetaGetter();
     const colorSchemeSource = opt.getMeta ? undefined : createDefaultWebColorSchemeSource(getMeta);
     const preferenceSource = opt.getMeta ? undefined : createDefaultWebPreferenceSource(getMeta);
@@ -404,6 +405,9 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
       created() {
         const vm = this;
         const state = getState<Props>(vm);
+        const snapshot = createVue2ArraySnapshot(vue2Observable(vm));
+        const getProps =
+          opt.getProps ?? ((input: Vue2AdapterProps<Props>) => defaultGetProps(input, snapshot));
         const rawPropsSource: RawPropsSource<Props> = {
           debugName: `${proto.name}#raw-props`,
           get() {
@@ -1161,8 +1165,12 @@ function notifyPropsChange(vm: any, autoUpdate: boolean) {
   if (autoUpdate) state.controller?.update();
 }
 
+function vue2Observable(vm: any) {
+  return vm.$options?._base?.observable;
+}
+
 function readVue2InstanceAssociations(vm: any): InstanceAssociations {
-  return normalizeVue2InstanceAssociations(vm.instanceAssociations, vm.$options?._base?.observable);
+  return normalizeVue2InstanceAssociations(vm.instanceAssociations, vue2Observable(vm));
 }
 
 function trackFocusIngress(vm: any, event: RuntimeLifecycleEvent) {
