@@ -92,11 +92,15 @@ export class LevelReader extends HTMLElement {
       this.#_ret = false;
       this.#_created = false;
     }
-    this.#u_c?.();
-    this.#u_c = requestContext(this, LEVEL, (read) => {
+    const $epoch = ++this.#_ver;
+    this.#u_c?.(); this.#u_c = undefined;
+    const $off_c = requestContext(this, LEVEL, (read) => {
+      if ($epoch !== this.#_ver) return;
       this.#c = read; this.#_inv();
     });
-    if (this.#u_c === undefined) this.#c = missingProvider("level", "LevelReader.level");
+    if ($epoch !== this.#_ver) { $off_c?.(); return; }
+    this.#u_c = $off_c;
+    if ($off_c === undefined) this.#c = missingProvider("level", "LevelReader.level");
     this.#_create();
     if (!this.#_root) {
       const _root = this.ownerDocument.createElement("span");

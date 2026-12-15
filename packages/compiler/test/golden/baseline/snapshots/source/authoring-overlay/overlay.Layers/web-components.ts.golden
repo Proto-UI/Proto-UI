@@ -301,11 +301,15 @@ export class Label extends HTMLElement {
   }
   connectedCallback(): void {
     if (!this.isConnected) return;
-    this.#u_c?.();
-    this.#u_c = requestContext(this, Caption, (read) => {
+    const $epoch = ++this.#_ver;
+    this.#u_c?.(); this.#u_c = undefined;
+    const $off_c = requestContext(this, Caption, (read) => {
+      if ($epoch !== this.#_ver) return;
       this.#c = read; this.#_inv();
     });
-    if (this.#u_c === undefined) this.#c = missingProvider("caption", "Label.caption");
+    if ($epoch !== this.#_ver) { $off_c?.(); return; }
+    this.#u_c = $off_c;
+    if ($off_c === undefined) this.#c = missingProvider("caption", "Label.caption");
     if (!this.#_root) {
       const _root = this.ownerDocument.createElement("i");
       this.#_root = _root;
@@ -453,11 +457,15 @@ export class Panel extends HTMLElement {
     if (!this.#_owner.active()) {
       this.#_owner = this.#_newOwner();
     }
-    this.#u_c_2?.();
-    this.#u_c_2 = requestContext(this, Open, (read) => {
-      this.#c_2 = read; this.#_pubView(); this.#_inv();
+    const $epoch_2 = ++this.#_ver;
+    this.#u_c_2?.(); this.#u_c_2 = undefined;
+    const $off_c_2 = requestContext(this, Open, (read) => {
+      if ($epoch_2 !== this.#_ver) return;
+      this.#c_2 = read; this.#_pubView(); if ($epoch_2 !== this.#_ver) return; this.#_inv();
     });
-    if (this.#u_c_2 === undefined) this.#c_2 = missingProvider("open", "Panel.open");
+    if ($epoch_2 !== this.#_ver) { $off_c_2?.(); return; }
+    this.#u_c_2 = $off_c_2;
+    if ($off_c_2 === undefined) this.#c_2 = missingProvider("open", "Panel.open");
     this.#u_part_fam_0?.();
     this.#u_part_fam_0 = requestContext(this, Floating_partsDomain, (read) => { this.#part_fam_0.bind(read()); });
     if (!this.#_root) {
@@ -624,11 +632,15 @@ export class Dialog extends HTMLElement {
     if (!this.#_owner.active()) {
       this.#_owner = this.#_newOwner();
     }
-    this.#u_c_2?.();
-    this.#u_c_2 = requestContext(this, Open, (read) => {
-      this.#c_2 = read; this.#_pubView(); this.#_inv();
+    const $epoch_3 = ++this.#_ver;
+    this.#u_c_2?.(); this.#u_c_2 = undefined;
+    const $off_c_2_2 = requestContext(this, Open, (read) => {
+      if ($epoch_3 !== this.#_ver) return;
+      this.#c_2 = read; this.#_pubView(); if ($epoch_3 !== this.#_ver) return; this.#_inv();
     });
-    if (this.#u_c_2 === undefined) this.#c_2 = missingProvider("open", "Dialog.open");
+    if ($epoch_3 !== this.#_ver) { $off_c_2_2?.(); return; }
+    this.#u_c_2 = $off_c_2_2;
+    if ($off_c_2_2 === undefined) this.#c_2 = missingProvider("open", "Dialog.open");
     this.#u_part_fam_0?.();
     this.#u_part_fam_0 = requestContext(this, Floating_partsDomain, (read) => { this.#part_fam_0.bind(read()); });
     if (!this.#_root) {

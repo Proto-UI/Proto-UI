@@ -275,11 +275,15 @@ export class AsyncTabPanel extends HTMLElement {
       this.#_tasks = this.#_newTasks();
       this.#_act = false;
     }
-    this.#u_c?.();
-    this.#u_c = requestContext(this, TAB_SELECTION, (read) => {
+    const $epoch = ++this.#_ver;
+    this.#u_c?.(); this.#u_c = undefined;
+    const $off_c = requestContext(this, TAB_SELECTION, (read) => {
+      if ($epoch !== this.#_ver) return;
       this.#c = read; this.#_inv();
     });
-    if (this.#u_c === undefined) this.#c = missingProvider("authoring-tab-selection", "AsyncTabPanel.authoring-tab-selection");
+    if ($epoch !== this.#_ver) { $off_c?.(); return; }
+    this.#u_c = $off_c;
+    if ($off_c === undefined) this.#c = missingProvider("authoring-tab-selection", "AsyncTabPanel.authoring-tab-selection");
     this.#_create();
     if (!this.#_root) {
       const _root = this.ownerDocument.createElement("section");

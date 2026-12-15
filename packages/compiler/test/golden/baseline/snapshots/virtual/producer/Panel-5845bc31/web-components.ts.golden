@@ -34,11 +34,15 @@ export class Panel extends HTMLElement {
       this.#_owner = this.#_newOwner();
       this.#_act = false;
     }
-    this.#u_c?.();
-    this.#u_c = requestContext(this, count, (read) => {
+    const $epoch = ++this.#_ver;
+    this.#u_c?.(); this.#u_c = undefined;
+    const $off_c = requestContext(this, count, (read) => {
+      if ($epoch !== this.#_ver) return;
       this.#c = read; this.#_inv();
     });
-    if (this.#u_c === undefined) this.#c = missingProvider("provider parts count", "Panel.provider parts count");
+    if ($epoch !== this.#_ver) { $off_c?.(); return; }
+    this.#u_c = $off_c;
+    if ($off_c === undefined) this.#c = missingProvider("provider parts count", "Panel.provider parts count");
     if (!this.#_root) {
       const _root = this.ownerDocument.createElement("div");
       this.#_root = _root;
