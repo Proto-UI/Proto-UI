@@ -1,6 +1,6 @@
 import { type ActionDispatch, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef, watchEffect } from "vue";
 
 type Data0 = {
     readonly kind: "omitted";
@@ -41,7 +41,11 @@ const OrdinaryToggle = defineComponent({
   },
   setup($props, { emit: $emit, expose: $expose }) {
     const emit_activeChange = (v: Data1) => $emit("activeChange", v);
-    const $read = (): OrdinaryToggleInputs => ({ active: ($props.active as unknown === undefined ? omittedInput : presentInput(readBool($props.active, "OrdinaryToggle.active"))), defaultActive: ($props.defaultActive as unknown === undefined ? false : readBool($props.defaultActive, "OrdinaryToggle.defaultActive")), disabled: ($props.disabled as unknown === undefined ? false : readBool($props.disabled, "OrdinaryToggle.disabled")), appearance: readCallback($props.appearance, "OrdinaryToggle.appearance") });
+    const publishedProps = shallowRef<typeof $props>();
+    watchEffect(() => {
+    publishedProps.value = { ...$props };
+});
+    const $read = (): OrdinaryToggleInputs => ({ active: (publishedProps.value!.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value!.active, "OrdinaryToggle.active"))), defaultActive: (publishedProps.value!.defaultActive as unknown === undefined ? false : readBool(publishedProps.value!.defaultActive, "OrdinaryToggle.defaultActive")), disabled: (publishedProps.value!.disabled as unknown === undefined ? false : readBool(publishedProps.value!.disabled, "OrdinaryToggle.disabled")), appearance: readCallback(publishedProps.value!.appearance, "OrdinaryToggle.appearance") });
     const $published = acceptedInputs($read, checkOrdinaryToggleFixed); let $inputs!: OrdinaryToggleInputs;
     const $owner = new (LiveInputs)($published);
     let $viewActive = true;

@@ -1,6 +1,6 @@
 import { type ActionDispatch, LiveInputs, committed, dispatchAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { HostValueError, acceptedInputs, omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText, readTokens } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef, watchEffect } from "vue";
 
 function sameTokens(a: readonly string[], b: readonly string[]): boolean {
     return a.length === b.length && a.every((v, i) => v === b[i]);
@@ -187,7 +187,11 @@ const CompositeProbe = defineComponent({
   },
   setup($props, { emit: $emit, expose: $expose }) {
     const emit_changed = (v: Data12) => $emit("changed", v);
-    const $read = (): CompositeProbeInputs => ({ gate: ($props.gate as unknown === undefined ? omittedInput : presentInput(readText($props.gate, "CompositeProbe.gate"))), leftNum: ($props.leftNum as unknown === undefined ? 0 : readNumber($props.leftNum, "CompositeProbe.leftNum")), rightNum: ($props.rightNum as unknown === undefined ? 0 : readNumber($props.rightNum, "CompositeProbe.rightNum")), leftText: ($props.leftText as unknown === undefined ? "a" : readText($props.leftText, "CompositeProbe.leftText")), rightText: ($props.rightText as unknown === undefined ? "a" : readText($props.rightText, "CompositeProbe.rightText")), optA: ($props.optA as unknown === undefined ? omittedInput : presentInput(readText($props.optA, "CompositeProbe.optA"))), optB: ($props.optB as unknown === undefined ? omittedInput : presentInput(readText($props.optB, "CompositeProbe.optB"))), ok: ($props.ok as unknown === undefined ? true : readBool($props.ok, "CompositeProbe.ok")), appearance: readCallback($props.appearance, "CompositeProbe.appearance") });
+    const publishedProps = shallowRef<typeof $props>();
+    watchEffect(() => {
+    publishedProps.value = { ...$props };
+});
+    const $read = (): CompositeProbeInputs => ({ gate: (publishedProps.value!.gate as unknown === undefined ? omittedInput : presentInput(readText(publishedProps.value!.gate, "CompositeProbe.gate"))), leftNum: (publishedProps.value!.leftNum as unknown === undefined ? 0 : readNumber(publishedProps.value!.leftNum, "CompositeProbe.leftNum")), rightNum: (publishedProps.value!.rightNum as unknown === undefined ? 0 : readNumber(publishedProps.value!.rightNum, "CompositeProbe.rightNum")), leftText: (publishedProps.value!.leftText as unknown === undefined ? "a" : readText(publishedProps.value!.leftText, "CompositeProbe.leftText")), rightText: (publishedProps.value!.rightText as unknown === undefined ? "a" : readText(publishedProps.value!.rightText, "CompositeProbe.rightText")), optA: (publishedProps.value!.optA as unknown === undefined ? omittedInput : presentInput(readText(publishedProps.value!.optA, "CompositeProbe.optA"))), optB: (publishedProps.value!.optB as unknown === undefined ? omittedInput : presentInput(readText(publishedProps.value!.optB, "CompositeProbe.optB"))), ok: (publishedProps.value!.ok as unknown === undefined ? true : readBool(publishedProps.value!.ok, "CompositeProbe.ok")), appearance: readCallback(publishedProps.value!.appearance, "CompositeProbe.appearance") });
     const $published = acceptedInputs($read, checkCompositeProbeFixed); let $inputs!: CompositeProbeInputs;
     const $owner = new (LiveInputs)($published);
     const init_current: Data5 = Object.freeze({ kind: "none" as const });

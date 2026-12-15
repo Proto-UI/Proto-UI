@@ -1,6 +1,6 @@
 import { type ActionDispatch, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef, watchEffect } from "vue";
 
 type Data0 = {
     readonly kind: "omitted";
@@ -41,7 +41,11 @@ const CustomEvent = defineComponent({
   },
   setup($props, { emit: $emit, expose: $expose }) {
     const emit_activeChange = (v: Data1) => $emit("activeChange", v);
-    const $read = (): CustomEventInputs => ({ active: ($props.active as unknown === undefined ? omittedInput : presentInput(readBool($props.active, "CustomEvent.active"))), defaultActive: ($props.defaultActive as unknown === undefined ? false : readBool($props.defaultActive, "CustomEvent.defaultActive")), disabled: ($props.disabled as unknown === undefined ? false : readBool($props.disabled, "CustomEvent.disabled")), appearance: readCallback($props.appearance, "CustomEvent.appearance") });
+    const publishedProps = shallowRef<typeof $props>();
+    watchEffect(() => {
+    publishedProps.value = { ...$props };
+});
+    const $read = (): CustomEventInputs => ({ active: (publishedProps.value!.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value!.active, "CustomEvent.active"))), defaultActive: (publishedProps.value!.defaultActive as unknown === undefined ? false : readBool(publishedProps.value!.defaultActive, "CustomEvent.defaultActive")), disabled: (publishedProps.value!.disabled as unknown === undefined ? false : readBool(publishedProps.value!.disabled, "CustomEvent.disabled")), appearance: readCallback(publishedProps.value!.appearance, "CustomEvent.appearance") });
     const $published = acceptedInputs($read, checkCustomEventFixed); let $inputs!: CustomEventInputs;
     const $owner = new (LiveInputs)($published);
     let $viewActive = true;

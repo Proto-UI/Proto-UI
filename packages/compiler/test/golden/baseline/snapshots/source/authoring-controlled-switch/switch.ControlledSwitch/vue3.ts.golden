@@ -1,6 +1,6 @@
 import { type ActionDispatch, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef, watchEffect } from "vue";
 
 type Data0 = {
     readonly kind: "omitted";
@@ -39,7 +39,11 @@ const ControlledSwitch = defineComponent({
   },
   setup($props, { emit: $emit, expose: $expose }) {
     const emit_activeChange = (v: boolean) => { $emit("activeChange", v); $emit("update:active", v); };
-    const $read = (): ControlledSwitchInputs => ({ active: ($props.active as unknown === undefined ? omittedInput : presentInput(readBool($props.active, "ControlledSwitch.active"))), defaultActive: ($props.defaultActive as unknown === undefined ? false : readBool($props.defaultActive, "ControlledSwitch.defaultActive")), disabled: ($props.disabled as unknown === undefined ? false : readBool($props.disabled, "ControlledSwitch.disabled")), appearance: readCallback($props.appearance, "ControlledSwitch.appearance") });
+    const publishedProps = shallowRef<typeof $props>();
+    watchEffect(() => {
+    publishedProps.value = { ...$props };
+});
+    const $read = (): ControlledSwitchInputs => ({ active: (publishedProps.value!.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value!.active, "ControlledSwitch.active"))), defaultActive: (publishedProps.value!.defaultActive as unknown === undefined ? false : readBool(publishedProps.value!.defaultActive, "ControlledSwitch.defaultActive")), disabled: (publishedProps.value!.disabled as unknown === undefined ? false : readBool(publishedProps.value!.disabled, "ControlledSwitch.disabled")), appearance: readCallback(publishedProps.value!.appearance, "ControlledSwitch.appearance") });
     const $published = acceptedInputs($read, checkControlledSwitchFixed); let $inputs!: ControlledSwitchInputs;
     const $owner = new (LiveInputs)($published);
     let $viewActive = true;

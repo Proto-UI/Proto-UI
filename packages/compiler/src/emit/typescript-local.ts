@@ -47,7 +47,7 @@ import {
   lowerDataDeclarations,
   type DataContext,
 } from './typescript-data.ts';
-import { SCALAR_READ, inputShape, lowerInputRead } from './typescript-input.ts';
+import { SCALAR_READ, inputShape, lowerInputRead, projectsInputs } from './typescript-input.ts';
 
 const exprStmt = (value: ts.Expression) => f.createExpressionStatement(value);
 const arrow = (value: ts.Expression | ts.Block) =>
@@ -74,6 +74,7 @@ export interface LocalHostContext {
   hasChildren: boolean;
   hasEvents: boolean;
   hasOwner: boolean;
+  projectsInputs: boolean;
   trustedHostTypes: boolean;
 }
 /** Public input declaration already resolved by the language compiler. */
@@ -311,6 +312,7 @@ export function lowerLocalModule(
     hasChildren,
     hasEvents,
     hasOwner: isPublicModule,
+    projectsInputs: projectsInputs(ir, info),
     trustedHostTypes: options.trustedHostTypes ?? false,
   });
   const publicOwner = isPublicModule ? host.publicOwner : undefined;

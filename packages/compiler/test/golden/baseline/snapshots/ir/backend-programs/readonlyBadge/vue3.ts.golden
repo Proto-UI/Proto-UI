@@ -1,6 +1,6 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount } from "vue";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef, watchEffect } from "vue";
 function suffix(labelArg: string): string {
     return labelArg + " \u2713";
 }
@@ -34,9 +34,13 @@ const DeliveryBadge = defineComponent({
         }
     },
     setup(props, { expose: $expose }) {
+        const publishedProps = shallowRef<typeof props>();
+        watchEffect(() => {
+            publishedProps.value = { ...props };
+        });
         const $owner = new LiveInputs(() => ({
-            connected: props.connected as unknown === undefined ? missingInput("DeliveryBadge.connected") : readBool(props.connected, "DeliveryBadge.connected"),
-            caption: props.caption as unknown === undefined ? missingInput("DeliveryBadge.caption") : readText(props.caption, "DeliveryBadge.caption")
+            connected: publishedProps.value!.connected as unknown === undefined ? missingInput("DeliveryBadge.connected") : readBool(publishedProps.value!.connected, "DeliveryBadge.connected"),
+            caption: publishedProps.value!.caption as unknown === undefined ? missingInput("DeliveryBadge.caption") : readText(publishedProps.value!.caption, "DeliveryBadge.caption")
         }));
         const $initialInputs = $owner.read();
         onBeforeUnmount(() => {
@@ -51,7 +55,7 @@ const DeliveryBadge = defineComponent({
         return () => (() => {
             const $renderInputs = $owner.read();
             return h("span", {
-                style: readCallback(props.appearance, "DeliveryBadge.appearance")?.(Object.freeze({
+                style: readCallback(publishedProps.value!.appearance, "DeliveryBadge.appearance")?.(Object.freeze({
                     available: $renderInputs.connected
                 }))
             }, [badgeLabel($renderInputs.connected, $renderInputs.caption)]);

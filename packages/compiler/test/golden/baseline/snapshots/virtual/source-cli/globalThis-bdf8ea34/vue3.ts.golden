@@ -1,6 +1,6 @@
 import { type ActionDispatch, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef, watchEffect } from "vue";
 
 type Data0 = {
     readonly kind: "omitted";
@@ -41,7 +41,11 @@ const globalThis = defineComponent({
   },
   setup($props, { emit: $emit, expose: $expose }) {
     const emit_activeChange = (v: Data1) => $emit("activeChange", v);
-    const $read = (): globalThisInputs => ({ active: ($props.active as unknown === undefined ? omittedInput : presentInput(readBool($props.active, "globalThis.active"))), defaultActive: ($props.defaultActive as unknown === undefined ? false : readBool($props.defaultActive, "globalThis.defaultActive")), disabled: ($props.disabled as unknown === undefined ? false : readBool($props.disabled, "globalThis.disabled")), appearance: readCallback($props.appearance, "globalThis.appearance") });
+    const publishedProps = shallowRef<typeof $props>();
+    watchEffect(() => {
+    publishedProps.value = { ...$props };
+});
+    const $read = (): globalThisInputs => ({ active: (publishedProps.value!.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value!.active, "globalThis.active"))), defaultActive: (publishedProps.value!.defaultActive as unknown === undefined ? false : readBool(publishedProps.value!.defaultActive, "globalThis.defaultActive")), disabled: (publishedProps.value!.disabled as unknown === undefined ? false : readBool(publishedProps.value!.disabled, "globalThis.disabled")), appearance: readCallback(publishedProps.value!.appearance, "globalThis.appearance") });
     const $published = acceptedInputs($read, checkglobalThisFixed); let $inputs!: globalThisInputs;
     const $owner = new (LiveInputs)($published);
     let $viewActive = true;

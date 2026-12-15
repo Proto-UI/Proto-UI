@@ -1,6 +1,6 @@
 import { type ActionDispatch, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef, watchEffect } from "vue";
 
 type Data0 = {
     readonly kind: "omitted";
@@ -41,7 +41,11 @@ const ControlledToggle = defineComponent({
   },
   setup($props, { emit: $emit, expose: $expose }) {
     const emit_activeChange = (v: Data1) => $emit("activeChange", v);
-    const $read = (): ControlledToggleInputs => ({ active: ($props.active as unknown === undefined ? omittedInput : presentInput(readBool($props.active, "ControlledToggle.active"))), defaultActive: ($props.defaultActive as unknown === undefined ? false : readBool($props.defaultActive, "ControlledToggle.defaultActive")), disabled: ($props.disabled as unknown === undefined ? false : readBool($props.disabled, "ControlledToggle.disabled")), appearance: readCallback($props.appearance, "ControlledToggle.appearance") });
+    const publishedProps = shallowRef<typeof $props>();
+    watchEffect(() => {
+    publishedProps.value = { ...$props };
+});
+    const $read = (): ControlledToggleInputs => ({ active: (publishedProps.value!.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value!.active, "ControlledToggle.active"))), defaultActive: (publishedProps.value!.defaultActive as unknown === undefined ? false : readBool(publishedProps.value!.defaultActive, "ControlledToggle.defaultActive")), disabled: (publishedProps.value!.disabled as unknown === undefined ? false : readBool(publishedProps.value!.disabled, "ControlledToggle.disabled")), appearance: readCallback(publishedProps.value!.appearance, "ControlledToggle.appearance") });
     const $published = acceptedInputs($read, checkControlledToggleFixed); let $inputs!: ControlledToggleInputs;
     const $owner = new (LiveInputs)($published);
     let $viewActive = true;

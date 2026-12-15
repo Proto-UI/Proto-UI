@@ -4,7 +4,7 @@ import { requireProvider } from "@proto.ui/compiler/support/context";
 import { bindInputView, keyFacts } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef, watch } from "vue";
+import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef, watch, watchEffect } from "vue";
 
 type Data0 = readonly (() => SelectorParts["choice"])[];
 type Data1 = () => SelectorParts["choice"];
@@ -203,7 +203,11 @@ const Choice = defineComponent({
     appearance: { type: Function as PropType<(p: ChoiceProjection) => CSSProperties>, default: undefined },
   },
   setup($props, { expose: $expose }) {
-    const $read = (): ChoiceInputs => ({ label: ($props.label as unknown === undefined ? "" : readText($props.label, "Choice.label")), disabled: ($props.disabled as unknown === undefined ? false : readBool($props.disabled, "Choice.disabled")), appearance: readCallback($props.appearance, "Choice.appearance") });
+    const publishedProps = shallowRef<typeof $props>();
+    watchEffect(() => {
+    publishedProps.value = { ...$props };
+});
+    const $read = (): ChoiceInputs => ({ label: (publishedProps.value!.label as unknown === undefined ? "" : readText(publishedProps.value!.label, "Choice.label")), disabled: (publishedProps.value!.disabled as unknown === undefined ? false : readBool(publishedProps.value!.disabled, "Choice.disabled")), appearance: readCallback(publishedProps.value!.appearance, "Choice.appearance") });
     const $published = $read; let $inputs!: ChoiceInputs;
     const $owner = new (LiveInputs)($published);
     const $focusTarget = createFocusTarget();
@@ -283,7 +287,7 @@ const Choice = defineComponent({
       });
     };
     let $prevIn = $owner.read();
-    watch([() => $props.disabled], () => {
+    watch([() => publishedProps.value!.disabled], () => {
       const $before = $prevIn, $after = $owner.read(); $prevIn = $after;
       observeCallback(dispatchAction($owner, () => {
         $inputs = $before;

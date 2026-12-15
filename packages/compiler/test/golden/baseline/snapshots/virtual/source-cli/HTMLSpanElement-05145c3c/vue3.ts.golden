@@ -1,6 +1,6 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount } from "vue";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef, watchEffect } from "vue";
 function badgeStyle(tone_2: string): readonly string[] {
     if (tone_2 === "online") {
         return Object.freeze(["shenko-status-chip", "shenko-status-online"]);
@@ -45,9 +45,13 @@ const HTMLSpanElement = defineComponent({
         }
     },
     setup(props, { expose: $expose }) {
+        const publishedProps = shallowRef<typeof props>();
+        watchEffect(() => {
+            publishedProps.value = { ...props };
+        });
         const $owner = new LiveInputs(() => ({
-            label: props.label as unknown === undefined ? "" : readText(props.label, "HTMLSpanElement.label"),
-            tone: props.tone as unknown === undefined ? "offline" : readText(props.tone, "HTMLSpanElement.tone")
+            label: publishedProps.value!.label as unknown === undefined ? "" : readText(publishedProps.value!.label, "HTMLSpanElement.label"),
+            tone: publishedProps.value!.tone as unknown === undefined ? "offline" : readText(publishedProps.value!.tone, "HTMLSpanElement.tone")
         }));
         const $initialInputs = $owner.read();
         onBeforeUnmount(() => {
@@ -67,7 +71,7 @@ const HTMLSpanElement = defineComponent({
             const $renderInputs = $owner.read();
             return h("span", {
                 class: style_3($renderInputs.tone).join(" "),
-                style: readCallback(props.appearance, "HTMLSpanElement.appearance")?.(Object.freeze({
+                style: readCallback(publishedProps.value!.appearance, "HTMLSpanElement.appearance")?.(Object.freeze({
                     label: $renderInputs.label,
                     tone: $renderInputs.tone
                 }))

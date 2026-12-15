@@ -1,6 +1,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef, watchEffect } from "vue";
 function actual(controlled_2: boolean, accepted_2: string, chosen_2: string): string {
     if (controlled_2) {
         return accepted_2;
@@ -59,14 +59,18 @@ const SelectionControl = defineComponent({
         requested: (_v: string) => true
     },
     setup(props, { emit: $emit, expose: $expose }) {
+        const publishedProps = shallowRef<typeof props>();
+        watchEffect(() => {
+            publishedProps.value = { ...props };
+        });
         let $viewActive = true;
         const $owner = new LiveInputs(() => ({
-            controlled: props.controlled as unknown === undefined ? missingInput("SelectionControl.controlled") : readBool(props.controlled, "SelectionControl.controlled"),
-            accepted: props.accepted as unknown === undefined ? missingInput("SelectionControl.accepted") : readText(props.accepted, "SelectionControl.accepted"),
-            candidate: props.candidate as unknown === undefined ? missingInput("SelectionControl.candidate") : readText(props.candidate, "SelectionControl.candidate"),
-            initial: props.initial as unknown === undefined ? missingInput("SelectionControl.initial") : readText(props.initial, "SelectionControl.initial"),
-            disabled: props.disabled as unknown === undefined ? missingInput("SelectionControl.disabled") : readBool(props.disabled, "SelectionControl.disabled"),
-            prefix: props.prefix as unknown === undefined ? missingInput("SelectionControl.prefix") : readText(props.prefix, "SelectionControl.prefix"),
+            controlled: publishedProps.value!.controlled as unknown === undefined ? missingInput("SelectionControl.controlled") : readBool(publishedProps.value!.controlled, "SelectionControl.controlled"),
+            accepted: publishedProps.value!.accepted as unknown === undefined ? missingInput("SelectionControl.accepted") : readText(publishedProps.value!.accepted, "SelectionControl.accepted"),
+            candidate: publishedProps.value!.candidate as unknown === undefined ? missingInput("SelectionControl.candidate") : readText(publishedProps.value!.candidate, "SelectionControl.candidate"),
+            initial: publishedProps.value!.initial as unknown === undefined ? missingInput("SelectionControl.initial") : readText(publishedProps.value!.initial, "SelectionControl.initial"),
+            disabled: publishedProps.value!.disabled as unknown === undefined ? missingInput("SelectionControl.disabled") : readBool(publishedProps.value!.disabled, "SelectionControl.disabled"),
+            prefix: publishedProps.value!.prefix as unknown === undefined ? missingInput("SelectionControl.prefix") : readText(publishedProps.value!.prefix, "SelectionControl.prefix"),
             $signal_requested: (value: string) => $emit("requested", value)
         }));
         const $initialInputs = $owner.read();
@@ -139,7 +143,7 @@ const SelectionControl = defineComponent({
             const $renderInputs = $owner.read();
             return h("button", {
                 type: "button",
-                style: readCallback(props.appearance, "SelectionControl.appearance")?.(Object.freeze({
+                style: readCallback(publishedProps.value!.appearance, "SelectionControl.appearance")?.(Object.freeze({
                     selection: actual($renderInputs.controlled, $renderInputs.accepted, stateCell.value.chosen),
                     attempts: stateCell.value.editCount
                 })),

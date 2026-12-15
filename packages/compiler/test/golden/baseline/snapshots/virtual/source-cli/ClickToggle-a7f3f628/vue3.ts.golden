@@ -1,6 +1,6 @@
 import { type ActionDispatch, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef, watchEffect } from "vue";
 
 type Data0 = {
     readonly kind: "omitted";
@@ -41,7 +41,11 @@ const ClickToggle = defineComponent({
   },
   setup($props, { emit: $emit, expose: $expose }) {
     const emit_click = (v: Data1) => $emit("click", v);
-    const $read = (): ClickToggleInputs => ({ active: ($props.active as unknown === undefined ? omittedInput : presentInput(readBool($props.active, "ClickToggle.active"))), defaultActive: ($props.defaultActive as unknown === undefined ? false : readBool($props.defaultActive, "ClickToggle.defaultActive")), disabled: ($props.disabled as unknown === undefined ? false : readBool($props.disabled, "ClickToggle.disabled")), appearance: readCallback($props.appearance, "ClickToggle.appearance") });
+    const publishedProps = shallowRef<typeof $props>();
+    watchEffect(() => {
+    publishedProps.value = { ...$props };
+});
+    const $read = (): ClickToggleInputs => ({ active: (publishedProps.value!.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value!.active, "ClickToggle.active"))), defaultActive: (publishedProps.value!.defaultActive as unknown === undefined ? false : readBool(publishedProps.value!.defaultActive, "ClickToggle.defaultActive")), disabled: (publishedProps.value!.disabled as unknown === undefined ? false : readBool(publishedProps.value!.disabled, "ClickToggle.disabled")), appearance: readCallback(publishedProps.value!.appearance, "ClickToggle.appearance") });
     const $published = acceptedInputs($read, checkClickToggleFixed); let $inputs!: ClickToggleInputs;
     const $owner = new (LiveInputs)($published);
     let $viewActive = true;

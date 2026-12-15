@@ -18,7 +18,7 @@ import {
   type ValueType,
 } from '../ir.ts';
 import { affectedObservers, runReadsInputs, type TaskPlan, type LoweredUnit } from '../middle.ts';
-import type { VueApi } from '../hosts/vue.ts';
+import { vueInputFrame, type VueApi } from '../hosts/vue.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import {
   factory as tsFactory,
@@ -28,7 +28,7 @@ import {
   printExpression,
   printNode,
 } from './typescript-ast.ts';
-import { lowerInputRead } from './typescript-input.ts';
+import { lowerInputRead, projectsInputs } from './typescript-input.ts';
 import { vueProp, VUE2_RES, validateVueProps, vueEvents } from '../targets/host-props.ts';
 import {
   CodeWriter,
@@ -280,7 +280,11 @@ function emitComponent(
   const hasMount = needsInputView || body.created.length > 0;
   const hasAct = needsInputView || hasActivate;
   const hasDispose = needsOwner || simpleAlive || (localOnly && hasActivate);
-  const propsSrc = isVue3 ? '$props' : '$vm';
+  const frame =
+    isVue3 && projectsInputs(body, analysis)
+      ? vueInputFrame('$props', ctx.names.take('publishedProps'), (name) => identifier(vue(name)))
+      : undefined;
+  const propsSrc = frame ? printExpression(frame.read) : isVue3 ? '$props' : '$vm';
   const rootEl = isVue3
     ? '$inputRoot.value'
     : cap('overlay')
@@ -535,6 +539,7 @@ function emitComponent(
     };
 
     if (hasInputs) {
+      if (frame) for (const node of frame.setup) w.line(printNode(node));
       const app = body.projections.length
         ? [
             `appearance: ${ctx.trustedHostTypes ? `${propsSrc}.appearance` : `${sup('values', 'readCallback')}(${propsSrc}.appearance, ${q(`${compName}.appearance`)})`}`,

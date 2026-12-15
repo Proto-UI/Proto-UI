@@ -1,6 +1,6 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount } from "vue";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef, watchEffect } from "vue";
 function badgeStyle(tone_2: string): readonly string[] {
     if (tone_2 === "online") {
         return Object.freeze(["shenko-status-chip", "shenko-status-online"]);
@@ -45,9 +45,13 @@ const ReadonlyBadge = defineComponent({
         }
     },
     setup(props, { expose: $expose }) {
+        const publishedProps = shallowRef<typeof props>();
+        watchEffect(() => {
+            publishedProps.value = { ...props };
+        });
         const $owner = new LiveInputs(() => ({
-            label: props.label as unknown === undefined ? "" : readText(props.label, "ReadonlyBadge.label"),
-            tone: props.tone as unknown === undefined ? "offline" : readText(props.tone, "ReadonlyBadge.tone")
+            label: publishedProps.value!.label as unknown === undefined ? "" : readText(publishedProps.value!.label, "ReadonlyBadge.label"),
+            tone: publishedProps.value!.tone as unknown === undefined ? "offline" : readText(publishedProps.value!.tone, "ReadonlyBadge.tone")
         }));
         const $initialInputs = $owner.read();
         onBeforeUnmount(() => {
@@ -67,7 +71,7 @@ const ReadonlyBadge = defineComponent({
             const $renderInputs = $owner.read();
             return h("span", {
                 class: style_3($renderInputs.tone).join(" "),
-                style: readCallback(props.appearance, "ReadonlyBadge.appearance")?.(Object.freeze({
+                style: readCallback(publishedProps.value!.appearance, "ReadonlyBadge.appearance")?.(Object.freeze({
                     label: $renderInputs.label,
                     tone: $renderInputs.tone
                 }))

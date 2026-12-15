@@ -1,6 +1,13 @@
 /** Native input and host value admission shared by the TypeScript language paths. */
 import ts from 'typescript';
-import { lookupDataType, type ComponentIR, type InputBinding, type ValueType } from '../ir.ts';
+import type { BodyAnalysis } from '../middle.ts';
+import {
+  lookupDataType,
+  type ComponentBody,
+  type ComponentIR,
+  type InputBinding,
+  type ValueType,
+} from '../ir.ts';
 import {
   call,
   factory as f,
@@ -31,6 +38,13 @@ const record = (fields: readonly ts.ObjectLiteralElementLike[]) =>
   f.createObjectLiteralExpression(fields);
 const cond = (test: ts.Expression, yes: ts.Expression, no: ts.Expression) =>
   f.createConditionalExpression(test, undefined, yes, undefined, no);
+
+/** Synchronous projection consumers must not see a partially patched host prop set. */
+export function projectsInputs(body: ComponentBody, facts: BodyAnalysis): boolean {
+  return (
+    body.props.length > 1 && body.projections.some(({ fn }) => facts.behaviors.get(fn)!.readsInputs)
+  );
+}
 
 export function inputShape(ir: Pick<ComponentIR, 'types'>, input: InputBinding) {
   const type = lookupDataType(ir.types, input.type);

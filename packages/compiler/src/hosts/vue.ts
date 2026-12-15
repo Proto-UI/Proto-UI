@@ -47,6 +47,24 @@ const method = (
     block(body)
   );
 
+// Vue patches individual props in sequence. One pre-flush publication keeps sync
+// observers of exposed getters on the last complete set until patching finishes.
+export function vueInputFrame(props: string, name: string, vue: (name: string) => ts.Identifier) {
+  const value = member(id(name), 'value');
+  const init = f.createCallExpression(vue('shallowRef'), [f.createTypeQueryNode(id(props))], []);
+  const publish = f.createAssignment(
+    value,
+    f.createObjectLiteralExpression([f.createSpreadAssignment(id(props))])
+  );
+  return {
+    read: f.createNonNullExpression(value),
+    setup: [
+      variable(name, init),
+      stmt(call(vue('watchEffect'), [arrow([], block([stmt(publish)]))])),
+    ],
+  };
+}
+
 export type VueApi = typeof vue2LocalBinding | typeof vue3LocalBinding;
 
 /** The two versions use the same language compiler; this binding chooses only SDK operations. */
@@ -61,6 +79,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     hasChildren,
     hasEvents,
     hasOwner,
+    projectsInputs,
     trustedHostTypes,
   }) => {
     const vue = (name: string, typeOnly = false) => id(imports.add('vue', name, name, typeOnly));
@@ -68,6 +87,11 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     const h = id(hName),
       vm = id(names.take('$vm')),
       slots = id(names.take('$slots'));
+    const frame =
+      !legacy && projectsInputs
+        ? vueInputFrame(props, names.take('publishedProps'), vue)
+        : undefined;
+    const inputSource = legacy ? vm : (frame?.read ?? id(props));
     const active = id(names.take('$viewActive'));
     const owner = names.take('$owner');
     const ownerExpr = id(owner);
@@ -130,7 +154,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           ])
         )
       );
-      return member(legacy ? vm : id(props), name);
+      return member(inputSource, name);
     }
     return {
       inputAbsence: 'defined-value',
@@ -291,7 +315,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           return [variable(owner, f.createNewExpression(liveInputs, undefined, [reader]))];
         },
         observe(_published, sources, accept) {
-          const getters = sources.map(({ name }) => member(legacy ? vm : id(props), vueProp(name)));
+          const getters = sources.map(({ name }) => member(inputSource, vueProp(name)));
           const snapshot = names.take('$after');
           const onChange = arrow(
             [],
@@ -409,7 +433,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
             bindings.push(f.createBindingElement(undefined, 'emit', emit));
           }
           const params = [param(props)];
-          const setupBody = [...activity, ...body, ...hooks];
+          const setupBody = [...(frame?.setup ?? []), ...activity, ...body, ...hooks];
           if (bind)
             setupBody.push(
               variable(

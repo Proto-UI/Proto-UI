@@ -1,6 +1,6 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { omittedInput, presentInput, readBool, readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount } from "vue";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef, watchEffect } from "vue";
 type Data0 = {
     readonly kind: "omitted";
 } | {
@@ -135,14 +135,18 @@ const EqualsParity = defineComponent({
         }
     },
     setup(props, { expose: $expose }) {
+        const publishedProps = shallowRef<typeof props>();
+        watchEffect(() => {
+            publishedProps.value = { ...props };
+        });
         const $owner = new LiveInputs(() => ({
-            leftNum: props.leftNum as unknown === undefined ? 0 : readNumber(props.leftNum, "EqualsParity.leftNum"),
-            rightNum: props.rightNum as unknown === undefined ? 0 : readNumber(props.rightNum, "EqualsParity.rightNum"),
-            leftText: props.leftText as unknown === undefined ? "a" : readText(props.leftText, "EqualsParity.leftText"),
-            rightText: props.rightText as unknown === undefined ? "a" : readText(props.rightText, "EqualsParity.rightText"),
-            optA: props.optA as unknown === undefined ? omittedInput : presentInput(readText(props.optA, "EqualsParity.optA")),
-            optB: props.optB as unknown === undefined ? omittedInput : presentInput(readText(props.optB, "EqualsParity.optB")),
-            ok: props.ok as unknown === undefined ? true : readBool(props.ok, "EqualsParity.ok")
+            leftNum: publishedProps.value!.leftNum as unknown === undefined ? 0 : readNumber(publishedProps.value!.leftNum, "EqualsParity.leftNum"),
+            rightNum: publishedProps.value!.rightNum as unknown === undefined ? 0 : readNumber(publishedProps.value!.rightNum, "EqualsParity.rightNum"),
+            leftText: publishedProps.value!.leftText as unknown === undefined ? "a" : readText(publishedProps.value!.leftText, "EqualsParity.leftText"),
+            rightText: publishedProps.value!.rightText as unknown === undefined ? "a" : readText(publishedProps.value!.rightText, "EqualsParity.rightText"),
+            optA: publishedProps.value!.optA as unknown === undefined ? omittedInput : presentInput(readText(publishedProps.value!.optA, "EqualsParity.optA")),
+            optB: publishedProps.value!.optB as unknown === undefined ? omittedInput : presentInput(readText(publishedProps.value!.optB, "EqualsParity.optB")),
+            ok: publishedProps.value!.ok as unknown === undefined ? true : readBool(publishedProps.value!.ok, "EqualsParity.ok")
         }));
         const $initialInputs = $owner.read();
         onBeforeUnmount(() => {
@@ -169,7 +173,7 @@ const EqualsParity = defineComponent({
         return () => (() => {
             const $renderInputs = $owner.read();
             return h("span", {
-                style: readCallback(props.appearance, "EqualsParity.appearance")?.(Object.freeze({
+                style: readCallback(publishedProps.value!.appearance, "EqualsParity.appearance")?.(Object.freeze({
                     records: records($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.rightText),
                     presence: presence($renderInputs.optA, $renderInputs.optB),
                     outcome: outcome($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.ok),
