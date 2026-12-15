@@ -733,6 +733,58 @@ function progressFixture(props: Record<string, unknown>) {
 }
 
 describe('Bootstrap numerical and hierarchical consumers', () => {
+  it('retains each resolved Progress variant until its owner withdraws it', async () => {
+    const { root, indicator } = progressFixture({ value: 20, variant: 'success' });
+    const fill = () =>
+      (indicator.getAttribute('data-pui-style') ?? '')
+        .split(/\s+/)
+        .filter((token) => token.startsWith('bg-'));
+    const success = 'bg-[#5eb95e_linear-gradient(#62c462,#57a957)_0_0_repeat-x]';
+    const danger = 'bg-[#dd514c_linear-gradient(#ee5f5b,#c43c35)_0_0_repeat-x]';
+    const warning = 'bg-[#faa732_linear-gradient(#fbb450,#f89406)_0_0_repeat-x]';
+    const standard = 'bg-[#0e90d2_linear-gradient(#149bdf,#0480be)_0_0_repeat-x]';
+    await flush();
+    expect(fill()).toEqual([success]);
+
+    // Only Indicator admits 'inherit'. Invalid or empty Root input keeps success.
+    for (const variant of ['inherit', null]) {
+      setElementProps(root, { value: 60, variant });
+      await flush();
+      expect(fill()).toEqual([success]);
+      expect(stateValue(indicator, 'percentage')).toBe(60);
+      expect(root.getAttribute('aria-valuenow')).toBe('60');
+    }
+
+    setElementProps(indicator, { variant: 'danger' });
+    await flush();
+    expect(fill()).toEqual([danger]);
+    for (const variant of [null, 'unknown']) {
+      setElementProps(indicator, { variant });
+      await flush();
+      expect(fill()).toEqual([danger]);
+    }
+    setElementProps(root, { value: 80, variant: 'warning', indeterminate: true });
+    await flush();
+    expect(fill()).toEqual([danger]);
+    expect(stateValue(indicator, 'indeterminate')).toBe(true);
+    expect(root.hasAttribute('aria-valuenow')).toBe(false);
+
+    setElementProps(indicator, {});
+    await flush();
+    expect(fill()).toEqual([warning]);
+    setElementProps(indicator, { variant: 'default' });
+    await flush();
+    expect(fill()).toEqual([standard]);
+    setElementProps(indicator, { variant: 'inherit' });
+    await flush();
+    expect(fill()).toEqual([warning]);
+    setElementProps(root, { value: 80 });
+    await flush();
+    expect(fill()).toEqual([standard]);
+    expect(stateValue(indicator, 'percentage')).toBe(80);
+    expect(root.getAttribute('aria-valuenow')).toBe('80');
+  });
+
   it('preserves Progress clamping, live percentage transport and indeterminate withdrawal', async () => {
     const ownerProps = { min: 0, max: 50, ariaLabel: 'Upload status' };
     const f = progressFixture({ ...ownerProps, value: 25 });
