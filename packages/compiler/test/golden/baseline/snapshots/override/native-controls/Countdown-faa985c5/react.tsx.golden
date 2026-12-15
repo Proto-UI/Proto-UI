@@ -1,170 +1,160 @@
-import { OwnedTaskGroup, type TaskControl, type TaskExit, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
-import { type ActionDispatch, type ActionResult, type InputLease, dispatchAction, finishAction, observeCallback, observeNativeTask, readCallback, readNumber, sendSignals } from "@proto.ui/compiler/support/react";
+import { type ActionDispatch, type ActionResult, committed, dispatchAction, disposed, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
 import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
-
-export interface CountdownProjection {
-  readonly remaining: number;
-  readonly fired: number;
-  readonly status: string;
-}
 export interface CountdownProps {
-  readonly onElapsed?: (value: number) => void;
-  readonly appearance?: (projection: CountdownProjection) => CSSProperties;
-  readonly ref?: Ref<CountdownHandle>;
+    readonly onElapsed?: (value: number) => void;
+    readonly appearance?: (projection: CountdownProjection) => CSSProperties;
+    readonly ref?: Ref<CountdownHandle>;
+}
+type timerView = {
+    "st_deadline:3": number;
+    "st_fired:5": number;
+    "st_status:7": string;
+    $outcome: ActionResult;
+};
+export interface CountdownProjection {
+    readonly remaining: number;
+    readonly fired: number;
+    readonly status: string;
 }
 export interface CountdownHandle extends CountdownProjection {
-  readonly start: (duration: number) => ActionDispatch;
-  readonly pause: () => ActionDispatch;
-  readonly resume: () => ActionDispatch;
-  readonly stop: () => ActionDispatch;
+    start(duration: number): ActionDispatch<void>;
+    pause(): ActionDispatch<void>;
+    resume(): ActionDispatch<void>;
+    stop(): ActionDispatch<void>;
 }
-function readCountdownInputs($props: CountdownProps) {
-  return { onElapsed: readCallback($props.onElapsed, "Countdown.onElapsed") };
-}
-type CountdownInputs = ReturnType<typeof readCountdownInputs>;
-type CountdownTimerView = { $publication: number | undefined; $owner: InputLease<CountdownInputs>; $deliver: (() => ActionResult) | undefined; task_deadline: number; task_fired: number; task_status: string };
-function task_timer($view: CountdownTimerView, $task: TaskControl<CountdownTimerView, void>, duration: number): TaskExit<CountdownTimerView, void> {
-  $view.task_deadline = performance.now() + duration;
-  $view.task_status = "waiting";
-  const operand = duration;
-  $view.$publication = 0;
-  const arg: number = operand;
-  return $task.await($signal_2 => ownedDelay(arg, $signal_2), ($view, $task, result) => {
-      switch (result.kind) {
-          case "err": {
-              $view.task_status = result.error;
-              $view.$publication = 1;
-              return $task.complete(undefined);
-              break;
-          }
-          case "ok": {
-              break;
-          }
-      }
-      $view.task_fired = result.value;
-      $view.task_status = "finished";
-      $view.$publication = 2;
-      return $task.complete(undefined);
-  });
-}
-const Countdown = forwardRef<CountdownHandle, CountdownProps>(function Countdown($props, $ref) {
-  const $inputs = readCountdownInputs($props);
-  const $owner = useRetainedInputs($inputs);
-  const [remaining, setRemaining] = useState<number>(() => 0);
-  const [deadline] = useState<number>(() => 0);
-  const [fired, setFired] = useState<number>(() => 0);
-  const [status, setStatus] = useState<string>(() => "idle");
-  const [$self] = useState(() => ({ remaining, deadline, fired, status }));
-  const [$tasks] = useState(() => ({
-    $task_timer: new OwnedTaskGroup<CountdownTimerView, void>("latest", ($enter) => dispatchAction($owner, () => $enter(($body) => {
-      const $view: CountdownTimerView = { $publication: undefined, $owner: $owner, $deliver: undefined, task_deadline: $self.deadline, task_fired: $self.fired, task_status: $self.status }; $body($view);
-      switch ($view.$publication) {
-        case 0: {
-          const next = $view.task_deadline;
-          if (!Object.is($self.deadline, next)) {
-              $self.deadline = next;
-          }
-          const next_2 = $view.task_status;
-          if (!($self.status === next_2)) {
-              $self.status = next_2;
-              setStatus(next_2);
-          }
-          break;
-        }
-        case 1: {
-          const next_3 = $view.task_status;
-          if (!($self.status === next_3)) {
-              $self.status = next_3;
-              setStatus(next_3);
-          }
-          break;
-        }
-        case 2: {
-          const prev_obs_0 = $self.fired;
-          const next_4 = $view.task_fired;
-          if (!Object.is($self.fired, next_4)) {
-              $self.fired = next_4;
-              setFired(next_4);
-          }
-          const next_5 = $view.task_status;
-          if (!($self.status === next_5)) {
-              $self.status = next_5;
-              setStatus(next_5);
-          }
-          const chg_obs_0 = !Object.is(prev_obs_0, $self.fired);
-          if (chg_obs_0) observeCallback(report());
-          break;
-        }
-      }
-      return $view.$deliver?.() ?? finishAction($owner);
-    }))),
-  }));
-  const [$retireTasks] = useState(() => () => { $tasks.$task_timer.dispose(); });
-  useTaskLifetime($retireTasks);
-  function start(duration: number): ActionDispatch {
-    if ($owner.active()) {
-      readNumber(duration, "Countdown.start.duration");
+const Countdown = forwardRef<CountdownHandle, CountdownProps>((_props, ref) => {
+    const $owner = useRetainedInputs({
+        $signal_elapsed: readCallback(_props.onElapsed, "Countdown.onElapsed")
+    });
+    const [remaining, set_remaining] = useState<number>(() => 0);
+    const remainingRef = useRef(remaining);
+    const [deadline, set_deadline] = useState<number>(() => 0);
+    const deadlineRef = useRef(deadline);
+    const [fired, set_fired] = useState<number>(() => 0);
+    const firedRef = useRef(fired);
+    const [status, set_status] = useState<string>(() => "idle");
+    const statusRef = useRef(status);
+    function timer($view: timerView, $task: TaskControl<timerView, void>, duration: number): TaskExit<timerView, void> {
+        $view["st_deadline:3"] = performance.now() + duration;
+        $view["st_status:7"] = "waiting";
+        const operand = duration;
+        set_deadline(deadlineRef.current = $view["st_deadline:3"]);
+        set_status(statusRef.current = $view["st_status:7"]);
+        const arg: number = operand;
+        return $task.await($signal_2 => ownedDelay(arg, $signal_2), ($view, $task, result) => {
+            switch (result.kind) {
+                case "err": {
+                    $view["st_status:7"] = result.error;
+                    set_status(statusRef.current = $view["st_status:7"]);
+                    return $task.complete(undefined);
+                    break;
+                }
+                case "ok": {
+                    break;
+                }
+            }
+            $view["st_fired:5"] = result.value;
+            $view["st_status:7"] = "finished";
+            const previous = firedRef.current;
+            set_fired(firedRef.current = $view["st_fired:5"]);
+            set_status(statusRef.current = $view["st_status:7"]);
+            const changed = !Object.is(previous, firedRef.current);
+            if (changed)
+                observeCallback(report());
+            return $task.complete(undefined);
+        });
     }
-    return dispatchAction($owner, () => {
-      const operand = duration;
-      return sendSignals($owner, () => {
-          $tasks.$task_timer.start($afterCommit => $afterCommit(), ($view_2, $task_2) => task_timer($view_2, $task_2, operand), observeNativeTask);
-      });
+    const [$timerTasks] = useState(() => new OwnedTaskGroup<timerView, void>("latest", $enter => dispatchAction($owner, () => $enter($body => {
+        const $view: timerView = {
+            "st_deadline:3": deadlineRef.current,
+            "st_fired:5": firedRef.current,
+            "st_status:7": statusRef.current,
+            $outcome: committed
+        };
+        $body($view);
+        return $view.$outcome;
+    }))));
+    function report(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            const operand = firedRef.current;
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_elapsed?.(operand);
+            });
+        });
+    }
+    function start(duration: number): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readNumber(duration, "Countdown.start.duration");
+        return dispatchAction($owner, () => {
+            const operand = duration;
+            return sendSignals($owner, () => {
+                $timerTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => timer($view_2, $task_2, operand), observeNativeTask);
+            });
+        });
+    }
+    function pause(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            let remaining_2: number = remainingRef.current;
+            let status_2: string = statusRef.current;
+            remaining_2 = deadlineRef.current - performance.now();
+            status_2 = "paused";
+            set_remaining(remainingRef.current = remaining_2);
+            set_status(statusRef.current = status_2);
+            return sendSignals($owner, () => {
+                $timerTasks.cancel($afterCommit => $afterCommit());
+            });
+        });
+    }
+    function resume(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            const operand = remainingRef.current;
+            return sendSignals($owner, () => {
+                $timerTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => timer($view_2, $task_2, operand), observeNativeTask);
+            });
+        });
+    }
+    function stop(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            let status_2: string = statusRef.current;
+            status_2 = "stopped";
+            set_status(statusRef.current = status_2);
+            return sendSignals($owner, () => {
+                $timerTasks.cancel($afterCommit => $afterCommit());
+            });
+        });
+    }
+    const [$retireTasks] = useState(() => () => {
+        $timerTasks.dispose();
     });
-  }
-  function pause(): ActionDispatch {
-    return dispatchAction($owner, () => {
-      let w_remaining = $self.remaining;
-      let w_status = $self.status;
-      w_remaining = $self.deadline - performance.now();
-      w_status = "paused";
-      $self.remaining = w_remaining;
-      setRemaining(w_remaining);
-      $self.status = w_status;
-      setStatus(w_status);
-      return sendSignals($owner, () => {
-          $tasks.$task_timer.cancel($afterCommit => $afterCommit());
-      });
-    });
-  }
-  function resume(): ActionDispatch {
-    return dispatchAction($owner, () => {
-      const operand = $self.remaining;
-      return sendSignals($owner, () => {
-          $tasks.$task_timer.start($afterCommit => $afterCommit(), ($view_2, $task_2) => task_timer($view_2, $task_2, operand), observeNativeTask);
-      });
-    });
-  }
-  function stop(): ActionDispatch {
-    return dispatchAction($owner, () => {
-      let w_status = $self.status;
-      w_status = "stopped";
-      $self.status = w_status;
-      setStatus(w_status);
-      return sendSignals($owner, () => {
-          $tasks.$task_timer.cancel($afterCommit => $afterCommit());
-      });
-    });
-  }
-  function report(): ActionDispatch {
-    return dispatchAction($owner, ($inputs) => {
-      const operand = $self.fired;
-      return sendSignals($owner, ($i: CountdownInputs) => {
-          $i.onElapsed?.(operand);
-      });
-    });
-  }
-  const $view = createElement("span", { style: readCallback($props.appearance, "Countdown.appearance")?.(Object.freeze({ remaining: remaining, fired: fired, status: status })) }, status);
-  const $handle = useRef<CountdownHandle | null>(null);
-  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
-    get remaining() { $owner.read(); return $self.remaining; },
-    get fired() { $owner.read(); return $self.fired; },
-    get status() { $owner.read(); return $self.status; },
-    start(duration: number) { return start(duration); },
-    pause() { return pause(); },
-    resume() { return resume(); },
-    stop() { return stop(); },
-  })), [$owner], $view, true);
+    useTaskLifetime($retireTasks);
+    const $handle = useRef<CountdownHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get remaining(): number {
+            $owner.read();
+            return remainingRef.current;
+        },
+        get fired(): number {
+            $owner.read();
+            return firedRef.current;
+        },
+        get status(): string {
+            $owner.read();
+            return statusRef.current;
+        },
+        start: start,
+        pause: pause,
+        resume: resume,
+        stop: stop
+    }), [$owner], createElement("span", {
+        style: readCallback(_props.appearance, "Countdown.appearance")?.(Object.freeze({
+            remaining: remaining,
+            fired: fired,
+            status: status
+        }))
+    }, status), true);
 });
 export { Countdown };

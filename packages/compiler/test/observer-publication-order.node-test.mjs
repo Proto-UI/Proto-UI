@@ -9,16 +9,24 @@ import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { flutterTransactionProbe } from './fixtures/flutter-segment-programs.ts';
+import { authoredSource } from './fixtures/authoring-source.mjs';
+import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import {
+  flutterRecordObserverProbe,
+  flutterTransactionProbe,
+} from './fixtures/flutter-segment-programs.ts';
 import { createReferenceDomain } from './reference/execute.mjs';
 import { lowerReference } from './reference/lower.mjs';
 
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
-const targets = {
+const sharedTargets = {
   react: emitReact,
   vue2: emitVue2,
   vue3: emitVue3,
+};
+const targets = {
+  ...sharedTargets,
   'web-components': emitWebComponents,
 };
 const mounts = {
@@ -41,7 +49,8 @@ const mounts = {
     function mount(callbacks) {
       const host = document.body.appendChild(document.createElement('main'));
       const vm = new Vue({ render: h => h(FlutterTransactionProbe, {
-        ref: 'probe', on: { first: callbacks.onFirst, second: callbacks.onSecond, watched: callbacks.onWatched },
+        ref: 'probe', on: Object.fromEntries(Object.entries(callbacks).map(([key, fn]) =>
+          [key[2].toLowerCase() + key.slice(3), fn])),
       }) }).$mount();
       host.append(vm.$el);
       return { handle: vm.$refs.probe.handle, dispose() { vm.$destroy(); host.remove(); } };
@@ -82,6 +91,55 @@ function transactionProbe() {
   });
   probe.actions.push({ name: 'send', fn: 'send' });
   return probe;
+}
+
+function fieldOnlyProbe() {
+  const probe = transactionProbe();
+  probe.observers = probe.observers.filter(({ watched }) => !watched.includes('read_input'));
+  assert.deepEqual(
+    probe.observers.map(({ watched }) => watched),
+    [['sum']]
+  );
+  return probe;
+}
+
+function delayReservation(generated) {
+  // Evaluate delivery first, moving only this observer's queue reservation past both listeners.
+  let replacements = 0;
+  const changed = generated.replace(
+    /(if \([\w$]+\)\s*observeCallback\([\w$]+\(\)\);)\s*return (actionValue\(sendSignals\([\s\S]*?\}\), [\w$]+\));/g,
+    (_, reservation, delivery) => {
+      replacements++;
+      return `const delayedResult = ${delivery};\n${reservation}\nreturn delayedResult;`;
+    }
+  );
+  assert.equal(replacements, 1, 'expected one observer reservation adjacent to signal delivery');
+  return changed;
+}
+
+async function observeOrderMutation(target, generated, browser, expected) {
+  const bundle = await bundled(target, delayReservation(generated));
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  try {
+    await page.addScriptTag({ content: bundle.outputFiles[0].text });
+    const observed = await page.evaluate(() => window.observePublicationOrder());
+    assert.deepEqual(errors, []);
+    assert.deepEqual(observed, {
+      ...expected,
+      trace: [...expected.trace.slice(0, 2), ['watched', 3, 1, 7]],
+    });
+  } finally {
+    await page.close();
+  }
+}
+
+function excludeCodeWriter(t) {
+  for (const method of ['line', 'raw', 'capture', 'toString'])
+    t.mock.method(CodeWriter.prototype, method, () => {
+      throw new Error('Fell back to the legacy action emitter');
+    });
 }
 
 async function receivers(mount) {
@@ -125,9 +183,11 @@ async function receivers(mount) {
         a.handle.sum,
         a.handle.marker,
         a.handle.observed,
+        a.handle.inputSeen,
         b.handle.sum,
         b.handle.marker,
         b.handle.observed,
+        b.handle.inputSeen,
       ],
     };
   } finally {
@@ -169,12 +229,12 @@ const client = `import { FlutterTransactionProbe } from 'generated:ObserverOrder
     handle = instance.handle;
     try {
       const returned = handle.run(1, false);
-      return { trace, returned, final: [handle.left, handle.right, handle.observed, handle.marker] };
+      return { trace, returned, final: [handle.left, handle.right, handle.observed, handle.marker, handle.inputSeen] };
     } finally { instance.dispose(); }
   };
 `;
 
-function referenceOrder(probe = flutterTransactionProbe()) {
+function referenceOrder(probe) {
   const trace = [];
   let handle;
   const instance = lowerReference(probe)({
@@ -194,15 +254,19 @@ function referenceOrder(probe = flutterTransactionProbe()) {
   handle = instance.handle;
   try {
     const returned = handle.run(1, false);
-    return { trace, returned, final: [handle.left, handle.right, handle.observed, handle.marker] };
+    return {
+      trace,
+      returned,
+      final: [handle.left, handle.right, handle.observed, handle.marker, handle.inputSeen],
+    };
   } finally {
     instance.dispose();
   }
 }
 
-async function bundled(target, generated) {
+async function bundled(target, generated, entry = client) {
   return build({
-    stdin: { contents: mounts[target] + client, resolveDir: compiler },
+    stdin: { contents: mounts[target] + entry, resolveDir: compiler },
     bundle: true,
     write: false,
     define: {
@@ -241,20 +305,17 @@ test('shared public actions publish an atomic pair before guarded deliveries and
       ['second', 3, 1, 2, 0],
     ],
     returned: { status: 'committed', value: 3 },
-    final: [1, 2, 0, 7],
+    final: [1, 2, 0, 7, 0],
   });
   const single = retire(
     ({ onFirst, onSecond }) => instantiate({ listeners: { first: onFirst, second: onSecond } }),
     false
   );
   assert.deepEqual(single, ['committed', 7, [], [['first', 7, 7]]]);
-  for (const method of ['line', 'raw', 'capture', 'toString'])
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('Fell back to the legacy action emitter');
-    });
+  excludeCodeWriter(t);
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  for (const [target, emit] of Object.entries({ react: emitReact, vue2: emitVue2, vue3: emitVue3 }))
+  for (const [target, emit] of Object.entries(sharedTargets))
     await t.test(target, async () => {
       const generated = emit(probe);
       async function trace(source) {
@@ -290,8 +351,20 @@ test('shared public actions publish an atomic pair before guarded deliveries and
 });
 
 test('publication reserves observer order before effect-triggered reentry across Web hosts', async (t) => {
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  await t.test('mixed field and input dependencies', (t) =>
+    checkPublicationOrder(t, browser, transactionProbe, targets, flutterTransactionProbe())
+  );
+  await t.test('field-only dependencies through the shared emitter', (t) => {
+    excludeCodeWriter(t);
+    return checkPublicationOrder(t, browser, fieldOnlyProbe, sharedTargets, fieldOnlyProbe());
+  });
+});
+
+async function checkPublicationOrder(t, browser, createProbe, hosts, orderProbe) {
   const domain = createReferenceDomain();
-  const instantiate = lowerReference(transactionProbe());
+  const instantiate = lowerReference(createProbe());
   const referenceMount = ({ onFirst, onSecond, onWatched }) =>
     instantiate({
       domain,
@@ -314,14 +387,14 @@ test('publication reserves observer order before effect-triggered reentry across
       ['committed', 11],
       ['committed', null],
     ],
-    final: [5, 7, 1, 11, 0, 1],
+    final: [5, 7, 1, 0, 11, 0, 1, 0],
   };
   const last = ['committed', 7, [], [['first', 7, 7]]];
   const interrupted = ['effect-failed', 7, ['disposed'], [['first', 7, 7]]];
   assert.deepEqual(await receivers(referenceMount), expected);
   assert.deepEqual(retire(referenceMount, false), last);
   assert.deepEqual(retire(referenceMount, true), interrupted);
-  const reference = referenceOrder();
+  const reference = referenceOrder(orderProbe);
   assert.deepEqual(reference, {
     trace: [
       ['first', 1, 1, 2, 0],
@@ -329,13 +402,13 @@ test('publication reserves observer order before effect-triggered reentry across
       ['watched', 3, 1, 0],
     ],
     returned: { status: 'committed', value: 3 },
-    final: [1, 2, 1, 7],
+    final: [1, 2, 1, 7, 0],
   });
-  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
-  t.after(() => browser.close());
-  for (const [target, emit] of Object.entries(targets)) {
+  for (const [target, emit] of Object.entries(hosts)) {
     await t.test(target, async () => {
-      const generated = emit(transactionProbe());
+      const generated = emit(createProbe());
+      if (createProbe === fieldOnlyProbe)
+        await observeOrderMutation(target, generated, browser, reference);
       const bundle = await bundled(target, generated);
       const page = await browser.newPage(),
         errors = [];
@@ -366,5 +439,143 @@ test('publication reserves observer order before effect-triggered reentry across
         await page.close();
       }
     });
+  }
+}
+
+function authoredFixture(file, name) {
+  const result = authoredSource(
+    new URL(`./fixtures/${file}.proto.ts.txt`, import.meta.url),
+    name,
+    name
+  );
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  return result.component;
+}
+
+async function traceCountdown(mount) {
+  const events = [];
+  const { promise, resolve } = Promise.withResolvers();
+  const owner = mount({
+    onElapsed(value) {
+      events.push([owner.handle.status, value === owner.handle.fired, value > 0]);
+      resolve();
+    },
+  });
+  const h = owner.handle;
+  try {
+    h.start(0);
+    const waiting = [h.status, h.fired, events.length];
+    h.stop();
+    const stopped = [h.status, h.fired, events.length];
+    h.start(-1);
+    await new Promise((done) => setTimeout(done, 0));
+    const rejected = [h.status, h.fired, events.length];
+    h.start(0);
+    let timer;
+    try {
+      await Promise.race([
+        promise,
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('missing elapsed notification')), 3000);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+    return { waiting, stopped, rejected, events };
+  } finally {
+    owner.dispose();
+  }
+}
+
+function traceScoped(mount) {
+  const events = [];
+  const owner = mount({
+    onNotice: (value) => events.push(['notice', value, owner.handle.value]),
+    onObserved: (value) => events.push(['observed', value, owner.handle.value]),
+  });
+  try {
+    owner.handle.run(2, true, true);
+    owner.handle.run(2, true, false);
+    return events;
+  } finally {
+    owner.dispose();
+  }
+}
+
+function recordObserver() {
+  const probe = flutterRecordObserverProbe();
+  // One nullary observer can also be called publicly and by the cleanup dispatcher.
+  probe.actions.push({ name: 'notify', fn: 'observe' });
+  probe.unmounted = ['observe'];
+  probe.behaviors.find(({ binding }) => binding.id === 'apply').params[0].name = 'observeCallback';
+  return probe;
+}
+
+function traceRecords(mount) {
+  const owner = mount({});
+  try {
+    const changes = [-0, 0, 0, -0].map((value) => {
+      owner.handle.apply(value);
+      return owner.handle.changes;
+    });
+    owner.handle.notify();
+    return [...changes, owner.handle.changes];
+  } finally {
+    owner.dispose();
+  }
+}
+
+test('field observers see only successful changed publications of their own segment', async (t) => {
+  const cases = [
+    [
+      authoredFixture('authoring-native-controls/controls', 'Countdown'),
+      traceCountdown,
+      {
+        waiting: ['waiting', 0, 0],
+        stopped: ['stopped', 0, 0],
+        rejected: ['invalid-duration', 0, 0],
+        events: [['finished', true, true]],
+      },
+    ],
+    [
+      authoredFixture('authoring-flutter-boundaries/boundaries', 'ScopedEffects'),
+      traceScoped,
+      [
+        ['notice', -1, 3],
+        ['notice', 2, 3],
+        ['notice', 102, 3],
+        ['notice', 3, 3],
+        ['observed', 3, 3],
+        ['notice', -1, 3],
+        ['notice', 2, 3],
+        ['notice', 3, 3],
+      ],
+    ],
+    [recordObserver(), traceRecords, [0, 1, 1, 2, 3]],
+  ];
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  excludeCodeWriter(t);
+  for (const [target, emit] of Object.entries(sharedTargets)) {
+    const sources = cases.map(([ir]) => emit(ir));
+    typecheckNativeModule(sources, target);
+    for (const [index, [ir, trace, expected]] of cases.entries()) {
+      await t.test(`${target} ${ir.name}`, async () => {
+        const entry = `import { ${ir.name} as FlutterTransactionProbe } from 'generated:ObserverOrder';
+          window.sample = () => (${trace})(mount);`;
+        const bundle = await bundled(target, sources[index], entry);
+        const page = await browser.newPage(),
+          errors = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        try {
+          await page.addScriptTag({ content: bundle.outputFiles[0].text });
+          assert.deepEqual(await page.evaluate(() => window.sample()), expected);
+          assert.deepEqual(errors, []);
+        } finally {
+          await page.close();
+        }
+      });
+    }
   }
 });
