@@ -1,25 +1,18 @@
-import { readText } from "@proto.ui/compiler/support/react";
+import { readText } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
-
-function protoTextFold(v: string): string {
-    return v.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-}
-
 export interface FoldProbeProps {
-  readonly value?: string;
+    readonly value?: string;
 }
-function readFoldProbeInputs($props: FoldProbeProps) {
-  return { value: (Object.hasOwn($props, "value") ? readText($props.value, "FoldProbe.value") : "A\u093E|B\u20DD|\u00C9\u0130|\uFB03 \uFF21|\u039F\u03A3") };
+function folded(value_2: string): string {
+    return value_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
 }
-type FoldProbeInputs = ReturnType<typeof readFoldProbeInputs>;
-function folded(value: string): string {
-  return protoTextFold(value);
+function text_3(value_2: string): string {
+    return folded(value_2);
 }
-function text_3(value: string): string {
-  return folded(value);
-}
-function FoldProbe($props: FoldProbeProps) {
-  const $inputs = readFoldProbeInputs($props);
-  return createElement("span", null, "a|b|ei|ffi a|\u03BF\u03C2", " / ", text_3($inputs.value));
+function FoldProbe(props: FoldProbeProps) {
+    return (() => {
+        const value = Object.hasOwn(props, "value") ? readText(props.value, "FoldProbe.value") : "A\u093E|B\u20DD|\u00C9\u0130|\uFB03 \uFF21|\u039F\u03A3";
+        return createElement("span", null, "a|b|ei|ffi a|\u03BF\u03C2", " / ", text_3(value));
+    })();
 }
 export { FoldProbe };

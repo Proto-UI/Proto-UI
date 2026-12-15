@@ -1,12 +1,6 @@
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readText } from "@proto.ui/compiler/support/values";
 
-function protoTextFold(v: string): string {
-    return v.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-}
-function protoTextContains(v: string, q: string): boolean {
-    return v.includes(q);
-}
 function upgradeProperties(host: object, props: readonly string[]): void {
   for (const name of props) {
     const desc = Object.getOwnPropertyDescriptor(host, name);
@@ -31,7 +25,7 @@ export class Search extends HTMLElement {
   #_root: HTMLElement | undefined;
   #t: Text | undefined;
   #m(): boolean {
-    return protoTextContains(protoTextFold(this.#_in!.item), protoTextFold(this.#_in!.query));
+    return this.#_in!.item.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().includes(this.#_in!.query.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase());
   }
   #m_2(): boolean {
     return this.#m();

@@ -1,12 +1,6 @@
 import { type ActionDispatch, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindInputView, keyFacts } from "@proto.ui/compiler/support/elements";
 
-function protoTextFold(v: string): string {
-    return v.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-}
-function protoTextContains(v: string, q: string): boolean {
-    return v.includes(q);
-}
 type Data0 = {
     readonly altKey: boolean;
     readonly code: string;
@@ -30,7 +24,7 @@ export class InputTest extends HTMLElement {
     return true;
   }
   #m_2(facts: Data0): boolean {
-    return protoTextContains(protoTextFold(facts.key), " ");
+    return facts.key.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().includes(" ");
   }
   #m_3(): string {
     return "Test";

@@ -1,32 +1,30 @@
-import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
-import { type CSSProperties, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
-
-interface ClockHandle {
-  sample(): ActionDispatch;
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+export interface ClockProjection {
+}
+export interface ClockHandle extends ClockProjection {
+    sample(): ActionDispatch<void>;
 }
 const Clock = defineComponent({
-  name: "Clock",
-  setup(_props, { expose: $expose }) {
-    const $owner = new (LiveInputs)(() => undefined);
-    const init_sample: number = 0;
-    const st_sample = shallowRef<number>(init_sample);
-    const act_sample = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        let s_sample = st_sample.value;
-        s_sample = performance.now();
-        st_sample.value = s_sample;
-        return committed;
-      });
-    };
-    const $handle: ClockHandle = {
-      sample() { return act_sample(); },
-    };
-    const $render = () => {
-      return h("span", null, []);
-    };
-    onBeforeUnmount(() => { $owner.release(); });
-    $expose($handle);
-    return $render;
-  },
+    name: "Clock",
+    setup(_props, { expose: $expose }) {
+        const $owner = new LiveInputs(() => undefined);
+        const sample_2 = shallowRef<number>(0);
+        function sample(): ActionDispatch<void> {
+            return dispatchAction($owner, (): ActionResult<void> => {
+                let sample_3: number = sample_2.value;
+                sample_3 = performance.now();
+                sample_2.value = sample_3;
+                return committed;
+            });
+        }
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            sample: sample
+        });
+        return () => h("span", null, []);
+    }
 });
-export { Clock, type ClockHandle as ClockHandle };
+export { Clock };

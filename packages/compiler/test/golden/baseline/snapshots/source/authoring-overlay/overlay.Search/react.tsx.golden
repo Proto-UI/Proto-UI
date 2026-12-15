@@ -2,13 +2,6 @@ import { readText } from "@proto.ui/compiler/support/react";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { createElement } from "react";
 
-function protoTextFold(v: string): string {
-    return v.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-}
-function protoTextContains(v: string, q: string): boolean {
-    return v.includes(q);
-}
-
 export interface SearchProps {
   readonly item?: string;
   readonly query?: string;
@@ -18,7 +11,7 @@ function readSearchInputs($props: SearchProps) {
 }
 type SearchInputs = ReturnType<typeof readSearchInputs>;
 function matches(item: string, query: string): boolean {
-  return protoTextContains(protoTextFold(item), protoTextFold(query));
+  return item.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().includes(query.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase());
 }
 function when(item: string, query: string): boolean {
   return matches(item, query);

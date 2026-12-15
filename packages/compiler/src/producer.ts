@@ -2685,7 +2685,6 @@ class ModuleProducer {
         this.run.watch(o, this.run.site, false);
         return o;
       }),
-      // As the printed protoTextFold and protoTextContains.
       text: this.run.obj({
         fold: this.run.fn((v: unknown) =>
           this.textOf(v).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()

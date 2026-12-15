@@ -9,12 +9,6 @@ import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { Fragment, type ReactNode, type Ref, createContext, createElement, forwardRef, useContext, useInsertionEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-function protoTextFold(v: string): string {
-    return v.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-}
-function protoTextContains(v: string, q: string): boolean {
-    return v.includes(q);
-}
 type Data2 = {
     readonly align: string;
     readonly anchored: boolean;
@@ -273,7 +267,7 @@ function readSearchInputs($props: SearchProps) {
 }
 type SearchInputs = ReturnType<typeof readSearchInputs>;
 function matches(item: string, query: string): boolean {
-  return protoTextContains(protoTextFold(item), protoTextFold(query));
+  return item.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().includes(query.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase());
 }
 function when(item: string, query: string): boolean {
   return matches(item, query);

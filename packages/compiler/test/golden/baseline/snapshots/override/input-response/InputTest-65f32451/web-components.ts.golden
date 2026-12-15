@@ -1,9 +1,6 @@
 import { type ActionDispatch, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindInputView, keyFacts } from "@proto.ui/compiler/support/elements";
 
-function protoTextContains(v: string, q: string): boolean {
-    return v.includes(q);
-}
 type Data0 = {
     readonly altKey: boolean;
     readonly code: string;
@@ -27,7 +24,7 @@ export class InputTest extends HTMLElement {
     return true;
   }
   #m_2(facts: Data0): boolean {
-    return protoTextContains(facts.key, " ");
+    return facts.key.includes(" ");
   }
   #m_3(): string {
     return "Test";

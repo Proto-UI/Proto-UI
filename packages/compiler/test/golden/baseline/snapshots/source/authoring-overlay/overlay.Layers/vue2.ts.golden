@@ -9,12 +9,6 @@ import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
 
-function protoTextFold(v: string): string {
-    return v.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-}
-function protoTextContains(v: string, q: string): boolean {
-    return v.includes(q);
-}
 type Data2 = {
     readonly align: string;
     readonly anchored: boolean;
@@ -489,7 +483,7 @@ const Search = Vue.extend({
     const $vm = this;
     const $read = (): SearchInputs => ({ item: ($vm.item as unknown === undefined ? "" : readText($vm.item, "Search.item")), query: ($vm.query as unknown === undefined ? "" : readText($vm.query, "Search.query")) });
     const $published = $read; let $inputs!: SearchInputs;
-    const fn_matches = (): boolean => protoTextContains(protoTextFold($inputs.item), protoTextFold($inputs.query));
+    const fn_matches = (): boolean => $inputs.item.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().includes($inputs.query.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase());
     const fn_when = (): boolean => fn_matches();
     const fn_rule_style = (): readonly string[] => Object.freeze(["match"]);
     const fn_text_4 = (): string => (fn_matches() ? $inputs.item : "");

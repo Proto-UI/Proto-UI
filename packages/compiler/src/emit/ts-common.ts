@@ -137,8 +137,6 @@ export interface TsEmitContext {
   fnNames: Map<string, string>;
   localNames: Map<string, string>;
   dataUsage: Map<DataRef, DataUsage>;
-  needTextFold: boolean;
-  needTextContains: boolean;
   needSameTokens: boolean;
 }
 
@@ -183,8 +181,6 @@ export function moduleTsContext(
     fnNames: new Map(),
     localNames: new Map(),
     dataUsage,
-    needTextFold: false,
-    needTextContains: false,
     needSameTokens: false,
   };
 }
@@ -469,15 +465,6 @@ export function emitExprNode(ctx: TsEmitContext, expr: Expr): ts.Expression {
     capability(expr, nodes) {
       const spelling = (): string => {
         const args = nodes.map(printExpression);
-        if (expr.cap === 'clock' && expr.op === 'now') return 'performance.now()';
-        if (expr.cap === 'text' && expr.op === 'fold') {
-          ctx.needTextFold = true;
-          return `protoTextFold(${args[0]!})`;
-        }
-        if (expr.cap === 'text' && expr.op === 'contains') {
-          ctx.needTextContains = true;
-          return `protoTextContains(${args[0]!}, ${args[1]!})`;
-        }
         if (expr.cap === 'anatomy' && ctx.hooks.anatomyPart) {
           const partVar = ctx.hooks.anatomyPart;
           if (expr.op === 'partsOf')

@@ -1,7 +1,11 @@
-import { type ActionDispatch, type ActionResult, actionValue, committed, dispatchAction, ownMember, readCallback, readEnum, readObject } from "@proto.ui/compiler/support/react";
+import { type ActionDispatch, type ActionResult, actionValue, committed, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { ownMember, readCallback, readEnum, readObject } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
-
+export interface ProbeProps {
+    readonly appearance?: (projection: ProbeProjection) => CSSProperties;
+    readonly ref?: Ref<ProbeHandle>;
+}
 type Data0 = {};
 type Data1 = {
     readonly kind: "a";
@@ -16,48 +20,49 @@ function readData1($v: unknown, $o: string): Data1 {
         }
     })(readObject($v, $o));
 }
-
-export interface ProbeProjection {
-  readonly count: number;
+function tag(value: number): string {
+    return "a";
 }
-export interface ProbeProps {
-  readonly appearance?: (projection: ProbeProjection) => CSSProperties;
-  readonly ref?: Ref<ProbeHandle>;
+export interface ProbeProjection {
+    readonly count: number;
 }
 export interface ProbeHandle extends ProbeProjection {
-  readonly exercise: (input: Data1) => ActionDispatch<number>;
+    exercise(input: Data1): ActionDispatch<number>;
 }
-function tag(value: number): string {
-  return "a";
-}
-const Probe = forwardRef<ProbeHandle, ProbeProps>(function Probe($props, $ref) {
-  const $owner = useRetainedInputs(undefined);
-  const [count] = useState<number>(() => 0);
-  function exercise(input: Data1): ActionDispatch<number> {
-    if ($owner.active()) {
-      input = readData1(input, "Probe.exercise.input");
+const Probe = forwardRef<ProbeHandle, ProbeProps>((_props, ref) => {
+    const $owner = useRetainedInputs(undefined);
+    const [count] = useState<number>(() => 0);
+    function exercise(input: Data1): ActionDispatch<number> {
+        if (!$owner.active())
+            return disposed;
+        input = readData1(input, "Probe.exercise.input");
+        return dispatchAction($owner, (): ActionResult<number> => {
+            const local = tag(performance.now());
+            switch (input.kind) {
+                case "a": {
+                    const operand = performance.now();
+                    return actionValue(committed, operand);
+                    break;
+                }
+                case "b": {
+                    const operand = performance.now();
+                    return actionValue(committed, operand);
+                    break;
+                }
+            }
+        });
     }
-    return dispatchAction($owner, (): ActionResult<number> => {
-      const local = tag(performance.now());
-      switch (input.kind) {
-          case "a": {
-              const operand = performance.now();
-              return actionValue(committed, operand);
-              break;
-          }
-          case "b": {
-              const operand = performance.now();
-              return actionValue(committed, operand);
-              break;
-          }
-      }
-    });
-  }
-  const $view = createElement("span", { style: readCallback($props.appearance, "Probe.appearance")?.(Object.freeze({ count: count })) });
-  const $handle = useRef<ProbeHandle | null>(null);
-  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
-    get count() { $owner.read(); return count; },
-    exercise(input: Data1) { return exercise(input); },
-  })), [$owner], $view);
+    const $handle = useRef<ProbeHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get count(): number {
+            $owner.read();
+            return count;
+        },
+        exercise: exercise
+    }), [$owner], createElement("span", {
+        style: readCallback(_props.appearance, "Probe.appearance")?.(Object.freeze({
+            count: count
+        }))
+    }));
 });
 export { Probe };

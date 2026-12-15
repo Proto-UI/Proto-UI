@@ -8,12 +8,6 @@ import { TriggerRoute, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 
-function protoTextFold(v: string): string {
-    return v.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-}
-function protoTextContains(v: string, q: string): boolean {
-    return v.includes(q);
-}
 type Data2 = {
     readonly align: string;
     readonly anchored: boolean;
@@ -702,7 +696,7 @@ export class Search extends HTMLElement {
   #_root: HTMLElement | undefined;
   #t: Text | undefined;
   #m(): boolean {
-    return protoTextContains(protoTextFold(this.#_in!.item), protoTextFold(this.#_in!.query));
+    return this.#_in!.item.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().includes(this.#_in!.query.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase());
   }
   #m_2(): boolean {
     return this.#m();

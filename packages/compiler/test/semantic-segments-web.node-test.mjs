@@ -249,24 +249,6 @@ function program(depth = 20) {
   };
 }
 
-function joinProgram() {
-  const ir = program();
-  const actions = ir.actions.filter(({ fn }) => fn === 'reset' || fn === 'beginJoin');
-  const tasks = ir.tasks.filter(({ fn }) => fn === 'workerJoin');
-  const functions = new Set([
-    ...ir.fields.map(({ init }) => init),
-    ...ir.projections.map(({ fn }) => fn),
-    ...actions.map(({ fn }) => fn),
-    ...tasks.map(({ fn }) => fn),
-  ]);
-  return {
-    ...ir,
-    actions,
-    tasks,
-    behaviors: ir.behaviors.filter(({ binding }) => functions.has(binding.id)),
-  };
-}
-
 const emitters = {
   reference: null,
   react: emitReact,
@@ -407,7 +389,7 @@ test('the web targets execute shared helper, failure, publication and task trace
       await t.test(`${target} accepts and retains input without an authored writer`, (t) =>
         checkPassiveSelection(t, target, emitter, window)
       );
-    const checkSegments = async (t, joinOnly) => {
+    const checkSegments = async (t, omitClock = false) => {
       const pending = [],
         events = [],
         errors = [],
@@ -422,16 +404,18 @@ test('the web targets execute shared helper, failure, publication and task trace
           return 123;
         },
       };
-      const ir = joinOnly ? joinProgram() : program();
-      if (joinOnly && emitter) {
+      const ir = program();
+      if (emitter && target !== 'web-components') {
         for (const method of ['line', 'raw', 'capture', 'toString'])
           t.mock.method(CodeWriter.prototype, method, () => {
-            throw new Error('Legacy emitter reached for the checked task join');
+            throw new Error('Legacy emitter reached for a checked Web transaction');
           });
       }
-      const output = emitter?.(ir, {
+      const generated = emitter?.(ir, {
         bindings: { 'fixture.segment-load': { module: './task-loader', export: 'load' } },
       });
+      const output = omitClock ? generated.replace(/performance\.now\(\)/, '0') : generated;
+      if (omitClock) assert.notEqual(output, generated);
       const Framework =
         target === 'vue2' ? require('vue2') : target === 'vue3' ? require('vue') : undefined;
       const { SegmentProbe } = output
@@ -549,76 +533,80 @@ test('the web targets execute shared helper, failure, publication and task trace
       const observation = () => ({ current: handle.current, copied: handle.copied });
       assert.deepEqual(observation(), { current: 'initial', copied: 'untouched' });
 
-      if (!joinOnly) {
-        // Twenty inversions preserve the argument. The early return exits only the leaf.
-        for (const [flag, value] of [
-          [true, 'helper'],
-          [false, 'helper-tail'],
-        ]) {
-          assert.equal((await run('choose', flag)).status, 'committed');
-          assert.deepEqual(observation(), { current: value, copied: value });
-        }
-        await run('reset');
-        assert.equal((await run('duplicate')).status, 'committed');
-        assert.deepEqual(events.splice(0), [
-          { value: 'first', current: 'initial', copied: 'untouched' },
-          { value: 'second', current: 'initial', copied: 'untouched' },
-        ]);
-
-        assert.equal((await run('abort')).status, 'failed');
-        assert.deepEqual(observation(), { current: 'initial', copied: 'untouched' });
-        assert.deepEqual(events, []);
-
-        // A discarded helper result still evaluates before the caller continues, and failure rolls back.
-        assert.equal((await run('observeReturn')).status, 'committed');
-        assert.equal(clockReads, 1);
-        assert.deepEqual(observation(), { current: 'uncommitted', copied: 'continued' });
-        await run('reset');
+      if (omitClock) {
         clockFails = true;
-        const clockFailure = await run('observeReturn');
-        assert.equal(clockFailure.status, 'failed');
-        assert.equal(clockFailure.reason, 'clock-failed');
-        assert.equal(clockReads, 2);
-        assert.deepEqual(observation(), { current: 'initial', copied: 'untouched' });
-        assert.deepEqual(events, []);
+        assert.equal((await run('observeReturn')).status, 'committed');
+        assert.equal(clockReads, 0);
+        assert.deepEqual(observation(), { current: 'uncommitted', copied: 'continued' });
+        assert.deepEqual(errors, []);
+        return;
+      }
+      // Twenty inversions preserve the argument. The early return exits only the leaf.
+      for (const [flag, value] of [
+        [true, 'helper'],
+        [false, 'helper-tail'],
+      ]) {
+        assert.equal((await run('choose', flag)).status, 'committed');
+        assert.deepEqual(observation(), { current: value, copied: value });
+      }
+      await run('reset');
+      assert.equal((await run('duplicate')).status, 'committed');
+      assert.deepEqual(events.splice(0), [
+        { value: 'first', current: 'initial', copied: 'untouched' },
+        { value: 'second', current: 'initial', copied: 'untouched' },
+      ]);
 
-        assert.equal((await run('early')).status, 'committed');
-        assert.deepEqual(observation(), { current: 'final', copied: 'helper' });
-        assert.deepEqual(events.splice(0), [
-          { value: 'helper', current: 'final', copied: 'helper' },
-        ]);
+      assert.equal((await run('abort')).status, 'failed');
+      assert.deepEqual(observation(), { current: 'initial', copied: 'untouched' });
+      assert.deepEqual(events, []);
 
+      // A discarded helper result still evaluates before the caller continues, and failure rolls back.
+      assert.equal((await run('observeReturn')).status, 'committed');
+      assert.equal(clockReads, 1);
+      assert.deepEqual(observation(), { current: 'uncommitted', copied: 'continued' });
+      await run('reset');
+      clockFails = true;
+      const clockFailure = await run('observeReturn');
+      assert.equal(clockFailure.status, 'failed');
+      assert.equal(clockFailure.reason, 'clock-failed');
+      assert.equal(clockReads, 2);
+      assert.deepEqual(observation(), { current: 'initial', copied: 'untouched' });
+      assert.deepEqual(events, []);
+
+      assert.equal((await run('early')).status, 'committed');
+      assert.deepEqual(observation(), { current: 'final', copied: 'helper' });
+      assert.deepEqual(events.splice(0), [{ value: 'helper', current: 'final', copied: 'helper' }]);
+
+      await run('reset');
+      assert.equal((await run('snapshots')).status, 'committed');
+      assert.deepEqual(events.splice(0), [
+        { value: 'initial', current: 'final', copied: 'untouched' },
+        { value: 'middle', current: 'final', copied: 'untouched' },
+      ]);
+
+      await run('reset');
+      assert.equal((await run('begin')).status, 'committed');
+      assert.equal(pending.length, 1);
+      assert.deepEqual(observation(), { current: 'stage-one', copied: 'untouched' });
+      assert.deepEqual(events.splice(0), [
+        { value: 'before-await', current: 'stage-one', copied: 'untouched' },
+      ]);
+      await update(() => pending.shift()('after-await'));
+      assert.deepEqual(observation(), { current: 'stage-two', copied: 'stage-two' });
+      assert.deepEqual(events.splice(0), [
+        { value: 'after-await', current: 'stage-two', copied: 'stage-two' },
+      ]);
+      for (const stop of [true, false]) {
         await run('reset');
-        assert.equal((await run('snapshots')).status, 'committed');
+        assert.equal((await run('conditional', stop, false)).status, 'committed');
         assert.deepEqual(events.splice(0), [
           { value: 'initial', current: 'final', copied: 'untouched' },
-          { value: 'middle', current: 'final', copied: 'untouched' },
+          { value: stop ? 'helper' : 'helper-tail', current: 'final', copied: 'untouched' },
         ]);
-
         await run('reset');
-        assert.equal((await run('begin')).status, 'committed');
-        assert.equal(pending.length, 1);
-        assert.deepEqual(observation(), { current: 'stage-one', copied: 'untouched' });
-        assert.deepEqual(events.splice(0), [
-          { value: 'before-await', current: 'stage-one', copied: 'untouched' },
-        ]);
-        await update(() => pending.shift()('after-await'));
-        assert.deepEqual(observation(), { current: 'stage-two', copied: 'stage-two' });
-        assert.deepEqual(events.splice(0), [
-          { value: 'after-await', current: 'stage-two', copied: 'stage-two' },
-        ]);
-        for (const stop of [true, false]) {
-          await run('reset');
-          assert.equal((await run('conditional', stop, false)).status, 'committed');
-          assert.deepEqual(events.splice(0), [
-            { value: 'initial', current: 'final', copied: 'untouched' },
-            { value: stop ? 'helper' : 'helper-tail', current: 'final', copied: 'untouched' },
-          ]);
-          await run('reset');
-          assert.equal((await run('conditional', stop, true)).status, 'failed');
-          assert.deepEqual(observation(), { current: 'initial', copied: 'untouched' });
-          assert.deepEqual(events, []);
-        }
+        assert.equal((await run('conditional', stop, true)).status, 'failed');
+        assert.deepEqual(observation(), { current: 'initial', copied: 'untouched' });
+        assert.deepEqual(events, []);
       }
       for (const bad of [false, true]) {
         await run('reset');
@@ -661,14 +649,14 @@ test('the web targets execute shared helper, failure, publication and task trace
       if (target !== 'reference')
         assert.deepEqual(
           taskOutcomes.map((o) => o.status),
-          joinOnly
-            ? ['completed', 'completed', 'failed', 'failed']
-            : ['completed', 'completed', 'completed', 'failed', 'failed']
+          ['completed', 'completed', 'completed', 'failed', 'failed']
         );
       assert.deepEqual(errors, []);
     };
-    await t.test(target, (t) => checkSegments(t, false));
-    if (target !== 'web-components')
-      await t.test(`${target} checked task join`, (t) => checkSegments(t, true));
+    await t.test(target, (t) => checkSegments(t));
+    if (emitter && target !== 'web-components')
+      await t.test(`${target} loses rollback when the generated clock read is omitted`, (t) =>
+        checkSegments(t, true)
+      );
   }
 });

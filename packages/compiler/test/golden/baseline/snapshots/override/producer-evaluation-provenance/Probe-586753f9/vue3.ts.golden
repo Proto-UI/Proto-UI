@@ -1,50 +1,51 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount } from "vue";
-
-interface ProbeProjection {
-  readonly count: number;
+function token(value: number): string {
+    return "text-red-500";
 }
-interface ProbeHandle extends ProbeProjection {
-  exercise(): ActionDispatch<number>;
+function tokensValue(value_0: string): readonly string[] {
+    return Object.freeze(["text-red-500"]);
 }
-interface ProbeInputs {
-  readonly appearance?: (p: ProbeProjection) => CSSProperties;
+export interface ProbeProjection {
+    readonly count: number;
+}
+export interface ProbeHandle extends ProbeProjection {
+    exercise(): ActionDispatch<number>;
 }
 const Probe = defineComponent({
-  name: "Probe",
-  props: {
-    appearance: { type: Function as PropType<(p: ProbeProjection) => CSSProperties>, default: undefined },
-  },
-  setup($props, { expose: $expose }) {
-    const $read = (): ProbeInputs => ({ appearance: readCallback($props.appearance, "Probe.appearance") });
-    const $published = $read; let $inputs!: ProbeInputs;
-    const $owner = new (LiveInputs)($published);
-    const st_count: number = 0;
-    const fn_token = (value: number): string => "text-red-500";
-    const fn_tokensValue = (value_0: string): readonly string[] => Object.freeze(["text-red-500"]);
-    const fn_proj_count = (): number => st_count;
-    const act_exercise = (): ActionDispatch<number> => {
-      return dispatchAction($owner, (): ActionResult<number> => {
-        const value = Object.freeze({ lost: fn_tokensValue(fn_token(performance.now())), kept: 3 }).kept;
-        const operand = performance.now();
-        return actionValue(committed, operand);
-      });
-    };
-    const $handle: ProbeHandle = {
-      get count() {
-        $owner.read();
-        return fn_proj_count();
-      },
-      exercise() { return act_exercise(); },
-    };
-    const $render = () => {
-      $inputs = $published();
-      return h("span", { style: $inputs.appearance?.(Object.freeze({ count: fn_proj_count() })) }, []);
-    };
-    onBeforeUnmount(() => { $owner.release(); });
-    $expose($handle);
-    return $render;
-  },
+    name: "Probe",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: ProbeProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(_props, { expose: $expose }) {
+        const $owner = new LiveInputs(() => undefined);
+        const count: number = 0;
+        function exercise(): ActionDispatch<number> {
+            return dispatchAction($owner, (): ActionResult<number> => {
+                const value = Object.freeze({ lost: tokensValue(token(performance.now())), kept: 3 }).kept;
+                const operand = performance.now();
+                return actionValue(committed, operand);
+            });
+        }
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            get count(): number {
+                $owner.read();
+                return count;
+            },
+            exercise: exercise
+        });
+        return () => h("span", {
+            style: readCallback(_props.appearance, "Probe.appearance")?.(Object.freeze({
+                count: count
+            }))
+        }, []);
+    }
 });
-export { Probe, type ProbeProjection as ProbeProjection, type ProbeHandle as ProbeHandle };
+export { Probe };

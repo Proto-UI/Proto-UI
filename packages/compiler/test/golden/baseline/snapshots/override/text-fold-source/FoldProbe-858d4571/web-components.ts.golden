@@ -1,8 +1,5 @@
 import { readText } from "@proto.ui/compiler/support/values";
 
-function protoTextFold(v: string): string {
-    return v.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-}
 function upgradeProperties(host: object, props: readonly string[]): void {
   for (const name of props) {
     const desc = Object.getOwnPropertyDescriptor(host, name);
@@ -27,7 +24,7 @@ export class FoldProbe extends HTMLElement {
   #t_2: Text | undefined;
   #t_3: Text | undefined;
   #m(): string {
-    return protoTextFold(this.#_in!.value);
+    return this.#_in!.value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
   }
   #m_2(): string {
     return "a|b|ei|ffi a|\u03BF\u03C2";

@@ -1,11 +1,18 @@
-import { DisposedInstanceError } from "@proto.ui/compiler/support/actions";
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
-
-function protoTextContains(v: string, q: string): boolean {
-    return v.includes(q);
+function matches(): boolean {
+    return "\u00E9i\u0307\uFB01\uFF41".includes("\u00E9");
 }
-
+function text(): string {
+    return "\u00E9i\u0307\uFB01\uFF41";
+}
+export interface CaseLabelProjection {
+    readonly value: string;
+    readonly matches: boolean;
+}
+export interface CaseLabelHandle extends CaseLabelProjection {
+}
 const CaseLabelKey = Symbol();
 const readCaseLabelOwner = (vm: object) => (vm as {
     [CaseLabelKey]: {
@@ -14,56 +21,52 @@ const readCaseLabelOwner = (vm: object) => (vm as {
         readonly beforeDestroy: () => void;
     };
 })[CaseLabelKey];
-
-interface CaseLabelProjection {
-  readonly value: string;
-  readonly matches: boolean;
-}
-interface CaseLabelHandle extends CaseLabelProjection {
-}
-interface CaseLabelInputs {
-  readonly appearance?: (p: CaseLabelProjection) => Partial<CSSStyleDeclaration>;
-}
 const CaseLabel = Vue.extend({
-  name: "CaseLabel",
-  props: {
-    appearance: { type: Function as PropType<(p: CaseLabelProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
-  },
-  data() {
-    const $vm = this;
-    const $read = (): CaseLabelInputs => ({ appearance: readCallback($vm.appearance, "CaseLabel.appearance") });
-    const $published = $read; let $inputs!: CaseLabelInputs;
-    let $alive = true;
-    const fn_value = (): string => "\u00E9i\u0307\uFB01\uFF41";
-    const fn_matches = (): boolean => protoTextContains(fn_value(), "\u00E9");
-    const fn_text = (): string => fn_value();
-    const $handle: CaseLabelHandle = {
-      get value() {
-        if (!$alive) throw new (DisposedInstanceError)();
-        return fn_value();
-      },
-      get matches() {
-        if (!$alive) throw new (DisposedInstanceError)();
-        return fn_matches();
-      },
-    };
-    const $render = (h: CreateElement): VNode => {
-      $inputs = $published();
-      return h("span", { style: $inputs.appearance?.(Object.freeze({ value: fn_value(), matches: fn_matches() })) }, [fn_text()]);
-    };
-    Object.defineProperty($vm, CaseLabelKey, { value: { render: $render, handle: $handle, beforeDestroy() { $alive = false; } } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readCaseLabelOwner(this).render(h);
-  },
-  computed: {
-      handle(): CaseLabelHandle {
-          return readCaseLabelOwner(this).handle;
-      }
-  },
-  beforeDestroy() {
-      readCaseLabelOwner(this).beforeDestroy();
-  },
+    name: "CaseLabel",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: CaseLabelProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        Object.defineProperty($vm, CaseLabelKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {
+                    style: readCallback($vm.appearance, "CaseLabel.appearance")?.(Object.freeze({
+                        value: "\u00E9i\u0307\uFB01\uFF41",
+                        matches: matches()
+                    }))
+                }, [text()]),
+                handle: Object.freeze({
+                    get value(): string {
+                        $owner.read();
+                        return "\u00E9i\u0307\uFB01\uFF41";
+                    },
+                    get matches(): boolean {
+                        $owner.read();
+                        return matches();
+                    }
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readCaseLabelOwner(this).render(h);
+    },
+    computed: {
+        handle(): CaseLabelHandle {
+            return readCaseLabelOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readCaseLabelOwner(this).beforeDestroy();
+    }
 });
-export { CaseLabel, type CaseLabelProjection as CaseLabelProjection, type CaseLabelHandle as CaseLabelHandle };
+export { CaseLabel };

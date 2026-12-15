@@ -30,8 +30,6 @@ export interface DataContext {
   ir: Pick<ComponentIR, 'types'>;
   dataUsage: Map<DataRef, DataUsage>;
   needSameTokens: boolean;
-  needTextFold: boolean;
-  needTextContains: boolean;
   sameTokensName?: string;
 }
 
@@ -277,27 +275,6 @@ export function lowerDataDeclarations(ctx: DataContext): ts.Statement[] {
       )
     );
   }
-  if (ctx.needTextFold) {
-    const normalized = call(member(id('v'), 'normalize'), [str('NFKD')]);
-    const stripped = call(member(normalized, 'replace'), [
-      f.createRegularExpressionLiteral('/\\p{M}/gu'),
-      str(''),
-    ]);
-    out.push(
-      fn('protoTextFold', [tsParam('v', scalarType('text'))], scalarType('text'), [
-        ret(call(member(stripped, 'toLowerCase'))),
-      ])
-    );
-  }
-  if (ctx.needTextContains)
-    out.push(
-      fn(
-        'protoTextContains',
-        [tsParam('v', scalarType('text')), tsParam('q', scalarType('text'))],
-        scalarType('bool'),
-        [ret(call(member(id('v'), 'includes'), [id('q')]))]
-      )
-    );
   ctx.ir.types.forEach((dataType, idx) => {
     const usage = ctx.dataUsage.get(`data:${idx}`)!;
     if (!usage.used) return;

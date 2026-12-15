@@ -1670,7 +1670,7 @@ export function emitVueModule(
 ): string {
   const names = new NameAllocator();
   if (!host.composition) names.take('Symbol');
-  for (const name of ['Array', 'Number', 'String']) names.take(name);
+  for (const name of ['Array', 'Number', 'String', 'performance']) names.take(name);
   const imports = new ImportBag(names);
   const dataUsage = allocDataUsage(unit.ir, names);
   const baseCtx = moduleTsContext(unit, names, imports, dataUsage, {} as HostHooks, options);
@@ -1704,8 +1704,6 @@ export function emitVueModule(
       bodyWriter,
       keyWriter
     );
-    baseCtx.needTextFold ||= ctx.needTextFold;
-    baseCtx.needTextContains ||= ctx.needTextContains;
     baseCtx.needSameTokens ||= ctx.needSameTokens;
   }
 

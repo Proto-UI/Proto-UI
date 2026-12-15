@@ -2,12 +2,6 @@ import { type ActionDispatch, LiveInputs, committed, deferAction, disposed, obse
 import { bindInputView, keyFacts } from "@proto.ui/compiler/support/elements";
 import Vue, { type CreateElement, type VNode } from "vue";
 
-function protoTextFold(v: string): string {
-    return v.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-}
-function protoTextContains(v: string, q: string): boolean {
-    return v.includes(q);
-}
 type Data0 = {
     readonly altKey: boolean;
     readonly code: string;
@@ -35,7 +29,7 @@ const InputTest = Vue.extend({
     const $vm = this;
     const $owner = new (LiveInputs)(() => undefined);
     const st_enabled: boolean = true;
-    const fn_preventDefault = (facts: Data0): boolean => protoTextContains(protoTextFold(facts.key), " ");
+    const fn_preventDefault = (facts: Data0): boolean => facts.key.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().includes(" ");
     const fn_text = (): string => "Test";
     const act_run = (): ActionDispatch => {
       if (!$owner.active()) return disposed;

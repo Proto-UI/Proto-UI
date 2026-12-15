@@ -137,6 +137,21 @@ const operators: Record<Exclude<BinOp, 'eq' | 'neq'>, ts.BinaryOperator> = {
   concat: ts.SyntaxKind.PlusToken,
 };
 
+// All Web targets have these operations. Each operand occurs once, in source order.
+const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Expression> = {
+  'clock.now': () => call(member(identifier('performance'), 'now')),
+  'text.contains': ([value, query]) => call(member(value!, 'includes'), [query!]),
+  'text.fold': ([value]) => {
+    const normalized = call(member(value!, 'normalize'), [f.createStringLiteral('NFKD')]);
+    const stripped = call(member(normalized, 'replace'), [
+      f.createRegularExpressionLiteral('/\\p{M}/gu'),
+      f.createStringLiteral(''),
+    ]);
+    return call(member(stripped, 'toLowerCase'));
+  },
+};
+export const hasTsOperation = (operation: string) => Object.hasOwn(expressions, operation);
+
 export interface ExpressionLowering {
   reference(expr: Extract<Expr, { id: string }>): ts.Expression;
   prepared?(expr: Extract<Expr, { kind: 'prepared' }>): ts.Expression;
@@ -146,7 +161,10 @@ export interface ExpressionLowering {
     left: ts.Expression,
     right: ts.Expression
   ): ts.Expression;
-  capability(expr: Extract<Expr, { kind: 'capOp' }>, args: readonly ts.Expression[]): ts.Expression;
+  capability?(
+    expr: Extract<Expr, { kind: 'capOp' }>,
+    args: readonly ts.Expression[]
+  ): ts.Expression;
   tagged(expr: Extract<Expr, { kind: 'tagged' }>): { discriminant: string; presence: boolean };
 }
 
@@ -225,8 +243,13 @@ export function lowerExpression(expr: Expr, ops: ExpressionLowering): ts.Express
       }
       return f.createBinaryExpression(left, operators[expr.op], right);
     }
-    case 'capOp':
-      return ops.capability(expr, expr.args.map(lower));
+    case 'capOp': {
+      const args = expr.args.map(lower),
+        operation = expressions[`${expr.cap}.${expr.op}`];
+      if (operation) return operation(args);
+      if (ops.capability) return ops.capability(expr, args);
+      throw new TypeError(`No TypeScript operation for ${expr.cap}.${expr.op}.`);
+    }
   }
 }
 

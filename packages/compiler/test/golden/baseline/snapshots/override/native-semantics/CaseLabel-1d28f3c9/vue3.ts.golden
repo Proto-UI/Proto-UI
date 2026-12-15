@@ -1,49 +1,47 @@
-import { DisposedInstanceError } from "@proto.ui/compiler/support/actions";
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount } from "vue";
-
-function protoTextContains(v: string, q: string): boolean {
-    return v.includes(q);
+function matches(): boolean {
+    return "\u00E9i\u0307\uFB01\uFF41".includes("\u00E9");
 }
-
-interface CaseLabelProjection {
-  readonly value: string;
-  readonly matches: boolean;
+function text(): string {
+    return "\u00E9i\u0307\uFB01\uFF41";
 }
-interface CaseLabelHandle extends CaseLabelProjection {
+export interface CaseLabelProjection {
+    readonly value: string;
+    readonly matches: boolean;
 }
-interface CaseLabelInputs {
-  readonly appearance?: (p: CaseLabelProjection) => CSSProperties;
+export interface CaseLabelHandle extends CaseLabelProjection {
 }
 const CaseLabel = defineComponent({
-  name: "CaseLabel",
-  props: {
-    appearance: { type: Function as PropType<(p: CaseLabelProjection) => CSSProperties>, default: undefined },
-  },
-  setup($props, { expose: $expose }) {
-    const $read = (): CaseLabelInputs => ({ appearance: readCallback($props.appearance, "CaseLabel.appearance") });
-    const $published = $read; let $inputs!: CaseLabelInputs;
-    let $alive = true;
-    const fn_value = (): string => "\u00E9i\u0307\uFB01\uFF41";
-    const fn_matches = (): boolean => protoTextContains(fn_value(), "\u00E9");
-    const fn_text = (): string => fn_value();
-    const $handle: CaseLabelHandle = {
-      get value() {
-        if (!$alive) throw new (DisposedInstanceError)();
-        return fn_value();
-      },
-      get matches() {
-        if (!$alive) throw new (DisposedInstanceError)();
-        return fn_matches();
-      },
-    };
-    const $render = () => {
-      $inputs = $published();
-      return h("span", { style: $inputs.appearance?.(Object.freeze({ value: fn_value(), matches: fn_matches() })) }, [fn_text()]);
-    };
-    onBeforeUnmount(() => { $alive = false; });
-    $expose($handle);
-    return $render;
-  },
+    name: "CaseLabel",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: CaseLabelProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(_props, { expose: $expose }) {
+        const $owner = new LiveInputs(() => undefined);
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            get value(): string {
+                $owner.read();
+                return "\u00E9i\u0307\uFB01\uFF41";
+            },
+            get matches(): boolean {
+                $owner.read();
+                return matches();
+            }
+        });
+        return () => h("span", {
+            style: readCallback(_props.appearance, "CaseLabel.appearance")?.(Object.freeze({
+                value: "\u00E9i\u0307\uFB01\uFF41",
+                matches: matches()
+            }))
+        }, [text()]);
+    }
 });
-export { CaseLabel, type CaseLabelProjection as CaseLabelProjection, type CaseLabelHandle as CaseLabelHandle };
+export { CaseLabel };

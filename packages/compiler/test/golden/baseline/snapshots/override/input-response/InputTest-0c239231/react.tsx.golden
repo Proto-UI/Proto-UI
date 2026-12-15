@@ -3,12 +3,6 @@ import { type ActionDispatch, committed, deferAction, disposed, observeNativeAct
 import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { createElement, useState } from "react";
 
-function protoTextFold(v: string): string {
-    return v.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-}
-function protoTextContains(v: string, q: string): boolean {
-    return v.includes(q);
-}
 type Data0 = {
     readonly altKey: boolean;
     readonly code: string;
@@ -22,7 +16,7 @@ type Data0 = {
 export interface InputTestProps {
 }
 function preventDefault(facts: Data0): boolean {
-  return protoTextContains(protoTextFold(facts.key), " ");
+  return facts.key.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().includes(" ");
 }
 function InputTest($props: InputTestProps) {
   const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {

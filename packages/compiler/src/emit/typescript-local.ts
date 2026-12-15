@@ -31,6 +31,7 @@ import {
   factory as f,
   identifier as id,
   lowerExpression,
+  hasTsOperation,
   member,
   property,
   propertyName,
@@ -206,7 +207,9 @@ export function supportsLocalModule(unit: LoweredUnit): boolean {
     ir.components.length !== 0 ||
     ir.types.some((type) => type.kind === 'part' || type.kind === 'parts') ||
     ir.families?.length ||
-    [...info.behaviors.values()].some((facts) => facts.capOps.size)
+    [...info.behaviors.values()].some((facts) =>
+      [...facts.capOps].some((op) => !hasTsOperation(op))
+    )
   )
     return false;
   if (info.localOnly) return !ir.keys.length;
@@ -232,9 +235,7 @@ export function supportsLocalModule(unit: LoweredUnit): boolean {
       ir.behaviors.every(
         (fn) => !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure'
       ) &&
-      ![...info.behaviors.values()].some(
-        (facts) => facts.mayFail || facts.hasEffects || facts.writes.size
-      )
+      ![...info.behaviors.values()].some((facts) => facts.mayFail || facts.writes.size)
     );
   return (
     ir.view.kind === 'element' &&
@@ -300,6 +301,7 @@ export function lowerLocalModule(
     'undefined',
     'ReturnType',
     'AbortSignal',
+    'performance',
     'HTMLElement',
   ])
     names.take(name);
@@ -339,8 +341,6 @@ export function lowerLocalModule(
     ir,
     dataUsage: allocDataUsage(ir, names),
     needSameTokens: false,
-    needTextFold: false,
-    needTextContains: false,
     sameTokensName: names.take('sameTokens'),
   };
   const typeOf = (type: ValueType) => tsTypeNode(data, type);
@@ -583,11 +583,6 @@ export function lowerLocalModule(
       },
       equal(expr, left, right) {
         return lowerCheckedEquality(data, unit, expr, left, right);
-      },
-      capability() {
-        throw new TypeError(
-          'Local TypeScript backend received a capability without a realization.'
-        );
       },
       tagged(expr) {
         const type = lookupDataType(ir.types, expr.type);

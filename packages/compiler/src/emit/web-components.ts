@@ -153,7 +153,7 @@ export function emitWebComponentsModule(
   const useValues = (name: string) => useSupport('values', name);
 
   const NATIVE_GLOBALS =
-    'HTMLElement SVGElement Element Node Text Event CustomEvent EventTarget HTMLElementEventMap AddEventListenerOptions EventListenerOptions EventListener EventListenerOrEventListenerObject CSSStyleDeclaration HTMLButtonElement HTMLDivElement HTMLSpanElement HTMLInputElement HTMLImageElement HTMLTextAreaElement Document Window AbortController AbortSignal MutationObserver ResizeObserver Partial Record Object Array String Number Boolean Symbol Reflect Promise Map Set Error RangeError TypeError globalThis document window customElements queueMicrotask setTimeout clearTimeout console'.split(
+    'HTMLElement SVGElement Element Node Text Event CustomEvent EventTarget HTMLElementEventMap AddEventListenerOptions EventListenerOptions EventListener EventListenerOrEventListenerObject CSSStyleDeclaration HTMLButtonElement HTMLDivElement HTMLSpanElement HTMLInputElement HTMLImageElement HTMLTextAreaElement Document Window AbortController AbortSignal MutationObserver ResizeObserver Partial Record Object Array String Number Boolean Symbol Reflect Promise Map Set Error RangeError TypeError globalThis document window performance customElements queueMicrotask setTimeout clearTimeout console'.split(
       ' '
     );
   NATIVE_GLOBALS.forEach((g) => names.take(g));
@@ -1741,8 +1741,6 @@ export function emitWebComponentsModule(
     }
     if (!isDirectExport) out.line(`export { ${className} as ${pubClassName} };`);
 
-    shared.needTextFold ||= ctx.needTextFold;
-    shared.needTextContains ||= ctx.needTextContains;
     shared.needSameTokens ||= ctx.needSameTokens;
   }
 

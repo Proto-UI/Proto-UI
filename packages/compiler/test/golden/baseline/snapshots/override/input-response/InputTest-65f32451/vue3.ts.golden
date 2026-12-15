@@ -2,9 +2,6 @@ import { type ActionDispatch, LiveInputs, committed, deferAction, disposed, obse
 import { bindInputView, keyFacts } from "@proto.ui/compiler/support/elements";
 import { type CSSProperties, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
 
-function protoTextContains(v: string, q: string): boolean {
-    return v.includes(q);
-}
 type Data0 = {
     readonly altKey: boolean;
     readonly code: string;
@@ -20,7 +17,7 @@ const InputTest = defineComponent({
   setup(_props) {
     const $owner = new (LiveInputs)(() => undefined);
     const st_enabled: boolean = true;
-    const fn_preventDefault = (facts: Data0): boolean => protoTextContains(facts.key, " ");
+    const fn_preventDefault = (facts: Data0): boolean => facts.key.includes(" ");
     const fn_text = (): string => "Test";
     const act_run = (): ActionDispatch => {
       if (!$owner.active()) return disposed;
