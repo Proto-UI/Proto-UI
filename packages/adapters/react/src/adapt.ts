@@ -205,9 +205,36 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
     typeof createLogicalInstance
   > | null>(null);
 
-  return function AdaptToReact<TProto extends Prototype<any, any>>(
+  function AdaptToReact<TProto extends Prototype<any, any>>(
     proto: TProto,
     opt: ReactAdapterOptions<ProtoAdapterProps<TProto>> = {}
+  ): ProtoReactComponent<TProto> {
+    const { getProps: _getProps, rootTag: _rootTag, ...childOptions } = opt;
+    const overlayLayerScheduler = resolveOverlayLayerScheduler(
+      opt.overlayLayer,
+      createZIndexOverlayLayerScheduler,
+      sharedOverlayLayerScheduler
+    );
+    // A component type closes over this adaptation's host services. Reuse it
+    // at every depth so React owns keyed relocation and disposal.
+    let childrenByPrototype: WeakMap<Prototype, ProtoReactComponent<Prototype>> | undefined;
+    function authoredChild(declaration: Prototype): ProtoReactComponent<Prototype> {
+      childrenByPrototype ??= new WeakMap();
+      let child = childrenByPrototype.get(declaration);
+      if (!child) {
+        child = createComponent(declaration, childOptions, overlayLayerScheduler, authoredChild);
+        childrenByPrototype.set(declaration, child);
+      }
+      return child;
+    }
+    return createComponent(proto, opt, overlayLayerScheduler, authoredChild);
+  }
+
+  function createComponent<TProto extends Prototype<any, any>>(
+    proto: TProto,
+    opt: ReactAdapterOptions<ProtoAdapterProps<TProto>>,
+    overlayLayerScheduler: OverlayLayerScheduler,
+    authoredChild: (declaration: Prototype) => ProtoReactComponent<Prototype>
   ): ProtoReactComponent<TProto> {
     type Props = ProtoAdapterProps<TProto>;
     const createVisualSink = opt.createVisualSink;
@@ -268,12 +295,6 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
         'track',
         'wbr',
       ].includes(rootTag);
-    const overlayLayerScheduler = resolveOverlayLayerScheduler(
-      opt.overlayLayer,
-      createZIndexOverlayLayerScheduler,
-      sharedOverlayLayerScheduler
-    );
-
     const Component = runtime.forwardRef((props: ReactAdapterProps<Props>, ref: any) => {
       const rootRef = runtime.useRef<HTMLElement | null>(null);
       const paintRefsRef = runtime.useRef(new Map<object, (el: HTMLElement | null) => void>());
@@ -680,6 +701,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
             // Validate before publication. Cache only the blueprint and physical
             // stage: fresh VNodes must still project this render's caller children.
             renderTemplateToReact({ createElement: () => null }, children, {
+              authoredChild,
               decoration,
               paintRefs: null,
             });
@@ -1298,6 +1320,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
       });
 
       const rendered = renderTemplateToReact(runtime, renderCommit.children, {
+        authoredChild,
         slot: props.children,
         decoration: renderCommit.decoration,
         paintRefs: paintRefsRef.current,
@@ -1387,7 +1410,8 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
 
     Component.displayName = `Proto(${proto.name})`;
     return Component;
-  };
+  }
+  return AdaptToReact;
 }
 
 function normalizeRuntime(input: ReactRuntimeInput): ReactRuntime {

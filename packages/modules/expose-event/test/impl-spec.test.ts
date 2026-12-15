@@ -109,6 +109,33 @@ describe('ExposeEventModuleImpl', () => {
     expect(() => h.impl.emit('missing')).toThrow(/unregistered expose\.event/i);
   });
 
+  it('propagates the original failure only for an opted-in event on the same sink', () => {
+    const h = createHarness({
+      requested: createExposeEventDeclaration(),
+      legacy: createExposeEventDeclaration(),
+    });
+    h.impl.registerExposeEvent('requested', {
+      payload: 'json',
+      options: { delivery: 'propagate' },
+    });
+    h.impl.registerExposeEvent('legacy');
+    const delivered: string[] = [];
+    h.setSink((key) => {
+      delivered.push(key);
+      throw false;
+    });
+    h.setPhase('callback');
+    let reason: unknown;
+    try {
+      h.impl.emit('requested');
+    } catch (error) {
+      reason = error;
+    }
+    h.impl.emit('legacy');
+    expect(reason).toBe(false);
+    expect(delivered).toEqual(['requested', 'legacy']);
+  });
+
   it('contains host sink failures at the Adapter boundary', () => {
     const h = createHarness({ ready: createExposeEventDeclaration() });
     h.setSink(() => {

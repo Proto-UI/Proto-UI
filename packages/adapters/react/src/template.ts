@@ -5,10 +5,11 @@ import {
 } from '@proto.ui/adapter-base';
 import {
   mergeTwTokensV0,
+  type Prototype,
   type TemplateChildren,
   type TemplateChild,
   type TemplateNode,
-  type TemplateType,
+  type PrototypeRef,
   type ReservedType,
   type SvgTemplateNode,
   isSvgTemplateNode,
@@ -22,6 +23,7 @@ export type ReactRuntime = {
 };
 
 export type RenderTemplateOptions = {
+  authoredChild?: (prototype: Prototype) => unknown;
   slot?: any;
   decoration?: WebOwnedDecorationStage;
   paintRefs?: Map<object, (el: HTMLElement | null) => void> | null;
@@ -40,8 +42,23 @@ function isReservedType(t: any): t is ReservedType {
   return t && typeof t === 'object' && t.kind === 'slot';
 }
 
-function isPrototypeRef(t: any): t is { kind: 'prototype'; name: string; ref?: any } {
-  return t && typeof t === 'object' && t.kind === 'prototype' && typeof t.name === 'string';
+function isAuthoredChild(t: PrototypeRef): t is PrototypeRef & {
+  ref: Prototype;
+  invocation: { key: unknown; props: object };
+} {
+  const { ref } = t;
+  if (typeof t.name !== 'string' || !ref || typeof ref !== 'object' || !('invocation' in t))
+    return false;
+  const { invocation } = t;
+  return (
+    'setup' in ref &&
+    typeof ref.setup === 'function' &&
+    invocation !== null &&
+    typeof invocation === 'object' &&
+    'props' in invocation &&
+    invocation.props !== null &&
+    typeof invocation.props === 'object'
+  );
 }
 
 const targetKeys = new WeakMap<object, string>();
@@ -136,8 +153,15 @@ function renderChild(
     return opt.slot ?? null;
   }
 
-  if (isPrototypeRef(t)) {
-    throw new Error(ERR_TEMPLATE_PROTOTYPE_REF_V0);
+  if (t && typeof t === 'object' && t.kind === 'prototype') {
+    if (!opt.authoredChild || !isAuthoredChild(t)) throw new Error(ERR_TEMPLATE_PROTOTYPE_REF_V0);
+    const { key, props } = t.invocation;
+    if (typeof key !== 'string' && typeof key !== 'number')
+      throw new TypeError('[React Adapter] child key must be a string or number.');
+    return runtime.createElement(opt.authoredChild(t.ref), {
+      ...props,
+      key: `${typeof key}:${key}`,
+    });
   }
 
   if (typeof t !== 'string') return null;
