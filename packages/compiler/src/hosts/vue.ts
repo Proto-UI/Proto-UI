@@ -47,6 +47,15 @@ const method = (
     block(body)
   );
 
+// Vue's Boolean constructor casts absent props and attribute strings before validation.
+// Preserve the raw value for the checked reader, including fixed-instance presence.
+export function vuePropConstructor(domain: NativeInput['domain']) {
+  if (domain === 'number') return 'Number';
+  if (domain === 'text' || domain === 'text-literal') return 'String';
+  if (domain === 'tokens' || domain === 'text-list') return 'Array';
+  return null;
+}
+
 // Vue patches individual props in sequence. One pre-flush publication keeps sync
 // observers of exposed getters on the last complete set until patching finishes.
 export function vueInputFrame(props: string, name: string, vue: (name: string) => ts.Identifier) {
@@ -185,8 +194,12 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     function input(spec: NativeInput) {
       const name = vueProp(spec.name);
       inputNames.add(name);
+      const constructor = vuePropConstructor(spec.domain);
       const type = f.createAsExpression(
-        f.createAsExpression(f.createNull(), f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)),
+        f.createAsExpression(
+          constructor ? id(constructor) : f.createNull(),
+          f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)
+        ),
         f.createTypeReferenceNode(vue('PropType', true), [spec.type])
       );
       const defaultValue = spec.defaultValue ?? id('undefined');

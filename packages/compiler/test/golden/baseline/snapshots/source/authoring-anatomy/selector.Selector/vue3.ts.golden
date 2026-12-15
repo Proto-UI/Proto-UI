@@ -198,7 +198,7 @@ interface ChoiceInputs {
 const Choice = defineComponent({
   name: "Choice",
   props: {
-    label: { type: null as unknown as PropType<string>, default: "" },
+    label: { type: String as unknown as PropType<string>, default: "" },
     disabled: { type: null as unknown as PropType<boolean>, default: false },
     appearance: { type: Function as PropType<(p: ChoiceProjection) => CSSProperties>, default: undefined },
   },

@@ -21,7 +21,7 @@ interface SyncLeafInputs {
 const SyncLeaf = defineComponent({
   name: "SyncLeaf",
   props: {
-    id: { type: null as unknown as PropType<string>, default: "" },
+    id: { type: String as unknown as PropType<string>, default: "" },
     appearance: { type: Function as PropType<(p: SyncLeafProjection) => CSSProperties>, default: undefined },
   },
   setup($props, { expose: $expose }) {
@@ -82,7 +82,7 @@ interface SyncBranchInputs {
 const SyncBranch = defineComponent({
   name: "SyncBranch",
   props: {
-    id: { type: null as unknown as PropType<string>, default: "" },
+    id: { type: String as unknown as PropType<string>, default: "" },
     appearance: { type: Function as PropType<(p: SyncBranchProjection) => CSSProperties>, default: undefined },
   },
   setup($props, { expose: $expose }) {
@@ -142,8 +142,8 @@ interface OwnerInputs {
 const Owner = defineComponent({
   name: "Owner",
   props: {
-    first: { type: null as unknown as PropType<string>, default: "A" },
-    second: { type: null as unknown as PropType<string>, default: "B" },
+    first: { type: String as unknown as PropType<string>, default: "A" },
+    second: { type: String as unknown as PropType<string>, default: "B" },
   },
   setup($props) {
     const $read = (): OwnerInputs => ({ first: ($props.first as unknown === undefined ? "A" : readText($props.first, "Owner.first")), second: ($props.second as unknown === undefined ? "B" : readText($props.second, "Owner.second")) });

@@ -4,7 +4,7 @@ const Panel = defineComponent({
     name: "Panel",
     props: {
         kind: {
-            type: null as unknown as PropType<"first" | "second">,
+            type: String as unknown as PropType<"first" | "second">,
             default: "first"
         }
     },

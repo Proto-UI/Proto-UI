@@ -44,7 +44,7 @@ interface SyncLeafInputs {
 const SyncLeaf = (Vue as VueConstructor<Vue & { readonly ctx_tone: () => string; readonly ctx_branch_choice: () => string }>).extend({
   name: "SyncLeaf",
   props: {
-    id: { type: null as unknown as PropType<string>, default: "" },
+    id: { type: String as unknown as PropType<string>, default: "" },
     appearance: { type: Function as PropType<(p: SyncLeafProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
   },
   inject: {
@@ -118,7 +118,7 @@ interface SyncBranchInputs {
 const SyncBranch = (Vue as VueConstructor<Vue & { readonly ctx_tone: () => string }>).extend({
   name: "SyncBranch",
   props: {
-    id: { type: null as unknown as PropType<string>, default: "" },
+    id: { type: String as unknown as PropType<string>, default: "" },
     appearance: { type: Function as PropType<(p: SyncBranchProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
   },
   inject: {
@@ -193,8 +193,8 @@ interface SyncTreeInputs {
 const SyncTree = Vue.extend({
   name: "SyncTree",
   props: {
-    first: { type: null as unknown as PropType<string>, default: "A" },
-    second: { type: null as unknown as PropType<string>, default: "B" },
+    first: { type: String as unknown as PropType<string>, default: "A" },
+    second: { type: String as unknown as PropType<string>, default: "B" },
   },
   data() {
     const $vm = this;

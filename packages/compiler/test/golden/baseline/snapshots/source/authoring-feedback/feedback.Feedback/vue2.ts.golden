@@ -45,7 +45,7 @@ interface WrapperInputs {
 const Wrapper = Vue.extend({
   name: "Wrapper",
   props: {
-    label: { type: null as unknown as PropType<string>, default: "before" },
+    label: { type: String as unknown as PropType<string>, default: "before" },
   },
   data() {
     const $vm = this;
@@ -101,10 +101,10 @@ interface FixedInputs {
 const Fixed = Vue.extend({
   name: "Fixed",
   props: {
-    size: { type: null as unknown as PropType<number>, default: 24 },
-    strokeWidth: { type: null as unknown as PropType<number>, default: 2 },
-    stroke: { type: null as unknown as PropType<string>, default: "currentColor" },
-    fill: { type: null as unknown as PropType<string>, default: "none" },
+    size: { type: Number as unknown as PropType<number>, default: 24 },
+    strokeWidth: { type: Number as unknown as PropType<number>, default: 2 },
+    stroke: { type: String as unknown as PropType<string>, default: "currentColor" },
+    fill: { type: String as unknown as PropType<string>, default: "none" },
   },
   data() {
     const $vm = this;
@@ -138,7 +138,7 @@ interface DynamicInputs {
 const Dynamic = Vue.extend({
   name: "Dynamic",
   props: {
-    name: { type: null as unknown as PropType<"curve" | "ring">, default: "curve" },
+    name: { type: String as unknown as PropType<"curve" | "ring">, default: "curve" },
   },
   data() {
     const $vm = this;

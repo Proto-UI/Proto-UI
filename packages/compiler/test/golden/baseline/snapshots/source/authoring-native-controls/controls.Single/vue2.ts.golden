@@ -73,13 +73,13 @@ interface SingleInputs {
 const Single = Vue.extend({
   name: "Single",
   props: {
-    value: { type: null as unknown as PropType<string>, default: undefined },
-    defaultValue: { type: null as unknown as PropType<string>, default: "initial" },
+    value: { type: String as unknown as PropType<string>, default: undefined },
+    defaultValue: { type: String as unknown as PropType<string>, default: "initial" },
     disabled: { type: null as unknown as PropType<boolean>, default: false },
     readOnly: { type: null as unknown as PropType<boolean>, default: false },
-    placeholder: { type: null as unknown as PropType<string>, default: "" },
-    maxLength: { type: null as unknown as PropType<number>, default: 64 },
-    fieldName: { type: null as unknown as PropType<string>, default: "" },
+    placeholder: { type: String as unknown as PropType<string>, default: "" },
+    maxLength: { type: Number as unknown as PropType<number>, default: 64 },
+    fieldName: { type: String as unknown as PropType<string>, default: "" },
   },
   data() {
     const $vm = this;

@@ -15,8 +15,8 @@ interface PInputs {
 const P = Vue.extend({
   name: "P",
   props: {
-    label: { type: null as unknown as PropType<string>, default: "hi" },
-    size: { type: null as unknown as PropType<number>, default: 1 },
+    label: { type: String as unknown as PropType<string>, default: "hi" },
+    size: { type: Number as unknown as PropType<number>, default: 1 },
   },
   data() {
     const $vm = this;

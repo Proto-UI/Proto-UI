@@ -16,8 +16,8 @@ interface SearchInputs {
 const Search = defineComponent({
   name: "Search",
   props: {
-    item: { type: null as unknown as PropType<string>, default: "" },
-    query: { type: null as unknown as PropType<string>, default: "" },
+    item: { type: String as unknown as PropType<string>, default: "" },
+    query: { type: String as unknown as PropType<string>, default: "" },
   },
   setup($props) {
     const $read = (): SearchInputs => ({ item: ($props.item as unknown === undefined ? "" : readText($props.item, "Search.item")), query: ($props.query as unknown === undefined ? "" : readText($props.query, "Search.query")) });

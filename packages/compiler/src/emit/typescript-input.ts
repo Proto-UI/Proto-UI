@@ -49,7 +49,9 @@ export function projectsInputs(body: ComponentBody, facts: BodyAnalysis): boolea
 export function inputShape(ir: Pick<ComponentIR, 'types'>, input: InputBinding) {
   const type = lookupDataType(ir.types, input.type);
   const presence = type?.kind === 'presence';
-  return { inner: presence ? type.value : input.type, presence };
+  const inner = presence ? type.value : input.type;
+  const domain = (presence ? lookupDataType(ir.types, inner) : type)?.kind ?? inner;
+  return { inner, presence, domain };
 }
 
 /** Read and validate a value, not a framework-specific declaration. */

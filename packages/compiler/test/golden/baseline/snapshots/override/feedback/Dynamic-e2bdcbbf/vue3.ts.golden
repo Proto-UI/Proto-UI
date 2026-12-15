@@ -7,7 +7,7 @@ const Dynamic = defineComponent({
     name: "Dynamic",
     props: {
         name: {
-            type: null as unknown as PropType<"curve" | "ring">,
+            type: String as unknown as PropType<"curve" | "ring">,
             default: "curve"
         }
     },

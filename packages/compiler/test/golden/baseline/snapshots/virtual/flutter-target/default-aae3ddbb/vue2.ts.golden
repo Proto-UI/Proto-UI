@@ -10,7 +10,7 @@ const Badge = Vue.extend({
     name: "Badge",
     props: {
         caption: {
-            type: null as unknown as PropType<string>,
+            type: String as unknown as PropType<string>,
             default: "ready"
         }
     },

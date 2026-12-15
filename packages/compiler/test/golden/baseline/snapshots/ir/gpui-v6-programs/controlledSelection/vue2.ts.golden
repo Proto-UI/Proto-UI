@@ -41,15 +41,15 @@ const SelectionControl = Vue.extend({
             required: true
         },
         accepted: {
-            type: null as unknown as PropType<string>,
+            type: String as unknown as PropType<string>,
             required: true
         },
         candidate: {
-            type: null as unknown as PropType<string>,
+            type: String as unknown as PropType<string>,
             required: true
         },
         initial: {
-            type: null as unknown as PropType<string>,
+            type: String as unknown as PropType<string>,
             required: true
         },
         disabled: {
@@ -57,7 +57,7 @@ const SelectionControl = Vue.extend({
             required: true
         },
         prefix: {
-            type: null as unknown as PropType<string>,
+            type: String as unknown as PropType<string>,
             required: true
         },
         appearance: {

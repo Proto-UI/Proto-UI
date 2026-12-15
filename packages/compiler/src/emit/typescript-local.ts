@@ -80,6 +80,7 @@ export interface LocalHostContext {
 /** Public input declaration already resolved by the language compiler. */
 export interface NativeInput {
   name: string;
+  domain?: ReturnType<typeof inputShape>['domain'];
   type: ts.TypeNode;
   optional: boolean;
   defaultValue?: ts.Expression;
@@ -280,6 +281,7 @@ export function lowerLocalModule(
     'Symbol',
     'Number',
     'String',
+    'Array',
     'BigUint64Array',
     'Float64Array',
     'undefined',
@@ -401,11 +403,12 @@ export function lowerLocalModule(
   const controlledNames = new Map<string, string>();
   const inputPlaces = new Map<string, ts.Expression>();
   for (const input of ir.props) {
-    const { inner, presence } = inputShape(ir, input);
+    const { inner, presence, domain } = inputShape(ir, input);
     if (input.controlMode === 'dynamic') controlledNames.set(input.id, input.name);
     const type = input.options ? f.createUnionTypeNode(input.options.map(textType)) : typeOf(inner);
     const raw = host.input({
       name: input.name,
+      domain,
       type,
       optional: presence || input.default !== undefined,
       ...(input.default

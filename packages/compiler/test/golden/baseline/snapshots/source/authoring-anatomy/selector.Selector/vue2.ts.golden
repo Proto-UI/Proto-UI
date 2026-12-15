@@ -255,7 +255,7 @@ interface ChoiceInputs {
 const Choice = (Vue as VueConstructor<Vue & { readonly ctx_current_choice: () => string; readonly puiInj_part_fam_0?: PartDomain<SelectorParts> }>).extend({
   name: "Choice",
   props: {
-    label: { type: null as unknown as PropType<string>, default: "" },
+    label: { type: String as unknown as PropType<string>, default: "" },
     disabled: { type: null as unknown as PropType<boolean>, default: false },
     appearance: { type: Function as PropType<(p: ChoiceProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
   },

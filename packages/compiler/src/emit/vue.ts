@@ -18,7 +18,7 @@ import {
   type ValueType,
 } from '../ir.ts';
 import { affectedObservers, runReadsInputs, type TaskPlan, type LoweredUnit } from '../middle.ts';
-import { vue2Instance, vueInputFrame, type VueApi } from '../hosts/vue.ts';
+import { vue2Instance, vueInputFrame, vuePropConstructor, type VueApi } from '../hosts/vue.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import {
   factory as tsFactory,
@@ -28,7 +28,7 @@ import {
   printExpression,
   printNode,
 } from './typescript-ast.ts';
-import { lowerInputRead, projectsInputs } from './typescript-input.ts';
+import { inputShape, lowerInputRead, projectsInputs } from './typescript-input.ts';
 import { vueProp, VUE2_RES, validateVueProps, vueEvents } from '../targets/host-props.ts';
 import {
   CodeWriter,
@@ -1530,17 +1530,16 @@ function emitComponent(
       'props: {',
       () => {
         for (const p of body.props) {
-          const dt = lookupDataType(ctx.ir.types, p.type);
-          const t = p.options
-            ? emitTextOptions(p.options)
-            : tsType(dt?.kind === 'presence' ? dt.value : p.type);
-          const def =
-            dt?.kind === 'presence'
-              ? 'default: undefined'
-              : p.default === undefined
-                ? 'required: true'
-                : `default: ${p.default.kind === 'tokens' ? `() => ${emitLiteral(p.default)}` : emitLiteral(p.default)}`;
-          w.line(`${pk(vueProp(p.name))}: { type: null as unknown as ${PT}<${t}>, ${def} },`);
+          const { inner, presence, domain } = inputShape(ctx.ir, p);
+          const t = p.options ? emitTextOptions(p.options) : tsType(inner);
+          const def = presence
+            ? 'default: undefined'
+            : p.default === undefined
+              ? 'required: true'
+              : `default: ${p.default.kind === 'tokens' ? `() => ${emitLiteral(p.default)}` : emitLiteral(p.default)}`;
+          w.line(
+            `${pk(vueProp(p.name))}: { type: ${vuePropConstructor(domain)} as unknown as ${PT}<${t}>, ${def} },`
+          );
         }
         for (const [n, tn] of traitProps)
           w.line(`${pk(n)}: { type: Object as ${PT}<${tn}>, default: undefined },`);
@@ -1659,6 +1658,7 @@ export function emitVueModule(
 ): string {
   const names = new NameAllocator();
   if (!host.composition) names.take('Symbol');
+  for (const name of ['Array', 'Number', 'String']) names.take(name);
   const imports = new ImportBag(names);
   const dataUsage = allocDataUsage(unit.ir, names);
   const baseCtx = moduleTsContext(unit, names, imports, dataUsage, {} as HostHooks, options);

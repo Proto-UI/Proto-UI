@@ -35,11 +35,11 @@ const Badge = defineComponent({
     name: "Badge",
     props: {
         label: {
-            type: null as unknown as PropType<string>,
+            type: String as unknown as PropType<string>,
             default: ""
         },
         tone: {
-            type: null as unknown as PropType<string>,
+            type: String as unknown as PropType<string>,
             default: "offline"
         },
         appearance: {

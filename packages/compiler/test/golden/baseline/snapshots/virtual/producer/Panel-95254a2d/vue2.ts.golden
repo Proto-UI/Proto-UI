@@ -28,11 +28,11 @@ const Panel = Vue.extend({
     name: "Panel",
     props: {
         value: {
-            type: null as unknown as PropType<string>,
+            type: String as unknown as PropType<string>,
             default: ""
         },
         second: {
-            type: null as unknown as PropType<string>,
+            type: String as unknown as PropType<string>,
             default: "right"
         }
     },

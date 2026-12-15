@@ -32,7 +32,7 @@ const PropTaskPolicies = Vue.extend({
     name: "PropTaskPolicies",
     props: {
         stamp: {
-            type: null as unknown as PropType<string>,
+            type: String as unknown as PropType<string>,
             default: "one"
         },
         appearance: {

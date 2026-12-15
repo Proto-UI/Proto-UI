@@ -285,7 +285,7 @@ interface AuthoringTabsInputs {
 const AuthoringTabs = Vue.extend({
   name: "AuthoringTabs",
   props: {
-    defaultValue: { type: null as unknown as PropType<string>, default: "alpha" },
+    defaultValue: { type: String as unknown as PropType<string>, default: "alpha" },
     appearance: { type: Function as PropType<(p: AuthoringTabsProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
   },
   data() {

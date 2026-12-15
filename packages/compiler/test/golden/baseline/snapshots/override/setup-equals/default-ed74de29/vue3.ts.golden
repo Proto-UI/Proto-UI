@@ -21,8 +21,8 @@ interface ParityInputs {
 const Parity = defineComponent({
   name: "Parity",
   props: {
-    a: { type: null as unknown as PropType<number>, required: true },
-    b: { type: null as unknown as PropType<number>, required: true },
+    a: { type: Number as unknown as PropType<number>, required: true },
+    b: { type: Number as unknown as PropType<number>, required: true },
     key_same_true: { type: null as unknown as PropType<boolean>, required: true },
     key_distinct_false: { type: null as unknown as PropType<boolean>, required: true },
     key_nested_same_true: { type: null as unknown as PropType<boolean>, required: true },

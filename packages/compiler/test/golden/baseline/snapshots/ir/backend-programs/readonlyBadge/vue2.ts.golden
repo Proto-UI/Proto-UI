@@ -33,7 +33,7 @@ const DeliveryBadge = Vue.extend({
             required: true
         },
         caption: {
-            type: null as unknown as PropType<string>,
+            type: String as unknown as PropType<string>,
             required: true
         },
         appearance: {

@@ -396,9 +396,9 @@ interface RowsInputs {
 const Rows = Vue.extend({
   name: "Rows",
   props: {
-    items: { type: null as unknown as PropType<Data0>, required: true },
-    extent: { type: null as unknown as PropType<number>, default: 20 },
-    position: { type: null as unknown as PropType<number>, default: 0 },
+    items: { type: Array as unknown as PropType<Data0>, required: true },
+    extent: { type: Number as unknown as PropType<number>, default: 20 },
+    position: { type: Number as unknown as PropType<number>, default: 0 },
   },
   data() {
     const $vm = this;
@@ -537,8 +537,8 @@ const Fade = Vue.extend({
   name: "Fade",
   props: {
     shown: { type: null as unknown as PropType<boolean>, default: true },
-    ms: { type: null as unknown as PropType<number>, default: 80 },
-    noise: { type: null as unknown as PropType<number>, default: 0 },
+    ms: { type: Number as unknown as PropType<number>, default: 80 },
+    noise: { type: Number as unknown as PropType<number>, default: 0 },
   },
   data() {
     const $vm = this;
@@ -611,7 +611,7 @@ const Quiet = Vue.extend({
   name: "Quiet",
   props: {
     shown: { type: null as unknown as PropType<boolean>, default: true },
-    ms: { type: null as unknown as PropType<number>, default: 80 },
+    ms: { type: Number as unknown as PropType<number>, default: 80 },
   },
   data() {
     const $vm = this;
@@ -672,7 +672,7 @@ interface PresentationInputs {
 const Presentation = Vue.extend({
   name: "Presentation",
   props: {
-    items: { type: null as unknown as PropType<Data0>, required: true },
+    items: { type: Array as unknown as PropType<Data0>, required: true },
   },
   data() {
     const $vm = this;

@@ -7,19 +7,19 @@ const Fixed = defineComponent({
     name: "Fixed",
     props: {
         size: {
-            type: null as unknown as PropType<number>,
+            type: Number as unknown as PropType<number>,
             default: 24
         },
         strokeWidth: {
-            type: null as unknown as PropType<number>,
+            type: Number as unknown as PropType<number>,
             default: 2
         },
         stroke: {
-            type: null as unknown as PropType<string>,
+            type: String as unknown as PropType<string>,
             default: "currentColor"
         },
         fill: {
-            type: null as unknown as PropType<string>,
+            type: String as unknown as PropType<string>,
             default: "none"
         }
     },

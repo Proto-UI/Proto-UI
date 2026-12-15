@@ -13,7 +13,7 @@ const ContextProvider = Vue.extend({
     name: "ContextProvider",
     props: {
         value: {
-            type: null as unknown as PropType<string>,
+            type: String as unknown as PropType<string>,
             required: true
         }
     },

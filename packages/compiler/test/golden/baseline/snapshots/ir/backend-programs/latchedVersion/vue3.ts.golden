@@ -11,7 +11,7 @@ const LatchedVersion = defineComponent({
     name: "LatchedVersion",
     props: {
         initial: {
-            type: null as unknown as PropType<number>,
+            type: Number as unknown as PropType<number>,
             default: 0
         },
         appearance: {

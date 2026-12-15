@@ -285,7 +285,7 @@ interface AsyncTabsOwnerInputs {
 const AsyncTabsOwner = Vue.extend({
   name: "AsyncTabsOwner",
   props: {
-    defaultValue: { type: null as unknown as PropType<string>, default: "alpha" },
+    defaultValue: { type: String as unknown as PropType<string>, default: "alpha" },
     appearance: { type: Function as PropType<(p: AsyncTabsOwnerProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
   },
   data() {

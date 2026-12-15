@@ -252,7 +252,7 @@ interface AsyncTabsOwnerInputs {
 const AsyncTabsOwner = defineComponent({
   name: "AsyncTabsOwner",
   props: {
-    defaultValue: { type: null as unknown as PropType<string>, default: "alpha" },
+    defaultValue: { type: String as unknown as PropType<string>, default: "alpha" },
     appearance: { type: Function as PropType<(p: AsyncTabsOwnerProjection) => CSSProperties>, default: undefined },
   },
   setup($props, { expose: $expose }) {

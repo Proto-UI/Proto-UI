@@ -28,7 +28,7 @@ const DynamicSelection = defineComponent({
     name: "DynamicSelection",
     props: {
         selection: {
-            type: null as unknown as PropType<string>,
+            type: String as unknown as PropType<string>,
             default: undefined
         },
         appearance: {

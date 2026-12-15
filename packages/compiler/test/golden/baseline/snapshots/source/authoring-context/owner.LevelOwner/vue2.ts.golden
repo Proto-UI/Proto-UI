@@ -102,7 +102,7 @@ interface LevelOwnerInputs {
 const LevelOwner = Vue.extend({
   name: "LevelOwner",
   props: {
-    seed: { type: null as unknown as PropType<string>, default: "first" },
+    seed: { type: String as unknown as PropType<string>, default: "first" },
     appearance: { type: Function as PropType<(p: LevelOwnerProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
   },
   data() {

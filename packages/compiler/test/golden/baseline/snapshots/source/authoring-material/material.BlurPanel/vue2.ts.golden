@@ -49,7 +49,7 @@ interface BlurPanelInputs {
 const BlurPanel = Vue.extend({
   name: "BlurPanel",
   props: {
-    mode: { type: null as unknown as PropType<"auto" | "opaque">, default: "auto" },
+    mode: { type: String as unknown as PropType<"auto" | "opaque">, default: "auto" },
     preferenceSource: { type: Object as PropType<WebPreferenceSource>, default: undefined },
     materialProvider: { type: Object as PropType<MaterialHostProvider>, default: undefined },
   },

@@ -4,7 +4,7 @@ const Input = defineComponent({
     name: "Input",
     props: {
         label: {
-            type: null as unknown as PropType<string>,
+            type: String as unknown as PropType<string>,
             default: "input"
         }
     },

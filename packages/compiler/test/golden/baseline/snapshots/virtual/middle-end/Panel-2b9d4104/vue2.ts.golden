@@ -20,7 +20,7 @@ const Panel = Vue.extend({
     name: "Panel",
     props: {
         base: {
-            type: null as unknown as PropType<number>,
+            type: Number as unknown as PropType<number>,
             default: 1
         },
         appearance: {
