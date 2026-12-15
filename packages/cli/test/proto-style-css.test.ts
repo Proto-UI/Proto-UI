@@ -1291,6 +1291,53 @@ describe('proto style css renderer', () => {
       expect(css).not.toContain('Unsupported Proto UI style tokens');
     }
   );
+  it('emits transition-none after transition-* utilities so reduced-motion suppression wins the cascade', () => {
+    const tokens = [
+      'duration-150',
+      'ease-in-out',
+      'transition-all',
+      'transition-colors',
+      'transition-none',
+      'transition-opacity',
+      'transition-shadow',
+      'transition-transform',
+    ];
+    for (const css of [
+      renderProtoStyleTokenCss(tokens),
+      renderProtoShadowSplitStyleArtifact(tokens).cssText,
+    ]) {
+      const transitionNone = css.indexOf('[data-pui-style~="transition-none"]');
+      expect(transitionNone).toBeGreaterThan(-1);
+      for (const other of [
+        'transition-all',
+        'transition-colors',
+        'transition-opacity',
+        'transition-shadow',
+        'transition-transform',
+        'duration-150',
+        'ease-in-out',
+      ]) {
+        const index = css.indexOf(`[data-pui-style~="${other}"]`);
+        expect(index, other).toBeGreaterThan(-1);
+        expect(transitionNone, `transition-none after ${other}`).toBeGreaterThan(index);
+      }
+    }
+  });
+  it('emits animate-none after animate-* utilities so reduced-motion suppression wins the cascade', () => {
+    const tokens = ['animate-in', 'animate-none', 'animate-out', 'animate-spin'];
+    for (const css of [
+      renderProtoStyleTokenCss(tokens),
+      renderProtoShadowSplitStyleArtifact(tokens).cssText,
+    ]) {
+      const animateNone = css.indexOf('[data-pui-style~="animate-none"]');
+      expect(animateNone).toBeGreaterThan(-1);
+      for (const other of ['animate-in', 'animate-out', 'animate-spin']) {
+        const index = css.indexOf(`[data-pui-style~="${other}"]`);
+        expect(index, other).toBeGreaterThan(-1);
+        expect(animateNone, `animate-none after ${other}`).toBeGreaterThan(index);
+      }
+    }
+  });
   it('emits explicit leading overrides after text-size utilities', () => {
     const css = renderProtoStyleTokenCss(['leading-6', 'text-sm']);
 
