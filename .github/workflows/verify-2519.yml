@@ -1,11 +1,11 @@
-name: Verify field observers and task publication
+name: Check retained public regressions against merged source
 on:
   push:
     branches: [verify/2519-after-2609-search-and-regressions]
 permissions:
   contents: read
 jobs:
-  r4:
+  regressions:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -24,77 +24,208 @@ jobs:
           ignore-scripts: 'true'
           activate-corepack: 'false'
           install: 'false'
-      - name: Bind the feature delta to the reviewed tree
+      - name: Bind the merged checkout and build its declared compiler closure
         working-directory: work
         run: |
           set -euo pipefail
           test '${{ runner.environment }}' = github-hosted
           test "$(git rev-parse HEAD)" = 987a27145f558936e62f646128e0689976dd6a55
           test "$(git rev-parse 'HEAD^{tree}')" = f5452045b3b49f85d99f797faff1b6f1083feb18
-          git apply ../driver/.github/workflows/2519-r4.patch
-          sha256sum --check - <<'SHA'
-          0e1b3b2678432cabf613e7e524881276061db401cab9675449d3c292f10c1108  packages/compiler/src/emit/typescript-local.ts
-          1236f342d3450acf3809e76facfa3934fdf8517fae8eb1080a440c8f4736f731  packages/compiler/src/emit/ts-common.ts
-          dd1b2382e91093e476ae652277773b0922fb0432d757d10f12c6e2351e2405ea  packages/compiler/src/emit/typescript-flow.ts
-          45b6c9107c8b47803c3c7a6f144d1112221a3f2d1f39ac10e4e538b30740724e  packages/compiler/test/input-entry.node-test.mjs
-          db0ce5665ac801fac706793890cdc06733dffeb7f4ba3d6ecd8c3002f7a79fad  packages/compiler/test/observer-publication-order.node-test.mjs
-          SHA
           corepack pnpm@10.32.1 install --frozen-lockfile --ignore-scripts
-          echo "PUI_CHROMIUM_EXECUTABLE=$(command -v google-chrome)" >> "$GITHUB_ENV"
-          google-chrome --version
-          node --version
-      - name: Compiler gates with normal package dependencies
-        id: gates
-        working-directory: work
-        run: corepack pnpm@10.32.1 -s check:compiler-gates
-      - name: Verify entry order, native hosts, selective task publications and generated mutations
-        if: always() && steps.gates.outcome != 'skipped'
+          corepack pnpm@10.32.1 -s check:compiler-gates
+      - name: Observe label attach, stale abort, aborted reattach and stale route
+        id: label
         working-directory: work
         run: |
           set -euo pipefail
-          node --test --test-concurrency=1 --test-reporter=spec packages/compiler/test/{observer-publication-order,task-publication-fields,vue-staged-observers,input-entry,publication-cells-vue,target-representation,local-only-web,local-only-react,native-action-observation-property,ownership,public-action-values-web,typescript-ast,react-ast,feedback,emit-data-dependencies}.node-test.mjs
-      - name: Rebuild snapshots and identify exact migrated consumers
-        id: snapshots
-        if: always() && steps.gates.outcome != 'skipped'
-        working-directory: work
-        run: |
-          set -euo pipefail
-          node packages/compiler/test/golden/capture.mjs --update
-          git diff --binary -- packages/compiler/test/golden/baseline > "$RUNNER_TEMP/golden.patch"
-          git ls-files -omd --exclude-standard -z -- packages/compiler/test/golden/baseline | sort -zu > "$RUNNER_TEMP/names"
-          tar -czf "$RUNNER_TEMP/generated.tar.gz" --null --files-from="$RUNNER_TEMP/names"
-          node --input-type=module <<'JS'
-          import assert from 'node:assert/strict';
-          import {writeFileSync} from 'node:fs';
-          import {readBaseline,baselineBytes,canonicalBytes,MAX_BASELINE_BYTES,MAX_BASELINE_STORAGE_BYTES} from './packages/compiler/test/golden/harness.mjs';
-          import {analyzeComponent} from './packages/compiler/src/middle.ts';
-          import {supportsLocalModule} from './packages/compiler/src/emit/typescript-local.ts';
-          const snapshot=readBaseline(),counts={},changed=[],legacy=[];
-          assert.equal(snapshot.size,2261);
-          for(const [key,source] of snapshot){
-           const host=key.endsWith('/react.tsx.golden')?'react':key.endsWith('/vue3.ts.golden')?'vue3':key.endsWith('/vue2.ts.golden')?'vue2':undefined;
-           if(!host) continue;
-           const prefix=key.slice(0,key.lastIndexOf('/')),raw=snapshot.get(prefix+'/ir.json.golden');
-           const ir=JSON.parse(raw);const plan=analyzeComponent(ir,host);const native=supportsLocalModule(plan);
-           const row=counts[host]??={native:0,legacy:0};row[native?'native':'legacy']++;
-           if(!native)legacy.push(key);
-           if(native&&ir.observers?.length)changed.push(key);
+          f=packages/modules/control-label/test/attach-2519.test.ts
+          test ! -e "$f"
+          cat > "$f" <<'TYPESCRIPT'
+          import { expect, it, vi } from 'vitest';
+          import { createControlLabelRef } from '@proto.ui/core';
+          import { createWebControlLabelParticipant } from '../src/web';
+
+          async function activate(el: HTMLElement) {
+            for (const kind of ['pointerdown','pointerup']) el.dispatchEvent(new PointerEvent(kind, {pointerId:1,button:0,bubbles:true,composed:true,cancelable:true,clientX:10,clientY:10}));
+            el.dispatchEvent(new MouseEvent('click',{bubbles:true,composed:true,cancelable:true,button:0,detail:1}));
+            await new Promise<void>(resolve=>setTimeout(resolve,0));
           }
-          const result={total:snapshot.size,counts,changed,legacy,bytes:baselineBytes(),canonical:canonicalBytes()};
-          console.log('R4 route totals',counts,'native with observers',changed);writeFileSync(process.env.RUNNER_TEMP+'/routes.json',JSON.stringify(result,null,2));
-          assert.deepEqual(counts,{react:{native:247,legacy:69},vue2:{native:239,legacy:68},vue3:{native:239,legacy:68}});assert.equal(changed.length,9);
-          JS
-      - uses: actions/upload-artifact@v4
-        if: always() && steps.snapshots.outcome != 'skipped'
-        with:
-          name: r4-snapshots-${{ github.run_id }}-${{ github.run_attempt }}
-          retention-days: 14
-          if-no-files-found: error
-          path: |
-            ${{ runner.temp }}/generated.tar.gz
-            ${{ runner.temp }}/golden.patch
-            ${{ runner.temp }}/routes.json
-      - name: Verify full golden corpus and storage budgets
-        if: always() && steps.snapshots.outcome != 'skipped'
+          for (const scenario of ['previous abort','already aborted','superseded surface']) {
+           it('2336 target reattachment: '+scenario,async()=>{
+           const ref=createControlLabelRef(),label=createWebControlLabelParticipant(),target=createWebControlLabelParticipant();
+           const el=document.createElement('div');el.textContent='Name';
+           const first=document.createElement('button'), second=document.createElement('button'), next=document.createElement('button');
+           document.body.append(el,first,second,next);
+           const a=new AbortController(), b=new AbortController(), labelSignal=new AbortController();
+           const options={naming:true,activation:true},one=vi.fn(),two=vi.fn();
+           const route={surface:first,subscribe(change:()=>void){notify=change;change();}};let notify:()=>void;
+           try {
+            label.update({controlLabel:ref});label.attach(el,labelSignal.signal,options);
+            target.update({controlLabel:ref});target.attach(first,a.signal,options,one,scenario==='superseded surface'?route:undefined);
+            expect(el.id).toBeTruthy();expect(first.getAttribute('aria-labelledby')).toBe(el.id);
+            target.attach(second,b.signal,options,two);expect(first.getAttribute('aria-labelledby')).toBeNull();expect(second.getAttribute('aria-labelledby')).toBe(el.id);
+            await activate(el);expect(two).toHaveBeenCalledOnce();expect(one).not.toHaveBeenCalled();
+            if(scenario==='previous abort')a.abort();
+            if(scenario==='already aborted')target.attach(next,AbortSignal.abort(),options,one);
+            if(scenario==='superseded surface'){route.surface=next;notify!();}
+            await activate(el);const facts=[first.getAttribute('aria-labelledby'),second.getAttribute('aria-labelledby'),next.getAttribute('aria-labelledby'),one.mock.calls.length,two.mock.calls.length];
+            console.log('label',scenario,facts);expect(facts).toEqual([null,scenario==='already aborted'?null:el.id,null,0,scenario==='already aborted'?1:2]);
+           } finally {a.abort();b.abort();labelSignal.abort();document.body.replaceChildren();}
+           });
+          }
+          TYPESCRIPT
+          node node_modules/vitest/vitest.mjs run --maxWorkers=1 --no-file-parallelism --reporter=verbose "$f" packages/modules/control-label/test/web.test.ts
+      - name: Diagnose current authoring, validation and native React consumers
+        if: always() && steps.label.outcome != 'skipped'
         working-directory: work
-        run: node --test --test-concurrency=1 packages/compiler/test/{golden-snapshot,golden-storage}.node-test.mjs
+        run: |
+          set -euo pipefail
+          f=packages/compiler/test/retained-2519.node-test.mjs
+          test ! -e "$f"
+          cat > "$f" <<'JAVASCRIPT'
+          import assert from 'node:assert/strict';
+          import test from 'node:test';
+          import { writeFile, mkdtemp, rm } from 'node:fs/promises';
+          import { pathToFileURL } from 'node:url';
+          import { join } from 'node:path';
+          import { createElement, act, createRef } from 'react';
+          import { createRoot } from 'react-dom/client';
+          import { renderToStaticMarkup } from 'react-dom/server';
+          import { Window } from 'happy-dom';
+          import { AUTHORING_DECLARATIONS, analyzeProtoProgram, createProtoProgram } from '../src/frontend.ts';
+          import { produceComponentIR } from '../src/producer.ts';
+          import { lowerDomains } from '../src/domains.ts';
+          import { validateComponent } from '../src/targets/validate.ts';
+          import { emitReact } from '../src/targets/react.ts';
+          import { emitVue2 } from '../src/targets/vue2.ts';
+          import { emitVue3 } from '../src/targets/vue3.ts';
+          import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+          import { localCounter } from './fixtures/backend-programs.ts';
+          const [dynamic, stable, signs, badge, host] = ["import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';\n     function makeFamily() {\n       return createAnatomyFamily('dyn', { roles: { root: {} } });\n     }\n     export default definePrototype({\n       name: 'dyn-root',\n       setup(def) {\n         def.anatomy.claim(makeFamily(), { role: 'root' });\n         return (r) => r.el('div');\n       },\n     });", "import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';\n     function makeFamily() {\n       return createAnatomyFamily('static-fam', { roles: { root: {} } });\n     }\n     const family = makeFamily();\n     export default definePrototype({\n       name: 'static-root',\n       setup(def) {\n         def.anatomy.claim(family, { role: 'root' });\n         return (r) => r.el('div');\n       },\n     });", "import { definePrototype } from '@proto.ui/core/authoring';\n     function make(step: number, opts: { offset: number }) {\n       return definePrototype({\n         name: 'neg-default',\n         setup(def) {\n           const props = def.props.define({\n             neg: { type: 'number', default: -step },\n             pos: { type: 'number', default: +step },\n             doubleNeg: { type: 'number', default: -(-step) },\n             negOpt: { type: 'number', default: -opts.offset },\n           });\n           return (r) => r.el('span', {}, [r.get(props.pos) === 5 && r.get(props.neg) === -5 && r.get(props.doubleNeg) === 5 && r.get(props.negOpt) === -7 ? 'ok' : 'bad']);\n         },\n       });\n     }\n     export default make(5, { offset: 7 });", "import { definePrototype } from '@proto.ui/core/authoring';\n     export const Badge = definePrototype({\n       name: 'badge',\n       setup(def) {\n         const props = def.props.define({\n           tone: { type: 'enum', options: ['info', 'warn'] },\n         });\n         return (r) => r.el('span', {}, [r.get(props.tone)]);\n       },\n     });", "import { definePrototype } from '@proto.ui/core/authoring';\n     import { Badge } from './badge.ts';\n     export default definePrototype({\n       name: 'host-good-enum',\n       setup(def) {\n         const props = def.props.define({\n           urgent: { type: 'boolean', default: false },\n           label: { type: 'string', default: 'info' },\n         });\n         return (r) => r.el('div', {}, [\n           r.child(Badge, { key: 'k', props: { tone: r.get(props.urgent) ? 'warn' : 'info' } }),\n         ]);\n       },\n     });"];
+          async function workspace(t, code, sibling) {
+           const root=await mkdtemp(join(import.meta.dirname,'after-2519-'));
+           t.after(()=>rm(root,{recursive:true,force:true}));
+           const fileName=join(root,'entry.ts');
+           if (sibling) await writeFile(join(root,'badge.ts'),sibling);
+           await writeFile(fileName,code);
+           const program=createProtoProgram({rootNames:[fileName],currentDirectory:root,compilerOptions:{paths:{'@proto.ui/core/authoring':[AUTHORING_DECLARATIONS]}}});
+           return {program,fileName,root,produce:()=>produceComponentIR(program,{fileName,publicName:'Probe',exportName:'default'})};
+          }
+          function produced(p) {
+           const r=p.produce();assert.equal(r.status,'produced',JSON.stringify(r.diagnostics));validateComponent(r.component);return r.component;
+          }
+          async function rendered(root,code,name='Probe') {
+           const out=join(root,'view.ts');await writeFile(out,code);return (await import(pathToFileURL(out).href))[name];
+          }
+          test('2320 setup allocation and valid module allocation',async t=>{
+           const baseline=produced(await workspace(t,stable));assert.equal(baseline.families.length,1);
+           const actual=(await workspace(t,dynamic)).produce();console.log('anatomy',actual.status,actual.diagnostics?.map(d=>d.capabilityKey));
+           assert.equal(actual.status,'unavailable');assert.ok(actual.diagnostics.some(d=>d.capabilityKey==='producer/anatomy-family-lifetime'));
+          });
+          test('2320 signed scalar and nested option defaults',async t=>{
+           const p=await workspace(t,signs);const ir=produced(p);const code=emitReact(ir);const probe=await rendered(p.root,code);const html=renderToStaticMarkup(createElement(probe,{}));console.log('signed captures',html);assert.equal(html,'<span>ok</span>');
+          });
+          test('2320 enum children',async t=>{
+           const p=await workspace(t,host,badge);const ir=produced(p);const tone=ir.view.children[0].props.find(x=>x.name==='tone').fn;
+           const label=ir.props.find(x=>x.name==='label').id;
+           for (const [kind,value,deps] of [['wrong constant',{kind:'lit',value:{kind:'text',value:'bogus'}},[]],['open string',{kind:'prop',id:label},[label]]]) await t.test(kind,()=>{
+           const copy=structuredClone(ir),fn=copy.behaviors.find(x=>x.binding.id===tone);fn.dependencies=deps;fn.body=[{kind:'return',value,source:ir.source}];assert.throws(()=>validateComponent(copy),e=>e.code==='child-input');
+           });
+           const code=emitReact(ir);
+           await t.test('typed SDK',()=>typecheckNativeModule(code,'react'));
+           await t.test('native React',async()=>{const probe=await rendered(p.root,code);for (const urgent of [true,false]) assert.equal(renderToStaticMarkup(createElement(probe,{urgent})),'<div><span>'+(urgent?'warn':'info')+'</span></div>');});
+          });
+          test('2320 presence of unit through repeated actual React renders',async t=>{
+           const ir=localCounter();const {source}=ir;
+           ir.props=[{id:'flag',name:'flag',type:'data:0',source}];ir.types=[{kind:'presence',value:'unit',source}];
+           const init=ir.behaviors.find(b=>b.binding.id==='initialCount');init.dependencies=[];init.body=[{kind:'return',source,value:{kind:'lit',value:{kind:'number',bits:'0000000000000000'}}}];
+           ir.behaviors.push({binding:{id:'watch',name:'watch',type:'data:0',source},phase:'pure',params:[],dependencies:['flag'],body:[{kind:'return',value:{kind:'prop',id:'flag'},source}]});
+           ir.observers=[{watched:['watch'],fn:'increment',source}];validateComponent(ir);
+           const tmp=await mkdtemp(join(import.meta.dirname,'unit-2519-')); t.after(()=>rm(tmp,{recursive:true,force:true}));
+           const component=await rendered(tmp,emitReact(ir),ir.name);const win=new Window();const prev=[globalThis.window,globalThis.document,globalThis.IS_REACT_ACT_ENVIRONMENT];
+           globalThis.window=win;globalThis.document=win.document;globalThis.IS_REACT_ACT_ENVIRONMENT=true;
+           const container=document.body.appendChild(document.createElement('div'));const root=createRoot(container);const ref=createRef();const seen=[];
+           try {for(const props of [{},{},{flag:undefined},{flag:undefined},{},{}]){await act(async()=>root.render(createElement(component,{ref,...props})));seen.push(ref.current.count);}console.log('presence unit',seen);assert.deepEqual(seen,[0,0,1,1,2,2]);}
+           finally{await act(async()=>root.unmount());[globalThis.window,globalThis.document,globalThis.IS_REACT_ACT_ENVIRONMENT]=prev;win.close();}
+          });
+          test('2336 bitwise coercion and unknown operands, including all assignments',async t=>{
+           const {program}=await workspace(t,"export function bad(flag: boolean, text: string, unk: any) {\n  let n = 1;\n  const a = ~flag;\n  const b = flag & 1;\n  const c = flag | 1;\n  const d = flag ^ 1;\n  const e = text << 1;\n  const f = text >> 1;\n  const g = text >>> 1;\n  n &= flag as any;\n  n |= unk;\n  n ^= unk;\n  n <<= unk;\n  n >>= unk;\n  n >>>= unk;\n  const h = ~unk;\n  return [a, b, c, d, e, f, g, h, n];\n}\nexport function good(x: number, y: number) {\n  let n = ~x;\n  n &= y;\n  n |= y;\n  n ^= y;\n  n <<= 1;\n  n >>= 1;\n  n >>>= 1;\n  return (x & y) | (x ^ y) | (x << 1) | (x >> 1) | (x >>> 1) | n;\n}\n");const {diagnostics}=analyzeProtoProgram(program);
+           const coercions=diagnostics.filter(d=>d.code==='PUI_IMPLICIT_COERCION');const missing=diagnostics.filter(d=>d.capabilityKey==='frontend/numeric-operand-domain');const locations=d=>d.map(x=>x.location.line);const actual=[locations(coercions),locations(missing)];console.log('bitwise',actual);assert.deepEqual(actual,[[3,4,5,6,7,8,9],[10,11,12,13,14,15,16]]);
+          });
+
+          test('2336 generated global bindings',async t=>{
+           const p=await workspace(t,"import { createContextKey, definePrototype } from '@proto.ui/core/authoring';\n\nconst HTMLElement = createContextKey<string>('html-el');\nconst String = createContextKey<string>('str');\nconst RangeError = createContextKey<string>('range-err');\nconst Symbol = createContextKey<string>('sym');\n\nexport default definePrototype({\n  name: 'global-safe',\n  setup(def) {\n    def.context.provide(HTMLElement, () => 'a');\n    def.context.provide(String, () => 'b');\n    def.context.provide(RangeError, () => 'c');\n    def.context.provide(Symbol, () => 'd');\n    const open = def.state.define<boolean>('open', { initialize: () => true });\n    def.expose.state('open', open);\n    return (view) => view.el('div', {}, [view.get(open) ? 'yes' : 'no']);\n  },\n});\n"); const base=produced(p);
+           for (const [name,emit] of [['react',emitReact],['vue2',emitVue2],['vue3',emitVue3]])for (const shell of [false,true])await t.test(name+(shell?' shell':' shared'),()=>{
+            const ir=structuredClone(base);if(shell)ir.capabilities=[{kind:'focus',inputs:[],source:ir.source}];
+            const s=emit(ir);const shadow=[...s.matchAll(/\b(?:const|let|var|function)\s+(String|RangeError|HTMLElement|Symbol|Object)\b/g)].map(x=>x[1]);console.log(name,shell,'shadowed',shadow);typecheckNativeModule(s,name);assert.deepEqual(shadow,[]);
+           });
+          });
+          test('2336 domain publisher reuse through external entries',async t=>{
+           const base=lowerDomains(produced(await workspace(t,"import { asFocusable, definePrototype } from '@proto.ui/core/authoring';\nexport default definePrototype({name:'domain-test', setup(def) {\n const focus=asFocusable();const contrast=def.meta.preference('preference.contrast');\n def.expose.state('focusVisible',focus.focusVisible);def.expose.state('contrast',contrast);\n return r=>r.el('div',{},[r.get(contrast)]);\n}});")));validateComponent(base);const span=base.source;
+           const publishId=base.capabilities.find(x=>x.kind==='preferences').meta.publish;
+           for (const key of ['focus','preferences'])for(const role of ['action','connection'])await t.test(key+' '+role,()=>{
+           const ir=structuredClone(base); const fn=ir.capabilities.find(x=>x.kind===key).meta.publish;
+           if(role==='action')ir.actions.push({name:'leak',fn});else ir.connections=[{event:'press.commit',fn,source:span}];
+           assert.throws(()=>validateComponent(ir),e=>e.code==='illegal-effect');
+           });
+            const pureFn = (id, type, value) => ({
+              binding: { id, name: id, type, source: span },
+              phase: 'pure',
+              params: [],
+              dependencies: [],
+              body: [{ kind: 'return', value: { kind: 'lit', value: { kind: type, value } }, source: span }],
+            });
+
+            // Reusing private preferences publisher as a boundary capability callback must be rejected.
+            await t.test('boundary callback',()=>{
+            const withBoundary = structuredClone(base);
+            withBoundary.behaviors.push(pureFn('fn_open_true', 'bool', true));
+            withBoundary.capabilities.push(
+              {
+                kind: 'overlay',
+                source: span,
+                inputs: [{ name: 'open', fn: 'fn_open_true', source: span }],
+              },
+              {
+                kind: 'boundary',
+                source: span,
+                inputs: [],
+                callback: publishId,
+              }
+            );
+            assert.throws(
+              () => validateComponent(withBoundary),
+              (err) => err?.code === 'illegal-effect'
+            );
+
+            // Reusing private preferences publisher as an image-view capability callback must be rejected.
+            });
+            await t.test('image callback',()=>{
+            const withImageView = structuredClone(base);
+            withImageView.behaviors.push(
+              pureFn('fn_src', 'text', 'a.png'),
+              pureFn('fn_alt', 'text', 'pic'),
+              pureFn('fn_dec', 'bool', false),
+              pureFn('fn_fit', 'text', 'cover')
+            );
+            withImageView.capabilities.push({
+              kind: 'image-view',
+              source: span,
+              inputs: [
+                { name: 'src', fn: 'fn_src', source: span },
+                { name: 'alt', fn: 'fn_alt', source: span },
+                { name: 'decorative', fn: 'fn_dec', source: span },
+                { name: 'fit', fn: 'fn_fit', source: span },
+              ],
+              callback: publishId,
+            });
+            withImageView.view = { kind: 'element', tag: 'native-control', source: span, children: [] };
+            assert.throws(
+              () => validateComponent(withImageView),
+              (err) => err?.code === 'illegal-effect'
+            );
+
+           });
+          });
+          JAVASCRIPT
+          node --test --test-concurrency=1 --test-reporter=spec "$f"
