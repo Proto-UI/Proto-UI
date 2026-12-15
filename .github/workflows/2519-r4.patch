@@ -93,7 +93,38 @@
            },
            task: {
              plan,
-@@ -1201,7 +1248,7 @@
+@@ -1160,17 +1207,19 @@
+           const method = id(fnNames.get(key)!);
+           properties.push(property(action.name, cleanup ? arrow(call(method)) : method));
+         }
+-      if (cleanup)
+-        params.push(
+-          f.createParameterDeclaration(
+-            undefined,
+-            undefined,
+-            cleanup,
+-            undefined,
+-            undefined,
+-            actions('dispatchAction')
+-          )
+-        );
++      // Cleanup actions are nullary. Their dispatcher is private to the implementation.
++      const implementationParams = cleanup
++        ? [
++            f.createParameterDeclaration(
++              undefined,
++              undefined,
++              cleanup,
++              undefined,
++              undefined,
++              actions('dispatchAction')
++            ),
++          ]
++        : params;
+       if (stageWrites)
+         for (const field of facts.writes) {
+           const binding = fields.get(field)!.field.binding,
+@@ -1201,7 +1250,7 @@
              commit: {
                delivery,
                result: implicitUnit ? 'void' : fn.binding.type === 'unit' ? 'unit' : 'value',
@@ -101,6 +132,15 @@
 +              ...(stageWrites && { publish: publishSegment(environment) }),
              },
            }
+         )
+@@ -1249,7 +1298,7 @@
+           undefined,
+           fnNames.get(key)!,
+           undefined,
+-          params,
++          implementationParams,
+           dispatchType,
+           block(prefix)
          )
 --- a/packages/compiler/src/emit/ts-common.ts
 +++ b/packages/compiler/src/emit/ts-common.ts
@@ -192,13 +232,14 @@
  export interface TsCommit {
 --- a/packages/compiler/test/input-entry.node-test.mjs
 +++ b/packages/compiler/test/input-entry.node-test.mjs
-@@ -59,17 +59,8 @@
-   }
+@@ -60,15 +60,14 @@
    if (mode === 'failure')
      increment.body.splice(2, 1, { kind: 'fail', reason: 'rolled back', source });
--  if (mode === 'legacy') {
+   if (mode === 'legacy') {
 -    // A real observer keeps the older host shell reachable without changing either action.
--    ir.behaviors.push({
++    // Watching the unchanged input retains the host route and its normal detach timing.
++    const initial = ir.behaviors.find((b) => b.binding.id === 'initialCount');
+     ir.behaviors.push({
 -      binding: { id: 'observe', name: 'observe', type: 'unit', source },
 -      phase: 'action',
 -      dependencies: [],
@@ -206,12 +247,14 @@
 -      body: [{ kind: 'return', source }],
 -    });
 -    ir.observers = [{ watched: ['currentCount'], fn: 'observe', source }];
--  }
-+  // A real focus capability keeps the host shell reachable without changing either action.
-+  if (mode === 'legacy') ir.capabilities = [{ kind: 'focus', inputs: [], source }];
++      ...initial,
++      binding: { ...initial.binding, id: 'readInitial', name: 'readInitial' },
++      phase: 'pure',
++    });
++    ir.observers = [{ watched: ['readInitial'], fn: 'increment', source }];
+   }
    return ir;
  }
- 
 --- a/packages/compiler/test/observer-publication-order.node-test.mjs
 +++ b/packages/compiler/test/observer-publication-order.node-test.mjs
 @@ -9,16 +9,24 @@

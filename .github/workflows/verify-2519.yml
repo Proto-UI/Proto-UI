@@ -1,4 +1,4 @@
-name: Verify field observer publication
+name: Verify field observers and task publication
 on:
   push:
     branches: [verify/2519-after-2609-search-and-regressions]
@@ -33,10 +33,10 @@ jobs:
           test "$(git rev-parse 'HEAD^{tree}')" = f5452045b3b49f85d99f797faff1b6f1083feb18
           git apply ../driver/.github/workflows/2519-r4.patch
           sha256sum --check - <<'SHA'
-          b684f340c0a4a6384472a958db26ae4b8c0d37dcad5bea29060b3510b55de288  packages/compiler/src/emit/typescript-local.ts
+          0e1b3b2678432cabf613e7e524881276061db401cab9675449d3c292f10c1108  packages/compiler/src/emit/typescript-local.ts
           1236f342d3450acf3809e76facfa3934fdf8517fae8eb1080a440c8f4736f731  packages/compiler/src/emit/ts-common.ts
           dd1b2382e91093e476ae652277773b0922fb0432d757d10f12c6e2351e2405ea  packages/compiler/src/emit/typescript-flow.ts
-          c2c1087be22ba33b2e90d4c3f78943b66a4185c6f885afd48bb2b231cb367006  packages/compiler/test/input-entry.node-test.mjs
+          45b6c9107c8b47803c3c7a6f144d1112221a3f2d1f39ac10e4e538b30740724e  packages/compiler/test/input-entry.node-test.mjs
           db0ce5665ac801fac706793890cdc06733dffeb7f4ba3d6ecd8c3002f7a79fad  packages/compiler/test/observer-publication-order.node-test.mjs
           SHA
           corepack pnpm@10.32.1 install --frozen-lockfile --ignore-scripts
@@ -52,7 +52,7 @@ jobs:
         working-directory: work
         run: |
           set -euo pipefail
-          node --test --test-concurrency=1 --test-reporter=spec packages/compiler/test/{input-entry,observer-publication-order}.node-test.mjs
+          node --test --test-concurrency=1 --test-reporter=spec packages/compiler/test/{observer-publication-order,task-publication-fields,vue-staged-observers,input-entry,publication-cells-vue,target-representation,local-only-web,local-only-react,native-action-observation-property,ownership,public-action-values-web,typescript-ast,react-ast,feedback,emit-data-dependencies}.node-test.mjs
       - name: Rebuild snapshots and identify exact migrated consumers
         id: snapshots
         if: always() && steps.gates.outcome != 'skipped'
