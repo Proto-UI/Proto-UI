@@ -1,3 +1,4 @@
+import { PROTO_TARGETS, type ProtoTarget } from './targets.ts';
 import { createHandle } from './handle.ts';
 import { bindings } from './authoring-bindings.ts';
 import { isTaskFactory, type TaskExecution, type TaskYield } from './internal/task-operators.ts';
@@ -19,14 +20,12 @@ export interface TaskContext extends ReadContext {
   await<A extends readonly unknown[], R>(command: TaskExtern<A, R>, ...args: A): Promise<R>;
 }
 
-const targets = ['react', 'gpui', 'vue2', 'vue3', 'web-components', 'flutter'] as const;
-type Target = (typeof targets)[number];
 type ExternDecl = Readonly<{
   name: string;
   effect: string;
   lifetime: string;
   async: boolean;
-  targets: readonly Target[];
+  targets: readonly ProtoTarget[];
 }>;
 export type TaskExternDecl = ExternDecl & {
   readonly effect: 'after-state-commit';
@@ -68,7 +67,7 @@ function registerExtern<A extends readonly unknown[], R>(
   decl: ExternDecl,
   builtin?: Builtin<A, R>
 ): ExternHandle<A, R> {
-  if (!decl.targets.length || !decl.targets.every((target) => targets.includes(target)))
+  if (!decl.targets.length || !decl.targets.every((target) => PROTO_TARGETS.includes(target)))
     throw new TypeError(`[Core] Invalid extern targets for ${decl.name}`);
   const handle = createHandle({}) as ExternHandle<A, R>;
   const declaration = Object.freeze({ ...decl, targets: Object.freeze([...decl.targets]) });
@@ -83,7 +82,7 @@ export const delay = registerExtern<[milliseconds: number], DelayResult>(
     effect: 'after-state-commit',
     lifetime: 'task',
     async: true,
-    targets,
+    targets: PROTO_TARGETS,
   },
   { lifetime: 'view', invoke: waitFor }
 );
@@ -96,7 +95,7 @@ export interface TaskSegment extends ReadContext {
 }
 
 export interface TaskHost {
-  readonly target: Target;
+  readonly target: ProtoTarget;
   /** Reserve a FIFO turn in the action domain. Hold it until release, including native promise jobs. */
   enqueue(enter: (release: () => void) => void): void;
   open(): TaskSegment;

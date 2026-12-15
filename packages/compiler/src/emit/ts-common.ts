@@ -1,11 +1,6 @@
 /** Shared TS expression nodes and host statement/view realization. */
 import ts from 'typescript';
-import {
-  CAPABILITY_REGISTRY,
-  capabilityReservedProps,
-  isNativeControl,
-  portableMaterialSlot,
-} from '../capabilities.ts';
+import { CAPABILITY_REGISTRY, isNativeControl, portableMaterialSlot } from '../capabilities.ts';
 import {
   capabilityOf,
   componentBodies,
@@ -52,7 +47,7 @@ import {
 import { lowerReadValue, inputShape } from './typescript-input.ts';
 export { SCALAR_READ } from './typescript-input.ts';
 export { allocDataUsage, emitTsType, lowerEquality } from './typescript-data.ts';
-import type { EsmExternBindings, EsmTarget } from '../targets/extern-bindings.ts';
+import type { EsmExternBindings } from '../targets/extern-bindings.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import {
   call,
@@ -906,11 +901,10 @@ export const TRAIT_PROP_TYPES = {
 export type TraitProp = keyof typeof TRAIT_PROP_TYPES;
 
 export function collectTraitPropTypes(
-  caps: readonly CapabilityUse[],
-  target: EsmTarget,
+  props: readonly ReservedHostProp[],
   supImport: (mod: string, exp: string, typeOnly?: boolean) => string
 ): [TraitProp, string][] {
-  return capabilityReservedProps(caps, target)
+  return props
     .filter((name): name is TraitProp => Object.hasOwn(TRAIT_PROP_TYPES, name))
     .map((name) => {
       const [module, symbol] = TRAIT_PROP_TYPES[name];
@@ -1323,25 +1317,6 @@ export function rootA11yEntries(
   }
   if (acc.callback)
     out.push({ name: 'data-pui-a11y-actions', value: '"activate"', dynamic: false });
-  return out;
-}
-
-export function collectWindowRenderers(bodies: readonly ComponentBody[]): Set<string> {
-  const out = new Set(
-    bodies.filter((b) => b.capabilities.some((c) => c.kind === 'window')).map((b) => b.id)
-  );
-  for (let changed = true; changed; ) {
-    changed = false;
-    for (const b of bodies) {
-      if (
-        !out.has(b.id) &&
-        [...viewNodes(b.view)].some((n) => n.kind === 'child' && out.has(n.component))
-      ) {
-        out.add(b.id);
-        changed = true;
-      }
-    }
-  }
   return out;
 }
 

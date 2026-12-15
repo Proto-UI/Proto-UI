@@ -18,6 +18,7 @@ import {
   type ValueType,
 } from '../ir.ts';
 import { affectedObservers, runReadsInputs, type TaskPlan, type LoweredUnit } from '../middle.ts';
+import type { VueApi } from '../hosts/vue.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import {
@@ -48,11 +49,9 @@ import {
   buildAnatomyFamilies,
   capInputFn,
   capObjLiteral,
-  checkSignalEventCollisions,
   collectAnatomyClaims,
   collectPresViewVals,
   collectTraitPropTypes,
-  collectWindowRenderers,
   emitAnatomyClaimAttachments,
   emitAnatomyInterfaces,
   emitDataDecls,
@@ -91,7 +90,6 @@ import {
   type TsEmitOptions,
 } from './ts-common.ts';
 
-export type VueTarget = 'vue3' | 'vue2';
 export type EmitVueOptions = TsEmitOptions;
 
 const SUP = '@proto.ui/compiler/support/';
@@ -133,18 +131,17 @@ function withEnv<T>(
 /** Validate Vue prop/model spellings and emit one Vue 3 or Vue 2.6 component body. */
 function emitComponent(
   ctx: TsEmitContext,
-  target: VueTarget,
+  host: VueApi,
   compName: string,
   keys: ReadonlyMap<string, string>,
   families: ReadonlyMap<string, FamilyEmit>,
   childNames: ReadonlyMap<string, string>,
-  winKids: ReadonlySet<string>,
   externs: ReturnType<typeof bindTaskExterns>,
   claim: ReturnType<typeof moduleExports>,
   w: CodeWriter
 ): void {
   const { body, analysis } = ctx;
-  const isVue3 = target === 'vue3';
+  const { target, composition: isVue3 } = host;
   const localOnly = analysis.localOnly;
   const localVue2 = localOnly && !isVue3;
   const vue = (exp: string, typeOnly = false) => ctx.imports.add('vue', exp, exp, typeOnly);
@@ -160,10 +157,9 @@ function emitComponent(
       body.id,
     ]);
   }
-  const propBySpelling = validateVueProps(body.props, target);
+  const propBySpelling = validateVueProps(body, analysis, host);
   const controlled = new Map<string, string>();
   if (isVue3) {
-    checkSignalEventCollisions(target, body.signals, propBySpelling, vueProp);
     const sigByEvent = new Map(body.signals.map((s) => [eventPropName(s.name, 'camelCase'), s]));
     for (const pair of body.controlled ?? []) {
       const prop = ctx.propsById.get(pair.prop)!;
@@ -209,7 +205,7 @@ function emitComponent(
   claim(body.name, body.id, body.source);
   if (body.projections.length) claim(`${body.name}Projection`, body.id, body.source);
   if (hasHandle) claim(`${body.name}Handle`, body.id, body.source);
-  const traitProps = collectTraitPropTypes(body.capabilities, target, sup);
+  const traitProps = collectTraitPropTypes(analysis.reservedProps, sup);
   const hasInputs = body.props.length > 0 || body.projections.length > 0 || traitProps.length > 0;
   const readIn = hasInputs ? '$inputs = $owner.read(); ' : '';
   let hasActivate = false;
@@ -1344,7 +1340,7 @@ function emitComponent(
       renderSlot: () => (isVue3 ? '($slots.default?.() ?? [])' : '($vm.$slots.default ?? [])'),
       renderChild: (node, key, props) => {
         const comp = childNames.get(node.component)!,
-          win = winKids.has(node.component);
+          win = ctx.unit.bodies.get(node.component)!.rendersWindow;
         const trigProp =
           trigCap && triggerBodies.has(node.component)
             ? [`${pk('puiTriggerParent')}: $triggerRoute`]
@@ -1591,7 +1587,7 @@ function emitComponent(
 
   if (isVue3) {
     const sCtx = [
-      ...(hasSlot(body.view) || winKids.has(body.id) ? ['slots: $slots'] : []),
+      ...(hasSlot(body.view) || analysis.rendersWindow ? ['slots: $slots'] : []),
       ...(body.signals.length ? ['emit: $emit'] : []),
       ...(hasHandle ? ['expose: $expose'] : []),
     ];
@@ -1703,7 +1699,7 @@ function emitComponent(
 /** Emit a complete TypeScript module for Vue 3 or Vue 2.6 from Structured HIR v6. */
 export function emitVueModule(
   unit: LoweredUnit,
-  target: VueTarget,
+  host: VueApi,
   options: EmitVueOptions = {}
 ): string {
   const names = new NameAllocator();
@@ -1723,19 +1719,17 @@ export function emitVueModule(
       names.take(b === unit.ir ? (options.componentName ?? b.name) : b.name),
     ])
   );
-  const winKids = collectWindowRenderers(bodies);
 
   const bodyWriter = new CodeWriter();
   for (const b of bodies) {
     const ctx = bodyTsContext(baseCtx, b);
     emitComponent(
       ctx,
-      target,
+      host,
       childNames.get(b.id)!,
       keys,
       families,
       childNames,
-      winKids,
       externs,
       claim,
       bodyWriter
@@ -1747,13 +1741,15 @@ export function emitVueModule(
 
   const keyWriter = new CodeWriter(),
     exKeys: string[] = [];
+  const declareKey = (loc: string, debugName: string, type: () => string) =>
+    keyWriter.line(
+      host.composition
+        ? `const ${loc}: ${imports.add('vue', 'InjectionKey', 'InjectionKey', true)}<${type()}> = Symbol(${q(debugName)});`
+        : `const ${loc} = Symbol(${q(debugName)});`
+    );
   for (const k of unit.ir.keys) {
     const loc = keys.get(k.binding.id)!;
-    const decl =
-      target === 'vue3'
-        ? `const ${loc}: ${imports.add('vue', 'InjectionKey', 'InjectionKey', true)}<() => ${emitTsType(baseCtx, k.binding.type)}> = Symbol(${q(k.debugName)});`
-        : `const ${loc} = Symbol(${q(k.debugName)});`;
-    keyWriter.line(decl);
+    declareKey(loc, k.debugName, () => `() => ${emitTsType(baseCtx, k.binding.type)}`);
     if (k.exportName !== undefined)
       exKeys.push(loc === k.exportName ? loc : `${loc} as ${k.exportName}`);
   }
@@ -1766,11 +1762,7 @@ export function emitVueModule(
   );
   for (const { table, channel, family } of families.values()) {
     const domT = imports.add(`${SUP}anatomy`, 'PartDomain', 'PartDomain', true);
-    keyWriter.line(
-      target === 'vue3'
-        ? `const ${channel}: ${imports.add('vue', 'InjectionKey', 'InjectionKey', true)}<${domT}<${table}> | undefined> = Symbol(${q(family.debugName)});`
-        : `const ${channel} = Symbol(${q(family.debugName)});`
-    );
+    declareKey(channel, family.debugName, () => `${domT}<${table}> | undefined`);
   }
   for (const node of externs.declarations) keyWriter.line(printNode(node));
 

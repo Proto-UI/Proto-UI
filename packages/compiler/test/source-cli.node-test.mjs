@@ -339,7 +339,10 @@ test('compile emits the selected disk source and preserves published output on u
   }
   assert.match(printed.stdout, /\breadCallback\b/);
   assert.equal(compile('--target', 'gpui', '--trusted-host-types').status, 64);
-  assert.equal(compile('--target', 'react', '--trusted-host-types', '--trusted-host-types').status, 64);
+  assert.equal(
+    compile('--target', 'react', '--trusted-host-types', '--trusted-host-types').status,
+    64
+  );
   const module = ts.createSourceFile(output, printed.stdout, ts.ScriptTarget.ESNext, true);
   const publicNames = module.statements
     .filter(ts.isExportDeclaration)
@@ -371,13 +374,20 @@ test('compile emits the selected disk source and preserves published output on u
   }
 
   // Equal declaration bytes at a different resolved module do not grant authoring authority.
-  copyFileSync(authoring, path.join(cwd, 'alternate.d.ts'));
+  const alternate = 'compiler/prelude/alternate.d.ts';
+  mkdirSync(path.dirname(path.join(cwd, alternate)), { recursive: true });
+  mkdirSync(path.join(cwd, 'core/src'), { recursive: true });
+  copyFileSync(authoring, path.join(cwd, alternate));
+  copyFileSync(
+    new URL('../../core/src/target-ids.ts', import.meta.url),
+    path.join(cwd, 'core/src/target-ids.ts')
+  );
   const callerProject = 'tsconfig.json';
   for (const pattern of ['@proto.ui/core/authoring', '@proto.ui/*']) {
     writeFileSync(
       path.join(cwd, callerProject),
       JSON.stringify({
-        compilerOptions: { paths: { [pattern]: ['./alternate.d.ts'] } },
+        compilerOptions: { paths: { [pattern]: [`./${alternate}`] } },
       })
     );
     const unavailable = compile('--target', 'react', '--project', callerProject, '--out', output);

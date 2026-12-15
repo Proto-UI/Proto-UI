@@ -1,5 +1,8 @@
 /** Native input spelling admission used before either module construction path. */
-import type { InputBinding } from '../ir.ts';
+import type { ComponentBody, InputBinding } from '../ir.ts';
+import type { BodyAnalysis } from '../middle.ts';
+import type { VueApi } from '../hosts/vue.ts';
+import { checkSignalEventCollisions } from '../emit/ts-common.ts';
 import { unsupportedHostName } from './validate.ts';
 const RESERVED = new Set(['key', 'ref', '__self', '__source', '__proto__']);
 const VUE3_RES = new Set(
@@ -20,17 +23,29 @@ export const VUE2_RES = new Set([
 ]);
 export const vueProp = (name: string) =>
   name.replace(/-(\w)/g, (_, ch: string) => ch.toUpperCase());
-export function validateReactProps(props: readonly InputBinding[]): Map<string, InputBinding> {
+function reservedInput(
+  name: string,
+  projections: ComponentBody['projections'],
+  { reservedProps }: BodyAnalysis
+) {
+  return (
+    (name === 'appearance' && projections.length > 0) || reservedProps.some((prop) => prop === name)
+  );
+}
+export function validateReactProps(
+  { props, signals, projections }: ComponentBody,
+  analysis: BodyAnalysis
+): void {
   for (const p of props)
-    if (RESERVED.has(p.name))
+    if (RESERVED.has(p.name) || reservedInput(p.name, projections, analysis))
       unsupportedHostName('react', p.name, p.source, 'Reserved React prop name.', [p.id]);
-  return new Map(props.map((p) => [p.name, p]));
+  checkSignalEventCollisions('react', signals, new Map(props.map((p) => [p.name, p])));
 }
 export function validateVueProps(
-  props: readonly InputBinding[],
-  target: 'vue2' | 'vue3'
+  { props, signals, projections }: ComponentBody,
+  analysis: BodyAnalysis,
+  { target, composition: isVue3 }: VueApi
 ): Map<string, InputBinding> {
-  const isVue3 = target === 'vue3';
   const reserved = isVue3 ? VUE3_RES : VUE2_RES;
   const propBySpelling = new Map<string, InputBinding>();
   for (const p of props) {
@@ -41,7 +56,8 @@ export function validateVueProps(
       (isVue3 && p.name.startsWith('$')) ||
       (!isVue3 && /^[$_]/.test(camel)) ||
       reserved.has(p.name) ||
-      reserved.has(camel)
+      reserved.has(camel) ||
+      reservedInput(camel, projections, analysis)
     ) {
       unsupportedHostName(
         target,
@@ -53,5 +69,6 @@ export function validateVueProps(
     }
     propBySpelling.set(camel, p);
   }
+  if (isVue3) checkSignalEventCollisions(target, signals, propBySpelling, vueProp);
   return propBySpelling;
 }

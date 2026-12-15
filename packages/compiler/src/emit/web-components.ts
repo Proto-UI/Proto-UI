@@ -6,7 +6,7 @@
 import ts from 'typescript';
 import { identifier, member, printNode } from './typescript-ast.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
-import { capabilityReservedProps, capabilityTag, svgAttributeName } from '../capabilities.ts';
+import { capabilityTag, svgAttributeName } from '../capabilities.ts';
 import {
   capabilityActionIds,
   capabilityOf,
@@ -43,7 +43,6 @@ import {
   collectAnatomyClaims,
   collectPresViewVals,
   collectTraitPropTypes,
-  collectWindowRenderers,
   bodyTsContext,
   allocDataUsage,
   moduleTsContext,
@@ -178,7 +177,6 @@ export function emitWebComponentsModule(
   );
   const families = buildAnatomyFamilies(ir, names);
   const bodyById = new Map(bodies.map((b) => [b.id, b]));
-  const windowRenderers = collectWindowRenderers(bodies);
   const externs = bindTaskExterns(unit, shared, names, imports, options.bindings, claim);
   const upgradeName = names.take('upgradeProperties');
   let hasUpgrade = false;
@@ -215,13 +213,13 @@ export function emitWebComponentsModule(
       walk(body.view);
     }
     const dom = htmlElementMembers();
-    const reserved = new Set<string>(capabilityReservedProps(body.capabilities, 'web-components'));
+    const reserved: readonly string[] = unit.bodies.get(body.id)!.reservedProps;
     const propNames = new Set(body.props.map((p) => p.name));
     const projNames = new Set(body.projections.map((p) => p.name));
     const msg =
       'HTMLElement member, lifecycle callback, or reserved property already uses this name.';
     const check = (name: string, src: ComponentBody['source'], id: string, conflict = false) => {
-      if (conflict || dom.has(name) || name === 'appearance' || reserved.has(name)) {
+      if (conflict || dom.has(name) || name === 'appearance' || reserved.includes(name)) {
         unsupportedHostName('web-components', name, src, msg, [id]);
       }
     };
@@ -296,16 +294,12 @@ export function emitWebComponentsModule(
     // Preserve this host's upgrade order: setters can run during upgradeProperties.
     const upgradeOrder = Object.keys(TRAIT_PROP_TYPES);
     const traitProps: [string, string, string?][] = collectTraitPropTypes(
-      caps,
-      'web-components',
+      analysis.reservedProps,
       useSupport
     )
       .sort(([left], [right]) => upgradeOrder.indexOf(left) - upgradeOrder.indexOf(right))
       .map(([name, type]) => [name, type, effects[name]]);
-    if (
-      capabilityReservedProps(caps, 'web-components').includes('renderItem') ||
-      windowRenderers.has(body.id)
-    ) {
+    if (analysis.rendersWindow) {
       traitProps.push([
         'renderItem',
         '((key: string) => HTMLElement)',
@@ -659,7 +653,7 @@ export function emitWebComponentsModule(
               ) {
                 patch.push(`${childVar}.puiTriggerParent = this.#_trig;`);
               }
-              if (windowRenderers.has(c.component)) {
+              if (unit.bodies.get(c.component)!.rendersWindow) {
                 patch.push(`${childVar}.renderItem = this.#_t_renderItem;`);
               }
               c.props.forEach((p) =>

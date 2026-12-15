@@ -14,7 +14,7 @@ import {
   type ValueType,
   type ViewNode,
 } from './ir.ts';
-import { DOM_CONTROLS, TARGET_DESCRIPTIONS, type ReservedHostProp } from './target-description.ts';
+import { DOM_CONTROLS, TARGET_DESCRIPTIONS } from './target-description.ts';
 
 export type CapabilityInputKind =
   | 'bool'
@@ -379,15 +379,6 @@ export function capabilityTag(use: CapabilityUse): ControlTag | undefined {
   const control = DOM_CONTROLS[use.kind];
   return 'multiline' in control && use.mode === 'multiline' ? control.multiline : control.mechanism;
 }
-
-export const capabilityReservedProps = (
-  caps: readonly CapabilityUse[],
-  target: ProtoTarget
-): ReservedHostProp[] => [
-  ...new Set(
-    caps.flatMap((cap) => TARGET_DESCRIPTIONS[target].capabilities[cap.kind]?.reservedProps ?? [])
-  ),
-];
 
 export const SVG_REQUIRED: Readonly<Record<SvgTag, readonly string[]>> = {
   svg: ['viewBox'],

@@ -86,14 +86,20 @@ function examples(t) {
     assert.deepEqual(closure.rootNames, [entry]);
     // These examples currently keep all authored helpers in the entry. An additional
     // source must also be bound to the Adapter loader before claiming parity.
-    const authored = closure.files.filter(
-      (item) => item.role === 'source' && item.path !== AUTHORING_DECLARATIONS
-    );
+    const inputs = [
+      entry,
+      AUTHORING_DECLARATIONS,
+      path.join(root, 'packages/core/src/target-ids.ts'),
+    ];
     assert.deepEqual(
-      authored.map((item) => [item.path, item.sourceKind, item.sha256]),
-      [[entry, 'disk', digest(bytes)]]
+      closure.files
+        .filter((item) => item.role === 'source')
+        .map(({ path, sourceKind, sha256 }) => [path, sourceKind, sha256]),
+      inputs
+        .sort()
+        .map((file) => [file, 'disk', digest(file === entry ? bytes : readFileSync(file))])
     );
-    t.diagnostic(`${file} sha256=${authored[0].sha256} closure=${closure.digest}`);
+    t.diagnostic(`${file} sha256=${digest(bytes)} closure=${closure.digest}`);
     modules.set(name, {
       adapter: { file: entry, contents: bytes, loader: 'ts' },
       generated: {

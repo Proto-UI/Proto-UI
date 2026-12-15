@@ -23,6 +23,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 const cli = fileURLToPath(new URL('../src/cli-entry.mjs', import.meta.url));
 const declarations = fileURLToPath(new URL('../prelude/authoring.d.ts', import.meta.url));
+const targetIds = fileURLToPath(new URL('../../core/src/target-ids.ts', import.meta.url));
 const authoring = '@proto.ui/core/authoring';
 const helper = '@profile/caption';
 const types = 'profile-label-types';
@@ -76,7 +77,9 @@ function fixture(t) {
   for (const name of ['caption.ts', 'app/caption.ts', 'configs/caption.ts']) {
     write(name, helperSource(name));
   }
-  write('shadow.d.ts', readFileSync(declarations));
+  // Keep the relocated declaration complete so origin is the only reason for rejection.
+  write('compiler/prelude/shadow.d.ts', readFileSync(declarations));
+  write('core/src/target-ids.ts', readFileSync(targetIds));
   for (const [name, pattern] of [
     ['tsconfig.json', authoring],
     ['wildcard.json', '@proto.ui/*'],
@@ -84,7 +87,9 @@ function fixture(t) {
     ['namespace.json', '@proto.*'],
   ]) {
     config(name, {
-      compilerOptions: { paths: { [helper]: ['./caption.ts'], [pattern]: ['./shadow.d.ts'] } },
+      compilerOptions: {
+        paths: { [helper]: ['./caption.ts'], [pattern]: ['./compiler/prelude/shadow.d.ts'] },
+      },
     });
   }
 
@@ -197,7 +202,12 @@ function assertProfile(cwd, closure, profile, preferred) {
   assertResolution(closure, path.join(cwd, entry), authoring, declarations);
   assertResolution(closure, path.join(cwd, entry), helper, dependency);
   assertResolution(closure, dependency, types, path.join(packageDirectory, 'index.d.ts'));
-  for (const file of [declarations, dependency, path.join(packageDirectory, 'index.d.ts')]) {
+  for (const file of [
+    declarations,
+    targetIds,
+    dependency,
+    path.join(packageDirectory, 'index.d.ts'),
+  ]) {
     assertDiskFile(closure.files, file);
   }
   assertDiskFile(closure.resolutionFiles, path.join(packageDirectory, 'package.json'));
@@ -207,7 +217,12 @@ function assertProfile(cwd, closure, profile, preferred) {
     ),
     `The resolver must observe whether ${candidate} exists`
   );
-  for (const name of ['shadow.d.ts', 'caption.ts', 'app/caption.ts', 'configs/caption.ts']) {
+  for (const name of [
+    'compiler/prelude/shadow.d.ts',
+    'caption.ts',
+    'app/caption.ts',
+    'configs/caption.ts',
+  ]) {
     assert.ok(
       !closure.files.some((item) => item.path === path.join(cwd, name)),
       `Unexpected input ${name}`
@@ -276,7 +291,7 @@ test('lint, in-memory analysis, producer and emitted React select the entry proj
 
 test('exact and wildcard project mappings retain their declaration identity across clients', (t) => {
   const cwd = fixture(t);
-  const shadow = path.join(cwd, 'shadow.d.ts');
+  const shadow = path.join(cwd, 'compiler/prelude/shadow.d.ts');
   for (const project of ['tsconfig.json', 'wildcard.json', 'namespace.json']) {
     const result = compareSources(cwd, project);
     assertResolution(result.sourceClosure, path.join(cwd, entry), authoring, shadow);
@@ -342,6 +357,7 @@ export default definePrototype({ name: 'host-label', setup(owner) {
     JSON.stringify({
       compilerOptions: {
         // Each makes TypeScript add an import to every module: the JSX runtime or tslib.
+        rootDir: '.',
         jsx: 'react-jsx',
         jsxImportSource: 'react',
         importHelpers: true,
@@ -363,5 +379,6 @@ export default definePrototype({ name: 'host-label', setup(owner) {
     'authoring.d.ts',
     'label.proto.ts',
     'proto.d.ts',
+    'target-ids.ts',
   ]);
 });

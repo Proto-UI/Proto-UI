@@ -47,9 +47,12 @@ const method = (
     block(body)
   );
 
+export type VueApi = typeof vue2LocalBinding | typeof vue3LocalBinding;
+
 /** The two versions use the same language compiler; this binding chooses only SDK operations. */
-function vueLocalBinding(legacy: boolean): LocalHostBinding {
-  return ({
+function vueLocalBinding<const T extends { target: string; composition: boolean }>(api: T) {
+  const legacy = !api.composition;
+  const bind: LocalHostBinding = ({
     names,
     imports,
     localName,
@@ -380,6 +383,8 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
           );
         }
         const activity = hasEvents ? [variable(active.text, f.createTrue(), undefined, true)] : [];
+        const activityStep = (on: boolean) =>
+          hasEvents ? [assignActive(on ? f.createTrue() : f.createFalse())] : [];
         if (!legacy) {
           const bindings: ts.BindingElement[] = [];
           if (hasChildren) bindings.push(f.createBindingElement(undefined, 'slots', slots));
@@ -408,8 +413,6 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
           const hook = (name: string, steps: ts.Statement[]) => {
             if (steps.length) setupBody.push(stmt(call(vue(name), [arrow([], block(steps))])));
           };
-          const activityStep = (on: boolean) =>
-            hasEvents ? [assignActive(on ? f.createTrue() : f.createFalse())] : [];
           hook('onMounted', mount);
           hook('onActivated', [...activityStep(true), ...bindRoot(true)]);
           hook('onDeactivated', [...activityStep(false), ...bindRoot(false)]);
@@ -495,8 +498,6 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
           state.push(method(key, [], steps));
           entries.push(method(name, [], [stmt(call(member(f.createThis(), key)))]));
         };
-        const activityStep = (on: boolean) =>
-          hasEvents ? [assignActive(on ? f.createTrue() : f.createFalse())] : [];
         hook('mounted', 'puiMount', mount);
         hook('activated', 'puiActivate', [...activityStep(true), ...bindRoot(true)]);
         hook('deactivated', 'puiDeactivate', [...activityStep(false), ...bindRoot(false)]);
@@ -540,6 +541,7 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
       },
     };
   };
+  return Object.freeze(Object.assign(bind, api));
 }
-export const vue2LocalBinding = vueLocalBinding(true);
-export const vue3LocalBinding = vueLocalBinding(false);
+export const vue2LocalBinding = vueLocalBinding({ target: 'vue2', composition: false });
+export const vue3LocalBinding = vueLocalBinding({ target: 'vue3', composition: true });

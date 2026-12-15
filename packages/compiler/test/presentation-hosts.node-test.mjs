@@ -80,9 +80,10 @@ async function geometry(page) {
   });
   assert.deepEqual(replacement, [true, false, 'other']);
   await page.evaluate(() => window.trace.advance());
-  await page.waitForFunction(() =>
-    document.querySelector('#exact section')?.textContent === 'one' &&
-    window.trace.log.exact.at(-1)?.revision === 1
+  await page.waitForFunction(
+    () =>
+      document.querySelector('#exact section')?.textContent === 'one' &&
+      window.trace.log.exact.at(-1)?.revision === 1
   );
   assert.equal((await logs(page, 'exact')).at(-1).requested, 1);
 }
@@ -249,6 +250,27 @@ async function presence(page) {
   await page.clock.runFor(500);
   assert.equal((await logs(page, 'presence')).length, count);
 }
+
+test('a renderer forwarded to a nested window reserves the host prop only on prop-based hosts', () => {
+  const result = authoredSource(source, 'Presentation');
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const ir = result.component;
+  const prop = { ...ir.props[0], name: 'renderItem' };
+  const conflict = { ...ir, props: [prop] };
+  for (const target of ['react', 'web-components']) {
+    assert.throws(
+      () => emitters[target](conflict),
+      (error) => {
+        assert.equal(error.code, 'host-name');
+        assert.deepEqual(error.source, prop.source);
+        assert.deepEqual(error.bindings, [prop.id]);
+        assert.match(error.message, /renderItem/);
+        return true;
+      }
+    );
+  }
+  for (const target of ['vue2', 'vue3']) assert.match(emitters[target](conflict), /renderItem/);
+});
 
 test('四个 Web 目标提交几何、手势、键控行与结构过渡', async (t) => {
   const r = authoredSource(source, 'Presentation');

@@ -8,6 +8,7 @@ import { runComponentPasses, type CheckedComponent, type PassTrace } from './pas
 import {
   TARGET_DESCRIPTIONS,
   type CapabilityImplementation,
+  type ReservedHostProp,
   type TargetDescription,
 } from './target-description.ts';
 import { lowerDomains } from './domains.ts';
@@ -21,7 +22,6 @@ import {
   type Behavior,
   type CapabilityKind,
   type CapabilityUse,
-  type ChildView,
   type ChangeObserver,
   type ComponentBody,
   type ComponentIR,
@@ -103,6 +103,9 @@ export interface BodyAnalysis {
   bodyId: string;
   /** One implementation per reached kind. The IR retains every individual rule and claim. */
   realizations: ReadonlyMap<CapabilityKind, CapabilityImplementation>;
+  reservedProps: readonly ReservedHostProp[];
+  /** Direct window or forwarding through a composed child, including slot-based hosts. */
+  rendersWindow: boolean;
   behaviors: ReadonlyMap<string, BehaviorFacts>;
   reachedBehaviors: ReadonlySet<string>;
   /** All mutable storage, including locals written only by accepted host inputs. */
@@ -535,10 +538,30 @@ const ANATOMY_INPUT_OPS = new Set([
   'anatomy.descendantsOf',
 ]);
 
+function childIds(body: ComponentBody): string[] {
+  const result: string[] = [];
+  for (const node of viewNodes(body.view)) if (node.kind === 'child') result.push(node.component);
+  return result;
+}
+
 export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'): BodyAnalysis {
+  return selectBody(body, target, childIds(body).length > 0, false);
+}
+
+function selectBody(
+  body: ComponentBody,
+  target: ProtoTarget,
+  hasChildren: boolean,
+  forwardsWindow: boolean
+): BodyAnalysis {
   const description = TARGET_DESCRIPTIONS[target];
   const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
   const realizations = new Map<CapabilityKind, CapabilityImplementation>();
+  const reservedProps: ReservedHostProp[] = [];
+  const reserve = (binding: CapabilityImplementation) => {
+    for (const name of binding.reservedProps ?? [])
+      if (!reservedProps.includes(name)) reservedProps.push(name);
+  };
   let needsCapabilityRecord = false;
   for (const cap of body.capabilities) {
     const callbackArity = cap.callback ? byId.get(cap.callback)!.params.length : 0;
@@ -550,8 +573,11 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
       ]);
     const binding = description.capabilities[cap.kind]!;
     realizations.set(cap.kind, binding);
+    reserve(binding);
     needsCapabilityRecord ||= binding.needsSyncRecord === true;
   }
+  if (forwardsWindow && !realizations.has('window') && description.capabilities.window)
+    reserve(description.capabilities.window);
   const fieldIds = new Set(body.fields.map((field) => field.binding.id));
   const inputIds = new Set([
     ...body.props.map((prop) => prop.id),
@@ -776,7 +802,6 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
     for (const id of behaviors.get(fnId)?.reads ?? []) if (fieldIds.has(id)) observedFields.add(id);
   }
   const reachedTasks = body.tasks.filter((task) => reachedBehaviors.has(task.fn));
-  const hasChildren = [...viewNodes(body.view)].some((node) => node.kind === 'child');
   for (const [id, facts] of behaviors) {
     const behavior = byId.get(id)!;
     let writes = 0;
@@ -854,6 +879,8 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
   return {
     bodyId: body.id,
     realizations,
+    reservedProps,
+    rendersWindow: forwardsWindow || realizations.has('window'),
     behaviors,
     reachedBehaviors,
     writtenFields,
@@ -871,25 +898,27 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
 }
 
 /** Admit composed root input once, using the actual host routing mechanism. */
-function checkComposedRootInput(ir: ComponentIR, description: TargetDescription): void {
+function checkComposedRootInput(
+  bodies: readonly ComponentBody[],
+  children: ReadonlyMap<string, readonly string[]>,
+  description: TargetDescription
+): void {
   const routing = description.composedRootInput;
   // The native targets have separate, more restrictive input bindings today.
-  if (routing === 'native') return;
-  const bodies = componentBodies(ir);
+  if (routing === 'native' || (bodies.length === 1 && !children.get(bodies[0]!.id)!.length)) return;
   const byId = new Map(bodies.map((body) => [body.id, body]));
-  const sites = (body: ComponentBody) =>
-    [...viewNodes(body.view)].filter((node): node is ChildView => node.kind === 'child');
   const hasTrigger = (body: ComponentBody) => capabilityOf(body.capabilities, 'trigger');
   const nextTrigger = (body: ComponentBody) =>
     hasTrigger(body)
-      ? sites(body)
-          .map((site) => byId.get(site.component)!)
+      ? children
+          .get(body.id)!
+          .map((id) => byId.get(id)!)
           .find(hasTrigger)
       : undefined;
   const hasInput = (cap: CapabilityUse | undefined, name: string) =>
     cap?.inputs.some((input) => input.name === name) ?? false;
   for (const body of bodies) {
-    if (!sites(body).length) continue;
+    if (!children.get(body.id)!.length) continue;
     const childTrigger = routing === 'verified-trigger' ? nextTrigger(body) : undefined;
     if (childTrigger) {
       let leaf = childTrigger;
@@ -937,12 +966,6 @@ function checkComposedRootInput(ir: ComponentIR, description: TargetDescription)
 export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react'): LoweredUnit {
   const description = TARGET_DESCRIPTIONS[target];
   const bodies = new Map<string, BodyAnalysis>();
-  const select = <T extends ComponentBody>(body: T): T => {
-    const analysis = analyzeBody(body, target);
-    bodies.set(body.id, analysis);
-    const tasks = body.tasks.filter((task) => analysis.reachedBehaviors.has(task.fn));
-    return tasks.length === body.tasks.length ? body : { ...body, tasks };
-  };
   const result = runComponentPasses(ir, [
     {
       id: 'domains',
@@ -979,7 +1002,37 @@ export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react')
       requires: ['segments'],
       produces: 'host-analysis',
       run: ({ ir }) => {
-        checkComposedRootInput(ir, description);
+        const all = componentBodies(ir);
+        const children = new Map<string, string[]>();
+        const windows = new Set<string>();
+        for (const body of all) {
+          children.set(body.id, childIds(body));
+          if (capabilityOf(body.capabilities, 'window')) windows.add(body.id);
+        }
+        checkComposedRootInput(all, children, description);
+        if (windows.size && all.length > 1) {
+          const parents = new Map<string, string[]>();
+          for (const [id, ids] of children)
+            for (const child of ids) {
+              const list = parents.get(child);
+              if (list) list.push(id);
+              else parents.set(child, [id]);
+            }
+          // Set iteration visits appended ancestors once, independent of declaration order.
+          for (const id of windows) for (const parent of parents.get(id) ?? []) windows.add(parent);
+        }
+        const select = <T extends ComponentBody>(body: T): T => {
+          const analysis = selectBody(
+            body,
+            target,
+            children.get(body.id)!.length > 0,
+            windows.has(body.id)
+          );
+          bodies.set(body.id, analysis);
+          if (!body.tasks.length) return body;
+          const tasks = body.tasks.filter((task) => analysis.reachedBehaviors.has(task.fn));
+          return tasks.length === body.tasks.length ? body : { ...body, tasks };
+        };
         return { ...select(ir), components: ir.components.map(select) };
       },
     },

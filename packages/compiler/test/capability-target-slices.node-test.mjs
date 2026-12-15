@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { capabilityReservedProps, capabilitySupported } from '../src/capabilities.ts';
+import { capabilitySupported } from '../src/capabilities.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { validateComponent } from '../src/targets/validate.ts';
 import { authoredSource } from './fixtures/authoring-source.mjs';
@@ -201,7 +201,11 @@ test('host selection records only reached implementations and applies their stor
   const scope = component({ kind: 'focusScope' });
   missing(scope, 'gpui', /scoped entry or restoration/);
   assert.equal(capabilitySupported('focusScope', 'gpui'), false);
-  assert.equal(analyzeComponent(scope, 'flutter').bodies.get(scope.id).realizations.get('focusScope').mechanism, 'FocusScope');
+  assert.equal(
+    analyzeComponent(scope, 'flutter').bodies.get(scope.id).realizations.get('focusScope')
+      .mechanism,
+    'FocusScope'
+  );
 });
 
 test('authored viewport options reserve the renderer only on hosts with a renderer prop', () => {
@@ -218,18 +222,26 @@ test('authored viewport options reserve the renderer only on hosts with a render
     assert.equal(selected.get('scroll').role, 'translated');
     assert.equal(selected.get('window').role, 'emulated');
     assert.match(selected.get('window').reason, /keyed range/);
-    assert.deepEqual(capabilityReservedProps(unit.ir.capabilities, target),
-      target === 'react' || target === 'web-components' ? ['renderItem'] : []);
+    assert.deepEqual(
+      unit.bodies.get(ir.id).reservedProps,
+      target === 'react' || target === 'web-components' ? ['renderItem'] : []
+    );
   }
   const scroll = ir.capabilities.find((cap) => cap.kind === 'scroll');
-  for (const [target, detail] of [['gpui', /scroll sampling/], ['flutter', /scroll input preserveAnchor/]]) {
-    assert.throws(() => analyzeComponent(ir, target), (error) => {
-      assert.equal(error.category, 'backend-missing');
-      assert.deepEqual(error.source, scroll.source);
-      assert.deepEqual(error.bindings, [ir.id, scroll.callback]);
-      assert.match(error.message, detail);
-      return true;
-    });
+  for (const [target, detail] of [
+    ['gpui', /scroll sampling/],
+    ['flutter', /scroll input preserveAnchor/],
+  ]) {
+    assert.throws(
+      () => analyzeComponent(ir, target),
+      (error) => {
+        assert.equal(error.category, 'backend-missing');
+        assert.deepEqual(error.source, scroll.source);
+        assert.deepEqual(error.bindings, [ir.id, scroll.callback]);
+        assert.match(error.message, detail);
+        return true;
+      }
+    );
   }
 });
 

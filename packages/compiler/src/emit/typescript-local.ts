@@ -12,7 +12,7 @@ import {
   type ViewNode,
   type ValueType,
 } from '../ir.ts';
-import { trivialPureValue, type LoweredUnit } from '../middle.ts';
+import { trivialPureValue, type BodyAnalysis, type LoweredUnit } from '../middle.ts';
 import type { EsmExternBindings } from '../targets/extern-bindings.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
@@ -243,6 +243,7 @@ export function lowerLocalModule(
   unit: LoweredUnit,
   bindHost: LocalHostBinding,
   options: {
+    validate?: (ir: LoweredUnit['ir'], analysis: BodyAnalysis) => void;
     bindings?: EsmExternBindings;
     identifierExports?: boolean;
     publicName?: string;
@@ -253,6 +254,7 @@ export function lowerLocalModule(
   if (!supportsLocalModule(unit)) return undefined;
   const ir = unit.ir,
     info = unit.bodies.get(ir.id)!;
+  options.validate?.(ir, info);
   const publicName = options.publicName ?? ir.name;
   if (!IDENT_RE.test(publicName))
     unsupportedHostName(

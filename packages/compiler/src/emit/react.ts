@@ -59,11 +59,9 @@ import {
   buildAnatomyFamilies,
   capInputFn,
   capObjLiteral,
-  checkSignalEventCollisions,
   collectAnatomyClaims,
   collectPresViewVals,
   collectTraitPropTypes,
-  collectWindowRenderers,
   emitAnatomyClaimAttachments,
   emitAnatomyInterfaces,
   emitDataDecls,
@@ -154,7 +152,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
   const ir = unit.ir,
     bodies = componentBodies(ir);
   const triggerBodies = triggerBodyIds(bodies);
-  const windowRenderers = collectWindowRenderers(bodies);
 
   const names = new NameAllocator();
   const reservedNames =
@@ -185,8 +182,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
   const compNames = new Map(
     bodies.map((b) => {
       const pub = b === ir && options.componentName ? options.componentName : b.name;
-      const propMap = validateReactProps(b.props);
-      checkSignalEventCollisions('react', b.signals, propMap);
+      validateReactProps(b, unit.bodies.get(b.id)!);
       const facts = bodyFacts(b, triggerBodies);
       claim(pub, b.id, b.source);
       claim(`${pub}Props`, b.id, b.source);
@@ -296,7 +292,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
     const endViewEarly =
       needsInputView && Boolean(body.unmounted?.length || focusCap || prefCap || hasPres);
 
-    const traitProps = collectTraitPropTypes(body.capabilities, 'react', useMod);
+    const traitProps = collectTraitPropTypes(info.reservedProps, useMod);
     const hasHostIn =
       body.props.length > 0 ||
       body.signals.length > 0 ||
@@ -527,7 +523,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
     w.blank();
     emitProjectionInterface(w, true, projT, body, (fn) => tsType(fns.get(fn)!.binding.type));
     emitPropsInterface(tsCtx, w, propsT, [
-      ...(windowRenderers.has(body.id)
+      ...(info.rendersWindow
         ? [`readonly renderItem: (key: string) => ${useR('ReactNode', true)};`]
         : []),
       ...(hasSlot(body.view) ? [`readonly children?: ${useR('ReactNode', true)};`] : []),
@@ -1364,7 +1360,9 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           const ps = [
             `key: ${key}`,
             ...props.map((p) => `${pk(p.name)}: ${p.value}`),
-            ...(windowRenderers.has(node.component) ? ['renderItem: $props.renderItem'] : []),
+            ...(unit.bodies.get(node.component)!.rendersWindow
+              ? ['renderItem: $props.renderItem']
+              : []),
             ...(trigCap && triggerBodies.has(node.component)
               ? ['puiTriggerParent: $triggerRoute']
               : []),
