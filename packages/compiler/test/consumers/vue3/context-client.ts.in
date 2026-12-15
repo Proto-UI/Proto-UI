@@ -2,6 +2,7 @@ import {
   Teleport,
   createApp,
   defineComponent,
+  KeepAlive,
   h,
   nextTick,
   provide,
@@ -91,6 +92,46 @@ async function run(): Promise<Record<string, unknown>> {
   trace.watched = watched;
   await nextTick();
   trace.followed = text('#elsewhere span');
+
+  // KeepAlive deactivates a compiled reader while its logical provider remains.
+  const retainedLevel = shallowRef('kept');
+  const retainedVisible = shallowRef(true);
+  const retained = shallowRef<LevelReaderHandle | null>(null);
+  const RetainedProvider = defineComponent({
+    setup(_props, { slots }) {
+      provide(LEVEL, () => retainedLevel.value);
+      return () => slots.default?.();
+    },
+  });
+  createApp(
+    defineComponent({
+      setup: () => () =>
+        h(RetainedProvider, null, {
+          default: () =>
+            h(KeepAlive, null, {
+              default: () =>
+                retainedVisible.value ? h(LevelReader, { ref: retained }) : null,
+            }),
+        }),
+    }),
+  ).mount(place('retained'));
+  await nextTick();
+  const retainedHandle = retained.value!;
+  const retainedInitial = text('#retained span');
+  retainedVisible.value = false;
+  await nextTick();
+  retainedLevel.value = 'detached';
+  await nextTick();
+  const retainedDetached = retainedHandle.current;
+  retainedVisible.value = true;
+  await nextTick();
+  trace.retained = {
+    initial: retainedInitial,
+    detached: retainedDetached,
+    current: retainedHandle.current,
+    shown: text('#retained span'),
+    same: retained.value === retainedHandle,
+  };
 
   trace.missing = failure(LevelReader);
   // Another key with the same label is not this key.

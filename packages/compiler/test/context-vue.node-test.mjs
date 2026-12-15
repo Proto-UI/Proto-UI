@@ -22,6 +22,13 @@ test('Vue 3 prints Context as provide and inject, and a consumer follows its log
     handle: 'next',
     watched: ['next'],
     followed: 'outer / next',
+    retained: {
+      initial: 'kept',
+      detached: 'detached',
+      current: 'detached',
+      shown: 'detached',
+      same: true,
+    },
     missing,
     mislabeled: missing,
   });
@@ -62,6 +69,13 @@ test('Vue 2.6 prints Context as provide and inject options, and a consumer follo
     handle: 'next',
     watched: ['next'],
     followed: 'outer / next',
+    retained: {
+      initial: 'kept',
+      detached: 'detached',
+      current: 'detached',
+      shown: 'detached',
+      same: true,
+    },
     missing,
     mislabeled: missing,
     move: 'committed',
