@@ -1,178 +1,163 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, dispatchAction, finishAction, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, disposed, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
-
-interface CountdownProjection {
-  readonly remaining: number;
-  readonly fired: number;
-  readonly status: string;
+type timerView = {
+    "st_deadline:3": number;
+    "st_fired:5": number;
+    "st_status:7": string;
+    $outcome: ActionResult;
+};
+export interface CountdownProjection {
+    readonly remaining: number;
+    readonly fired: number;
+    readonly status: string;
 }
-interface CountdownHandle extends CountdownProjection {
-  start(a0: number): ActionDispatch;
-  pause(): ActionDispatch;
-  resume(): ActionDispatch;
-  stop(): ActionDispatch;
-}
-interface CountdownInputs {
-  readonly appearance?: (p: CountdownProjection) => CSSProperties;
-}
-interface CountdownState {
-  readonly remaining: number;
-  readonly fired: number;
-  readonly status: string;
+export interface CountdownHandle extends CountdownProjection {
+    start(duration: number): ActionDispatch<void>;
+    pause(): ActionDispatch<void>;
+    resume(): ActionDispatch<void>;
+    stop(): ActionDispatch<void>;
 }
 const Countdown = defineComponent({
-  name: "Countdown",
-  props: {
-    appearance: { type: Function as PropType<(p: CountdownProjection) => CSSProperties>, default: undefined },
-  },
-  emits: {
-    elapsed: (_v: number) => true,
-  },
-  setup($props, { emit: $emit, expose: $expose }) {
-    const emit_elapsed = (v: number) => $emit("elapsed", v);
-    const $read = (): CountdownInputs => ({ appearance: readCallback($props.appearance, "Countdown.appearance") });
-    const $published = $read; let $inputs!: CountdownInputs;
-    const $owner = new (LiveInputs)($published);
-    const init_remaining: number = 0;
-    const init_deadline: number = 0;
-    const init_fired: number = 0;
-    const init_status: string = "idle";
-    const stateCell = shallowRef<CountdownState>(Object.freeze({ remaining: init_remaining, fired: init_fired, status: init_status }));
-    const st_deadline = shallowRef<number>(init_deadline);
-    const fn_obs_0 = (): number => stateCell.value.fired;
-    const fn_proj_remaining = (): number => stateCell.value.remaining;
-    const fn_proj_fired = (): number => stateCell.value.fired;
-    const fn_proj_status = (): string => stateCell.value.status;
-    const fn_text = (): string => stateCell.value.status;
-    const $run_timer = ($view: { deadline: number; fired: number; status: string; $deliver?: () => ActionResult; $publication?: number }, $task: TaskControl<{ deadline: number; fired: number; status: string; $deliver?: () => ActionResult; $publication?: number }, void>, duration: number): TaskExit<{ deadline: number; fired: number; status: string; $deliver?: () => ActionResult; $publication?: number }, void> => {
-      let $tv = $view;
-      $tv.deadline = performance.now() + duration;
-      $tv.status = "waiting";
-      const operand = duration;
-      $tv.$publication = 0;
-      const arg: number = operand;
-      return $task.await($signal => ownedDelay(arg, $signal), ($nv, $nt, result) => {
-          $tv = $nv;
-          $task = $nt;
-          switch (result.kind) {
-              case "err": {
-                  $tv.status = result.error;
-                  $tv.$publication = 1;
-                  return $task.complete(undefined);
-                  break;
-              }
-              case "ok": {
-                  break;
-              }
-          }
-          $tv.fired = result.value;
-          $tv.status = "finished";
-          $tv.$publication = 2;
-          return $task.complete(undefined);
-      });
-    };
-    const $tasks = {
-      timer: new OwnedTaskGroup<{ deadline: number; fired: number; status: string; $deliver?: () => ActionResult; $publication?: number }, void>("latest", ($enter) => dispatchAction($owner, () => $enter(($body) => {
-        const $view: { deadline: number; fired: number; status: string; $deliver?: () => ActionResult; $publication?: number } = { deadline: st_deadline.value, fired: stateCell.value.fired, status: stateCell.value.status }; $body($view);
-        switch ($view.$publication) {
-          case 0: {
-            st_deadline.value = $view.deadline;
-            if (!(stateCell.value.status === $view.status)) stateCell.value = Object.freeze({ ...stateCell.value, status: $view.status });
-            break;
-          }
-          case 1: {
-            if (!(stateCell.value.status === $view.status)) stateCell.value = Object.freeze({ ...stateCell.value, status: $view.status });
-            break;
-          }
-          case 2: {
-            const prevObs = fn_obs_0();
-            if (!Object.is(stateCell.value.fired, $view.fired) || !(stateCell.value.status === $view.status)) stateCell.value = Object.freeze({ ...stateCell.value, fired: $view.fired, status: $view.status });
-            const chgObs = !Object.is(prevObs, fn_obs_0());
-            if (chgObs) observeCallback(act_report());
-            break;
-          }
+    name: "Countdown",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: CountdownProjection) => CSSProperties>,
+            default: undefined
         }
-        return $view.$deliver?.() ?? finishAction($owner);
-      }))),
-    };
-    const act_report = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        const operand = stateCell.value.fired;
-        return sendSignals($owner, () => {
-            emit_elapsed(operand);
+    },
+    emits: {
+        elapsed: (_v: number) => true
+    },
+    setup(_props, { emit: $emit, expose: $expose }) {
+        const $owner = new LiveInputs(() => undefined);
+        const remaining: number = 0;
+        const deadline = shallowRef<number>(0);
+        const fired: number = 0;
+        const status: string = "idle";
+        const stateCell = shallowRef<{
+            readonly "st_remaining:1": number;
+            readonly "st_fired:5": number;
+            readonly "st_status:7": string;
+        }>(Object.freeze({ "st_remaining:1": remaining, "st_fired:5": fired, "st_status:7": status }));
+        function timer($view: timerView, $task: TaskControl<timerView, void>, duration: number): TaskExit<timerView, void> {
+            $view["st_deadline:3"] = performance.now() + duration;
+            $view["st_status:7"] = "waiting";
+            const operand = duration;
+            deadline.value = $view["st_deadline:3"];
+            stateCell.value = Object.freeze({ "st_remaining:1": stateCell.value["st_remaining:1"], "st_fired:5": stateCell.value["st_fired:5"], "st_status:7": $view["st_status:7"] });
+            const arg: number = operand;
+            return $task.await($signal_2 => ownedDelay(arg, $signal_2), ($view, $task, result) => {
+                switch (result.kind) {
+                    case "err": {
+                        $view["st_status:7"] = result.error;
+                        stateCell.value = Object.freeze({ "st_remaining:1": stateCell.value["st_remaining:1"], "st_fired:5": stateCell.value["st_fired:5"], "st_status:7": $view["st_status:7"] });
+                        return $task.complete(undefined);
+                        break;
+                    }
+                    case "ok": {
+                        break;
+                    }
+                }
+                $view["st_fired:5"] = result.value;
+                $view["st_status:7"] = "finished";
+                const previous = stateCell.value["st_fired:5"];
+                stateCell.value = Object.freeze({ "st_remaining:1": stateCell.value["st_remaining:1"], "st_fired:5": $view["st_fired:5"], "st_status:7": $view["st_status:7"] });
+                const changed = !Object.is(previous, stateCell.value["st_fired:5"]);
+                if (changed)
+                    observeCallback(report());
+                return $task.complete(undefined);
+            });
+        }
+        const $timerTasks = new OwnedTaskGroup<timerView, void>("latest", $enter => dispatchAction($owner, () => $enter($body => {
+            const $view: timerView = {
+                "st_deadline:3": deadline.value,
+                "st_fired:5": stateCell.value["st_fired:5"],
+                "st_status:7": stateCell.value["st_status:7"],
+                $outcome: committed
+            };
+            $body($view);
+            return $view.$outcome;
+        })));
+        function report(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                const operand = stateCell.value["st_fired:5"];
+                return sendSignals($owner, () => {
+                    $emit("elapsed", operand);
+                });
+            });
+        }
+        function start(duration: number): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readNumber(duration, "Countdown.start.duration");
+            return dispatchAction($owner, () => {
+                const operand = duration;
+                return sendSignals($owner, () => {
+                    $timerTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => timer($view_2, $task_2, operand), observeNativeTask);
+                });
+            });
+        }
+        function pause(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let remaining_2: number = stateCell.value["st_remaining:1"];
+                let status_2: string = stateCell.value["st_status:7"];
+                remaining_2 = deadline.value - performance.now();
+                status_2 = "paused";
+                stateCell.value = Object.freeze({ "st_remaining:1": remaining_2, "st_fired:5": stateCell.value["st_fired:5"], "st_status:7": status_2 });
+                return sendSignals($owner, () => {
+                    $timerTasks.cancel($afterCommit => $afterCommit());
+                });
+            });
+        }
+        function resume(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                const operand = stateCell.value["st_remaining:1"];
+                return sendSignals($owner, () => {
+                    $timerTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => timer($view_2, $task_2, operand), observeNativeTask);
+                });
+            });
+        }
+        function stop(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let status_2: string = stateCell.value["st_status:7"];
+                status_2 = "stopped";
+                stateCell.value = Object.freeze({ "st_remaining:1": stateCell.value["st_remaining:1"], "st_fired:5": stateCell.value["st_fired:5"], "st_status:7": status_2 });
+                return sendSignals($owner, () => {
+                    $timerTasks.cancel($afterCommit => $afterCommit());
+                });
+            });
+        }
+        onBeforeUnmount(() => {
+            $owner.release();
+            $timerTasks.dispose();
         });
-      });
-    };
-    const act_start = (duration: number): ActionDispatch => {
-      if ($owner.active()) {
-        readNumber(duration, "Countdown.start.duration");
-      }
-      return dispatchAction($owner, () => {
-        const operand = duration;
-        return sendSignals($owner, () => {
-            $tasks.timer.start($afterCommit => $afterCommit(), ($view_2, $task_2) => $run_timer($view_2, $task_2, operand), observeNativeTask);
+        $expose({
+            get remaining(): number {
+                $owner.read();
+                return stateCell.value["st_remaining:1"];
+            },
+            get fired(): number {
+                $owner.read();
+                return stateCell.value["st_fired:5"];
+            },
+            get status(): string {
+                $owner.read();
+                return stateCell.value["st_status:7"];
+            },
+            start: start,
+            pause: pause,
+            resume: resume,
+            stop: stop
         });
-      });
-    };
-    const act_pause = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        let s_remaining = stateCell.value.remaining;
-        let s_status = stateCell.value.status;
-        s_remaining = st_deadline.value - performance.now();
-        s_status = "paused";
-        if (!Object.is(stateCell.value.remaining, s_remaining) || !(stateCell.value.status === s_status))
-            stateCell.value = Object.freeze({ ...stateCell.value, remaining: s_remaining, status: s_status });
-        return sendSignals($owner, () => {
-            $tasks.timer.cancel($afterCommit => $afterCommit());
-        });
-      });
-    };
-    const act_resume = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        const operand = stateCell.value.remaining;
-        return sendSignals($owner, () => {
-            $tasks.timer.start($afterCommit => $afterCommit(), ($view_2, $task_2) => $run_timer($view_2, $task_2, operand), observeNativeTask);
-        });
-      });
-    };
-    const act_stop = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        let s_status = stateCell.value.status;
-        s_status = "stopped";
-        if (!(stateCell.value.status === s_status))
-            stateCell.value = Object.freeze({ ...stateCell.value, status: s_status });
-        return sendSignals($owner, () => {
-            $tasks.timer.cancel($afterCommit => $afterCommit());
-        });
-      });
-    };
-    const $handle: CountdownHandle = {
-      get remaining() {
-        $owner.read();
-        return fn_proj_remaining();
-      },
-      get fired() {
-        $owner.read();
-        return fn_proj_fired();
-      },
-      get status() {
-        $owner.read();
-        return fn_proj_status();
-      },
-      start(a0: number) { return act_start(a0); },
-      pause() { return act_pause(); },
-      resume() { return act_resume(); },
-      stop() { return act_stop(); },
-    };
-    const $render = () => {
-      $inputs = $published();
-      return h("span", { style: $inputs.appearance?.(Object.freeze({ remaining: fn_proj_remaining(), fired: fn_proj_fired(), status: fn_proj_status() })) }, [fn_text()]);
-    };
-    onBeforeUnmount(() => { $owner.release(); $tasks.timer.dispose(); });
-    $expose($handle);
-    return $render;
-  },
+        return () => h("span", {
+            style: readCallback(_props.appearance, "Countdown.appearance")?.(Object.freeze({
+                remaining: stateCell.value["st_remaining:1"],
+                fired: stateCell.value["st_fired:5"],
+                status: stateCell.value["st_status:7"]
+            }))
+        }, [stateCell.value["st_status:7"]]);
+    }
 });
-export { Countdown, type CountdownProjection as CountdownProjection, type CountdownHandle as CountdownHandle };
+export { Countdown };

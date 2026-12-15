@@ -60,15 +60,14 @@ function competingKeys(mode) {
   if (mode === 'failure')
     increment.body.splice(2, 1, { kind: 'fail', reason: 'rolled back', source });
   if (mode === 'legacy') {
-    // A real observer keeps the older host shell reachable without changing either action.
+    // Watching the unchanged input retains the host route and its normal detach timing.
+    const initial = ir.behaviors.find((b) => b.binding.id === 'initialCount');
     ir.behaviors.push({
-      binding: { id: 'observe', name: 'observe', type: 'unit', source },
-      phase: 'action',
-      dependencies: [],
-      params: [],
-      body: [{ kind: 'return', source }],
+      ...initial,
+      binding: { ...initial.binding, id: 'readInitial', name: 'readInitial' },
+      phase: 'pure',
     });
-    ir.observers = [{ watched: ['currentCount'], fn: 'observe', source }];
+    ir.observers = [{ watched: ['readInitial'], fn: 'increment', source }];
   }
   return ir;
 }

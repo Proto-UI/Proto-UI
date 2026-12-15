@@ -1,7 +1,7 @@
 /** TypeScript statement construction over the single checked structural traversal.
  * No CodeWriter, framework names or whole-source parsing in the language backend. */
 import ts from 'typescript';
-import type { Binding, CommitEffect, Expr, Stmt, ValueType } from '../ir.ts';
+import type { Binding, ChangeObserver, CommitEffect, Expr, Stmt, ValueType } from '../ir.ts';
 import type { TaskPlan } from '../middle.ts';
 import { reject } from '../targets/validate.ts';
 import type { NameAllocator } from './code-writer.ts';
@@ -80,6 +80,26 @@ export function tsTaskCall(
     );
   }
   return call(member(group, start ? 'start' : 'cancel'), args);
+}
+
+/** Capture each watched value once. Compute every change flag before queuing
+ * callbacks in declaration order, including observers sharing a watched value. */
+export function lowerObserverDiff(
+  observers: readonly ChangeObserver[],
+  capture: (key: string, index: number) => () => ts.Identifier
+) {
+  const keys = [...new Set(observers.flatMap((observer) => observer.watched))];
+  const comparisons = keys.map(capture);
+  return (reserve: (fn: string, changed: ts.Expression) => void) => {
+    const flags = new Map(keys.map((key, i) => [key, comparisons[i]!()] as const));
+    for (const { fn, watched } of observers) {
+      const conditions = watched.map((key): ts.Expression => flags.get(key)!);
+      reserve(
+        fn,
+        conditions.reduce((left, right) => f.createLogicalOr(left, right))
+      );
+    }
+  };
 }
 
 export interface TsCommit {

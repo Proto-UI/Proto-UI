@@ -39,6 +39,7 @@ import {
 import { buttonCommit, type BodyAnalysis, type LoweredUnit, type TaskPlan } from '../middle.ts';
 import { DOM_CONTROLS, type ReservedHostProp } from '../target-description.ts';
 import {
+  lowerObserverDiff,
   lowerTsStatements,
   tsParam,
   tsVariable,
@@ -369,26 +370,20 @@ export function observeDiff(
   obs: readonly ChangeObserver[],
   h: ObserveDiffHooks
 ): () => void {
-  const ids = [...new Set(obs.flatMap((o) => o.watched))];
-  const old = ids.map((id, i) => {
-    const o = h.name(false, fns.get(id)!, i);
-    if (!h.held) w.line(`const ${o} = ${h.read(id, false, i)};`);
-    return o;
+  const compare = lowerObserverDiff(obs, (id, i) => {
+    const fn = fns.get(id)!,
+      old = h.name(false, fn, i);
+    if (!h.held) w.line(`const ${old} = ${h.read(id, false, i)};`);
+    return () => {
+      const changed = h.name(true, fn, i),
+        next = h.next?.(i),
+        value = h.read(id, true, i);
+      const same = emitEquality(ctx, fn.binding.type, old, next ?? value, true);
+      w.line(`const ${next ? `${next} = ${value}, ` : ''}${changed} = !${same};`);
+      return identifier(changed);
+    };
   });
-  return () => {
-    const chg = ids.map((id, i) => {
-      const f = fns.get(id)!,
-        c = h.name(true, f, i),
-        n = h.next?.(i),
-        v = h.read(id, true, i);
-      w.line(
-        `const ${n ? `${n} = ${v}, ` : ''}${c} = !${emitEquality(ctx, f.binding.type, old[i]!, n ?? v, true)};`
-      );
-      return c;
-    });
-    for (const o of obs)
-      w.line(`if (${o.watched.map((id) => chg[ids.indexOf(id)]).join(' || ')}) ${h.fire(o.fn)};`);
-  };
+  return () => compare((fn, changed) => w.line(`if (${printNode(changed)}) ${h.fire(fn)};`));
 }
 
 /** How a printer runs an action in {@link emitDispatchShell}. */

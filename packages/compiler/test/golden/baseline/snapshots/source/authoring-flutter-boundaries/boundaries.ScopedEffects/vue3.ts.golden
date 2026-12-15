@@ -1,114 +1,106 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, dispatchAction, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, dispatchAction, disposed, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
 import { readBool, readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
-
-interface ScopedEffectsProjection {
-  readonly value: number;
+export interface ScopedEffectsProjection {
+    readonly value: number;
 }
-interface ScopedEffectsHandle extends ScopedEffectsProjection {
-  run(a0: number, a1: boolean, a2: boolean): ActionDispatch<number>;
-}
-interface ScopedEffectsInputs {
-  readonly appearance?: (p: ScopedEffectsProjection) => CSSProperties;
+export interface ScopedEffectsHandle extends ScopedEffectsProjection {
+    run(amount: number, early: boolean, extra: boolean): ActionDispatch<number>;
 }
 const ScopedEffects = defineComponent({
-  name: "ScopedEffects",
-  props: {
-    appearance: { type: Function as PropType<(p: ScopedEffectsProjection) => CSSProperties>, default: undefined },
-  },
-  emits: {
-    notice: (_v: number) => true,
-    observed: (_v: number) => true,
-  },
-  setup($props, { emit: $emit, expose: $expose }) {
-    const emit_notice = (v: number) => $emit("notice", v);
-    const emit_observed = (v: number) => $emit("observed", v);
-    const $read = (): ScopedEffectsInputs => ({ appearance: readCallback($props.appearance, "ScopedEffects.appearance") });
-    const $published = $read; let $inputs!: ScopedEffectsInputs;
-    const $owner = new (LiveInputs)($published);
-    const init_value: number = 0;
-    const st_value = shallowRef<number>(init_value);
-    const fn_obs_0 = (): number => st_value.value;
-    const fn_proj_value = (): number => st_value.value;
-    const fn_text = (): string => "effects";
-    const act_observed = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        const operand = st_value.value;
-        return sendSignals($owner, () => {
-            emit_observed(operand);
+    name: "ScopedEffects",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: ScopedEffectsProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    emits: {
+        notice: (_v: number) => true,
+        observed: (_v: number) => true
+    },
+    setup(_props, { emit: $emit, expose: $expose }) {
+        const $owner = new LiveInputs(() => undefined);
+        const value = shallowRef<number>(0);
+        function observed(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                const operand = value.value;
+                return sendSignals($owner, () => {
+                    $emit("observed", operand);
+                });
+            });
+        }
+        function run(amount: number, early: boolean, extra: boolean): ActionDispatch<number> {
+            if (!$owner.active())
+                return disposed;
+            readNumber(amount, "ScopedEffects.run.amount");
+            readBool(early, "ScopedEffects.run.early");
+            readBool(extra, "ScopedEffects.run.extra");
+            return dispatchAction($owner, (): ActionResult<number> => {
+                let value_2: number = value.value;
+                let pendingEffect: [
+                ] | undefined;
+                let pendingEffect_2: [
+                    number
+                ] | undefined;
+                let pendingEffect_3: [
+                    number
+                ] | undefined;
+                let pendingEffect_4: [
+                    number
+                ] | undefined;
+                let pendingEffect_5: [
+                    number
+                ] | undefined;
+                pendingEffect = [];
+                inline_1_exit: {
+                    value_2 = amount;
+                    pendingEffect_2 = [value_2];
+                    if (early) {
+                        break inline_1_exit;
+                    }
+                    value_2 = value_2 + 10;
+                    pendingEffect_3 = [value_2];
+                }
+                if (extra) {
+                    pendingEffect_4 = [value_2 + 100];
+                }
+                value_2 = value_2 + 1;
+                pendingEffect_5 = [value_2];
+                const operand = value_2;
+                const previous = value.value;
+                value.value = value_2;
+                const changed = !Object.is(previous, value.value);
+                if (changed)
+                    observeCallback(observed());
+                return actionValue(sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    $emit("notice", -1);
+                }, pendingEffect_2 === undefined ? undefined : () => {
+                    $emit("notice", pendingEffect_2![0]);
+                }, pendingEffect_3 === undefined ? undefined : () => {
+                    $emit("notice", pendingEffect_3![0]);
+                }, pendingEffect_4 === undefined ? undefined : () => {
+                    $emit("notice", pendingEffect_4![0]);
+                }, pendingEffect_5 === undefined ? undefined : () => {
+                    $emit("notice", pendingEffect_5![0]);
+                }), operand);
+            });
+        }
+        onBeforeUnmount(() => {
+            $owner.release();
         });
-      });
-    };
-    const act_run = (amount: number, early: boolean, extra: boolean): ActionDispatch<number> => {
-      if ($owner.active()) {
-        readNumber(amount, "ScopedEffects.run.amount");
-        readBool(early, "ScopedEffects.run.early");
-        readBool(extra, "ScopedEffects.run.extra");
-      }
-      return dispatchAction($owner, (): ActionResult<number> => {
-        let s_value = st_value.value;
-        let pendingEffect: [
-        ] | undefined;
-        let pendingEffect_2: [
-            number
-        ] | undefined;
-        let pendingEffect_3: [
-            number
-        ] | undefined;
-        let pendingEffect_4: [
-            number
-        ] | undefined;
-        let pendingEffect_5: [
-            number
-        ] | undefined;
-        pendingEffect = [];
-        helper: {
-            s_value = amount;
-            pendingEffect_2 = [s_value];
-            if (early) {
-                break helper;
-            }
-            s_value = s_value + 10;
-            pendingEffect_3 = [s_value];
-        }
-        if (extra) {
-            pendingEffect_4 = [s_value + 100];
-        }
-        s_value = s_value + 1;
-        pendingEffect_5 = [s_value];
-        const operand = s_value;
-        const prevObs = fn_obs_0();
-        st_value.value = s_value;
-        const chgObs = !Object.is(prevObs, fn_obs_0());
-        if (chgObs)
-            observeCallback(act_observed());
-        return actionValue(sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-            emit_notice(-1);
-        }, pendingEffect_2 === undefined ? undefined : () => {
-            emit_notice(pendingEffect_2![0]);
-        }, pendingEffect_3 === undefined ? undefined : () => {
-            emit_notice(pendingEffect_3![0]);
-        }, pendingEffect_4 === undefined ? undefined : () => {
-            emit_notice(pendingEffect_4![0]);
-        }, pendingEffect_5 === undefined ? undefined : () => {
-            emit_notice(pendingEffect_5![0]);
-        }), operand);
-      });
-    };
-    const $handle: ScopedEffectsHandle = {
-      get value() {
-        $owner.read();
-        return fn_proj_value();
-      },
-      run(a0: number, a1: boolean, a2: boolean) { return act_run(a0, a1, a2); },
-    };
-    const $render = () => {
-      $inputs = $published();
-      return h("span", { style: $inputs.appearance?.(Object.freeze({ value: fn_proj_value() })) }, [fn_text()]);
-    };
-    onBeforeUnmount(() => { $owner.release(); });
-    $expose($handle);
-    return $render;
-  },
+        $expose({
+            get value(): number {
+                $owner.read();
+                return value.value;
+            },
+            run: run
+        });
+        return () => h("span", {
+            style: readCallback(_props.appearance, "ScopedEffects.appearance")?.(Object.freeze({
+                value: value.value
+            }))
+        }, ["effects"]);
+    }
 });
-export { ScopedEffects, type ScopedEffectsProjection as ScopedEffectsProjection, type ScopedEffectsHandle as ScopedEffectsHandle };
+export { ScopedEffects };

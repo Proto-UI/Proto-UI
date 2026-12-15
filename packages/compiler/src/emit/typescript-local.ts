@@ -11,12 +11,19 @@ import {
   type ViewNode,
   type ValueType,
 } from '../ir.ts';
-import { buttonCommit, trivialPureValue, type BodyAnalysis, type LoweredUnit } from '../middle.ts';
+import {
+  affectedObservers,
+  buttonCommit,
+  trivialPureValue,
+  type BodyAnalysis,
+  type LoweredUnit,
+} from '../middle.ts';
 import type { EsmExternBindings } from '../targets/extern-bindings.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { ImportBag, NameAllocator, IDENT_RE } from './code-writer.ts';
 import {
+  lowerObserverDiff,
   lowerTsStatements,
   type TsTaskNodes,
   type TsCommit,
@@ -200,6 +207,7 @@ export interface LocalPublicHandle {
 function ownsInstance(ir: LoweredUnit['ir']): boolean {
   return Boolean(
     ir.connections?.length ||
+    ir.observers?.length ||
     ir.controlled?.length ||
     ir.props.some((input) => input.controlMode === 'fixed-instance') ||
     ir.actions.length ||
@@ -227,7 +235,9 @@ export function supportsLocalModule(unit: LoweredUnit): boolean {
   const pairs = info.inputPublication.controlled;
   if (
     ir.capabilities.length ||
-    ir.observers?.length ||
+    // Input acceptance can change a watched local even without an action commit.
+    (info.inputPublication.bindings.length &&
+      affectedObservers(info.observers, info.inputPublication.bindings).length) ||
     ir.props.some((input) => input.controlMode && !inputShape(ir, input).presence) ||
     (pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length)
   )
@@ -860,6 +870,43 @@ export function lowerLocalModule(
       ]);
       body.push(...publicOwner.observe!(reader, functionArrow([param(after.text)], accept)));
     }
+    // Capture live values, never the segment draft. Reserve every changed observer
+    // after the entire field group is visible and before effect delivery can reenter.
+    const publishSegment =
+      (values: Environment): NonNullable<TsCommit['publish']> =>
+      (keys, scope) => {
+        if (!info.observers.observers.length) return publish(keys, values);
+        const observed = affectedObservers(info.observers, keys);
+        if (!observed.length) return publish(keys, values);
+        const nodes: ts.Statement[] = [];
+        const reserve = lowerObserverDiff(observed, (key) => {
+          const before = scope.take('previous');
+          const sample = () => invoke(key, [], live);
+          nodes.push(variable(before, sample()));
+          return () => {
+            const changed = scope.take('changed');
+            const same = lowerEquality(
+              data,
+              functions.get(key)!.binding.type,
+              id(before),
+              sample(),
+              true
+            );
+            nodes.push(variable(changed, f.createLogicalNot(same)));
+            return id(changed);
+          };
+        });
+        nodes.push(...publish(keys, values));
+        reserve((fn, changed) =>
+          nodes.push(
+            f.createIfStatement(
+              changed,
+              exprStmt(call(actions('observeCallback'), [invoke(fn, [], live)]))
+            )
+          )
+        );
+        return nodes;
+      };
     const taskSupport = (name: string, typeOnly = false) =>
       id(imports.add('@proto.ui/compiler/support/owned-tasks', name, name, typeOnly));
     const groups = new Map(
@@ -960,7 +1007,7 @@ export function lowerLocalModule(
           commit: {
             delivery,
             result: { outcome: output },
-            publish: (fields) => publish(fields, environment),
+            publish: publishSegment(environment),
           },
           task: {
             plan,
@@ -1160,17 +1207,19 @@ export function lowerLocalModule(
           const method = id(fnNames.get(key)!);
           properties.push(property(action.name, cleanup ? arrow(call(method)) : method));
         }
-      if (cleanup)
-        params.push(
-          f.createParameterDeclaration(
-            undefined,
-            undefined,
-            cleanup,
-            undefined,
-            undefined,
-            actions('dispatchAction')
-          )
-        );
+      // Cleanup actions are nullary. Their dispatcher is private to the implementation.
+      const implementationParams = cleanup
+        ? [
+            f.createParameterDeclaration(
+              undefined,
+              undefined,
+              cleanup,
+              undefined,
+              undefined,
+              actions('dispatchAction')
+            ),
+          ]
+        : params;
       if (stageWrites)
         for (const field of facts.writes) {
           const binding = fields.get(field)!.field.binding,
@@ -1201,7 +1250,7 @@ export function lowerLocalModule(
             commit: {
               delivery,
               result: implicitUnit ? 'void' : fn.binding.type === 'unit' ? 'unit' : 'value',
-              ...(stageWrites && { publish: (fields) => publish(fields, environment) }),
+              ...(stageWrites && { publish: publishSegment(environment) }),
             },
           }
         )
@@ -1249,7 +1298,7 @@ export function lowerLocalModule(
           undefined,
           fnNames.get(key)!,
           undefined,
-          params,
+          implementationParams,
           dispatchType,
           block(prefix)
         )
