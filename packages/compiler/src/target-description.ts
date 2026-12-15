@@ -112,7 +112,7 @@ const gpui = {
   focus: { ...native('FocusHandle'), inputs: [], metadata: [] },
   accessible: {
     ...native('aria_label'),
-    inputs: ['name', 'disabled'],
+    inputs: ['name', 'pressed', 'disabled'],
     metadata: ['nameFromContent'],
     callback: 'none',
   },

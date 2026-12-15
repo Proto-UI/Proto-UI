@@ -15,6 +15,7 @@ import {
   type ChildView,
   type ComponentIR,
   type DataType,
+  type EventConnection,
   type Expr,
   type HtmlView,
   type LiteralValue,
@@ -170,6 +171,22 @@ function diffExpr(type: ValueType, a: string, b: string): string {
 // Unit linking & capability / requirement propagation
 // ---------------------------------------------------------------------------
 
+const cin = (c: CapabilityUse | undefined, k: string) => c?.inputs.find((i) => i.name === k)?.fn;
+
+const hasButtonRole = (
+  view: ViewNode,
+  accessible: CapabilityUse | undefined,
+  connections?: readonly EventConnection[]
+) =>
+  view.kind === 'element' &&
+  Boolean(
+    view.tag === 'button' ||
+    view.activate ||
+    view.disabled ||
+    cin(accessible, 'disabled') ||
+    connections?.some((c) => c.event === 'press.commit')
+  );
+
 function buildLink(unit: LoweredUnit, extPaths: ReadonlyMap<string, string>) {
   const { ir } = unit;
   const bodies = componentBodies(ir);
@@ -180,10 +197,18 @@ function buildLink(unit: LoweredUnit, extPaths: ReadonlyMap<string, string>) {
 
   for (const body of bodies) {
     validateGpuiConnections(body);
+    const accessible = capabilityOf(body.capabilities, 'accessible');
+    const pressed = accessible?.inputs.find((input) => input.name === 'pressed');
+    if (pressed && !hasButtonRole(body.view, accessible, body.connections))
+      reject(
+        'host-lowering',
+        pressed.source,
+        'GPUI: accessible pressed requires a root with a native button role.',
+        [body.id, pressed.fn]
+      );
     const sites: ChildView[] = [];
     const obs: string[] = [];
     const acts: string[] = [];
-    const fns = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
     let styleSpan = body.capabilities.find((c) => c.kind === 'style-rule')?.source;
     for (const node of viewNodes(body.view)) {
       if (
@@ -208,7 +233,9 @@ function buildLink(unit: LoweredUnit, extPaths: ReadonlyMap<string, string>) {
       } else if (node.kind === 'element') {
         if (node.style) {
           obs.push(node.style);
-          if (!styleSpan) styleSpan = fns.get(node.style)?.binding.source ?? node.source;
+          styleSpan ??=
+            body.behaviors.find((fn) => fn.binding.id === node.style)?.binding.source ??
+            node.source;
         }
         if (node.disabled) obs.push(node.disabled);
         if (node.tabIndex) obs.push(node.tabIndex);
@@ -270,7 +297,6 @@ function buildLink(unit: LoweredUnit, extPaths: ReadonlyMap<string, string>) {
     });
   }
 
-  const bodyStyled = styleSpans.map(Boolean);
   const reachedExt = new Set(
     unit.reachedExterns.map((r) => extIdx.get(r.extern.binding.id)!).filter((i) => i !== undefined)
   );
@@ -290,7 +316,7 @@ function buildLink(unit: LoweredUnit, extPaths: ReadonlyMap<string, string>) {
     childSites,
     viewObs,
     viewActs,
-    bodyStyled,
+    styleSpans,
     reqKeys,
     reqStyle,
     scoped:
@@ -299,7 +325,7 @@ function buildLink(unit: LoweredUnit, extPaths: ReadonlyMap<string, string>) {
       bodies.some(
         (b) => b.tasks.length > 0 || b.created.length > 0 || (b.unmounted?.length ?? 0) > 0
       ),
-    unitStyled: bodyStyled.some(Boolean),
+    unitStyled: styleSpans.some(Boolean),
     hasMultiChild: childSites.some((s) => s.length > 1),
     reachedExt,
   };
@@ -546,7 +572,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     childSites,
     viewObs,
     viewActs,
-    bodyStyled,
+    styleSpans,
     scoped,
     unitStyled,
   } = link;
@@ -1447,7 +1473,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     sFields.push(`focus_handle: g::${focus.mechanism}`);
     initF.push('focus_handle: cx.focus_handle()');
   }
-  if (bodyStyled[idx] && !scoped) {
+  if (styleSpans[idx] && !scoped) {
     sFields.push('resolve_token: Box<dyn Fn(&str, &mut Sty)>');
     initF.push('resolve_token: Box::new(resolve_token)');
   }
@@ -1766,7 +1792,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
       }
     );
   } else {
-    const rp = bodyStyled[idx] ? ", resolve_token: impl Fn(&str, &mut Sty) + 'static" : '';
+    const rp = styleSpans[idx] ? ", resolve_token: impl Fn(&str, &mut Sty) + 'static" : '';
     const cpP = hasFocus ? ', cx: &mut Cx<Self>' : '';
     m.block(`pub fn new(props: ${N}Props${rp}${cpP}) -> Self {`, () => {
       inits.forEach((s) => m.line(s));
@@ -2026,7 +2052,6 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
   let nSeq = 0;
   let cSeq = 0;
   const cap = <K extends CapabilityKind>(k: K) => capabilityOf(body.capabilities, k);
-  const cin = (c: CapabilityUse | undefined, k: string) => c?.inputs.find((i) => i.name === k)?.fn;
 
   const emitNode = (node: ViewNode, inBtn: boolean, labels: string[]): string => {
     const i = nSeq++;
@@ -2044,13 +2069,12 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     const el = node as HtmlView;
     const isRoot = i === 0;
     const connections = isRoot ? (body.connections ?? []) : [];
-    const press = connections.filter((c) => c.event === 'press.commit');
     const bnd = isRoot ? cap('boundary') : undefined;
     const acc = isRoot ? cap('accessible') : undefined;
     const pos = isRoot ? cap('positioning') : undefined;
     const ov = isRoot ? cap('overlay') : undefined;
     const disFn = el.disabled ?? cin(acc, 'disabled');
-    const isBtn = el.tag === 'button' || !!el.activate || !!disFn || press.length > 0;
+    const isBtn = hasButtonRole(el, acc, connections);
     const l0 = labels.length;
 
     const chL = el.children.map(
@@ -2065,6 +2089,11 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     }
 
     const lines = [`let mut node = ${base};`];
+    const pressed = cin(acc, 'pressed');
+    if (pressed)
+      lines.push(
+        `node = node.aria_toggled(if ${pureOn(pressed, 'self')} { g::Toggled::True } else { g::Toggled::False });`
+      );
     const accName = cin(acc, 'name');
     if (accName) {
       lines.push(`node = node.aria_label(Str::from(${pureOn(accName, 'self')}));`);
