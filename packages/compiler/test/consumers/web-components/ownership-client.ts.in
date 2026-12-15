@@ -1,5 +1,5 @@
-import { ElementProvider } from '@proto.ui/compiler/support/elements';
-import { LEVEL, OwnershipButton } from './OwnershipButton';
+import { type ContextRequestEvent, ElementProvider, requestContext } from '@proto.ui/compiler/support/elements';
+import { LEVEL, RELAY, OwnershipButton } from './OwnershipButton';
 import { app, listeners, mounted } from './ownership';
 
 customElements.define('ownership-button', OwnershipButton);
@@ -16,3 +16,32 @@ mounted(owner, props => {
   owner.active = props.active;
   owner.disabled = props.disabled;
 }, value => { level = value; provider.publish(); }, () => owner.remove());
+
+Object.assign(window.ownership, {
+  listen(receive: (quiet: boolean) => void) {
+    const witness = owner.appendChild(document.createElement('span'));
+    return requestContext(witness, RELAY, read => receive(read().quiet))!;
+  },
+  levelParent(value: number) {
+    const parent = document.createElement('section');
+    app.append(parent);
+    // Count calls to the provider's actual release, even when stale deliveries are ignored.
+    let releases = 0;
+    parent.addEventListener('context-request', event => {
+      const request = event as ContextRequestEvent<number>;
+      if (request.context !== LEVEL || request.contextTarget !== owner) return;
+      const receive = request.callback;
+      Object.assign(request, {
+        callback(read: () => number, off?: () => void) {
+          receive(read, off && (() => { releases++; off(); }));
+        },
+      });
+    });
+    const local = new ElementProvider(parent, LEVEL, () => value);
+    return {
+      get releases() { return releases; },
+      move() { parent.append(owner); },
+      publish(next: number) { value = next; local.publish(); },
+    };
+  },
+});

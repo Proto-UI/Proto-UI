@@ -50,21 +50,31 @@ export class Readers extends HTMLElement {
   }
   connectedCallback(): void {
     if (!this.isConnected) return;
-    this.#u_c?.();
-    this.#u_c = requestContext(this, RECORD, (read) => {
+    const $epoch = ++this.#_ver;
+    this.#u_c?.(); this.#u_c = undefined;
+    const $off_c = requestContext(this, RECORD, (read) => {
+      if ($epoch !== this.#_ver) return;
       this.#c = read; this.#_inv();
     });
-    if (this.#u_c === undefined) this.#c = missingProvider("record", "Readers.record");
-    this.#u_c_2?.();
-    this.#u_c_2 = requestContext(this, PRESENCE, (read) => {
+    if ($epoch !== this.#_ver) { $off_c?.(); return; }
+    this.#u_c = $off_c;
+    if ($off_c === undefined) this.#c = missingProvider("record", "Readers.record");
+    this.#u_c_2?.(); this.#u_c_2 = undefined;
+    const $off_c_2 = requestContext(this, PRESENCE, (read) => {
+      if ($epoch !== this.#_ver) return;
       this.#c_2 = read; this.#_inv();
     });
-    if (this.#u_c_2 === undefined) this.#c_2 = missingProvider("presence", "Readers.presence");
-    this.#u_c_3?.();
-    this.#u_c_3 = requestContext(this, RESULT, (read) => {
+    if ($epoch !== this.#_ver) { $off_c_2?.(); return; }
+    this.#u_c_2 = $off_c_2;
+    if ($off_c_2 === undefined) this.#c_2 = missingProvider("presence", "Readers.presence");
+    this.#u_c_3?.(); this.#u_c_3 = undefined;
+    const $off_c_3 = requestContext(this, RESULT, (read) => {
+      if ($epoch !== this.#_ver) return;
       this.#c_3 = read; this.#_inv();
     });
-    if (this.#u_c_3 === undefined) this.#c_3 = missingProvider("result", "Readers.result");
+    if ($epoch !== this.#_ver) { $off_c_3?.(); return; }
+    this.#u_c_3 = $off_c_3;
+    if ($off_c_3 === undefined) this.#c_3 = missingProvider("result", "Readers.result");
     if (!this.#_root) {
       const _root = this.ownerDocument.createElement("span");
       this.#_root = _root;

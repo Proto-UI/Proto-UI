@@ -13,11 +13,15 @@ export class ContextReader extends HTMLElement {
   }
   connectedCallback(): void {
     if (!this.isConnected) return;
-    this.#u_c?.();
-    this.#u_c = requestContext(this, LEVEL, (read) => {
+    const $epoch = ++this.#_ver;
+    this.#u_c?.(); this.#u_c = undefined;
+    const $off_c = requestContext(this, LEVEL, (read) => {
+      if ($epoch !== this.#_ver) return;
       this.#c = read; this.#_inv();
     });
-    if (this.#u_c === undefined) this.#c = missingProvider("level", "ContextReader.level");
+    if ($epoch !== this.#_ver) { $off_c?.(); return; }
+    this.#u_c = $off_c;
+    if ($off_c === undefined) this.#c = missingProvider("level", "ContextReader.level");
     if (!this.#_root) {
       const _root = this.ownerDocument.createElement("span");
       this.#_root = _root;

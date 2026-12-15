@@ -524,11 +524,15 @@ export class Choice extends HTMLElement {
       this.#_created = false;
       this.#_act = false;
     }
-    this.#u_c?.();
-    this.#u_c = requestContext(this, selection, (read) => {
+    const $epoch = ++this.#_ver;
+    this.#u_c?.(); this.#u_c = undefined;
+    const $off_c = requestContext(this, selection, (read) => {
+      if ($epoch !== this.#_ver) return;
       this.#c = read; this.#_inv();
     });
-    if (this.#u_c === undefined) this.#c = missingProvider("current choice", "Choice.current choice");
+    if ($epoch !== this.#_ver) { $off_c?.(); return; }
+    this.#u_c = $off_c;
+    if ($off_c === undefined) this.#c = missingProvider("current choice", "Choice.current choice");
     this.#u_part_fam_0?.();
     this.#u_part_fam_0 = requestContext(this, SelectorDomain, (read) => { this.#part_fam_0.bind(read()); });
     this.#_create();
@@ -593,11 +597,15 @@ export class Indicator extends HTMLElement {
     if (!this.#_owner.active()) {
       this.#_owner = this.#_newOwner();
     }
-    this.#u_c?.();
-    this.#u_c = requestContext(this, selection, (read) => {
+    const $epoch_2 = ++this.#_ver;
+    this.#u_c?.(); this.#u_c = undefined;
+    const $off_c_2 = requestContext(this, selection, (read) => {
+      if ($epoch_2 !== this.#_ver) return;
       this.#c = read; this.#_inv();
     });
-    if (this.#u_c === undefined) this.#c = missingProvider("current choice", "Indicator.current choice");
+    if ($epoch_2 !== this.#_ver) { $off_c_2?.(); return; }
+    this.#u_c = $off_c_2;
+    if ($off_c_2 === undefined) this.#c = missingProvider("current choice", "Indicator.current choice");
     this.#u_part_fam_0?.();
     this.#u_part_fam_0 = requestContext(this, SelectorDomain, (read) => { this.#part_fam_0.bind(read()); });
     if (!this.#_root) {

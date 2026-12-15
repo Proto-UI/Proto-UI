@@ -438,11 +438,12 @@ export class LifecycleProbe extends HTMLElement {
       this.#_owner = this.#_newOwner();
       this.#_created = false;
     }
-    this.#u_c?.();
-    this.#ci_c = false;
-    this.#u_c = requestContext(this, LEVEL, (read) => {
+    const $epoch = ++this.#_ver;
+    this.#u_c?.(); this.#u_c = undefined;
+    const $off_c = requestContext(this, LEVEL, (read) => {
+      if ($epoch !== this.#_ver) return;
+      const $pv = this.#cv_c, $value = read(); if ($epoch !== this.#_ver) return; this.#cv_c = $value;
       const $init = this.#ci_c; this.#ci_c = true;
-      const $pv = this.#cv_c; this.#cv_c = read();
       this.#c = read; this.#_inv();
       if ($init && this.#_owner.active()) observeCallback(dispatchAction(this.#_owner, () => {
         const levelShape = (): Data3 => {
@@ -453,7 +454,7 @@ export class LifecycleProbe extends HTMLElement {
         };
         const $prev = this.#_with(this.#_owner.read(), () => [obs_0()] as const);
         const levelShape_2 = (): Data3 => {
-          return Object.freeze({ quiet: read() === 0 });
+          return Object.freeze({ quiet: $value === 0 });
         };
         const obs_0_2 = (): Data3 => {
           return levelShape_2();
@@ -463,7 +464,10 @@ export class LifecycleProbe extends HTMLElement {
         if ($ch0) observeCallback(this.#a_8());
       }));
     });
-    if (this.#u_c === undefined) this.#c = missingProvider("level", "LifecycleProbe.level");
+    if ($epoch !== this.#_ver) { $off_c?.(); return; }
+    this.#u_c = $off_c;
+    if (!$off_c) this.#ci_c = false;
+    if ($off_c === undefined) this.#c = missingProvider("level", "LifecycleProbe.level");
     this.#_create();
     if (!this.#_root) {
       const _root = this.ownerDocument.createElement("button");
@@ -488,6 +492,7 @@ export class LifecycleProbe extends HTMLElement {
       const root = this.#_root;
       this.#_root = undefined;
       this.#t = undefined;
+      this.#ci_c = false; this.#cv_c = undefined;
       this.#_stale = false;
       root?.remove();
     });

@@ -77,6 +77,88 @@ function commits() {
   return { first, unchanged, equalShape, failed, afterFailure, nested: publish(3) };
 }
 
+// Both ownership variants publish the same derived Context. Only one has change observers.
+function withRelay(ir) {
+  const { binding } = ir.behaviors.find((fn) => fn.binding.name === 'levelShape');
+  const key = { ...binding, id: 'relay', name: 'RELAY' };
+  return {
+    ...ir,
+    keys: [...ir.keys, { binding: key, exportName: key.name, debugName: 'relay' }],
+    provides: [{ key: key.id, fn: binding.id, source: binding.source }],
+  };
+}
+
+async function moveDuringRelay() {
+  const { events, levelParent, listen } = window.ownership;
+  const busy = levelParent(1);
+  const quiet = levelParent(0);
+  const seen = [];
+  const stop = listen((value) => {
+    seen.push(value);
+    if (seen.length === 2) quiet.move();
+  });
+  busy.move();
+  const moved = events.splice(0);
+  busy.publish(2);
+  const stale = events.splice(0);
+  quiet.publish(1);
+  stop();
+  const live = events.splice(0);
+  const releases = [[busy.releases, quiet.releases]];
+  window.ownership.dispose();
+  await Promise.resolve();
+  releases.push([busy.releases, quiet.releases]);
+  quiet.move();
+  return { seen, moved, stale, live, releases };
+}
+
+async function moveContextReader() {
+  const { levelParent, events, setLevel, dispose, handle } = window.ownership;
+  const take = () => events.splice(0);
+  const zero = levelParent(0);
+  const busy = levelParent(1);
+  const replacement = levelParent(2);
+  const initial = take();
+  busy.move();
+  const changed = take();
+  replacement.move();
+  busy.publish(0);
+  await setLevel(1);
+  const equalAndDetached = take();
+  replacement.publish(0);
+  const current = take();
+  window.ownership.onEntry = (value) => {
+    if (value === 'busy') zero.move();
+  };
+  busy.publish(1);
+  busy.move();
+  delete window.ownership.onEntry;
+  const nested = take();
+  busy.publish(2);
+  const stale = take();
+  zero.publish(3);
+  const live = take();
+  dispose();
+  await Promise.resolve();
+  const retired = [take(), handle.activate().status];
+  replacement.move();
+  zero.publish(4);
+  const remounted = take();
+  replacement.publish(1);
+  return {
+    initial,
+    changed,
+    equalAndDetached,
+    current,
+    nested,
+    stale,
+    live,
+    retired,
+    remounted,
+    next: take(),
+  };
+}
+
 async function ownership() {
   const { handle, events, update } = window.ownership;
   const snap = () => [handle.active, events.splice(0)];
@@ -154,7 +236,7 @@ test('compiled change observers, dynamic ownership, and view cleanup follow host
       const content = await bundleInputConsumer(
         path.join(dir, host),
         host,
-        ir,
+        host === 'web-components' ? withRelay(ir) : ir,
         host === 'react' ? 'ownership-client.tsx' : 'ownership-client.ts',
         'shared/ownership.ts'
       );
@@ -169,6 +251,36 @@ test('compiled change observers, dynamic ownership, and view cleanup follow host
         });
         await page.setContent('<main id="app"></main>');
         await page.addScriptTag({ content });
+        if (host === 'web-components') {
+          assert.deepEqual(await page.evaluate(moveDuringRelay), {
+            seen: [true, false, true, false],
+            releases: [
+              [1, 0],
+              [1, 1],
+            ],
+            moved: ['quiet'],
+            stale: [],
+            live: ['busy'],
+          });
+          await page.goto('about:blank');
+          await page.setContent('<main id="app"></main>');
+          await page.addScriptTag({ content });
+          assert.deepEqual(await page.evaluate(moveContextReader), {
+            initial: [],
+            changed: ['busy'],
+            equalAndDetached: [],
+            current: ['quiet'],
+            nested: ['busy', 'quiet'],
+            stale: [],
+            live: ['busy'],
+            retired: [['clean', 'after clean'], 'disposed'],
+            remounted: [],
+            next: ['busy'],
+          });
+          await page.goto('about:blank');
+          await page.setContent('<main id="app"></main>');
+          await page.addScriptTag({ content });
+        }
         assert.deepEqual(await page.evaluate(commits), {
           first: ['committed', ['first', 'second', [1, 2], 'shape']],
           unchanged: ['committed', ['first', 'second']],
@@ -281,7 +393,7 @@ test('fixed ownership keeps pointer input confined to the current view without c
       const content = await bundleInputConsumer(
         dir,
         host,
-        ir,
+        host === 'web-components' ? withRelay(ir) : ir,
         host === 'react' ? 'ownership-client.tsx' : 'ownership-client.ts',
         'shared/ownership.ts'
       );
@@ -291,6 +403,18 @@ test('fixed ownership keeps pointer input confined to the current view without c
       page.on('pageerror', (error) => errors.push(error.message));
       await page.setContent('<main id="app"></main>');
       await page.addScriptTag({ content });
+      if (host === 'web-components') {
+        assert.deepEqual(await page.evaluate(moveDuringRelay), {
+          seen: [true, false, true, false],
+          releases: [
+            [1, 0],
+            [1, 1],
+          ],
+          moved: [],
+          stale: [],
+          live: [],
+        });
+      }
       assert.deepEqual(
         await page.evaluate(async () => {
           const { handle, show, dispose, events } = window.ownership;
