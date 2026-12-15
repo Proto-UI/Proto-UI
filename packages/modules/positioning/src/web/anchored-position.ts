@@ -103,16 +103,19 @@ export function measurePosition(
   root.style.position = strategy;
   if (strategy === 'absolute') {
     const parent = root.offsetParent;
+    const view = doc.defaultView;
     if (
-      parent instanceof HTMLElement &&
-      (parent !== doc.body || getComputedStyle(parent).position !== 'static')
+      parent &&
+      view &&
+      parent instanceof view.HTMLElement &&
+      (parent !== doc.body || view.getComputedStyle(parent).position !== 'static')
     ) {
       const origin = parent.getBoundingClientRect();
       x += parent.scrollLeft - origin.left - parent.clientLeft;
       y += parent.scrollTop - origin.top - parent.clientTop;
     } else {
-      x += doc.defaultView!.scrollX;
-      y += doc.defaultView!.scrollY;
+      x += view?.scrollX ?? 0;
+      y += view?.scrollY ?? 0;
     }
   }
   root.style.left = `${x}px`;
