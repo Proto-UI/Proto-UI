@@ -572,6 +572,17 @@ function selectBody(
         ...(cap.callback ? [cap.callback] : []),
       ]);
     const binding = description.capabilities[cap.kind]!;
+    if (binding.roots) {
+      const root = body.view;
+      const kind = root.kind === 'element' && root.tag === 'native-control' ? root.tag : root.kind;
+      if (!binding.roots.includes(kind))
+        reject(
+          'host-lowering',
+          cap.source,
+          `${target} does not implement ${cap.kind} on root kind ${kind}. Supported roots: ${binding.roots.join(', ')}.`,
+          [body.id]
+        );
+    }
     realizations.set(cap.kind, binding);
     reserve(binding);
     needsCapabilityRecord ||= binding.needsSyncRecord === true;

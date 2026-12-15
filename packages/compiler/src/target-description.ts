@@ -22,7 +22,7 @@ export type TargetCapabilities = {
     | Missing
     | (Implementation &
         CapabilitySlice<K> &
-        Pick<CapabilityTargetBinding, 'reservedProps' | 'needsSyncRecord'>);
+        Pick<CapabilityTargetBinding, 'reservedProps' | 'needsSyncRecord' | 'roots'>);
 };
 
 const native = <M extends string>(mechanism: M) => ({ role: 'native', mechanism }) as const;
@@ -35,11 +35,28 @@ const missing = (reason: string): Missing => ({ role: 'unsupported', reason });
 export const DOM_CONTROLS = {
   'text-control': {
     ...translated('input', 'Preserve selection and defer controlled edits during composition.'),
+    factory: 'createTextControl',
+    containEvents: true,
     multiline: 'textarea',
   },
-  'image-view': translated('img', 'Retire status callbacks when the image request changes.'),
-  'file-picker': translated('input', 'Project native files to immutable selection facts.'),
-} as const satisfies Record<NativeControlKind, Implementation & { multiline?: 'textarea' }>;
+  'image-view': {
+    ...translated('img', 'Retire status callbacks when the image request changes.'),
+    factory: 'createImageView',
+    containEvents: false,
+  },
+  'file-picker': {
+    ...translated('input', 'Project native files to immutable selection facts.'),
+    factory: 'createFilePicker',
+    containEvents: true,
+  },
+} as const satisfies Record<
+  NativeControlKind,
+  Implementation & {
+    factory: keyof typeof import('./support/native-controls.ts');
+    containEvents: boolean;
+    multiline?: 'textarea';
+  }
+>;
 
 const web = {
   ...DOM_CONTROLS,
@@ -80,10 +97,10 @@ const web = {
     ...emulated('PartParticipant', 'Maintain ordered logical role membership across moves.'),
     needsSyncRecord: true,
   },
-  'style-rule': translated(
-    'mergeTwTokensV0',
-    'Restore earlier contributions when a rule withdraws.'
-  ),
+  'style-rule': {
+    ...translated('mergeTwTokensV0', 'Restore earlier contributions when a rule withdraws.'),
+    roots: ['element', 'native-control'],
+  },
   'material-rule': translated(
     'MaterialCandidate',
     'Submit active candidates to the material slot.'
@@ -120,10 +137,10 @@ const gpui = {
   'control-label': missing('There is no label association binding.'),
   preferences: missing('There is no preference publisher.'),
   anatomy: missing('There is no ordered role membership binding.'),
-  'style-rule': translated(
-    'resolve_token',
-    'Resolve the authored tokens against the element style.'
-  ),
+  'style-rule': {
+    ...translated('resolve_token', 'Resolve the authored tokens against the element style.'),
+    roots: ['element'],
+  },
   'material-rule': missing('There is no material candidate binding.'),
 } as const satisfies TargetCapabilities;
 
@@ -158,7 +175,10 @@ const flutter = {
     'Translate ambient platform preferences to portable values.'
   ),
   anatomy: missing('There is no ordered role membership binding.'),
-  'style-rule': translated('TokenStyle', 'Resolve active token contributions into widget styles.'),
+  'style-rule': {
+    ...translated('TokenStyle', 'Resolve active token contributions into widget styles.'),
+    roots: ['element'],
+  },
   'material-rule': missing('There is no material candidate binding.'),
 } as const satisfies TargetCapabilities;
 
@@ -245,7 +265,13 @@ export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription
   'web-components': describe({
     name: 'web-components',
     composedRootInput: 'isolated-press',
-    realizations: webWithRenderer,
+    realizations: {
+      ...webWithRenderer,
+      'style-rule': {
+        ...webWithRenderer['style-rule'],
+        roots: ['element', 'native-control', 'svg'],
+      },
+    },
     language: 'typescript',
     publication: 'deferred',
     events: 'dom-events',

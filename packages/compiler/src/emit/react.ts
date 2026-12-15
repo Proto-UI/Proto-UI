@@ -29,7 +29,7 @@ import {
   hostExpression,
 } from './typescript-ast.ts';
 import { tsVariable, tsBlock } from './typescript-flow.ts';
-import { capabilityTag, PREFERENCE_KEYS } from '../capabilities.ts';
+import { PREFERENCE_KEYS } from '../capabilities.ts';
 import {
   affectedObservers,
   mapExpr,
@@ -255,8 +255,20 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
     const info = unit.bodies.get(body.id)!,
       { pub, local, propsT, projT, handleT, facts: component } = compNames.get(body.id)!;
     const cap = <K extends CapabilityKind>(k: K) => capabilityOf(body.capabilities, k);
-    const { hasPres, nativeCap, loneBtn, conns, focusCmd, resetCmd, hasHandle, composesTrigger } =
-      component;
+    const {
+      hasPres,
+      nativeCap,
+      nativeControl,
+      nativeTag,
+      styleRules,
+      matRules,
+      loneBtn,
+      conns,
+      focusCmd,
+      resetCmd,
+      hasHandle,
+      composesTrigger,
+    } = component;
     const focusCap = cap('focus'),
       accCap = cap('accessible'),
       trigCap = cap('trigger');
@@ -266,8 +278,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
     const winCap = cap('window'),
       presCap = cap('presence'),
       matCap = cap('material');
-    const styleRules = body.capabilities.filter((c) => c.kind === 'style-rule');
-    const matRules = body.capabilities.filter((c) => c.kind === 'material-rule');
 
     const claims = collectAnatomyClaims(body, families, (family) => `$inj_${family.slot}`);
 
@@ -777,11 +787,8 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           `new (${useMod('preferences', 'PreferenceObserver')})([${items.map(q).join(', ')}])`
         );
       }
-      if (nativeCap)
-        ctrl(
-          '$nativeControl',
-          `${useMod('native-controls', nativeCap.kind === 'text-control' ? 'createTextControl' : nativeCap.kind === 'image-view' ? 'createImageView' : 'createFilePicker')}()`
-        );
+      if (nativeControl)
+        ctrl('$nativeControl', `${useMod('native-controls', nativeControl.factory)}()`);
       for (const c of claims)
         ctrl(
           `$${c.family.slot}`,
@@ -1379,7 +1386,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         renderElement: (node, _attrs, renderChildren) => {
           const isRoot = node === body.view,
             a: string[] = [],
-            tag = node.tag === 'native-control' ? capabilityTag(nativeCap!) : node.tag;
+            tag = nativeTag ?? node.tag;
           if (node.tag === 'button') a.push('type: "button"');
           if (node.tag === 'native-control' && nativeCap?.kind === 'file-picker')
             a.push('type: "file"');

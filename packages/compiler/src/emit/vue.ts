@@ -2,7 +2,7 @@
  * Unified Vue 3 (`defineComponent` + `setup`) and Vue 2.6 (`Vue.extend` Options API)
  * emitter directly from Structured HIR v6 + CodeWriter + ts-common.
  */
-import { capabilityTag, svgAttributeName } from '../capabilities.ts';
+import { svgAttributeName } from '../capabilities.ts';
 import {
   capabilityOf,
   hasSlot,
@@ -165,6 +165,10 @@ function emitComponent(
   const {
     hasPres,
     nativeCap,
+    nativeControl,
+    nativeTag,
+    styleRules,
+    matRules,
     loneBtn,
     conns,
     focusCmd,
@@ -196,7 +200,6 @@ function emitComponent(
     matCap = cap('material'),
     labelCap = cap('control-label'),
     trigCap = cap('trigger');
-  const matRules = body.capabilities.filter((c) => c.kind === 'material-rule');
   const prefItems = prefCap?.meta?.items?.map((item) => item.key) ?? [];
   const fixedProps = body.props.filter((p) => p.controlMode === 'fixed-instance');
   const hasActions = body.behaviors.some(
@@ -497,12 +500,10 @@ function emitComponent(
   const emitBodyClosure = () => {
     const rootStyleCls = (node: { kind: string; style?: string }) => {
       if (node.kind !== 'element') return undefined;
-      const rules =
-        node === body.view ? body.capabilities.filter((c) => c.kind === 'style-rule') : [];
       return mergeStyleRulesExpr(
         () => sup('traits', 'mergeTwTokensV0'),
         node.style ? `${fnName(node.style)}()` : undefined,
-        rules,
+        node === body.view ? styleRules : [],
         (id) => `${fnName(id)}()`
       );
     };
@@ -601,13 +602,8 @@ function emitComponent(
           `${vue('watch')}(() => [${propsSrc}.preferenceSource, ${propsSrc}.materialProvider] as const, ([ps, mp]) => $material.update(ps, mp));`
         );
     }
-    if (nativeCap) {
-      const factory =
-        nativeCap.kind === 'text-control'
-          ? 'createTextControl'
-          : nativeCap.kind === 'image-view'
-            ? 'createImageView'
-            : 'createFilePicker';
+    if (nativeControl) {
+      const { factory } = nativeControl;
       w.line(`const $nativeControl = ${sup('native-controls', factory)}();`);
     }
     if (isVue3) {
@@ -1380,7 +1376,7 @@ function emitComponent(
           );
           click = `() => { ${gs.join(' ')} }`;
         }
-        const tag = node.tag === 'native-control' ? capabilityTag(nativeCap!) : node.tag;
+        const tag = nativeTag ?? node.tag;
         let kidExpr = `[${spread(node.children, kids)}]`;
         if (isRoot && hasPres) {
           if (cap('window')) {

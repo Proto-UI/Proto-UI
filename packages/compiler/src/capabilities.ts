@@ -10,6 +10,7 @@ import {
   type CapabilityUse,
   type MaterialSlot,
   type ProtoTarget,
+  type RootView,
   type SvgTag,
   type ValueType,
   type ViewNode,
@@ -36,6 +37,7 @@ export const PREFERENCE_KEYS: readonly PreferenceKey[] = [
 ];
 
 export interface CapabilityTargetBinding {
+  roots?: readonly (RootView['kind'] | 'native-control')[];
   reservedProps?: readonly string[];
   needsSyncRecord?: boolean;
   /** Omitted constraints admit the portable declaration; explicit lists bound a host slice. */

@@ -1,6 +1,11 @@
 /** Shared TS expression nodes and host statement/view realization. */
 import ts from 'typescript';
-import { CAPABILITY_REGISTRY, isNativeControl, portableMaterialSlot } from '../capabilities.ts';
+import {
+  CAPABILITY_REGISTRY,
+  capabilityTag,
+  isNativeControl,
+  portableMaterialSlot,
+} from '../capabilities.ts';
 import {
   capabilityOf,
   componentBodies,
@@ -33,7 +38,7 @@ import {
   type ViewNode,
 } from '../ir.ts';
 import type { BodyAnalysis, LoweredUnit, TaskPlan } from '../middle.ts';
-import type { ReservedHostProp } from '../target-description.ts';
+import { DOM_CONTROLS, type ReservedHostProp } from '../target-description.ts';
 import { lowerTsStatements, tsParam, type TsTaskNodes } from './typescript-flow.ts';
 import {
   allocDataUsage,
@@ -927,6 +932,10 @@ export function bodyFacts(body: ComponentBody, triggerBodies: ReadonlySet<string
   return {
     hasPres,
     nativeCap,
+    nativeControl: nativeCap && DOM_CONTROLS[nativeCap.kind],
+    nativeTag: nativeCap && capabilityTag(nativeCap),
+    styleRules: caps.filter((c) => c.kind === 'style-rule'),
+    matRules: caps.filter((c) => c.kind === 'material-rule'),
     loneBtn,
     /** Connections still to lower once a lone native button press has become a click. */
     conns: loneBtn ? [] : (body.connections ?? []),

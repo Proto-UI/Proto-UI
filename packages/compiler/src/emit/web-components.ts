@@ -6,7 +6,7 @@
 import ts from 'typescript';
 import { call, identifier, member, printNode } from './typescript-ast.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
-import { capabilityTag, svgAttributeName } from '../capabilities.ts';
+import { svgAttributeName } from '../capabilities.ts';
 import {
   capabilityActionIds,
   capabilityOf,
@@ -279,6 +279,10 @@ export function emitWebComponentsModule(
     const {
       hasPres,
       nativeCap,
+      nativeControl,
+      nativeTag,
+      styleRules,
+      matRules,
       loneBtn,
       conns: activeConns,
       focusCmd,
@@ -503,14 +507,12 @@ export function emitWebComponentsModule(
     const build: string[] = [];
     const patch: string[] = [];
     const release: string[] = [];
-    const styleRules = caps.filter((c) => c.kind === 'style-rule');
     const focusCap = cap('focus');
     const accCap = cap('accessible');
     const trigCap = cap('trigger');
     const labelCap = cap('control-label');
     const prefCap = cap('preferences');
     const matCap = cap('material');
-    const matRules = caps.filter((c) => c.kind === 'material-rule');
     const prefItems = prefCap?.meta?.items?.map((item) => item.key) ?? [];
     const gatePres =
       view.kind !== 'slot' &&
@@ -561,7 +563,7 @@ export function emitWebComponentsModule(
         const loc = isRoot ? '_root' : priv.take('n');
         const ref = `this.#${loc}!`;
         const patchStart = patch.length;
-        const tag = !isSvg && node.tag === 'native-control' ? capabilityTag(nativeCap!) : node.tag;
+        const tag = nativeTag ?? node.tag;
         build.push(`const ${loc} = ${element(tag, isSvg)};`);
         if (!isSvg && node.tag === 'button') build.push(`${loc}.type = "button";`);
         if (isSvg)
@@ -1016,15 +1018,10 @@ export function emitWebComponentsModule(
           out.line(`#${field} = ${rhs};`);
         }
       }
-      if (nativeCap) {
-        const factory =
-          nativeCap.kind === 'image-view'
-            ? 'createImageView'
-            : nativeCap.kind === 'file-picker'
-              ? 'createFilePicker'
-              : 'createTextControl';
+      if (nativeControl) {
+        const { factory, containEvents } = nativeControl;
         out.line(
-          `#_nat = ${useSupport('native-controls', factory)}(${nativeCap.kind === 'image-view' ? '' : 'true'});`
+          `#_nat = ${useSupport('native-controls', factory)}(${containEvents ? 'true' : ''});`
         );
       }
       if (hasPres) {
