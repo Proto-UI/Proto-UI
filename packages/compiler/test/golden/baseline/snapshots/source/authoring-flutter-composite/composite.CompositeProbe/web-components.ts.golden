@@ -228,15 +228,12 @@ export class CompositeProbe extends HTMLElement {
     switch (phase.status) {
         case "failed": {
             return prefix + ":failed:" + phase.reason;
-            break;
         }
         case "idle": {
             return prefix + ":idle:" + currentSummary.chip.label;
-            break;
         }
         case "ready": {
             return prefix + ":ready:" + currentSummary.chip.label;
-            break;
         }
     }
   }

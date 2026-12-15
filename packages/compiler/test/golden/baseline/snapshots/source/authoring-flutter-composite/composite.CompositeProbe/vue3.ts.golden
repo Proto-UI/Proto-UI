@@ -157,15 +157,12 @@ function banner(leftNum_2: number, leftText_2: string, current_2: Data5, lastOut
     switch (phase.status) {
         case "failed": {
             return prefix + ":failed:" + phase.reason;
-            break;
         }
         case "idle": {
             return prefix + ":idle:" + currentSummary.chip.label;
-            break;
         }
         case "ready": {
             return prefix + ":ready:" + currentSummary.chip.label;
-            break;
         }
     }
 }

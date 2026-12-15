@@ -54,7 +54,6 @@ const Countdown = defineComponent({
                         $view["st_status:7"] = result.error;
                         stateCell.value = Object.freeze({ "st_remaining:1": stateCell.value["st_remaining:1"], "st_fired:5": stateCell.value["st_fired:5"], "st_status:7": $view["st_status:7"] });
                         return $task.complete(undefined);
-                        break;
                     }
                     case "ok": {
                         break;

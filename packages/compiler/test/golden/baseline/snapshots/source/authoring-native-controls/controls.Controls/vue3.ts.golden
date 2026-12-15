@@ -501,7 +501,6 @@ const Countdown = defineComponent({
                   $tv.status = result.error;
                   $tv.$publication = 1;
                   return $task.complete(undefined);
-                  break;
               }
               case "ok": {
                   break;

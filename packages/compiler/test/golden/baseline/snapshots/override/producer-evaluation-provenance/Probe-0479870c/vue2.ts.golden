@@ -54,12 +54,10 @@ const Probe = Vue.extend({
                     case "a": {
                         const operand = performance.now();
                         return actionValue(committed, operand);
-                        break;
                     }
                     case "b": {
                         const operand = performance.now();
                         return actionValue(committed, operand);
-                        break;
                     }
                 }
             });

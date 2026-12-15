@@ -365,8 +365,7 @@ export function lowerTsStatements(
             const cases = s.cases.map((entry) => {
               const inner = child(ctx);
               if (entry.binding) bind(inner, entry.binding, subject);
-              arm(entry.body, inner);
-              if (!split) inner.nodes.push(f.createBreakStatement());
+              if (!arm(entry.body, inner)) inner.nodes.push(f.createBreakStatement());
               return f.createCaseClause(f.createStringLiteral(entry.tag), [tsBlock(inner.nodes)]);
             });
             ctx.nodes.push(

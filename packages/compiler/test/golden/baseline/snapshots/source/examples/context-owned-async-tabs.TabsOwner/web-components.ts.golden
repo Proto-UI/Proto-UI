@@ -166,7 +166,6 @@ export class AsyncTabPanel extends HTMLElement {
               case "err": {
                   $tv.s = Object.freeze({ kind: "failed" as const, selected: current, failure: result.error });
                   return $task.complete(undefined);
-                  break;
               }
               case "ok": {
                   break;
@@ -186,27 +185,21 @@ export class AsyncTabPanel extends HTMLElement {
     switch (state.kind) {
         case "cancelled": {
             return "Cancelled";
-            break;
         }
         case "failed": {
             return state.failure.message;
-            break;
         }
         case "idle": {
             return "Idle";
-            break;
         }
         case "loading": {
             return "Loading";
-            break;
         }
         case "ready": {
             return state.text;
-            break;
         }
         case "stale": {
             return "Selection changed; reload requested content";
-            break;
         }
     }
   }

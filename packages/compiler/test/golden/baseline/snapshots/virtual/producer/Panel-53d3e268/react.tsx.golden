@@ -31,11 +31,9 @@ function describe(first_2: Data2, second_2: Data2): string {
             switch (second_2.kind) {
                 case "err": {
                     return first_2.error + second_2.error;
-                    break;
                 }
                 case "ok": {
                     return first_2.error + second_2.value;
-                    break;
                 }
             }
             break;

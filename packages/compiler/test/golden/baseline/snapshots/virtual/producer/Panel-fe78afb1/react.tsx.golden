@@ -49,7 +49,6 @@ function describe(selected_2: Data2, empty_2: Data2): string {
         }
         case "some": {
             return selected_2.value;
-            break;
         }
     }
     return "none";

@@ -76,7 +76,6 @@ const SwitchProbe = Vue.extend({
                     case "r": {
                         log.value = log_2;
                         return actionValue(committed, "early");
-                        break;
                     }
                     case "z": {
                         log_2 = log_2 + "d";

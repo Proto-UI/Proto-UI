@@ -52,11 +52,9 @@ export class Panel extends HTMLElement {
             switch (second.kind) {
                 case "err": {
                     return first.error + second.error;
-                    break;
                 }
                 case "ok": {
                     return first.error + second.value;
-                    break;
                 }
             }
             break;
