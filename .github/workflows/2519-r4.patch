@@ -1,167 +1,192 @@
---- a/packages/compiler/src/emit/web-components.ts
-+++ b/packages/compiler/src/emit/web-components.ts
-@@ -847,7 +847,7 @@
-           `#${cf}: () => ${emitType(c.binding.type)} = ${missing}; #u_${cf}: (() => void) | undefined;`
-         );
-         if (affectedObservers(analysis.observers, [c.binding.id]).length) {
--          out.line(`#cv_${cf}: ${emitType(c.binding.type)} | undefined; #ci_${cf} = false;`);
-+          out.line(`#cv_${cf}: ${emitType(c.binding.type)} | undefined;`);
-         }
-       }
-       for (const c of claims) {
-@@ -1476,9 +1476,11 @@
-             .join('');
-           const ctxObs = affectedObservers(analysis.observers, [c.binding.id]);
-           out.line(`this.#u_${cf}?.();`);
--          if (ctxObs.length) out.line(`this.#ci_${cf} = false;`);
-+          const request = `${useElements('requestContext')}(this, ${keyNames.get(c.key)!}, `;
-           out.block(
--            `this.#u_${cf} = ${useElements('requestContext')}(this, ${keyNames.get(c.key)!}, (read) => {`,
-+            ctxObs.length
-+              ? `if (!${request}(read, off) => {`
-+              : `this.#u_${cf} = ${request}(read) => {`,
-             () => {
-               if (!ctxObs.length) {
-                 out.line(
-@@ -1488,8 +1490,10 @@
-               }
-               const cWatched = [...new Set(ctxObs.flatMap((o) => o.watched))];
-               const cSc = names.scope();
--              out.line(`const $init = this.#ci_${cf}; this.#ci_${cf} = true;`);
--              out.line(`const $pv = this.#cv_${cf}; this.#cv_${cf} = read();`);
-+              // The previous subscription survives a move, but not owner retirement. Install the
-+              // new release before publication: an observer can move this element again inline.
-+              out.line(`const $init = this.#u_${cf} !== undefined; this.#u_${cf} = off;`);
-+              out.line(`const $pv = this.#cv_${cf}, $value = read(); this.#cv_${cf} = $value;`);
-               out.line(
-                 `this.#${cf} = read;${hasPres ? ' this.#_pubView();' : ''} this.#_inv();${pubNotify}`
-               );
-@@ -1515,14 +1519,15 @@
-                     }
-                   };
-                   runObsEval('$pv!', '$prev');
--                  runObsEval('read()', '$next');
-+                  runObsEval('$value', '$next');
-                   tupleDiff(ctxObs);
-                 },
-                 '}));'
-               );
-             },
--            '});'
-+            ctxObs.length ? `})) this.#u_${cf} = undefined;` : '});'
-           );
-+          if (ctxObs.length) out.line('if (!this.isConnected) return;');
-           out.line(
-             `if (this.#u_${cf} === undefined) this.#${cf} = ${useSupport('context', 'missingProvider')}(${quoteStr(key.debugName)}, ${quoteStr(`${body.name}.${c.binding.name}`)});`
-           );
---- a/packages/compiler/src/support/elements.ts
-+++ b/packages/compiler/src/support/elements.ts
-@@ -166,8 +166,8 @@
-     };
-   }
+--- a/packages/compiler/src/emit/gpui.ts
++++ b/packages/compiler/src/emit/gpui.ts
+@@ -484,7 +484,7 @@
+   mode: 'pure' | 'direct' | 'value' | 'task';
+   staged: ReadonlySet<string>;
+   taskFn?: number;
+-  join?: TaskJoin;
++  sw: CodeWriter;
+   seq: { n: number };
+   labels?: ReadonlyMap<string, string>;
  }
--export function requestContext<T>(el: Element, ctx: Ctx<T>, recv: (r: () => T) => void) {
-+export function requestContext<T>(el: Element, ctx: Ctx<T>, recv: (r: () => T, off: Fn) => void) {
-   let off: Fn | undefined;
--  el.dispatchEvent(new ContextRequestEvent(ctx, el, (r, u) => { off ??= u ?? (() => {}); recv(r); }));
-+  el.dispatchEvent(new ContextRequestEvent(ctx, el, (r, u) => { off ??= u ?? (() => {}); recv(r, off); }));
-   return off;
- }
---- a/packages/compiler/test/ownership-hosts.node-test.mjs
-+++ b/packages/compiler/test/ownership-hosts.node-test.mjs
-@@ -75,6 +75,53 @@
-     events.push(handle.publish(0).status);
-   };
-   return { first, unchanged, equalShape, failed, afterFailure, nested: publish(3) };
-+}
-+
-+async function moveContextReader() {
-+  const { levelParent, events, setLevel, dispose, handle } = window.ownership;
-+  const take = () => events.splice(0);
-+  const zero = levelParent(0);
-+  const busy = levelParent(1);
-+  const replacement = levelParent(2);
-+  const initial = take();
-+  busy.move();
-+  const changed = take();
-+  replacement.move();
-+  busy.publish(0);
-+  await setLevel(1);
-+  const equalAndDetached = take();
-+  replacement.publish(0);
-+  const current = take();
-+  window.ownership.onEntry = (value) => {
-+    if (value === 'busy') zero.move();
-+  };
-+  busy.publish(1);
-+  busy.move();
-+  delete window.ownership.onEntry;
-+  const nested = take();
-+  busy.publish(2);
-+  const stale = take();
-+  zero.publish(3);
-+  const live = take();
-+  dispose();
-+  await Promise.resolve();
-+  const retired = [take(), handle.activate().status];
-+  replacement.move();
-+  zero.publish(4);
-+  const remounted = take();
-+  replacement.publish(1);
-+  return {
-+    initial,
-+    changed,
-+    equalAndDetached,
-+    current,
-+    nested,
-+    stale,
-+    live,
-+    retired,
-+    remounted,
-+    next: take(),
-+  };
- }
+@@ -834,12 +834,7 @@
+   const taskSegs: string[] = [];
+   let segSeq = 0;
  
- async function ownership() {
-@@ -169,6 +216,23 @@
-         });
-         await page.setContent('<main id="app"></main>');
-         await page.addScriptTag({ content });
-+        if (host === 'web-components') {
-+          assert.deepEqual(await page.evaluate(moveContextReader), {
-+            initial: [],
-+            changed: ['busy'],
-+            equalAndDetached: [],
-+            current: ['quiet'],
-+            nested: ['busy', 'quiet'],
-+            stale: [],
-+            live: ['busy'],
-+            retired: [['clean', 'after clean'], 'disposed'],
-+            remounted: [],
-+            next: ['busy'],
-+          });
-+          await page.goto('about:blank');
-+          await page.setContent('<main id="app"></main>');
-+          await page.addScriptTag({ content });
-+        }
-         assert.deepEqual(await page.evaluate(commits), {
-           first: ['committed', ['first', 'second', [1, 2], 'shape']],
-           unchanged: ['committed', ['first', 'second']],
---- a/packages/compiler/test/consumers/web-components/ownership-client.ts.in
-+++ b/packages/compiler/test/consumers/web-components/ownership-client.ts.in
-@@ -16,3 +16,15 @@
-   owner.active = props.active;
-   owner.disabled = props.disabled;
- }, value => { level = value; provider.publish(); }, () => owner.remove());
-+
-+Object.assign(window.ownership, {
-+  levelParent(value: number) {
-+    const parent = document.createElement('section');
-+    app.append(parent);
-+    const local = new ElementProvider(parent, LEVEL, () => value);
-+    return {
-+      move() { parent.append(owner); },
-+      publish(next: number) { value = next; local.publish(); },
-+    };
-+  },
-+});
+-  const emitStmts = (
+-    ss: readonly Stmt[],
+-    sw: CodeWriter,
+-    initial: StmtCtx,
+-    tail = false
+-  ): boolean => {
++  const emitStmts = (ss: readonly Stmt[], initial: StmtCtx): boolean => {
+     const fork = (ctx: StmtCtx): StmtCtx => ({
+       ...ctx,
+       locals: new Map(ctx.locals),
+@@ -847,10 +842,11 @@
+     });
+     return emitFlow<StmtCtx, TaskJoin>(
+       ss,
+-      fork(initial),
++      // Each task continuation writes to its own Rust method. Only branch arms fork locals.
++      initial,
+       {
+         leaf: (s, ctx) => {
+-          const { locals } = ctx;
++          const { locals, sw } = ctx;
+           const env = () => ctx;
+           if (s.kind === 'let') {
+             const n = `local_${++ctx.seq.n}`;
+@@ -1014,13 +1010,13 @@
+         },
+         scope: (s, ctx, emitBody) => {
+           const label = `scope_${++ctx.seq.n}`;
+-          sw.block(`'${label}: {`, () => {
++          ctx.sw.block(`'${label}: {`, () => {
+             emitBody(s.body, fork({ ...ctx, labels: new Map(ctx.labels).set(s.label, label) }));
+           });
+           return false;
+         },
+         branch: (s, ctx, split, _join, emitArm) => {
+-          const { locals, narrowed } = ctx;
++          const { locals, narrowed, sw } = ctx;
+           const env = () => ctx;
+           const sub = (branch: readonly Stmt[], al = locals, an = narrowed) =>
+             emitArm(branch, fork({ ...ctx, locals: al, narrowed: an }));
+@@ -1110,27 +1106,18 @@
+           ? {
+               task: {
+                 plan: initial.facts.task!,
+-                join: (next, ctx, outer) => {
++                join: (next, ctx, _outer, emitJoin) => {
+                   const { locals, narrowed } = ctx;
+                   const name = `__pui_task_${ctx.taskFn!}_join_${++segSeq}`;
+                   const captures = next.locals.flatMap((id) => {
+                     const local = locals.get(id);
+                     return local ? [[id, local[0], local[1]] as [string, string, LocalType]] : [];
+                   });
+-                  emitTaskSeg(
+-                    ctx.taskFn!,
+-                    name,
+-                    next.body,
+-                    captures,
+-                    undefined,
+-                    outer,
+-                    true,
+-                    narrowed
+-                  );
++                  emitTaskSeg(ctx.taskFn!, name, emitJoin, captures, undefined, true, narrowed);
+                   return { name, locals: captures.map(([id]) => id) };
+                 },
+-                suspend: (s, next, ctx, join) => {
+-                  const { locals, narrowed } = ctx;
++                suspend: (s, next, ctx, _join, resume) => {
++                  const { locals, narrowed, sw } = ctx;
+                   const env = () => ctx;
+                   const ei = extIdx.get(s.extern)!;
+                   const ext = ir.externs[ei]!;
+@@ -1163,10 +1150,10 @@
+                   sw.line(
+                     `return Ok(ot::TaskStep::awaiting(${start}, move |owner: &mut Self, cx, ${aw ? aw[1] : '_'}| owner.${sm}(cx${passPart})));`
+                   );
+-                  emitTaskSeg(ctx.taskFn!, sm, next.body, caps, aw, join, false, narrowed);
++                  emitTaskSeg(ctx.taskFn!, sm, resume, caps, aw, false, narrowed);
+                 },
+                 finish: (ctx, join) => {
+-                  const { locals } = ctx;
++                  const { locals, sw } = ctx;
+                   if (!join) sw.line('return Ok(ot::TaskStep::complete(()));');
+                   else {
+                     const args = join.locals.map((id) => ownLocal(locals.get(id)!));
+@@ -1185,19 +1172,16 @@
+               },
+             }
+           : {}),
+-      },
+-      tail,
+-      initial.join
++      }
+     );
+   };
+ 
+   const emitTaskSeg = (
+     fnIdx: number,
+     name: string,
+-    ss: readonly Stmt[],
++    emitSegment: (ctx: StmtCtx) => void,
+     caps: readonly [string, string, LocalType][],
+     aw?: [string, string, ValueType],
+-    join?: TaskJoin,
+     carryState = false,
+     known?: EmitEnv['narrowed']
+   ) => {
+@@ -1222,26 +1206,20 @@
+         }
+         const locals = new Map<string, Local>(caps.map((c, i) => [c[0], [`cap_${i}`, c[2], true]]));
+         if (aw) locals.set(aw[0], [aw[1], aw[2], true]);
+-        emitStmts(
+-          ss,
+-          mw,
+-          {
+-            mode: 'task',
+-            facts: f,
+-            locals,
+-            // The tag remains true for a carried immutable value. Pattern holder
+-            // names belong to the caller's Rust block and cannot cross this method.
+-            narrowed: new Map<string, [string, string?]>(
+-              [...(known ?? [])].map(([id, [tag]]) => [id, [tag]])
+-            ),
+-            read: makeRead(staged),
+-            staged,
+-            taskFn: fnIdx,
+-            join,
+-            seq: { n: 0 },
+-          },
+-          true
+-        );
++        emitSegment({
++          sw: mw,
++          mode: 'task',
++          facts: f,
++          locals,
++          // Rust pattern bindings are local to the preceding method. Only the tag survives.
++          narrowed: new Map<string, [string, string?]>(
++            [...(known ?? [])].map(([id, [tag]]) => [id, [tag]])
++          ),
++          read: makeRead(staged),
++          staged,
++          taskFn: fnIdx,
++          seq: { n: 0 },
++        });
+       }
+     );
+     taskSegs.push(mw.toString().trimEnd());
+@@ -1264,7 +1242,8 @@
+         aw.line(`let __prev_${place[1]} = self.field_${place[1]}.clone();`)
+       );
+     }
+-    const terminal = emitStmts(fn.body, aw, {
++    const terminal = emitStmts(fn.body, {
++      sw: aw,
+       mode,
+       facts: f,
+       locals,
+@@ -1427,7 +1406,7 @@
+       emitTaskSeg(
+         fi,
+         `__pui_task_${fi}_entry`,
+-        fn.body,
++        (ctx) => emitStmts(fn.body, ctx),
+         fn.params.map((p, ai) => [p.id, `a${ai}`, p.type])
+       );
+     });
+@@ -1949,7 +1928,8 @@
+         const p = places.get(id)!;
+         return [`${p[0]}${p[1]}`, p[3], cp(p[3])];
+       };
+-      emitStmts(fn.body, m, {
++      emitStmts(fn.body, {
++        sw: m,
+         mode: 'pure',
+         facts: facts(fn.binding.id),
+         locals,

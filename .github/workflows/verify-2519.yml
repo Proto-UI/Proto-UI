@@ -1,13 +1,19 @@
-name: Verify live Context observer replacement
+name: Verify shared continuation traversal in GPUI
 on:
   push:
     branches: [verify/2519-after-2609-search-and-regressions]
 permissions:
   contents: read
 jobs:
-  context:
+  gpui:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
+    env:
+      RUSTUP_TOOLCHAIN: 1.98.1
+      CARGO_BUILD_JOBS: '1'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      BOT: 'true'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,10 +39,7 @@ jobs:
           test "$(git rev-parse 'HEAD^{tree}')" = 7cb2578da0b2b04972d09c89fa739ef06e869002
           git apply ../driver/.github/workflows/2519-r4.patch
           sha256sum --check - <<'SHA'
-          3985bbe30ad7c56ff01fe1fb9a5e1f651b2c67d28c33d5738112e48605b86c64  packages/compiler/src/emit/web-components.ts
-          66a9d72b8b11fb724835be981de1f71f8308ca873976ad6bd395ea92d398cc53  packages/compiler/src/support/elements.ts
-          56bdb33b4676af9c37cbdc4b762bb3467ee0e000a7617a53b1aea7d3267e895e  packages/compiler/test/ownership-hosts.node-test.mjs
-          c529097498b172ed0167693293341b8be7e5071fe4e489349353c83b1c6eafad  packages/compiler/test/consumers/web-components/ownership-client.ts.in
+          bd3b96cb1adda3a9673c6c4e735f8a0e0ea9ab90209fb92e8d8db1f68ee2e564  packages/compiler/src/emit/gpui.ts
           SHA
           corepack pnpm@10.32.1 install --frozen-lockfile --ignore-scripts
           echo "PUI_CHROMIUM_EXECUTABLE=$(command -v google-chrome)" >> "$GITHUB_ENV"
@@ -46,85 +49,56 @@ jobs:
         id: gates
         working-directory: work
         run: corepack pnpm@10.32.1 -s check:compiler-gates
-      - name: Run current and reentrant native readers in Chrome
-        if: always() && steps.gates.outcome != 'skipped'
-        id: readers
+      - name: Prepare pinned Rust SDK toolchain
         working-directory: work
         run: |
           set -euo pipefail
-          node --test --test-concurrency=1 --test-reporter=spec packages/compiler/test/{ownership-hosts,context-web-components,compose-web-components,host-state-web-components,authored-action-retirement-web-components,observer-publication-order,ownership,context-task}.node-test.mjs
-      - name: Reintroduce the lost baseline only in the emitted reader
-        if: always() && steps.readers.outcome == 'success'
-        working-directory: work
-        run: |
-          set -euo pipefail
-          cat > "$RUNNER_TEMP/mutate.mjs" <<'JS'
-          import fs from 'node:fs';
-          import {syncBuiltinESMExports} from 'node:module';
-          import assert from 'node:assert/strict';
-          const write=fs.promises.writeFile;
-          fs.promises.writeFile=async (path,data,...opts)=>{
-            if (String(path).endsWith('/web-components/OwnershipButton.ts')) {
-              const anchor='const $init = this.#u_c !== undefined;';
-              assert.equal(data.split(anchor).length,2);
-              data=data.replace(anchor,'const $init = this.#u_c === off;');
-              console.log('mutated generated WC baseline only');
-            }
-            return write(path,data,...opts);
-          };
-          syncBuiltinESMExports();
-          JS
-          log="$RUNNER_TEMP/mutation.log"
-          status=0
-          node --import "$RUNNER_TEMP/mutate.mjs" --test --test-reporter=spec --test-name-pattern='compiled change observers' packages/compiler/test/ownership-hosts.node-test.mjs > "$log" 2>&1 || status=$?
-          cat "$log"
-          test "$status" -eq 1
-          grep -F 'mutated generated WC baseline only' "$log"
-          grep -F 'ERR_ASSERTION' "$log"
-          grep -E 'changed: *\[\]' "$log"
-          grep -F "'busy'" "$log"
-      - name: Rebuild snapshots and identify exact migrated consumers
-        id: snapshots
-        if: always() && steps.gates.outcome != 'skipped'
-        working-directory: work
-        run: |
-          set -euo pipefail
-          node packages/compiler/test/golden/capture.mjs --update
-          git diff --binary -- packages/compiler/test/golden/baseline > "$RUNNER_TEMP/golden.patch"
-          git ls-files -omd --exclude-standard -z -- packages/compiler/test/golden/baseline | sort -zu > "$RUNNER_TEMP/names"
-          tar -czf "$RUNNER_TEMP/generated.tar.gz" --null --files-from="$RUNNER_TEMP/names"
-          node --input-type=module <<'JS'
-          import assert from 'node:assert/strict';
-          import {writeFileSync} from 'node:fs';
-          import {readBaseline,baselineBytes,canonicalBytes,MAX_BASELINE_BYTES,MAX_BASELINE_STORAGE_BYTES} from './packages/compiler/test/golden/harness.mjs';
-          import {analyzeComponent} from './packages/compiler/src/middle.ts';
-          import {supportsLocalModule} from './packages/compiler/src/emit/typescript-local.ts';
-          const snapshot=readBaseline(),counts={},changed=[],legacy=[];
-          assert.equal(snapshot.size,2261);
-          for(const [key,source] of snapshot){
-           const host=key.endsWith('/react.tsx.golden')?'react':key.endsWith('/vue3.ts.golden')?'vue3':key.endsWith('/vue2.ts.golden')?'vue2':undefined;
-           if(!host) continue;
-           const prefix=key.slice(0,key.lastIndexOf('/')),raw=snapshot.get(prefix+'/ir.json.golden');
-           const ir=JSON.parse(raw);const plan=analyzeComponent(ir,host);const native=supportsLocalModule(plan);
-           const row=counts[host]??={native:0,legacy:0};row[native?'native':'legacy']++;
-           if(!native)legacy.push(key);
-           if(native&&ir.observers?.length)changed.push(key);
-          }
-          const result={total:snapshot.size,counts,changed,legacy,bytes:baselineBytes(),canonical:canonicalBytes()};
-          console.log('R4 route totals',counts,'native with observers',changed);writeFileSync(process.env.RUNNER_TEMP+'/routes.json',JSON.stringify(result,null,2));
-          assert.deepEqual(counts,{react:{native:247,legacy:69},vue2:{native:239,legacy:68},vue3:{native:239,legacy:68}});assert.equal(changed.length,9);
-          JS
-      - uses: actions/upload-artifact@v4
-        if: always() && steps.snapshots.outcome != 'skipped'
+          echo "CARGO_TARGET_DIR=$RUNNER_TEMP/compiler-04-cargo-target" >> "$GITHUB_ENV"
+          echo "PROTO_UI_GPUI_CONSUMER_DIR=$RUNNER_TEMP/consumers" >> "$GITHUB_ENV"
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          rustc --version --verbose
+          cargo --version
+          mkdir -p "$RUNNER_TEMP/consumers"
+          pkg-config --modversion openssl
+      - name: Cache source-checked Cargo compilation
+        uses: actions/cache/restore@v4
         with:
-          name: wc-rebind-${{ github.run_id }}-${{ github.run_attempt }}
-          retention-days: 14
-          if-no-files-found: error
           path: |
-            ${{ runner.temp }}/generated.tar.gz
-            ${{ runner.temp }}/golden.patch
-            ${{ runner.temp }}/routes.json
-      - name: Verify full golden corpus and storage budgets
-        if: always() && steps.snapshots.outcome != 'skipped'
+            ~/.cargo/registry
+            ~/.cargo/git
+            ${{ runner.temp }}/compiler-04-cargo-target
+          key: compiler-04-linux-rust-1.98.1-${{ hashFiles('work/packages/compiler/support/gpui/Cargo.toml', 'work/native/gpui/Cargo.lock') }}
+      - name: Compile SDK consumer and verify the original native task, value and parameter cases
+        working-directory: work
+        run: |
+          set -euo pipefail
+          node --test --test-concurrency=1 --test-reporter=spec packages/compiler/test/{gpui-continuations,gpui-segments,gpui-target}.node-test.mjs
+      - name: Skip the enclosing join in generated Rust only
+        working-directory: work
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          consumers=("$PROTO_UI_GPUI_CONSUMER_DIR"/proto-gpui-consumer-*)
+          test "${#consumers[@]}" = 1
+          pristine=${consumers[0]}
+          mutant=$RUNNER_TEMP/skip-join
+          cp -a "$pristine" "$mutant"
+          cd "$mutant"
+          file=src/structured_task_flow.rs
+          resume='return self.__pui_task_4_join_1(cx, cap_1, cap_2, cap_0, cap_3, cap_4, cap_5, join_write_1, join_write_2);'
+          test "$(grep -Fc "$resume" "$pristine/$file")" = 1
+          awk -v anchor="$resume" 'index($0,anchor){print "return Ok(ot::TaskStep::complete(()));"; next}{print}' "$pristine/$file" > "$file"
+          cmp tests/structured_flow/mod.rs "$pristine/tests/structured_flow/mod.rs"
+          sha256sum "$pristine/$file" "$file"
+          status=0
+          cargo test --frozen --test native -- structured_flow::conditional_await_joins_consume_each_prepared_site_once --color never > result.log 2>&1 || status=$?
+          cat result.log
+          test "$status" = 101
+          grep -Fq 'test structured_flow::conditional_await_joins_consume_each_prepared_site_once ... FAILED' result.log
+          grep -Fq 'assertion' result.log
+          grep -Fq 'branch' result.log
+          grep -Fq 'left' result.log
+      - name: Verify unchanged generated corpus and storage thresholds
+        if: always() && steps.gates.outcome == 'success'
         working-directory: work
         run: node --test --test-concurrency=1 packages/compiler/test/{golden-snapshot,golden-storage}.node-test.mjs
