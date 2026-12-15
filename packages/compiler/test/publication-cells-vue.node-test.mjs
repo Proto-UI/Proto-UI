@@ -85,7 +85,13 @@ function expose(module, name, alias = name) {
   );
 }
 
-async function bundlePairs(runtime, emit, ir) {
+const targets = {
+  vue3: emitVue3,
+  vue2: emitVue2,
+  react: (ir) => emitReact(ir, { minimumReact: '19.2' }),
+};
+
+async function bundlePairs(runtime, emit, variants, { dropSelection = false } = {}) {
   const resolveDir = fileURLToPath(new URL('../', import.meta.url));
   const sdk = {
     react: [
@@ -98,30 +104,29 @@ async function bundlePairs(runtime, emit, ir) {
     vue3: ['createApp', 'h', 'shallowRef', 'nextTick', 'watch'].map((name) => expose('vue', name)),
     vue2: [expose('vue', 'default', 'Vue')],
   }[runtime];
-  // The empty React child reads the retained handle before its parent's layout effects.
-  const native =
-    runtime === 'react'
-      ? {
-          ...ir,
-          view: {
-            ...ir.view,
-            children: [...ir.view.children, { kind: 'slot', source: ir.source }],
-          },
-        }
-      : ir;
-  const legacy = {
-    ...native,
-    connections: [{ event: 'press.commit', fn: 'discard', source: ir.source }],
-  };
   const modules = new Map();
-  for (const [route, component] of Object.entries({ native, legacy })) {
+  for (const [route, ir] of Object.entries(variants)) {
+    // The empty React child reads the retained handle before its parent's layout effects.
+    const component =
+      runtime === 'react'
+        ? {
+            ...ir,
+            view: {
+              ...ir.view,
+              children: [...ir.view.children, { kind: 'slot', source: ir.source }],
+            },
+          }
+        : ir;
     assert.equal(
       supportsLocalModule(analyzeComponent(component, runtime)),
-      route === 'native',
+      route !== 'legacy',
       `${runtime} ${route}`
     );
     const generated = emit(component);
     typecheckNativeModule(generated, runtime);
+    modules.set(`generated:${route}`, generated);
+    sdk.push(expose(`generated:${route}`, component.name, route));
+    if (!dropSelection) continue;
     // Keep validation, actual host props, and the initial local intact. Remove
     // only the generated selection of a newly supplied controlled value.
     let count = 0;
@@ -133,13 +138,8 @@ async function bundlePairs(runtime, emit, ir) {
       }
     );
     assert.equal(count, 1, `${runtime} ${route} selection`);
-    for (const [name, contents] of [
-      [route, generated],
-      [`${route}Dropped`, dropped],
-    ]) {
-      modules.set(`generated:${name}`, contents);
-      sdk.push(expose(`generated:${name}`, component.name, name));
-    }
+    modules.set(`generated:${route}Dropped`, dropped);
+    sdk.push(expose(`generated:${route}Dropped`, component.name, `${route}Dropped`));
   }
   const bundle = await build({
     stdin: { contents: printFile(sourceFile(sdk, 'consumer.ts')), resolveDir },
@@ -172,7 +172,7 @@ async function bundlePairs(runtime, emit, ir) {
   return bundle.outputFiles[0].text;
 }
 
-async function tracePairs({ runtime, inputs }) {
+async function tracePairs({ runtime, inputs, fixedRoute }) {
   const sdk = window.consumer;
   async function run(Component) {
     const host = document.body.appendChild(document.createElement('main'));
@@ -242,6 +242,7 @@ async function tracePairs({ runtime, inputs }) {
         steps.push({
           retained: current() === handle,
           pair: handle.pair,
+          ...(fixedRoute && { chosen: handle.choose('candidate') }),
           text: host.textContent,
           seen: seen.splice(0),
           rendered: rendered.splice(0),
@@ -254,14 +255,40 @@ async function tracePairs({ runtime, inputs }) {
       host.remove();
     }
   }
+  if (fixedRoute) return run(sdk[fixedRoute]);
   const traces = {};
   for (const route of ['native', 'legacy', 'nativeDropped', 'legacyDropped'])
     traces[route] = await run(sdk[route]);
   return traces;
 }
 
+function assertPublications(runtime, route, steps, expected) {
+  assert.deepEqual(
+    steps.map(({ pair }) => pair),
+    expected,
+    route
+  );
+  for (const [i, step] of steps.entries()) {
+    const label = `${route} step ${i}`,
+      pair = expected[i],
+      changed = pair !== expected[i - 1];
+    assert.equal(step.retained, true, label);
+    assert.equal(step.text, pair, label);
+    if (changed) assert.ok(step.rendered.length, label);
+    for (const value of step.rendered) assert.equal(value, pair, `${label} appearance`);
+    if (runtime === 'react') {
+      if (i) assert.ok(step.seen.length, label);
+      for (const value of step.seen) assert.equal(value, pair, `${label} child layout`);
+    } else assert.deepEqual(step.seen, changed ? [pair] : [], `${label} sync watch`);
+  }
+}
+
 test('dynamic selection and ordinary inputs publish atomically on native and legacy hosts', async (t) => {
   const ir = pairedSelection();
+  const legacy = {
+    ...ir,
+    connections: [{ event: 'press.commit', fn: 'discard', source: ir.source }],
+  };
   const inputs = [
     { selection: 'A', marker: 'X' },
     { selection: 'B', marker: 'Y' },
@@ -279,18 +306,20 @@ test('dynamic selection and ordinary inputs publish atomically on native and leg
 
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  const targets = {
-    vue3: emitVue3,
-    vue2: emitVue2,
-    react: (ir) => emitReact(ir, { minimumReact: '19.2' }),
-  };
   for (const [runtime, emit] of Object.entries(targets))
     await t.test(runtime, async () => {
       const page = await browser.newPage(),
         errors = [];
       page.on('pageerror', (error) => errors.push(error.message));
       try {
-        await page.addScriptTag({ content: await bundlePairs(runtime, emit, ir) });
+        await page.addScriptTag({
+          content: await bundlePairs(
+            runtime,
+            emit,
+            { native: ir, legacy },
+            { dropSelection: true }
+          ),
+        });
         const traces = await page.evaluate(tracePairs, { runtime, inputs });
         assert.deepEqual(errors, []);
         for (const route of ['native', 'legacy']) {
@@ -302,25 +331,68 @@ test('dynamic selection and ordinary inputs publish atomically on native and leg
             route
           );
           assert.deepEqual(dropped[1].seen, ['Y:A'], `${route} detects stale local`);
-          assert.deepEqual(
-            steps.map(({ pair }) => pair),
-            expected,
-            route
-          );
-          for (const [i, step] of steps.entries()) {
-            const label = `${route} step ${i}`,
-              pair = expected[i],
-              changed = pair !== expected[i - 1];
-            assert.equal(step.retained, true, label);
-            assert.equal(step.text, pair, label);
-            if (changed) assert.ok(step.rendered.length, label);
-            for (const value of step.rendered) assert.equal(value, pair, `${label} appearance`);
-            if (runtime === 'react') {
-              if (i) assert.ok(step.seen.length, label);
-              for (const value of step.seen) assert.equal(value, pair, `${label} child layout`);
-            } else assert.deepEqual(step.seen, changed ? [pair] : [], `${label} sync watch`);
-          }
+          assertPublications(runtime, route, steps, expected);
         }
+      } finally {
+        await page.close();
+      }
+    });
+});
+
+test('fixed presence rejects the entire native selection update in either prop order', async (t) => {
+  const ir = pairedSelection(),
+    [selection, marker] = ir.props,
+    fixed = { ...selection, id: 'fixed', name: 'fixed', controlMode: 'fixed-instance' };
+  const variants = {
+    fixedFirst: { ...ir, props: [fixed, marker, selection] },
+    fixedLast: { ...ir, props: [selection, marker, fixed] },
+  };
+  const cases = [];
+  for (const [fixedRoute, component] of Object.entries(variants)) {
+    const create = lowerReference(component);
+    for (const supplied of [true, false]) {
+      // Retry the rejected selection so a stale comparison baseline cannot skip recovery.
+      const inputs = [
+        { selection: 'A', marker: 'X', ...(supplied && { fixed: 'before' }) },
+        { selection: 'B', marker: 'Y', ...(!supplied && { fixed: 'invalid' }) },
+        { selection: 'B', marker: 'Z', ...(supplied && { fixed: 'after' }) },
+      ];
+      const reference = create({ props: inputs[0] });
+      const expected = ['X:A', 'X:A', 'Z:B'];
+      const chosen = inputs.map((props, i) => {
+        // Reference updates are patches. Explicitly clear the omitted input in declaration order.
+        const patch = Object.fromEntries(component.props.map(({ id }) => [id, props[id]]));
+        if (i === 1) assert.throws(() => reference.updateProps(patch), TypeError);
+        if (i === 2) reference.updateProps(patch);
+        assert.equal(reference.handle.pair, expected[i]);
+        const result = reference.handle.choose('candidate');
+        assert.deepEqual(result, { status: 'committed', value: i === 2 ? 'B' : 'A' });
+        return result;
+      });
+      reference.dispose();
+      cases.push({ fixedRoute, inputs, expected, chosen });
+    }
+  }
+
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const [runtime, emit] of Object.entries(targets))
+    await t.test(runtime, async () => {
+      const page = await browser.newPage(),
+        errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      try {
+        await page.addScriptTag({ content: await bundlePairs(runtime, emit, variants) });
+        for (const { fixedRoute, inputs, expected, chosen } of cases) {
+          const steps = await page.evaluate(tracePairs, { runtime, inputs, fixedRoute });
+          assertPublications(runtime, fixedRoute, steps, expected);
+          assert.deepEqual(
+            steps.map((step) => step.chosen),
+            chosen,
+            fixedRoute
+          );
+        }
+        assert.deepEqual(errors, []);
       } finally {
         await page.close();
       }

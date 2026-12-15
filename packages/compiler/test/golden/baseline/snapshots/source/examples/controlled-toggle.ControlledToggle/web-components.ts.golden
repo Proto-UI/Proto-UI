@@ -30,9 +30,6 @@ interface ControlledToggleInputs {
   readonly disabled: boolean;
   readonly appearance?: ((projection: ControlledToggleProjection) => Partial<CSSStyleDeclaration>);
 }
-function checkFixedControlledToggle($b: ControlledToggleInputs, $a: ControlledToggleInputs): void {
-  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "ControlledToggle.active");
-}
 export class ControlledToggle extends HTMLElement {
   constructor() { super(); upgradeProperties(this, ["active", "defaultActive", "disabled", "appearance"]); }
   #p: boolean | undefined;
@@ -43,7 +40,10 @@ export class ControlledToggle extends HTMLElement {
   #_in: ControlledToggleInputs | undefined;
   #_with<T>(v: ControlledToggleInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
   #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<ControlledToggleInputs>(acceptedInputs(() => this.#_read(), checkFixedControlledToggle)); }
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<ControlledToggleInputs>(acceptedInputs(() => this.#_read(), ($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "ControlledToggle.active");
+})); }
   #_root: HTMLElement | undefined;
   #t: Text | undefined;
   #m(): boolean {

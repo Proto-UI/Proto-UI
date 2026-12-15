@@ -39,7 +39,10 @@ function text(active_2: Data0, constructor: boolean): string {
   return active(active_2, constructor) ? "On" : "Off";
 }
 const Toggle = forwardRef<ToggleHandle, ToggleProps>(function Toggle($props, $ref) {
-  const $inputs = useFixedInputs($props, readToggleInputs, ($a, $b) => { if ($a.active.kind !== $b.active.kind) throw new HostValueError("the same input presence for this instance", "Toggle.active"); });
+  const $inputs = useFixedInputs($props, () => readToggleInputs($props), (($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "Toggle.active");
+}));
   const $owner = useRetainedInputs($inputs);
   const [constructor, setConstructor] = useState<boolean>(() => $inputs.defaultActive);
   const constructorRef = useRef(constructor);

@@ -53,10 +53,6 @@ interface ChangedInputs {
   readonly fixed: Data0;
   readonly appearance?: ((projection: ChangedProjection) => Partial<CSSStyleDeclaration>);
 }
-function checkFixedChanged($b: ChangedInputs, $a: ChangedInputs): void {
-  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "Changed.active");
-  if ($b.fixed.kind !== $a.fixed.kind) throw new HostValueError("the same input presence for this instance", "Changed.fixed");
-}
 export class Changed extends HTMLElement {
   constructor() { super(); upgradeProperties(this, ["active", "initial", "disabled", "fixed", "appearance"]); }
   #p: boolean | undefined;
@@ -73,7 +69,12 @@ export class Changed extends HTMLElement {
   #c: () => number = missingProvider("level", "Changed.level"); #u_c: (() => void) | undefined;
   #cv_c: number | undefined; #ci_c = false;
   #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<ChangedInputs>(acceptedInputs(() => this.#_read(), checkFixedChanged)); }
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<ChangedInputs>(acceptedInputs(() => this.#_read(), ($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "Changed.active");
+    if ($before.fixed.kind !== $after.fixed.kind)
+        throw new HostValueError("the same input presence for this instance", "Changed.fixed");
+})); }
   #_root: HTMLElement | undefined;
   #t: Text | undefined;
   #_bind = bindViewEpoch((root, signal) => {

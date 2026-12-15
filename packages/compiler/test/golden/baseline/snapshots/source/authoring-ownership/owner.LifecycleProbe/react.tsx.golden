@@ -86,7 +86,10 @@ function initialize_active(active: Data0, initial: boolean): boolean {
 const LifecycleProbe = forwardRef<LifecycleProbeHandle, LifecycleProbeProps>(function LifecycleProbe($props, $ref) {
   const $c0 = useRequiredContext(LEVEL, "LifecycleProbe.level");
   const $v0 = useContextSnapshot($c0);
-  const $inputs: LifecycleProbeInputs = { ...useFixedInputs($props, readLifecycleProbeInputs, ($a, $b) => { if ($a.fixed.kind !== $b.fixed.kind) throw new HostValueError("the same input presence for this instance", "LifecycleProbe.fixed"); }), $c0, $s0: $v0 };
+  const $inputs: LifecycleProbeInputs = { ...useFixedInputs($props, () => readLifecycleProbeInputs($props), (($before, $after) => {
+    if ($before.fixed.kind !== $after.fixed.kind)
+        throw new HostValueError("the same input presence for this instance", "LifecycleProbe.fixed");
+})), $c0, $s0: $v0 };
   const [$bindInputs] = useState(() => bindViewEpoch(($root: HTMLElement, $signal: AbortSignal) => {
     $root.addEventListener("pointerdown", () => { observeNativeAction(press()); }, { signal: $signal });
   }, () => observeNativeActions(clearPress(dispatchViewCleanup), afterClear(dispatchViewCleanup))));

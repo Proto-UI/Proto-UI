@@ -36,9 +36,6 @@ interface HTMLButtonElementInputs {
   readonly disabled: boolean;
   readonly appearance?: (p: HTMLButtonElementProjection) => Partial<CSSStyleDeclaration>;
 }
-function checkHTMLButtonElementFixed($b: HTMLButtonElementInputs, $a: HTMLButtonElementInputs): void {
-  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "HTMLButtonElement.active");
-}
 const HTMLButtonElement = Vue.extend({
   name: "HTMLButtonElement",
   props: {
@@ -50,7 +47,10 @@ const HTMLButtonElement = Vue.extend({
   data() {
     const $vm = this;
     const $read = (): HTMLButtonElementInputs => ({ active: ($vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "HTMLButtonElement.active"))), defaultActive: ($vm.defaultActive as unknown === undefined ? false : readBool($vm.defaultActive, "HTMLButtonElement.defaultActive")), disabled: ($vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "HTMLButtonElement.disabled")), appearance: readCallback($vm.appearance, "HTMLButtonElement.appearance") });
-    const $published = acceptedInputs($read, checkHTMLButtonElementFixed); let $inputs!: HTMLButtonElementInputs;
+    const $published = acceptedInputs($read, (($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "HTMLButtonElement.active");
+})); let $inputs!: HTMLButtonElementInputs;
     const $owner = new (LiveInputs)($published);
     let $viewActive = true;
     $inputs = $published();

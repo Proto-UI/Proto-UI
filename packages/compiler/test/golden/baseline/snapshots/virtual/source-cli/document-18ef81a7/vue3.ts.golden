@@ -25,9 +25,6 @@ interface documentInputs {
   readonly disabled: boolean;
   readonly appearance?: (p: documentProjection) => CSSProperties;
 }
-function checkdocumentFixed($b: documentInputs, $a: documentInputs): void {
-  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "document.active");
-}
 const document = defineComponent({
   name: "document",
   props: {
@@ -46,7 +43,10 @@ const document = defineComponent({
     publishedProps.value = { ...$props };
 });
     const $read = (): documentInputs => ({ active: (publishedProps.value!.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value!.active, "document.active"))), defaultActive: (publishedProps.value!.defaultActive as unknown === undefined ? false : readBool(publishedProps.value!.defaultActive, "document.defaultActive")), disabled: (publishedProps.value!.disabled as unknown === undefined ? false : readBool(publishedProps.value!.disabled, "document.disabled")), appearance: readCallback(publishedProps.value!.appearance, "document.appearance") });
-    const $published = acceptedInputs($read, checkdocumentFixed); let $inputs!: documentInputs;
+    const $published = acceptedInputs($read, (($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "document.active");
+})); let $inputs!: documentInputs;
     const $owner = new (LiveInputs)($published);
     let $viewActive = true;
     $inputs = $published();

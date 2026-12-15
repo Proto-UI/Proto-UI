@@ -25,9 +25,6 @@ interface HTMLElementInputs {
   readonly disabled: boolean;
   readonly appearance?: (p: HTMLElementProjection) => CSSProperties;
 }
-function checkHTMLElementFixed($b: HTMLElementInputs, $a: HTMLElementInputs): void {
-  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "HTMLElement.active");
-}
 const HTMLElement = defineComponent({
   name: "HTMLElement",
   props: {
@@ -46,7 +43,10 @@ const HTMLElement = defineComponent({
     publishedProps.value = { ...$props };
 });
     const $read = (): HTMLElementInputs => ({ active: (publishedProps.value!.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value!.active, "HTMLElement.active"))), defaultActive: (publishedProps.value!.defaultActive as unknown === undefined ? false : readBool(publishedProps.value!.defaultActive, "HTMLElement.defaultActive")), disabled: (publishedProps.value!.disabled as unknown === undefined ? false : readBool(publishedProps.value!.disabled, "HTMLElement.disabled")), appearance: readCallback(publishedProps.value!.appearance, "HTMLElement.appearance") });
-    const $published = acceptedInputs($read, checkHTMLElementFixed); let $inputs!: HTMLElementInputs;
+    const $published = acceptedInputs($read, (($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "HTMLElement.active");
+})); let $inputs!: HTMLElementInputs;
     const $owner = new (LiveInputs)($published);
     let $viewActive = true;
     $inputs = $published();

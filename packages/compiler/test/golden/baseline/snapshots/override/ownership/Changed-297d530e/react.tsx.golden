@@ -76,7 +76,12 @@ function text(active: boolean): string {
 const Changed = forwardRef<ChangedHandle, ChangedProps>(function Changed($props, $ref) {
   const $c0 = useRequiredContext(LEVEL, "Changed.level");
   const $v0 = useContextSnapshot($c0);
-  const $inputs: ChangedInputs = { ...useFixedInputs($props, readChangedInputs, ($a, $b) => { if ($a.active.kind !== $b.active.kind) throw new HostValueError("the same input presence for this instance", "Changed.active"); if ($a.fixed.kind !== $b.fixed.kind) throw new HostValueError("the same input presence for this instance", "Changed.fixed"); }), $c0, $s0: $v0 };
+  const $inputs: ChangedInputs = { ...useFixedInputs($props, () => readChangedInputs($props), (($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "Changed.active");
+    if ($before.fixed.kind !== $after.fixed.kind)
+        throw new HostValueError("the same input presence for this instance", "Changed.fixed");
+})), $c0, $s0: $v0 };
   const [$bindInputs] = useState(() => bindViewEpoch(($root: HTMLElement, $signal: AbortSignal) => {
     $root.addEventListener("pointerdown", () => { observeNativeAction(press()); }, { signal: $signal });
   }, () => observeNativeActions(clearPress(dispatchViewCleanup), afterClear(dispatchViewCleanup))));

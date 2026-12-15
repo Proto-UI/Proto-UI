@@ -25,9 +25,6 @@ interface AbortControllerInputs {
   readonly disabled: boolean;
   readonly appearance?: (p: AbortControllerProjection) => CSSProperties;
 }
-function checkAbortControllerFixed($b: AbortControllerInputs, $a: AbortControllerInputs): void {
-  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "AbortController.active");
-}
 const AbortController = defineComponent({
   name: "AbortController",
   props: {
@@ -46,7 +43,10 @@ const AbortController = defineComponent({
     publishedProps.value = { ...$props };
 });
     const $read = (): AbortControllerInputs => ({ active: (publishedProps.value!.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value!.active, "AbortController.active"))), defaultActive: (publishedProps.value!.defaultActive as unknown === undefined ? false : readBool(publishedProps.value!.defaultActive, "AbortController.defaultActive")), disabled: (publishedProps.value!.disabled as unknown === undefined ? false : readBool(publishedProps.value!.disabled, "AbortController.disabled")), appearance: readCallback(publishedProps.value!.appearance, "AbortController.appearance") });
-    const $published = acceptedInputs($read, checkAbortControllerFixed); let $inputs!: AbortControllerInputs;
+    const $published = acceptedInputs($read, (($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "AbortController.active");
+})); let $inputs!: AbortControllerInputs;
     const $owner = new (LiveInputs)($published);
     let $viewActive = true;
     $inputs = $published();

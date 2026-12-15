@@ -33,9 +33,6 @@ interface ControlledSwitchInputs {
   readonly disabled: boolean;
   readonly appearance?: (p: ControlledSwitchProjection) => Partial<CSSStyleDeclaration>;
 }
-function checkControlledSwitchFixed($b: ControlledSwitchInputs, $a: ControlledSwitchInputs): void {
-  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "ControlledSwitch.active");
-}
 const ControlledSwitch = Vue.extend({
   name: "ControlledSwitch",
   model: { prop: "active", event: "active-change" },
@@ -48,7 +45,10 @@ const ControlledSwitch = Vue.extend({
   data() {
     const $vm = this;
     const $read = (): ControlledSwitchInputs => ({ active: ($vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "ControlledSwitch.active"))), defaultActive: ($vm.defaultActive as unknown === undefined ? false : readBool($vm.defaultActive, "ControlledSwitch.defaultActive")), disabled: ($vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "ControlledSwitch.disabled")), appearance: readCallback($vm.appearance, "ControlledSwitch.appearance") });
-    const $published = acceptedInputs($read, checkControlledSwitchFixed); let $inputs!: ControlledSwitchInputs;
+    const $published = acceptedInputs($read, (($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "ControlledSwitch.active");
+})); let $inputs!: ControlledSwitchInputs;
     const $owner = new (LiveInputs)($published);
     let $viewActive = true;
     $inputs = $published();

@@ -4,6 +4,7 @@
  * with pay-only-for-what-you-use runtime glue.
  */
 import ts from 'typescript';
+import { fixedInputCheck } from './typescript-input.ts';
 import { tsParam, type TsDelivery } from './typescript-flow.ts';
 import { call, identifier, member, printNode, property } from './typescript-ast.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
@@ -490,7 +491,6 @@ export function emitWebComponentsModule(
       return emitType(dt?.kind === 'presence' ? dt.value : p.type);
     };
     const inputsType = hasSnap ? names.take(`${pubClassName}Inputs`) : 'undefined';
-    const checkFixed = fixedProps.length ? names.take(`checkFixed${className}`) : '';
     const appType = projections.length
       ? `((projection: ${projType}) => Partial<CSSStyleDeclaration>)`
       : '';
@@ -512,16 +512,6 @@ export function emitWebComponentsModule(
         traitProps.forEach(([name, type]) => out.line(`readonly ${propKey(name)}?: ${type};`));
         if (projections.length) out.line(`readonly appearance?: ${appType};`);
       });
-      if (fixedProps.length) {
-        out.block(`function ${checkFixed}($b: ${inputsType}, $a: ${inputsType}): void {`, () => {
-          for (const p of fixedProps) {
-            out.line(
-              `if (${memberAccessExpr('$b', p.name)}.kind !== ${memberAccessExpr('$a', p.name)}.kind) ` +
-                `throw new ${useValues('HostValueError')}("the same input presence for this instance", ${quoteStr(`${body.name}.${p.name}`)});`
-            );
-          }
-        });
-      }
     }
 
     // Plan DOM/SVG mount, patch, and disconnect release statements.
@@ -908,7 +898,7 @@ export function emitWebComponentsModule(
       if (needsLease) {
         const reader = hasSnap
           ? fixedProps.length
-            ? `${useValues('acceptedInputs')}(() => this.#_read(), ${checkFixed})`
+            ? `${useValues('acceptedInputs')}(() => this.#_read(), ${printNode(fixedInputCheck(fixedProps, body.name, identifier(useValues('HostValueError'))))})`
             : '() => this.#_read()'
           : '() => undefined';
         out.line(

@@ -220,6 +220,13 @@ export function reactLocalBinding(
     slot: () => member(id(props), 'children'),
     publicOwner: {
       expression: ownerExpr,
+      admit(read, check) {
+        return call(id(imports.add('@proto.ui/compiler/support/react', 'useFixedInputs')), [
+          id(props),
+          read,
+          check,
+        ]);
+      },
       initialize(inputs) {
         const useInputs = id(imports.add(retained, 'useRetainedInputs'));
         return [variable(owner, call(useInputs, [inputs]))];

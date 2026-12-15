@@ -53,6 +53,7 @@ import {
 import {
   SCALAR_READ,
   controlledInputs,
+  fixedInputCheck,
   controlledValue,
   inputCell,
   inputSelector,
@@ -162,6 +163,7 @@ export interface LocalHost {
   /** Owner lease for public projections and dispatch. */
   publicOwner: {
     expression: ts.Identifier;
+    admit(read: ts.Expression, check: ts.Expression): ts.Expression;
     initialize(inputs: ts.Expression, reader: ts.Expression): readonly ts.Statement[];
     observe?(read: ts.Expression, accept: ts.Expression): readonly ts.Statement[];
   };
@@ -191,6 +193,7 @@ export interface LocalPublicHandle {
 function ownsInstance(ir: LoweredUnit['ir']): boolean {
   return Boolean(
     ir.controlled?.length ||
+    ir.props.some((input) => input.controlMode === 'fixed-instance') ||
     ir.actions.length ||
     ir.projections.length ||
     ir.created.length ||
@@ -218,9 +221,7 @@ export function supportsLocalModule(unit: LoweredUnit): boolean {
     ir.capabilities.length ||
     ir.observers?.length ||
     ir.connections?.length ||
-    ir.props.some((input) => input.controlMode === 'fixed-instance') ||
-    (ir.controlled?.length ?? 0) !== pairs.length ||
-    ir.props.some((input) => input.controlMode === 'dynamic' && !inputShape(ir, input).presence) ||
+    ir.props.some((input) => input.controlMode && !inputShape(ir, input).presence) ||
     (pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length)
   )
     return false;
@@ -390,7 +391,11 @@ export function lowerLocalModule(
   const grouped = new Set(isPublicModule ? info.publicationCells.flat() : []);
   const joined = inputCell(info);
   const dynamic = controlledInputs(ir, info);
-  const published = dynamic.size && !joined ? id(names.take('$published')) : undefined;
+  const fixed = ir.props.filter((input) => input.controlMode === 'fixed-instance');
+  const published =
+    (dynamic.size || fixed.length) && host.inputAbsence === 'own-property'
+      ? id(names.take('$published'))
+      : undefined;
   const select = (binding: Binding) => {
     const props = dynamic.get(binding.id);
     return published && props
@@ -424,7 +429,7 @@ export function lowerLocalModule(
   const inputPlaces = new Map<string, ts.Expression>();
   for (const input of ir.props) {
     const { inner, presence, domain } = inputShape(ir, input);
-    if (input.controlMode === 'dynamic') controlledNames.set(input.id, input.name);
+    if (input.controlMode) controlledNames.set(input.id, input.name);
     const type = input.options ? f.createUnionTypeNode(input.options.map(textType)) : typeOf(inner);
     const raw = host.input({
       name: input.name,
@@ -458,9 +463,8 @@ export function lowerLocalModule(
   }
   const liveHostInputs = publicOwner && host.inputAbsence === 'defined-value' && ir.props.length;
   const renderInputs = names.take('$renderInputs');
-  const controlled = info.inputPublication.controlled;
   const models = new Map(
-    controlled.map(({ signal, prop }) => [signal, controlledNames.get(prop)!])
+    ir.controlled?.map(({ signal, prop }) => [signal, controlledNames.get(prop)!])
   );
   const signals = new Map<string, { key: string; unit: boolean }>();
   const listeners: ts.PropertyAssignment[] = [];
@@ -480,6 +484,9 @@ export function lowerLocalModule(
     signals.set(id, { key, unit });
     listeners.push(property(key, callback));
   }
+  const appearance = () =>
+    host.appearance(f.createTypeReferenceNode(projectionName), `${publicName}.appearance`);
+  if (fixed.length && ir.projections.length) listeners.push(property('appearance', appearance()));
   const contexts = ir.consumes.map((item) => item.binding);
   const bindings: readonly Binding[] = [
     ...ir.props,
@@ -535,7 +542,7 @@ export function lowerLocalModule(
       [
         ...ir.props.map((input) => property(input.name, values.get(input.id)!)),
         ...listeners,
-        ...sources,
+        ...(fixed.length && published ? [] : sources),
       ],
       true
     );
@@ -680,26 +687,40 @@ export function lowerLocalModule(
   // read here, while every render still validates the current inputs.
   if (
     !liveHostInputs &&
+    !fixed.length &&
     (!captureInRender || ir.fields.some(({ init }) => info.behaviors.get(init)!.readsInputs))
   )
     body.push(...inputs);
   const initial = liveHostInputs ? names.take('$initialInputs') : '';
   const reader = joined ? id(names.take('$readInputs')) : undefined;
   if (publicOwner) {
-    if (published) body.push(variable(published, ownerInputs(inputPlaces)));
-    if (reader) body.push(variable(reader, arrow(ownerInputs(inputReads))));
-    else
-      body.push(
-        ...publicOwner.initialize(
-          published ?? ownerInputs(inputPlaces),
-          arrow(ownerInputs(inputReads))
+    const read = arrow(ownerInputs(inputReads));
+    const admitted = fixed.length
+      ? publicOwner.admit(
+          read,
+          fixedInputCheck(
+            fixed,
+            host.inputAbsence === 'own-property' ? publicName : localName,
+            support('HostValueError')
+          )
         )
-      );
-    if (liveHostInputs) {
+      : undefined;
+    if (published) body.push(variable(published, admitted ?? ownerInputs(inputPlaces)));
+    if (reader) body.push(variable(reader, admitted ?? read));
+    else {
+      // Context providers can change independently of a rejected React prop candidate.
+      const snapshot =
+        published && admitted && sources.length
+          ? f.createObjectLiteralExpression([f.createSpreadAssignment(published), ...sources])
+          : (published ?? ownerInputs(inputPlaces));
+      body.push(...publicOwner.initialize(snapshot, admitted ?? read));
+    }
+    if (liveHostInputs)
       body.push(variable(initial, call(reader ?? member(publicOwner.expression, 'read'))));
+    if (liveHostInputs || admitted) {
       for (const input of ir.props) {
-        live.set(input.id, member(id(initial), input.name));
-        rendered.set(input.id, member(id(renderInputs), input.name));
+        live.set(input.id, member(published ?? id(initial), input.name));
+        rendered.set(input.id, member(published ?? id(renderInputs), input.name));
       }
     }
   }
@@ -1010,10 +1031,9 @@ export function lowerLocalModule(
         )
       );
     if (ir.projections.length)
-      publicAppearance = host.appearance(
-        f.createTypeReferenceNode(projectionName),
-        `${publicName}.appearance`
-      );
+      publicAppearance = fixed.length
+        ? member(published ?? id(renderInputs), 'appearance')
+        : appearance();
     for (const fn of functions.values()) {
       if (fn.phase !== 'action') continue;
       const key = fn.binding.id,

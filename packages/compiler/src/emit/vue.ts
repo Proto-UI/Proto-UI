@@ -31,6 +31,7 @@ import {
 } from './typescript-ast.ts';
 import {
   controlledInputs,
+  fixedInputCheck,
   controlledValue,
   inputCell,
   inputShape,
@@ -225,7 +226,6 @@ function emitComponent(
   const projType = ctx.names.take(`${compName}Projection`);
   const handleType = ctx.names.take(`${compName}Handle`);
   const inputsType = ctx.names.take(`${compName}Inputs`);
-  const checkFixed = ctx.names.take(`check${compName}Fixed`);
   const vmNames = new NameAllocator([
     ...VUE2_RES,
     ...body.props.map((p) => vueProp(p.name)),
@@ -481,17 +481,6 @@ function emitComponent(
         );
     });
   }
-  if (fixedProps.length) {
-    const Err = sup('values', 'HostValueError');
-    w.block(`function ${checkFixed}($b: ${inputsType}, $a: ${inputsType}): void {`, () => {
-      for (const p of fixedProps) {
-        w.line(
-          `if (${mem('$b', p.name)}.kind !== ${mem('$a', p.name)}.kind) throw new ${Err}("the same input presence for this instance", ${q(`${compName}.${p.name}`)});`
-        );
-      }
-    });
-  }
-
   const readHostProp = (prop: InputBinding, raw: string): string =>
     printExpression(
       lowerInputRead(
@@ -574,7 +563,7 @@ function emitComponent(
       ].join(', ');
       w.line(`const $read = (): ${inputsType} => ({ ${rec} });`);
       const admit = fixedProps.length
-        ? `${sup('values', 'acceptedInputs')}($read, ${checkFixed})`
+        ? `${sup('values', 'acceptedInputs')}($read, ${printExpression(fixedInputCheck(fixedProps, compName, identifier(sup('values', 'HostValueError'))))})`
         : '$read';
       if (frameCell) {
         w.line(`const $admit = ${admit}; let $inputs = $admit();`);

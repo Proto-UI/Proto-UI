@@ -59,9 +59,6 @@ interface OwnershipButtonState_2 {
   readonly left: number;
   readonly right: number;
 }
-function checkOwnershipButtonFixed($b: OwnershipButtonInputs, $a: OwnershipButtonInputs): void {
-  if ($b.fixed.kind !== $a.fixed.kind) throw new HostValueError("the same input presence for this instance", "OwnershipButton.fixed");
-}
 const OwnershipButton = defineComponent({
   name: "OwnershipButton",
   props: {
@@ -82,7 +79,10 @@ const OwnershipButton = defineComponent({
     const emit_entry = (v: string) => $emit("entry", v);
     const emit_sample = (v: Data2) => $emit("sample", v);
     const $read = (): OwnershipButtonInputs => ({ active: ($props.active as unknown === undefined ? omittedInput : presentInput(readBool($props.active, "OwnershipButton.active"))), initial: ($props.initial as unknown === undefined ? false : readBool($props.initial, "OwnershipButton.initial")), disabled: ($props.disabled as unknown === undefined ? false : readBool($props.disabled, "OwnershipButton.disabled")), fixed: ($props.fixed as unknown === undefined ? omittedInput : presentInput(readBool($props.fixed, "OwnershipButton.fixed"))), appearance: readCallback($props.appearance, "OwnershipButton.appearance") });
-    const $admit = acceptedInputs($read, checkOwnershipButtonFixed); let $inputs = $admit();
+    const $admit = acceptedInputs($read, (($before, $after) => {
+    if ($before.fixed.kind !== $after.fixed.kind)
+        throw new HostValueError("the same input presence for this instance", "OwnershipButton.fixed");
+})); let $inputs = $admit();
     const $published = (): OwnershipButtonInputs => stateCell.value.$inputs;
     const $owner = new (LiveInputs)($published);
     const ctx_level = requireProvider(inject(LEVEL, undefined), "level", "OwnershipButton.level");

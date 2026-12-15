@@ -167,9 +167,6 @@ interface CompositeProbeInputs {
   readonly ok: boolean;
   readonly appearance?: ((projection: CompositeProbeProjection) => Partial<CSSStyleDeclaration>);
 }
-function checkFixedCompositeProbe($b: CompositeProbeInputs, $a: CompositeProbeInputs): void {
-  if ($b.gate.kind !== $a.gate.kind) throw new HostValueError("the same input presence for this instance", "CompositeProbe.gate");
-}
 export class CompositeProbe extends HTMLElement {
   constructor() { super(); upgradeProperties(this, ["gate", "leftNum", "rightNum", "leftText", "rightText", "optA", "optB", "ok", "appearance"]); }
   #p: string | undefined;
@@ -186,7 +183,10 @@ export class CompositeProbe extends HTMLElement {
   #_in: CompositeProbeInputs | undefined;
   #_with<T>(v: CompositeProbeInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
   #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<CompositeProbeInputs>(acceptedInputs(() => this.#_read(), checkFixedCompositeProbe)); }
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<CompositeProbeInputs>(acceptedInputs(() => this.#_read(), ($before, $after) => {
+    if ($before.gate.kind !== $after.gate.kind)
+        throw new HostValueError("the same input presence for this instance", "CompositeProbe.gate");
+})); }
   #_root: HTMLElement | undefined;
   #t: Text | undefined;
   #m(): Data5 {

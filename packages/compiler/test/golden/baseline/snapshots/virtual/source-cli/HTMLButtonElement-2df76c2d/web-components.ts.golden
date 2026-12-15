@@ -30,9 +30,6 @@ interface HTMLButtonElementInputs {
   readonly disabled: boolean;
   readonly appearance?: ((projection: HTMLButtonElementProjection) => Partial<CSSStyleDeclaration>);
 }
-function checkFixedHTMLButtonElement_2($b: HTMLButtonElementInputs, $a: HTMLButtonElementInputs): void {
-  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "HTMLButtonElement.active");
-}
 class HTMLButtonElement_2 extends HTMLElement {
   constructor() { super(); upgradeProperties(this, ["active", "defaultActive", "disabled", "appearance"]); }
   #p: boolean | undefined;
@@ -43,7 +40,10 @@ class HTMLButtonElement_2 extends HTMLElement {
   #_in: HTMLButtonElementInputs | undefined;
   #_with<T>(v: HTMLButtonElementInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
   #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<HTMLButtonElementInputs>(acceptedInputs(() => this.#_read(), checkFixedHTMLButtonElement_2)); }
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<HTMLButtonElementInputs>(acceptedInputs(() => this.#_read(), ($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "HTMLButtonElement.active");
+})); }
   #_root: HTMLElement | undefined;
   #t: Text | undefined;
   #m(): boolean {

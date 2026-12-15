@@ -53,9 +53,6 @@ interface OwnershipButtonInputs {
   readonly fixed: Data0;
   readonly appearance?: ((projection: OwnershipButtonProjection) => Partial<CSSStyleDeclaration>);
 }
-function checkFixedOwnershipButton($b: OwnershipButtonInputs, $a: OwnershipButtonInputs): void {
-  if ($b.fixed.kind !== $a.fixed.kind) throw new HostValueError("the same input presence for this instance", "OwnershipButton.fixed");
-}
 export class OwnershipButton extends HTMLElement {
   constructor() { super(); upgradeProperties(this, ["active", "initial", "disabled", "fixed", "appearance"]); }
   #p: boolean | undefined;
@@ -72,7 +69,10 @@ export class OwnershipButton extends HTMLElement {
   #c: () => number = missingProvider("level", "OwnershipButton.level"); #u_c: (() => void) | undefined;
   #cv_c: number | undefined; #ci_c = false;
   #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<OwnershipButtonInputs>(acceptedInputs(() => this.#_read(), checkFixedOwnershipButton)); }
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<OwnershipButtonInputs>(acceptedInputs(() => this.#_read(), ($before, $after) => {
+    if ($before.fixed.kind !== $after.fixed.kind)
+        throw new HostValueError("the same input presence for this instance", "OwnershipButton.fixed");
+})); }
   #_root: HTMLElement | undefined;
   #t: Text | undefined;
   #_bind = bindViewEpoch((root, signal) => {

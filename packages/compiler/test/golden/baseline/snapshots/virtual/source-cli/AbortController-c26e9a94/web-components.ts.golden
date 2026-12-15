@@ -30,9 +30,6 @@ interface AbortControllerInputs {
   readonly disabled: boolean;
   readonly appearance?: ((projection: AbortControllerProjection) => Partial<CSSStyleDeclaration>);
 }
-function checkFixedAbortController_2($b: AbortControllerInputs, $a: AbortControllerInputs): void {
-  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "AbortController.active");
-}
 class AbortController_2 extends HTMLElement {
   constructor() { super(); upgradeProperties(this, ["active", "defaultActive", "disabled", "appearance"]); }
   #p: boolean | undefined;
@@ -43,7 +40,10 @@ class AbortController_2 extends HTMLElement {
   #_in: AbortControllerInputs | undefined;
   #_with<T>(v: AbortControllerInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
   #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<AbortControllerInputs>(acceptedInputs(() => this.#_read(), checkFixedAbortController_2)); }
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<AbortControllerInputs>(acceptedInputs(() => this.#_read(), ($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "AbortController.active");
+})); }
   #_root: HTMLElement | undefined;
   #t: Text | undefined;
   #m(): boolean {

@@ -25,9 +25,6 @@ interface ToggleInputs {
   readonly disabled: boolean;
   readonly appearance?: (p: ToggleProjection) => CSSProperties;
 }
-function checkToggleFixed($b: ToggleInputs, $a: ToggleInputs): void {
-  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "Toggle.active");
-}
 const Toggle = defineComponent({
   name: "Toggle",
   props: {
@@ -46,7 +43,10 @@ const Toggle = defineComponent({
     publishedProps.value = { ...$props };
 });
     const $read = (): ToggleInputs => ({ active: (publishedProps.value!.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value!.active, "Toggle.active"))), constructor: (publishedProps.value!.constructor as unknown === undefined ? false : readBool(publishedProps.value!.constructor, "Toggle.constructor")), disabled: (publishedProps.value!.disabled as unknown === undefined ? false : readBool(publishedProps.value!.disabled, "Toggle.disabled")), appearance: readCallback(publishedProps.value!.appearance, "Toggle.appearance") });
-    const $published = acceptedInputs($read, checkToggleFixed); let $inputs!: ToggleInputs;
+    const $published = acceptedInputs($read, (($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "Toggle.active");
+})); let $inputs!: ToggleInputs;
     const $owner = new (LiveInputs)($published);
     let $viewActive = true;
     $inputs = $published();

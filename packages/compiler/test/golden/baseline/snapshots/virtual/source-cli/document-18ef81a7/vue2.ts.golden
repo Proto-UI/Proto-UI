@@ -36,9 +36,6 @@ interface documentInputs {
   readonly disabled: boolean;
   readonly appearance?: (p: documentProjection) => Partial<CSSStyleDeclaration>;
 }
-function checkdocumentFixed($b: documentInputs, $a: documentInputs): void {
-  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "document.active");
-}
 const document = Vue.extend({
   name: "document",
   props: {
@@ -50,7 +47,10 @@ const document = Vue.extend({
   data() {
     const $vm = this;
     const $read = (): documentInputs => ({ active: ($vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "document.active"))), defaultActive: ($vm.defaultActive as unknown === undefined ? false : readBool($vm.defaultActive, "document.defaultActive")), disabled: ($vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "document.disabled")), appearance: readCallback($vm.appearance, "document.appearance") });
-    const $published = acceptedInputs($read, checkdocumentFixed); let $inputs!: documentInputs;
+    const $published = acceptedInputs($read, (($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "document.active");
+})); let $inputs!: documentInputs;
     const $owner = new (LiveInputs)($published);
     let $viewActive = true;
     $inputs = $published();

@@ -54,6 +54,35 @@ export function inputShape(ir: Pick<ComponentIR, 'types'>, input: InputBinding) 
   return { inner, presence, domain };
 }
 
+/** Compare only the mode. A supplied value may change throughout the instance. */
+export function fixedInputCheck(
+  inputs: readonly InputBinding[],
+  component: string,
+  error: ts.Expression
+) {
+  const kind = (side: string, name: string) => member(member(id(side), name), 'kind');
+  return f.createArrowFunction(
+    undefined,
+    undefined,
+    [tsParam('$before'), tsParam('$after')],
+    undefined,
+    undefined,
+    tsBlock(
+      inputs.map(({ name }) =>
+        f.createIfStatement(
+          f.createStrictInequality(kind('$before', name), kind('$after', name)),
+          f.createThrowStatement(
+            f.createNewExpression(error, undefined, [
+              str('the same input presence for this instance'),
+              str(`${component}.${name}`),
+            ])
+          )
+        )
+      )
+    )
+  );
+}
+
 /** Read and validate a value, not a framework-specific declaration. */
 export function lowerReadValue(
   ir: Pick<ComponentIR, 'types'>,

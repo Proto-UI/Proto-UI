@@ -25,9 +25,6 @@ interface CustomEventInputs {
   readonly disabled: boolean;
   readonly appearance?: (p: CustomEventProjection) => CSSProperties;
 }
-function checkCustomEventFixed($b: CustomEventInputs, $a: CustomEventInputs): void {
-  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "CustomEvent.active");
-}
 const CustomEvent = defineComponent({
   name: "CustomEvent",
   props: {
@@ -46,7 +43,10 @@ const CustomEvent = defineComponent({
     publishedProps.value = { ...$props };
 });
     const $read = (): CustomEventInputs => ({ active: (publishedProps.value!.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value!.active, "CustomEvent.active"))), defaultActive: (publishedProps.value!.defaultActive as unknown === undefined ? false : readBool(publishedProps.value!.defaultActive, "CustomEvent.defaultActive")), disabled: (publishedProps.value!.disabled as unknown === undefined ? false : readBool(publishedProps.value!.disabled, "CustomEvent.disabled")), appearance: readCallback(publishedProps.value!.appearance, "CustomEvent.appearance") });
-    const $published = acceptedInputs($read, checkCustomEventFixed); let $inputs!: CustomEventInputs;
+    const $published = acceptedInputs($read, (($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "CustomEvent.active");
+})); let $inputs!: CustomEventInputs;
     const $owner = new (LiveInputs)($published);
     let $viewActive = true;
     $inputs = $published();

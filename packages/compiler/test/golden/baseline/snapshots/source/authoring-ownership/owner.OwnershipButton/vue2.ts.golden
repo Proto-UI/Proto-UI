@@ -67,9 +67,6 @@ interface OwnershipButtonState_2 {
   readonly left: number;
   readonly right: number;
 }
-function checkOwnershipButtonFixed($b: OwnershipButtonInputs, $a: OwnershipButtonInputs): void {
-  if ($b.fixed.kind !== $a.fixed.kind) throw new HostValueError("the same input presence for this instance", "OwnershipButton.fixed");
-}
 const OwnershipButton = (Vue as VueConstructor<Vue & { readonly ctx_level: () => number }>).extend({
   name: "OwnershipButton",
   model: { prop: "active", event: "request" },
@@ -86,7 +83,10 @@ const OwnershipButton = (Vue as VueConstructor<Vue & { readonly ctx_level: () =>
   data() {
     const $vm = this;
     const $read = (): OwnershipButtonInputs => ({ active: ($vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "OwnershipButton.active"))), initial: ($vm.initial as unknown === undefined ? false : readBool($vm.initial, "OwnershipButton.initial")), disabled: ($vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "OwnershipButton.disabled")), fixed: ($vm.fixed as unknown === undefined ? omittedInput : presentInput(readBool($vm.fixed, "OwnershipButton.fixed"))), appearance: readCallback($vm.appearance, "OwnershipButton.appearance") });
-    const $admit = acceptedInputs($read, checkOwnershipButtonFixed); let $inputs = $admit();
+    const $admit = acceptedInputs($read, (($before, $after) => {
+    if ($before.fixed.kind !== $after.fixed.kind)
+        throw new HostValueError("the same input presence for this instance", "OwnershipButton.fixed");
+})); let $inputs = $admit();
     const $published = (): OwnershipButtonInputs => $st.stateCell.$inputs;
     const $owner = new (LiveInputs)($published);
     const i_init_active = (): boolean => $inputs.initial;

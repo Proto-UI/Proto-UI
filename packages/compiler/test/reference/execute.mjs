@@ -35,10 +35,10 @@ export function createReferenceFactory(root) {
     const inputs = new Map();
     for (const prop of root.props) {
       const value = Object.hasOwn(props, prop.id) ? props[prop.id] : prop.default;
-      const dynamic = root.dynamic.has(prop.id);
-      if (dynamic ? value === null : value === undefined)
+      const optional = root.optional.has(prop.id);
+      if (optional ? value === null : value === undefined)
         throw new TypeError(`Missing reference input ${prop.name}`);
-      inputs.set(prop.id, dynamic ? presence(value) : value);
+      inputs.set(prop.id, optional ? presence(value) : value);
     }
     const host = { domain, externs, clock, hidden: false };
     return createOwner(root, host, listeners, inputs, new Map(Object.entries(context))).mount();
@@ -370,9 +370,15 @@ export function createReferenceFactory(root) {
         const next = new Map(runtime[kind]);
         let accepted;
         for (const [id, value] of entries) {
-          if (kind === 'props' && model.dynamic.has(id) && value !== null) {
-            next.set(id, presence(value));
-            if (value !== undefined) {
+          if (kind === 'props' && model.optional.has(id) && value !== null) {
+            const input = presence(value);
+            if (
+              model.optional.get(id) === 'fixed-instance' &&
+              runtime.props.get(id).kind !== input.kind
+            )
+              throw new TypeError(`Reference input presence changed for ${id}`);
+            next.set(id, input);
+            if (model.dynamic.has(id) && value !== undefined) {
               accepted ??= { tx: transaction() };
               accepted.tx.writes.set(model.dynamic.get(id), value);
             }

@@ -12,6 +12,7 @@ import { emitWebComponents } from '../src/targets/web-components.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { CodeWriter } from '../src/emit/code-writer.ts';
 import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { authoredFlutterCompositeSource } from './fixtures/authoring-source.mjs';
 import { returnedValues, scalarPublicValues } from './fixtures/public-action-values.mjs';
 import { lowerReference } from './reference/lower.mjs';
 import {
@@ -999,12 +1000,48 @@ test('passive state keeps its initial prop while the view reads live input', asy
     });
 });
 
+function fixedSelection() {
+  const ir = dynamicSelection(),
+    { source } = ir,
+    dependencies = ['selection', 'accepted'];
+  return {
+    ...ir,
+    props: ir.props.map((prop) => ({ ...prop, controlMode: 'fixed-instance' })),
+    controlled: ir.controlled.map(({ prop, signal, source }) => ({ prop, signal, source })),
+    behaviors: ir.behaviors.map((behavior) => {
+      if (behavior.binding.id === 'choose') return { ...behavior, dependencies };
+      if (behavior.binding.id !== 'label') return behavior;
+      return {
+        ...behavior,
+        dependencies,
+        body: [
+          {
+            kind: 'match',
+            mode: 'presence',
+            value: { kind: 'prop', id: 'selection' },
+            cases: [
+              {
+                tag: 'present',
+                binding: { id: 'supplied', name: 'supplied', type: 'text', source },
+                body: [{ kind: 'return', value: { kind: 'ref', id: 'supplied' }, source }],
+              },
+              { tag: 'omitted', body: behavior.body },
+            ],
+            source,
+          },
+        ],
+      };
+    }),
+  };
+}
+
 const selectionMount = {
   react: `import { createElement, createRef } from 'react';
     import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
     function mount(host, initial, request) {
       const root = createRoot(host), ref = createRef();
-      const update = (selection, onRequest) => flushSync(() => root.render(createElement(DynamicSelection, { ref, selection, onRequest })));
+      const update = (selection, onRequest) => flushSync(() => root.render(createElement(DynamicSelection,
+        selection === undefined ? { ref, onRequest } : { ref, selection, onRequest })));
       update(initial, request);
       return { current: () => ref.current, update, dispose: () => flushSync(() => root.unmount()) };
     }`,
@@ -1033,21 +1070,26 @@ const selectionMount = {
 };
 
 const selectionClient = `import { DynamicSelection } from 'generated:DynamicSelection';
+  const diagnostics = [], report = console.error;
+  console.error = (error, ...args) => {
+    diagnostics.push([error?.code, error?.origin]);
+    report(error, ...args);
+  };
   window.mountSelection = (...args) => {
     const host = document.body.appendChild(document.createElement('main'));
-    return { text: () => host.querySelector('span').textContent, ...mount(host, ...args) };
+    return { diagnostics, text: () => host.querySelector('span').textContent, ...mount(host, ...args) };
   };`;
 
-async function selectionTrace(mount = window.mountSelection) {
+async function selectionTrace({ runs, rejectAt }, mount = window.mountSelection) {
   async function run(values) {
     const events = [],
       steps = [];
     const listen = (step, name) => (value) => events.push([step, name, value, handle.current]);
-    const args = (i) => [values[i], listen(i, 'request'), listen(i, 'update:selection')];
-    const probe = mount(...args(0)),
+    const listeners = (i) => [listen(i, 'request'), listen(i, 'update:selection')];
+    const probe = mount(values[0], ...listeners(0)),
       handle = probe.current();
     for (let i = 0; i < values.length; i++) {
-      if (i) await probe.update(...args(i));
+      if (i) await probe.update(values[i], ...listeners(i));
       const current = handle.current,
         chosen = handle.choose(`candidate-${i}`),
         discarded = handle.discard();
@@ -1060,6 +1102,7 @@ async function selectionTrace(mount = window.mountSelection) {
         after: handle.current,
         text: probe.text(),
         events: events.splice(0),
+        diagnostics: probe.diagnostics?.splice(0) ?? [],
       });
     }
     probe.dispose();
@@ -1070,42 +1113,76 @@ async function selectionTrace(mount = window.mountSelection) {
       events,
     };
   }
-  return [
-    await run([undefined, 'accepted', undefined, '', undefined, 'again']),
-    await run(['supplied']),
-  ];
+  const traces = [];
+  for (const values of runs) traces.push(await run(values));
+  return traces;
 }
 
-test('dynamic selection retains owner values across requests, failures and omission', async (t) => {
-  const ir = dynamicSelection(),
-    create = lowerReference(ir);
-  const reference = await selectionTrace((selection, request) => {
+test('dynamic selection retains owner values across requests, failures and omission', (t) =>
+  checkSelection(t, dynamicSelection(), {
+    runs: [[undefined, 'accepted', undefined, '', undefined, 'again'], ['supplied']],
+    accepted: [['initial', 'accepted', 'accepted', '', '', 'again'], ['supplied']],
+  }));
+
+test('fixed selection rejects presence changes and recovers on the same handle', (t) =>
+  checkSelection(t, fixedSelection(), {
+    runs: [
+      ['supplied', '', undefined, 'again'],
+      [undefined, undefined, 'unexpected', undefined],
+    ],
+    rejectAt: 2,
+    accepted: [
+      ['supplied', '', '', 'again'],
+      ['initial', 'initial', 'initial', 'initial'],
+    ],
+  }));
+
+async function checkSelection(t, ir, { runs, accepted, rejectAt }) {
+  const create = lowerReference(ir),
+    fixed = ir.props[0].controlMode === 'fixed-instance';
+  const reference = await selectionTrace({ runs, rejectAt }, (selection, request) => {
     const listeners = { request };
     const instance = create({ props: { selection }, listeners });
     return {
       current: () => instance.handle,
       text: () => instance.text,
       update(value, listener) {
+        if (fixed && (value === undefined) !== (selection === undefined)) {
+          const before = instance.handle.current,
+            text = instance.text;
+          assert.throws(() => instance.updateProps({ selection: value }), TypeError);
+          assert.equal(instance.handle.current, before);
+          assert.equal(instance.text, text);
+          return;
+        }
         listeners.request = listener;
         instance.updateProps({ selection: value });
       },
       dispose: instance.dispose,
     };
   });
-  function expected(target, stale = false) {
+  function expected(target, values = accepted) {
     const disposed = { status: 'disposed' };
-    const values = ['initial', 'accepted', 'accepted', '', '', 'again'];
-    return [stale ? values.map(() => 'initial') : values, ['supplied']].map((values) => ({
+    // Vue listeners are native event channels. React validates callback props as part of the candidate.
+    const callback = (i) =>
+      i === rejectAt && values === accepted && (target === 'reference' || target === 'react')
+        ? i - 1
+        : i;
+    return values.map((run) => ({
       model: target === 'vue2' ? { prop: 'selection', event: 'request' } : undefined,
-      steps: values.map((current, i) => ({
+      steps: run.map((current, i) => ({
         retained: true,
         current,
         after: current,
         text: current,
         chosen: { status: 'committed', value: current },
         discarded: { status: 'failed', reason: 'selection-refused', source: ir.source },
+        diagnostics:
+          target !== 'reference' && i === rejectAt && values === accepted
+            ? [['invalid-host-value', 'DynamicSelection.selection']]
+            : [],
         events: [
-          [i, 'request', `candidate-${i}`, current],
+          [callback(i), 'request', `candidate-${i}`, current],
           ...(target === 'vue3' ? [[i, 'update:selection', `candidate-${i}`, current]] : []),
         ],
       })),
@@ -1144,7 +1221,7 @@ test('dynamic selection retains owner values across requests, failures and omiss
         page.on('pageerror', (error) => errors.push(error.message));
         try {
           await page.addScriptTag({ content: bundle.outputFiles[0].text });
-          const trace = await page.evaluate(selectionTrace);
+          const trace = await page.evaluate(selectionTrace, { runs, rejectAt });
           assert.deepEqual(errors, []);
           return trace;
         } finally {
@@ -1152,15 +1229,35 @@ test('dynamic selection retains owner values across requests, failures and omiss
         }
       }
       assert.deepEqual(await exercise(generated), expected(target));
+      if (fixed) {
+        let replacements = 0;
+        const unchecked = generated.replace(
+          /[\w$]+\.selection\.kind\s*!==\s*[\w$]+\.selection\.kind\b/g,
+          () => {
+            replacements++;
+            return 'false';
+          }
+        );
+        assert.equal(replacements, 1, `${target} fixed selection presence check`);
+        const switched = runs.map((run) => run.map((value) => value ?? 'initial'));
+        assert.deepEqual(await exercise(unchecked), expected(target, switched));
+        return;
+      }
       // Suppress only owner publication. Initialization, input reads and dispatch stay intact.
       const dropped = generated.replace(
         /([\w$]+\.selection\.kind === "present" &&)/,
         'false && $1'
       );
       assert.notEqual(dropped, generated, `${target} missed owner publication`);
-      assert.deepEqual(await exercise(dropped), expected(target, true));
+      assert.deepEqual(
+        await exercise(dropped),
+        expected(
+          target,
+          runs.map((run, i) => run.map(() => accepted[i][0]))
+        )
+      );
     });
-});
+}
 
 test('native public transactions preserve activation, disabled state, class tokens, and root style', async (t) => {
   const ir = nativeControlCounter();
@@ -2302,5 +2399,166 @@ test('public context consumers retain live reads and task locals across a delay'
         ...expected,
         resumed: ['second', 'fourth', committed('fourth')],
       });
+    });
+});
+
+const compositeMount = {
+  react: `import { createElement, createRef } from 'react';
+    import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
+    function mount(host, initial, onChanged) {
+      const root = createRoot(host), ref = createRef();
+      const update = props => flushSync(() => root.render(createElement(CompositeProbe, { ...props, ref, onChanged })));
+      update(initial);
+      return { handle: ref.current, update, flush: flushSync, dispose: () => root.unmount() };
+    }`,
+  vue2: `import Vue from 'vue';
+    function mount(host, initial, changed) {
+      const vm = new Vue({ data: () => ({ inputs: initial }), render(h) {
+        return h(CompositeProbe, { ref: 'probe', props: this.inputs, on: { changed } });
+      }}).$mount();
+      host.append(vm.$el);
+      return { handle: vm.$refs.probe.handle, dispose: () => vm.$destroy(),
+        update(next) { vm.inputs = next; return vm.$nextTick(); } };
+    }`,
+  vue3: `import { createApp, h, nextTick, shallowRef } from 'vue';
+    function mount(host, initial, onChanged) {
+      const ref = shallowRef(), inputs = shallowRef(initial);
+      const app = createApp({ render: () => h(CompositeProbe, { ...inputs.value, ref, onChanged }) });
+      app.mount(host);
+      return { handle: ref.value, dispose: () => app.unmount(),
+        update(next) { inputs.value = next; return nextTick(); } };
+    }`,
+};
+
+const compositeClient = `import { CompositeProbe } from 'generated:CompositeProbe';
+  window.diagnostics = [];
+  console.error = error => window.diagnostics.push([error.code, error.origin]);
+  window.mountComposite = (initial, changed) => {
+    const host = document.body.appendChild(document.createElement('main'));
+    return { ...mount(host, initial, changed), view() {
+      const span = host.querySelector('span');
+      return [span.textContent, span.style.color];
+    } };
+  };`;
+
+async function compositeTrace(mount = window.mountComposite) {
+  const events = [],
+    probe = mount({ gate: 'open' }, (value) => events.push(value)),
+    { handle, flush = (run) => run() } = probe,
+    read = () => [...probe.view(), handle.samePresence, handle.sameChip],
+    chip = { version: 'v1', score: 7, label: 'saved', tokens: ['chip', 'active'] };
+  async function apply(next) {
+    const result = await flush(() => handle.apply(next));
+    return { result, view: read(), events: events.splice(0) };
+  }
+  const initial = read();
+  await probe.update({
+    gate: 'open',
+    leftText: 'kept',
+    optA: 'x',
+    appearance: () => ({ color: 'green' }),
+  });
+  const accepted = read();
+  await probe.update({ leftText: 'a', optA: 'x', optB: 'x', appearance: () => ({ color: 'red' }) });
+  const rejected = read(),
+    ready = await apply({ kind: 'ok', value: chip }),
+    failed = await apply({ kind: 'err', error: 'boom' });
+  await probe.update({
+    gate: 'locked',
+    leftText: 'a',
+    optA: 'x',
+    optB: 'x',
+    appearance: () => ({ color: 'blue' }),
+  });
+  const recovered = read(),
+    locked = await apply({ kind: 'ok', value: chip });
+  probe.dispose();
+  return { initial, accepted, rejected, ready, failed, recovered, locked };
+}
+
+function compositeReference(ir) {
+  const create = lowerReference(ir);
+  return compositeTrace(({ gate }, changed) => {
+    const instance = create({ props: { 'prop:gate': gate }, listeners: { changed } });
+    let color = '';
+    return {
+      handle: instance.handle,
+      view: () => [instance.text, color],
+      dispose: instance.dispose,
+      update({ leftText, optA, optB, gate, appearance }) {
+        const publish = () =>
+          instance.updateProps({
+            'prop:leftText': leftText,
+            'prop:optA': optA,
+            'prop:optB': optB,
+            'prop:gate': gate,
+          });
+        if (gate === undefined) return assert.throws(publish, TypeError);
+        publish();
+        color = appearance().color;
+      },
+    };
+  });
+}
+
+async function exerciseComposite(browser, target, source) {
+  const bundle = await bundleGenerated(target, source, {
+    mount: compositeMount,
+    client: compositeClient,
+    namespace: `composite-${target}`,
+  });
+  const page = await browser.newPage(),
+    errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  try {
+    await page.addScriptTag({ content: bundle.outputFiles[0].text });
+    const trace = await page.evaluate(compositeTrace);
+    assert.deepEqual(errors, []);
+    return { trace, diagnostics: await page.evaluate(() => window.diagnostics) };
+  } finally {
+    await page.close();
+  }
+}
+
+test('fixed gate rejection retains ordinary inputs and appearance through composite actions', async (t) => {
+  const ir = authoredFlutterCompositeSource().component,
+    expected = await compositeReference(ir),
+    committed = { status: 'committed' };
+  assert.deepEqual(expected.initial, ['v1:idle:a', '', true, true]);
+  assert.deepEqual(expected.accepted, ['v1:idle:kept', 'green', false, false]);
+  assert.deepEqual(expected.rejected, expected.accepted);
+  assert.deepEqual(expected.ready.events, [
+    {
+      chip: { version: 'v1', score: 7, label: 'saved', tokens: ['chip', 'active'] },
+      phase: { status: 'ready', count: 1 },
+    },
+  ]);
+  assert.deepEqual(expected.failed.events, [
+    {
+      chip: { version: 'v1', score: 0, label: 'kept', tokens: ['chip', 'idle'] },
+      phase: { status: 'failed', reason: 'boom' },
+    },
+  ]);
+  assert.deepEqual(expected.recovered, ['v1:failed:boom', 'blue', true, true]);
+  assert.deepEqual(expected.locked, { result: committed, view: expected.recovered, events: [] });
+
+  forbidLegacyWriter(t);
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const [target, emit] of Object.entries(modernTargets))
+    await t.test(target, async () => {
+      const generated = emit(ir);
+      typecheckNativeModule(generated, target);
+      const exercise = (source) => exerciseComposite(browser, target, source);
+      assert.deepEqual(await exercise(generated), {
+        trace: expected,
+        diagnostics: [['invalid-host-value', 'CompositeProbe.gate']],
+      });
+      const unchecked = generated.replace('$before.gate.kind !== $after.gate.kind', 'false');
+      assert.notEqual(unchecked, generated);
+      const { trace, diagnostics } = await exercise(unchecked);
+      assert.deepEqual(diagnostics, []);
+      assert.deepEqual(trace.rejected, ['v1:idle:a', 'red', true, true]);
+      assert.equal(trace.failed.events[0].chip.label, 'a');
     });
 });

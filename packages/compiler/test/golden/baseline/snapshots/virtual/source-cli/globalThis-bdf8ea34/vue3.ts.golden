@@ -25,9 +25,6 @@ interface globalThisInputs {
   readonly disabled: boolean;
   readonly appearance?: (p: globalThisProjection) => CSSProperties;
 }
-function checkglobalThisFixed($b: globalThisInputs, $a: globalThisInputs): void {
-  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "globalThis.active");
-}
 const globalThis = defineComponent({
   name: "globalThis",
   props: {
@@ -46,7 +43,10 @@ const globalThis = defineComponent({
     publishedProps.value = { ...$props };
 });
     const $read = (): globalThisInputs => ({ active: (publishedProps.value!.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value!.active, "globalThis.active"))), defaultActive: (publishedProps.value!.defaultActive as unknown === undefined ? false : readBool(publishedProps.value!.defaultActive, "globalThis.defaultActive")), disabled: (publishedProps.value!.disabled as unknown === undefined ? false : readBool(publishedProps.value!.disabled, "globalThis.disabled")), appearance: readCallback(publishedProps.value!.appearance, "globalThis.appearance") });
-    const $published = acceptedInputs($read, checkglobalThisFixed); let $inputs!: globalThisInputs;
+    const $published = acceptedInputs($read, (($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "globalThis.active");
+})); let $inputs!: globalThisInputs;
     const $owner = new (LiveInputs)($published);
     let $viewActive = true;
     $inputs = $published();

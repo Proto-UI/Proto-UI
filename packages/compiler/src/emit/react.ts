@@ -39,7 +39,12 @@ import {
 import type { ReactExternBindings } from '../targets/extern-bindings.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import { validateReactProps } from '../targets/host-props.ts';
-import { controlledInputs, inputSelector, lowerInputRead } from './typescript-input.ts';
+import {
+  controlledInputs,
+  fixedInputCheck,
+  inputSelector,
+  lowerInputRead,
+} from './typescript-input.ts';
 import { reactCallback, reactInputState } from '../hosts/react.ts';
 import { moduleValueReader } from './typescript-data.ts';
 import { reject } from '../targets/validate.ts';
@@ -815,14 +820,9 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
       // 2. Snapshot consumed contexts and validate host props.
       const inVal = hasIn ? '$inputs' : 'undefined',
         claimArgs = claims.map((c) => `$${c.family.slot}`);
-      const readCall = claimArgs.length
-        ? `${readInFn}($props, ${claimArgs.join(', ')})`
-        : `${readInFn}($props)`;
-      const fixedRd = claimArgs.length
-        ? `(p: ${propsT}) => ${readInFn}(p, ${claimArgs.join(', ')})`
-        : readInFn;
+      const readCall = `${readInFn}(${['$props', ...claimArgs].join(', ')})`;
       const hostExpr = fixedProps.length
-        ? `${useSup('useFixedInputs')}($props, ${fixedRd}, ($a, $b) => { ${fixedProps.map((p) => `if (${mem('$a', p.name)}.kind !== ${mem('$b', p.name)}.kind) throw new ${useSup('HostValueError')}("the same input presence for this instance", ${q(`${pub}.${p.name}`)});`).join(' ')} })`
+        ? `${useSup('useFixedInputs')}($props, () => ${readCall}, ${printExpression(fixedInputCheck(fixedProps, pub, support('HostValueError')))})`
         : readCall;
       for (const c of ctxs.values()) {
         w.line(

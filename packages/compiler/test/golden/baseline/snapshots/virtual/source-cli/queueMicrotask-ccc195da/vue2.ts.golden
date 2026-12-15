@@ -36,9 +36,6 @@ interface queueMicrotaskInputs {
   readonly disabled: boolean;
   readonly appearance?: (p: queueMicrotaskProjection) => Partial<CSSStyleDeclaration>;
 }
-function checkqueueMicrotaskFixed($b: queueMicrotaskInputs, $a: queueMicrotaskInputs): void {
-  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "queueMicrotask.active");
-}
 const queueMicrotask = Vue.extend({
   name: "queueMicrotask",
   props: {
@@ -50,7 +47,10 @@ const queueMicrotask = Vue.extend({
   data() {
     const $vm = this;
     const $read = (): queueMicrotaskInputs => ({ active: ($vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "queueMicrotask.active"))), defaultActive: ($vm.defaultActive as unknown === undefined ? false : readBool($vm.defaultActive, "queueMicrotask.defaultActive")), disabled: ($vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "queueMicrotask.disabled")), appearance: readCallback($vm.appearance, "queueMicrotask.appearance") });
-    const $published = acceptedInputs($read, checkqueueMicrotaskFixed); let $inputs!: queueMicrotaskInputs;
+    const $published = acceptedInputs($read, (($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "queueMicrotask.active");
+})); let $inputs!: queueMicrotaskInputs;
     const $owner = new (LiveInputs)($published);
     let $viewActive = true;
     $inputs = $published();

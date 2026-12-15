@@ -23,16 +23,16 @@ function upgradeProperties(host: object, props: readonly string[]): void {
 interface ToggleInputs {
   readonly active: Data0;
 }
-function checkFixedToggle($b: ToggleInputs, $a: ToggleInputs): void {
-  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "Toggle.active");
-}
 export class Toggle extends HTMLElement {
   constructor() { super(); upgradeProperties(this, ["active"]); }
   #p: boolean | undefined;
   #_in: ToggleInputs | undefined;
   #_with<T>(v: ToggleInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
   #_stale = false; #_ver = 0;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<ToggleInputs>(acceptedInputs(() => this.#_read(), checkFixedToggle)); }
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<ToggleInputs>(acceptedInputs(() => this.#_read(), ($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "Toggle.active");
+})); }
   #_root: HTMLElement | undefined;
   #t: Text | undefined;
   #m(): string {

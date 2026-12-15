@@ -25,9 +25,6 @@ interface HTMLButtonElementInputs {
   readonly disabled: boolean;
   readonly appearance?: (p: HTMLButtonElementProjection) => CSSProperties;
 }
-function checkHTMLButtonElementFixed($b: HTMLButtonElementInputs, $a: HTMLButtonElementInputs): void {
-  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "HTMLButtonElement.active");
-}
 const HTMLButtonElement = defineComponent({
   name: "HTMLButtonElement",
   props: {
@@ -46,7 +43,10 @@ const HTMLButtonElement = defineComponent({
     publishedProps.value = { ...$props };
 });
     const $read = (): HTMLButtonElementInputs => ({ active: (publishedProps.value!.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value!.active, "HTMLButtonElement.active"))), defaultActive: (publishedProps.value!.defaultActive as unknown === undefined ? false : readBool(publishedProps.value!.defaultActive, "HTMLButtonElement.defaultActive")), disabled: (publishedProps.value!.disabled as unknown === undefined ? false : readBool(publishedProps.value!.disabled, "HTMLButtonElement.disabled")), appearance: readCallback(publishedProps.value!.appearance, "HTMLButtonElement.appearance") });
-    const $published = acceptedInputs($read, checkHTMLButtonElementFixed); let $inputs!: HTMLButtonElementInputs;
+    const $published = acceptedInputs($read, (($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "HTMLButtonElement.active");
+})); let $inputs!: HTMLButtonElementInputs;
     const $owner = new (LiveInputs)($published);
     let $viewActive = true;
     $inputs = $published();

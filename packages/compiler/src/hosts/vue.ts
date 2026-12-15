@@ -374,6 +374,12 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
       flattenSlots: true,
       publicOwner: {
         expression: ownerExpr,
+        admit(read, check) {
+          return call(id(imports.add('@proto.ui/compiler/support/values', 'acceptedInputs')), [
+            read,
+            check,
+          ]);
+        },
         initialize(_inputs, reader) {
           const liveInputs = id(imports.add('@proto.ui/compiler/support/actions', 'LiveInputs'));
           return [variable(owner, f.createNewExpression(liveInputs, undefined, [reader]))];

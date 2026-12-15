@@ -36,9 +36,6 @@ interface HTMLElementInputs {
   readonly disabled: boolean;
   readonly appearance?: (p: HTMLElementProjection) => Partial<CSSStyleDeclaration>;
 }
-function checkHTMLElementFixed($b: HTMLElementInputs, $a: HTMLElementInputs): void {
-  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "HTMLElement.active");
-}
 const HTMLElement = Vue.extend({
   name: "HTMLElement",
   props: {
@@ -50,7 +47,10 @@ const HTMLElement = Vue.extend({
   data() {
     const $vm = this;
     const $read = (): HTMLElementInputs => ({ active: ($vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "HTMLElement.active"))), defaultActive: ($vm.defaultActive as unknown === undefined ? false : readBool($vm.defaultActive, "HTMLElement.defaultActive")), disabled: ($vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "HTMLElement.disabled")), appearance: readCallback($vm.appearance, "HTMLElement.appearance") });
-    const $published = acceptedInputs($read, checkHTMLElementFixed); let $inputs!: HTMLElementInputs;
+    const $published = acceptedInputs($read, (($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "HTMLElement.active");
+})); let $inputs!: HTMLElementInputs;
     const $owner = new (LiveInputs)($published);
     let $viewActive = true;
     $inputs = $published();

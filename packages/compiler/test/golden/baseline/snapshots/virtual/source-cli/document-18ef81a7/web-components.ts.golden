@@ -30,9 +30,6 @@ interface documentInputs {
   readonly disabled: boolean;
   readonly appearance?: ((projection: documentProjection) => Partial<CSSStyleDeclaration>);
 }
-function checkFixeddocument_2($b: documentInputs, $a: documentInputs): void {
-  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "document.active");
-}
 class document_2 extends HTMLElement {
   constructor() { super(); upgradeProperties(this, ["active", "defaultActive", "disabled", "appearance"]); }
   #p: boolean | undefined;
@@ -43,7 +40,10 @@ class document_2 extends HTMLElement {
   #_in: documentInputs | undefined;
   #_with<T>(v: documentInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
   #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<documentInputs>(acceptedInputs(() => this.#_read(), checkFixeddocument_2)); }
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<documentInputs>(acceptedInputs(() => this.#_read(), ($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "document.active");
+})); }
   #_root: HTMLElement | undefined;
   #t: Text | undefined;
   #m(): boolean {

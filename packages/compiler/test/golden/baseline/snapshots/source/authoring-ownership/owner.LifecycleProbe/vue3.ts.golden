@@ -59,9 +59,6 @@ interface LifecycleProbeState_2 {
   readonly left: number;
   readonly right: number;
 }
-function checkLifecycleProbeFixed($b: LifecycleProbeInputs, $a: LifecycleProbeInputs): void {
-  if ($b.fixed.kind !== $a.fixed.kind) throw new HostValueError("the same input presence for this instance", "LifecycleProbe.fixed");
-}
 const LifecycleProbe = defineComponent({
   name: "LifecycleProbe",
   props: {
@@ -82,7 +79,10 @@ const LifecycleProbe = defineComponent({
     const emit_entry = (v: string) => $emit("entry", v);
     const emit_sample = (v: Data2) => $emit("sample", v);
     const $read = (): LifecycleProbeInputs => ({ active: ($props.active as unknown === undefined ? omittedInput : presentInput(readBool($props.active, "LifecycleProbe.active"))), initial: ($props.initial as unknown === undefined ? false : readBool($props.initial, "LifecycleProbe.initial")), disabled: ($props.disabled as unknown === undefined ? false : readBool($props.disabled, "LifecycleProbe.disabled")), fixed: ($props.fixed as unknown === undefined ? omittedInput : presentInput(readBool($props.fixed, "LifecycleProbe.fixed"))), appearance: readCallback($props.appearance, "LifecycleProbe.appearance") });
-    const $admit = acceptedInputs($read, checkLifecycleProbeFixed); let $inputs = $admit();
+    const $admit = acceptedInputs($read, (($before, $after) => {
+    if ($before.fixed.kind !== $after.fixed.kind)
+        throw new HostValueError("the same input presence for this instance", "LifecycleProbe.fixed");
+})); let $inputs = $admit();
     const $published = (): LifecycleProbeInputs => stateCell.value.$inputs;
     const $owner = new (LiveInputs)($published);
     const ctx_level = requireProvider(inject(LEVEL, undefined), "level", "LifecycleProbe.level");

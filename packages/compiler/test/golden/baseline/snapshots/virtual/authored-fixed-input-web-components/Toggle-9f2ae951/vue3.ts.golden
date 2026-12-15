@@ -18,9 +18,6 @@ interface ToggleHandle {
 interface ToggleInputs {
   readonly active: Data0;
 }
-function checkToggleFixed($b: ToggleInputs, $a: ToggleInputs): void {
-  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "Toggle.active");
-}
 const Toggle = defineComponent({
   name: "Toggle",
   props: {
@@ -32,7 +29,10 @@ const Toggle = defineComponent({
   setup($props, { emit: $emit, expose: $expose }) {
     const emit_activeChange = (v: Data1) => $emit("activeChange", v);
     const $read = (): ToggleInputs => ({ active: ($props.active as unknown === undefined ? omittedInput : presentInput(readBool($props.active, "Toggle.active"))) });
-    const $published = acceptedInputs($read, checkToggleFixed); let $inputs!: ToggleInputs;
+    const $published = acceptedInputs($read, (($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "Toggle.active");
+})); let $inputs!: ToggleInputs;
     const $owner = new (LiveInputs)($published);
     let $viewActive = true;
     const fn_text = (): string => "Toggle";

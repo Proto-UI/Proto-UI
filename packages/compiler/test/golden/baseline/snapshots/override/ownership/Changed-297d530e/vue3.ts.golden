@@ -55,10 +55,6 @@ interface ChangedState {
   readonly left: number;
   readonly right: number;
 }
-function checkChangedFixed($b: ChangedInputs, $a: ChangedInputs): void {
-  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "Changed.active");
-  if ($b.fixed.kind !== $a.fixed.kind) throw new HostValueError("the same input presence for this instance", "Changed.fixed");
-}
 const Changed = defineComponent({
   name: "Changed",
   props: {
@@ -79,7 +75,12 @@ const Changed = defineComponent({
     const emit_entry = (v: string) => $emit("entry", v);
     const emit_sample = (v: Data2) => $emit("sample", v);
     const $read = (): ChangedInputs => ({ active: ($props.active as unknown === undefined ? omittedInput : presentInput(readBool($props.active, "Changed.active"))), initial: ($props.initial as unknown === undefined ? false : readBool($props.initial, "Changed.initial")), disabled: ($props.disabled as unknown === undefined ? false : readBool($props.disabled, "Changed.disabled")), fixed: ($props.fixed as unknown === undefined ? omittedInput : presentInput(readBool($props.fixed, "Changed.fixed"))), appearance: readCallback($props.appearance, "Changed.appearance") });
-    const $published = acceptedInputs($read, checkChangedFixed); let $inputs!: ChangedInputs;
+    const $published = acceptedInputs($read, (($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "Changed.active");
+    if ($before.fixed.kind !== $after.fixed.kind)
+        throw new HostValueError("the same input presence for this instance", "Changed.fixed");
+})); let $inputs!: ChangedInputs;
     const $owner = new (LiveInputs)($published);
     const ctx_level = requireProvider(inject(LEVEL, undefined), "level", "Changed.level");
     $inputs = $published();

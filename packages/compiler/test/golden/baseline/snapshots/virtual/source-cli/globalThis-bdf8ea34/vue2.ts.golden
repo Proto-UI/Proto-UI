@@ -36,9 +36,6 @@ interface globalThisInputs {
   readonly disabled: boolean;
   readonly appearance?: (p: globalThisProjection) => Partial<CSSStyleDeclaration>;
 }
-function checkglobalThisFixed($b: globalThisInputs, $a: globalThisInputs): void {
-  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "globalThis.active");
-}
 const globalThis = Vue.extend({
   name: "globalThis",
   props: {
@@ -50,7 +47,10 @@ const globalThis = Vue.extend({
   data() {
     const $vm = this;
     const $read = (): globalThisInputs => ({ active: ($vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "globalThis.active"))), defaultActive: ($vm.defaultActive as unknown === undefined ? false : readBool($vm.defaultActive, "globalThis.defaultActive")), disabled: ($vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "globalThis.disabled")), appearance: readCallback($vm.appearance, "globalThis.appearance") });
-    const $published = acceptedInputs($read, checkglobalThisFixed); let $inputs!: globalThisInputs;
+    const $published = acceptedInputs($read, (($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "globalThis.active");
+})); let $inputs!: globalThisInputs;
     const $owner = new (LiveInputs)($published);
     let $viewActive = true;
     $inputs = $published();

@@ -51,9 +51,20 @@ export function lowerReference(ir) {
 function lowerBody(ir, types, keys, component, root) {
   if (ir.domains?.length) unsupported('domains are outside the logical reference slice');
   const dynamic = new Map(),
-    ownerOf = new Map();
+    ownerOf = new Map(),
+    optional = new Map();
+  for (const prop of ir.props) {
+    const type = prop.type.startsWith('data:') && types[Number(prop.type.slice(5))];
+    if (type?.kind !== 'presence') continue;
+    if (!root) unsupported('optional host input outside the root');
+    optional.set(prop.id, prop.controlMode);
+  }
   for (const pair of ir.controlled ?? []) {
     const input = ir.props.find((p) => p.id === pair.prop);
+    if (pair.local === undefined && optional.has(pair.prop) && input.controlMode !== 'dynamic') {
+      optional.set(pair.prop, 'fixed-instance');
+      continue;
+    }
     const field = ir.fields.find((f) => f.binding.id === pair.local);
     const type = input?.type.startsWith('data:') && types[Number(input.type.slice(5))];
     if (
@@ -73,19 +84,15 @@ function lowerBody(ir, types, keys, component, root) {
     unsupported('unknown task lifetime');
   if (ir.tasks.some((task) => !['latest', 'parallel', 'serial'].includes(task.policy)))
     unsupported('unknown task policy');
-  if (ir.props.some((prop) => prop.controlMode && !dynamic.has(prop.id)))
-    unsupported('controlled inputs');
-  if (types.some((type) => type.kind === 'part' || type.kind === 'parts'))
-    unsupported('host handle values');
   if (
     ir.props.some(
       (prop) =>
-        !dynamic.has(prop.id) &&
-        prop.type.startsWith('data:') &&
-        types[Number(prop.type.slice(5))]?.kind === 'presence'
+        prop.controlMode && !dynamic.has(prop.id) && optional.get(prop.id) !== 'fixed-instance'
     )
   )
-    unsupported('optional host input boundaries');
+    unsupported('controlled inputs');
+  if (types.some((type) => type.kind === 'part' || type.kind === 'parts'))
+    unsupported('host handle values');
   const consumes = new Map();
   for (const { binding, key } of ir.consumes) {
     if (!keys.has(key)) unsupported(`unknown Context key ${key}`);
@@ -476,6 +483,7 @@ function lowerBody(ir, types, keys, component, root) {
       origin: `${ir.name}.${binding.name}`,
     })),
     dynamic,
+    optional,
     props: ir.props.map((prop) => ({
       id: prop.id,
       name: prop.name,

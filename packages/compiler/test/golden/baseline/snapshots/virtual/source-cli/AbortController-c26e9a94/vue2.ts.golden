@@ -36,9 +36,6 @@ interface AbortControllerInputs {
   readonly disabled: boolean;
   readonly appearance?: (p: AbortControllerProjection) => Partial<CSSStyleDeclaration>;
 }
-function checkAbortControllerFixed($b: AbortControllerInputs, $a: AbortControllerInputs): void {
-  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "AbortController.active");
-}
 const AbortController = Vue.extend({
   name: "AbortController",
   props: {
@@ -50,7 +47,10 @@ const AbortController = Vue.extend({
   data() {
     const $vm = this;
     const $read = (): AbortControllerInputs => ({ active: ($vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "AbortController.active"))), defaultActive: ($vm.defaultActive as unknown === undefined ? false : readBool($vm.defaultActive, "AbortController.defaultActive")), disabled: ($vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "AbortController.disabled")), appearance: readCallback($vm.appearance, "AbortController.appearance") });
-    const $published = acceptedInputs($read, checkAbortControllerFixed); let $inputs!: AbortControllerInputs;
+    const $published = acceptedInputs($read, (($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "AbortController.active");
+})); let $inputs!: AbortControllerInputs;
     const $owner = new (LiveInputs)($published);
     let $viewActive = true;
     $inputs = $published();

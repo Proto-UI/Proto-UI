@@ -67,9 +67,6 @@ interface LifecycleProbeState_2 {
   readonly left: number;
   readonly right: number;
 }
-function checkLifecycleProbeFixed($b: LifecycleProbeInputs, $a: LifecycleProbeInputs): void {
-  if ($b.fixed.kind !== $a.fixed.kind) throw new HostValueError("the same input presence for this instance", "LifecycleProbe.fixed");
-}
 const LifecycleProbe = (Vue as VueConstructor<Vue & { readonly ctx_level: () => number }>).extend({
   name: "LifecycleProbe",
   model: { prop: "active", event: "request" },
@@ -86,7 +83,10 @@ const LifecycleProbe = (Vue as VueConstructor<Vue & { readonly ctx_level: () => 
   data() {
     const $vm = this;
     const $read = (): LifecycleProbeInputs => ({ active: ($vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "LifecycleProbe.active"))), initial: ($vm.initial as unknown === undefined ? false : readBool($vm.initial, "LifecycleProbe.initial")), disabled: ($vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "LifecycleProbe.disabled")), fixed: ($vm.fixed as unknown === undefined ? omittedInput : presentInput(readBool($vm.fixed, "LifecycleProbe.fixed"))), appearance: readCallback($vm.appearance, "LifecycleProbe.appearance") });
-    const $admit = acceptedInputs($read, checkLifecycleProbeFixed); let $inputs = $admit();
+    const $admit = acceptedInputs($read, (($before, $after) => {
+    if ($before.fixed.kind !== $after.fixed.kind)
+        throw new HostValueError("the same input presence for this instance", "LifecycleProbe.fixed");
+})); let $inputs = $admit();
     const $published = (): LifecycleProbeInputs => $st.stateCell.$inputs;
     const $owner = new (LiveInputs)($published);
     const i_init_active = (): boolean => $inputs.initial;

@@ -39,7 +39,10 @@ function text(active_2: Data0, localActive: boolean): string {
   return active(active_2, localActive) ? "On" : "Off";
 }
 const HTMLButtonElement = forwardRef<HTMLButtonElementHandle, HTMLButtonElementProps>(function HTMLButtonElement($props, $ref) {
-  const $inputs = useFixedInputs($props, readHTMLButtonElementInputs, ($a, $b) => { if ($a.active.kind !== $b.active.kind) throw new HostValueError("the same input presence for this instance", "HTMLButtonElement.active"); });
+  const $inputs = useFixedInputs($props, () => readHTMLButtonElementInputs($props), (($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "HTMLButtonElement.active");
+}));
   const $owner = useRetainedInputs($inputs);
   const [localActive, setLocalActive] = useState<boolean>(() => $inputs.defaultActive);
   const localActiveRef = useRef(localActive);

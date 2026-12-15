@@ -36,9 +36,6 @@ interface ToggleInputs {
   readonly disabled: boolean;
   readonly appearance?: (p: ToggleProjection) => Partial<CSSStyleDeclaration>;
 }
-function checkToggleFixed($b: ToggleInputs, $a: ToggleInputs): void {
-  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "Toggle.active");
-}
 const Toggle = Vue.extend({
   name: "Toggle",
   props: {
@@ -50,7 +47,10 @@ const Toggle = Vue.extend({
   data() {
     const $vm = this;
     const $read = (): ToggleInputs => ({ active: ($vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "Toggle.active"))), defaultActive: ($vm.defaultActive as unknown === undefined ? false : readBool($vm.defaultActive, "Toggle.defaultActive")), disabled: ($vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "Toggle.disabled")), appearance: readCallback($vm.appearance, "Toggle.appearance") });
-    const $published = acceptedInputs($read, checkToggleFixed); let $inputs!: ToggleInputs;
+    const $published = acceptedInputs($read, (($before, $after) => {
+    if ($before.active.kind !== $after.active.kind)
+        throw new HostValueError("the same input presence for this instance", "Toggle.active");
+})); let $inputs!: ToggleInputs;
     const $owner = new (LiveInputs)($published);
     let $viewActive = true;
     $inputs = $published();
