@@ -15,6 +15,7 @@ import {
   propPresence,
 } from '@proto.ui/compiler/emit/ts-common';
 import { emitReact } from '@proto.ui/compiler/targets/react';
+import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import { emitVue2 } from '@proto.ui/compiler/targets/vue2';
 import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
 import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
@@ -80,6 +81,67 @@ function checkTypes(files) {
     []
   );
 }
+
+test('child enum inputs require a proven subset and retain their React union', () => {
+  const ir = component([]);
+  const binding = (id, type) => ({ id, name: id, type, source });
+  const lit = (value) => ({ kind: 'lit', value: { kind: 'text', value } });
+  const pure = (id, value, dependencies = []) => ({
+    binding: binding(id, 'text'),
+    phase: 'pure',
+    params: [],
+    body: [{ kind: 'return', value, source }],
+    dependencies,
+  });
+  const child = component([]);
+  child.id = 'badge';
+  child.name = 'Badge';
+  child.props = [{ ...binding('tone', 'text'), options: ['info', 'warn'] }];
+  ir.components = [child];
+  ir.props = [binding('urgent', 'bool'), binding('label', 'text')];
+  ir.view.children = [
+    {
+      kind: 'child',
+      component: child.id,
+      key: 'rowKey',
+      props: [{ name: 'tone', fn: 'supply', source }],
+      source,
+    },
+  ];
+  const supply = (value, dependencies) => {
+    ir.behaviors = [pure('rowKey', lit('k')), pure('supply', value, dependencies)];
+  };
+  const conditional = {
+    kind: 'cond',
+    test: { kind: 'prop', id: 'urgent' },
+    then: lit('warn'),
+    else: lit('info'),
+  };
+  supply(conditional, ['urgent']);
+  validateComponent(ir);
+  checkTypes({ 'child-enum.generated.ts': emitReact(ir) });
+
+  const invalid = () => assert.throws(() => validateComponent(ir), { code: 'type-mismatch' });
+  supply(lit('unknown'));
+  invalid();
+  supply({ ...conditional, else: lit('unknown') }, ['urgent']);
+  invalid();
+  supply({ kind: 'prop', id: 'label' }, ['label']);
+  invalid();
+  ir.props[1].options = ['info', 'other'];
+  invalid();
+  ir.props[1].options = ['info'];
+  validateComponent(ir);
+  ir.types.push({ kind: 'text-literal', value: 'info', source });
+  ir.props[1] = binding('label', 'data:0');
+  validateComponent(ir);
+  ir.behaviors[1].binding.type = 'data:0';
+  validateComponent(ir);
+  ir.types[0].value = 'outside';
+  invalid();
+  ir.behaviors[1].binding.type = 'text';
+  invalid();
+});
 
 test('omitted inputs and checked metadata preserve binary64 values and escaped text', () => {
   const ir = component([]);
