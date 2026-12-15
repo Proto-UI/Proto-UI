@@ -1,82 +1,162 @@
---- a/packages/compiler/src/emit/react.ts
-+++ b/packages/compiler/src/emit/react.ts
-@@ -1287,9 +1287,11 @@
-           if (c) return c.val;
-           const p = props.get(id)!,
-             v = mem('$inputs', p.name);
--          return lookupDataType(ir.types, p.type)?.kind === 'presence'
--            ? `(${v}.kind === "present" ? ${v}.value : undefined)`
--            : v;
-+          const type = lookupDataType(ir.types, p.type);
-+          if (type?.kind !== 'presence') return v;
-+          // Present unit and omission both have an undefined payload.
-+          if (type.value === 'unit') return `${v}.kind`;
-+          return `(${v}.kind === "present" ? ${v}.value : undefined)`;
-         });
-         const sH = (s: string): ExprHooks => ({
-           locals: new Map(),
---- a/packages/compiler/test/ownership-hosts.node-test.mjs
-+++ b/packages/compiler/test/ownership-hosts.node-test.mjs
-@@ -5,9 +5,61 @@
- import test from 'node:test';
- import { chromium } from 'playwright-core';
- import { authoredSource } from './fixtures/authoring-source.mjs';
--import { bundleInputConsumer, emitters } from './fixtures/input-consumer.mjs';
-+import { localCounter } from './fixtures/backend-programs.ts';
-+import { bundleInputConsumer, emitters, inputTraces } from './fixtures/input-consumer.mjs';
-+import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
- 
- const source = new URL('./fixtures/authoring-ownership/owner.proto.ts.txt', import.meta.url);
-+
-+function observePresence(value) {
-+  const ir = localCounter();
-+  const { source } = ir;
-+  ir.types = [{ kind: 'presence', value, source }];
-+  ir.props.push({ id: 'flag', name: 'flag', type: 'data:0', source });
-+  ir.behaviors.push({
-+    binding: { id: 'watch', name: 'watch', type: 'data:0', source },
-+    phase: 'pure',
-+    params: [],
-+    dependencies: ['flag'],
-+    body: [{ kind: 'return', value: { kind: 'prop', id: 'flag' }, source }],
-+  });
-+  ir.observers = [{ watched: ['watch'], fn: 'increment', source }];
-+  return ir;
-+}
-+
-+function reactPresenceTrace({ name }) {
-+  const { createRoot, createElement, flushSync, [name]: Component } = window.consumer;
-+  const root = createRoot(document.createElement('div'));
-+  const ref = { current: null };
-+  const values = name === 'numeric' ? [0, 0, 1, 1] : [undefined, undefined];
-+  try {
-+    return [{}, {}, ...values.map((flag) => ({ flag })), {}, {}].map((props) => {
-+      flushSync(() => root.render(createElement(Component, { ...props, ref })));
-+      return ref.current.count;
+--- a/packages/modules/control-label/src/web.ts
++++ b/packages/modules/control-label/src/web.ts
+@@ -473,6 +473,7 @@
+   let ref: ControlLabelRef | null = null;
+   let connect: ((ref: ControlLabelRef) => () => void) | undefined;
+   let release: (() => void) | undefined;
++  let detach: (() => void) | undefined;
+   const owner = {};
+   const semanticRef = createA11ySemanticObjectRef();
+   const replace = () => {
+@@ -559,17 +560,35 @@
+           }
+         };
+       }
++      detach?.();
++      if (signal.aborted) return;
+       let surface: HTMLElement | null = null;
++      let subscription: AbortController | undefined;
++      const retire = () => {
++        detach = undefined;
++        signal.removeEventListener('abort', retire);
++        connect = undefined;
++        try {
++          replace();
++        } finally {
++          subscription?.abort();
++        }
++      };
+       const refresh = () => {
+-        const next = signal.aborted ? null : route ? route.surface : member;
++        // A route can deliver a callback it captured before being unsubscribed.
++        if (detach !== retire) return;
++        const next = route ? route.surface : member;
+         if (next === surface) return;
+         surface = next;
+         connect = next ? (r) => bind(next, r) : undefined;
+         replace();
+       };
+-      signal.addEventListener('abort', refresh, { once: true });
+-      if (route) route.subscribe(refresh, signal);
+-      else refresh();
++      detach = retire;
++      signal.addEventListener('abort', retire, { once: true });
++      if (route) {
++        subscription = new AbortController();
++        route.subscribe(refresh, subscription.signal);
++      } else refresh();
+     },
+   };
+ }
+--- a/packages/modules/control-label/test/web.test.ts
++++ b/packages/modules/control-label/test/web.test.ts
+@@ -1,5 +1,10 @@
+ import { afterEach, describe, expect, it, vi } from 'vitest';
+-import { createWebControlLabelHost, isTrustedNonPointerLabelActivation } from '../src/web';
++import { createControlLabelRef } from '@proto.ui/core';
++import {
++  createWebControlLabelHost,
++  createWebControlLabelParticipant,
++  isTrustedNonPointerLabelActivation,
++} from '../src/web';
+ const cleanups: Array<() => void> = [];
+ afterEach(() => {
+   while (cleanups.length) cleanups.pop()!();
+@@ -74,6 +79,97 @@
+   await new Promise<void>((resolve) => setTimeout(resolve, 0));
+ }
+ const mutations = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
++describe('Control Label participant replacement', () => {
++  function pair() {
++    const controlLabel = createControlLabelRef();
++    const label = createWebControlLabelParticipant();
++    const target = createWebControlLabelParticipant();
++    const caption = document.createElement('span');
++    caption.textContent = 'Name';
++    const first = document.createElement('button');
++    const second = document.createElement('button');
++    document.body.append(caption, first, second);
++    const a = new AbortController();
++    const b = new AbortController();
++    const lifetime = new AbortController();
++    cleanups.push(() => {
++      a.abort();
++      b.abort();
++      lifetime.abort();
 +    });
-+  } finally {
-+    root.unmount();
++    const options = { naming: true, activation: true };
++    label.update({ controlLabel });
++    label.attach(caption, lifetime.signal, options);
++    target.update({ controlLabel });
++    return { target, caption, first, second, a, b, options };
 +  }
-+}
 +
-+test('React observers distinguish omitted unit from present undefined and track payload changes', async (t) => {
-+  const ir = observePresence('unit');
-+  const unit = emitters.react(ir);
-+  const numeric = emitters.react(observePresence('number'));
-+  typecheckNativeModule(unit, 'react');
-+  typecheckNativeModule(numeric, 'react');
-+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
-+  t.after(() => browser.close());
-+  const traces = await inputTraces(
-+    browser,
-+    'react',
-+    ir.name,
-+    { unit, numeric },
-+    reactPresenceTrace
-+  );
-+  assert.deepEqual(traces.unit, [0, 0, 1, 1, 2, 2]);
-+  assert.deepEqual(traces.numeric, [0, 0, 1, 1, 2, 2, 3, 3]);
++  it('keeps the replacement named and active when the previous attachment aborts', async () => {
++    const { target, caption, first, second, a, b, options } = pair();
++    const previous = vi.fn(),
++      current = vi.fn();
++    target.attach(first, a.signal, options, previous);
++    expect(caption.id).toBeTruthy();
++    expect(first.getAttribute('aria-labelledby')).toBe(caption.id);
++    target.attach(second, b.signal, options, current);
++    a.abort();
++    expect(first.getAttribute('aria-labelledby')).toBeNull();
++    expect(second.getAttribute('aria-labelledby')).toBe(caption.id);
++    await gesture(caption);
++    expect(previous).not.toHaveBeenCalled();
++    expect(current).toHaveBeenCalledOnce();
++    b.abort();
++    expect(second.getAttribute('aria-labelledby')).toBeNull();
++    await gesture(caption);
++    expect(current).toHaveBeenCalledOnce();
++  });
++
++  it('withdraws the current target even when its replacement is already aborted', async () => {
++    const { target, caption, first, second, a, b, options } = pair();
++    const activate = vi.fn();
++    target.attach(first, a.signal, options, activate);
++    await gesture(caption);
++    expect(activate).toHaveBeenCalledOnce();
++    b.abort();
++    target.attach(second, b.signal, options, activate);
++    expect(first.getAttribute('aria-labelledby')).toBeNull();
++    expect(second.getAttribute('aria-labelledby')).toBeNull();
++    await gesture(caption);
++    expect(activate).toHaveBeenCalledOnce();
++  });
++
++  it('retires a routed subscription and ignores a late surface notification on the same signal', async () => {
++    const { target, caption, first, second, a, options } = pair();
++    const previous = vi.fn(),
++      current = vi.fn();
++    let notify!: () => void;
++    let subscribed!: AbortSignal;
++    const route = {
++      surface: first as HTMLElement | null,
++      subscribe(change: () => void, signal: AbortSignal) {
++        notify = change;
++        subscribed = signal;
++        change();
++      },
++    };
++    target.attach(first, a.signal, options, previous, route);
++    expect(first.getAttribute('aria-labelledby')).toBe(caption.id);
++    route.surface = null;
++    notify();
++    expect(first.getAttribute('aria-labelledby')).toBeNull();
++    target.attach(second, a.signal, options, current);
++    expect(subscribed.aborted).toBe(true);
++    expect(a.signal.aborted).toBe(false);
++    route.surface = first;
++    notify();
++    expect(first.getAttribute('aria-labelledby')).toBeNull();
++    expect(second.getAttribute('aria-labelledby')).toBe(caption.id);
++    await gesture(caption);
++    expect(previous).not.toHaveBeenCalled();
++    expect(current).toHaveBeenCalledOnce();
++  });
 +});
- 
- function commits() {
-   const { handle, events } = window.ownership;
++
+ describe('Control Label Web intent bridge', () => {
+   it('accepts only the current Module-declared activation and cannot revive a retired lease', async () => {
+     const f = fixture();
