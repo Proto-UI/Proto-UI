@@ -272,4 +272,104 @@ describe('adapter-vue2: first-reveal transition guard', () => {
       host.remove();
     }
   });
+
+  it('clears the reveal guard when an ordinary update commits before the layout barrier completes', async () => {
+    const style = document.createElement('style');
+    style.textContent = '[data-pui-root] { transition: background-color 150ms linear; }';
+    document.head.append(style);
+    const proto = definePrototype({
+      name: 'vue2-reveal-early-recommit',
+      setup(def) {
+        def.feedback.style.use(tw('transition-all bg-primary'));
+        return (r) => r.el('span', 'ready');
+      },
+    });
+    const Component = createVue2Adapter(Vue2RuntimeAny)(proto);
+    const host = document.createElement('div');
+    document.body.append(host);
+    const vm = new Vue2Any({ render: (h: any) => h(Component) }).$mount();
+    host.append(vm.$el);
+    try {
+      await flushVue2();
+      const root = host.querySelector<HTMLElement>('[data-pui-root]')!;
+      expect(root.hasAttribute(PUI_VIEW_PENDING_ATTR)).toBe(false);
+      expect(root.hasAttribute(PUI_VIEW_REVEALING_ATTR)).toBe(true);
+
+      // Recommit on the same view epoch before the reveal barrier releases.
+      (vm.$children?.[0] as any)?.update();
+      await settle();
+      for (let frame = 0; frame < 4; frame++) await flushVue2();
+
+      expect(root.hasAttribute(PUI_VIEW_REVEALING_ATTR)).toBe(false);
+      expect(getComputedStyle(root).transition).toBe('background-color 150ms linear');
+    } finally {
+      vm.$destroy();
+      host.remove();
+      style.remove();
+    }
+  });
+
+  it('applies the first-reveal guard when onMounted triggers a synchronous recommit', async () => {
+    const style = document.createElement('style');
+    style.textContent = '[data-pui-root] { transition: background-color 150ms linear; }';
+    document.head.append(style);
+    let recommitted = false;
+    const proto = definePrototype({
+      name: 'vue2-reveal-on-mounted-recommit',
+      setup(def) {
+        def.feedback.style.use(tw('transition-all bg-primary'));
+        def.lifecycle.onMounted((run) => {
+          if (!recommitted) {
+            recommitted = true;
+            run.update();
+          }
+        });
+        return (r) => r.el('span', recommitted ? 'updated' : 'initial');
+      },
+    });
+    const Component = createVue2Adapter(Vue2RuntimeAny)(proto);
+    const host = document.createElement('div');
+    document.body.append(host);
+    const vm = new Vue2Any({ render: (h: any) => h(Component) }).$mount();
+    host.append(vm.$el);
+
+    const publishing: Array<{ revealing: boolean; transition: string }> = [];
+    const observed: Element[] = [];
+    const removeAttribute = Element.prototype.removeAttribute;
+    Element.prototype.removeAttribute = function (this: Element, name: string) {
+      if (name !== PUI_VIEW_PENDING_ATTR) return removeAttribute.call(this, name);
+      observed.push(this);
+      const revealing = this.hasAttribute(PUI_VIEW_REVEALING_ATTR);
+      const transition = getComputedStyle(this).transition;
+      const result = removeAttribute.call(this, name);
+      publishing.push({ revealing, transition });
+      return result;
+    } as typeof removeAttribute;
+
+    try {
+      await settle();
+      const root = host.querySelector<HTMLElement>('[data-pui-root]')!;
+      expect(recommitted).toBe(true);
+      expect(root.textContent).toBe('updated');
+      expect(root.hasAttribute(PUI_VIEW_PENDING_ATTR)).toBe(false);
+
+      const samples = observed
+        .map((element, index) => ({ element, sample: publishing[index] }))
+        .filter((entry) => entry.element === root)
+        .map((entry) => entry.sample);
+      expect(samples.length).toBeGreaterThan(0);
+      expect(samples.every((sample) => sample.revealing && sample.transition === 'none')).toBe(
+        true
+      );
+
+      for (let frame = 0; frame < 4; frame++) await flushVue2();
+      expect(root.hasAttribute(PUI_VIEW_REVEALING_ATTR)).toBe(false);
+      expect(getComputedStyle(root).transition).toBe('background-color 150ms linear');
+    } finally {
+      Element.prototype.removeAttribute = removeAttribute;
+      vm.$destroy();
+      host.remove();
+      style.remove();
+    }
+  });
 });

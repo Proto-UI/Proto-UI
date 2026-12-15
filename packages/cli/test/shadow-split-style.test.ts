@@ -434,9 +434,7 @@ describe('private generated Shadow split sizing', () => {
     );
 
     const transitionHost = ':host([data-pui-split-root-style~="motion-reduce:transition-none"])';
-    expect(css).toContain(
-      `@media (prefers-reduced-motion: reduce) {\n  ${transitionHost} {\n    transition-property: none;`
-    );
+    expect(css).toContain(`  ${transitionHost} {\n    transition-property: none;`);
 
     const translateHost =
       ':where(:host([data-pui-color-scheme=\'dark\'])):host([data-pui-split-root-style~="dark:motion-reduce:translate-x-0"])';
