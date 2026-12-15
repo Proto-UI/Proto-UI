@@ -271,6 +271,22 @@ export function lowerInputRead(
   return cond(eq(check, id('undefined')), omitted, present);
 }
 
+/** Freeze the predicate's transitive reads before any observable native getter. */
+export function responseSnapshot(
+  scope: NameAllocator,
+  before: ts.Statement[],
+  reads: Iterable<string>,
+  read: (key: string) => ts.Expression
+) {
+  const values = new Map<string, ts.Identifier>();
+  for (const key of reads) {
+    const name = scope.take('snap');
+    before.push(tsVariable(name, read(key)));
+    values.set(key, id(name));
+  }
+  return values;
+}
+
 /** Native facts are observable. Capture the response first and check the epoch
  * after sampling and cancellation before entering the action. */
 export function lowerDomConnection(

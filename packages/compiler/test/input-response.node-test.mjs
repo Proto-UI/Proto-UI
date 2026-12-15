@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -6,13 +7,15 @@ import { chromium } from 'playwright-core';
 import { createProtoProgram, PROTO_TARGETS } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { keyFacts, pointerFacts } from '@proto.ui/compiler/support/elements';
-import { emitReact } from '@proto.ui/compiler/targets/react';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import { analyzeComponent } from '@proto.ui/compiler/middle';
+import { CodeWriter } from '../src/emit/code-writer.ts';
 import { call, factory as f, identifier, member, printNode } from '../src/emit/typescript-ast.ts';
 import { authoredSource } from './fixtures/authoring-source.mjs';
+import { emitters } from './fixtures/input-consumer.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
+const require = createRequire(import.meta.url);
 const fixture = new URL('./fixtures/authoring-input/input.proto.ts.txt', import.meta.url);
 const checked = authoredSource(fixture, 'InputOwner');
 assert.equal(checked.status, 'produced', JSON.stringify(checked.diagnostics));
@@ -48,17 +51,35 @@ function invertCapturedState(generated) {
   return generated.slice(0, start) + printNode(f.createLogicalNot(read)) + generated.slice(end);
 }
 
-function traceInput() {
-  const { createElement, createRoot, flushSync, InputTest } = window.consumer;
-  const root = createRoot(document.body.appendChild(document.createElement('main')));
+function traceInput({ target, name }) {
+  const { createElement, createRoot, flushSync, createApp, Vue } = window.consumer;
+  const InputTest = window.consumer[name];
+  const host = document.body.appendChild(document.createElement('main'));
   const trace = [];
   window.readState = (value) => {
     trace.push(['state', value]);
     return value;
   };
+  let dispose;
+  if (target === 'react') {
+    const root = createRoot(host);
+    flushSync(() => root.render(createElement(InputTest)));
+    dispose = () => flushSync(() => root.unmount());
+  } else if (target === 'vue2') {
+    const vm = new Vue({ render: (h) => h(InputTest) }).$mount(
+      host.appendChild(document.createElement('div'))
+    );
+    dispose = () => vm.$destroy();
+  } else {
+    const app = createApp(InputTest);
+    app.mount(host);
+    dispose = () => app.unmount();
+  }
+  if (host.querySelector('button')?.textContent !== 'Test') throw Error('InputTest did not mount');
   class Sample extends KeyboardEvent {
     get key() {
       trace.push('key');
+      if (this.retire) dispose();
       return super.key;
     }
     preventDefault() {
@@ -66,50 +87,87 @@ function traceInput() {
       super.preventDefault();
     }
   }
-  function dispatch(key, cancelable = true) {
+  function dispatch(key, cancelable = true, retire = false) {
     const event = new Sample('keydown', { key, cancelable });
+    event.retire = retire;
     return [window.dispatchEvent(event), event.defaultPrevented, trace.splice(0)];
   }
-  flushSync(() => root.render(createElement(InputTest)));
-  const space = dispatch(' '),
-    ordinary = dispatch('a'),
-    passive = dispatch(' ', false);
-  flushSync(() => root.unmount());
-  return { space, ordinary, passive, retired: dispatch(' ') };
+  const result = {
+    space: dispatch(' '),
+    ordinary: dispatch('a'),
+    embedded: dispatch('a b'),
+    nonbreaking: dispatch('\u00a0'),
+    passive: dispatch(' ', false),
+    duringDisposal: dispatch(' ', true, true),
+    retired: dispatch(' '),
+  };
+  host.remove();
+  delete window.readState;
+  return result;
 }
 
-async function browserTrace(browser, generated) {
-  const sdk = [
+const sdk = {
+  react: [
     ['react', 'createElement'],
     ['react-dom/client', 'createRoot'],
     ['react-dom', 'flushSync'],
-  ].map(([module, name]) =>
+  ],
+  vue2: [['vue', 'default', 'Vue']],
+  vue3: [['vue', 'createApp']],
+};
+
+async function browserTraces(browser, target, modules) {
+  const resolveDir = fileURLToPath(new URL('../', import.meta.url));
+  const exports = [
+    ...sdk[target],
+    ...Object.keys(modules).map((name) => [`generated:${name}`, 'InputTest', name]),
+  ].map(([module, name, alias]) =>
     printNode(
       f.createExportDeclaration(
         undefined,
         false,
-        f.createNamedExports([f.createExportSpecifier(false, undefined, name)]),
+        f.createNamedExports([f.createExportSpecifier(false, alias && name, alias ?? name)]),
         f.createStringLiteral(module)
       )
     )
   );
   const bundle = await build({
-    stdin: {
-      contents: [generated, ...sdk].join('\n'),
-      loader: 'ts',
-      resolveDir: fileURLToPath(new URL('../', import.meta.url)),
-    },
+    stdin: { contents: exports.join('\n'), loader: 'ts', resolveDir },
     bundle: true,
     write: false,
     globalName: 'consumer',
-    define: { 'process.env.NODE_ENV': '"production"' },
+    define: {
+      'process.env.NODE_ENV': '"production"',
+      __VUE_OPTIONS_API__: 'false',
+      __VUE_PROD_DEVTOOLS__: 'false',
+      __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
+    },
+    ...(target === 'vue2' && { alias: { vue: require.resolve('vue2') } }),
+    plugins: [
+      {
+        name: 'input-responses',
+        setup(builder) {
+          builder.onResolve({ filter: /^generated:/ }, ({ path }) => ({
+            path: path.slice('generated:'.length),
+            namespace: 'generated',
+          }));
+          builder.onLoad({ filter: /.*/, namespace: 'generated' }, ({ path }) => ({
+            contents: modules[path],
+            loader: 'ts',
+            resolveDir,
+          }));
+        },
+      },
+    ],
   });
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   try {
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
-    const result = await page.evaluate(traceInput);
+    const result = {};
+    for (const name of Object.keys(modules))
+      result[name] = await page.evaluate(traceInput, { target, name });
     assert.deepEqual(errors, []);
     return result;
   } finally {
@@ -144,43 +202,61 @@ test('an input response can use a pure helper and receives only its own facts an
     fromSource('(_read, facts) => facts.pointerButtons === "none"').status,
     'unavailable'
   );
-  assert.equal(fromSource('() => true').status, 'produced');
-  for (const predicate of [
-    '(_read, facts) => text.contains(facts.key, " ")',
-    '(_read, facts) => text.contains(text.fold(facts.key), " ")',
+  const always = fromSource('() => true');
+  assert.equal(always.status, 'produced', JSON.stringify(always.diagnostics));
+  const cases = { helper: result.component, always: always.component };
+  for (const [name, predicate] of [
+    ['contains', '(_read, facts) => text.contains(facts.key, " ")'],
+    ['folded', '(_read, facts) => text.contains(text.fold(facts.key), " ")'],
   ]) {
     const output = fromSource(predicate, "import { text } from '@proto.ui/core/authoring';");
     assert.equal(output.status, 'produced', `${predicate}: ${JSON.stringify(output.diagnostics)}`);
-    assert.deepEqual(validateComponent(JSON.parse(JSON.stringify(output.component))), []);
+    cases[name] = output.component;
   }
+  for (const component of Object.values(cases))
+    assert.deepEqual(validateComponent(JSON.parse(JSON.stringify(component))), []);
 
-  const generated = emitReact(result.component);
-  await t.test('the response typechecks against the installed React SDK', () => {
-    typecheckNativeModule(generated, 'react');
-  });
-  await t.test(
-    'React captures state before sampling and cancels only live, cancelable Space',
-    async (t) => {
-      const browser = await chromium.launch({
-        executablePath: process.env.PUI_CHROMIUM_EXECUTABLE,
+  const canceled = [false, true, ['key', 'preventDefault']];
+  const allowed = [true, false, ['key']];
+  const disabled = [true, false, [['state', true], 'key']];
+  const retired = [true, false, []];
+  const live = { space: canceled, passive: allowed, duringDisposal: allowed, retired };
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const target of Object.keys(sdk))
+    await t.test(target, async (t) => {
+      for (const method of ['line', 'raw', 'capture', 'toString'])
+        t.mock.method(CodeWriter.prototype, method, () => {
+          throw Error(`Unexpected legacy emitter for ${target} input responses`);
+        });
+      const modules = {};
+      for (const [name, component] of Object.entries(cases))
+        modules[name] = emitters[target](component);
+      typecheckNativeModule(Object.values(modules), target);
+      modules.disabled = invertCapturedState(modules.helper);
+      // Canonical decomposition leaves NBSP intact. Only the generated folded predicate changes.
+      modules.canonical = modules.folded.replace(
+        printNode(f.createStringLiteral('NFKD')),
+        printNode(f.createStringLiteral('NFD'))
+      );
+      assert.notEqual(modules.canonical, modules.folded);
+      assert.deepEqual(await browserTraces(browser, target, modules), {
+        helper: { ...live, ordinary: allowed, embedded: allowed, nonbreaking: allowed },
+        always: { ...live, ordinary: canceled, embedded: canceled, nonbreaking: canceled },
+        contains: { ...live, ordinary: allowed, embedded: canceled, nonbreaking: allowed },
+        folded: { ...live, ordinary: allowed, embedded: canceled, nonbreaking: canceled },
+        canonical: { ...live, ordinary: allowed, embedded: canceled, nonbreaking: allowed },
+        disabled: {
+          space: disabled,
+          ordinary: disabled,
+          embedded: disabled,
+          nonbreaking: disabled,
+          passive: disabled,
+          duringDisposal: disabled,
+          retired,
+        },
       });
-      t.after(() => browser.close());
-      const retired = [true, false, []];
-      assert.deepEqual(await browserTrace(browser, generated), {
-        space: [false, true, ['key', 'preventDefault']],
-        ordinary: [true, false, ['key']],
-        passive: [true, false, ['key']],
-        retired,
-      });
-      const disabled = [true, false, [['state', true], 'key']];
-      assert.deepEqual(await browserTrace(browser, invertCapturedState(generated)), {
-        space: disabled,
-        ordinary: disabled,
-        passive: disabled,
-        retired,
-      });
-    }
-  );
+    });
 });
 
 test('input purity follows the overloaded implementation even through a typed alias', () => {

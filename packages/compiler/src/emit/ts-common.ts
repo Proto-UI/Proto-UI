@@ -55,7 +55,12 @@ import {
   lowerDataDeclarations,
   type DataUsage,
 } from './typescript-data.ts';
-import { lowerReadValue, inputShape, lowerDomConnection } from './typescript-input.ts';
+import {
+  lowerReadValue,
+  inputShape,
+  lowerDomConnection,
+  responseSnapshot,
+} from './typescript-input.ts';
 export { SCALAR_READ } from './typescript-input.ts';
 export { allocDataUsage, emitTsType, lowerEquality } from './typescript-data.ts';
 import type { EsmExternBindings } from '../targets/extern-bindings.ts';
@@ -1307,22 +1312,24 @@ export function emitDomEventConnection(
       const inputs = host.explicit ? '$inputs' : scope.take('inputs');
       if (facts.readsInputs && host.inputs)
         before.push(tsVariable(inputs, hostExpression(host.inputs)));
-      const captured = new Map<string, string>();
-      const at = (key: string) => captured.get(key)!;
-      for (const dep of host.explicit?.captures.get(key) ?? facts.reads) {
-        const name = scope.take('snap');
-        const prop = ctx.propsById.get(dep),
-          field = ctx.fieldsById.get(dep);
-        const read = host.explicit
-          ? host.explicit.read(dep)
-          : prop
-            ? memberAccessExpr(inputs, prop.name)
-            : field
-              ? ctx.hooks.readState(field)
-              : ctx.hooks.readContext(ctx.contextsById.get(dep)!);
-        before.push(tsVariable(name, hostExpression(read)));
-        captured.set(dep, name);
-      }
+      const captured = responseSnapshot(
+        scope,
+        before,
+        host.explicit?.captures.get(key) ?? facts.reads,
+        (dep) => {
+          if (host.explicit) return hostExpression(host.explicit.read(dep));
+          const prop = ctx.propsById.get(dep),
+            field = ctx.fieldsById.get(dep);
+          return hostExpression(
+            prop
+              ? memberAccessExpr(inputs, prop.name)
+              : field
+                ? ctx.hooks.readState(field)
+                : ctx.hooks.readContext(ctx.contextsById.get(dep)!)
+          );
+        }
+      );
+      const at = (key: string) => captured.get(key)!.text;
       if (host.explicit) return host.explicit.invoke(pred, args, at);
       if (!captured.size) return call(hostExpression(ctx.fnNames.get(key)!), args);
       const hooks = {

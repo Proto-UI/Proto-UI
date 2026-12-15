@@ -1,7 +1,6 @@
-import { type ActionDispatch, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { bindInputView, keyFacts } from "@proto.ui/compiler/support/elements";
-import { type CSSProperties, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
-
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
+import { defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
 type Data0 = {
     readonly altKey: boolean;
     readonly code: string;
@@ -11,43 +10,54 @@ type Data0 = {
     readonly repeat: boolean;
     readonly shiftKey: boolean;
 };
-
+function preventDefault(facts: Data0): boolean {
+    return facts.key.includes(" ");
+}
 const InputTest = defineComponent({
-  name: "InputTest",
-  setup(_props) {
-    const $owner = new (LiveInputs)(() => undefined);
-    const st_enabled: boolean = true;
-    const fn_preventDefault = (facts: Data0): boolean => facts.key.includes(" ");
-    const fn_text = (): string => "Test";
-    const act_run = (): ActionDispatch => {
-      if (!$owner.active()) return disposed;
-      const $run = () => {
-        return committed;
-      };
-      if (deferAction) return deferAction($owner, $run);
-      return $run() ?? committed;
-    };
-    const $inputRoot = shallowRef<HTMLElement | null>(null);
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $root.ownerDocument.defaultView?.addEventListener("keydown", sample => {
-    const facts = keyFacts(sample);
-    if ($signal.aborted)
-        return;
-    if (fn_preventDefault(facts) && sample.cancelable)
-        sample.preventDefault();
-    if ($signal.aborted)
-        return;
-    observeNativeAction(act_run());
-}, { signal: $signal });
-    });
-    const $render = () => {
-      return h("button", { type: "button", ref: $inputRoot }, [fn_text()]);
-    };
-    onMounted(() => { $bindInputs($inputRoot.value); });
-    onActivated(() => { $bindInputs($inputRoot.value); });
-    onDeactivated(() => { $bindInputs(null); });
-    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
-    return $render;
-  },
+    name: "InputTest",
+    setup(_props) {
+        const $owner = new LiveInputs(() => undefined);
+        const enabled: boolean = true;
+        function run(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            _root.ownerDocument.defaultView?.addEventListener("keydown", sample => {
+                const facts = keyFacts(sample);
+                if ($signal.aborted)
+                    return;
+                if (preventDefault(facts) && sample.cancelable)
+                    sample.preventDefault();
+                if ($signal.aborted)
+                    return;
+                observeNativeAction(run());
+            }, { signal: $signal });
+        });
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+        });
+        onActivated(() => {
+            $viewEpoch($bindView.value);
+        });
+        onDeactivated(() => {
+            $viewEpoch(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch(null);
+            $owner.release();
+        });
+        return () => h("button", {
+            ref: $bindView,
+            type: "button"
+        }, ["Test"]);
+    }
 });
 export { InputTest };

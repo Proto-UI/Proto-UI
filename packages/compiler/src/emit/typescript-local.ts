@@ -59,6 +59,8 @@ import {
   inputSelector,
   inputShape,
   lowerInputRead,
+  lowerDomConnection,
+  responseSnapshot,
   projectsInputs,
 } from './typescript-input.ts';
 
@@ -225,7 +227,7 @@ export function supportsLocalModule(unit: LoweredUnit): boolean {
   if (
     ir.capabilities.length ||
     ir.observers?.length ||
-    (ir.connections?.length && !buttonCommit(ir)) ||
+    (!buttonCommit(ir) && ir.connections?.some(({ event }) => !event.startsWith('key.'))) ||
     ir.props.some((input) => input.controlMode && !inputShape(ir, input).presence) ||
     (pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length)
   )
@@ -317,9 +319,9 @@ export function lowerLocalModule(
   const imports = new ImportBag(names);
   const hasChildren = hasSlot(ir.view);
   const props = names.take(hasChildren || ir.props.length ? 'props' : '_props');
+  const click = buttonCommit(ir);
   const hasEvents = Boolean(
-    ir.connections?.length ||
-    [...viewNodes(ir.view)].some((node) => node.kind === 'element' && node.activate)
+    click || [...viewNodes(ir.view)].some((node) => node.kind === 'element' && node.activate)
   );
   const isPublicModule = !info.localOnly && ownsInstance(ir);
   const host = bindHost({
@@ -1011,6 +1013,30 @@ export function lowerLocalModule(
       retire.push(exprStmt(call(member(group, 'dispose'))));
     }
     const readOwner = () => call(member(owner, 'read'));
+    const root = names.take('_root');
+    if (!click)
+      for (const connection of ir.connections ?? []) {
+        const scope = names.scope();
+        const binding = lowerDomConnection(
+          connection,
+          scope,
+          id(root),
+          id(signal),
+          (name) => id(imports.add('@proto.ui/compiler/support/elements', name)),
+          (key) => functions.get(key)!,
+          (args) => call(actions('observeNativeAction'), [invoke(connection.fn, args, snapshot)]),
+          (predicate, args, before) => {
+            const key = predicate.binding.id,
+              facts = info.behaviors.get(key)!;
+            if (facts.readsInputs) before.push(variable(current, readOwner()));
+            const entry = responseSnapshot(scope, before, facts.reads, (dep) => snapshot.get(dep)!);
+            return invoke(key, args, entry);
+          }
+        );
+        if (!binding.listen)
+          reject('host-lowering', connection.source, 'Missing native event registration.');
+        viewGroups.push(binding.listen);
+      }
     const projectionFields = ir.projections.map(({ name, fn }) => {
       const type = typeOf(functions.get(fn)!.binding.type);
       properties.push(
@@ -1224,7 +1250,7 @@ export function lowerLocalModule(
               id(imports.add('@proto.ui/compiler/support/elements', 'bindViewEpoch')),
               [
                 viewGroups.length
-                  ? functionArrow([param(names.take('_root')), param(signal)], block(viewGroups))
+                  ? functionArrow([param(root), param(signal)], block(viewGroups))
                   : id('undefined'),
                 ...(cleanup.length
                   ? [
@@ -1307,7 +1333,7 @@ export function lowerLocalModule(
         ]);
       if (node.disabled) attributes.push(['disabled', read(node.disabled)]);
       if (node.tabIndex) attributes.push(['tabIndex', read(node.tabIndex)]);
-      const action = node.activate ?? (node === ir.view ? ir.connections?.[0]?.fn : undefined);
+      const action = node.activate ?? (node === ir.view ? click?.fn : undefined);
       if (action) {
         const steps: ts.Statement[] = [];
         if (host.inactive)
