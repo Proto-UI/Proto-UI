@@ -734,9 +734,10 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       }
       return undefined;
     };
-    // Geometry selection needs the finite range, not the identity required by a
-    // controlled prop. Every result arm must be known, regardless of the guard.
+    // Geometry selectors and child enum inputs need a finite range for every result arm.
     const choiceKeys = (id: string) => {
+      const resultType = dtOf(fns.get(id)?.binding.type);
+      if (resultType?.kind === 'text-literal') return new Set([resultType.value]);
       const pending = [projectedValue(id)];
       const seen = new Set<Expr>();
       const keys = new Set<string>();
@@ -751,7 +752,13 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           pending.push(projectedValue(value.fn));
         else if (value.kind === 'lit' && value.value.kind === 'text') keys.add(value.value.value);
         else if (value.kind === 'prop') {
-          const options = props.get(value.id)?.options;
+          const prop = props.get(value.id);
+          const type = dtOf(prop?.type);
+          if (type?.kind === 'text-literal') {
+            keys.add(type.value);
+            continue;
+          }
+          const options = prop?.options;
           if (!options) return undefined;
           for (const key of options) keys.add(key);
         } else return undefined;
@@ -810,6 +817,16 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
             fail('ir-shape', input.source, `Duplicate child prop ${input.name}.`);
           seen.add(input.name);
           pureRef(input.fn, input.source, prop.type);
+          const allowed = prop.options;
+          if (Array.isArray(allowed)) {
+            const values = choiceKeys(input.fn);
+            if (!values?.size || [...values].some((value) => !allowed.includes(value)))
+              fail(
+                'type-mismatch',
+                input.source,
+                `Child prop ${input.name} must stay within its declared enum options.`
+              );
+          }
         }
       }
       if (node.kind === 'slot' && ++slots > 1)

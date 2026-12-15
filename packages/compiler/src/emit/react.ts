@@ -80,6 +80,7 @@ import {
   emitProjectionInterface,
   emitPropsInterface,
   emitTaskPublication,
+  emitTextOptions,
   emitTraitAttachments,
   emitTsType,
   fieldsReadBy,
@@ -191,6 +192,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         b.id,
         {
           pub,
+          body: b,
           local: names.take(pub),
           facts,
           propsT: names.take(`${pub}Props`),
@@ -1339,9 +1341,15 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
             ? `${h}(${useR('Fragment')}, null, $props.children)`
             : '$props.children',
         renderChild: (node, key, props) => {
+          const child = compNames.get(node.component)!;
           const ps = [
             `key: ${key}`,
-            ...props.map((p) => `${pk(p.name)}: ${p.value}`),
+            ...props.map((p) => {
+              // Pure helpers return string even when validation proved a finite child domain.
+              const options = child.body.props.find((prop) => prop.name === p.name)?.options;
+              const value = options ? `(${p.value}) as ${emitTextOptions(options)}` : p.value;
+              return `${pk(p.name)}: ${value}`;
+            }),
             ...(unit.bodies.get(node.component)!.rendersWindow
               ? ['renderItem: $props.renderItem']
               : []),
@@ -1349,7 +1357,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
               ? ['puiTriggerParent: $triggerRoute']
               : []),
           ];
-          return `${h}(${compNames.get(node.component)!.local}, { ${ps.join(', ')} })`;
+          return `${h}(${child.local}, { ${ps.join(', ')} })`;
         },
         renderSvg: (node, attrs, children) => {
           const as = attrs.map((a) => `${pk(a.name)}: ${a.value}`),
