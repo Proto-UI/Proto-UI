@@ -407,6 +407,8 @@ test('external Rust consumer renders and interacts with generated views in headl
   const [left, right] = pair.behaviors.find((fn) => fn.binding.id === 'begin').params;
   left.name = '__pui_v';
   right.name = '__pui_c';
+  const focused = readonlyBadge();
+  focused.capabilities = [{ kind: 'focus', inputs: [], source: focused.source }];
   const programs = [
     ['observer_probe', observerProbe()],
     ['lifecycle_probe', lifecycleProbe()],
@@ -436,6 +438,7 @@ test('external Rust consumer renders and interacts with generated views in headl
       { 'fixture.capture-step': { path: 'crate::keyed_loader::load_next_item' } },
     ],
     ['delivery_badge', readonlyBadge()],
+    ['focused_badge', focused],
     ['selection_control', controlledSelection()],
     ['failure_reader', failureReader, keyedFileBinding],
     ['authoring_badge', authoredInput.component],
@@ -505,6 +508,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test authoring_badge::retained_authoring_badge_paints_its_label_chip_and_nested_dot_as_inputs_change \.\.\. ok\r?$/m
   );
   for (const passedCase of [
+    /^test badge_focus_follows_pointer_and_survives_repaint \.\.\. ok\r?$/m,
     /^test controlled_source::accesskit_pressed_follows_accepted_input_and_preserves_disabled_naming \.\.\. ok\r?$/m,
     /^test observer_probe::state_observers_follow_effects_and_ignore_failed_or_equal_publications \.\.\. ok\r?$/m,
     /^test observer_probe::input_and_context_observers_keep_committed_baselines_across_rebinding \.\.\. ok\r?$/m,

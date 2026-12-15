@@ -222,14 +222,14 @@ export type NativeControlKind = {
 export type CapabilitySlice<K extends CapabilityKind> = {
   readonly inputs?: readonly (keyof Row<K>['inputs'] & string)[];
   readonly modes?: Row<K> extends { modes: readonly (infer M)[] } ? readonly M[] : never;
-  readonly policies?: Row<K> extends { policies: infer P }
-    ? { readonly [N in keyof P]?: P[N] extends readonly (infer V)[] ? readonly V[] : never }
+  readonly policies?: Row<K> extends { policies: infer P extends Record<string, readonly string[]> }
+    ? { readonly [N in keyof P]?: readonly P[N][number][] }
     : never;
   readonly metadata?: Row<K> extends { metadata: infer M } ? readonly (keyof M & string)[] : never;
   readonly metadataValues?: Row<K> extends { metadata: infer M }
     ? { readonly [N in keyof M]?: readonly (string | boolean)[] }
     : never;
-  readonly callback?: Row<K> extends { callbackKey: string }
+  readonly callback?: 'callbackKey' extends keyof Row<K>
     ? CapabilityTargetBinding['callback']
     : never;
 };
@@ -331,7 +331,7 @@ export function capabilityTag(use: CapabilityUse): ControlTag | undefined;
 export function capabilityTag(use: CapabilityUse): ControlTag | undefined {
   if (!isNativeControl(use)) return undefined;
   const control = DOM_CONTROLS[use.kind];
-  return 'multiline' in control && use.mode === 'multiline' ? control.multiline : control.mechanism;
+  return 'multiline' in control && use.mode === 'multiline' ? control.multiline : control.tag;
 }
 
 export const SVG_REQUIRED: Readonly<Record<SvgTag, readonly string[]>> = {

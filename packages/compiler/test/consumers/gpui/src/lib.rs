@@ -9,6 +9,7 @@ pub mod delivery_badge;
 pub mod direct_pair_reader;
 pub mod equals_parity;
 pub mod failure_reader;
+pub mod focused_badge;
 pub mod keyed_loader;
 pub mod keyed_task_owner;
 pub mod lifecycle_probe;

@@ -242,7 +242,12 @@ test('作者声明按绑定解析，原生控件要求自己的渲染根', () =>
 });
 
 test('authored controls select the declared DOM element and reject missing native mechanisms', () => {
-  for (const [name, tag] of [['Single', 'input'], ['Multi', 'textarea'], ['Picture', 'img'], ['Picker', 'input']]) {
+  for (const [name, tag] of [
+    ['Single', 'input'],
+    ['Multi', 'textarea'],
+    ['Picture', 'img'],
+    ['Picker', 'input'],
+  ]) {
     const ir = authored(name);
     for (const target of ['react', 'vue2', 'vue3', 'web-components']) {
       const unit = analyzeComponent(ir, target);
@@ -252,12 +257,15 @@ test('authored controls select the declared DOM element and reject missing nativ
     }
     if (name === 'Picker') {
       for (const target of ['gpui', 'flutter'])
-        assert.throws(() => analyzeComponent(ir, target), (error) => {
-          assert.equal(error.category, 'backend-missing');
-          assert.deepEqual(error.source, nc(ir).source);
-          assert.match(error.message, /file-picker.*file selection/);
-          return true;
-        });
+        assert.throws(
+          () => analyzeComponent(ir, target),
+          (error) => {
+            assert.equal(error.category, 'backend-missing');
+            assert.deepEqual(error.source, nc(ir).source);
+            assert.match(error.message, /file-picker.*file selection/);
+            return true;
+          }
+        );
     }
   }
 });
@@ -266,30 +274,46 @@ test('one native control owns the empty root even without inputs or callbacks', 
   const ir = authored('Picker');
   ir.capabilities = [{ kind: 'file-picker', inputs: [], source: ir.source }];
   const root = ir.view;
-  assert.equal(analyzeComponent(ir, 'react').bodies.get(ir.id).realizations.get('file-picker').mechanism, 'input');
+  const { ir: checked } = analyzeComponent(ir, 'react');
+  assert.equal(capabilityTag(nc(checked)), 'input');
   for (const children of [[], [root]]) {
     const view = { kind: 'element', tag: 'div', children, source: root.source };
-    assert.throws(() => analyzeComponent({ ...ir, view }, 'gpui'), (error) => {
-      assert.equal(error.category, 'invalid-ir');
-      assert.deepEqual(error.source, root.source);
-      assert.match(error.message, /nativeControl\(\) root/);
-      return true;
-    });
+    assert.throws(
+      () => analyzeComponent({ ...ir, view }, 'gpui'),
+      (error) => {
+        assert.equal(error.category, 'invalid-ir');
+        assert.deepEqual(error.source, root.source);
+        assert.match(error.message, /nativeControl\(\) root/);
+        return true;
+      }
+    );
   }
   ir.capabilities.push({ kind: 'text-control', inputs: [], source: ir.source });
-  assert.throws(() => validateComponent(ir), (error) => {
-    assert.equal(error.category, 'invalid-ir');
-    assert.match(error.message, /exactly one native control/);
-    return true;
-  });
+  assert.throws(
+    () => validateComponent(ir),
+    (error) => {
+      assert.equal(error.category, 'invalid-ir');
+      assert.match(error.message, /exactly one native control/);
+      return true;
+    }
+  );
   const duplicate = edited(
-    source.replace('def.native.textControl({', 'def.native.filePicker({}); def.native.textControl({'),
+    source.replace(
+      'def.native.textControl({',
+      'def.native.filePicker({}); def.native.textControl({'
+    ),
     'Single'
   );
   assert.equal(duplicate.status, 'unavailable');
-  assert.ok(duplicate.diagnostics.some((d) => d.code === 'PUI_NATIVE_ROOT' &&
-    d.category === 'source-invalid' && /exactly one native control/.test(d.message)),
-    JSON.stringify(duplicate.diagnostics));
+  assert.ok(
+    duplicate.diagnostics.some(
+      (d) =>
+        d.code === 'PUI_NATIVE_ROOT' &&
+        d.category === 'source-invalid' &&
+        /exactly one native control/.test(d.message)
+    ),
+    JSON.stringify(duplicate.diagnostics)
+  );
 });
 
 test('文件选择器的 reset 不能覆盖自定义元素的生命周期或输入属性', () => {
