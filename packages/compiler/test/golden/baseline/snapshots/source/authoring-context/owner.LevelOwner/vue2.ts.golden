@@ -3,6 +3,23 @@ import { missingProvider } from "@proto.ui/compiler/support/context";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
 
+const LevelReaderKey = Symbol();
+const readLevelReaderOwner = (vm: object) => (vm as {
+    [LevelReaderKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: LevelReaderHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[LevelReaderKey];
+const LevelOwnerKey = Symbol();
+const readLevelOwnerOwner = (vm: object) => (vm as {
+    [LevelOwnerKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: LevelOwnerHandle;
+        readonly provide: () => Record<PropertyKey, unknown>;
+        readonly beforeDestroy: () => void;
+    };
+})[LevelOwnerKey];
 const OTHER = Symbol("level");
 const LEVEL = Symbol("level");
 export { OTHER, LEVEL };
@@ -55,11 +72,20 @@ const LevelReader = (Vue as VueConstructor<Vue & { readonly ctx_level: () => str
       $inputs = $published();
       return h("span", { style: $inputs.appearance?.(Object.freeze({ initial: fn_proj_initial(), current: fn_proj_current() })) }, [fn_text(), fn_text_2(), fn_text_3()]);
     };
-    return { proto: Object.freeze({ render: $render, handle: $handle, dispose() { $alive = false; } }) };
+    Object.defineProperty($vm, LevelReaderKey, { value: { render: $render, handle: $handle, beforeDestroy() { $alive = false; } } });
+    return {};
   },
-  computed: { handle(): LevelReaderHandle { return this.proto.handle; } },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readLevelReaderOwner(this).render(h);
+  },
+  computed: {
+      handle(): LevelReaderHandle {
+          return readLevelReaderOwner(this).handle;
+      }
+  },
+  beforeDestroy() {
+      readLevelReaderOwner(this).beforeDestroy();
+  },
 });
 export { LevelReader, type LevelReaderProjection as LevelReaderProjection, type LevelReaderHandle as LevelReaderHandle };
 
@@ -86,7 +112,7 @@ const LevelOwner = Vue.extend({
     const $owner = new (LiveInputs)($published);
     $inputs = $published();
     const init_value: string = $inputs.seed;
-    const $st: { st_value: string } = { st_value: init_value };
+    const $st: { st_value: string } = Vue.observable({ st_value: init_value });
     const fn_provide_level = (): string => "other";
     const fn_readText_3 = (): string => $st.st_value;
     const fn_provide_level_2 = (): string => fn_readText_3();
@@ -112,11 +138,22 @@ const LevelOwner = Vue.extend({
       $inputs = $published();
       return h("div", { style: $inputs.appearance?.(Object.freeze({ value: fn_proj_value() })) }, [h(LevelReader, { key: ":" + fn_child_key(), props: {  } })]);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, provide: (): Record<PropertyKey, unknown> => ({ [OTHER]: () => fn_provide_level(), [LEVEL]: () => fn_provide_level_2() }), dispose() { $owner.release(); } }) };
+    Object.defineProperty($vm, LevelOwnerKey, { value: { render: $render, handle: $handle, provide: () => ({ [OTHER]: () => fn_provide_level(), [LEVEL]: () => fn_provide_level_2() }), beforeDestroy() { $owner.release(); } } });
+    return {};
   },
-  provide(): Record<PropertyKey, unknown> { return this.proto.provide(); },
-  computed: { handle(): LevelOwnerHandle { return this.proto.handle; } },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readLevelOwnerOwner(this).render(h);
+  },
+  computed: {
+      handle(): LevelOwnerHandle {
+          return readLevelOwnerOwner(this).handle;
+      }
+  },
+  provide(): Record<PropertyKey, unknown> {
+      return readLevelOwnerOwner(this).provide();
+  },
+  beforeDestroy() {
+      readLevelOwnerOwner(this).beforeDestroy();
+  },
 });
 export { LevelOwner, type LevelOwnerProjection as LevelOwnerProjection, type LevelOwnerHandle as LevelOwnerHandle };

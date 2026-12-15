@@ -4,6 +4,18 @@ import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler
 import { readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly created: () => void;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
+
 interface PanelInputs {
   readonly preferenceSource?: WebPreferenceSource;
 }
@@ -20,7 +32,7 @@ const Panel = Vue.extend({
     const $preferences = new (PreferenceObserver)(["preference.contrast"]);
     const init_preference_contrast: string = "unknown";
     const st_a: number = 1;
-    const $st: { st_preference_contrast: string } = { st_preference_contrast: init_preference_contrast };
+    const $st: { st_preference_contrast: string } = Vue.observable({ st_preference_contrast: init_preference_contrast });
     const fn_depth = (n: number): number => {
       if (n <= 0) {
           return 0;
@@ -53,13 +65,26 @@ const Panel = Vue.extend({
       $inputs = $published();
       return h("i", {  }, [fn_text()]);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, init: $init, mount() { $bindInputs($vm.$el); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, PanelKey, { value: { render: $render, created: $init, mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  created(): void { this.proto.init(); },
-  mounted(): void { this.proto.mount(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readPanelOwner(this).render(h);
+  },
+  created() {
+      readPanelOwner(this).created();
+  },
+  mounted() {
+      readPanelOwner(this).mounted();
+  },
+  activated() {
+      readPanelOwner(this).activated();
+  },
+  deactivated() {
+      readPanelOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readPanelOwner(this).beforeDestroy();
+  },
 });
 export { Panel };

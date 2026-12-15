@@ -1,20 +1,18 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import Vue, { type CreateElement, type VNode } from "vue";
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
 const Panel = Vue.extend({
     name: "Panel",
-    mounted() {
-        this.puiMount();
-    },
-    activated() {
-        this.puiActivate();
-    },
-    deactivated() {
-        this.puiDeactivate();
-    },
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => undefined);
@@ -29,26 +27,41 @@ const Panel = Vue.extend({
             });
         }
         const $viewEpoch = bindViewEpoch(undefined, () => observeCallback(disposed(dispatchViewCleanup)));
-        return {
-            puiRender: (h: CreateElement): VNode => h("div", {}, []),
-            puiMount() {
-                $viewEpoch($vm.$el);
-                observeNativeAction(created());
-            },
-            puiActivate() {
-                $viewEpoch($vm.$el);
-            },
-            puiDeactivate() {
-                $viewEpoch(null);
-            },
-            puiDispose() {
-                $viewEpoch(null);
-                $owner.release();
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {}, []),
+                mounted() {
+                    $viewEpoch($vm.$el);
+                    observeNativeAction(created());
+                },
+                activated() {
+                    $viewEpoch($vm.$el);
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readPanelOwner(this).render(h);
+    },
+    mounted() {
+        readPanelOwner(this).mounted();
+    },
+    activated() {
+        readPanelOwner(this).activated();
+    },
+    deactivated() {
+        readPanelOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
     }
 });
 export { Panel };

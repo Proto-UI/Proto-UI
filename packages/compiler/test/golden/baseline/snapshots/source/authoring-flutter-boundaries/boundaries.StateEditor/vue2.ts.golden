@@ -4,6 +4,19 @@ import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 
+const StateEditorKey = Symbol();
+const readStateEditorOwner = (vm: object) => (vm as {
+    [StateEditorKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: StateEditorHandle;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[StateEditorKey];
+
 interface StateEditorProjection {
   readonly initial: string;
 }
@@ -25,7 +38,7 @@ const StateEditor = Vue.extend({
     const $owner = new (LiveInputs)($published);
     const $nativeControl = createTextControl();
     const init_initial: string = "ready";
-    const $st: { st_initial: string } = { st_initial: init_initial };
+    const $st: { st_initial: string } = Vue.observable({ st_initial: init_initial });
     const fn_text_control_defaultValue = (): string => $st.st_initial;
     const fn_proj_initial = (): string => $st.st_initial;
     const $syncNative = (): void => {
@@ -56,14 +69,31 @@ const StateEditor = Vue.extend({
       $inputs = $published();
       return h("input", { style: $inputs.appearance?.(Object.freeze({ initial: fn_proj_initial() })) }, []);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, mount() { $bindInputs($vm.$el); }, sync() { $syncNative(); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, StateEditorKey, { value: { render: $render, handle: $handle, mounted() { $bindInputs($vm.$el); }, updated() { $syncNative(); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): StateEditorHandle { return this.proto.handle; } },
-  mounted(): void { this.proto.mount(); },
-  updated(): void { this.proto.sync(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readStateEditorOwner(this).render(h);
+  },
+  computed: {
+      handle(): StateEditorHandle {
+          return readStateEditorOwner(this).handle;
+      }
+  },
+  mounted() {
+      readStateEditorOwner(this).mounted();
+  },
+  updated() {
+      readStateEditorOwner(this).updated();
+  },
+  activated() {
+      readStateEditorOwner(this).activated();
+  },
+  deactivated() {
+      readStateEditorOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readStateEditorOwner(this).beforeDestroy();
+  },
 });
 export { StateEditor, type StateEditorProjection as StateEditorProjection, type StateEditorHandle as StateEditorHandle };

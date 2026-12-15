@@ -10,6 +10,14 @@ export interface PanelProjection {
 export interface PanelHandle extends PanelProjection {
     inc(): ActionDispatch<void>;
 }
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: PanelHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
 const Panel = Vue.extend({
     name: "Panel",
     props: {
@@ -17,9 +25,6 @@ const Panel = Vue.extend({
             type: null as unknown as PropType<(projection: PanelProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -37,29 +42,40 @@ const Panel = Vue.extend({
                 return committed;
             });
         }
-        return {
-            puiRender: (h: CreateElement): VNode => h("button", {
-                style: readCallback($vm.appearance, "Panel.appearance")?.(Object.freeze({
-                    count: count.value.value
-                })),
-                attrs: {
-                    type: "button"
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("button", {
+                    style: readCallback($vm.appearance, "Panel.appearance")?.(Object.freeze({
+                        count: count.value.value
+                    })),
+                    attrs: {
+                        type: "button"
+                    }
+                }, [text(count.value.value)]),
+                handle: Object.freeze({
+                    get count(): number {
+                        $owner.read();
+                        return count.value.value;
+                    },
+                    inc: inc
+                }),
+                beforeDestroy() {
+                    $owner.release();
                 }
-            }, [text(count.value.value)]),
-            handle: Object.freeze({
-                get count(): number {
-                    $owner.read();
-                    return count.value.value;
-                },
-                inc: inc
-            }),
-            puiDispose() {
-                $owner.release();
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readPanelOwner(this).render(h);
+    },
+    computed: {
+        handle(): PanelHandle {
+            return readPanelOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
     }
 });
 export { Panel };

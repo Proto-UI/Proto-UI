@@ -17,6 +17,14 @@ function initialize_accepted(selection_2: Data0): string {
         return "initial";
     }
 }
+const PassiveSelectionKey = Symbol();
+const readPassiveSelectionOwner = (vm: object) => (vm as {
+    [PassiveSelectionKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly created: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[PassiveSelectionKey];
 const PassiveSelection = Vue.extend({
     name: "PassiveSelection",
     model: {
@@ -28,12 +36,6 @@ const PassiveSelection = Vue.extend({
             type: null as unknown as PropType<string>,
             default: undefined
         }
-    },
-    created() {
-        this.puiWatch();
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -47,28 +49,37 @@ const PassiveSelection = Vue.extend({
         const accepted = Vue.observable({
             value: initialize_accepted($initialInputs.selection) as string
         });
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const $renderInputs = $owner.read();
-                return h("span", {}, [accepted.value]);
-            })(),
-            puiWatch() {
-                $vm.$watch(() => [$vm.selection], () => {
-                    const $after = $owner.read();
-                    observeCallback(dispatchAction($owner, () => {
-                        if ($after.selection.kind === "present" && !(accepted.value === $after.selection.value)) {
-                            accepted.value = $after.selection.kind === "present" ? $after.selection.value : accepted.value;
-                        }
-                    }));
-                });
-            },
-            puiDispose() {
-                $owner.release();
+        Object.defineProperty($vm, PassiveSelectionKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {}, [accepted.value]);
+                })(),
+                created() {
+                    $vm.$watch(() => [$vm.selection], () => {
+                        const $after = $owner.read();
+                        observeCallback(dispatchAction($owner, () => {
+                            if ($after.selection.kind === "present" && !(accepted.value === $after.selection.value)) {
+                                accepted.value = $after.selection.kind === "present" ? $after.selection.value : accepted.value;
+                            }
+                        }));
+                    });
+                },
+                beforeDestroy() {
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readPassiveSelectionOwner(this).render(h);
+    },
+    created() {
+        readPassiveSelectionOwner(this).created();
+    },
+    beforeDestroy() {
+        readPassiveSelectionOwner(this).beforeDestroy();
     }
 });
 export { PassiveSelection };

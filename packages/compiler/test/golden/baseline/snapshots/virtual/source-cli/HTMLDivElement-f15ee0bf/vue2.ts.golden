@@ -10,6 +10,15 @@ export interface HTMLDivElementProjection {
 }
 export interface HTMLDivElementHandle extends HTMLDivElementProjection {
 }
+const HTMLDivElementKey = Symbol();
+const readHTMLDivElementOwner = (vm: object) => (vm as {
+    [HTMLDivElementKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: HTMLDivElementHandle;
+        readonly mounted: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[HTMLDivElementKey];
 const HTMLDivElement = Vue.extend({
     name: "HTMLDivElement",
     props: {
@@ -21,12 +30,6 @@ const HTMLDivElement = Vue.extend({
             type: null as unknown as PropType<(projection: HTMLDivElementProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    mounted() {
-        this.puiMount();
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -60,32 +63,46 @@ const HTMLDivElement = Vue.extend({
                 return sendSignals($owner, $inputs => $inputs.$signal_ready?.(operand));
             });
         }
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const $renderInputs = $owner.read();
-                return h("div", {
-                    style: readCallback($vm.appearance, "HTMLDivElement.appearance")?.(Object.freeze({
-                        phase: phase.value
-                    }))
-                }, [phase.value]);
-            })(),
-            handle: Object.freeze({
-                get phase(): string {
-                    $owner.read();
-                    return phase.value;
+        Object.defineProperty($vm, HTMLDivElementKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("div", {
+                        style: readCallback($vm.appearance, "HTMLDivElement.appearance")?.(Object.freeze({
+                            phase: phase.value
+                        }))
+                    }, [phase.value]);
+                })(),
+                handle: Object.freeze({
+                    get phase(): string {
+                        $owner.read();
+                        return phase.value;
+                    }
+                }),
+                mounted() {
+                    observeNativeAction(boot());
+                    observeNativeAction(settle());
+                },
+                beforeDestroy() {
+                    $owner.release();
                 }
-            }),
-            puiMount() {
-                observeNativeAction(boot());
-                observeNativeAction(settle());
-            },
-            puiDispose() {
-                $owner.release();
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readHTMLDivElementOwner(this).render(h);
+    },
+    computed: {
+        handle(): HTMLDivElementHandle {
+            return readHTMLDivElementOwner(this).handle;
+        }
+    },
+    mounted() {
+        readHTMLDivElementOwner(this).mounted();
+    },
+    beforeDestroy() {
+        readHTMLDivElementOwner(this).beforeDestroy();
     }
 });
 export { HTMLDivElement };

@@ -127,6 +127,15 @@ export interface AsyncTabPanelHandle extends AsyncTabPanelProjection {
     reload(): ActionDispatch<void>;
     cancel(): ActionDispatch<void>;
 }
+const AsyncTabPanelKey = Symbol();
+const readAsyncTabPanelOwner = (vm: object) => (vm as {
+    [AsyncTabPanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: AsyncTabPanelHandle;
+        readonly mounted: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[AsyncTabPanelKey];
 const AsyncTabPanel = (Vue as VueConstructor<Vue & {
     readonly context_authoring_tab_selection_2: () => Data0;
 }>).extend({
@@ -142,12 +151,6 @@ const AsyncTabPanel = (Vue as VueConstructor<Vue & {
             from: TAB_SELECTION,
             default: () => missingProvider("authoring-tab-selection", "AsyncTabPanel.authoring-tab-selection")
         }
-    },
-    mounted() {
-        this.puiMount();
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -208,37 +211,51 @@ const AsyncTabPanel = (Vue as VueConstructor<Vue & {
                 return sendSignals($owner, () => $loadTasks.cancel($afterCommit => $afterCommit()));
             });
         }
-        return {
-            puiRender: (h: CreateElement): VNode => h("section", {
-                class: Object.freeze(["authoring-tab-panel"]).join(" "),
-                style: readCallback($vm.appearance, "AsyncTabPanel.appearance")?.(Object.freeze({
-                    panel: panel.value,
-                    label: label(panel.value)
-                }))
-            }, [text(panel.value)]),
-            handle: Object.freeze({
-                get panel(): Data8 {
-                    $owner.read();
-                    return panel.value;
+        Object.defineProperty($vm, AsyncTabPanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("section", {
+                    class: Object.freeze(["authoring-tab-panel"]).join(" "),
+                    style: readCallback($vm.appearance, "AsyncTabPanel.appearance")?.(Object.freeze({
+                        panel: panel.value,
+                        label: label(panel.value)
+                    }))
+                }, [text(panel.value)]),
+                handle: Object.freeze({
+                    get panel(): Data8 {
+                        $owner.read();
+                        return panel.value;
+                    },
+                    get label(): string {
+                        $owner.read();
+                        return label(panel.value);
+                    },
+                    reload: reload,
+                    cancel: cancel
+                }),
+                mounted() {
+                    observeNativeAction(reload());
                 },
-                get label(): string {
-                    $owner.read();
-                    return label(panel.value);
-                },
-                reload: reload,
-                cancel: cancel
-            }),
-            puiMount() {
-                observeNativeAction(reload());
-            },
-            puiDispose() {
-                $owner.release();
-                $loadTasks.dispose();
+                beforeDestroy() {
+                    $owner.release();
+                    $loadTasks.dispose();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readAsyncTabPanelOwner(this).render(h);
+    },
+    computed: {
+        handle(): AsyncTabPanelHandle {
+            return readAsyncTabPanelOwner(this).handle;
+        }
+    },
+    mounted() {
+        readAsyncTabPanelOwner(this).mounted();
+    },
+    beforeDestroy() {
+        readAsyncTabPanelOwner(this).beforeDestroy();
     }
 });
 export { AsyncTabPanel };

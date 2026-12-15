@@ -11,6 +11,19 @@ type Data1 = {
     readonly totalBytes: number;
 };
 
+const PickerKey = Symbol();
+const readPickerOwner = (vm: object) => (vm as {
+    [PickerKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: PickerHandle;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[PickerKey];
+
 interface PickerHandle {
   accept(): void;
 }
@@ -58,14 +71,31 @@ const Picker = Vue.extend({
       $inputs = $published();
       return h("input", {  }, []);
     };
-    return { proto: Object.freeze({ render: $render, handle: $handle, mount() { $bindInputs($vm.$el); }, sync() { $syncNative(); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, PickerKey, { value: { render: $render, handle: $handle, mounted() { $bindInputs($vm.$el); }, updated() { $syncNative(); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): PickerHandle { return this.proto.handle; } },
-  mounted(): void { this.proto.mount(); },
-  updated(): void { this.proto.sync(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readPickerOwner(this).render(h);
+  },
+  computed: {
+      handle(): PickerHandle {
+          return readPickerOwner(this).handle;
+      }
+  },
+  mounted() {
+      readPickerOwner(this).mounted();
+  },
+  updated() {
+      readPickerOwner(this).updated();
+  },
+  activated() {
+      readPickerOwner(this).activated();
+  },
+  deactivated() {
+      readPickerOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readPickerOwner(this).beforeDestroy();
+  },
 });
 export { Picker, type PickerHandle as PickerHandle };

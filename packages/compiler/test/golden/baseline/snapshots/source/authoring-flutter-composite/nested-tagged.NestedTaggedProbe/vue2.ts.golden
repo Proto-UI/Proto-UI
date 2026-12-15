@@ -57,6 +57,14 @@ export interface NestedTaggedProbeProjection {
 export interface NestedTaggedProbeHandle extends NestedTaggedProbeProjection {
     apply(next: Data2): ActionDispatch<void>;
 }
+const NestedTaggedProbeKey = Symbol();
+const readNestedTaggedProbeOwner = (vm: object) => (vm as {
+    [NestedTaggedProbeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: NestedTaggedProbeHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[NestedTaggedProbeKey];
 const NestedTaggedProbe = Vue.extend({
     name: "NestedTaggedProbe",
     props: {
@@ -64,9 +72,6 @@ const NestedTaggedProbe = Vue.extend({
             type: null as unknown as PropType<(projection: NestedTaggedProbeProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -83,41 +88,52 @@ const NestedTaggedProbe = Vue.extend({
                 return committed;
             });
         }
-        return {
-            puiRender: (h: CreateElement): VNode => h("span", {
-                style: readCallback($vm.appearance, "NestedTaggedProbe.appearance")?.(Object.freeze({
-                    value: value(outcome.value),
-                    error: error(outcome.value),
-                    aliasedValue: aliasedValue(outcome.value),
-                    missing: missing(outcome.value)
-                }))
-            }, []),
-            handle: Object.freeze({
-                get value(): number {
-                    $owner.read();
-                    return value(outcome.value);
-                },
-                get error(): string {
-                    $owner.read();
-                    return error(outcome.value);
-                },
-                get aliasedValue(): number {
-                    $owner.read();
-                    return aliasedValue(outcome.value);
-                },
-                get missing(): boolean {
-                    $owner.read();
-                    return missing(outcome.value);
-                },
-                apply: apply
-            }),
-            puiDispose() {
-                $owner.release();
+        Object.defineProperty($vm, NestedTaggedProbeKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {
+                    style: readCallback($vm.appearance, "NestedTaggedProbe.appearance")?.(Object.freeze({
+                        value: value(outcome.value),
+                        error: error(outcome.value),
+                        aliasedValue: aliasedValue(outcome.value),
+                        missing: missing(outcome.value)
+                    }))
+                }, []),
+                handle: Object.freeze({
+                    get value(): number {
+                        $owner.read();
+                        return value(outcome.value);
+                    },
+                    get error(): string {
+                        $owner.read();
+                        return error(outcome.value);
+                    },
+                    get aliasedValue(): number {
+                        $owner.read();
+                        return aliasedValue(outcome.value);
+                    },
+                    get missing(): boolean {
+                        $owner.read();
+                        return missing(outcome.value);
+                    },
+                    apply: apply
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readNestedTaggedProbeOwner(this).render(h);
+    },
+    computed: {
+        handle(): NestedTaggedProbeHandle {
+            return readNestedTaggedProbeOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readNestedTaggedProbeOwner(this).beforeDestroy();
     }
 });
 export { NestedTaggedProbe };

@@ -7,6 +7,14 @@ export interface LocalCounterProjection {
 export interface LocalCounterHandle extends LocalCounterProjection {
     increment(): ActionDispatch<void>;
 }
+const LocalCounterKey = Symbol();
+const readLocalCounterOwner = (vm: object) => (vm as {
+    [LocalCounterKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: LocalCounterHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[LocalCounterKey];
 const LocalCounter = Vue.extend({
     name: "LocalCounter",
     props: {
@@ -18,9 +26,6 @@ const LocalCounter = Vue.extend({
             type: null as unknown as PropType<(projection: LocalCounterProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -41,29 +46,40 @@ const LocalCounter = Vue.extend({
                 return committed;
             });
         }
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const $renderInputs = $owner.read();
-                return h("span", {
-                    style: readCallback($vm.appearance, "LocalCounter.appearance")?.(Object.freeze({
-                        count: count.value.value
-                    }))
-                }, []);
-            })(),
-            handle: Object.freeze({
-                get count(): number {
-                    $owner.read();
-                    return count.value.value;
-                },
-                increment: increment
-            }),
-            puiDispose() {
-                $owner.release();
+        Object.defineProperty($vm, LocalCounterKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {
+                        style: readCallback($vm.appearance, "LocalCounter.appearance")?.(Object.freeze({
+                            count: count.value.value
+                        }))
+                    }, []);
+                })(),
+                handle: Object.freeze({
+                    get count(): number {
+                        $owner.read();
+                        return count.value.value;
+                    },
+                    increment: increment
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readLocalCounterOwner(this).render(h);
+    },
+    computed: {
+        handle(): LocalCounterHandle {
+            return readLocalCounterOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readLocalCounterOwner(this).beforeDestroy();
     }
 });
 export { LocalCounter };

@@ -29,6 +29,20 @@ type Data4 = {
     readonly selectedProfile: Data3;
 };
 
+const GlassButtonKey = Symbol();
+const readGlassButtonOwner = (vm: object) => (vm as {
+    [GlassButtonKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: GlassButtonHandle;
+        readonly created: () => void;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[GlassButtonKey];
+
 interface GlassButtonProjection {
   readonly reducedMotion: string;
   readonly pressed: boolean;
@@ -66,7 +80,7 @@ const GlassButton = Vue.extend({
     const init_preference_forcedColors: string = "unknown";
     const init_pressed: boolean = false;
     const init_decision: string = "removed";
-    const $st: { st_preference_reducedMotion: string; st_preference_reducedTransparency: string; st_preference_contrast: string; st_preference_forcedColors: string; st_pressed: boolean; st_decision: string } = { st_preference_reducedMotion: init_preference_reducedMotion, st_preference_reducedTransparency: init_preference_reducedTransparency, st_preference_contrast: init_preference_contrast, st_preference_forcedColors: init_preference_forcedColors, st_pressed: init_pressed, st_decision: init_decision };
+    const $st: { st_preference_reducedMotion: string; st_preference_reducedTransparency: string; st_preference_contrast: string; st_preference_forcedColors: string; st_pressed: boolean; st_decision: string } = Vue.observable({ st_preference_reducedMotion: init_preference_reducedMotion, st_preference_reducedTransparency: init_preference_reducedTransparency, st_preference_contrast: init_preference_contrast, st_preference_forcedColors: init_preference_forcedColors, st_pressed: init_pressed, st_decision: init_decision });
     const fn_proj_reducedMotion = (): string => $st.st_preference_reducedMotion;
     const fn_obs_0 = (): string => $st.st_preference_reducedMotion;
     const fn_when = (): boolean => ($st.st_preference_reducedMotion === "reduce");
@@ -214,15 +228,34 @@ const GlassButton = Vue.extend({
       const $rev = $pubView();
       $geometry.commit($rev);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, init: $init, mount() { $bindInputs($vm.$el); }, sync() { $syncPres();  }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, GlassButtonKey, { value: { render: $render, handle: $handle, created: $init, mounted() { $bindInputs($vm.$el); }, updated() { $syncPres();  }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): GlassButtonHandle { return this.proto.handle; } },
-  created(): void { this.proto.init(); },
-  mounted(): void { this.proto.mount(); },
-  updated(): void { this.proto.sync(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readGlassButtonOwner(this).render(h);
+  },
+  computed: {
+      handle(): GlassButtonHandle {
+          return readGlassButtonOwner(this).handle;
+      }
+  },
+  created() {
+      readGlassButtonOwner(this).created();
+  },
+  mounted() {
+      readGlassButtonOwner(this).mounted();
+  },
+  updated() {
+      readGlassButtonOwner(this).updated();
+  },
+  activated() {
+      readGlassButtonOwner(this).activated();
+  },
+  deactivated() {
+      readGlassButtonOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readGlassButtonOwner(this).beforeDestroy();
+  },
 });
 export { GlassButton, type GlassButtonProjection as GlassButtonProjection, type GlassButtonHandle as GlassButtonHandle };

@@ -1,5 +1,11 @@
 import { readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+const BadgeKey = Symbol();
+const readBadgeOwner = (vm: object) => (vm as {
+    [BadgeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[BadgeKey];
 const Badge = Vue.extend({
     name: "Badge",
     props: {
@@ -10,15 +16,18 @@ const Badge = Vue.extend({
     },
     data() {
         const $vm = this;
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const caption = $vm.caption as unknown === undefined ? "ready" : readText($vm.caption, "Badge.caption");
-                return h("span", {}, [caption]);
-            })()
-        };
+        Object.defineProperty($vm, BadgeKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const caption = $vm.caption as unknown === undefined ? "ready" : readText($vm.caption, "Badge.caption");
+                    return h("span", {}, [caption]);
+                })()
+            }
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readBadgeOwner(this).render(h);
     }
 });
 export { Badge };

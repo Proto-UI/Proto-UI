@@ -2,6 +2,16 @@ import { type ActionDispatch, LiveInputs, committed, deferAction, disposed, obse
 import { readBool } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
+
 interface PanelInputs {
   readonly locked: boolean;
 }
@@ -17,7 +27,7 @@ const Panel = Vue.extend({
     const $owner = new (LiveInputs)($published);
     let $viewActive = true;
     const init_shown: string = "idle";
-    const $st: { st_shown: string } = { st_shown: init_shown };
+    const $st: { st_shown: string } = Vue.observable({ st_shown: init_shown });
     const fn_text = (): string => $st.st_shown;
     const fn_style = (): readonly string[] => Object.freeze(["go"]);
     const act_press = (): ActionDispatch => {
@@ -39,11 +49,20 @@ const Panel = Vue.extend({
       $inputs = $published();
       return h("button", { class: fn_style(), attrs: { type: "button" }, on: { click: () => { if (!$viewActive || !$owner.active()) return; observeNativeAction(act_press()); } } }, [fn_text()]);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, act(on: boolean) { $viewActive = on; }, dispose() { $owner.release(); } }) };
+    Object.defineProperty($vm, PanelKey, { value: { render: $render, activated() { $viewActive = true; }, deactivated() { $viewActive = false; }, beforeDestroy() { $owner.release(); } } });
+    return {};
   },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readPanelOwner(this).render(h);
+  },
+  activated() {
+      readPanelOwner(this).activated();
+  },
+  deactivated() {
+      readPanelOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readPanelOwner(this).beforeDestroy();
+  },
 });
 export { Panel };

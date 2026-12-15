@@ -6,6 +6,12 @@ export { LEVEL as LEVEL };
 function text(level: number): string {
     return level === 1 ? "one" : "many";
 }
+const ReaderKey = Symbol();
+const readReaderOwner = (vm: object) => (vm as {
+    [ReaderKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[ReaderKey];
 const Reader = (Vue as VueConstructor<Vue & {
     readonly context_level_2: () => number;
 }>).extend({
@@ -19,12 +25,15 @@ const Reader = (Vue as VueConstructor<Vue & {
     data() {
         const $vm = this;
         const context_level = $vm.context_level_2;
-        return {
-            puiRender: (h: CreateElement): VNode => h("span", {}, [text(context_level())])
-        };
+        Object.defineProperty($vm, ReaderKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {}, [text(context_level())])
+            }
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readReaderOwner(this).render(h);
     }
 });
 export { Reader };

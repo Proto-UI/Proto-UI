@@ -16,6 +16,14 @@ export interface StateNamesHandle extends StateNamesProjection {
     "set-left"(value_3: number): ActionDispatch<void>;
     "set-right"(value_3: number): ActionDispatch<void>;
 }
+const StateNamesKey = Symbol();
+const readStateNamesOwner = (vm: object) => (vm as {
+    [StateNamesKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: StateNamesHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[StateNamesKey];
 const StateNames = Vue.extend({
     name: "StateNames",
     props: {
@@ -23,9 +31,6 @@ const StateNames = Vue.extend({
             type: null as unknown as PropType<(projection: StateNamesProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -66,33 +71,44 @@ const StateNames = Vue.extend({
                 return committed;
             });
         }
-        return {
-            puiRender: (h: CreateElement): VNode => h("span", {
-                style: readCallback($vm.appearance, "StateNames.appearance")?.(Object.freeze({
-                    left: stateCell.value["st_value:1"],
-                    right: stateCell.value["st_value:3"]
-                }))
-            }, [text(stateCell.value["st_value:1"]), ":", text_3(stateCell.value["st_value:3"])]),
-            handle: Object.freeze({
-                get left(): number {
-                    $owner.read();
-                    return stateCell.value["st_value:1"];
-                },
-                get right(): number {
-                    $owner.read();
-                    return stateCell.value["st_value:3"];
-                },
-                apply: apply,
-                "set-left": set_left,
-                "set-right": set_right
-            }),
-            puiDispose() {
-                $owner.release();
+        Object.defineProperty($vm, StateNamesKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {
+                    style: readCallback($vm.appearance, "StateNames.appearance")?.(Object.freeze({
+                        left: stateCell.value["st_value:1"],
+                        right: stateCell.value["st_value:3"]
+                    }))
+                }, [text(stateCell.value["st_value:1"]), ":", text_3(stateCell.value["st_value:3"])]),
+                handle: Object.freeze({
+                    get left(): number {
+                        $owner.read();
+                        return stateCell.value["st_value:1"];
+                    },
+                    get right(): number {
+                        $owner.read();
+                        return stateCell.value["st_value:3"];
+                    },
+                    apply: apply,
+                    "set-left": set_left,
+                    "set-right": set_right
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readStateNamesOwner(this).render(h);
+    },
+    computed: {
+        handle(): StateNamesHandle {
+            return readStateNamesOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readStateNamesOwner(this).beforeDestroy();
     }
 });
 export { StateNames };

@@ -28,6 +28,14 @@ export interface TransportBadgeProjection {
 }
 export interface TransportBadgeHandle extends TransportBadgeProjection {
 }
+const TransportBadgeKey = Symbol();
+const readTransportBadgeOwner = (vm: object) => (vm as {
+    [TransportBadgeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: TransportBadgeHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[TransportBadgeKey];
 const TransportBadge = Vue.extend({
     name: "TransportBadge",
     props: {
@@ -44,9 +52,6 @@ const TransportBadge = Vue.extend({
             default: undefined
         }
     },
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => ({
@@ -54,36 +59,47 @@ const TransportBadge = Vue.extend({
             tone: $vm.tone as unknown === undefined ? "offline" : readText($vm.tone, "TransportBadge.tone")
         }));
         const $initialInputs = $owner.read();
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const $renderInputs = $owner.read();
-                return h("span", {
-                    class: style_3($renderInputs.tone).join(" "),
-                    style: readCallback($vm.appearance, "TransportBadge.appearance")?.(Object.freeze({
-                        label: $renderInputs.label,
-                        tone: $renderInputs.tone
-                    }))
-                }, [h("i", {
-                        class: Object.freeze(["shenko-status-dot"]).join(" ")
-                    }, []), $renderInputs.label]);
-            })(),
-            handle: Object.freeze({
-                get label(): string {
-                    const $inputs = $owner.read();
-                    return $inputs.label;
-                },
-                get tone(): string {
-                    const $inputs = $owner.read();
-                    return $inputs.tone;
+        Object.defineProperty($vm, TransportBadgeKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {
+                        class: style_3($renderInputs.tone).join(" "),
+                        style: readCallback($vm.appearance, "TransportBadge.appearance")?.(Object.freeze({
+                            label: $renderInputs.label,
+                            tone: $renderInputs.tone
+                        }))
+                    }, [h("i", {
+                            class: Object.freeze(["shenko-status-dot"]).join(" ")
+                        }, []), $renderInputs.label]);
+                })(),
+                handle: Object.freeze({
+                    get label(): string {
+                        const $inputs = $owner.read();
+                        return $inputs.label;
+                    },
+                    get tone(): string {
+                        const $inputs = $owner.read();
+                        return $inputs.tone;
+                    }
+                }),
+                beforeDestroy() {
+                    $owner.release();
                 }
-            }),
-            puiDispose() {
-                $owner.release();
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readTransportBadgeOwner(this).render(h);
+    },
+    computed: {
+        handle(): TransportBadgeHandle {
+            return readTransportBadgeOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readTransportBadgeOwner(this).beforeDestroy();
     }
 });
 export { TransportBadge };

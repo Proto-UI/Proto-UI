@@ -7,6 +7,14 @@ export interface PairProjection {
 }
 export interface PairHandle extends PairProjection {
 }
+const PairKey = Symbol();
+const readPairOwner = (vm: object) => (vm as {
+    [PairKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: PairHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[PairKey];
 const Pair = Vue.extend({
     name: "Pair",
     props: {
@@ -15,38 +23,46 @@ const Pair = Vue.extend({
             default: undefined
         }
     },
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => undefined);
         const left_2: boolean = false;
         const right_2: boolean = true;
-        return {
-            puiRender: (h: CreateElement): VNode => h("div", {
-                style: readCallback($vm.appearance, "Pair.appearance")?.(Object.freeze({
-                    left: left_2,
-                    right: right_2
-                }))
-            }, []),
-            handle: Object.freeze({
-                get left(): boolean {
-                    $owner.read();
-                    return left_2;
-                },
-                get right(): boolean {
-                    $owner.read();
-                    return right_2;
+        Object.defineProperty($vm, PairKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {
+                    style: readCallback($vm.appearance, "Pair.appearance")?.(Object.freeze({
+                        left: left_2,
+                        right: right_2
+                    }))
+                }, []),
+                handle: Object.freeze({
+                    get left(): boolean {
+                        $owner.read();
+                        return left_2;
+                    },
+                    get right(): boolean {
+                        $owner.read();
+                        return right_2;
+                    }
+                }),
+                beforeDestroy() {
+                    $owner.release();
                 }
-            }),
-            puiDispose() {
-                $owner.release();
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readPairOwner(this).render(h);
+    },
+    computed: {
+        handle(): PairHandle {
+            return readPairOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readPairOwner(this).beforeDestroy();
     }
 });
 export { Pair };

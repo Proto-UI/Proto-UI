@@ -3,6 +3,18 @@ import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/com
 import { bindInputView } from "@proto.ui/compiler/support/elements";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 
+const LabelKey = Symbol();
+const readLabelOwner = (vm: object) => (vm as {
+    [LabelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly created: () => void;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[LabelKey];
+
 interface LabelInputs {
   readonly instanceAssociations?: InstanceAssociations;
 }
@@ -28,13 +40,26 @@ const Label = Vue.extend({
       $inputs = $published();
       return h("span", {  }, [fn_text()]);
     };
-    return { proto: Object.freeze({ render: $render, init: $init, mount() { $bindInputs($vm.$el); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, LabelKey, { value: { render: $render, created: $init, mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  created(): void { this.proto.init(); },
-  mounted(): void { this.proto.mount(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readLabelOwner(this).render(h);
+  },
+  created() {
+      readLabelOwner(this).created();
+  },
+  mounted() {
+      readLabelOwner(this).mounted();
+  },
+  activated() {
+      readLabelOwner(this).activated();
+  },
+  deactivated() {
+      readLabelOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readLabelOwner(this).beforeDestroy();
+  },
 });
 export { Label };

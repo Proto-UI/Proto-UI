@@ -14,6 +14,19 @@ type Data0 = {
     readonly width: number;
 };
 
+const ExactKey = Symbol();
+const readExactOwner = (vm: object) => (vm as {
+    [ExactKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ExactHandle;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[ExactKey];
+
 interface ExactHandle {
   advance(): ActionDispatch;
 }
@@ -25,7 +38,7 @@ const Exact = Vue.extend({
     const $geometry = new (ViewGeometry)("exact");
     const init_revision: number = 0;
     const init_measured: number = 0;
-    const $st: { st_revision: { readonly value: number }; st_measured: { readonly value: number } } = { st_revision: Object.freeze({ value: init_revision }), st_measured: Object.freeze({ value: init_measured }) };
+    const $st: { st_revision: { readonly value: number }; st_measured: { readonly value: number } } = Vue.observable({ st_revision: Object.freeze({ value: init_revision }), st_measured: Object.freeze({ value: init_measured }) });
     const fn_geometry_revision = (): number => $st.st_revision.value;
     const fn_text = (): string => ($st.st_revision.value === 1 ? "one" : "other");
     const $pubView = (): number => {
@@ -75,14 +88,31 @@ const Exact = Vue.extend({
       const $rev = $pubView();
       $geometry.commit($rev);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, mount() { $bindInputs($vm.$el); }, sync() { $syncPres();  }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, ExactKey, { value: { render: $render, handle: $handle, mounted() { $bindInputs($vm.$el); }, updated() { $syncPres();  }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): ExactHandle { return this.proto.handle; } },
-  mounted(): void { this.proto.mount(); },
-  updated(): void { this.proto.sync(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readExactOwner(this).render(h);
+  },
+  computed: {
+      handle(): ExactHandle {
+          return readExactOwner(this).handle;
+      }
+  },
+  mounted() {
+      readExactOwner(this).mounted();
+  },
+  updated() {
+      readExactOwner(this).updated();
+  },
+  activated() {
+      readExactOwner(this).activated();
+  },
+  deactivated() {
+      readExactOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readExactOwner(this).beforeDestroy();
+  },
 });
 export { Exact, type ExactHandle as ExactHandle };

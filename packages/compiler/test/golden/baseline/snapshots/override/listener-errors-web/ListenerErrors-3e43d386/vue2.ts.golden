@@ -8,6 +8,14 @@ export interface ListenerErrorsHandle extends ListenerErrorsProjection {
     increment(amount: number): ActionDispatch<number>;
     announce(amount: number): ActionDispatch<number>;
 }
+const ListenerErrorsKey = Symbol();
+const readListenerErrorsOwner = (vm: object) => (vm as {
+    [ListenerErrorsKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ListenerErrorsHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[ListenerErrorsKey];
 const ListenerErrors = Vue.extend({
     name: "ListenerErrors",
     props: {
@@ -15,9 +23,6 @@ const ListenerErrors = Vue.extend({
             type: null as unknown as PropType<(projection: ListenerErrorsProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -63,27 +68,38 @@ const ListenerErrors = Vue.extend({
                 return actionValue(sendSignals($owner, $inputs => $inputs.$signal_first?.(operand), $inputs => $inputs.$signal_second?.(operand_2)), operand_3);
             });
         }
-        return {
-            puiRender: (h: CreateElement): VNode => h("span", {
-                style: readCallback($vm.appearance, "ListenerErrors.appearance")?.(Object.freeze({
-                    current: count.value.value
-                }))
-            }, []),
-            handle: Object.freeze({
-                get current(): number {
-                    $owner.read();
-                    return count.value.value;
-                },
-                increment: increment,
-                announce: announce
-            }),
-            puiDispose() {
-                $owner.release();
+        Object.defineProperty($vm, ListenerErrorsKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {
+                    style: readCallback($vm.appearance, "ListenerErrors.appearance")?.(Object.freeze({
+                        current: count.value.value
+                    }))
+                }, []),
+                handle: Object.freeze({
+                    get current(): number {
+                        $owner.read();
+                        return count.value.value;
+                    },
+                    increment: increment,
+                    announce: announce
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readListenerErrorsOwner(this).render(h);
+    },
+    computed: {
+        handle(): ListenerErrorsHandle {
+            return readListenerErrorsOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readListenerErrorsOwner(this).beforeDestroy();
     }
 });
 export { ListenerErrors };

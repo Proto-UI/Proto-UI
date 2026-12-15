@@ -67,6 +67,12 @@ function text_3(optA_2: Data0, optB_2: Data0): string {
 function text_5(leftNum_2: number, rightNum_2: number, leftText_2: string, ok_2: boolean): string {
     return resEq(leftNum_2, rightNum_2, leftText_2, ok_2);
 }
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[PanelKey];
 const Panel = Vue.extend({
     name: "Panel",
     props: {
@@ -101,21 +107,24 @@ const Panel = Vue.extend({
     },
     data() {
         const $vm = this;
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const leftNum = $vm.leftNum as unknown === undefined ? 0 : readNumber($vm.leftNum, "Panel.leftNum");
-                const rightNum = $vm.rightNum as unknown === undefined ? 0 : readNumber($vm.rightNum, "Panel.rightNum");
-                const leftText = $vm.leftText as unknown === undefined ? "a" : readText($vm.leftText, "Panel.leftText");
-                const rightText = $vm.rightText as unknown === undefined ? "a" : readText($vm.rightText, "Panel.rightText");
-                const optA = $vm.optA as unknown === undefined ? omittedInput : presentInput(readText($vm.optA, "Panel.optA"));
-                const optB = $vm.optB as unknown === undefined ? omittedInput : presentInput(readText($vm.optB, "Panel.optB"));
-                const ok = $vm.ok as unknown === undefined ? true : readBool($vm.ok, "Panel.ok");
-                return h("span", {}, [text(leftNum, rightNum, leftText, rightText), ",", text_3(optA, optB), ",", text_5(leftNum, rightNum, leftText, ok)]);
-            })()
-        };
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const leftNum = $vm.leftNum as unknown === undefined ? 0 : readNumber($vm.leftNum, "Panel.leftNum");
+                    const rightNum = $vm.rightNum as unknown === undefined ? 0 : readNumber($vm.rightNum, "Panel.rightNum");
+                    const leftText = $vm.leftText as unknown === undefined ? "a" : readText($vm.leftText, "Panel.leftText");
+                    const rightText = $vm.rightText as unknown === undefined ? "a" : readText($vm.rightText, "Panel.rightText");
+                    const optA = $vm.optA as unknown === undefined ? omittedInput : presentInput(readText($vm.optA, "Panel.optA"));
+                    const optB = $vm.optB as unknown === undefined ? omittedInput : presentInput(readText($vm.optB, "Panel.optB"));
+                    const ok = $vm.ok as unknown === undefined ? true : readBool($vm.ok, "Panel.ok");
+                    return h("span", {}, [text(leftNum, rightNum, leftText, rightText), ",", text_3(optA, optB), ",", text_5(leftNum, rightNum, leftText, ok)]);
+                })()
+            }
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readPanelOwner(this).render(h);
     }
 });
 export { Panel };

@@ -68,11 +68,16 @@ export interface SharedTypesProjection {
 export interface SharedTypesHandle extends SharedTypesProjection {
     accept(value: Data8): ActionDispatch<void>;
 }
+const SharedTypesKey = Symbol();
+const readSharedTypesOwner = (vm: object) => (vm as {
+    [SharedTypesKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: SharedTypesHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[SharedTypesKey];
 const SharedTypes = Vue.extend({
     name: "SharedTypes",
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => undefined);
@@ -87,18 +92,29 @@ const SharedTypes = Vue.extend({
                 return deferAction($owner, $run);
             return $run();
         }
-        return {
-            puiRender: (h: CreateElement): VNode => h("span", {}, []),
-            handle: Object.freeze({
-                accept: accept
-            }),
-            puiDispose() {
-                $owner.release();
+        Object.defineProperty($vm, SharedTypesKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {}, []),
+                handle: Object.freeze({
+                    accept: accept
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readSharedTypesOwner(this).render(h);
+    },
+    computed: {
+        handle(): SharedTypesHandle {
+            return readSharedTypesOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readSharedTypesOwner(this).beforeDestroy();
     }
 });
 export { SharedTypes };

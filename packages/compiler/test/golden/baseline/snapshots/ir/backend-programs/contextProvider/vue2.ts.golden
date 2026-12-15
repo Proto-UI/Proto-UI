@@ -2,6 +2,13 @@ import { missingInput, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 const LEVEL = Symbol("level");
 export { LEVEL as LEVEL };
+const ContextProviderKey = Symbol();
+const readContextProviderOwner = (vm: object) => (vm as {
+    [ContextProviderKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly provide: () => Record<PropertyKey, unknown>;
+    };
+})[ContextProviderKey];
 const ContextProvider = Vue.extend({
     name: "ContextProvider",
     props: {
@@ -10,32 +17,35 @@ const ContextProvider = Vue.extend({
             required: true
         }
     },
-    provide(): Record<PropertyKey, unknown> {
-        return this.puiProvide();
-    },
     data() {
         const $vm = this;
-        return {
-            puiRender: (h: CreateElement): VNode => {
-                const children = (() => {
-                    const value = $vm.value as unknown === undefined ? missingInput("ContextProvider.value") : readText($vm.value, "ContextProvider.value");
-                    return $vm.$slots.default ?? [];
-                })();
-                return children.length === 1 ? children[0]! : h("span", {
-                    style: {
-                        display: "contents"
-                    }
-                }, children);
-            },
-            puiProvide() {
-                return {
-                    [LEVEL]: () => $vm.value as unknown === undefined ? missingInput("ContextProvider.value") : readText($vm.value, "ContextProvider.value")
-                };
+        Object.defineProperty($vm, ContextProviderKey, {
+            value: {
+                render: (h: CreateElement): VNode => {
+                    const children = (() => {
+                        const value = $vm.value as unknown === undefined ? missingInput("ContextProvider.value") : readText($vm.value, "ContextProvider.value");
+                        return $vm.$slots.default ?? [];
+                    })();
+                    return children.length === 1 ? children[0]! : h("span", {
+                        style: {
+                            display: "contents"
+                        }
+                    }, children);
+                },
+                provide() {
+                    return {
+                        [LEVEL]: () => $vm.value as unknown === undefined ? missingInput("ContextProvider.value") : readText($vm.value, "ContextProvider.value")
+                    };
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readContextProviderOwner(this).render(h);
+    },
+    provide(): Record<PropertyKey, unknown> {
+        return readContextProviderOwner(this).provide();
     }
 });
 export { ContextProvider };

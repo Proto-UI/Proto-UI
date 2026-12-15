@@ -18,6 +18,18 @@ type Data1 = {
     readonly shiftKey: boolean;
 };
 
+const InputOwnerKey = Symbol();
+const readInputOwnerOwner = (vm: object) => (vm as {
+    [InputOwnerKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: InputOwnerHandle;
+        readonly provide: () => Record<PropertyKey, unknown>;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[InputOwnerKey];
 const SAMPLE = Symbol("sample");
 const ELIGIBLE = Symbol("eligible");
 export { SAMPLE, ELIGIBLE };
@@ -53,7 +65,7 @@ const InputOwner = (Vue as VueConstructor<Vue & { readonly ctx_sample: () => str
     const $owner = new (LiveInputs)($published);
     const init_eligible: boolean = true;
     const init_peer: boolean = true;
-    const $st: { stateCell: InputOwnerState } = { stateCell: Object.freeze({ eligible: init_eligible, peer: init_peer }) };
+    const $st: { stateCell: InputOwnerState } = Vue.observable({ stateCell: Object.freeze({ eligible: init_eligible, peer: init_peer }) });
     const fn_provide_eligible = (): boolean => $st.stateCell.eligible;
     const fn_proj_eligible = (): boolean => $st.stateCell.eligible;
     const fn_preventDefault = (facts: Data1): boolean => (facts.key === " " ? $st.stateCell.eligible : facts.key === "Pair" && !($st.stateCell.eligible === $st.stateCell.peer));
@@ -189,14 +201,31 @@ const InputOwner = (Vue as VueConstructor<Vue & { readonly ctx_sample: () => str
       $inputs = $published();
       return h("button", { style: $inputs.appearance?.(Object.freeze({ eligible: fn_proj_eligible() })), attrs: { type: "button" } }, [fn_text()]);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, provide: (): Record<PropertyKey, unknown> => ({ [ELIGIBLE]: () => fn_provide_eligible() }), mount() { $bindInputs($vm.$el); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, InputOwnerKey, { value: { render: $render, handle: $handle, provide: () => ({ [ELIGIBLE]: () => fn_provide_eligible() }), mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  provide(): Record<PropertyKey, unknown> { return this.proto.provide(); },
-  computed: { handle(): InputOwnerHandle { return this.proto.handle; } },
-  mounted(): void { this.proto.mount(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readInputOwnerOwner(this).render(h);
+  },
+  computed: {
+      handle(): InputOwnerHandle {
+          return readInputOwnerOwner(this).handle;
+      }
+  },
+  provide(): Record<PropertyKey, unknown> {
+      return readInputOwnerOwner(this).provide();
+  },
+  mounted() {
+      readInputOwnerOwner(this).mounted();
+  },
+  activated() {
+      readInputOwnerOwner(this).activated();
+  },
+  deactivated() {
+      readInputOwnerOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readInputOwnerOwner(this).beforeDestroy();
+  },
 });
 export { InputOwner, type InputOwnerProjection as InputOwnerProjection, type InputOwnerHandle as InputOwnerHandle };

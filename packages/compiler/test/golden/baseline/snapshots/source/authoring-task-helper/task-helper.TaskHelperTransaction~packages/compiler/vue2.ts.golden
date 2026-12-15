@@ -13,6 +13,15 @@ export interface TaskHelperTransactionProjection {
 export interface TaskHelperTransactionHandle extends TaskHelperTransactionProjection {
     submit(first: string, last: string, early: boolean): ActionDispatch<void>;
 }
+const TaskHelperTransactionKey = Symbol();
+const readTaskHelperTransactionOwner = (vm: object) => (vm as {
+    [TaskHelperTransactionKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: TaskHelperTransactionHandle;
+        readonly mounted: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[TaskHelperTransactionKey];
 const TaskHelperTransaction = Vue.extend({
     name: "TaskHelperTransaction",
     props: {
@@ -20,12 +29,6 @@ const TaskHelperTransaction = Vue.extend({
             type: null as unknown as PropType<(projection: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    mounted() {
-        this.puiMount();
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -78,35 +81,49 @@ const TaskHelperTransaction = Vue.extend({
                 return sendSignals($owner, () => $copyTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => copy($view_2, $task_2, operand, operand_2, operand_3), observeNativeTask));
             });
         }
-        return {
-            puiRender: (h: CreateElement): VNode => h("span", {
-                style: readCallback($vm.appearance, "TaskHelperTransaction.appearance")?.(Object.freeze({
-                    message: stateCell.value["st_message:1"],
-                    observed: stateCell.value["st_observed:3"]
-                }))
-            }, [stateCell.value["st_message:1"], " / ", stateCell.value["st_observed:3"]]),
-            handle: Object.freeze({
-                get message(): string {
-                    $owner.read();
-                    return stateCell.value["st_message:1"];
+        Object.defineProperty($vm, TaskHelperTransactionKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {
+                    style: readCallback($vm.appearance, "TaskHelperTransaction.appearance")?.(Object.freeze({
+                        message: stateCell.value["st_message:1"],
+                        observed: stateCell.value["st_observed:3"]
+                    }))
+                }, [stateCell.value["st_message:1"], " / ", stateCell.value["st_observed:3"]]),
+                handle: Object.freeze({
+                    get message(): string {
+                        $owner.read();
+                        return stateCell.value["st_message:1"];
+                    },
+                    get observed(): string {
+                        $owner.read();
+                        return stateCell.value["st_observed:3"];
+                    },
+                    submit: submit
+                }),
+                mounted() {
+                    observeNativeAction(created());
                 },
-                get observed(): string {
-                    $owner.read();
-                    return stateCell.value["st_observed:3"];
-                },
-                submit: submit
-            }),
-            puiMount() {
-                observeNativeAction(created());
-            },
-            puiDispose() {
-                $owner.release();
-                $copyTasks.dispose();
+                beforeDestroy() {
+                    $owner.release();
+                    $copyTasks.dispose();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readTaskHelperTransactionOwner(this).render(h);
+    },
+    computed: {
+        handle(): TaskHelperTransactionHandle {
+            return readTaskHelperTransactionOwner(this).handle;
+        }
+    },
+    mounted() {
+        readTaskHelperTransactionOwner(this).mounted();
+    },
+    beforeDestroy() {
+        readTaskHelperTransactionOwner(this).beforeDestroy();
     }
 });
 export { TaskHelperTransaction };

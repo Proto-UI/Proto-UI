@@ -65,6 +65,59 @@ export function vueInputFrame(props: string, name: string, vue: (name: string) =
   };
 }
 
+// Vue 2 can call render through a Proxy and hooks on the raw instance. A hidden
+// property on the instance gives both receivers the same closure without data proxies.
+export function vue2Instance(
+  key: ts.Identifier,
+  read: ts.Identifier,
+  element: ts.TypeNode,
+  vnode: ts.TypeNode,
+  handle: string | undefined,
+  provides: boolean,
+  hooks: readonly string[]
+) {
+  const renderParams = [param('h', element)];
+  const fields = [
+    readonlyField('render', f.createFunctionTypeNode(undefined, renderParams, vnode)),
+  ];
+  const access = (key: string) => member(call(read, [f.createThis()]), key);
+  const options: ts.ObjectLiteralElementLike[] = [
+    method('render', renderParams, [ret(call(access('render'), [id('h')]))], vnode),
+  ];
+  if (handle) {
+    const type = f.createTypeReferenceNode(handle);
+    fields.push(readonlyField('handle', type));
+    options.push(
+      property('computed', object([method('handle', [], [ret(access('handle'))], type)]))
+    );
+  }
+  if (provides) {
+    const type = f.createTypeReferenceNode('Record', [
+      f.createTypeReferenceNode('PropertyKey'),
+      f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword),
+    ]);
+    fields.push(readonlyField('provide', f.createFunctionTypeNode(undefined, [], type)));
+    options.push(method('provide', [], [ret(call(access('provide')))], type));
+  }
+  for (const name of hooks) {
+    fields.push(readonlyField(name, f.createFunctionTypeNode(undefined, [], scalarType('unit'))));
+    options.push(method(name, [], [stmt(call(access(name)))]));
+  }
+  const instance = f.createTypeLiteralNode([
+    f.createPropertySignature(
+      undefined,
+      f.createComputedPropertyName(key),
+      undefined,
+      f.createTypeLiteralNode(fields)
+    ),
+  ]);
+  const reader = arrow(
+    [param('vm', f.createKeywordTypeNode(ts.SyntaxKind.ObjectKeyword))],
+    f.createElementAccessExpression(f.createAsExpression(id('vm'), instance), key)
+  );
+  return { declarations: [variable(key, call(id('Symbol'))), variable(read, reader)], options };
+}
+
 export type VueApi = typeof vue2LocalBinding | typeof vue3LocalBinding;
 
 /** The two versions use the same language compiler; this binding chooses only SDK operations. */
@@ -101,12 +154,6 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     let model: ts.PropertyAssignment | undefined;
     const watchers: ts.Statement[] = [];
     const inputNames = new Set<string>();
-    // Vue 2 proxies injections, data and normalized props onto the same instance.
-    const delegate = (base: string) => {
-      let name = names.take(base);
-      while (inputNames.has(name)) name = names.take(base);
-      return name;
-    };
     const contextDeclarations: ts.Statement[] = [];
     const contextInjections: {
       name: string;
@@ -214,7 +261,10 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
       },
       contextRead(key, type, debugName, origin): NativeContextRead {
         if (legacy) {
-          const name = delegate(`context_${debugName}`);
+          // Vue 2 still proxies injections and normalized props onto the same instance.
+          let name;
+          do name = names.take(`context_${debugName}`);
+          while (inputNames.has(name));
           contextInjections.push({ name, key, type, debugName, origin });
           return {
             initialize: member(vm, name),
@@ -474,7 +524,6 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           entries.push(method('setup', params, setupBody));
           return [variable(localName, call(vue('defineComponent'), [object(entries)]))];
         }
-        const renderName = delegate('puiRender');
         const createElementType = f.createTypeReferenceNode(vue('CreateElement', true));
         const vnodeType = f.createTypeReferenceNode(vue('VNode', true));
         let renderBody: ts.Expression | ts.Block = view;
@@ -510,53 +559,52 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           undefined,
           renderBody
         );
-        const state: ts.ObjectLiteralElementLike[] = [property(renderName, renderFn)];
-        if (contextProviders) {
-          // Vue 2 calls provide after data. Keep the readers in data's lexical scope.
-          const provideName = delegate('puiProvide');
-          state.push(method(provideName, [], [ret(object(contextProviders))]));
-          // An inferred return here makes Vue 2 infer data from this and this from data.
-          entries.push(
-            method(
-              'provide',
-              [],
-              [ret(call(member(f.createThis(), provideName)))],
-              f.createTypeReferenceNode('Record', [
-                f.createTypeReferenceNode('PropertyKey'),
-                f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword),
-              ])
-            )
-          );
-        }
+        const state: ts.ObjectLiteralElementLike[] = [property('render', renderFn)];
+        if (contextProviders) state.push(method('provide', [], [ret(object(contextProviders))]));
         if (handle)
           state.push(
             property('handle', call(member(id('Object'), 'freeze'), [object(handle.properties)]))
           );
-        const hook = (name: string, base: string, steps: ts.Statement[]) => {
+        const hookNames: string[] = [];
+        const hook = (name: string, steps: ts.Statement[]) => {
           if (!steps.length) return;
-          const key = delegate(base);
-          state.push(method(key, [], steps));
-          entries.push(method(name, [], [stmt(call(member(f.createThis(), key)))]));
+          hookNames.push(name);
+          state.push(method(name, [], steps));
         };
-        hook('created', 'puiWatch', watchers);
-        hook('mounted', 'puiMount', mount);
-        hook('activated', 'puiActivate', [...activityStep(true), ...bindRoot(true)]);
-        hook('deactivated', 'puiDeactivate', [...activityStep(false), ...bindRoot(false)]);
-        hook('beforeDestroy', 'puiDispose', [...activityStep(false), ...dispose]);
+        hook('created', watchers);
+        hook('mounted', mount);
+        hook('activated', [...activityStep(true), ...bindRoot(true)]);
+        hook('deactivated', [...activityStep(false), ...bindRoot(false)]);
+        hook('beforeDestroy', [...activityStep(false), ...dispose]);
+        const key = id(names.take(`${localName}Key`));
+        const instance = vue2Instance(
+          key,
+          id(names.take(`read${localName}Owner`)),
+          createElementType,
+          vnodeType,
+          handle?.typeName,
+          Boolean(contextProviders),
+          hookNames
+        );
+        const attach = call(member(id('Object'), 'defineProperty'), [
+          vm,
+          key,
+          object([property('value', object(state))]),
+        ]);
         entries.push(
           method(
             'data',
             [],
-            [variable(vm, f.createThis()), ...activity, ...body, ...hooks, ret(object(state))]
-          )
-        );
-        entries.push(
-          method(
-            'render',
-            [param(hName, createElementType)],
-            [ret(call(member(f.createThis(), renderName), [h]))],
-            vnodeType
-          )
+            [
+              variable(vm, f.createThis()),
+              ...activity,
+              ...body,
+              ...hooks,
+              stmt(attach),
+              ret(object([])),
+            ]
+          ),
+          ...instance.options
         );
         const Vue = id(imports.addDefault('vue', 'Vue'));
         // Vue 2 does not infer injected instance members from the inject option.
@@ -575,7 +623,10 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
               ])
             )
           : Vue;
-        return [variable(localName, call(member(ctor, 'extend'), [object(entries)]))];
+        return [
+          ...instance.declarations,
+          variable(localName, call(member(ctor, 'extend'), [object(entries)])),
+        ];
       },
       declarations() {
         return contextDeclarations;

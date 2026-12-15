@@ -6,6 +6,12 @@ function caption(label_2: string): string {
 function text(label_2: string): string {
     return caption(label_2);
 }
+const ProfileLabelKey = Symbol();
+const readProfileLabelOwner = (vm: object) => (vm as {
+    [ProfileLabelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[ProfileLabelKey];
 const ProfileLabel = Vue.extend({
     name: "ProfileLabel",
     props: {
@@ -16,15 +22,18 @@ const ProfileLabel = Vue.extend({
     },
     data() {
         const $vm = this;
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const label = $vm.label as unknown === undefined ? "default" : readText($vm.label, "ProfileLabel.label");
-                return h("span", {}, [text(label)]);
-            })()
-        };
+        Object.defineProperty($vm, ProfileLabelKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const label = $vm.label as unknown === undefined ? "default" : readText($vm.label, "ProfileLabel.label");
+                    return h("span", {}, [text(label)]);
+                })()
+            }
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readProfileLabelOwner(this).render(h);
     }
 });
 export { ProfileLabel };

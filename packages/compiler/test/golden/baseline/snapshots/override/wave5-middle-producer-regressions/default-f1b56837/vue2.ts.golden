@@ -3,6 +3,18 @@ import { bindInputView, bindPress } from "@proto.ui/compiler/support/elements";
 import { readBool, readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 
+const InputKey = Symbol();
+const readInputOwner = (vm: object) => (vm as {
+    [InputKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: InputHandle;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[InputKey];
+
 interface InputProjection {
   readonly count: number;
 }
@@ -24,7 +36,7 @@ const Input = Vue.extend({
     const $published = $read; let $inputs!: InputInputs;
     const $owner = new (LiveInputs)($published);
     const init_count: number = 0;
-    const $st: { st_count: { readonly value: number } } = { st_count: Object.freeze({ value: init_count }) };
+    const $st: { st_count: { readonly value: number } } = Vue.observable({ st_count: Object.freeze({ value: init_count }) });
     const fn_acc_disabled = (): boolean => $inputs.disabled;
     const fn_proj_count = (): number => $st.st_count.value;
     const act_inc = (): ActionDispatch => {
@@ -48,13 +60,28 @@ const Input = Vue.extend({
       $inputs = $published();
       return h("button", { style: $inputs.appearance?.(Object.freeze({ count: fn_proj_count() })), attrs: { type: "button", role: "button", "aria-disabled": fn_acc_disabled() ? "true" : "false" } }, []);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, mount() { $bindInputs($vm.$el); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, InputKey, { value: { render: $render, handle: $handle, mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): InputHandle { return this.proto.handle; } },
-  mounted(): void { this.proto.mount(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readInputOwner(this).render(h);
+  },
+  computed: {
+      handle(): InputHandle {
+          return readInputOwner(this).handle;
+      }
+  },
+  mounted() {
+      readInputOwner(this).mounted();
+  },
+  activated() {
+      readInputOwner(this).activated();
+  },
+  deactivated() {
+      readInputOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readInputOwner(this).beforeDestroy();
+  },
 });
 export { Input, type InputProjection as InputProjection, type InputHandle as InputHandle };

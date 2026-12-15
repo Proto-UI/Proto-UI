@@ -8,6 +8,18 @@ type Data0 = {
     readonly pointerButtons: string;
 };
 
+const FlutterGlobalPointerProbeKey = Symbol();
+const readFlutterGlobalPointerProbeOwner = (vm: object) => (vm as {
+    [FlutterGlobalPointerProbeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: FlutterGlobalPointerProbeHandle;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[FlutterGlobalPointerProbeKey];
+
 interface FlutterGlobalPointerProbeProjection {
   readonly count: number;
 }
@@ -27,7 +39,7 @@ const FlutterGlobalPointerProbe = Vue.extend({
     const $published = $read; let $inputs!: FlutterGlobalPointerProbeInputs;
     const $owner = new (LiveInputs)($published);
     const init_count: number = 0;
-    const $st: { st_count: { readonly value: number } } = { st_count: Object.freeze({ value: init_count }) };
+    const $st: { st_count: { readonly value: number } } = Vue.observable({ st_count: Object.freeze({ value: init_count }) });
     const fn_read_count = (): number => $st.st_count.value;
     const act_input0 = (facts: Data0): ActionDispatch => {
       if ($owner.active()) {
@@ -101,13 +113,28 @@ const FlutterGlobalPointerProbe = Vue.extend({
       $inputs = $published();
       return h("div", { style: $inputs.appearance?.(Object.freeze({ count: fn_read_count() })) }, []);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, mount() { $bindInputs($vm.$el); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, FlutterGlobalPointerProbeKey, { value: { render: $render, handle: $handle, mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): FlutterGlobalPointerProbeHandle { return this.proto.handle; } },
-  mounted(): void { this.proto.mount(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readFlutterGlobalPointerProbeOwner(this).render(h);
+  },
+  computed: {
+      handle(): FlutterGlobalPointerProbeHandle {
+          return readFlutterGlobalPointerProbeOwner(this).handle;
+      }
+  },
+  mounted() {
+      readFlutterGlobalPointerProbeOwner(this).mounted();
+  },
+  activated() {
+      readFlutterGlobalPointerProbeOwner(this).activated();
+  },
+  deactivated() {
+      readFlutterGlobalPointerProbeOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readFlutterGlobalPointerProbeOwner(this).beforeDestroy();
+  },
 });
 export { FlutterGlobalPointerProbe, type FlutterGlobalPointerProbeProjection as FlutterGlobalPointerProbeProjection, type FlutterGlobalPointerProbeHandle as FlutterGlobalPointerProbeHandle };

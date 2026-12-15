@@ -18,6 +18,14 @@ export interface TaskBranchesProjection {
 export interface TaskBranchesHandle extends TaskBranchesProjection {
     go(d: number): ActionDispatch<void>;
 }
+const TaskBranchesKey = Symbol();
+const readTaskBranchesOwner = (vm: object) => (vm as {
+    [TaskBranchesKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: TaskBranchesHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[TaskBranchesKey];
 const TaskBranches = Vue.extend({
     name: "TaskBranches",
     props: {
@@ -25,9 +33,6 @@ const TaskBranches = Vue.extend({
             type: null as unknown as PropType<(projection: TaskBranchesProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -152,29 +157,40 @@ const TaskBranches = Vue.extend({
                 return sendSignals($owner, () => $guardedTasks.start($afterCommit => $afterCommit(), ($view_4, $task_4) => guarded($view_4, $task_4, operand), observeNativeTask), () => $retriedTasks.start($afterCommit_2 => $afterCommit_2(), ($view_5, $task_5) => retried($view_5, $task_5, operand_2), observeNativeTask), () => $nestedTasks.start($afterCommit_3 => $afterCommit_3(), ($view_6, $task_6) => nested($view_6, $task_6, operand_3), observeNativeTask));
             });
         }
-        return {
-            puiRender: (h: CreateElement): VNode => h("span", {
-                style: readCallback($vm.appearance, "TaskBranches.appearance")?.(Object.freeze({
-                    status: status.value
-                }))
-            }, [status.value]),
-            handle: Object.freeze({
-                get status(): string {
-                    $owner.read();
-                    return status.value;
-                },
-                go: go
-            }),
-            puiDispose() {
-                $owner.release();
-                $guardedTasks.dispose();
-                $retriedTasks.dispose();
-                $nestedTasks.dispose();
+        Object.defineProperty($vm, TaskBranchesKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {
+                    style: readCallback($vm.appearance, "TaskBranches.appearance")?.(Object.freeze({
+                        status: status.value
+                    }))
+                }, [status.value]),
+                handle: Object.freeze({
+                    get status(): string {
+                        $owner.read();
+                        return status.value;
+                    },
+                    go: go
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                    $guardedTasks.dispose();
+                    $retriedTasks.dispose();
+                    $nestedTasks.dispose();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readTaskBranchesOwner(this).render(h);
+    },
+    computed: {
+        handle(): TaskBranchesHandle {
+            return readTaskBranchesOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readTaskBranchesOwner(this).beforeDestroy();
     }
 });
 export { TaskBranches };

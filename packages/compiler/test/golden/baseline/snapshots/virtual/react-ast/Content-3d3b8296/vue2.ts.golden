@@ -1,21 +1,30 @@
 import Vue, { type CreateElement, type VNode } from "vue";
+const ContentKey = Symbol();
+const readContentOwner = (vm: object) => (vm as {
+    [ContentKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[ContentKey];
 const Content = Vue.extend({
     name: "Content",
     data() {
         const $vm = this;
-        return {
-            puiRender: (h: CreateElement): VNode => {
-                const children = $vm.$slots.default ?? [];
-                return children.length === 1 ? children[0]! : h("span", {
-                    style: {
-                        display: "contents"
-                    }
-                }, children);
+        Object.defineProperty($vm, ContentKey, {
+            value: {
+                render: (h: CreateElement): VNode => {
+                    const children = $vm.$slots.default ?? [];
+                    return children.length === 1 ? children[0]! : h("span", {
+                        style: {
+                            display: "contents"
+                        }
+                    }, children);
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readContentOwner(this).render(h);
     }
 });
 export { Content };

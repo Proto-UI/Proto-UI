@@ -5,6 +5,18 @@ import { readBool, readNumber } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 
+const QuietKey = Symbol();
+const readQuietOwner = (vm: object) => (vm as {
+    [QuietKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[QuietKey];
+
 interface QuietInputs {
   readonly shown: boolean;
   readonly ms: number;
@@ -44,13 +56,26 @@ const Quiet = Vue.extend({
       const $rev = $pubView();
       $geometry.commit($rev);
     };
-    return { proto: Object.freeze({ render: $render, mount() { $bindInputs($vm.$el); }, sync() { $syncPres();  }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, QuietKey, { value: { render: $render, mounted() { $bindInputs($vm.$el); }, updated() { $syncPres();  }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  mounted(): void { this.proto.mount(); },
-  updated(): void { this.proto.sync(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readQuietOwner(this).render(h);
+  },
+  mounted() {
+      readQuietOwner(this).mounted();
+  },
+  updated() {
+      readQuietOwner(this).updated();
+  },
+  activated() {
+      readQuietOwner(this).activated();
+  },
+  deactivated() {
+      readQuietOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readQuietOwner(this).beforeDestroy();
+  },
 });
 export { Quiet };

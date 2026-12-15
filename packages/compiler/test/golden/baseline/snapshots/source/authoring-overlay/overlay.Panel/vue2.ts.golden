@@ -20,6 +20,23 @@ type Data2 = {
     readonly y: number;
 };
 
+const LabelKey = Symbol();
+const readLabelOwner = (vm: object) => (vm as {
+    [LabelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[LabelKey];
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
 const Open = Symbol("open");
 const Caption = Symbol("caption");
 export { Caption };
@@ -41,9 +58,12 @@ const Label = (Vue as VueConstructor<Vue & { readonly ctx_caption: () => string 
     const $render = (h: CreateElement): VNode => {
       return h("i", {  }, [fn_text()]);
     };
-    return { proto: Object.freeze({ render: $render }) };
+    Object.defineProperty($vm, LabelKey, { value: { render: $render } });
+    return {};
   },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readLabelOwner(this).render(h);
+  },
 });
 export { Label };
 
@@ -130,13 +150,26 @@ const Panel = (Vue as VueConstructor<Vue & { readonly ctx_open: () => boolean; r
       $overlay.project();
       $geometry.commit($rev);
     };
-    return { proto: Object.freeze({ render: $render, mount() { $bindInputs(($vm.$refs.overlaySurface as HTMLElement)); }, sync() { $syncPres();  }, act(on: boolean) { $bindInputs(on ? ($vm.$refs.overlaySurface as HTMLElement) : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, PanelKey, { value: { render: $render, mounted() { $bindInputs(($vm.$refs.overlaySurface as HTMLElement)); }, updated() { $syncPres();  }, activated() { $bindInputs(($vm.$refs.overlaySurface as HTMLElement)); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  mounted(): void { this.proto.mount(); },
-  updated(): void { this.proto.sync(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readPanelOwner(this).render(h);
+  },
+  mounted() {
+      readPanelOwner(this).mounted();
+  },
+  updated() {
+      readPanelOwner(this).updated();
+  },
+  activated() {
+      readPanelOwner(this).activated();
+  },
+  deactivated() {
+      readPanelOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readPanelOwner(this).beforeDestroy();
+  },
 });
 export { Panel };

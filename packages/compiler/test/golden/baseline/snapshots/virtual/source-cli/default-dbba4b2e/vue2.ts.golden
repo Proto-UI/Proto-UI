@@ -28,6 +28,14 @@ export interface ReadonlyBadgeProjection {
 }
 export interface ReadonlyBadgeHandle extends ReadonlyBadgeProjection {
 }
+const ReadonlyBadgeKey = Symbol();
+const readReadonlyBadgeOwner = (vm: object) => (vm as {
+    [ReadonlyBadgeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ReadonlyBadgeHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[ReadonlyBadgeKey];
 const ReadonlyBadge = Vue.extend({
     name: "ReadonlyBadge",
     props: {
@@ -44,9 +52,6 @@ const ReadonlyBadge = Vue.extend({
             default: undefined
         }
     },
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => ({
@@ -54,36 +59,47 @@ const ReadonlyBadge = Vue.extend({
             tone: $vm.tone as unknown === undefined ? "offline" : readText($vm.tone, "ReadonlyBadge.tone")
         }));
         const $initialInputs = $owner.read();
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const $renderInputs = $owner.read();
-                return h("span", {
-                    class: style_3($renderInputs.tone).join(" "),
-                    style: readCallback($vm.appearance, "ReadonlyBadge.appearance")?.(Object.freeze({
-                        label: $renderInputs.label,
-                        tone: $renderInputs.tone
-                    }))
-                }, [h("i", {
-                        class: Object.freeze(["shenko-status-dot"]).join(" ")
-                    }, []), $renderInputs.label]);
-            })(),
-            handle: Object.freeze({
-                get label(): string {
-                    const $inputs = $owner.read();
-                    return $inputs.label;
-                },
-                get tone(): string {
-                    const $inputs = $owner.read();
-                    return $inputs.tone;
+        Object.defineProperty($vm, ReadonlyBadgeKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {
+                        class: style_3($renderInputs.tone).join(" "),
+                        style: readCallback($vm.appearance, "ReadonlyBadge.appearance")?.(Object.freeze({
+                            label: $renderInputs.label,
+                            tone: $renderInputs.tone
+                        }))
+                    }, [h("i", {
+                            class: Object.freeze(["shenko-status-dot"]).join(" ")
+                        }, []), $renderInputs.label]);
+                })(),
+                handle: Object.freeze({
+                    get label(): string {
+                        const $inputs = $owner.read();
+                        return $inputs.label;
+                    },
+                    get tone(): string {
+                        const $inputs = $owner.read();
+                        return $inputs.tone;
+                    }
+                }),
+                beforeDestroy() {
+                    $owner.release();
                 }
-            }),
-            puiDispose() {
-                $owner.release();
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readReadonlyBadgeOwner(this).render(h);
+    },
+    computed: {
+        handle(): ReadonlyBadgeHandle {
+            return readReadonlyBadgeOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readReadonlyBadgeOwner(this).beforeDestroy();
     }
 });
 export { ReadonlyBadge };

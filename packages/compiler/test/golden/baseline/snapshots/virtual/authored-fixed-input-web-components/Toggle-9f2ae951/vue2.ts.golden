@@ -9,6 +9,17 @@ type Data0 = {
     readonly value: boolean;
 };
 
+const ToggleKey = Symbol();
+const readToggleOwner = (vm: object) => (vm as {
+    [ToggleKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ToggleHandle;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[ToggleKey];
+
 interface ToggleHandle {
   activate(): ActionDispatch;
 }
@@ -45,12 +56,25 @@ const Toggle = Vue.extend({
       $inputs = $published();
       return h("button", { attrs: { type: "button" }, on: { click: () => { if (!$viewActive || !$owner.active()) return; observeNativeAction(act_activate()); } } }, [fn_text()]);
     };
-    return { proto: Object.freeze({ render: $render, handle: $handle, act(on: boolean) { $viewActive = on; }, dispose() { $owner.release(); } }) };
+    Object.defineProperty($vm, ToggleKey, { value: { render: $render, handle: $handle, activated() { $viewActive = true; }, deactivated() { $viewActive = false; }, beforeDestroy() { $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): ToggleHandle { return this.proto.handle; } },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readToggleOwner(this).render(h);
+  },
+  computed: {
+      handle(): ToggleHandle {
+          return readToggleOwner(this).handle;
+      }
+  },
+  activated() {
+      readToggleOwner(this).activated();
+  },
+  deactivated() {
+      readToggleOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readToggleOwner(this).beforeDestroy();
+  },
 });
 export { Toggle, type ToggleHandle as ToggleHandle };

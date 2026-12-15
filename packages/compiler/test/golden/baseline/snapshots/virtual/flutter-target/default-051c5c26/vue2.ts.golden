@@ -5,11 +5,16 @@ export interface BadgeProjection {
 export interface BadgeHandle extends BadgeProjection {
     act(): ActionDispatch<void>;
 }
+const BadgeKey = Symbol();
+const readBadgeOwner = (vm: object) => (vm as {
+    [BadgeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: BadgeHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[BadgeKey];
 const Badge = Vue.extend({
     name: "Badge",
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => ({
@@ -32,18 +37,29 @@ const Badge = Vue.extend({
                 return sendSignals($owner, $inputs => $inputs.$signal_changed?.(1));
             });
         }
-        return {
-            puiRender: (h: CreateElement): VNode => h("span", {}, []),
-            handle: Object.freeze({
-                act: act
-            }),
-            puiDispose() {
-                $owner.release();
+        Object.defineProperty($vm, BadgeKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {}, []),
+                handle: Object.freeze({
+                    act: act
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readBadgeOwner(this).render(h);
+    },
+    computed: {
+        handle(): BadgeHandle {
+            return readBadgeOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readBadgeOwner(this).beforeDestroy();
     }
 });
 export { Badge };

@@ -21,17 +21,17 @@ function text(_props_3: number): string {
 function text_2(reached_2: boolean): string {
     return reached_2 ? ":yes" : ":no";
 }
+const CounterKey = Symbol();
+const readCounterOwner = (vm: object) => (vm as {
+    [CounterKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[CounterKey];
 const Counter = Vue.extend({
     name: "Counter",
-    activated() {
-        this.puiActivate();
-    },
-    deactivated() {
-        this.puiDeactivate();
-    },
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         let $viewActive = true;
@@ -55,32 +55,44 @@ const Counter = Vue.extend({
             }
             return;
         }
-        return {
-            puiRender: (h: CreateElement): VNode => h("button", {
-                on: {
-                    click: () => {
-                        if (!$viewActive)
-                            return;
-                        increment();
+        Object.defineProperty($vm, CounterKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("button", {
+                    on: {
+                        click: () => {
+                            if (!$viewActive)
+                                return;
+                            increment();
+                        }
+                    },
+                    attrs: {
+                        type: "button"
                     }
+                }, [text(_props_2), text_2(reached)]),
+                activated() {
+                    $viewActive = true;
                 },
-                attrs: {
-                    type: "button"
+                deactivated() {
+                    $viewActive = false;
+                },
+                beforeDestroy() {
+                    $viewActive = false;
                 }
-            }, [text(_props_2), text_2(reached)]),
-            puiActivate() {
-                $viewActive = true;
-            },
-            puiDeactivate() {
-                $viewActive = false;
-            },
-            puiDispose() {
-                $viewActive = false;
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readCounterOwner(this).render(h);
+    },
+    activated() {
+        readCounterOwner(this).activated();
+    },
+    deactivated() {
+        readCounterOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readCounterOwner(this).beforeDestroy();
     }
 });
 export { Counter };

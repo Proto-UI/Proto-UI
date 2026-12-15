@@ -19,17 +19,18 @@ export interface ObservedProjection {
 export interface ObservedHandle extends ObservedProjection {
     toggle(): ActionDispatch<void>;
 }
+const ObservedKey = Symbol();
+const readObservedOwner = (vm: object) => (vm as {
+    [ObservedKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ObservedHandle;
+        readonly provide: () => Record<PropertyKey, unknown>;
+        readonly mounted: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[ObservedKey];
 const Observed = Vue.extend({
     name: "Observed",
-    provide(): Record<PropertyKey, unknown> {
-        return this.puiProvide();
-    },
-    mounted() {
-        this.puiMount();
-    },
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => ({
@@ -56,30 +57,47 @@ const Observed = Vue.extend({
                 return sendSignals($owner, $inputs => $inputs.$signal_changed?.(true));
             });
         }
-        return {
-            puiRender: (h: CreateElement): VNode => h("button", {
-                attrs: {
-                    type: "button"
+        Object.defineProperty($vm, ObservedKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("button", {
+                    attrs: {
+                        type: "button"
+                    }
+                }, ["Toggle"]),
+                provide() {
+                    return {
+                        [ACTIVE]: () => provide_active(active.value)
+                    };
+                },
+                handle: Object.freeze({
+                    toggle: toggle
+                }),
+                mounted() {
+                    observeNativeAction(boot());
+                },
+                beforeDestroy() {
+                    $owner.release();
                 }
-            }, ["Toggle"]),
-            puiProvide() {
-                return {
-                    [ACTIVE]: () => provide_active(active.value)
-                };
-            },
-            handle: Object.freeze({
-                toggle: toggle
-            }),
-            puiMount() {
-                observeNativeAction(boot());
-            },
-            puiDispose() {
-                $owner.release();
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readObservedOwner(this).render(h);
+    },
+    computed: {
+        handle(): ObservedHandle {
+            return readObservedOwner(this).handle;
+        }
+    },
+    provide(): Record<PropertyKey, unknown> {
+        return readObservedOwner(this).provide();
+    },
+    mounted() {
+        readObservedOwner(this).mounted();
+    },
+    beforeDestroy() {
+        readObservedOwner(this).beforeDestroy();
     }
 });
 export { Observed };

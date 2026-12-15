@@ -8,6 +8,18 @@ import Vue, { type CreateElement, type VNode } from "vue";
 type Data1 = () => Focus_evaluationParts["root"];
 type Data2 = {};
 
+const ProbeKey = Symbol();
+const readProbeOwner = (vm: object) => (vm as {
+    [ProbeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ProbeHandle;
+        readonly provide: () => Record<PropertyKey, unknown>;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[ProbeKey];
 interface Focus_evaluationParts {
   readonly root: { readonly focusSelf: (options?: FocusRequestOptions) => void };
 }
@@ -26,7 +38,7 @@ const Probe = Vue.extend({
     const $part_fam_0 = new (PartParticipant)<Focus_evaluationParts, "root">("root", true);
     const init_focused: boolean = false;
     const init_focusVisible: boolean = false;
-    const $st: { st_focused: boolean; st_focusVisible: boolean } = { st_focused: init_focused, st_focusVisible: init_focusVisible };
+    const $st: { st_focused: boolean; st_focusVisible: boolean } = Vue.observable({ st_focused: init_focused, st_focusVisible: init_focusVisible });
     const fn_reason = (value: number): string => "keyboard";
     const fn_objectValue = (value_0: string, value_1: string, value_2: string, value_3: boolean): Data2 => Object.freeze({});
     const fn_focusValue = (value_0: Data1, value_1: Data2): Data1 => value_0;
@@ -63,14 +75,31 @@ const Probe = Vue.extend({
     const $render = (h: CreateElement): VNode => {
       return h("button", { attrs: { type: "button" } }, []);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, provide: (): Record<PropertyKey, unknown> => ({ [Focus_evaluationDomain]: $part_fam_0.domain }), mount() { $bindInputs($vm.$el); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, ProbeKey, { value: { render: $render, handle: $handle, provide: () => ({ [Focus_evaluationDomain]: $part_fam_0.domain }), mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  provide(): Record<PropertyKey, unknown> { return this.proto.provide(); },
-  computed: { handle(): ProbeHandle { return this.proto.handle; } },
-  mounted(): void { this.proto.mount(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readProbeOwner(this).render(h);
+  },
+  computed: {
+      handle(): ProbeHandle {
+          return readProbeOwner(this).handle;
+      }
+  },
+  provide(): Record<PropertyKey, unknown> {
+      return readProbeOwner(this).provide();
+  },
+  mounted() {
+      readProbeOwner(this).mounted();
+  },
+  activated() {
+      readProbeOwner(this).activated();
+  },
+  deactivated() {
+      readProbeOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readProbeOwner(this).beforeDestroy();
+  },
 });
 export { Probe, type ProbeHandle as ProbeHandle };

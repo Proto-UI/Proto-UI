@@ -10,6 +10,14 @@ export interface CreatedHandle extends CreatedProjection {
     alias2(a0: string): ActionDispatch<void>;
     alias3(a0: string): ActionDispatch<void>;
 }
+const CreatedKey = Symbol();
+const readCreatedOwner = (vm: object) => (vm as {
+    [CreatedKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: CreatedHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[CreatedKey];
 const Created = Vue.extend({
     name: "Created",
     props: {
@@ -17,9 +25,6 @@ const Created = Vue.extend({
             type: null as unknown as PropType<(projection: CreatedProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -36,29 +41,40 @@ const Created = Vue.extend({
                 return committed;
             });
         }
-        return {
-            puiRender: (h: CreateElement): VNode => h("div", {
-                style: readCallback($vm.appearance, "Created.appearance")?.(Object.freeze({
-                    phase: phase.value
-                }))
-            }, [phase.value]),
-            handle: Object.freeze({
-                get phase(): string {
-                    $owner.read();
-                    return phase.value;
-                },
-                canonical: act,
-                alias1: act,
-                alias2: act,
-                alias3: act
-            }),
-            puiDispose() {
-                $owner.release();
+        Object.defineProperty($vm, CreatedKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {
+                    style: readCallback($vm.appearance, "Created.appearance")?.(Object.freeze({
+                        phase: phase.value
+                    }))
+                }, [phase.value]),
+                handle: Object.freeze({
+                    get phase(): string {
+                        $owner.read();
+                        return phase.value;
+                    },
+                    canonical: act,
+                    alias1: act,
+                    alias2: act,
+                    alias3: act
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readCreatedOwner(this).render(h);
+    },
+    computed: {
+        handle(): CreatedHandle {
+            return readCreatedOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readCreatedOwner(this).beforeDestroy();
     }
 });
 export { Created };

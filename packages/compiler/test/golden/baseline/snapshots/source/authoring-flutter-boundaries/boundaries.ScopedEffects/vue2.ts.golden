@@ -2,6 +2,15 @@ import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, dispat
 import { readBool, readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 
+const ScopedEffectsKey = Symbol();
+const readScopedEffectsOwner = (vm: object) => (vm as {
+    [ScopedEffectsKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ScopedEffectsHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[ScopedEffectsKey];
+
 interface ScopedEffectsProjection {
   readonly value: number;
 }
@@ -22,7 +31,7 @@ const ScopedEffects = Vue.extend({
     const $published = $read; let $inputs!: ScopedEffectsInputs;
     const $owner = new (LiveInputs)($published);
     const init_value: number = 0;
-    const $st: { st_value: { readonly value: number } } = { st_value: Object.freeze({ value: init_value }) };
+    const $st: { st_value: { readonly value: number } } = Vue.observable({ st_value: Object.freeze({ value: init_value }) });
     const fn_obs_0 = (): number => $st.st_value.value;
     const fn_proj_value = (): number => $st.st_value.value;
     const fn_text = (): string => "effects";
@@ -92,10 +101,19 @@ const ScopedEffects = Vue.extend({
       $inputs = $published();
       return h("span", { style: $inputs.appearance?.(Object.freeze({ value: fn_proj_value() })) }, [fn_text()]);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); } }) };
+    Object.defineProperty($vm, ScopedEffectsKey, { value: { render: $render, handle: $handle, beforeDestroy() { $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): ScopedEffectsHandle { return this.proto.handle; } },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readScopedEffectsOwner(this).render(h);
+  },
+  computed: {
+      handle(): ScopedEffectsHandle {
+          return readScopedEffectsOwner(this).handle;
+      }
+  },
+  beforeDestroy() {
+      readScopedEffectsOwner(this).beforeDestroy();
+  },
 });
 export { ScopedEffects, type ScopedEffectsProjection as ScopedEffectsProjection, type ScopedEffectsHandle as ScopedEffectsHandle };

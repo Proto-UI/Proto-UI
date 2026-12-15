@@ -44,6 +44,19 @@ type Data7 = {
     readonly value: string;
 };
 
+const SingleKey = Symbol();
+const readSingleOwner = (vm: object) => (vm as {
+    [SingleKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: SingleHandle;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[SingleKey];
+
 interface SingleHandle {
   rename(a0: string): ActionDispatch;
   focusSelf(options?: FocusRequestOptions): void;
@@ -78,7 +91,7 @@ const Single = Vue.extend({
     const init_focused: boolean = false;
     const init_focusVisible: boolean = false;
     const init_suffix: string = "";
-    const $st: { st_focused: boolean; st_focusVisible: boolean; st_suffix: string } = { st_focused: init_focused, st_focusVisible: init_focusVisible, st_suffix: init_suffix };
+    const $st: { st_focused: boolean; st_focusVisible: boolean; st_suffix: string } = Vue.observable({ st_focused: init_focused, st_focusVisible: init_focusVisible, st_suffix: init_suffix });
     const fn_name = (): string => ($inputs.fieldName + $st.st_suffix);
     const fn_focus_disabled = (): boolean => $inputs.disabled;
     const fn_text_control_value = (): Data0 => $inputs.value;
@@ -159,14 +172,31 @@ const Single = Vue.extend({
       $inputs = $published();
       return h("input", { attrs: { tabindex: (fn_focus_disabled() ? "-1" : "0") } }, []);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, mount() { $bindInputs($vm.$el); }, sync() { $syncNative(); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, SingleKey, { value: { render: $render, handle: $handle, mounted() { $bindInputs($vm.$el); }, updated() { $syncNative(); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): SingleHandle { return this.proto.handle; } },
-  mounted(): void { this.proto.mount(); },
-  updated(): void { this.proto.sync(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readSingleOwner(this).render(h);
+  },
+  computed: {
+      handle(): SingleHandle {
+          return readSingleOwner(this).handle;
+      }
+  },
+  mounted() {
+      readSingleOwner(this).mounted();
+  },
+  updated() {
+      readSingleOwner(this).updated();
+  },
+  activated() {
+      readSingleOwner(this).activated();
+  },
+  deactivated() {
+      readSingleOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readSingleOwner(this).beforeDestroy();
+  },
 });
 export { Single, type SingleHandle as SingleHandle };

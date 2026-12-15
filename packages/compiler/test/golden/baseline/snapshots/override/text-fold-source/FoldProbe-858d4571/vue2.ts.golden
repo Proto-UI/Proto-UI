@@ -5,6 +5,13 @@ function protoTextFold(v: string): string {
     return v.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
+const FoldProbeKey = Symbol();
+const readFoldProbeOwner = (vm: object) => (vm as {
+    [FoldProbeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[FoldProbeKey];
+
 interface FoldProbeInputs {
   readonly value: string;
 }
@@ -25,8 +32,11 @@ const FoldProbe = Vue.extend({
       $inputs = $published();
       return h("span", {  }, [fn_text(), fn_text_2(), fn_text_3()]);
     };
-    return { proto: Object.freeze({ render: $render }) };
+    Object.defineProperty($vm, FoldProbeKey, { value: { render: $render } });
+    return {};
   },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readFoldProbeOwner(this).render(h);
+  },
 });
 export { FoldProbe };

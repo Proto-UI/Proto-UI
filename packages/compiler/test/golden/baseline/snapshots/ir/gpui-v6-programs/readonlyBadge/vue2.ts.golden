@@ -17,6 +17,14 @@ export interface DeliveryBadgeProjection {
 }
 export interface DeliveryBadgeHandle extends DeliveryBadgeProjection {
 }
+const DeliveryBadgeKey = Symbol();
+const readDeliveryBadgeOwner = (vm: object) => (vm as {
+    [DeliveryBadgeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: DeliveryBadgeHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[DeliveryBadgeKey];
 const DeliveryBadge = Vue.extend({
     name: "DeliveryBadge",
     props: {
@@ -33,9 +41,6 @@ const DeliveryBadge = Vue.extend({
             default: undefined
         }
     },
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => ({
@@ -43,28 +48,39 @@ const DeliveryBadge = Vue.extend({
             caption: $vm.caption as unknown === undefined ? missingInput("DeliveryBadge.caption") : readText($vm.caption, "DeliveryBadge.caption")
         }));
         const $initialInputs = $owner.read();
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const $renderInputs = $owner.read();
-                return h("span", {
-                    style: readCallback($vm.appearance, "DeliveryBadge.appearance")?.(Object.freeze({
-                        available: $renderInputs.connected
-                    }))
-                }, [badgeLabel($renderInputs.connected, $renderInputs.caption)]);
-            })(),
-            handle: Object.freeze({
-                get available(): boolean {
-                    const $inputs = $owner.read();
-                    return $inputs.connected;
+        Object.defineProperty($vm, DeliveryBadgeKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {
+                        style: readCallback($vm.appearance, "DeliveryBadge.appearance")?.(Object.freeze({
+                            available: $renderInputs.connected
+                        }))
+                    }, [badgeLabel($renderInputs.connected, $renderInputs.caption)]);
+                })(),
+                handle: Object.freeze({
+                    get available(): boolean {
+                        const $inputs = $owner.read();
+                        return $inputs.connected;
+                    }
+                }),
+                beforeDestroy() {
+                    $owner.release();
                 }
-            }),
-            puiDispose() {
-                $owner.release();
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readDeliveryBadgeOwner(this).render(h);
+    },
+    computed: {
+        handle(): DeliveryBadgeHandle {
+            return readDeliveryBadgeOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readDeliveryBadgeOwner(this).beforeDestroy();
     }
 });
 export { DeliveryBadge };

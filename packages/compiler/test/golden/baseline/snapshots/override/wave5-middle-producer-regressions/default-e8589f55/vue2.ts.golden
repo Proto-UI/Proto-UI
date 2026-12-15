@@ -61,6 +61,14 @@ export interface InputProjection {
 export interface InputHandle extends InputProjection {
     probe(): ActionDispatch<void>;
 }
+const InputKey = Symbol();
+const readInputOwner = (vm: object) => (vm as {
+    [InputKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: InputHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[InputKey];
 const Input = (Vue as VueConstructor<Vue & {
     readonly context_flag_2: () => boolean;
     readonly context_maybe_2: () => Data0;
@@ -86,9 +94,6 @@ const Input = (Vue as VueConstructor<Vue & {
             from: Outcome,
             default: () => missingProvider("outcome", "Input.outcome")
         }
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -129,26 +134,37 @@ const Input = (Vue as VueConstructor<Vue & {
                 return committed;
             });
         }
-        return {
-            puiRender: (h: CreateElement): VNode => h("div", {
-                style: readCallback($vm.appearance, "Input.appearance")?.(Object.freeze({
-                    out: out.value.value
-                }))
-            }, []),
-            handle: Object.freeze({
-                get out(): number {
-                    $owner.read();
-                    return out.value.value;
-                },
-                probe: probe
-            }),
-            puiDispose() {
-                $owner.release();
+        Object.defineProperty($vm, InputKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {
+                    style: readCallback($vm.appearance, "Input.appearance")?.(Object.freeze({
+                        out: out.value.value
+                    }))
+                }, []),
+                handle: Object.freeze({
+                    get out(): number {
+                        $owner.read();
+                        return out.value.value;
+                    },
+                    probe: probe
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readInputOwner(this).render(h);
+    },
+    computed: {
+        handle(): InputHandle {
+            return readInputOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readInputOwner(this).beforeDestroy();
     }
 });
 export { Input };

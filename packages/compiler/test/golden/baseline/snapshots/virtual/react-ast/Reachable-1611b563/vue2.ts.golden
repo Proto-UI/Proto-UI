@@ -10,17 +10,26 @@ function label(value: boolean): string {
 function text(flag_2: boolean): string {
     return label(flag_2);
 }
+const ReachableKey = Symbol();
+const readReachableOwner = (vm: object) => (vm as {
+    [ReachableKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[ReachableKey];
 const Reachable = Vue.extend({
     name: "Reachable",
     data() {
         const $vm = this;
         const flag: boolean = true;
-        return {
-            puiRender: (h: CreateElement): VNode => h("span", {}, [text(flag)])
-        };
+        Object.defineProperty($vm, ReachableKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {}, [text(flag)])
+            }
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readReachableOwner(this).render(h);
     }
 });
 export { Reachable };

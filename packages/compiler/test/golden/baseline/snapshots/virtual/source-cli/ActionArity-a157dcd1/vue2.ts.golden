@@ -28,6 +28,14 @@ export interface ActionArityHandle extends ActionArityProjection {
     act2(input0: Data0, input1: Data1): ActionDispatch<void>;
     act3(input0: Data0, input1: Data1, input2: Data2): ActionDispatch<void>;
 }
+const ActionArityKey = Symbol();
+const readActionArityOwner = (vm: object) => (vm as {
+    [ActionArityKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ActionArityHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[ActionArityKey];
 const ActionArity = Vue.extend({
     name: "ActionArity",
     props: {
@@ -35,9 +43,6 @@ const ActionArity = Vue.extend({
             type: null as unknown as PropType<(projection: ActionArityProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -81,29 +86,40 @@ const ActionArity = Vue.extend({
                 return committed;
             });
         }
-        return {
-            puiRender: (h: CreateElement): VNode => h("div", {
-                style: readCallback($vm.appearance, "ActionArity.appearance")?.(Object.freeze({
-                    last: last.value
-                }))
-            }, []),
-            handle: Object.freeze({
-                get last(): string {
-                    $owner.read();
-                    return last.value;
-                },
-                act0: act0,
-                act1: act1,
-                act2: act2,
-                act3: act3
-            }),
-            puiDispose() {
-                $owner.release();
+        Object.defineProperty($vm, ActionArityKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {
+                    style: readCallback($vm.appearance, "ActionArity.appearance")?.(Object.freeze({
+                        last: last.value
+                    }))
+                }, []),
+                handle: Object.freeze({
+                    get last(): string {
+                        $owner.read();
+                        return last.value;
+                    },
+                    act0: act0,
+                    act1: act1,
+                    act2: act2,
+                    act3: act3
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readActionArityOwner(this).render(h);
+    },
+    computed: {
+        handle(): ActionArityHandle {
+            return readActionArityOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readActionArityOwner(this).beforeDestroy();
     }
 });
 export { ActionArity };

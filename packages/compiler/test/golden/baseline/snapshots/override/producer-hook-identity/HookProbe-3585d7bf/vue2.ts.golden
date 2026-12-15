@@ -1,5 +1,12 @@
 import Vue, { type CreateElement, type VNode } from "vue";
 
+const HookProbeKey = Symbol();
+const readHookProbeOwner = (vm: object) => (vm as {
+    [HookProbeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[HookProbeKey];
+
 const HookProbe = Vue.extend({
   name: "HookProbe",
   data() {
@@ -7,8 +14,11 @@ const HookProbe = Vue.extend({
     const $render = (h: CreateElement): VNode => {
       return h("span", {  }, []);
     };
-    return { proto: Object.freeze({ render: $render }) };
+    Object.defineProperty($vm, HookProbeKey, { value: { render: $render } });
+    return {};
   },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readHookProbeOwner(this).render(h);
+  },
 });
 export { HookProbe };

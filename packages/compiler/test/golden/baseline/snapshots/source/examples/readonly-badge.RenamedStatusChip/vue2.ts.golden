@@ -28,6 +28,14 @@ export interface RenamedStatusChipProjection {
 }
 export interface RenamedStatusChipHandle extends RenamedStatusChipProjection {
 }
+const RenamedStatusChipKey = Symbol();
+const readRenamedStatusChipOwner = (vm: object) => (vm as {
+    [RenamedStatusChipKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: RenamedStatusChipHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[RenamedStatusChipKey];
 const RenamedStatusChip = Vue.extend({
     name: "RenamedStatusChip",
     props: {
@@ -44,9 +52,6 @@ const RenamedStatusChip = Vue.extend({
             default: undefined
         }
     },
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => ({
@@ -54,36 +59,47 @@ const RenamedStatusChip = Vue.extend({
             tone: $vm.tone as unknown === undefined ? "offline" : readText($vm.tone, "RenamedStatusChip.tone")
         }));
         const $initialInputs = $owner.read();
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const $renderInputs = $owner.read();
-                return h("span", {
-                    class: style_3($renderInputs.tone).join(" "),
-                    style: readCallback($vm.appearance, "RenamedStatusChip.appearance")?.(Object.freeze({
-                        label: $renderInputs.label,
-                        tone: $renderInputs.tone
-                    }))
-                }, [h("i", {
-                        class: Object.freeze(["shenko-status-dot"]).join(" ")
-                    }, []), $renderInputs.label]);
-            })(),
-            handle: Object.freeze({
-                get label(): string {
-                    const $inputs = $owner.read();
-                    return $inputs.label;
-                },
-                get tone(): string {
-                    const $inputs = $owner.read();
-                    return $inputs.tone;
+        Object.defineProperty($vm, RenamedStatusChipKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {
+                        class: style_3($renderInputs.tone).join(" "),
+                        style: readCallback($vm.appearance, "RenamedStatusChip.appearance")?.(Object.freeze({
+                            label: $renderInputs.label,
+                            tone: $renderInputs.tone
+                        }))
+                    }, [h("i", {
+                            class: Object.freeze(["shenko-status-dot"]).join(" ")
+                        }, []), $renderInputs.label]);
+                })(),
+                handle: Object.freeze({
+                    get label(): string {
+                        const $inputs = $owner.read();
+                        return $inputs.label;
+                    },
+                    get tone(): string {
+                        const $inputs = $owner.read();
+                        return $inputs.tone;
+                    }
+                }),
+                beforeDestroy() {
+                    $owner.release();
                 }
-            }),
-            puiDispose() {
-                $owner.release();
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readRenamedStatusChipOwner(this).render(h);
+    },
+    computed: {
+        handle(): RenamedStatusChipHandle {
+            return readRenamedStatusChipOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readRenamedStatusChipOwner(this).beforeDestroy();
     }
 });
 export { RenamedStatusChip };

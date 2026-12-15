@@ -17,6 +17,14 @@ function initialize_local(value_2: Data0, fallback_2: string): string {
         return fallback_2;
     }
 }
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly created: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
 const Panel = Vue.extend({
     name: "Panel",
     model: {
@@ -33,12 +41,6 @@ const Panel = Vue.extend({
             default: "init"
         }
     },
-    created() {
-        this.puiWatch();
-    },
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => ({
@@ -52,28 +54,37 @@ const Panel = Vue.extend({
         const local = Vue.observable({
             value: initialize_local($initialInputs.value, $initialInputs.fallback) as string
         });
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const $renderInputs = $owner.read();
-                return h("span", {}, [local.value]);
-            })(),
-            puiWatch() {
-                $vm.$watch(() => [$vm.value], () => {
-                    const $after = $owner.read();
-                    observeCallback(dispatchAction($owner, () => {
-                        if ($after.value.kind === "present" && !(local.value === $after.value.value)) {
-                            local.value = $after.value.kind === "present" ? $after.value.value : local.value;
-                        }
-                    }));
-                });
-            },
-            puiDispose() {
-                $owner.release();
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {}, [local.value]);
+                })(),
+                created() {
+                    $vm.$watch(() => [$vm.value], () => {
+                        const $after = $owner.read();
+                        observeCallback(dispatchAction($owner, () => {
+                            if ($after.value.kind === "present" && !(local.value === $after.value.value)) {
+                                local.value = $after.value.kind === "present" ? $after.value.value : local.value;
+                            }
+                        }));
+                    });
+                },
+                beforeDestroy() {
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readPanelOwner(this).render(h);
+    },
+    created() {
+        readPanelOwner(this).created();
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
     }
 });
 export { Panel };

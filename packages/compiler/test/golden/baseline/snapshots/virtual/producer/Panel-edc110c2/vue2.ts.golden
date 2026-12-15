@@ -6,6 +6,14 @@ export interface PanelProjection {
 export interface PanelHandle extends PanelProjection {
     act(): ActionDispatch<void>;
 }
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: PanelHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
 const Panel = Vue.extend({
     name: "Panel",
     props: {
@@ -13,9 +21,6 @@ const Panel = Vue.extend({
             type: null as unknown as PropType<boolean>,
             default: false
         }
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -43,21 +48,32 @@ const Panel = Vue.extend({
                 return deferAction($owner, $run);
             return $run($owner.read());
         }
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const $renderInputs = $owner.read();
-                return h("div", {}, []);
-            })(),
-            handle: Object.freeze({
-                act: act
-            }),
-            puiDispose() {
-                $owner.release();
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("div", {}, []);
+                })(),
+                handle: Object.freeze({
+                    act: act
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readPanelOwner(this).render(h);
+    },
+    computed: {
+        handle(): PanelHandle {
+            return readPanelOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
     }
 });
 export { Panel };

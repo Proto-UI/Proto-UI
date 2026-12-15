@@ -17,6 +17,15 @@ export interface CreatedProjection {
 export interface CreatedHandle extends CreatedProjection {
     rename(input: Data1): ActionDispatch<void>;
 }
+const CreatedKey = Symbol();
+const readCreatedOwner = (vm: object) => (vm as {
+    [CreatedKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: CreatedHandle;
+        readonly mounted: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[CreatedKey];
 const Created = Vue.extend({
     name: "Created",
     props: {
@@ -28,12 +37,6 @@ const Created = Vue.extend({
             type: null as unknown as PropType<(projection: CreatedProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    mounted() {
-        this.puiMount();
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -76,33 +79,47 @@ const Created = Vue.extend({
                 return committed;
             });
         }
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const $renderInputs = $owner.read();
-                return h("div", {
-                    style: readCallback($vm.appearance, "Created.appearance")?.(Object.freeze({
-                        phase: phase.value
-                    }))
-                }, [phase.value]);
-            })(),
-            handle: Object.freeze({
-                get phase(): string {
-                    $owner.read();
-                    return phase.value;
+        Object.defineProperty($vm, CreatedKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("div", {
+                        style: readCallback($vm.appearance, "Created.appearance")?.(Object.freeze({
+                            phase: phase.value
+                        }))
+                    }, [phase.value]);
+                })(),
+                handle: Object.freeze({
+                    get phase(): string {
+                        $owner.read();
+                        return phase.value;
+                    },
+                    rename: rename
+                }),
+                mounted() {
+                    observeNativeAction(boot());
+                    observeNativeAction(settle());
                 },
-                rename: rename
-            }),
-            puiMount() {
-                observeNativeAction(boot());
-                observeNativeAction(settle());
-            },
-            puiDispose() {
-                $owner.release();
+                beforeDestroy() {
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readCreatedOwner(this).render(h);
+    },
+    computed: {
+        handle(): CreatedHandle {
+            return readCreatedOwner(this).handle;
+        }
+    },
+    mounted() {
+        readCreatedOwner(this).mounted();
+    },
+    beforeDestroy() {
+        readCreatedOwner(this).beforeDestroy();
     }
 });
 export { Created };

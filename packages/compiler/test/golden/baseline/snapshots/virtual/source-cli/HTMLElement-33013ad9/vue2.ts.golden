@@ -12,6 +12,17 @@ type Data1 = {
     readonly active: boolean;
 };
 
+const HTMLElementKey = Symbol();
+const readHTMLElementOwner = (vm: object) => (vm as {
+    [HTMLElementKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: HTMLElementHandle;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[HTMLElementKey];
+
 interface HTMLElementProjection {
   readonly active: boolean;
   readonly disabled: boolean;
@@ -44,7 +55,7 @@ const HTMLElement = Vue.extend({
     let $viewActive = true;
     $inputs = $published();
     const init_localActive: boolean = $inputs.defaultActive;
-    const $st: { st_localActive: boolean } = { st_localActive: init_localActive };
+    const $st: { st_localActive: boolean } = Vue.observable({ st_localActive: init_localActive });
     const fn_active = (): boolean => {
       const input = $inputs.active;
       return input.kind === "present" ? input.value : $st.st_localActive;
@@ -90,12 +101,25 @@ const HTMLElement = Vue.extend({
       $inputs = $published();
       return h("button", { class: fn_style(), style: $inputs.appearance?.(Object.freeze({ active: fn_active(), disabled: fn_proj_disabled() })), attrs: { type: "button" }, on: { click: () => { if (!$viewActive || !$owner.active()) return; observeNativeAction(act_activate()); } } }, [fn_text()]);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, act(on: boolean) { $viewActive = on; }, dispose() { $owner.release(); } }) };
+    Object.defineProperty($vm, HTMLElementKey, { value: { render: $render, handle: $handle, activated() { $viewActive = true; }, deactivated() { $viewActive = false; }, beforeDestroy() { $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): HTMLElementHandle { return this.proto.handle; } },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readHTMLElementOwner(this).render(h);
+  },
+  computed: {
+      handle(): HTMLElementHandle {
+          return readHTMLElementOwner(this).handle;
+      }
+  },
+  activated() {
+      readHTMLElementOwner(this).activated();
+  },
+  deactivated() {
+      readHTMLElementOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readHTMLElementOwner(this).beforeDestroy();
+  },
 });
 export { HTMLElement, type HTMLElementProjection as HTMLElementProjection, type HTMLElementHandle as HTMLElementHandle };

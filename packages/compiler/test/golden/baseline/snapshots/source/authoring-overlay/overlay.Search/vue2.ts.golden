@@ -9,6 +9,13 @@ function protoTextContains(v: string, q: string): boolean {
     return v.includes(q);
 }
 
+const SearchKey = Symbol();
+const readSearchOwner = (vm: object) => (vm as {
+    [SearchKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[SearchKey];
+
 interface SearchInputs {
   readonly item: string;
   readonly query: string;
@@ -31,8 +38,11 @@ const Search = Vue.extend({
       $inputs = $published();
       return h("span", { class: mergeTwTokensV0([...(fn_when() ? fn_rule_style() : [])]).tokens }, [fn_text()]);
     };
-    return { proto: Object.freeze({ render: $render }) };
+    Object.defineProperty($vm, SearchKey, { value: { render: $render } });
+    return {};
   },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readSearchOwner(this).render(h);
+  },
 });
 export { Search };

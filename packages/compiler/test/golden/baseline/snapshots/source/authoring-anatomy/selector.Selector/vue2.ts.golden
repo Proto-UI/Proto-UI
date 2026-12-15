@@ -20,6 +20,46 @@ type Data5 = {
     readonly shiftKey: boolean;
 };
 
+const GroupKey = Symbol();
+const readGroupOwner = (vm: object) => (vm as {
+    [GroupKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: GroupHandle;
+        readonly provide: () => Record<PropertyKey, unknown>;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[GroupKey];
+const ChoiceKey = Symbol();
+const readChoiceOwner = (vm: object) => (vm as {
+    [ChoiceKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ChoiceHandle;
+        readonly created: () => void;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[ChoiceKey];
+const IndicatorKey = Symbol();
+const readIndicatorOwner = (vm: object) => (vm as {
+    [IndicatorKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[IndicatorKey];
+const SelectorKey = Symbol();
+const readSelectorOwner = (vm: object) => (vm as {
+    [SelectorKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[SelectorKey];
 const selection = Symbol("current choice");
 interface SelectorParts {
   readonly root: { readonly reconcile: () => void; readonly navigate: (a0: string) => void };
@@ -59,7 +99,7 @@ const Group = Vue.extend({
     const $part_fam_0 = new (PartParticipant)<SelectorParts, "root">("root", true);
     const init_active: string = "";
     const init_orderChanges: number = 0;
-    const $st: { stateCell: GroupState } = { stateCell: Object.freeze({ active: init_active, orderChanges: init_orderChanges }) };
+    const $st: { stateCell: GroupState } = Vue.observable({ stateCell: Object.freeze({ active: init_active, orderChanges: init_orderChanges }) });
     const fn_focusValue = (value_0: Data1, value_1: Data4): Data1 => value_0;
     const fn_proj_active = (): string => $st.stateCell.active;
     const fn_proj_orderChanges = (): number => $st.stateCell.orderChanges;
@@ -168,15 +208,32 @@ const Group = Vue.extend({
       $inputs = $published();
       return h("section", { style: $inputs.appearance?.(Object.freeze({ active: fn_proj_active(), orderChanges: fn_proj_orderChanges() })) }, [...($vm.$slots.default ?? [])]);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, provide: (): Record<PropertyKey, unknown> => ({ [selection]: () => fn_provide_current_choice(), [SelectorDomain]: $part_fam_0.domain }), mount() { $bindInputs($vm.$el); observeNativeAction(act_reconcile()); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, GroupKey, { value: { render: $render, handle: $handle, provide: () => ({ [selection]: () => fn_provide_current_choice(), [SelectorDomain]: $part_fam_0.domain }), mounted() { $bindInputs($vm.$el); observeNativeAction(act_reconcile()); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  provide(): Record<PropertyKey, unknown> { return this.proto.provide(); },
-  computed: { handle(): GroupHandle { return this.proto.handle; } },
-  mounted(): void { this.proto.mount(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readGroupOwner(this).render(h);
+  },
+  computed: {
+      handle(): GroupHandle {
+          return readGroupOwner(this).handle;
+      }
+  },
+  provide(): Record<PropertyKey, unknown> {
+      return readGroupOwner(this).provide();
+  },
+  mounted() {
+      readGroupOwner(this).mounted();
+  },
+  activated() {
+      readGroupOwner(this).activated();
+  },
+  deactivated() {
+      readGroupOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readGroupOwner(this).beforeDestroy();
+  },
 });
 export { Group, type GroupProjection as GroupProjection, type GroupHandle as GroupHandle };
 
@@ -218,7 +275,7 @@ const Choice = (Vue as VueConstructor<Vue & { readonly ctx_current_choice: () =>
     const init_focusVisible: boolean = false;
     const init_marks: number = 0;
     const init_index: number = (-1);
-    const $st: { st_focused: boolean; st_focusVisible: boolean; st_marks: { readonly value: number }; st_index: { readonly value: number } } = { st_focused: init_focused, st_focusVisible: init_focusVisible, st_marks: Object.freeze({ value: init_marks }), st_index: Object.freeze({ value: init_index }) };
+    const $st: { st_focused: boolean; st_focusVisible: boolean; st_marks: { readonly value: number }; st_index: { readonly value: number } } = Vue.observable({ st_focused: init_focused, st_focusVisible: init_focusVisible, st_marks: Object.freeze({ value: init_marks }), st_index: Object.freeze({ value: init_index }) });
     const fn_focus_disabled = (): boolean => $inputs.disabled;
     const fn_proj_marks = (): number => $st.st_marks.value;
     const fn_proj_index = (): number => $st.st_index.value;
@@ -329,15 +386,32 @@ const Choice = (Vue as VueConstructor<Vue & { readonly ctx_current_choice: () =>
       $inputs = $published();
       return h("button", { style: $inputs.appearance?.(Object.freeze({ marks: fn_proj_marks(), index: fn_proj_index(), label: fn_proj_label(), disabled: fn_proj_disabled() })), attrs: { type: "button", disabled: fn_disabled(), tabindex: String(fn_tabIndex()) } }, [fn_text()]);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, init: $init, mount() { $bindInputs($vm.$el); observeNativeAction(act_reindex()); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, ChoiceKey, { value: { render: $render, handle: $handle, created: $init, mounted() { $bindInputs($vm.$el); observeNativeAction(act_reindex()); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): ChoiceHandle { return this.proto.handle; } },
-  created(): void { this.proto.init(); },
-  mounted(): void { this.proto.mount(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readChoiceOwner(this).render(h);
+  },
+  computed: {
+      handle(): ChoiceHandle {
+          return readChoiceOwner(this).handle;
+      }
+  },
+  created() {
+      readChoiceOwner(this).created();
+  },
+  mounted() {
+      readChoiceOwner(this).mounted();
+  },
+  activated() {
+      readChoiceOwner(this).activated();
+  },
+  deactivated() {
+      readChoiceOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readChoiceOwner(this).beforeDestroy();
+  },
 });
 export { Choice, type ChoiceProjection as ChoiceProjection, type ChoiceHandle as ChoiceHandle };
 
@@ -359,13 +433,24 @@ const Indicator = (Vue as VueConstructor<Vue & { readonly ctx_current_choice: ()
     const $render = (h: CreateElement): VNode => {
       return h("span", {  }, [fn_text_2()]);
     };
-    return { proto: Object.freeze({ render: $render, mount() { $bindInputs($vm.$el); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, IndicatorKey, { value: { render: $render, mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  mounted(): void { this.proto.mount(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readIndicatorOwner(this).render(h);
+  },
+  mounted() {
+      readIndicatorOwner(this).mounted();
+  },
+  activated() {
+      readIndicatorOwner(this).activated();
+  },
+  deactivated() {
+      readIndicatorOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readIndicatorOwner(this).beforeDestroy();
+  },
 });
 export { Indicator };
 
@@ -379,8 +464,11 @@ const Selector = Vue.extend({
     const $render = (h: CreateElement): VNode => {
       return h("div", {  }, [h(Group, { key: ":" + fn_child_key(), props: {  } }), h(Choice, { key: ":" + fn_child_key_2(), props: {  } }), h(Indicator, { key: ":" + fn_child_key_3(), props: {  } })]);
     };
-    return { proto: Object.freeze({ render: $render }) };
+    Object.defineProperty($vm, SelectorKey, { value: { render: $render } });
+    return {};
   },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readSelectorOwner(this).render(h);
+  },
 });
 export { Selector };

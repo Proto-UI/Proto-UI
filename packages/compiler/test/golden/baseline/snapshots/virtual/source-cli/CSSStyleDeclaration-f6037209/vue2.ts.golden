@@ -28,6 +28,14 @@ export interface CSSStyleDeclarationProjection {
 }
 export interface CSSStyleDeclarationHandle extends CSSStyleDeclarationProjection {
 }
+const CSSStyleDeclarationKey = Symbol();
+const readCSSStyleDeclarationOwner = (vm: object) => (vm as {
+    [CSSStyleDeclarationKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: CSSStyleDeclarationHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[CSSStyleDeclarationKey];
 const CSSStyleDeclaration = Vue.extend({
     name: "CSSStyleDeclaration",
     props: {
@@ -44,9 +52,6 @@ const CSSStyleDeclaration = Vue.extend({
             default: undefined
         }
     },
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => ({
@@ -54,36 +59,47 @@ const CSSStyleDeclaration = Vue.extend({
             tone: $vm.tone as unknown === undefined ? "offline" : readText($vm.tone, "CSSStyleDeclaration.tone")
         }));
         const $initialInputs = $owner.read();
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const $renderInputs = $owner.read();
-                return h("span", {
-                    class: style_3($renderInputs.tone).join(" "),
-                    style: readCallback($vm.appearance, "CSSStyleDeclaration.appearance")?.(Object.freeze({
-                        label: $renderInputs.label,
-                        tone: $renderInputs.tone
-                    }))
-                }, [h("i", {
-                        class: Object.freeze(["shenko-status-dot"]).join(" ")
-                    }, []), $renderInputs.label]);
-            })(),
-            handle: Object.freeze({
-                get label(): string {
-                    const $inputs = $owner.read();
-                    return $inputs.label;
-                },
-                get tone(): string {
-                    const $inputs = $owner.read();
-                    return $inputs.tone;
+        Object.defineProperty($vm, CSSStyleDeclarationKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {
+                        class: style_3($renderInputs.tone).join(" "),
+                        style: readCallback($vm.appearance, "CSSStyleDeclaration.appearance")?.(Object.freeze({
+                            label: $renderInputs.label,
+                            tone: $renderInputs.tone
+                        }))
+                    }, [h("i", {
+                            class: Object.freeze(["shenko-status-dot"]).join(" ")
+                        }, []), $renderInputs.label]);
+                })(),
+                handle: Object.freeze({
+                    get label(): string {
+                        const $inputs = $owner.read();
+                        return $inputs.label;
+                    },
+                    get tone(): string {
+                        const $inputs = $owner.read();
+                        return $inputs.tone;
+                    }
+                }),
+                beforeDestroy() {
+                    $owner.release();
                 }
-            }),
-            puiDispose() {
-                $owner.release();
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readCSSStyleDeclarationOwner(this).render(h);
+    },
+    computed: {
+        handle(): CSSStyleDeclarationHandle {
+            return readCSSStyleDeclarationOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readCSSStyleDeclarationOwner(this).beforeDestroy();
     }
 });
 export { CSSStyleDeclaration };

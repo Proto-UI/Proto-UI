@@ -5,26 +5,35 @@ function shout(s: string, times: number): string {
 function text(): string {
     return shout("ok", 2);
 }
+const PKey = Symbol();
+const readPOwner = (vm: object) => (vm as {
+    [PKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[PKey];
 const P = Vue.extend({
     name: "P",
     data() {
         const $vm = this;
-        return {
-            puiRender: (h: CreateElement): VNode => h("section", {}, [text(), h("svg", {
-                    attrs: {
-                        viewBox: "0 0 4 4",
-                        width: 4
-                    }
-                }, [h("path", {
+        Object.defineProperty($vm, PKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("section", {}, [text(), h("svg", {
                         attrs: {
-                            d: "M0 0h4",
-                            "stroke-width": 2
+                            viewBox: "0 0 4 4",
+                            width: 4
                         }
-                    }, [])])])
-        };
+                    }, [h("path", {
+                            attrs: {
+                                d: "M0 0h4",
+                                "stroke-width": 2
+                            }
+                        }, [])])])
+            }
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readPOwner(this).render(h);
     }
 });
 export { P };

@@ -26,6 +26,18 @@ function sameData3(a: Data3, b: Data3): boolean {
     return a.quiet === b.quiet;
 }
 
+const LifecycleProbeKey = Symbol();
+const readLifecycleProbeOwner = (vm: object) => (vm as {
+    [LifecycleProbeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: LifecycleProbeHandle;
+        readonly created: () => void;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[LifecycleProbeKey];
 const LEVEL = Symbol("level");
 export { LEVEL };
 
@@ -87,7 +99,7 @@ const LifecycleProbe = (Vue as VueConstructor<Vue & { readonly ctx_level: () => 
     const init_pressed: boolean = false;
     const init_left: number = 0;
     const init_right: number = 0;
-    const $st: { stateCell: LifecycleProbeState; st_active: boolean; st_pressed: boolean } = { stateCell: Object.freeze({ left: init_left, right: init_right }), st_active: init_active, st_pressed: init_pressed };
+    const $st: { stateCell: LifecycleProbeState; st_active: boolean; st_pressed: boolean } = Vue.observable({ stateCell: Object.freeze({ left: init_left, right: init_right }), st_active: init_active, st_pressed: init_pressed });
     const fn_shape = (): Data1 => Object.freeze({ zero: $st.stateCell.left === 0 });
     const fn_obs_0 = (): number => $st.stateCell.left;
     const fn_obs_1 = (): number => $st.stateCell.right;
@@ -277,14 +289,31 @@ const LifecycleProbe = (Vue as VueConstructor<Vue & { readonly ctx_level: () => 
       $inputs = $published();
       return h("button", { style: $inputs.appearance?.(Object.freeze({ active: fn_proj_active(), pressed: fn_proj_pressed(), left: fn_proj_left(), right: fn_proj_right() })), attrs: { type: "button" } }, [fn_text()]);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, init: $init, mount() { $bindInputs($vm.$el); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, LifecycleProbeKey, { value: { render: $render, handle: $handle, created: $init, mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): LifecycleProbeHandle { return this.proto.handle; } },
-  created(): void { this.proto.init(); },
-  mounted(): void { this.proto.mount(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readLifecycleProbeOwner(this).render(h);
+  },
+  computed: {
+      handle(): LifecycleProbeHandle {
+          return readLifecycleProbeOwner(this).handle;
+      }
+  },
+  created() {
+      readLifecycleProbeOwner(this).created();
+  },
+  mounted() {
+      readLifecycleProbeOwner(this).mounted();
+  },
+  activated() {
+      readLifecycleProbeOwner(this).activated();
+  },
+  deactivated() {
+      readLifecycleProbeOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readLifecycleProbeOwner(this).beforeDestroy();
+  },
 });
 export { LifecycleProbe, type LifecycleProbeProjection as LifecycleProbeProjection, type LifecycleProbeHandle as LifecycleProbeHandle };

@@ -28,6 +28,14 @@ export interface HTMLSpanElementProjection {
 }
 export interface HTMLSpanElementHandle extends HTMLSpanElementProjection {
 }
+const HTMLSpanElementKey = Symbol();
+const readHTMLSpanElementOwner = (vm: object) => (vm as {
+    [HTMLSpanElementKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: HTMLSpanElementHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[HTMLSpanElementKey];
 const HTMLSpanElement = Vue.extend({
     name: "HTMLSpanElement",
     props: {
@@ -44,9 +52,6 @@ const HTMLSpanElement = Vue.extend({
             default: undefined
         }
     },
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => ({
@@ -54,36 +59,47 @@ const HTMLSpanElement = Vue.extend({
             tone: $vm.tone as unknown === undefined ? "offline" : readText($vm.tone, "HTMLSpanElement.tone")
         }));
         const $initialInputs = $owner.read();
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const $renderInputs = $owner.read();
-                return h("span", {
-                    class: style_3($renderInputs.tone).join(" "),
-                    style: readCallback($vm.appearance, "HTMLSpanElement.appearance")?.(Object.freeze({
-                        label: $renderInputs.label,
-                        tone: $renderInputs.tone
-                    }))
-                }, [h("i", {
-                        class: Object.freeze(["shenko-status-dot"]).join(" ")
-                    }, []), $renderInputs.label]);
-            })(),
-            handle: Object.freeze({
-                get label(): string {
-                    const $inputs = $owner.read();
-                    return $inputs.label;
-                },
-                get tone(): string {
-                    const $inputs = $owner.read();
-                    return $inputs.tone;
+        Object.defineProperty($vm, HTMLSpanElementKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {
+                        class: style_3($renderInputs.tone).join(" "),
+                        style: readCallback($vm.appearance, "HTMLSpanElement.appearance")?.(Object.freeze({
+                            label: $renderInputs.label,
+                            tone: $renderInputs.tone
+                        }))
+                    }, [h("i", {
+                            class: Object.freeze(["shenko-status-dot"]).join(" ")
+                        }, []), $renderInputs.label]);
+                })(),
+                handle: Object.freeze({
+                    get label(): string {
+                        const $inputs = $owner.read();
+                        return $inputs.label;
+                    },
+                    get tone(): string {
+                        const $inputs = $owner.read();
+                        return $inputs.tone;
+                    }
+                }),
+                beforeDestroy() {
+                    $owner.release();
                 }
-            }),
-            puiDispose() {
-                $owner.release();
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readHTMLSpanElementOwner(this).render(h);
+    },
+    computed: {
+        handle(): HTMLSpanElementHandle {
+            return readHTMLSpanElementOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readHTMLSpanElementOwner(this).beforeDestroy();
     }
 });
 export { HTMLSpanElement };

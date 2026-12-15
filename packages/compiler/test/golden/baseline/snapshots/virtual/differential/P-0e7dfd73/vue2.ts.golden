@@ -1,6 +1,13 @@
 import { readNumber, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 
+const PKey = Symbol();
+const readPOwner = (vm: object) => (vm as {
+    [PKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[PKey];
+
 interface PInputs {
   readonly label: string;
   readonly size: number;
@@ -25,8 +32,11 @@ const P = Vue.extend({
       $inputs = $published();
       return h("div", { attrs: { tabindex: String(fn_tabIndex()) } }, [fn_text(), h("span", {  }, [fn_text_2()])]);
     };
-    return { proto: Object.freeze({ render: $render }) };
+    Object.defineProperty($vm, PKey, { value: { render: $render } });
+    return {};
   },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readPOwner(this).render(h);
+  },
 });
 export { P };

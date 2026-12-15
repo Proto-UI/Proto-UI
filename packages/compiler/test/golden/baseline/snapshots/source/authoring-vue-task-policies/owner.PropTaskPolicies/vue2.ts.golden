@@ -20,6 +20,14 @@ export interface PropTaskPoliciesHandle extends PropTaskPoliciesProjection {
     queue(id: string): ActionDispatch<void>;
     submit(id: string): ActionDispatch<void>;
 }
+const PropTaskPoliciesKey = Symbol();
+const readPropTaskPoliciesOwner = (vm: object) => (vm as {
+    [PropTaskPoliciesKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: PropTaskPoliciesHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[PropTaskPoliciesKey];
 const PropTaskPolicies = Vue.extend({
     name: "PropTaskPolicies",
     props: {
@@ -31,9 +39,6 @@ const PropTaskPolicies = Vue.extend({
             type: null as unknown as PropType<(projection: PropTaskPoliciesProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -110,37 +115,48 @@ const PropTaskPolicies = Vue.extend({
                 return sendSignals($owner, () => $parallelTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => parallel($view_3, $task_3, operand), observeNativeTask));
             });
         }
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const $renderInputs = $owner.read();
-                return h("div", {
-                    style: readCallback($vm.appearance, "PropTaskPolicies.appearance")?.(Object.freeze({
-                        serialLog: serialLog.value,
-                        parallelLog: parallelLog.value
-                    }))
-                }, [serialLog.value, " | ", parallelLog.value]);
-            })(),
-            handle: Object.freeze({
-                get serialLog(): string {
-                    $owner.read();
-                    return serialLog.value;
-                },
-                get parallelLog(): string {
-                    $owner.read();
-                    return parallelLog.value;
-                },
-                queue: queue,
-                submit: submit
-            }),
-            puiDispose() {
-                $owner.release();
-                $serialTasks.dispose();
-                $parallelTasks.dispose();
+        Object.defineProperty($vm, PropTaskPoliciesKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("div", {
+                        style: readCallback($vm.appearance, "PropTaskPolicies.appearance")?.(Object.freeze({
+                            serialLog: serialLog.value,
+                            parallelLog: parallelLog.value
+                        }))
+                    }, [serialLog.value, " | ", parallelLog.value]);
+                })(),
+                handle: Object.freeze({
+                    get serialLog(): string {
+                        $owner.read();
+                        return serialLog.value;
+                    },
+                    get parallelLog(): string {
+                        $owner.read();
+                        return parallelLog.value;
+                    },
+                    queue: queue,
+                    submit: submit
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                    $serialTasks.dispose();
+                    $parallelTasks.dispose();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readPropTaskPoliciesOwner(this).render(h);
+    },
+    computed: {
+        handle(): PropTaskPoliciesHandle {
+            return readPropTaskPoliciesOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readPropTaskPoliciesOwner(this).beforeDestroy();
     }
 });
 export { PropTaskPolicies };

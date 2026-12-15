@@ -5,6 +5,25 @@ import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { bindScroll } from "@proto.ui/compiler/support/viewport";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 
+const KidKey = Symbol();
+const readKidOwner = (vm: object) => (vm as {
+    [KidKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[KidKey];
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: PanelHandle;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
+
 const Kid = Vue.extend({
   name: "Kid",
   data() {
@@ -13,9 +32,12 @@ const Kid = Vue.extend({
     const $render = (h: CreateElement): VNode => {
       return h("i", {  }, [fn_text()]);
     };
-    return { renderLocal: $render };
+    Object.defineProperty($vm, KidKey, { value: { render: $render } });
+    return {};
   },
-  render(h: CreateElement): VNode { return this.renderLocal(h); },
+  render(h: CreateElement): VNode {
+      return readKidOwner(this).render(h);
+  },
 });
 export { Kid };
 
@@ -92,14 +114,31 @@ const Panel = Vue.extend({
       const $rev = $pubView();
       $geometry.commit($rev);
     };
-    return { proto: Object.freeze({ render: $render, handle: $handle, mount() { $bindInputs($vm.$el); }, sync() { $syncPres();  }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, PanelKey, { value: { render: $render, handle: $handle, mounted() { $bindInputs($vm.$el); }, updated() { $syncPres();  }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): PanelHandle { return this.proto.handle; } },
-  mounted(): void { this.proto.mount(); },
-  updated(): void { this.proto.sync(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readPanelOwner(this).render(h);
+  },
+  computed: {
+      handle(): PanelHandle {
+          return readPanelOwner(this).handle;
+      }
+  },
+  mounted() {
+      readPanelOwner(this).mounted();
+  },
+  updated() {
+      readPanelOwner(this).updated();
+  },
+  activated() {
+      readPanelOwner(this).activated();
+  },
+  deactivated() {
+      readPanelOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readPanelOwner(this).beforeDestroy();
+  },
 });
 export { Panel, type PanelProjection as PanelProjection, type PanelHandle as PanelHandle };

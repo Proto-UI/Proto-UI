@@ -28,6 +28,14 @@ export interface AuthoringBadgeProjection {
 }
 export interface AuthoringBadgeHandle extends AuthoringBadgeProjection {
 }
+const AuthoringBadgeKey = Symbol();
+const readAuthoringBadgeOwner = (vm: object) => (vm as {
+    [AuthoringBadgeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: AuthoringBadgeHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[AuthoringBadgeKey];
 const AuthoringBadge = Vue.extend({
     name: "AuthoringBadge",
     props: {
@@ -44,9 +52,6 @@ const AuthoringBadge = Vue.extend({
             default: undefined
         }
     },
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => ({
@@ -54,36 +59,47 @@ const AuthoringBadge = Vue.extend({
             tone: $vm.tone as unknown === undefined ? "offline" : readText($vm.tone, "AuthoringBadge.tone")
         }));
         const $initialInputs = $owner.read();
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const $renderInputs = $owner.read();
-                return h("span", {
-                    class: style_3($renderInputs.tone).join(" "),
-                    style: readCallback($vm.appearance, "AuthoringBadge.appearance")?.(Object.freeze({
-                        label: $renderInputs.label,
-                        tone: $renderInputs.tone
-                    }))
-                }, [h("i", {
-                        class: Object.freeze(["shenko-status-dot"]).join(" ")
-                    }, []), $renderInputs.label]);
-            })(),
-            handle: Object.freeze({
-                get label(): string {
-                    const $inputs = $owner.read();
-                    return $inputs.label;
-                },
-                get tone(): string {
-                    const $inputs = $owner.read();
-                    return $inputs.tone;
+        Object.defineProperty($vm, AuthoringBadgeKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {
+                        class: style_3($renderInputs.tone).join(" "),
+                        style: readCallback($vm.appearance, "AuthoringBadge.appearance")?.(Object.freeze({
+                            label: $renderInputs.label,
+                            tone: $renderInputs.tone
+                        }))
+                    }, [h("i", {
+                            class: Object.freeze(["shenko-status-dot"]).join(" ")
+                        }, []), $renderInputs.label]);
+                })(),
+                handle: Object.freeze({
+                    get label(): string {
+                        const $inputs = $owner.read();
+                        return $inputs.label;
+                    },
+                    get tone(): string {
+                        const $inputs = $owner.read();
+                        return $inputs.tone;
+                    }
+                }),
+                beforeDestroy() {
+                    $owner.release();
                 }
-            }),
-            puiDispose() {
-                $owner.release();
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readAuthoringBadgeOwner(this).render(h);
+    },
+    computed: {
+        handle(): AuthoringBadgeHandle {
+            return readAuthoringBadgeOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readAuthoringBadgeOwner(this).beforeDestroy();
     }
 });
 export { AuthoringBadge };

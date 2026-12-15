@@ -14,6 +14,14 @@ export interface RustStringsProjection {
 }
 export interface RustStringsHandle extends RustStringsProjection {
 }
+const RustStringsKey = Symbol();
+const readRustStringsOwner = (vm: object) => (vm as {
+    [RustStringsKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: RustStringsHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[RustStringsKey];
 const RustStrings = Vue.extend({
     name: "RustStrings",
     props: {
@@ -22,56 +30,64 @@ const RustStrings = Vue.extend({
             default: undefined
         }
     },
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => undefined);
-        return {
-            puiRender: (h: CreateElement): VNode => h("span", {
-                style: readCallback($vm.appearance, "RustStrings.appearance")?.(Object.freeze({
-                    paths: "C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\",
-                    controls: "\0\u0001\b\f\n\r\t\v\u001F\u0085\u009F",
-                    unicode: "\u6C49\u5B57 caf\u00E9 a\u0301 \uD83D\uDE00 \uDBFF\uDFFF",
-                    delimiters: "\"quotes\" 'apostrophe' # {} /* text */ \\n",
-                    lines: "a\r\nb\u2028c\u2029d",
-                    empty: ""
-                }))
-            }, [text()]),
-            handle: Object.freeze({
-                get paths(): string {
-                    $owner.read();
-                    return "C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\";
-                },
-                get controls(): string {
-                    $owner.read();
-                    return "\0\u0001\b\f\n\r\t\v\u001F\u0085\u009F";
-                },
-                get unicode(): string {
-                    $owner.read();
-                    return "\u6C49\u5B57 caf\u00E9 a\u0301 \uD83D\uDE00 \uDBFF\uDFFF";
-                },
-                get delimiters(): string {
-                    $owner.read();
-                    return "\"quotes\" 'apostrophe' # {} /* text */ \\n";
-                },
-                get lines(): string {
-                    $owner.read();
-                    return "a\r\nb\u2028c\u2029d";
-                },
-                get empty(): string {
-                    $owner.read();
-                    return "";
+        Object.defineProperty($vm, RustStringsKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {
+                    style: readCallback($vm.appearance, "RustStrings.appearance")?.(Object.freeze({
+                        paths: "C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\",
+                        controls: "\0\u0001\b\f\n\r\t\v\u001F\u0085\u009F",
+                        unicode: "\u6C49\u5B57 caf\u00E9 a\u0301 \uD83D\uDE00 \uDBFF\uDFFF",
+                        delimiters: "\"quotes\" 'apostrophe' # {} /* text */ \\n",
+                        lines: "a\r\nb\u2028c\u2029d",
+                        empty: ""
+                    }))
+                }, [text()]),
+                handle: Object.freeze({
+                    get paths(): string {
+                        $owner.read();
+                        return "C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\";
+                    },
+                    get controls(): string {
+                        $owner.read();
+                        return "\0\u0001\b\f\n\r\t\v\u001F\u0085\u009F";
+                    },
+                    get unicode(): string {
+                        $owner.read();
+                        return "\u6C49\u5B57 caf\u00E9 a\u0301 \uD83D\uDE00 \uDBFF\uDFFF";
+                    },
+                    get delimiters(): string {
+                        $owner.read();
+                        return "\"quotes\" 'apostrophe' # {} /* text */ \\n";
+                    },
+                    get lines(): string {
+                        $owner.read();
+                        return "a\r\nb\u2028c\u2029d";
+                    },
+                    get empty(): string {
+                        $owner.read();
+                        return "";
+                    }
+                }),
+                beforeDestroy() {
+                    $owner.release();
                 }
-            }),
-            puiDispose() {
-                $owner.release();
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readRustStringsOwner(this).render(h);
+    },
+    computed: {
+        handle(): RustStringsHandle {
+            return readRustStringsOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readRustStringsOwner(this).beforeDestroy();
     }
 });
 export { RustStrings };

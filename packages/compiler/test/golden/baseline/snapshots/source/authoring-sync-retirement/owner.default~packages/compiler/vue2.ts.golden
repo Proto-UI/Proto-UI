@@ -3,6 +3,29 @@ import { missingProvider } from "@proto.ui/compiler/support/context";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
 
+const SyncLeafKey = Symbol();
+const readSyncLeafOwner = (vm: object) => (vm as {
+    [SyncLeafKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: SyncLeafHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[SyncLeafKey];
+const SyncBranchKey = Symbol();
+const readSyncBranchOwner = (vm: object) => (vm as {
+    [SyncBranchKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: SyncBranchHandle;
+        readonly provide: () => Record<PropertyKey, unknown>;
+        readonly beforeDestroy: () => void;
+    };
+})[SyncBranchKey];
+const OwnerKey = Symbol();
+const readOwnerOwner = (vm: object) => (vm as {
+    [OwnerKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[OwnerKey];
 const SYNC_TONE = Symbol("tone");
 const BRANCH_CHOICE = Symbol("branch-choice");
 export { SYNC_TONE, BRANCH_CHOICE };
@@ -63,11 +86,20 @@ const SyncLeaf = (Vue as VueConstructor<Vue & { readonly ctx_tone: () => string;
       $inputs = $published();
       return h("span", { class: fn_style(), style: $inputs.appearance?.(Object.freeze({ id: fn_proj_id(), tone: fn_proj_tone(), choice: fn_proj_choice() })) }, [fn_text(), fn_text_2(), fn_text_3(), fn_text_4(), fn_text_5()]);
     };
-    return { proto: Object.freeze({ render: $render, handle: $handle, dispose() { $alive = false; } }) };
+    Object.defineProperty($vm, SyncLeafKey, { value: { render: $render, handle: $handle, beforeDestroy() { $alive = false; } } });
+    return {};
   },
-  computed: { handle(): SyncLeafHandle { return this.proto.handle; } },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readSyncLeafOwner(this).render(h);
+  },
+  computed: {
+      handle(): SyncLeafHandle {
+          return readSyncLeafOwner(this).handle;
+      }
+  },
+  beforeDestroy() {
+      readSyncLeafOwner(this).beforeDestroy();
+  },
 });
 export { SyncLeaf, type SyncLeafProjection as SyncLeafProjection, type SyncLeafHandle as SyncLeafHandle };
 
@@ -99,7 +131,7 @@ const SyncBranch = (Vue as VueConstructor<Vue & { readonly ctx_tone: () => strin
     const $owner = new (LiveInputs)($published);
     $inputs = $published();
     const init_choice: string = $inputs.id;
-    const $st: { st_choice: string } = { st_choice: init_choice };
+    const $st: { st_choice: string } = Vue.observable({ st_choice: init_choice });
     const fn_provide_branch_choice = (): string => $st.st_choice;
     const fn_proj_id_2 = (): string => $inputs.id;
     const fn_proj_tone_2 = (): string => $vm.ctx_tone();
@@ -134,12 +166,23 @@ const SyncBranch = (Vue as VueConstructor<Vue & { readonly ctx_tone: () => strin
       $inputs = $published();
       return h("div", { style: $inputs.appearance?.(Object.freeze({ id: fn_proj_id_2(), tone: fn_proj_tone_2(), choice: fn_proj_choice_2() })) }, [h(SyncLeaf, { key: ":" + fn_child_key(), props: { id: fn_cp_id() } })]);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, provide: (): Record<PropertyKey, unknown> => ({ [BRANCH_CHOICE]: () => fn_provide_branch_choice() }), dispose() { $owner.release(); } }) };
+    Object.defineProperty($vm, SyncBranchKey, { value: { render: $render, handle: $handle, provide: () => ({ [BRANCH_CHOICE]: () => fn_provide_branch_choice() }), beforeDestroy() { $owner.release(); } } });
+    return {};
   },
-  provide(): Record<PropertyKey, unknown> { return this.proto.provide(); },
-  computed: { handle(): SyncBranchHandle { return this.proto.handle; } },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readSyncBranchOwner(this).render(h);
+  },
+  computed: {
+      handle(): SyncBranchHandle {
+          return readSyncBranchOwner(this).handle;
+      }
+  },
+  provide(): Record<PropertyKey, unknown> {
+      return readSyncBranchOwner(this).provide();
+  },
+  beforeDestroy() {
+      readSyncBranchOwner(this).beforeDestroy();
+  },
 });
 export { SyncBranch, type SyncBranchProjection as SyncBranchProjection, type SyncBranchHandle as SyncBranchHandle };
 
@@ -165,8 +208,11 @@ const Owner = Vue.extend({
       $inputs = $published();
       return h("div", {  }, [h(SyncBranch, { key: ":" + fn_child_key_2(), props: { id: fn_cp_id_2() } }), h(SyncBranch, { key: ":" + fn_child_key_3(), props: { id: fn_cp_id_3() } })]);
     };
-    return { proto: Object.freeze({ render: $render }) };
+    Object.defineProperty($vm, OwnerKey, { value: { render: $render } });
+    return {};
   },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readOwnerOwner(this).render(h);
+  },
 });
 export { Owner };

@@ -31,6 +31,12 @@ function text(label_2: string, fallback_2: string): string {
 function text_2(label_2: string, fallback_2: string): string {
     return text(label_2, fallback_2);
 }
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[PanelKey];
 const Panel = Vue.extend({
     name: "Panel",
     props: {
@@ -45,18 +51,21 @@ const Panel = Vue.extend({
     },
     data() {
         const $vm = this;
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const label = $vm.label as unknown === undefined ? "" : readText($vm.label, "Panel.label");
-                const fallback = $vm.fallback as unknown === undefined ? "Idle" : readText($vm.fallback, "Panel.fallback");
-                return h("span", {
-                    class: Object.freeze(["chip"]).join(" ")
-                }, [text_2(label, fallback)]);
-            })()
-        };
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const label = $vm.label as unknown === undefined ? "" : readText($vm.label, "Panel.label");
+                    const fallback = $vm.fallback as unknown === undefined ? "Idle" : readText($vm.fallback, "Panel.fallback");
+                    return h("span", {
+                        class: Object.freeze(["chip"]).join(" ")
+                    }, [text_2(label, fallback)]);
+                })()
+            }
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readPanelOwner(this).render(h);
     }
 });
 export { Panel };

@@ -1,5 +1,11 @@
 import { readNumber, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+const FixedKey = Symbol();
+const readFixedOwner = (vm: object) => (vm as {
+    [FixedKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[FixedKey];
 const Fixed = Vue.extend({
     name: "Fixed",
     props: {
@@ -22,33 +28,36 @@ const Fixed = Vue.extend({
     },
     data() {
         const $vm = this;
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const size = $vm.size as unknown === undefined ? 24 : readNumber($vm.size, "Fixed.size");
-                const strokeWidth = $vm.strokeWidth as unknown === undefined ? 2 : readNumber($vm.strokeWidth, "Fixed.strokeWidth");
-                const stroke = $vm.stroke as unknown === undefined ? "currentColor" : readText($vm.stroke, "Fixed.stroke");
-                const fill = $vm.fill as unknown === undefined ? "none" : readText($vm.fill, "Fixed.fill");
-                return h("svg", {
-                    attrs: {
-                        viewBox: "0 0 24 24",
-                        width: size,
-                        height: size,
-                        "stroke-width": strokeWidth,
-                        stroke: stroke,
-                        fill: fill,
-                        "stroke-linecap": "round",
-                        "stroke-linejoin": "round"
-                    }
-                }, [h("path", {
+        Object.defineProperty($vm, FixedKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const size = $vm.size as unknown === undefined ? 24 : readNumber($vm.size, "Fixed.size");
+                    const strokeWidth = $vm.strokeWidth as unknown === undefined ? 2 : readNumber($vm.strokeWidth, "Fixed.strokeWidth");
+                    const stroke = $vm.stroke as unknown === undefined ? "currentColor" : readText($vm.stroke, "Fixed.stroke");
+                    const fill = $vm.fill as unknown === undefined ? "none" : readText($vm.fill, "Fixed.fill");
+                    return h("svg", {
                         attrs: {
-                            d: "M1 2L9 10"
+                            viewBox: "0 0 24 24",
+                            width: size,
+                            height: size,
+                            "stroke-width": strokeWidth,
+                            stroke: stroke,
+                            fill: fill,
+                            "stroke-linecap": "round",
+                            "stroke-linejoin": "round"
                         }
-                    }, [])]);
-            })()
-        };
+                    }, [h("path", {
+                            attrs: {
+                                d: "M1 2L9 10"
+                            }
+                        }, [])]);
+                })()
+            }
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readFixedOwner(this).render(h);
     }
 });
 export { Fixed };

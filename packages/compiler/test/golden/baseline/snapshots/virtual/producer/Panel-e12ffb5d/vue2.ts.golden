@@ -9,6 +9,13 @@ function equalData0(a: Data0, b: Data0): boolean {
     return a.left === b.left && a.right === b.right;
 }
 
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[PanelKey];
+
 interface PanelInputs {
   readonly a: string;
   readonly b: string;
@@ -38,8 +45,11 @@ const Panel = Vue.extend({
       $inputs = $published();
       return h("span", {  }, [fn_text()]);
     };
-    return { proto: Object.freeze({ render: $render }) };
+    Object.defineProperty($vm, PanelKey, { value: { render: $render } });
+    return {};
   },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readPanelOwner(this).render(h);
+  },
 });
 export { Panel };

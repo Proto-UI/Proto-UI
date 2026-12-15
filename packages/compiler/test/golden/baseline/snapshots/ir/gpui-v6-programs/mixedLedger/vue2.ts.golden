@@ -15,6 +15,16 @@ export interface LedgerHandle extends LedgerProjection {
     ordered(): ActionDispatch<void>;
     mixed(): ActionDispatch<void>;
 }
+const LedgerKey = Symbol();
+const readLedgerOwner = (vm: object) => (vm as {
+    [LedgerKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: LedgerHandle;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[LedgerKey];
 const Ledger = Vue.extend({
     name: "Ledger",
     props: {
@@ -38,15 +48,6 @@ const Ledger = Vue.extend({
             type: null as unknown as PropType<(projection: LedgerProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    activated() {
-        this.puiActivate();
-    },
-    deactivated() {
-        this.puiDeactivate();
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -223,65 +224,82 @@ const Ledger = Vue.extend({
                 });
             });
         }
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const $renderInputs = $owner.read();
-                return h("button", {
-                    class: tone.value.join(" "),
-                    style: readCallback($vm.appearance, "Ledger.appearance")?.(Object.freeze({
-                        value: stateCell.value.value,
-                        count: stateCell.value.count
-                    })),
-                    on: {
-                        click: () => {
-                            if (!$viewActive)
-                                return;
-                            if (!$owner.active())
-                                return;
-                            const $inputs = $owner.read();
-                            if ($inputs.locked)
-                                return;
-                            observeNativeAction(guarded());
+        Object.defineProperty($vm, LedgerKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("button", {
+                        class: tone.value.join(" "),
+                        style: readCallback($vm.appearance, "Ledger.appearance")?.(Object.freeze({
+                            value: stateCell.value.value,
+                            count: stateCell.value.count
+                        })),
+                        on: {
+                            click: () => {
+                                if (!$viewActive)
+                                    return;
+                                if (!$owner.active())
+                                    return;
+                                const $inputs = $owner.read();
+                                if ($inputs.locked)
+                                    return;
+                                observeNativeAction(guarded());
+                            }
+                        },
+                        attrs: {
+                            type: "button",
+                            disabled: $renderInputs.locked
                         }
+                    }, [stateCell.value.value]);
+                })(),
+                handle: Object.freeze({
+                    get value(): string {
+                        $owner.read();
+                        return stateCell.value.value;
                     },
-                    attrs: {
-                        type: "button",
-                        disabled: $renderInputs.locked
-                    }
-                }, [stateCell.value.value]);
-            })(),
-            handle: Object.freeze({
-                get value(): string {
-                    $owner.read();
-                    return stateCell.value.value;
+                    get count(): number {
+                        $owner.read();
+                        return stateCell.value.count;
+                    },
+                    rename: rename,
+                    apply: apply,
+                    bump: bump,
+                    reset: reset,
+                    silent: silent,
+                    guarded: guarded,
+                    ordered: ordered,
+                    mixed: mixed
+                }),
+                activated() {
+                    $viewActive = true;
                 },
-                get count(): number {
-                    $owner.read();
-                    return stateCell.value.count;
+                deactivated() {
+                    $viewActive = false;
                 },
-                rename: rename,
-                apply: apply,
-                bump: bump,
-                reset: reset,
-                silent: silent,
-                guarded: guarded,
-                ordered: ordered,
-                mixed: mixed
-            }),
-            puiActivate() {
-                $viewActive = true;
-            },
-            puiDeactivate() {
-                $viewActive = false;
-            },
-            puiDispose() {
-                $viewActive = false;
-                $owner.release();
+                beforeDestroy() {
+                    $viewActive = false;
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readLedgerOwner(this).render(h);
+    },
+    computed: {
+        handle(): LedgerHandle {
+            return readLedgerOwner(this).handle;
+        }
+    },
+    activated() {
+        readLedgerOwner(this).activated();
+    },
+    deactivated() {
+        readLedgerOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readLedgerOwner(this).beforeDestroy();
     }
 });
 export { Ledger };

@@ -31,6 +31,14 @@ export interface LinkedProjection {
 }
 export interface LinkedHandle extends LinkedProjection {
 }
+const LinkedKey = Symbol();
+const readLinkedOwner = (vm: object) => (vm as {
+    [LinkedKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: LinkedHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[LinkedKey];
 const Linked = Vue.extend({
     name: "Linked",
     props: {
@@ -47,9 +55,6 @@ const Linked = Vue.extend({
             default: undefined
         }
     },
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => ({
@@ -57,36 +62,47 @@ const Linked = Vue.extend({
             tone: $vm.tone as unknown === undefined ? "offline" : readText($vm.tone, "Linked.tone")
         }));
         const $initialInputs = $owner.read();
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const $renderInputs = $owner.read();
-                return h("span", {
-                    class: style_3($renderInputs.tone).join(" "),
-                    style: readCallback($vm.appearance, "Linked.appearance")?.(Object.freeze({
-                        label: $renderInputs.label,
-                        tone: $renderInputs.tone
-                    }))
-                }, [h("i", {
-                        class: Object.freeze(["shenko-status-dot"]).join(" ")
-                    }, []), $renderInputs.label]);
-            })(),
-            handle: Object.freeze({
-                get label(): string {
-                    const $inputs = $owner.read();
-                    return $inputs.label;
-                },
-                get tone(): string {
-                    const $inputs = $owner.read();
-                    return $inputs.tone;
+        Object.defineProperty($vm, LinkedKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {
+                        class: style_3($renderInputs.tone).join(" "),
+                        style: readCallback($vm.appearance, "Linked.appearance")?.(Object.freeze({
+                            label: $renderInputs.label,
+                            tone: $renderInputs.tone
+                        }))
+                    }, [h("i", {
+                            class: Object.freeze(["shenko-status-dot"]).join(" ")
+                        }, []), $renderInputs.label]);
+                })(),
+                handle: Object.freeze({
+                    get label(): string {
+                        const $inputs = $owner.read();
+                        return $inputs.label;
+                    },
+                    get tone(): string {
+                        const $inputs = $owner.read();
+                        return $inputs.tone;
+                    }
+                }),
+                beforeDestroy() {
+                    $owner.release();
                 }
-            }),
-            puiDispose() {
-                $owner.release();
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readLinkedOwner(this).render(h);
+    },
+    computed: {
+        handle(): LinkedHandle {
+            return readLinkedOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readLinkedOwner(this).beforeDestroy();
     }
 });
 export { Linked };

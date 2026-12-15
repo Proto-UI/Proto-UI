@@ -140,6 +140,15 @@ type Data13 = {
     readonly value: Data3;
 };
 
+const CompositeProbeKey = Symbol();
+const readCompositeProbeOwner = (vm: object) => (vm as {
+    [CompositeProbeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: CompositeProbeHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[CompositeProbeKey];
+
 interface CompositeProbeProjection {
   readonly summary: Data12;
   readonly banner: string;
@@ -189,7 +198,7 @@ const CompositeProbe = Vue.extend({
     const $owner = new (LiveInputs)($published);
     const init_current: Data5 = Object.freeze({ kind: "none" as const });
     const init_lastOutcome: Data8 = Object.freeze({ kind: "ok" as const, value: 0 });
-    const $st: { stateCell: CompositeProbeState } = { stateCell: Object.freeze({ current: init_current, lastOutcome: init_lastOutcome }) };
+    const $st: { stateCell: CompositeProbeState } = Vue.observable({ stateCell: Object.freeze({ current: init_current, lastOutcome: init_lastOutcome }) });
     const fn_summary = (): Data12 => {
       const held = $st.stateCell.current;
       const outcome = $st.stateCell.lastOutcome;
@@ -314,10 +323,19 @@ const CompositeProbe = Vue.extend({
       $inputs = $published();
       return h("span", { style: $inputs.appearance?.(Object.freeze({ summary: fn_summary(), banner: fn_banner(), sameChip: fn_sameChip(), sameSelf: fn_sameSelf(), samePresence: fn_samePresence(), sameOutcome: fn_sameOutcome() })) }, [fn_text()]);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); } }) };
+    Object.defineProperty($vm, CompositeProbeKey, { value: { render: $render, handle: $handle, beforeDestroy() { $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): CompositeProbeHandle { return this.proto.handle; } },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readCompositeProbeOwner(this).render(h);
+  },
+  computed: {
+      handle(): CompositeProbeHandle {
+          return readCompositeProbeOwner(this).handle;
+      }
+  },
+  beforeDestroy() {
+      readCompositeProbeOwner(this).beforeDestroy();
+  },
 });
 export { CompositeProbe, type CompositeProbeProjection as CompositeProbeProjection, type CompositeProbeHandle as CompositeProbeHandle };

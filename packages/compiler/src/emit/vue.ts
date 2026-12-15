@@ -18,7 +18,7 @@ import {
   type ValueType,
 } from '../ir.ts';
 import { affectedObservers, runReadsInputs, type TaskPlan, type LoweredUnit } from '../middle.ts';
-import { vueInputFrame, type VueApi } from '../hosts/vue.ts';
+import { vue2Instance, vueInputFrame, type VueApi } from '../hosts/vue.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import {
   factory as tsFactory,
@@ -136,12 +136,14 @@ function emitComponent(
   childNames: ReadonlyMap<string, string>,
   externs: ReturnType<typeof bindTaskExterns>,
   claim: ReturnType<typeof moduleExports>,
-  w: CodeWriter
+  w: CodeWriter,
+  keyWriter: CodeWriter
 ): void {
   const { body, analysis } = ctx;
   const { composition: isVue3 } = host;
   const localOnly = analysis.localOnly;
   const localVue2 = localOnly && !isVue3;
+  const vue2Constructor = () => ctx.imports.addDefault('vue', 'Vue');
   const vue = (exp: string, typeOnly = false) => ctx.imports.add('vue', exp, exp, typeOnly);
   const sup = (mod: string, exp: string, typeOnly = false) =>
     ctx.imports.add(`${SUP}${mod}`, exp, exp, typeOnly);
@@ -222,11 +224,8 @@ function emitComponent(
     ...traitProps.map(([n]) => n),
     ...(body.projections.length ? ['appearance'] : []),
   ]);
-  const vue2DataKey = vmNames.take('proto');
-  const vue2StateKey = vmNames.take('protoS');
-  const localRenderKey = vmNames.take('renderLocal');
-  const localActivityKey = vmNames.take('activateLocal');
-  const localDisposeKey = vmNames.take('disposeLocal');
+  const vue2Key = isVue3 ? '' : ctx.names.take(`${compName}Key`);
+  const hookNames: string[] = [];
   const fkScope = new NameAllocator();
   for (const reserved of ['$deliver', '$publication', '__proto__']) fkScope.take(reserved);
   const tkScope = new NameAllocator();
@@ -690,7 +689,9 @@ function emitComponent(
           numCell(f.binding.id) ? `${m}: Object.freeze({ value: ${iv} })` : `${m}: ${iv}`
         );
       }
-      w.line(`const $st: { ${tEntries.join('; ')} } = { ${vEntries.join(', ')} };`);
+      w.line(
+        `const $st: { ${tEntries.join('; ')} } = ${vue2Constructor()}.observable({ ${vEntries.join(', ')} });`
+      );
     }
 
     const liveHooks: Partial<HostHooks> = {
@@ -1460,12 +1461,10 @@ function emitComponent(
     ]
       .filter(Boolean)
       .join(' ');
-    const actStmts = (on: string) =>
+    const actStmts = (on: boolean) =>
       [
         hasActivate ? `$viewActive = ${on};` : '',
-        needsInputView
-          ? `$bindInputs(${on === 'true' ? rootEl : on === 'false' ? 'null' : `${on} ? ${rootEl} : null`});`
-          : '',
+        needsInputView ? `$bindInputs(${on ? rootEl : 'null'});` : '',
       ]
         .filter(Boolean)
         .join(' ');
@@ -1487,8 +1486,8 @@ function emitComponent(
           `${vue('onUpdated')}(() => { ${hasPres ? '$syncPres(); ' : ''}${nativeCap ? '$syncNative();' : ''} });`
         );
       if (hasAct) {
-        w.line(`${vue('onActivated')}(() => { ${actStmts('true')} });`);
-        w.line(`${vue('onDeactivated')}(() => { ${actStmts('false')} });`);
+        w.line(`${vue('onActivated')}(() => { ${actStmts(true)} });`);
+        w.line(`${vue('onDeactivated')}(() => { ${actStmts(false)} });`);
       }
       if (hasDispose) w.line(`${vue('onBeforeUnmount')}(() => { ${disposeStmts} });`);
       for (const prov of body.provides)
@@ -1506,25 +1505,26 @@ function emitComponent(
       const api = [
         'render: $render',
         ...(hasHandle ? ['handle: $handle'] : []),
-        ...(provideItems.length
-          ? [`provide: (): Record<PropertyKey, unknown> => ({ ${provideItems.join(', ')} })`]
-          : []),
-        ...(hasWatch || watchTraits ? ['init: $init'] : []),
-        ...(hasMount ? [`mount() { ${mountStmts} }`] : []),
-        ...(hasPres || nativeCap
-          ? [`sync() { ${hasPres ? '$syncPres(); ' : ''}${nativeCap ? '$syncNative();' : ''} }`]
-          : []),
-        ...(hasAct ? [`act(on: boolean) { ${actStmts('on')} }`] : []),
-        ...(hasDispose ? [`dispose() { ${disposeStmts} }`] : []),
+        ...(provideItems.length ? [`provide: () => ({ ${provideItems.join(', ')} })`] : []),
       ];
-      if (localOnly)
-        w.line(
-          `return { ${pk(localRenderKey)}: $render${hasAct ? `, ${pk(localActivityKey)}(on: boolean) { ${actStmts('on')} }` : ''}${hasDispose ? `, ${pk(localDisposeKey)}() { ${disposeStmts} }` : ''} };`
-        );
-      else
-        w.line(
-          `return { ${hasReactive ? `${vue2StateKey}: $st, ` : ''}${vue2DataKey}: Object.freeze({ ${api.join(', ')} }) };`
-        );
+      const hook = (name: string, steps: string) => {
+        hookNames.push(name);
+        api.push(`${name}() { ${steps} }`);
+      };
+      if (hasWatch || watchTraits) {
+        hookNames.push('created');
+        api.push('created: $init');
+      }
+      if (hasMount) hook('mounted', mountStmts);
+      if (hasPres || nativeCap)
+        hook('updated', `${hasPres ? '$syncPres(); ' : ''}${nativeCap ? '$syncNative();' : ''}`);
+      if (hasAct) {
+        hook('activated', actStmts(true));
+        hook('deactivated', actStmts(false));
+      }
+      if (hasDispose) hook('beforeDestroy', disposeStmts);
+      w.line(`Object.defineProperty($vm, ${vue2Key}, { value: { ${api.join(', ')} } });`);
+      w.line('return {};');
     }
   };
 
@@ -1589,7 +1589,7 @@ function emitComponent(
       '});'
     );
   } else {
-    const Vue = ctx.imports.addDefault('vue', 'Vue');
+    const Vue = vue2Constructor();
     const injTypes = [
       ...body.consumes.map(
         (c) => `readonly ${pk(ctxMembers.get(c.binding.id)!)}: () => ${tsType(c.binding.type)}`
@@ -1631,27 +1631,17 @@ function emitComponent(
           );
         }
         w.block('data() {', emitBodyClosure, '},');
-        if (body.provides.length || rootClaims.length)
-          w.line(
-            `provide(): Record<PropertyKey, unknown> { return this.${vue2DataKey}.provide(); },`
-          );
-        if (hasHandle)
-          w.line(`computed: { handle(): ${handleType} { return this.${vue2DataKey}.handle; } },`);
-        if (hasWatch || watchTraits) w.line(`created(): void { this.${vue2DataKey}.init(); },`);
-        if (hasMount) w.line(`mounted(): void { this.${vue2DataKey}.mount(); },`);
-        if (hasPres || nativeCap) w.line(`updated(): void { this.${vue2DataKey}.sync(); },`);
-        if (hasAct) {
-          const activity = localOnly ? `this.${localActivityKey}` : `this.${vue2DataKey}.act`;
-          w.line(`activated(): void { ${activity}(true); },`);
-          w.line(`deactivated(): void { ${activity}(false); },`);
-        }
-        if (hasDispose)
-          w.line(
-            `beforeDestroy(): void { ${localOnly ? `this.${localDisposeKey}` : `this.${vue2DataKey}.dispose`}(); },`
-          );
-        w.line(
-          `render(h: ${vue('CreateElement', true)}): ${vue('VNode', true)} { return ${localOnly ? `this.${localRenderKey}` : `this.${vue2DataKey}.render`}(h); },`
+        const instance = vue2Instance(
+          identifier(vue2Key),
+          identifier(ctx.names.take(`read${compName}Owner`)),
+          tsFactory.createTypeReferenceNode(vue('CreateElement', true)),
+          tsFactory.createTypeReferenceNode(vue('VNode', true)),
+          hasHandle ? handleType : undefined,
+          Boolean(body.provides.length || rootClaims.length),
+          hookNames
         );
+        for (const node of instance.declarations) keyWriter.line(printNode(node));
+        for (const node of instance.options) w.w`${printNode(node)},`;
       },
       '});'
     );
@@ -1672,6 +1662,7 @@ export function emitVueModule(
   options: EmitVueOptions = {}
 ): string {
   const names = new NameAllocator();
+  if (!host.composition) names.take('Symbol');
   const imports = new ImportBag(names);
   const dataUsage = allocDataUsage(unit.ir, names);
   const baseCtx = moduleTsContext(unit, names, imports, dataUsage, {} as HostHooks, options);
@@ -1689,7 +1680,8 @@ export function emitVueModule(
     ])
   );
 
-  const bodyWriter = new CodeWriter();
+  const bodyWriter = new CodeWriter(),
+    keyWriter = new CodeWriter();
   for (const b of bodies) {
     const ctx = bodyTsContext(baseCtx, b);
     emitComponent(
@@ -1701,15 +1693,15 @@ export function emitVueModule(
       childNames,
       externs,
       claim,
-      bodyWriter
+      bodyWriter,
+      keyWriter
     );
     baseCtx.needTextFold ||= ctx.needTextFold;
     baseCtx.needTextContains ||= ctx.needTextContains;
     baseCtx.needSameTokens ||= ctx.needSameTokens;
   }
 
-  const keyWriter = new CodeWriter(),
-    exKeys: string[] = [];
+  const exKeys: string[] = [];
   const declareKey = (loc: string, debugName: string, type: () => string) =>
     keyWriter.line(
       host.composition

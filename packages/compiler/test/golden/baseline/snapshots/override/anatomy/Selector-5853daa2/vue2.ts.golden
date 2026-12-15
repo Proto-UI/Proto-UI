@@ -4,6 +4,17 @@ import { missingProvider } from "@proto.ui/compiler/support/context";
 import { bindInputView } from "@proto.ui/compiler/support/elements";
 import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
 
+const SelectorKey = Symbol();
+const readSelectorOwner = (vm: object) => (vm as {
+    [SelectorKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly provide: () => Record<PropertyKey, unknown>;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[SelectorKey];
 interface SameParts {
   readonly root: {  };
   readonly member: {  };
@@ -33,13 +44,26 @@ const Selector = (Vue as VueConstructor<Vue & { readonly puiInj_part_fam_1?: Par
     const $render = (h: CreateElement): VNode => {
       return h("div", {  }, []);
     };
-    return { proto: Object.freeze({ render: $render, provide: (): Record<PropertyKey, unknown> => ({ [SameDomain]: $part_fam_0.domain }), mount() { $bindInputs($vm.$el); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, SelectorKey, { value: { render: $render, provide: () => ({ [SameDomain]: $part_fam_0.domain }), mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  provide(): Record<PropertyKey, unknown> { return this.proto.provide(); },
-  mounted(): void { this.proto.mount(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readSelectorOwner(this).render(h);
+  },
+  provide(): Record<PropertyKey, unknown> {
+      return readSelectorOwner(this).provide();
+  },
+  mounted() {
+      readSelectorOwner(this).mounted();
+  },
+  activated() {
+      readSelectorOwner(this).activated();
+  },
+  deactivated() {
+      readSelectorOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readSelectorOwner(this).beforeDestroy();
+  },
 });
 export { Selector };

@@ -1,15 +1,24 @@
 import Vue, { type CreateElement, type VNode } from "vue";
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[PanelKey];
 const Panel = Vue.extend({
     name: "Panel",
     data() {
         const $vm = this;
         const a: number = 1;
-        return {
-            puiRender: (h: CreateElement): VNode => h("span", {}, ["hook"])
-        };
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {}, ["hook"])
+            }
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readPanelOwner(this).render(h);
     }
 });
 export { Panel };

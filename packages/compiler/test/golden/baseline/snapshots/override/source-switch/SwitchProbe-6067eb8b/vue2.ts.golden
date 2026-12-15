@@ -7,6 +7,14 @@ export interface SwitchProbeProjection {
 export interface SwitchProbeHandle extends SwitchProbeProjection {
     choose(): ActionDispatch<string>;
 }
+const SwitchProbeKey = Symbol();
+const readSwitchProbeOwner = (vm: object) => (vm as {
+    [SwitchProbeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: SwitchProbeHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[SwitchProbeKey];
 const SwitchProbe = Vue.extend({
     name: "SwitchProbe",
     props: {
@@ -14,9 +22,6 @@ const SwitchProbe = Vue.extend({
             type: null as unknown as PropType<(projection: SwitchProbeProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -54,26 +59,37 @@ const SwitchProbe = Vue.extend({
                 return actionValue(committed, operand);
             });
         }
-        return {
-            puiRender: (h: CreateElement): VNode => h("span", {
-                style: readCallback($vm.appearance, "SwitchProbe.appearance")?.(Object.freeze({
-                    log: log.value
-                }))
-            }, [log.value]),
-            handle: Object.freeze({
-                get log(): string {
-                    $owner.read();
-                    return log.value;
-                },
-                choose: choose
-            }),
-            puiDispose() {
-                $owner.release();
+        Object.defineProperty($vm, SwitchProbeKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {
+                    style: readCallback($vm.appearance, "SwitchProbe.appearance")?.(Object.freeze({
+                        log: log.value
+                    }))
+                }, [log.value]),
+                handle: Object.freeze({
+                    get log(): string {
+                        $owner.read();
+                        return log.value;
+                    },
+                    choose: choose
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readSwitchProbeOwner(this).render(h);
+    },
+    computed: {
+        handle(): SwitchProbeHandle {
+            return readSwitchProbeOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readSwitchProbeOwner(this).beforeDestroy();
     }
 });
 export { SwitchProbe };

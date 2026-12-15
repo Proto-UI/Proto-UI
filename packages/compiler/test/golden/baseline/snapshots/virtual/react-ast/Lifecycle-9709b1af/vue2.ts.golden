@@ -4,20 +4,18 @@ import Vue, { type CreateElement, type VNode } from "vue";
 function text(closed_2: boolean): string {
     return closed_2 ? "closed" : "open";
 }
+const LifecycleKey = Symbol();
+const readLifecycleOwner = (vm: object) => (vm as {
+    [LifecycleKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[LifecycleKey];
 const Lifecycle = Vue.extend({
     name: "Lifecycle",
-    mounted() {
-        this.puiMount();
-    },
-    activated() {
-        this.puiActivate();
-    },
-    deactivated() {
-        this.puiDeactivate();
-    },
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => undefined);
@@ -31,25 +29,40 @@ const Lifecycle = Vue.extend({
             });
         }
         const $viewEpoch = bindViewEpoch(undefined, () => observeCallback(close(dispatchViewCleanup)));
-        return {
-            puiRender: (h: CreateElement): VNode => h("span", {}, [text(closed.value)]),
-            puiMount() {
-                $viewEpoch($vm.$el);
-            },
-            puiActivate() {
-                $viewEpoch($vm.$el);
-            },
-            puiDeactivate() {
-                $viewEpoch(null);
-            },
-            puiDispose() {
-                $viewEpoch(null);
-                $owner.release();
+        Object.defineProperty($vm, LifecycleKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {}, [text(closed.value)]),
+                mounted() {
+                    $viewEpoch($vm.$el);
+                },
+                activated() {
+                    $viewEpoch($vm.$el);
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readLifecycleOwner(this).render(h);
+    },
+    mounted() {
+        readLifecycleOwner(this).mounted();
+    },
+    activated() {
+        readLifecycleOwner(this).activated();
+    },
+    deactivated() {
+        readLifecycleOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readLifecycleOwner(this).beforeDestroy();
     }
 });
 export { Lifecycle };

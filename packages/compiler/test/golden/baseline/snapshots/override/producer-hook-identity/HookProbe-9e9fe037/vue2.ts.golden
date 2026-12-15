@@ -11,6 +11,14 @@ export interface HookProbeProjection {
 export interface HookProbeHandle extends HookProbeProjection {
     increment(): ActionDispatch<number>;
 }
+const HookProbeKey = Symbol();
+const readHookProbeOwner = (vm: object) => (vm as {
+    [HookProbeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: HookProbeHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[HookProbeKey];
 const HookProbe = Vue.extend({
     name: "HookProbe",
     props: {
@@ -18,9 +26,6 @@ const HookProbe = Vue.extend({
             type: null as unknown as PropType<(projection: HookProbeProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -43,46 +48,57 @@ const HookProbe = Vue.extend({
                 return actionValue(committed, operand);
             });
         }
-        return {
-            puiRender: (h: CreateElement): VNode => h("span", {
-                style: readCallback($vm.appearance, "HookProbe.appearance")?.(Object.freeze({
-                    current: count.value.value,
-                    direct: count.value.value,
-                    aliased: count.value.value,
-                    nested: count.value.value,
-                    nestedAgain: count.value.value
-                }))
-            }, []),
-            handle: Object.freeze({
-                get current(): number {
-                    $owner.read();
-                    return count.value.value;
-                },
-                get direct(): number {
-                    $owner.read();
-                    return count.value.value;
-                },
-                get aliased(): number {
-                    $owner.read();
-                    return count.value.value;
-                },
-                get nested(): number {
-                    $owner.read();
-                    return count.value.value;
-                },
-                get nestedAgain(): number {
-                    $owner.read();
-                    return count.value.value;
-                },
-                increment: increment
-            }),
-            puiDispose() {
-                $owner.release();
+        Object.defineProperty($vm, HookProbeKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {
+                    style: readCallback($vm.appearance, "HookProbe.appearance")?.(Object.freeze({
+                        current: count.value.value,
+                        direct: count.value.value,
+                        aliased: count.value.value,
+                        nested: count.value.value,
+                        nestedAgain: count.value.value
+                    }))
+                }, []),
+                handle: Object.freeze({
+                    get current(): number {
+                        $owner.read();
+                        return count.value.value;
+                    },
+                    get direct(): number {
+                        $owner.read();
+                        return count.value.value;
+                    },
+                    get aliased(): number {
+                        $owner.read();
+                        return count.value.value;
+                    },
+                    get nested(): number {
+                        $owner.read();
+                        return count.value.value;
+                    },
+                    get nestedAgain(): number {
+                        $owner.read();
+                        return count.value.value;
+                    },
+                    increment: increment
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readHookProbeOwner(this).render(h);
+    },
+    computed: {
+        handle(): HookProbeHandle {
+            return readHookProbeOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readHookProbeOwner(this).beforeDestroy();
     }
 });
 export { HookProbe };

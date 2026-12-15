@@ -5,6 +5,19 @@ import { createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 
+const DomainPanelKey = Symbol();
+const readDomainPanelOwner = (vm: object) => (vm as {
+    [DomainPanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: DomainPanelHandle;
+        readonly created: () => void;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[DomainPanelKey];
+
 interface DomainPanelProjection {
   readonly focused: boolean;
   readonly focusVisible: boolean;
@@ -45,7 +58,7 @@ const DomainPanel = Vue.extend({
     const init_preference_contrast: string = "unknown";
     const init_preference_reducedMotion: string = "unknown";
     const st_initialFocus: boolean = init_focused;
-    const $st: { stateCell: DomainPanelState; stateCell_2: DomainPanelState_2 } = { stateCell: Object.freeze({ focused: init_focused, focusVisible: init_focusVisible }), stateCell_2: Object.freeze({ preference_contrast: init_preference_contrast, preference_reducedMotion: init_preference_reducedMotion }) };
+    const $st: { stateCell: DomainPanelState; stateCell_2: DomainPanelState_2 } = Vue.observable({ stateCell: Object.freeze({ focused: init_focused, focusVisible: init_focusVisible }), stateCell_2: Object.freeze({ preference_contrast: init_preference_contrast, preference_reducedMotion: init_preference_reducedMotion }) });
     const fn_proj_focused = (): boolean => $st.stateCell.focused;
     const fn_proj_focusVisible = (): boolean => $st.stateCell.focusVisible;
     const fn_proj_contrast = (): string => $st.stateCell_2.preference_contrast;
@@ -120,14 +133,31 @@ const DomainPanel = Vue.extend({
       $inputs = $published();
       return h("div", { style: $inputs.appearance?.(Object.freeze({ focused: fn_proj_focused(), focusVisible: fn_proj_focusVisible(), contrast: fn_proj_contrast(), sameContrast: fn_proj_sameContrast(), motion: fn_proj_motion(), initialFocus: fn_proj_initialFocus() })), attrs: { tabindex: "0" } }, [fn_text()]);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, init: $init, mount() { $bindInputs($vm.$el); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, DomainPanelKey, { value: { render: $render, handle: $handle, created: $init, mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): DomainPanelHandle { return this.proto.handle; } },
-  created(): void { this.proto.init(); },
-  mounted(): void { this.proto.mount(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readDomainPanelOwner(this).render(h);
+  },
+  computed: {
+      handle(): DomainPanelHandle {
+          return readDomainPanelOwner(this).handle;
+      }
+  },
+  created() {
+      readDomainPanelOwner(this).created();
+  },
+  mounted() {
+      readDomainPanelOwner(this).mounted();
+  },
+  activated() {
+      readDomainPanelOwner(this).activated();
+  },
+  deactivated() {
+      readDomainPanelOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readDomainPanelOwner(this).beforeDestroy();
+  },
 });
 export { DomainPanel, type DomainPanelProjection as DomainPanelProjection, type DomainPanelHandle as DomainPanelHandle };

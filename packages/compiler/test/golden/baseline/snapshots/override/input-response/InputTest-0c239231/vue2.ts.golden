@@ -18,6 +18,17 @@ type Data0 = {
     readonly shiftKey: boolean;
 };
 
+const InputTestKey = Symbol();
+const readInputTestOwner = (vm: object) => (vm as {
+    [InputTestKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[InputTestKey];
+
 const InputTest = Vue.extend({
   name: "InputTest",
   data() {
@@ -40,12 +51,23 @@ const InputTest = Vue.extend({
     const $render = (h: CreateElement): VNode => {
       return h("button", { attrs: { type: "button" } }, [fn_text()]);
     };
-    return { proto: Object.freeze({ render: $render, mount() { $bindInputs($vm.$el); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, InputTestKey, { value: { render: $render, mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  mounted(): void { this.proto.mount(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readInputTestOwner(this).render(h);
+  },
+  mounted() {
+      readInputTestOwner(this).mounted();
+  },
+  activated() {
+      readInputTestOwner(this).activated();
+  },
+  deactivated() {
+      readInputTestOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readInputTestOwner(this).beforeDestroy();
+  },
 });
 export { InputTest };

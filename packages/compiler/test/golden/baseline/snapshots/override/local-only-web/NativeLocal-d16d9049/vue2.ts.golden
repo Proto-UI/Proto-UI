@@ -15,17 +15,17 @@ function text(count_2: number, copied_2: number, value_2: number, active_2: bool
 function disabled_2(count_2: number): boolean {
     return disabled(count_2);
 }
+const NativeLocalKey = Symbol();
+const readNativeLocalOwner = (vm: object) => (vm as {
+    [NativeLocalKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[NativeLocalKey];
 const NativeLocal = Vue.extend({
     name: "NativeLocal",
-    activated() {
-        this.puiActivate();
-    },
-    deactivated() {
-        this.puiDeactivate();
-    },
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         let $viewActive = true;
@@ -73,35 +73,47 @@ const NativeLocal = Vue.extend({
             }
             return operand;
         }
-        return {
-            puiRender: (h: CreateElement): VNode => h("button", {
-                on: {
-                    click: () => {
-                        if (!$viewActive)
-                            return;
-                        if (disabled_2(count))
-                            return;
-                        advance();
+        Object.defineProperty($vm, NativeLocalKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("button", {
+                    on: {
+                        click: () => {
+                            if (!$viewActive)
+                                return;
+                            if (disabled_2(count))
+                                return;
+                            advance();
+                        }
+                    },
+                    attrs: {
+                        type: "button",
+                        disabled: disabled_2(count)
                     }
+                }, [text(count, copied, value, active)]),
+                activated() {
+                    $viewActive = true;
                 },
-                attrs: {
-                    type: "button",
-                    disabled: disabled_2(count)
+                deactivated() {
+                    $viewActive = false;
+                },
+                beforeDestroy() {
+                    $viewActive = false;
                 }
-            }, [text(count, copied, value, active)]),
-            puiActivate() {
-                $viewActive = true;
-            },
-            puiDeactivate() {
-                $viewActive = false;
-            },
-            puiDispose() {
-                $viewActive = false;
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readNativeLocalOwner(this).render(h);
+    },
+    activated() {
+        readNativeLocalOwner(this).activated();
+    },
+    deactivated() {
+        readNativeLocalOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readNativeLocalOwner(this).beforeDestroy();
     }
 });
 export { NativeLocal };

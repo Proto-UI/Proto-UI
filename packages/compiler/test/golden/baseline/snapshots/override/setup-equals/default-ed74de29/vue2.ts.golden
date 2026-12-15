@@ -1,6 +1,13 @@
 import { missingInput, readBool, readNumber } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 
+const ParityKey = Symbol();
+const readParityOwner = (vm: object) => (vm as {
+    [ParityKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[ParityKey];
+
 interface ParityInputs {
   readonly a: number;
   readonly b: number;
@@ -47,8 +54,11 @@ const Parity = Vue.extend({
       $inputs = $published();
       return h("div", {  }, []);
     };
-    return { proto: Object.freeze({ render: $render }) };
+    Object.defineProperty($vm, ParityKey, { value: { render: $render } });
+    return {};
   },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readParityOwner(this).render(h);
+  },
 });
 export { Parity };

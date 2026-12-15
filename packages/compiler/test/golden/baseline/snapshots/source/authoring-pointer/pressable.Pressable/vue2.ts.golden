@@ -3,6 +3,18 @@ import { bindInputView, bindPress } from "@proto.ui/compiler/support/elements";
 import { readBool, readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 
+const PressableKey = Symbol();
+const readPressableOwner = (vm: object) => (vm as {
+    [PressableKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: PressableHandle;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[PressableKey];
+
 interface PressableProjection {
   readonly hovered: boolean;
   readonly pressed: boolean;
@@ -37,7 +49,7 @@ const Pressable = Vue.extend({
     const init_moves: number = 0;
     const init_leaves: number = 0;
     const init_commits: number = 0;
-    const $st: { stateCell: PressableState; st_moves: { readonly value: number }; st_leaves: { readonly value: number } } = { stateCell: Object.freeze({ hovered: init_hovered, pressed: init_pressed, commits: init_commits }), st_moves: Object.freeze({ value: init_moves }), st_leaves: Object.freeze({ value: init_leaves }) };
+    const $st: { stateCell: PressableState; st_moves: { readonly value: number }; st_leaves: { readonly value: number } } = Vue.observable({ stateCell: Object.freeze({ hovered: init_hovered, pressed: init_pressed, commits: init_commits }), st_moves: Object.freeze({ value: init_moves }), st_leaves: Object.freeze({ value: init_leaves }) });
     const fn_proj_hovered = (): boolean => $st.stateCell.hovered;
     const fn_proj_pressed = (): boolean => $st.stateCell.pressed;
     const fn_proj_moves = (): number => $st.st_moves.value;
@@ -171,13 +183,28 @@ const Pressable = Vue.extend({
       $inputs = $published();
       return h("button", { class: fn_style(), style: $inputs.appearance?.(Object.freeze({ hovered: fn_proj_hovered(), pressed: fn_proj_pressed(), moves: fn_proj_moves(), leaves: fn_proj_leaves(), commits: fn_proj_commits() })), attrs: { type: "button" } }, [fn_text()]);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, mount() { $bindInputs($vm.$el); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, PressableKey, { value: { render: $render, handle: $handle, mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): PressableHandle { return this.proto.handle; } },
-  mounted(): void { this.proto.mount(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readPressableOwner(this).render(h);
+  },
+  computed: {
+      handle(): PressableHandle {
+          return readPressableOwner(this).handle;
+      }
+  },
+  mounted() {
+      readPressableOwner(this).mounted();
+  },
+  activated() {
+      readPressableOwner(this).activated();
+  },
+  deactivated() {
+      readPressableOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readPressableOwner(this).beforeDestroy();
+  },
 });
 export { Pressable, type PressableProjection as PressableProjection, type PressableHandle as PressableHandle };

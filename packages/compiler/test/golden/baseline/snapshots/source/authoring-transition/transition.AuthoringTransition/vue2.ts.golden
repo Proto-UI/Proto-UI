@@ -33,6 +33,15 @@ export interface AuthoringTransitionHandle extends AuthoringTransitionProjection
     leave(): ActionDispatch<void>;
     complete(token: number): ActionDispatch<void>;
 }
+const AuthoringTransitionKey = Symbol();
+const readAuthoringTransitionOwner = (vm: object) => (vm as {
+    [AuthoringTransitionKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: AuthoringTransitionHandle;
+        readonly mounted: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[AuthoringTransitionKey];
 const AuthoringTransition = Vue.extend({
     name: "AuthoringTransition",
     props: {
@@ -44,12 +53,6 @@ const AuthoringTransition = Vue.extend({
             type: null as unknown as PropType<(projection: AuthoringTransitionProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    mounted() {
-        this.puiMount();
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -230,46 +233,60 @@ const AuthoringTransition = Vue.extend({
                 });
             });
         }
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const $renderInputs = $owner.read();
-                return h("div", {
-                    class: style(stateCell.value["st_phase:1"]).join(" "),
-                    style: readCallback($vm.appearance, "AuthoringTransition.appearance")?.(Object.freeze({
-                        phase: stateCell.value["st_phase:1"],
-                        present: present(stateCell.value["st_phase:1"]),
-                        generation: stateCell.value["st_generation:3"]
-                    }))
-                }, [stateCell.value["st_phase:1"]]);
-            })(),
-            handle: Object.freeze({
-                get phase(): string {
-                    $owner.read();
-                    return stateCell.value["st_phase:1"];
+        Object.defineProperty($vm, AuthoringTransitionKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("div", {
+                        class: style(stateCell.value["st_phase:1"]).join(" "),
+                        style: readCallback($vm.appearance, "AuthoringTransition.appearance")?.(Object.freeze({
+                            phase: stateCell.value["st_phase:1"],
+                            present: present(stateCell.value["st_phase:1"]),
+                            generation: stateCell.value["st_generation:3"]
+                        }))
+                    }, [stateCell.value["st_phase:1"]]);
+                })(),
+                handle: Object.freeze({
+                    get phase(): string {
+                        $owner.read();
+                        return stateCell.value["st_phase:1"];
+                    },
+                    get present(): boolean {
+                        $owner.read();
+                        return present(stateCell.value["st_phase:1"]);
+                    },
+                    get generation(): number {
+                        $owner.read();
+                        return stateCell.value["st_generation:3"];
+                    },
+                    enter: enter,
+                    leave: leave,
+                    complete: complete
+                }),
+                mounted() {
+                    observeNativeAction(bootstrap());
                 },
-                get present(): boolean {
-                    $owner.read();
-                    return present(stateCell.value["st_phase:1"]);
-                },
-                get generation(): number {
-                    $owner.read();
-                    return stateCell.value["st_generation:3"];
-                },
-                enter: enter,
-                leave: leave,
-                complete: complete
-            }),
-            puiMount() {
-                observeNativeAction(bootstrap());
-            },
-            puiDispose() {
-                $owner.release();
-                $timerTasks.dispose();
+                beforeDestroy() {
+                    $owner.release();
+                    $timerTasks.dispose();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readAuthoringTransitionOwner(this).render(h);
+    },
+    computed: {
+        handle(): AuthoringTransitionHandle {
+            return readAuthoringTransitionOwner(this).handle;
+        }
+    },
+    mounted() {
+        readAuthoringTransitionOwner(this).mounted();
+    },
+    beforeDestroy() {
+        readAuthoringTransitionOwner(this).beforeDestroy();
     }
 });
 export { AuthoringTransition };

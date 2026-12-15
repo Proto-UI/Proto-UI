@@ -51,6 +51,92 @@ type Data5 = {
     readonly revision: number;
 };
 
+const ExactKey = Symbol();
+const readExactOwner = (vm: object) => (vm as {
+    [ExactKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ExactHandle;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[ExactKey];
+const LaterKey = Symbol();
+const readLaterOwner = (vm: object) => (vm as {
+    [LaterKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: LaterHandle;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[LaterKey];
+const AxisKey = Symbol();
+const readAxisOwner = (vm: object) => (vm as {
+    [AxisKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[AxisKey];
+const RowsKey = Symbol();
+const readRowsOwner = (vm: object) => (vm as {
+    [RowsKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[RowsKey];
+const AnchoredKey = Symbol();
+const readAnchoredOwner = (vm: object) => (vm as {
+    [AnchoredKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[AnchoredKey];
+const FadeKey = Symbol();
+const readFadeOwner = (vm: object) => (vm as {
+    [FadeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[FadeKey];
+const QuietKey = Symbol();
+const readQuietOwner = (vm: object) => (vm as {
+    [QuietKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[QuietKey];
+const PresentationKey = Symbol();
+const readPresentationOwner = (vm: object) => (vm as {
+    [PresentationKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[PresentationKey];
+
 interface ExactHandle {
   advance(): ActionDispatch;
 }
@@ -62,7 +148,7 @@ const Exact = Vue.extend({
     const $geometry = new (ViewGeometry)("exact");
     const init_revision: number = 0;
     const init_measured: number = 0;
-    const $st: { st_revision: { readonly value: number }; st_measured: { readonly value: number } } = { st_revision: Object.freeze({ value: init_revision }), st_measured: Object.freeze({ value: init_measured }) };
+    const $st: { st_revision: { readonly value: number }; st_measured: { readonly value: number } } = Vue.observable({ st_revision: Object.freeze({ value: init_revision }), st_measured: Object.freeze({ value: init_measured }) });
     const fn_geometry_revision = (): number => $st.st_revision.value;
     const fn_text = (): string => ($st.st_revision.value === 1 ? "one" : "other");
     const $pubView = (): number => {
@@ -112,15 +198,32 @@ const Exact = Vue.extend({
       const $rev = $pubView();
       $geometry.commit($rev);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, mount() { $bindInputs($vm.$el); }, sync() { $syncPres();  }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, ExactKey, { value: { render: $render, handle: $handle, mounted() { $bindInputs($vm.$el); }, updated() { $syncPres();  }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): ExactHandle { return this.proto.handle; } },
-  mounted(): void { this.proto.mount(); },
-  updated(): void { this.proto.sync(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readExactOwner(this).render(h);
+  },
+  computed: {
+      handle(): ExactHandle {
+          return readExactOwner(this).handle;
+      }
+  },
+  mounted() {
+      readExactOwner(this).mounted();
+  },
+  updated() {
+      readExactOwner(this).updated();
+  },
+  activated() {
+      readExactOwner(this).activated();
+  },
+  deactivated() {
+      readExactOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readExactOwner(this).beforeDestroy();
+  },
 });
 export { Exact, type ExactHandle as ExactHandle };
 
@@ -135,7 +238,7 @@ const Later = Vue.extend({
     const $geometry = new (ViewGeometry)("at-least");
     const init_revision_2: number = 0;
     const init_measured_2: number = 0;
-    const $st: { st_revision_2: { readonly value: number }; st_measured_2: { readonly value: number } } = { st_revision_2: Object.freeze({ value: init_revision_2 }), st_measured_2: Object.freeze({ value: init_measured_2 }) };
+    const $st: { st_revision_2: { readonly value: number }; st_measured_2: { readonly value: number } } = Vue.observable({ st_revision_2: Object.freeze({ value: init_revision_2 }), st_measured_2: Object.freeze({ value: init_measured_2 }) });
     const fn_geometry_revision_2 = (): number => $st.st_revision_2.value;
     const fn_text_2 = (): string => ($st.st_revision_2.value === 1 ? "one" : "other");
     const $pubView = (): number => {
@@ -185,15 +288,32 @@ const Later = Vue.extend({
       const $rev = $pubView();
       $geometry.commit($rev);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, mount() { $bindInputs($vm.$el); }, sync() { $syncPres();  }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, LaterKey, { value: { render: $render, handle: $handle, mounted() { $bindInputs($vm.$el); }, updated() { $syncPres();  }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): LaterHandle { return this.proto.handle; } },
-  mounted(): void { this.proto.mount(); },
-  updated(): void { this.proto.sync(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readLaterOwner(this).render(h);
+  },
+  computed: {
+      handle(): LaterHandle {
+          return readLaterOwner(this).handle;
+      }
+  },
+  mounted() {
+      readLaterOwner(this).mounted();
+  },
+  updated() {
+      readLaterOwner(this).updated();
+  },
+  activated() {
+      readLaterOwner(this).activated();
+  },
+  deactivated() {
+      readLaterOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readLaterOwner(this).beforeDestroy();
+  },
 });
 export { Later, type LaterHandle as LaterHandle };
 
@@ -244,14 +364,27 @@ const Axis = Vue.extend({
       const $rev = $pubView();
       $geometry.commit($rev);
     };
-    return { proto: Object.freeze({ render: $render, mount() { $bindInputs($vm.$el); }, sync() { $syncPres();  }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, AxisKey, { value: { render: $render, mounted() { $bindInputs($vm.$el); }, updated() { $syncPres();  }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  mounted(): void { this.proto.mount(); },
-  updated(): void { this.proto.sync(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readAxisOwner(this).render(h);
+  },
+  mounted() {
+      readAxisOwner(this).mounted();
+  },
+  updated() {
+      readAxisOwner(this).updated();
+  },
+  activated() {
+      readAxisOwner(this).activated();
+  },
+  deactivated() {
+      readAxisOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readAxisOwner(this).beforeDestroy();
+  },
 });
 export { Axis };
 
@@ -322,14 +455,27 @@ const Rows = Vue.extend({
       $geometry.commit($rev);
       $window.commitDOM($windowRequest, Boolean($vm.$scopedSlots.item));
     };
-    return { proto: Object.freeze({ render: $render, mount() { $bindInputs($vm.$el); }, sync() { $syncPres();  }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, RowsKey, { value: { render: $render, mounted() { $bindInputs($vm.$el); }, updated() { $syncPres();  }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  mounted(): void { this.proto.mount(); },
-  updated(): void { this.proto.sync(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readRowsOwner(this).render(h);
+  },
+  mounted() {
+      readRowsOwner(this).mounted();
+  },
+  updated() {
+      readRowsOwner(this).updated();
+  },
+  activated() {
+      readRowsOwner(this).activated();
+  },
+  deactivated() {
+      readRowsOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readRowsOwner(this).beforeDestroy();
+  },
 });
 export { Rows };
 
@@ -358,14 +504,27 @@ const Anchored = Vue.extend({
       const $rev = $pubView();
       $geometry.commit($rev);
     };
-    return { proto: Object.freeze({ render: $render, mount() { $bindInputs($vm.$el); }, sync() { $syncPres();  }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, AnchoredKey, { value: { render: $render, mounted() { $bindInputs($vm.$el); }, updated() { $syncPres();  }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  mounted(): void { this.proto.mount(); },
-  updated(): void { this.proto.sync(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readAnchoredOwner(this).render(h);
+  },
+  mounted() {
+      readAnchoredOwner(this).mounted();
+  },
+  updated() {
+      readAnchoredOwner(this).updated();
+  },
+  activated() {
+      readAnchoredOwner(this).activated();
+  },
+  deactivated() {
+      readAnchoredOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readAnchoredOwner(this).beforeDestroy();
+  },
 });
 export { Anchored };
 
@@ -420,14 +579,27 @@ const Fade = Vue.extend({
       const $rev = $pubView();
       $geometry.commit($rev);
     };
-    return { proto: Object.freeze({ render: $render, mount() { $bindInputs($vm.$el); }, sync() { $syncPres();  }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, FadeKey, { value: { render: $render, mounted() { $bindInputs($vm.$el); }, updated() { $syncPres();  }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  mounted(): void { this.proto.mount(); },
-  updated(): void { this.proto.sync(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readFadeOwner(this).render(h);
+  },
+  mounted() {
+      readFadeOwner(this).mounted();
+  },
+  updated() {
+      readFadeOwner(this).updated();
+  },
+  activated() {
+      readFadeOwner(this).activated();
+  },
+  deactivated() {
+      readFadeOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readFadeOwner(this).beforeDestroy();
+  },
 });
 export { Fade };
 
@@ -470,14 +642,27 @@ const Quiet = Vue.extend({
       const $rev = $pubView();
       $geometry.commit($rev);
     };
-    return { proto: Object.freeze({ render: $render, mount() { $bindInputs($vm.$el); }, sync() { $syncPres();  }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, QuietKey, { value: { render: $render, mounted() { $bindInputs($vm.$el); }, updated() { $syncPres();  }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  mounted(): void { this.proto.mount(); },
-  updated(): void { this.proto.sync(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readQuietOwner(this).render(h);
+  },
+  mounted() {
+      readQuietOwner(this).mounted();
+  },
+  updated() {
+      readQuietOwner(this).updated();
+  },
+  activated() {
+      readQuietOwner(this).activated();
+  },
+  deactivated() {
+      readQuietOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readQuietOwner(this).beforeDestroy();
+  },
 });
 export { Quiet };
 
@@ -505,8 +690,11 @@ const Presentation = Vue.extend({
       $inputs = $published();
       return h("div", {  }, [h(Exact, { key: ":" + fn_child_key(), props: {  } }), h(Later, { key: ":" + fn_child_key_2(), props: {  } }), h(Axis, { key: ":" + fn_child_key_3(), props: {  } }), h(Rows, { key: ":" + fn_child_key_4(), props: { items: fn_cp_items() }, scopedSlots: { item: $vm.$scopedSlots.item } }), h(Anchored, { key: ":" + fn_child_key_5(), props: {  } }), h(Fade, { key: ":" + fn_child_key_6(), props: {  } }), h(Quiet, { key: ":" + fn_child_key_7(), props: {  } })]);
     };
-    return { proto: Object.freeze({ render: $render }) };
+    Object.defineProperty($vm, PresentationKey, { value: { render: $render } });
+    return {};
   },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readPresentationOwner(this).render(h);
+  },
 });
 export { Presentation };

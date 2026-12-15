@@ -7,6 +7,14 @@ export interface PanelProjection {
 export interface PanelHandle extends PanelProjection {
     change(next: number): ActionDispatch<void>;
 }
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: PanelHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
 const Panel = Vue.extend({
     name: "Panel",
     props: {
@@ -14,9 +22,6 @@ const Panel = Vue.extend({
             type: null as unknown as PropType<(projection: PanelProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -37,26 +42,37 @@ const Panel = Vue.extend({
                 return committed;
             });
         }
-        return {
-            puiRender: (h: CreateElement): VNode => h("span", {
-                style: readCallback($vm.appearance, "Panel.appearance")?.(Object.freeze({
-                    value: value.value.value
-                }))
-            }, ["visible"]),
-            handle: Object.freeze({
-                get value(): number {
-                    $owner.read();
-                    return value.value.value;
-                },
-                change: change
-            }),
-            puiDispose() {
-                $owner.release();
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {
+                    style: readCallback($vm.appearance, "Panel.appearance")?.(Object.freeze({
+                        value: value.value.value
+                    }))
+                }, ["visible"]),
+                handle: Object.freeze({
+                    get value(): number {
+                        $owner.read();
+                        return value.value.value;
+                    },
+                    change: change
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readPanelOwner(this).render(h);
+    },
+    computed: {
+        handle(): PanelHandle {
+            return readPanelOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
     }
 });
 export { Panel };

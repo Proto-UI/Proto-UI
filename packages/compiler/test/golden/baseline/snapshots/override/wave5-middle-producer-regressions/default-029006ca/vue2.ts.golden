@@ -1,5 +1,12 @@
 import Vue, { type CreateElement, type VNode } from "vue";
 
+const InputKey = Symbol();
+const readInputOwner = (vm: object) => (vm as {
+    [InputKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[InputKey];
+
 const Input = Vue.extend({
   name: "Input",
   data() {
@@ -7,8 +14,11 @@ const Input = Vue.extend({
     const $render = (h: CreateElement): VNode => {
       return h("div", {  }, []);
     };
-    return { proto: Object.freeze({ render: $render }) };
+    Object.defineProperty($vm, InputKey, { value: { render: $render } });
+    return {};
   },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readInputOwner(this).render(h);
+  },
 });
 export { Input };

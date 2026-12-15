@@ -13,6 +13,17 @@ export interface NativeTaskCounterProjection {
 export interface NativeTaskCounterHandle extends NativeTaskCounterProjection {
     begin(): ActionDispatch<void>;
 }
+const NativeTaskCounterKey = Symbol();
+const readNativeTaskCounterOwner = (vm: object) => (vm as {
+    [NativeTaskCounterKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: NativeTaskCounterHandle;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[NativeTaskCounterKey];
 const NativeTaskCounter = Vue.extend({
     name: "NativeTaskCounter",
     props: {
@@ -20,18 +31,6 @@ const NativeTaskCounter = Vue.extend({
             type: null as unknown as PropType<(projection: NativeTaskCounterProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    mounted() {
-        this.puiMount();
-    },
-    activated() {
-        this.puiActivate();
-    },
-    deactivated() {
-        this.puiDeactivate();
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -69,52 +68,72 @@ const NativeTaskCounter = Vue.extend({
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $loadTasks.bindView($signal);
         });
-        return {
-            puiRender: (h: CreateElement): VNode => h("button", {
-                style: readCallback($vm.appearance, "NativeTaskCounter.appearance")?.(Object.freeze({
-                    status: status.value
-                })),
-                on: {
-                    click: () => {
-                        if (!$viewActive)
-                            return;
-                        if (!$owner.active())
-                            return;
-                        observeNativeAction(begin());
+        Object.defineProperty($vm, NativeTaskCounterKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("button", {
+                    style: readCallback($vm.appearance, "NativeTaskCounter.appearance")?.(Object.freeze({
+                        status: status.value
+                    })),
+                    on: {
+                        click: () => {
+                            if (!$viewActive)
+                                return;
+                            if (!$owner.active())
+                                return;
+                            observeNativeAction(begin());
+                        }
+                    },
+                    attrs: {
+                        type: "button"
                     }
+                }, [status.value]),
+                handle: Object.freeze({
+                    get status(): string {
+                        $owner.read();
+                        return status.value;
+                    },
+                    begin: begin
+                }),
+                mounted() {
+                    $viewEpoch($vm.$el);
                 },
-                attrs: {
-                    type: "button"
+                activated() {
+                    $viewActive = true;
+                    $viewEpoch($vm.$el);
+                },
+                deactivated() {
+                    $viewActive = false;
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewActive = false;
+                    $viewEpoch(null);
+                    $owner.release();
+                    $loadTasks.dispose();
                 }
-            }, [status.value]),
-            handle: Object.freeze({
-                get status(): string {
-                    $owner.read();
-                    return status.value;
-                },
-                begin: begin
-            }),
-            puiMount() {
-                $viewEpoch($vm.$el);
-            },
-            puiActivate() {
-                $viewActive = true;
-                $viewEpoch($vm.$el);
-            },
-            puiDeactivate() {
-                $viewActive = false;
-                $viewEpoch(null);
-            },
-            puiDispose() {
-                $viewActive = false;
-                $viewEpoch(null);
-                $owner.release();
-                $loadTasks.dispose();
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readNativeTaskCounterOwner(this).render(h);
+    },
+    computed: {
+        handle(): NativeTaskCounterHandle {
+            return readNativeTaskCounterOwner(this).handle;
+        }
+    },
+    mounted() {
+        readNativeTaskCounterOwner(this).mounted();
+    },
+    activated() {
+        readNativeTaskCounterOwner(this).activated();
+    },
+    deactivated() {
+        readNativeTaskCounterOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readNativeTaskCounterOwner(this).beforeDestroy();
     }
 });
 export { NativeTaskCounter };

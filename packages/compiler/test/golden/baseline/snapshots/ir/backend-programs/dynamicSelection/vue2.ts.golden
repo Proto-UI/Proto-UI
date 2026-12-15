@@ -24,6 +24,15 @@ export interface DynamicSelectionHandle extends DynamicSelectionProjection {
     choose(candidate: string): ActionDispatch<string>;
     discard(): ActionDispatch<void>;
 }
+const DynamicSelectionKey = Symbol();
+const readDynamicSelectionOwner = (vm: object) => (vm as {
+    [DynamicSelectionKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: DynamicSelectionHandle;
+        readonly created: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[DynamicSelectionKey];
 const DynamicSelection = Vue.extend({
     name: "DynamicSelection",
     model: {
@@ -39,12 +48,6 @@ const DynamicSelection = Vue.extend({
             type: null as unknown as PropType<(projection: DynamicSelectionProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    created() {
-        this.puiWatch();
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -75,40 +78,54 @@ const DynamicSelection = Vue.extend({
                 return { status: "failed", reason: "selection-refused", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } };
             });
         }
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const $renderInputs = $owner.read();
-                return h("span", {
-                    style: readCallback($vm.appearance, "DynamicSelection.appearance")?.(Object.freeze({
-                        current: accepted.value
-                    }))
-                }, [accepted.value]);
-            })(),
-            handle: Object.freeze({
-                get current(): string {
-                    $owner.read();
-                    return accepted.value;
+        Object.defineProperty($vm, DynamicSelectionKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {
+                        style: readCallback($vm.appearance, "DynamicSelection.appearance")?.(Object.freeze({
+                            current: accepted.value
+                        }))
+                    }, [accepted.value]);
+                })(),
+                handle: Object.freeze({
+                    get current(): string {
+                        $owner.read();
+                        return accepted.value;
+                    },
+                    choose: choose,
+                    discard: discard
+                }),
+                created() {
+                    $vm.$watch(() => [$vm.selection], () => {
+                        const $after = $owner.read();
+                        observeCallback(dispatchAction($owner, () => {
+                            if ($after.selection.kind === "present" && !(accepted.value === $after.selection.value)) {
+                                accepted.value = $after.selection.kind === "present" ? $after.selection.value : accepted.value;
+                            }
+                        }));
+                    });
                 },
-                choose: choose,
-                discard: discard
-            }),
-            puiWatch() {
-                $vm.$watch(() => [$vm.selection], () => {
-                    const $after = $owner.read();
-                    observeCallback(dispatchAction($owner, () => {
-                        if ($after.selection.kind === "present" && !(accepted.value === $after.selection.value)) {
-                            accepted.value = $after.selection.kind === "present" ? $after.selection.value : accepted.value;
-                        }
-                    }));
-                });
-            },
-            puiDispose() {
-                $owner.release();
+                beforeDestroy() {
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readDynamicSelectionOwner(this).render(h);
+    },
+    computed: {
+        handle(): DynamicSelectionHandle {
+            return readDynamicSelectionOwner(this).handle;
+        }
+    },
+    created() {
+        readDynamicSelectionOwner(this).created();
+    },
+    beforeDestroy() {
+        readDynamicSelectionOwner(this).beforeDestroy();
     }
 });
 export { DynamicSelection };

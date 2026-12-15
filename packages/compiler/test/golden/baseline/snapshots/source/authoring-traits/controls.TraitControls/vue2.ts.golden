@@ -12,6 +12,48 @@ type Data0 = {
     readonly value: boolean;
 };
 
+const ToggleKey = Symbol();
+const readToggleOwner = (vm: object) => (vm as {
+    [ToggleKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ToggleHandle;
+        readonly created: () => void;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[ToggleKey];
+const ButtonKey = Symbol();
+const readButtonOwner = (vm: object) => (vm as {
+    [ButtonKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ButtonHandle;
+        readonly created: () => void;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[ButtonKey];
+const LabelKey = Symbol();
+const readLabelOwner = (vm: object) => (vm as {
+    [LabelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly created: () => void;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[LabelKey];
+const TraitControlsKey = Symbol();
+const readTraitControlsOwner = (vm: object) => (vm as {
+    [TraitControlsKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[TraitControlsKey];
+
 interface ToggleProjection {
   readonly focused: boolean;
   readonly focusVisible: boolean;
@@ -69,7 +111,7 @@ const Toggle = Vue.extend({
     })();
     const init_pressed: boolean = false;
     const init_ended: number = 0;
-    const $st: { stateCell: ToggleState; st_active: boolean; st_pressed: boolean; st_ended: { readonly value: number } } = { stateCell: Object.freeze({ focused: init_focused, focusVisible: init_focusVisible }), st_active: init_active, st_pressed: init_pressed, st_ended: Object.freeze({ value: init_ended }) };
+    const $st: { stateCell: ToggleState; st_active: boolean; st_pressed: boolean; st_ended: { readonly value: number } } = Vue.observable({ stateCell: Object.freeze({ focused: init_focused, focusVisible: init_focusVisible }), st_active: init_active, st_pressed: init_pressed, st_ended: Object.freeze({ value: init_ended }) });
     const fn_focus_disabled = (): boolean => $inputs.focusDisabled;
     const fn_proj_focused = (): boolean => $st.stateCell.focused;
     const fn_proj_focusVisible = (): boolean => $st.stateCell.focusVisible;
@@ -195,15 +237,32 @@ const Toggle = Vue.extend({
       $inputs = $published();
       return h("button", { class: mergeTwTokensV0([...fn_style(), ...(fn_when() ? fn_rule_style() : []), ...(fn_when_2() ? fn_rule_style_2() : []), ...(fn_when_3() ? fn_rule_style_3() : [])]).tokens, style: $inputs.appearance?.(Object.freeze({ focused: fn_proj_focused(), focusVisible: fn_proj_focusVisible(), ended: fn_proj_ended(), active: fn_proj_active(), pressed: fn_proj_pressed() })), attrs: { type: "button", disabled: fn_disabled(), tabindex: (fn_focus_disabled() ? "-1" : "0"), role: "button", "aria-pressed": fn_acc_pressed() ? "true" : "false", "aria-disabled": fn_acc_disabled() ? "true" : "false", "data-pui-a11y-actions": "activate" } }, [fn_text()]);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, init: $init, mount() { $bindInputs($vm.$el); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, ToggleKey, { value: { render: $render, handle: $handle, created: $init, mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): ToggleHandle { return this.proto.handle; } },
-  created(): void { this.proto.init(); },
-  mounted(): void { this.proto.mount(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readToggleOwner(this).render(h);
+  },
+  computed: {
+      handle(): ToggleHandle {
+          return readToggleOwner(this).handle;
+      }
+  },
+  created() {
+      readToggleOwner(this).created();
+  },
+  mounted() {
+      readToggleOwner(this).mounted();
+  },
+  activated() {
+      readToggleOwner(this).activated();
+  },
+  deactivated() {
+      readToggleOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readToggleOwner(this).beforeDestroy();
+  },
 });
 export { Toggle, type ToggleProjection as ToggleProjection, type ToggleHandle as ToggleHandle };
 
@@ -246,7 +305,7 @@ const Button = Vue.extend({
     const init_focused_2: boolean = false;
     const init_focusVisible_2: boolean = false;
     const init_count: number = 0;
-    const $st: { stateCell_2: ButtonState; st_count: { readonly value: number } } = { stateCell_2: Object.freeze({ focused: init_focused_2, focusVisible: init_focusVisible_2 }), st_count: Object.freeze({ value: init_count }) };
+    const $st: { stateCell_2: ButtonState; st_count: { readonly value: number } } = Vue.observable({ stateCell_2: Object.freeze({ focused: init_focused_2, focusVisible: init_focusVisible_2 }), st_count: Object.freeze({ value: init_count }) });
     const fn_focus_disabled_2 = (): boolean => $inputs.focusDisabled;
     const fn_proj_focused_2 = (): boolean => $st.stateCell_2.focused;
     const fn_proj_focusVisible_2 = (): boolean => $st.stateCell_2.focusVisible;
@@ -311,15 +370,32 @@ const Button = Vue.extend({
       $inputs = $published();
       return h("div", { class: mergeTwTokensV0([...fn_style_2(), ...(fn_when_4() ? fn_rule_style_4() : [])]).tokens, style: $inputs.appearance?.(Object.freeze({ focused: fn_proj_focused_2(), focusVisible: fn_proj_focusVisible_2(), activationCount: fn_proj_activationCount() })) }, [h(Toggle, { key: ":" + fn_child_key(), props: { disabled: fn_cp_disabled(), puiTriggerParent: $triggerRoute } })]);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, init: $init, mount() { $bindInputs($vm.$el); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, ButtonKey, { value: { render: $render, handle: $handle, created: $init, mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): ButtonHandle { return this.proto.handle; } },
-  created(): void { this.proto.init(); },
-  mounted(): void { this.proto.mount(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readButtonOwner(this).render(h);
+  },
+  computed: {
+      handle(): ButtonHandle {
+          return readButtonOwner(this).handle;
+      }
+  },
+  created() {
+      readButtonOwner(this).created();
+  },
+  mounted() {
+      readButtonOwner(this).mounted();
+  },
+  activated() {
+      readButtonOwner(this).activated();
+  },
+  deactivated() {
+      readButtonOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readButtonOwner(this).beforeDestroy();
+  },
 });
 export { Button, type ButtonProjection as ButtonProjection, type ButtonHandle as ButtonHandle };
 
@@ -348,14 +424,27 @@ const Label = Vue.extend({
       $inputs = $published();
       return h("span", {  }, [fn_text_2()]);
     };
-    return { proto: Object.freeze({ render: $render, init: $init, mount() { $bindInputs($vm.$el); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, LabelKey, { value: { render: $render, created: $init, mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  created(): void { this.proto.init(); },
-  mounted(): void { this.proto.mount(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readLabelOwner(this).render(h);
+  },
+  created() {
+      readLabelOwner(this).created();
+  },
+  mounted() {
+      readLabelOwner(this).mounted();
+  },
+  activated() {
+      readLabelOwner(this).activated();
+  },
+  deactivated() {
+      readLabelOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readLabelOwner(this).beforeDestroy();
+  },
 });
 export { Label };
 
@@ -368,8 +457,11 @@ const TraitControls = Vue.extend({
     const $render = (h: CreateElement): VNode => {
       return h("section", {  }, [h(Button, { key: ":" + fn_child_key_2(), props: {  } }), h(Label, { key: ":" + fn_child_key_3(), props: {  } })]);
     };
-    return { proto: Object.freeze({ render: $render }) };
+    Object.defineProperty($vm, TraitControlsKey, { value: { render: $render } });
+    return {};
   },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readTraitControlsOwner(this).render(h);
+  },
 });
 export { TraitControls };

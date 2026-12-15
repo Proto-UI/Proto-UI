@@ -23,6 +23,18 @@ type Data2 = {
     readonly viewportRatio: number;
 };
 
+const RowsKey = Symbol();
+const readRowsOwner = (vm: object) => (vm as {
+    [RowsKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[RowsKey];
+
 interface RowsInputs {
   readonly items: Data0;
   readonly extent: number;
@@ -90,13 +102,26 @@ const Rows = Vue.extend({
       $geometry.commit($rev);
       $window.commitDOM($windowRequest, Boolean($vm.$scopedSlots.item));
     };
-    return { proto: Object.freeze({ render: $render, mount() { $bindInputs($vm.$el); }, sync() { $syncPres();  }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, RowsKey, { value: { render: $render, mounted() { $bindInputs($vm.$el); }, updated() { $syncPres();  }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  mounted(): void { this.proto.mount(); },
-  updated(): void { this.proto.sync(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readRowsOwner(this).render(h);
+  },
+  mounted() {
+      readRowsOwner(this).mounted();
+  },
+  updated() {
+      readRowsOwner(this).updated();
+  },
+  activated() {
+      readRowsOwner(this).activated();
+  },
+  deactivated() {
+      readRowsOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readRowsOwner(this).beforeDestroy();
+  },
 });
 export { Rows };

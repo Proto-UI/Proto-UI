@@ -28,6 +28,14 @@ export interface PartialProjection {
 }
 export interface PartialHandle extends PartialProjection {
 }
+const PartialKey = Symbol();
+const readPartialOwner = (vm: object) => (vm as {
+    [PartialKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: PartialHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[PartialKey];
 const Partial = Vue.extend({
     name: "Partial",
     props: {
@@ -44,9 +52,6 @@ const Partial = Vue.extend({
             default: undefined
         }
     },
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => ({
@@ -54,36 +59,47 @@ const Partial = Vue.extend({
             tone: $vm.tone as unknown === undefined ? "offline" : readText($vm.tone, "Partial.tone")
         }));
         const $initialInputs = $owner.read();
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const $renderInputs = $owner.read();
-                return h("span", {
-                    class: style_3($renderInputs.tone).join(" "),
-                    style: readCallback($vm.appearance, "Partial.appearance")?.(Object.freeze({
-                        label: $renderInputs.label,
-                        tone: $renderInputs.tone
-                    }))
-                }, [h("i", {
-                        class: Object.freeze(["shenko-status-dot"]).join(" ")
-                    }, []), $renderInputs.label]);
-            })(),
-            handle: Object.freeze({
-                get label(): string {
-                    const $inputs = $owner.read();
-                    return $inputs.label;
-                },
-                get tone(): string {
-                    const $inputs = $owner.read();
-                    return $inputs.tone;
+        Object.defineProperty($vm, PartialKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {
+                        class: style_3($renderInputs.tone).join(" "),
+                        style: readCallback($vm.appearance, "Partial.appearance")?.(Object.freeze({
+                            label: $renderInputs.label,
+                            tone: $renderInputs.tone
+                        }))
+                    }, [h("i", {
+                            class: Object.freeze(["shenko-status-dot"]).join(" ")
+                        }, []), $renderInputs.label]);
+                })(),
+                handle: Object.freeze({
+                    get label(): string {
+                        const $inputs = $owner.read();
+                        return $inputs.label;
+                    },
+                    get tone(): string {
+                        const $inputs = $owner.read();
+                        return $inputs.tone;
+                    }
+                }),
+                beforeDestroy() {
+                    $owner.release();
                 }
-            }),
-            puiDispose() {
-                $owner.release();
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readPartialOwner(this).render(h);
+    },
+    computed: {
+        handle(): PartialHandle {
+            return readPartialOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readPartialOwner(this).beforeDestroy();
     }
 });
 export { Partial };

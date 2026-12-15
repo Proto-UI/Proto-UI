@@ -6,6 +6,15 @@ function protoTextContains(v: string, q: string): boolean {
     return v.includes(q);
 }
 
+const CaseLabelKey = Symbol();
+const readCaseLabelOwner = (vm: object) => (vm as {
+    [CaseLabelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: CaseLabelHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[CaseLabelKey];
+
 interface CaseLabelProjection {
   readonly value: string;
   readonly matches: boolean;
@@ -42,10 +51,19 @@ const CaseLabel = Vue.extend({
       $inputs = $published();
       return h("span", { style: $inputs.appearance?.(Object.freeze({ value: fn_value(), matches: fn_matches() })) }, [fn_text()]);
     };
-    return { proto: Object.freeze({ render: $render, handle: $handle, dispose() { $alive = false; } }) };
+    Object.defineProperty($vm, CaseLabelKey, { value: { render: $render, handle: $handle, beforeDestroy() { $alive = false; } } });
+    return {};
   },
-  computed: { handle(): CaseLabelHandle { return this.proto.handle; } },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readCaseLabelOwner(this).render(h);
+  },
+  computed: {
+      handle(): CaseLabelHandle {
+          return readCaseLabelOwner(this).handle;
+      }
+  },
+  beforeDestroy() {
+      readCaseLabelOwner(this).beforeDestroy();
+  },
 });
 export { CaseLabel, type CaseLabelProjection as CaseLabelProjection, type CaseLabelHandle as CaseLabelHandle };

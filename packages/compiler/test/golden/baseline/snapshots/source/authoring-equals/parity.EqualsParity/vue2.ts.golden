@@ -98,6 +98,14 @@ export interface EqualsParityProjection {
 }
 export interface EqualsParityHandle extends EqualsParityProjection {
 }
+const EqualsParityKey = Symbol();
+const readEqualsParityOwner = (vm: object) => (vm as {
+    [EqualsParityKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: EqualsParityHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[EqualsParityKey];
 const EqualsParity = Vue.extend({
     name: "EqualsParity",
     props: {
@@ -134,9 +142,6 @@ const EqualsParity = Vue.extend({
             default: undefined
         }
     },
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => ({
@@ -149,43 +154,54 @@ const EqualsParity = Vue.extend({
             ok: $vm.ok as unknown === undefined ? true : readBool($vm.ok, "EqualsParity.ok")
         }));
         const $initialInputs = $owner.read();
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const $renderInputs = $owner.read();
-                return h("span", {
-                    style: readCallback($vm.appearance, "EqualsParity.appearance")?.(Object.freeze({
-                        records: records($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.rightText),
-                        presence: presence($renderInputs.optA, $renderInputs.optB),
-                        outcome: outcome($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.ok),
-                        branded: branded($renderInputs.leftText, $renderInputs.rightText)
-                    }))
-                }, [text($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.rightText), text_2($renderInputs.optA, $renderInputs.optB), text_3($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.ok), text_4($renderInputs.leftText, $renderInputs.rightText)]);
-            })(),
-            handle: Object.freeze({
-                get records(): string {
-                    const $inputs = $owner.read();
-                    return records($inputs.leftNum, $inputs.rightNum, $inputs.leftText, $inputs.rightText);
-                },
-                get presence(): string {
-                    const $inputs = $owner.read();
-                    return presence($inputs.optA, $inputs.optB);
-                },
-                get outcome(): string {
-                    const $inputs = $owner.read();
-                    return outcome($inputs.leftNum, $inputs.rightNum, $inputs.leftText, $inputs.ok);
-                },
-                get branded(): string {
-                    const $inputs = $owner.read();
-                    return branded($inputs.leftText, $inputs.rightText);
+        Object.defineProperty($vm, EqualsParityKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {
+                        style: readCallback($vm.appearance, "EqualsParity.appearance")?.(Object.freeze({
+                            records: records($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.rightText),
+                            presence: presence($renderInputs.optA, $renderInputs.optB),
+                            outcome: outcome($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.ok),
+                            branded: branded($renderInputs.leftText, $renderInputs.rightText)
+                        }))
+                    }, [text($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.rightText), text_2($renderInputs.optA, $renderInputs.optB), text_3($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.ok), text_4($renderInputs.leftText, $renderInputs.rightText)]);
+                })(),
+                handle: Object.freeze({
+                    get records(): string {
+                        const $inputs = $owner.read();
+                        return records($inputs.leftNum, $inputs.rightNum, $inputs.leftText, $inputs.rightText);
+                    },
+                    get presence(): string {
+                        const $inputs = $owner.read();
+                        return presence($inputs.optA, $inputs.optB);
+                    },
+                    get outcome(): string {
+                        const $inputs = $owner.read();
+                        return outcome($inputs.leftNum, $inputs.rightNum, $inputs.leftText, $inputs.ok);
+                    },
+                    get branded(): string {
+                        const $inputs = $owner.read();
+                        return branded($inputs.leftText, $inputs.rightText);
+                    }
+                }),
+                beforeDestroy() {
+                    $owner.release();
                 }
-            }),
-            puiDispose() {
-                $owner.release();
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readEqualsParityOwner(this).render(h);
+    },
+    computed: {
+        handle(): EqualsParityHandle {
+            return readEqualsParityOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readEqualsParityOwner(this).beforeDestroy();
     }
 });
 export { EqualsParity };

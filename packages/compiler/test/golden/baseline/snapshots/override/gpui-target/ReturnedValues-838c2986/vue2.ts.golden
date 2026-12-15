@@ -15,6 +15,14 @@ export interface ReturnedValuesHandle extends ReturnedValuesProjection {
     echo(value: string): ActionDispatch<string>;
     idle(): ActionDispatch<void>;
 }
+const ReturnedValuesKey = Symbol();
+const readReturnedValuesOwner = (vm: object) => (vm as {
+    [ReturnedValuesKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ReturnedValuesHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[ReturnedValuesKey];
 const ReturnedValues = Vue.extend({
     name: "ReturnedValues",
     props: {
@@ -22,9 +30,6 @@ const ReturnedValues = Vue.extend({
             type: null as unknown as PropType<(projection: ReturnedValuesProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -103,30 +108,41 @@ const ReturnedValues = Vue.extend({
                 return deferAction($owner, $run);
             return $run();
         }
-        return {
-            puiRender: (h: CreateElement): VNode => h("span", {
-                style: readCallback($vm.appearance, "ReturnedValues.appearance")?.(Object.freeze({
-                    current: count.value.value
-                }))
-            }, ["ready"]),
-            handle: Object.freeze({
-                get current(): number {
-                    $owner.read();
-                    return count.value.value;
-                },
-                increment: increment,
-                snapshot: snapshot,
-                announce: announce,
-                echo: echo,
-                idle: idle
-            }),
-            puiDispose() {
-                $owner.release();
+        Object.defineProperty($vm, ReturnedValuesKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {
+                    style: readCallback($vm.appearance, "ReturnedValues.appearance")?.(Object.freeze({
+                        current: count.value.value
+                    }))
+                }, ["ready"]),
+                handle: Object.freeze({
+                    get current(): number {
+                        $owner.read();
+                        return count.value.value;
+                    },
+                    increment: increment,
+                    snapshot: snapshot,
+                    announce: announce,
+                    echo: echo,
+                    idle: idle
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readReturnedValuesOwner(this).render(h);
+    },
+    computed: {
+        handle(): ReturnedValuesHandle {
+            return readReturnedValuesOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readReturnedValuesOwner(this).beforeDestroy();
     }
 });
 export { ReturnedValues };

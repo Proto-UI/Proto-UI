@@ -22,6 +22,14 @@ export interface PanelProjection {
 }
 export interface PanelHandle extends PanelProjection {
 }
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: PanelHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
 const Panel = Vue.extend({
     name: "Panel",
     props: {
@@ -30,33 +38,41 @@ const Panel = Vue.extend({
             default: undefined
         }
     },
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => undefined);
         const a: number = 1;
         const b: number = 5;
-        return {
-            puiRender: (h: CreateElement): VNode => h("i", {
-                style: readCallback($vm.appearance, "Panel.appearance")?.(Object.freeze({
-                    mb: m(b)
-                }))
-            }, [text()]),
-            handle: Object.freeze({
-                get mb(): number {
-                    $owner.read();
-                    return m(b);
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("i", {
+                    style: readCallback($vm.appearance, "Panel.appearance")?.(Object.freeze({
+                        mb: m(b)
+                    }))
+                }, [text()]),
+                handle: Object.freeze({
+                    get mb(): number {
+                        $owner.read();
+                        return m(b);
+                    }
+                }),
+                beforeDestroy() {
+                    $owner.release();
                 }
-            }),
-            puiDispose() {
-                $owner.release();
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readPanelOwner(this).render(h);
+    },
+    computed: {
+        handle(): PanelHandle {
+            return readPanelOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
     }
 });
 export { Panel };

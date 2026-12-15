@@ -2,17 +2,26 @@ import Vue, { type CreateElement, type VNode } from "vue";
 function text(n_2: number): string {
     return n_2 > 1 ? "big" : "small";
 }
+const PKey = Symbol();
+const readPOwner = (vm: object) => (vm as {
+    [PKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[PKey];
 const P = Vue.extend({
     name: "P",
     data() {
         const $vm = this;
         const n: number = 2;
-        return {
-            puiRender: (h: CreateElement): VNode => h("i", {}, [text(n)])
-        };
+        Object.defineProperty($vm, PKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("i", {}, [text(n)])
+            }
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readPOwner(this).render(h);
     }
 });
 export { P };

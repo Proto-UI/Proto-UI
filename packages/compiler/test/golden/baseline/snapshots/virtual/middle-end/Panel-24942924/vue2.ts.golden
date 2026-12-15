@@ -5,11 +5,16 @@ export interface PanelProjection {
 export interface PanelHandle extends PanelProjection {
     go(): ActionDispatch<void>;
 }
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: PanelHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
 const Panel = Vue.extend({
     name: "Panel",
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => undefined);
@@ -40,18 +45,29 @@ const Panel = Vue.extend({
                 return deferAction($owner, $run);
             return $run();
         }
-        return {
-            puiRender: (h: CreateElement): VNode => h("span", {}, ["ok"]),
-            handle: Object.freeze({
-                go: go
-            }),
-            puiDispose() {
-                $owner.release();
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {}, ["ok"]),
+                handle: Object.freeze({
+                    go: go
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readPanelOwner(this).render(h);
+    },
+    computed: {
+        handle(): PanelHandle {
+            return readPanelOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
     }
 });
 export { Panel };

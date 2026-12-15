@@ -3,6 +3,24 @@ import { missingProvider } from "@proto.ui/compiler/support/context";
 import { readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
 
+const NoteReaderKey = Symbol();
+const readNoteReaderOwner = (vm: object) => (vm as {
+    [NoteReaderKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[NoteReaderKey];
+const NoteOwnerKey = Symbol();
+const readNoteOwnerOwner = (vm: object) => (vm as {
+    [NoteOwnerKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: NoteOwnerHandle;
+        readonly provide: () => Record<PropertyKey, unknown>;
+        readonly beforeDestroy: () => void;
+    };
+})[NoteOwnerKey];
 const SPAN = Symbol("span");
 export { SPAN };
 
@@ -16,7 +34,7 @@ const NoteReader = (Vue as VueConstructor<Vue & { readonly ctx_span: () => strin
     const $owner = new (LiveInputs)(() => undefined);
     let $viewActive = true;
     const init_noted: string = $vm.ctx_span();
-    const $st: { st_noted: string } = { st_noted: init_noted };
+    const $st: { st_noted: string } = Vue.observable({ st_noted: init_noted });
     const fn_text = (): string => $st.st_noted;
     const act_note = (): ActionDispatch => {
       if (!$owner.active()) return disposed;
@@ -32,12 +50,21 @@ const NoteReader = (Vue as VueConstructor<Vue & { readonly ctx_span: () => strin
     const $render = (h: CreateElement): VNode => {
       return h("button", { attrs: { type: "button" }, on: { click: () => { if (!$viewActive || !$owner.active()) return; observeNativeAction(act_note()); } } }, [fn_text()]);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, act(on: boolean) { $viewActive = on; }, dispose() { $owner.release(); } }) };
+    Object.defineProperty($vm, NoteReaderKey, { value: { render: $render, activated() { $viewActive = true; }, deactivated() { $viewActive = false; }, beforeDestroy() { $owner.release(); } } });
+    return {};
   },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readNoteReaderOwner(this).render(h);
+  },
+  activated() {
+      readNoteReaderOwner(this).activated();
+  },
+  deactivated() {
+      readNoteReaderOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readNoteReaderOwner(this).beforeDestroy();
+  },
 });
 export { NoteReader };
 
@@ -55,7 +82,7 @@ const NoteOwner = Vue.extend({
     const $owner = new (LiveInputs)(() => undefined);
     const init_from: string = "a";
     const init_to: string = "a";
-    const $st: { stateCell: NoteOwnerState } = { stateCell: Object.freeze({ from: init_from, to: init_to }) };
+    const $st: { stateCell: NoteOwnerState } = Vue.observable({ stateCell: Object.freeze({ from: init_from, to: init_to }) });
     const fn_provide_span = (): string => ($st.stateCell.from + ".." + $st.stateCell.to);
     const fn_child_key = (): string => "reader";
     const act_move = (next: string): ActionDispatch => {
@@ -78,11 +105,22 @@ const NoteOwner = Vue.extend({
     const $render = (h: CreateElement): VNode => {
       return h("div", {  }, [h(NoteReader, { key: ":" + fn_child_key(), props: {  } })]);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, provide: (): Record<PropertyKey, unknown> => ({ [SPAN]: () => fn_provide_span() }), dispose() { $owner.release(); } }) };
+    Object.defineProperty($vm, NoteOwnerKey, { value: { render: $render, handle: $handle, provide: () => ({ [SPAN]: () => fn_provide_span() }), beforeDestroy() { $owner.release(); } } });
+    return {};
   },
-  provide(): Record<PropertyKey, unknown> { return this.proto.provide(); },
-  computed: { handle(): NoteOwnerHandle { return this.proto.handle; } },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readNoteOwnerOwner(this).render(h);
+  },
+  computed: {
+      handle(): NoteOwnerHandle {
+          return readNoteOwnerOwner(this).handle;
+      }
+  },
+  provide(): Record<PropertyKey, unknown> {
+      return readNoteOwnerOwner(this).provide();
+  },
+  beforeDestroy() {
+      readNoteOwnerOwner(this).beforeDestroy();
+  },
 });
 export { NoteOwner, type NoteOwnerHandle as NoteOwnerHandle };

@@ -1,6 +1,13 @@
 import { readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 
+const HostLabelKey = Symbol();
+const readHostLabelOwner = (vm: object) => (vm as {
+    [HostLabelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[HostLabelKey];
+
 interface HostLabelInputs {
   readonly label: string;
 }
@@ -20,8 +27,11 @@ const HostLabel = Vue.extend({
       $inputs = $published();
       return h("span", {  }, [fn_text(), fn_text_2()]);
     };
-    return { proto: Object.freeze({ render: $render }) };
+    Object.defineProperty($vm, HostLabelKey, { value: { render: $render } });
+    return {};
   },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readHostLabelOwner(this).render(h);
+  },
 });
 export { HostLabel };

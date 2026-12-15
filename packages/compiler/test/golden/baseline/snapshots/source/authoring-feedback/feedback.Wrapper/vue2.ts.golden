@@ -3,6 +3,15 @@ import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 
+const WrapperKey = Symbol();
+const readWrapperOwner = (vm: object) => (vm as {
+    [WrapperKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: WrapperHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[WrapperKey];
+
 interface WrapperHandle {
   toggle(): ActionDispatch;
 }
@@ -20,7 +29,7 @@ const Wrapper = Vue.extend({
     const $published = $read; let $inputs!: WrapperInputs;
     const $owner = new (LiveInputs)($published);
     const init_active: boolean = false;
-    const $st: { st_active: boolean } = { st_active: init_active };
+    const $st: { st_active: boolean } = Vue.observable({ st_active: init_active });
     const fn_when = (): boolean => $st.st_active;
     const fn_rule_style = (): readonly string[] => Object.freeze(["active"]);
     const fn_text = (): string => $inputs.label;
@@ -42,10 +51,19 @@ const Wrapper = Vue.extend({
       $inputs = $published();
       return h("section", { class: mergeTwTokensV0([...(fn_when() ? fn_rule_style() : [])]).tokens }, [fn_text(), h("div", {  }, [...($vm.$slots.default ?? [])]), fn_text_2()]);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); } }) };
+    Object.defineProperty($vm, WrapperKey, { value: { render: $render, handle: $handle, beforeDestroy() { $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): WrapperHandle { return this.proto.handle; } },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readWrapperOwner(this).render(h);
+  },
+  computed: {
+      handle(): WrapperHandle {
+          return readWrapperOwner(this).handle;
+      }
+  },
+  beforeDestroy() {
+      readWrapperOwner(this).beforeDestroy();
+  },
 });
 export { Wrapper, type WrapperHandle as WrapperHandle };

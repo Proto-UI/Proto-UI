@@ -3,6 +3,12 @@ import { readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
 const LEVEL = Symbol("level");
 export { LEVEL as LEVEL };
+const ContextReaderKey = Symbol();
+const readContextReaderOwner = (vm: object) => (vm as {
+    [ContextReaderKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[ContextReaderKey];
 const ContextReader = (Vue as VueConstructor<Vue & {
     readonly context_level_2: () => string;
 }>).extend({
@@ -16,12 +22,15 @@ const ContextReader = (Vue as VueConstructor<Vue & {
     data() {
         const $vm = this;
         const context_level = $vm.context_level_2;
-        return {
-            puiRender: (h: CreateElement): VNode => h("span", {}, [context_level()])
-        };
+        Object.defineProperty($vm, ContextReaderKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {}, [context_level()])
+            }
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readContextReaderOwner(this).render(h);
     }
 });
 export { ContextReader };

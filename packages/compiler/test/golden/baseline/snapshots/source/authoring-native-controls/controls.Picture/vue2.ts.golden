@@ -4,6 +4,18 @@ import { createImageView } from "@proto.ui/compiler/support/native-controls";
 import { readBool, readEnum, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 
+const PictureKey = Symbol();
+const readPictureOwner = (vm: object) => (vm as {
+    [PictureKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[PictureKey];
+
 interface PictureInputs {
   readonly uri: string;
   readonly description: string;
@@ -48,13 +60,26 @@ const Picture = Vue.extend({
       $inputs = $published();
       return h("img", {  }, []);
     };
-    return { proto: Object.freeze({ render: $render, mount() { $bindInputs($vm.$el); }, sync() { $syncNative(); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, PictureKey, { value: { render: $render, mounted() { $bindInputs($vm.$el); }, updated() { $syncNative(); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  mounted(): void { this.proto.mount(); },
-  updated(): void { this.proto.sync(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readPictureOwner(this).render(h);
+  },
+  mounted() {
+      readPictureOwner(this).mounted();
+  },
+  updated() {
+      readPictureOwner(this).updated();
+  },
+  activated() {
+      readPictureOwner(this).activated();
+  },
+  deactivated() {
+      readPictureOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readPictureOwner(this).beforeDestroy();
+  },
 });
 export { Picture };

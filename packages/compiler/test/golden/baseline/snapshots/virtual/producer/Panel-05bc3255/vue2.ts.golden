@@ -16,16 +16,25 @@ function label(): string {
 function text(): string {
     return label();
 }
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[PanelKey];
 const Panel = Vue.extend({
     name: "Panel",
     data() {
         const $vm = this;
-        return {
-            puiRender: (h: CreateElement): VNode => h("div", {}, [text()])
-        };
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {}, [text()])
+            }
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readPanelOwner(this).render(h);
     }
 });
 export { Panel };

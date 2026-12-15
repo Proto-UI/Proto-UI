@@ -13,14 +13,16 @@ function depthOf(n: number): number {
 function text(): string {
     return depthOf(3) > 2 ? "deep" : "shallow";
 }
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
 const Panel = Vue.extend({
     name: "Panel",
-    mounted() {
-        this.puiMount();
-    },
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => undefined);
@@ -42,19 +44,28 @@ const Panel = Vue.extend({
                 return deferAction($owner, $run);
             return $run();
         }
-        return {
-            puiRender: (h: CreateElement): VNode => h("i", {}, [text()]),
-            puiMount() {
-                observeNativeAction(inc());
-                observeNativeAction(inc());
-            },
-            puiDispose() {
-                $owner.release();
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("i", {}, [text()]),
+                mounted() {
+                    observeNativeAction(inc());
+                    observeNativeAction(inc());
+                },
+                beforeDestroy() {
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readPanelOwner(this).render(h);
+    },
+    mounted() {
+        readPanelOwner(this).mounted();
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
     }
 });
 export { Panel };

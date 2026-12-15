@@ -18,6 +18,12 @@ function text(value_2: string): string {
 function text_3(second_3: string): string {
     return second(second_3);
 }
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[PanelKey];
 const Panel = Vue.extend({
     name: "Panel",
     props: {
@@ -32,16 +38,19 @@ const Panel = Vue.extend({
     },
     data() {
         const $vm = this;
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const value = $vm.value as unknown === undefined ? "" : readText($vm.value, "Panel.value");
-                const second_2 = $vm.second as unknown === undefined ? "right" : readText($vm.second, "Panel.second");
-                return h("span", {}, [text(value), "|", text_3(second_2)]);
-            })()
-        };
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const value = $vm.value as unknown === undefined ? "" : readText($vm.value, "Panel.value");
+                    const second_2 = $vm.second as unknown === undefined ? "right" : readText($vm.second, "Panel.second");
+                    return h("span", {}, [text(value), "|", text_3(second_2)]);
+                })()
+            }
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readPanelOwner(this).render(h);
     }
 });
 export { Panel };

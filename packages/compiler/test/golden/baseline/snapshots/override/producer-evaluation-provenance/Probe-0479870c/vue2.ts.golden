@@ -9,6 +9,15 @@ type Data1 = {
     readonly kind: "b";
 };
 
+const ProbeKey = Symbol();
+const readProbeOwner = (vm: object) => (vm as {
+    [ProbeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ProbeHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[ProbeKey];
+
 interface ProbeProjection {
   readonly count: number;
 }
@@ -67,10 +76,19 @@ const Probe = Vue.extend({
       $inputs = $published();
       return h("span", { style: $inputs.appearance?.(Object.freeze({ count: fn_proj_count() })) }, []);
     };
-    return { proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); } }) };
+    Object.defineProperty($vm, ProbeKey, { value: { render: $render, handle: $handle, beforeDestroy() { $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): ProbeHandle { return this.proto.handle; } },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readProbeOwner(this).render(h);
+  },
+  computed: {
+      handle(): ProbeHandle {
+          return readProbeOwner(this).handle;
+      }
+  },
+  beforeDestroy() {
+      readProbeOwner(this).beforeDestroy();
+  },
 });
 export { Probe, type ProbeProjection as ProbeProjection, type ProbeHandle as ProbeHandle };

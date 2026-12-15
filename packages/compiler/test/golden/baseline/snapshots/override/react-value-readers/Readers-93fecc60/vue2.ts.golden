@@ -82,6 +82,12 @@ function caption(record: Data1, presence: Data2, result: Data5): string {
 function text(record: Data1, presence: Data2, result: Data5): string {
     return caption(record, presence, result);
 }
+const ReadersKey = Symbol();
+const readReadersOwner = (vm: object) => (vm as {
+    [ReadersKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[ReadersKey];
 const Readers = (Vue as VueConstructor<Vue & {
     readonly context_record_2: () => Data1;
     readonly context_presence_2: () => Data2;
@@ -107,12 +113,15 @@ const Readers = (Vue as VueConstructor<Vue & {
         const context_record = $vm.context_record_2;
         const context_presence = $vm.context_presence_2;
         const context_result = $vm.context_result_2;
-        return {
-            puiRender: (h: CreateElement): VNode => h("span", {}, [text(context_record(), context_presence(), context_result())])
-        };
+        Object.defineProperty($vm, ReadersKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {}, [text(context_record(), context_presence(), context_result())])
+            }
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readReadersOwner(this).render(h);
     }
 });
 export { Readers };

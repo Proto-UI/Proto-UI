@@ -13,6 +13,14 @@ export interface ProbeProjection {
 export interface ProbeHandle extends ProbeProjection {
     exercise(): ActionDispatch<number>;
 }
+const ProbeKey = Symbol();
+const readProbeOwner = (vm: object) => (vm as {
+    [ProbeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ProbeHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[ProbeKey];
 const Probe = Vue.extend({
     name: "Probe",
     props: {
@@ -20,9 +28,6 @@ const Probe = Vue.extend({
             type: null as unknown as PropType<(projection: ProbeProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -39,26 +44,37 @@ const Probe = Vue.extend({
                 return deferAction($owner, $run);
             return $run();
         }
-        return {
-            puiRender: (h: CreateElement): VNode => h("span", {
-                style: readCallback($vm.appearance, "Probe.appearance")?.(Object.freeze({
-                    count: count
-                }))
-            }, []),
-            handle: Object.freeze({
-                get count(): number {
-                    $owner.read();
-                    return count;
-                },
-                exercise: exercise
-            }),
-            puiDispose() {
-                $owner.release();
+        Object.defineProperty($vm, ProbeKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {
+                    style: readCallback($vm.appearance, "Probe.appearance")?.(Object.freeze({
+                        count: count
+                    }))
+                }, []),
+                handle: Object.freeze({
+                    get count(): number {
+                        $owner.read();
+                        return count;
+                    },
+                    exercise: exercise
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readProbeOwner(this).render(h);
+    },
+    computed: {
+        handle(): ProbeHandle {
+            return readProbeOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readProbeOwner(this).beforeDestroy();
     }
 });
 export { Probe };

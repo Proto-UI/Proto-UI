@@ -1,5 +1,11 @@
 import { readNumber, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+const OtherKey = Symbol();
+const readOtherOwner = (vm: object) => (vm as {
+    [OtherKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[OtherKey];
 const Other = Vue.extend({
     name: "Other",
     props: {
@@ -22,43 +28,46 @@ const Other = Vue.extend({
     },
     data() {
         const $vm = this;
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const size = $vm.size as unknown === undefined ? 24 : readNumber($vm.size, "Other.size");
-                const strokeWidth = $vm.strokeWidth as unknown === undefined ? 2 : readNumber($vm.strokeWidth, "Other.strokeWidth");
-                const stroke = $vm.stroke as unknown === undefined ? "currentColor" : readText($vm.stroke, "Other.stroke");
-                const fill = $vm.fill as unknown === undefined ? "none" : readText($vm.fill, "Other.fill");
-                return h("svg", {
-                    attrs: {
-                        viewBox: "0 0 24 24",
-                        width: size,
-                        height: size,
-                        "stroke-width": strokeWidth,
-                        stroke: stroke,
-                        fill: fill,
-                        "stroke-linecap": "round",
-                        "stroke-linejoin": "round"
-                    }
-                }, [h("g", {
+        Object.defineProperty($vm, OtherKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const size = $vm.size as unknown === undefined ? 24 : readNumber($vm.size, "Other.size");
+                    const strokeWidth = $vm.strokeWidth as unknown === undefined ? 2 : readNumber($vm.strokeWidth, "Other.strokeWidth");
+                    const stroke = $vm.stroke as unknown === undefined ? "currentColor" : readText($vm.stroke, "Other.stroke");
+                    const fill = $vm.fill as unknown === undefined ? "none" : readText($vm.fill, "Other.fill");
+                    return h("svg", {
                         attrs: {
-                            transform: "translate(1 1)"
+                            viewBox: "0 0 24 24",
+                            width: size,
+                            height: size,
+                            "stroke-width": strokeWidth,
+                            stroke: stroke,
+                            fill: fill,
+                            "stroke-linecap": "round",
+                            "stroke-linejoin": "round"
                         }
-                    }, [h("circle", {
+                    }, [h("g", {
                             attrs: {
-                                cx: 4,
-                                cy: 5,
-                                r: 3
+                                transform: "translate(1 1)"
                             }
-                        }, []), h("path", {
-                            attrs: {
-                                d: "M8 8L7 7"
-                            }
-                        }, [])])]);
-            })()
-        };
+                        }, [h("circle", {
+                                attrs: {
+                                    cx: 4,
+                                    cy: 5,
+                                    r: 3
+                                }
+                            }, []), h("path", {
+                                attrs: {
+                                    d: "M8 8L7 7"
+                                }
+                            }, [])])]);
+                })()
+            }
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readOtherOwner(this).render(h);
     }
 });
 export { Other };

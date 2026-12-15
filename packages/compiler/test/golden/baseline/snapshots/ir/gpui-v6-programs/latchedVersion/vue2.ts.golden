@@ -7,6 +7,14 @@ export interface LatchedVersionProjection {
 export interface LatchedVersionHandle extends LatchedVersionProjection {
     verify(expected: number): ActionDispatch<void>;
 }
+const LatchedVersionKey = Symbol();
+const readLatchedVersionOwner = (vm: object) => (vm as {
+    [LatchedVersionKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: LatchedVersionHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[LatchedVersionKey];
 const LatchedVersion = Vue.extend({
     name: "LatchedVersion",
     props: {
@@ -18,9 +26,6 @@ const LatchedVersion = Vue.extend({
             type: null as unknown as PropType<(projection: LatchedVersionProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -45,29 +50,40 @@ const LatchedVersion = Vue.extend({
                 return deferAction($owner, $run);
             return $run();
         }
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const $renderInputs = $owner.read();
-                return h("span", {
-                    style: readCallback($vm.appearance, "LatchedVersion.appearance")?.(Object.freeze({
-                        count: count
-                    }))
-                }, []);
-            })(),
-            handle: Object.freeze({
-                get count(): number {
-                    $owner.read();
-                    return count;
-                },
-                verify: verify
-            }),
-            puiDispose() {
-                $owner.release();
+        Object.defineProperty($vm, LatchedVersionKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {
+                        style: readCallback($vm.appearance, "LatchedVersion.appearance")?.(Object.freeze({
+                            count: count
+                        }))
+                    }, []);
+                })(),
+                handle: Object.freeze({
+                    get count(): number {
+                        $owner.read();
+                        return count;
+                    },
+                    verify: verify
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readLatchedVersionOwner(this).render(h);
+    },
+    computed: {
+        handle(): LatchedVersionHandle {
+            return readLatchedVersionOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readLatchedVersionOwner(this).beforeDestroy();
     }
 });
 export { LatchedVersion };

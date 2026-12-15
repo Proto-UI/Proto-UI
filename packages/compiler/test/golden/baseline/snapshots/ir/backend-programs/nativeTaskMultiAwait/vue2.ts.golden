@@ -13,6 +13,17 @@ export interface NativeTaskMultiAwaitProjection {
 export interface NativeTaskMultiAwaitHandle extends NativeTaskMultiAwaitProjection {
     begin(): ActionDispatch<void>;
 }
+const NativeTaskMultiAwaitKey = Symbol();
+const readNativeTaskMultiAwaitOwner = (vm: object) => (vm as {
+    [NativeTaskMultiAwaitKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: NativeTaskMultiAwaitHandle;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[NativeTaskMultiAwaitKey];
 const NativeTaskMultiAwait = Vue.extend({
     name: "NativeTaskMultiAwait",
     props: {
@@ -20,18 +31,6 @@ const NativeTaskMultiAwait = Vue.extend({
             type: null as unknown as PropType<(projection: NativeTaskMultiAwaitProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    mounted() {
-        this.puiMount();
-    },
-    activated() {
-        this.puiActivate();
-    },
-    deactivated() {
-        this.puiDeactivate();
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -75,52 +74,72 @@ const NativeTaskMultiAwait = Vue.extend({
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $loadTasks.bindView($signal);
         });
-        return {
-            puiRender: (h: CreateElement): VNode => h("button", {
-                style: readCallback($vm.appearance, "NativeTaskMultiAwait.appearance")?.(Object.freeze({
-                    status: status.value
-                })),
-                on: {
-                    click: () => {
-                        if (!$viewActive)
-                            return;
-                        if (!$owner.active())
-                            return;
-                        observeNativeAction(begin());
+        Object.defineProperty($vm, NativeTaskMultiAwaitKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("button", {
+                    style: readCallback($vm.appearance, "NativeTaskMultiAwait.appearance")?.(Object.freeze({
+                        status: status.value
+                    })),
+                    on: {
+                        click: () => {
+                            if (!$viewActive)
+                                return;
+                            if (!$owner.active())
+                                return;
+                            observeNativeAction(begin());
+                        }
+                    },
+                    attrs: {
+                        type: "button"
                     }
+                }, [status.value]),
+                handle: Object.freeze({
+                    get status(): string {
+                        $owner.read();
+                        return status.value;
+                    },
+                    begin: begin
+                }),
+                mounted() {
+                    $viewEpoch($vm.$el);
                 },
-                attrs: {
-                    type: "button"
+                activated() {
+                    $viewActive = true;
+                    $viewEpoch($vm.$el);
+                },
+                deactivated() {
+                    $viewActive = false;
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewActive = false;
+                    $viewEpoch(null);
+                    $owner.release();
+                    $loadTasks.dispose();
                 }
-            }, [status.value]),
-            handle: Object.freeze({
-                get status(): string {
-                    $owner.read();
-                    return status.value;
-                },
-                begin: begin
-            }),
-            puiMount() {
-                $viewEpoch($vm.$el);
-            },
-            puiActivate() {
-                $viewActive = true;
-                $viewEpoch($vm.$el);
-            },
-            puiDeactivate() {
-                $viewActive = false;
-                $viewEpoch(null);
-            },
-            puiDispose() {
-                $viewActive = false;
-                $viewEpoch(null);
-                $owner.release();
-                $loadTasks.dispose();
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readNativeTaskMultiAwaitOwner(this).render(h);
+    },
+    computed: {
+        handle(): NativeTaskMultiAwaitHandle {
+            return readNativeTaskMultiAwaitOwner(this).handle;
+        }
+    },
+    mounted() {
+        readNativeTaskMultiAwaitOwner(this).mounted();
+    },
+    activated() {
+        readNativeTaskMultiAwaitOwner(this).activated();
+    },
+    deactivated() {
+        readNativeTaskMultiAwaitOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readNativeTaskMultiAwaitOwner(this).beforeDestroy();
     }
 });
 export { NativeTaskMultiAwait };

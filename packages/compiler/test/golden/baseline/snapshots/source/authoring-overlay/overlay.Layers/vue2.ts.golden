@@ -27,6 +27,68 @@ type Data2 = {
     readonly y: number;
 };
 
+const TriggerKey = Symbol();
+const readTriggerOwner = (vm: object) => (vm as {
+    [TriggerKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[TriggerKey];
+const GroupKey = Symbol();
+const readGroupOwner = (vm: object) => (vm as {
+    [GroupKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: GroupHandle;
+        readonly provide: () => Record<PropertyKey, unknown>;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[GroupKey];
+const LabelKey = Symbol();
+const readLabelOwner = (vm: object) => (vm as {
+    [LabelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[LabelKey];
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
+const DialogKey = Symbol();
+const readDialogOwner = (vm: object) => (vm as {
+    [DialogKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[DialogKey];
+const SearchKey = Symbol();
+const readSearchOwner = (vm: object) => (vm as {
+    [SearchKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[SearchKey];
+const LayersKey = Symbol();
+const readLayersOwner = (vm: object) => (vm as {
+    [LayersKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[LayersKey];
 const Open = Symbol("open");
 const Caption = Symbol("caption");
 export { Caption };
@@ -74,13 +136,24 @@ const Trigger = (Vue as VueConstructor<Vue & { readonly puiInj_part_fam_0?: Part
       $inputs = $published();
       return h("button", { attrs: { type: "button" } }, [fn_text()]);
     };
-    return { proto: Object.freeze({ render: $render, mount() { $bindInputs($vm.$el); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, TriggerKey, { value: { render: $render, mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  mounted(): void { this.proto.mount(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readTriggerOwner(this).render(h);
+  },
+  mounted() {
+      readTriggerOwner(this).mounted();
+  },
+  activated() {
+      readTriggerOwner(this).activated();
+  },
+  deactivated() {
+      readTriggerOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readTriggerOwner(this).beforeDestroy();
+  },
 });
 export { Trigger };
 
@@ -104,7 +177,7 @@ const Group = Vue.extend({
     const $part_fam_0 = new (PartParticipant)<Floating_partsParts, "root">("root", true);
     const init_open: boolean = false;
     const init_reason: string = "";
-    const $st: { st_open: boolean; st_reason: string } = { st_open: init_open, st_reason: init_reason };
+    const $st: { st_open: boolean; st_reason: string } = Vue.observable({ st_open: init_open, st_reason: init_reason });
     const fn_provide_open = (): boolean => $st.st_open;
     const fn_provide_caption = (): string => $inputs.label;
     const fn_text_2 = (): string => $st.st_reason;
@@ -142,15 +215,32 @@ const Group = Vue.extend({
       $inputs = $published();
       return h("div", {  }, [h("span", { class: fn_style() }, [fn_text_2()]), h(Trigger, { key: ":" + fn_child_key(), props: { label: fn_cp_label() } }), ...($vm.$slots.default ?? [])]);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, provide: (): Record<PropertyKey, unknown> => ({ [Open]: () => fn_provide_open(), [Caption]: () => { $inputs = $published(); return fn_provide_caption(); }, [Floating_partsDomain]: $part_fam_0.domain }), mount() { $bindInputs($vm.$el); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, GroupKey, { value: { render: $render, handle: $handle, provide: () => ({ [Open]: () => fn_provide_open(), [Caption]: () => { $inputs = $published(); return fn_provide_caption(); }, [Floating_partsDomain]: $part_fam_0.domain }), mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  provide(): Record<PropertyKey, unknown> { return this.proto.provide(); },
-  computed: { handle(): GroupHandle { return this.proto.handle; } },
-  mounted(): void { this.proto.mount(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readGroupOwner(this).render(h);
+  },
+  computed: {
+      handle(): GroupHandle {
+          return readGroupOwner(this).handle;
+      }
+  },
+  provide(): Record<PropertyKey, unknown> {
+      return readGroupOwner(this).provide();
+  },
+  mounted() {
+      readGroupOwner(this).mounted();
+  },
+  activated() {
+      readGroupOwner(this).activated();
+  },
+  deactivated() {
+      readGroupOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readGroupOwner(this).beforeDestroy();
+  },
 });
 export { Group, type GroupHandle as GroupHandle };
 
@@ -165,9 +255,12 @@ const Label = (Vue as VueConstructor<Vue & { readonly ctx_caption: () => string 
     const $render = (h: CreateElement): VNode => {
       return h("i", {  }, [fn_text_3()]);
     };
-    return { proto: Object.freeze({ render: $render }) };
+    Object.defineProperty($vm, LabelKey, { value: { render: $render } });
+    return {};
   },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readLabelOwner(this).render(h);
+  },
 });
 export { Label };
 
@@ -254,14 +347,27 @@ const Panel = (Vue as VueConstructor<Vue & { readonly ctx_open: () => boolean; r
       $overlay.project();
       $geometry.commit($rev);
     };
-    return { proto: Object.freeze({ render: $render, mount() { $bindInputs(($vm.$refs.overlaySurface as HTMLElement)); }, sync() { $syncPres();  }, act(on: boolean) { $bindInputs(on ? ($vm.$refs.overlaySurface as HTMLElement) : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, PanelKey, { value: { render: $render, mounted() { $bindInputs(($vm.$refs.overlaySurface as HTMLElement)); }, updated() { $syncPres();  }, activated() { $bindInputs(($vm.$refs.overlaySurface as HTMLElement)); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  mounted(): void { this.proto.mount(); },
-  updated(): void { this.proto.sync(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readPanelOwner(this).render(h);
+  },
+  mounted() {
+      readPanelOwner(this).mounted();
+  },
+  updated() {
+      readPanelOwner(this).updated();
+  },
+  activated() {
+      readPanelOwner(this).activated();
+  },
+  deactivated() {
+      readPanelOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readPanelOwner(this).beforeDestroy();
+  },
 });
 export { Panel };
 
@@ -337,14 +443,27 @@ const Dialog = (Vue as VueConstructor<Vue & { readonly ctx_open: () => boolean; 
       $overlay.project();
       $geometry.commit($rev);
     };
-    return { proto: Object.freeze({ render: $render, mount() { $bindInputs(($vm.$refs.overlaySurface as HTMLElement)); }, sync() { $syncPres();  }, act(on: boolean) { $bindInputs(on ? ($vm.$refs.overlaySurface as HTMLElement) : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+    Object.defineProperty($vm, DialogKey, { value: { render: $render, mounted() { $bindInputs(($vm.$refs.overlaySurface as HTMLElement)); }, updated() { $syncPres();  }, activated() { $bindInputs(($vm.$refs.overlaySurface as HTMLElement)); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
   },
-  mounted(): void { this.proto.mount(); },
-  updated(): void { this.proto.sync(); },
-  activated(): void { this.proto.act(true); },
-  deactivated(): void { this.proto.act(false); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readDialogOwner(this).render(h);
+  },
+  mounted() {
+      readDialogOwner(this).mounted();
+  },
+  updated() {
+      readDialogOwner(this).updated();
+  },
+  activated() {
+      readDialogOwner(this).activated();
+  },
+  deactivated() {
+      readDialogOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readDialogOwner(this).beforeDestroy();
+  },
 });
 export { Dialog };
 
@@ -370,9 +489,12 @@ const Search = Vue.extend({
       $inputs = $published();
       return h("span", { class: mergeTwTokensV0([...(fn_when() ? fn_rule_style() : [])]).tokens }, [fn_text_4()]);
     };
-    return { proto: Object.freeze({ render: $render }) };
+    Object.defineProperty($vm, SearchKey, { value: { render: $render } });
+    return {};
   },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readSearchOwner(this).render(h);
+  },
 });
 export { Search };
 
@@ -387,8 +509,11 @@ const Layers = Vue.extend({
     const $render = (h: CreateElement): VNode => {
       return h("div", {  }, [h(Group, { key: ":" + fn_child_key_4(), props: {  } }), h(Panel, { key: ":" + fn_child_key_5(), props: {  } }), h(Dialog, { key: ":" + fn_child_key_6(), props: {  } }), h(Search, { key: ":" + fn_child_key_7(), props: {  } })]);
     };
-    return { proto: Object.freeze({ render: $render }) };
+    Object.defineProperty($vm, LayersKey, { value: { render: $render } });
+    return {};
   },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readLayersOwner(this).render(h);
+  },
 });
 export { Layers };

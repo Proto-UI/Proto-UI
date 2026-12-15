@@ -1,5 +1,12 @@
 import Vue, { type CreateElement, type VNode } from "vue";
 
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[PanelKey];
+
 const Panel = Vue.extend({
   name: "Panel",
   data() {
@@ -17,8 +24,11 @@ const Panel = Vue.extend({
     const $render = (h: CreateElement): VNode => {
       return h("i", {  }, [fn_text()]);
     };
-    return { proto: Object.freeze({ render: $render }) };
+    Object.defineProperty($vm, PanelKey, { value: { render: $render } });
+    return {};
   },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readPanelOwner(this).render(h);
+  },
 });
 export { Panel };

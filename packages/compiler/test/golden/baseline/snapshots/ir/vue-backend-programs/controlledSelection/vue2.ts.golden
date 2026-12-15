@@ -23,6 +23,16 @@ export interface SelectionControlHandle extends SelectionControlProjection {
     choose(): ActionDispatch<void>;
     discard(): ActionDispatch<void>;
 }
+const SelectionControlKey = Symbol();
+const readSelectionControlOwner = (vm: object) => (vm as {
+    [SelectionControlKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: SelectionControlHandle;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[SelectionControlKey];
 const SelectionControl = Vue.extend({
     name: "SelectionControl",
     props: {
@@ -54,15 +64,6 @@ const SelectionControl = Vue.extend({
             type: null as unknown as PropType<(projection: SelectionControlProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
-    },
-    activated() {
-        this.puiActivate();
-    },
-    deactivated() {
-        this.puiDeactivate();
-    },
-    beforeDestroy() {
-        this.puiDispose();
     },
     data() {
         const $vm = this;
@@ -124,58 +125,75 @@ const SelectionControl = Vue.extend({
                 return { status: "failed", reason: "selection-refused", source: { file: "packages/compiler/test/fixtures/vue-backend-programs.ts", start: 0, end: 0 } };
             });
         }
-        return {
-            puiRender: (h: CreateElement): VNode => (() => {
-                const $renderInputs = $owner.read();
-                return h("button", {
-                    style: readCallback($vm.appearance, "SelectionControl.appearance")?.(Object.freeze({
-                        selection: actual($renderInputs.controlled, $renderInputs.accepted, stateCell.value.chosen),
-                        attempts: stateCell.value.editCount
-                    })),
-                    on: {
-                        click: () => {
-                            if (!$viewActive)
-                                return;
-                            if (!$owner.active())
-                                return;
-                            const $inputs = $owner.read();
-                            if ($inputs.disabled)
-                                return;
-                            observeNativeAction(activate());
+        Object.defineProperty($vm, SelectionControlKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("button", {
+                        style: readCallback($vm.appearance, "SelectionControl.appearance")?.(Object.freeze({
+                            selection: actual($renderInputs.controlled, $renderInputs.accepted, stateCell.value.chosen),
+                            attempts: stateCell.value.editCount
+                        })),
+                        on: {
+                            click: () => {
+                                if (!$viewActive)
+                                    return;
+                                if (!$owner.active())
+                                    return;
+                                const $inputs = $owner.read();
+                                if ($inputs.disabled)
+                                    return;
+                                observeNativeAction(activate());
+                            }
+                        },
+                        attrs: {
+                            type: "button",
+                            disabled: $renderInputs.disabled
                         }
+                    }, [label($renderInputs.controlled, $renderInputs.accepted, stateCell.value.chosen, capturedPrefix)]);
+                })(),
+                handle: Object.freeze({
+                    get selection(): string {
+                        const $inputs = $owner.read();
+                        return actual($inputs.controlled, $inputs.accepted, stateCell.value.chosen);
                     },
-                    attrs: {
-                        type: "button",
-                        disabled: $renderInputs.disabled
-                    }
-                }, [label($renderInputs.controlled, $renderInputs.accepted, stateCell.value.chosen, capturedPrefix)]);
-            })(),
-            handle: Object.freeze({
-                get selection(): string {
-                    const $inputs = $owner.read();
-                    return actual($inputs.controlled, $inputs.accepted, stateCell.value.chosen);
+                    get attempts(): number {
+                        $owner.read();
+                        return stateCell.value.editCount;
+                    },
+                    choose: activate,
+                    discard: rejectSegment
+                }),
+                activated() {
+                    $viewActive = true;
                 },
-                get attempts(): number {
-                    $owner.read();
-                    return stateCell.value.editCount;
+                deactivated() {
+                    $viewActive = false;
                 },
-                choose: activate,
-                discard: rejectSegment
-            }),
-            puiActivate() {
-                $viewActive = true;
-            },
-            puiDeactivate() {
-                $viewActive = false;
-            },
-            puiDispose() {
-                $viewActive = false;
-                $owner.release();
+                beforeDestroy() {
+                    $viewActive = false;
+                    $owner.release();
+                }
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readSelectionControlOwner(this).render(h);
+    },
+    computed: {
+        handle(): SelectionControlHandle {
+            return readSelectionControlOwner(this).handle;
+        }
+    },
+    activated() {
+        readSelectionControlOwner(this).activated();
+    },
+    deactivated() {
+        readSelectionControlOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readSelectionControlOwner(this).beforeDestroy();
     }
 });
 export { SelectionControl };

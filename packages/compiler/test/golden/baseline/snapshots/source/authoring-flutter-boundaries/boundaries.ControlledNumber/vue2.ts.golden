@@ -9,6 +9,16 @@ type Data0 = {
     readonly value: number;
 };
 
+const ControlledNumberKey = Symbol();
+const readControlledNumberOwner = (vm: object) => (vm as {
+    [ControlledNumberKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ControlledNumberHandle;
+        readonly created: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[ControlledNumberKey];
+
 interface ControlledNumberProjection {
   readonly local: number;
 }
@@ -43,7 +53,7 @@ const ControlledNumber = Vue.extend({
           return i_init_local();
       }
     })();
-    const $st: { st_local: { readonly value: number } } = { st_local: Object.freeze({ value: init_local }) };
+    const $st: { st_local: { readonly value: number } } = Vue.observable({ st_local: Object.freeze({ value: init_local }) });
     const fn_obs_0 = (): number => $st.st_local.value;
     const fn_proj_local = (): number => $st.st_local.value;
     const fn_text = (): string => ($st.st_local.value === 0 ? "zero" : "nonzero");
@@ -102,11 +112,22 @@ const ControlledNumber = Vue.extend({
       $inputs = $published();
       return h("span", { style: $inputs.appearance?.(Object.freeze({ local: fn_proj_local() })) }, [fn_text()]);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, init: $init, dispose() { $owner.release(); } }) };
+    Object.defineProperty($vm, ControlledNumberKey, { value: { render: $render, handle: $handle, created: $init, beforeDestroy() { $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): ControlledNumberHandle { return this.proto.handle; } },
-  created(): void { this.proto.init(); },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readControlledNumberOwner(this).render(h);
+  },
+  computed: {
+      handle(): ControlledNumberHandle {
+          return readControlledNumberOwner(this).handle;
+      }
+  },
+  created() {
+      readControlledNumberOwner(this).created();
+  },
+  beforeDestroy() {
+      readControlledNumberOwner(this).beforeDestroy();
+  },
 });
 export { ControlledNumber, type ControlledNumberProjection as ControlledNumberProjection, type ControlledNumberHandle as ControlledNumberHandle };

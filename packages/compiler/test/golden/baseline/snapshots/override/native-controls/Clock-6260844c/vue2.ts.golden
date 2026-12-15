@@ -1,6 +1,15 @@
 import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
 import Vue, { type CreateElement, type VNode } from "vue";
 
+const ClockKey = Symbol();
+const readClockOwner = (vm: object) => (vm as {
+    [ClockKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ClockHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[ClockKey];
+
 interface ClockHandle {
   sample(): ActionDispatch;
 }
@@ -10,7 +19,7 @@ const Clock = Vue.extend({
     const $vm = this;
     const $owner = new (LiveInputs)(() => undefined);
     const init_sample: number = 0;
-    const $st: { st_sample: { readonly value: number } } = { st_sample: Object.freeze({ value: init_sample }) };
+    const $st: { st_sample: { readonly value: number } } = Vue.observable({ st_sample: Object.freeze({ value: init_sample }) });
     const act_sample = (): ActionDispatch => {
       return dispatchAction($owner, () => {
         let s_sample = $st.st_sample.value;
@@ -27,10 +36,19 @@ const Clock = Vue.extend({
     const $render = (h: CreateElement): VNode => {
       return h("span", {  }, []);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); } }) };
+    Object.defineProperty($vm, ClockKey, { value: { render: $render, handle: $handle, beforeDestroy() { $owner.release(); } } });
+    return {};
   },
-  computed: { handle(): ClockHandle { return this.proto.handle; } },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readClockOwner(this).render(h);
+  },
+  computed: {
+      handle(): ClockHandle {
+          return readClockOwner(this).handle;
+      }
+  },
+  beforeDestroy() {
+      readClockOwner(this).beforeDestroy();
+  },
 });
 export { Clock, type ClockHandle as ClockHandle };

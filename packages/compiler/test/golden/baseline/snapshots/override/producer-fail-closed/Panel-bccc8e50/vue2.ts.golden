@@ -8,6 +8,14 @@ export interface PanelProjection {
 }
 export interface PanelHandle extends PanelProjection {
 }
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: PanelHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
 const Panel = Vue.extend({
     name: "Panel",
     props: {
@@ -16,41 +24,49 @@ const Panel = Vue.extend({
             default: undefined
         }
     },
-    beforeDestroy() {
-        this.puiDispose();
-    },
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => undefined);
-        return {
-            puiRender: (h: CreateElement): VNode => h("div", {
-                style: readCallback($vm.appearance, "Panel.appearance")?.(Object.freeze({
-                    first: -0,
-                    second: Number.NaN,
-                    third: Number.POSITIVE_INFINITY
-                }))
-            }, []),
-            handle: Object.freeze({
-                get first(): number {
-                    $owner.read();
-                    return -0;
-                },
-                get second(): number {
-                    $owner.read();
-                    return Number.NaN;
-                },
-                get third(): number {
-                    $owner.read();
-                    return Number.POSITIVE_INFINITY;
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {
+                    style: readCallback($vm.appearance, "Panel.appearance")?.(Object.freeze({
+                        first: -0,
+                        second: Number.NaN,
+                        third: Number.POSITIVE_INFINITY
+                    }))
+                }, []),
+                handle: Object.freeze({
+                    get first(): number {
+                        $owner.read();
+                        return -0;
+                    },
+                    get second(): number {
+                        $owner.read();
+                        return Number.NaN;
+                    },
+                    get third(): number {
+                        $owner.read();
+                        return Number.POSITIVE_INFINITY;
+                    }
+                }),
+                beforeDestroy() {
+                    $owner.release();
                 }
-            }),
-            puiDispose() {
-                $owner.release();
             }
-        };
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readPanelOwner(this).render(h);
+    },
+    computed: {
+        handle(): PanelHandle {
+            return readPanelOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
     }
 });
 export { Panel };

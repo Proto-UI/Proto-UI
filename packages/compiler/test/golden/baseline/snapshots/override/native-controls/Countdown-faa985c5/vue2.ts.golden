@@ -3,6 +3,15 @@ import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, own
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 
+const CountdownKey = Symbol();
+const readCountdownOwner = (vm: object) => (vm as {
+    [CountdownKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: CountdownHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[CountdownKey];
+
 interface CountdownProjection {
   readonly remaining: number;
   readonly fired: number;
@@ -36,7 +45,7 @@ const Countdown = Vue.extend({
     const init_deadline: number = 0;
     const init_fired: number = 0;
     const init_status: string = "idle";
-    const $st: { stateCell: CountdownState; st_deadline: { readonly value: number } } = { stateCell: Object.freeze({ remaining: init_remaining, fired: init_fired, status: init_status }), st_deadline: Object.freeze({ value: init_deadline }) };
+    const $st: { stateCell: CountdownState; st_deadline: { readonly value: number } } = Vue.observable({ stateCell: Object.freeze({ remaining: init_remaining, fired: init_fired, status: init_status }), st_deadline: Object.freeze({ value: init_deadline }) });
     const fn_obs_0 = (): number => $st.stateCell.fired;
     const fn_proj_remaining = (): number => $st.stateCell.remaining;
     const fn_proj_fired = (): number => $st.stateCell.fired;
@@ -156,10 +165,19 @@ const Countdown = Vue.extend({
       $inputs = $published();
       return h("span", { style: $inputs.appearance?.(Object.freeze({ remaining: fn_proj_remaining(), fired: fn_proj_fired(), status: fn_proj_status() })) }, [fn_text()]);
     };
-    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); $tasks.timer.dispose(); } }) };
+    Object.defineProperty($vm, CountdownKey, { value: { render: $render, handle: $handle, beforeDestroy() { $owner.release(); $tasks.timer.dispose(); } } });
+    return {};
   },
-  computed: { handle(): CountdownHandle { return this.proto.handle; } },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readCountdownOwner(this).render(h);
+  },
+  computed: {
+      handle(): CountdownHandle {
+          return readCountdownOwner(this).handle;
+      }
+  },
+  beforeDestroy() {
+      readCountdownOwner(this).beforeDestroy();
+  },
 });
 export { Countdown, type CountdownProjection as CountdownProjection, type CountdownHandle as CountdownHandle };

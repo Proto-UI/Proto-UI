@@ -2,6 +2,21 @@ import { DisposedInstanceError } from "@proto.ui/compiler/support/actions";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 
+const InnerKey = Symbol();
+const readInnerOwner = (vm: object) => (vm as {
+    [InnerKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[InnerKey];
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: PanelHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
+
 const Inner = Vue.extend({
   name: "Inner",
   data() {
@@ -10,9 +25,12 @@ const Inner = Vue.extend({
     const $render = (h: CreateElement): VNode => {
       return h("i", {  }, [fn_text()]);
     };
-    return { renderLocal: $render };
+    Object.defineProperty($vm, InnerKey, { value: { render: $render } });
+    return {};
   },
-  render(h: CreateElement): VNode { return this.renderLocal(h); },
+  render(h: CreateElement): VNode {
+      return readInnerOwner(this).render(h);
+  },
 });
 export { Inner };
 
@@ -47,10 +65,19 @@ const Panel = Vue.extend({
       $inputs = $published();
       return h("span", { style: $inputs.appearance?.(Object.freeze({ count: fn_proj_count() })) }, [h(Inner, { key: ":" + fn_child_key(), props: {  } })]);
     };
-    return { proto: Object.freeze({ render: $render, handle: $handle, dispose() { $alive = false; } }) };
+    Object.defineProperty($vm, PanelKey, { value: { render: $render, handle: $handle, beforeDestroy() { $alive = false; } } });
+    return {};
   },
-  computed: { handle(): PanelHandle { return this.proto.handle; } },
-  beforeDestroy(): void { this.proto.dispose(); },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readPanelOwner(this).render(h);
+  },
+  computed: {
+      handle(): PanelHandle {
+          return readPanelOwner(this).handle;
+      }
+  },
+  beforeDestroy() {
+      readPanelOwner(this).beforeDestroy();
+  },
 });
 export { Panel, type PanelProjection as PanelProjection, type PanelHandle as PanelHandle };

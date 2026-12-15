@@ -72,6 +72,12 @@ function readData6($v: unknown, $o: string): Data6 {
 function sameData6(a: Data6, b: Data6): boolean {
     return sameData5(a.a, b.a) && sameData5(a.b, b.b);
 }
+const SharedReadersKey = Symbol();
+const readSharedReadersOwner = (vm: object) => (vm as {
+    [SharedReadersKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[SharedReadersKey];
 const SharedReaders = (Vue as VueConstructor<Vue & {
     readonly context_shared_2: () => Data6;
 }>).extend({
@@ -85,12 +91,15 @@ const SharedReaders = (Vue as VueConstructor<Vue & {
     data() {
         const $vm = this;
         const context_shared = $vm.context_shared_2;
-        return {
-            puiRender: (h: CreateElement): VNode => h("div", {}, [])
-        };
+        Object.defineProperty($vm, SharedReadersKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {}, [])
+            }
+        });
+        return {};
     },
     render(h: CreateElement): VNode {
-        return this.puiRender(h);
+        return readSharedReadersOwner(this).render(h);
     }
 });
 export { SharedReaders };

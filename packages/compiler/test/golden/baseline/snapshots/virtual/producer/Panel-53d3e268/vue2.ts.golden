@@ -15,6 +15,13 @@ type Data2 = {
     readonly value: string;
 };
 
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[PanelKey];
+
 interface PanelInputs {
   readonly left: boolean;
   readonly right: boolean;
@@ -61,8 +68,11 @@ const Panel = Vue.extend({
       $inputs = $published();
       return h("span", {  }, [fn_text()]);
     };
-    return { proto: Object.freeze({ render: $render }) };
+    Object.defineProperty($vm, PanelKey, { value: { render: $render } });
+    return {};
   },
-  render(h: CreateElement): VNode { return this.proto.render(h); },
+  render(h: CreateElement): VNode {
+      return readPanelOwner(this).render(h);
+  },
 });
 export { Panel };
