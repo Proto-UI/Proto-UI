@@ -17,9 +17,9 @@ impl g::EventEmitter<p::SegmentFailure> for DynamicSelection {}
 pub struct DynamicSelection { props: DynamicSelectionProps, appearance: Option<Box<dyn Fn(&DynamicSelectionProjection, &mut Sty)>>, field_0: String, publication: p::PublicationQueue<DynamicSelectionCommand> }
 pub struct DynamicSelectionActions<'a, 'app> { owner: &'a mut DynamicSelection, cx: &'a mut Cx<'app, DynamicSelection> }
 impl DynamicSelectionActions<'_, '_> {
-  pub fn choose(&mut self, candidate: String) -> p::ValueOutcome<String> {
-    if !self.owner.publication.publishing && !p::is_delivering(self.cx) { return self.owner.__pui_value_2(self.cx, candidate).into(); }
-    p::queue_value(!self.owner.publication.publishing, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_2(cx, candidate, reply))
+  pub fn choose(&mut self, arg_0: String) -> p::ValueOutcome<String> {
+    if !self.owner.publication.publishing && !p::is_delivering(self.cx) { return self.owner.__pui_value_2(self.cx, arg_0).into(); }
+    p::queue_value(!self.owner.publication.publishing, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_2(cx, arg_0, reply))
   }
   pub fn discard(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(DynamicSelectionCommand::Action3(), __pui_c), |f, c| c.emit(f)) }
 }

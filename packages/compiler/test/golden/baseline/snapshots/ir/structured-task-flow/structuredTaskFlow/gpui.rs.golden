@@ -26,8 +26,8 @@ impl StructuredTaskFlowTasks<'_> { pub fn capture(&self) -> Option<ot::TaskHandl
 pub struct StructuredTaskFlow { props: StructuredTaskFlowProps, appearance: Option<Box<dyn Fn(&StructuredTaskFlowProjection, &mut Sty)>>, field_0: String, field_1: String, publication: p::PublicationQueue<StructuredTaskFlowCommand>, owned_task_0: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>, scope: ContextScope, retired: bool }
 pub struct StructuredTaskFlowActions<'a, 'app> { owner: &'a mut StructuredTaskFlow, cx: &'a mut Cx<'app, StructuredTaskFlow> }
 impl StructuredTaskFlowActions<'_, '_> {
-  pub fn begin(&mut self, left: String, right: String, shouldWait: bool, shouldFail: bool) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(StructuredTaskFlowCommand::Action3(left, right, shouldWait, shouldFail), __pui_c), |_, _| {}) }
-  pub fn cancel(&mut self, cancelNow: bool, cancelFails: bool) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(StructuredTaskFlowCommand::Action5(cancelNow, cancelFails), __pui_c), |f, c| c.emit(f)) }
+  pub fn begin(&mut self, arg_0: String, arg_1: String, arg_2: bool, arg_3: bool) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(StructuredTaskFlowCommand::Action3(arg_0, arg_1, arg_2, arg_3), __pui_c), |_, _| {}) }
+  pub fn cancel(&mut self, arg_0: bool, arg_1: bool) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(StructuredTaskFlowCommand::Action5(arg_0, arg_1), __pui_c), |f, c| c.emit(f)) }
 }
 enum StructuredTaskFlowCommand { Sync(Option<ContextScope>, Option<StructuredTaskFlowProps>), Action3(String, String, bool, bool), Action5(bool, bool) }
 impl StructuredTaskFlow {

@@ -30,7 +30,7 @@ pub struct AuthoringTransitionActions<'a, 'app> { owner: &'a mut AuthoringTransi
 impl AuthoringTransitionActions<'_, '_> {
   pub fn enter(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(AuthoringTransitionCommand::Action5(), __pui_c), |_, _| {}) }
   pub fn leave(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(AuthoringTransitionCommand::Action6(), __pui_c), |_, _| {}) }
-  pub fn complete(&mut self, token: f64) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(AuthoringTransitionCommand::Action7(token), __pui_c), |_, _| {}) }
+  pub fn complete(&mut self, arg_0: f64) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(AuthoringTransitionCommand::Action7(arg_0), __pui_c), |_, _| {}) }
 }
 enum AuthoringTransitionCommand { Sync(Option<ContextScope>, Option<AuthoringTransitionProps>), Action5(), Action6(), Action7(f64), Action4() }
 impl AuthoringTransition {

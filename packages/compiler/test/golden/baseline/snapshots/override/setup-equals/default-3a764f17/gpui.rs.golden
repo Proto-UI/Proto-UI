@@ -5,7 +5,7 @@ use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc
 type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
 type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
 #[derive(Clone, Debug)] pub struct ParityProps { pub shape0_false: bool, pub shape1_false: bool, pub shape2_false: bool, pub shape3_false: bool }
-impl ParityProps { pub fn new(shape0_false: bool, shape1_false: bool, shape2_false: bool, shape3_false: bool) -> Self { Self { shape0_false: shape0_false, shape1_false: shape1_false, shape2_false: shape2_false, shape3_false: shape3_false } } }
+impl ParityProps { pub fn new(arg_0: bool, arg_1: bool, arg_2: bool, arg_3: bool) -> Self { Self { shape0_false: arg_0, shape1_false: arg_1, shape2_false: arg_2, shape3_false: arg_3 } } }
 #[derive(Clone, Debug)] pub struct ParityProjection {  }
 impl ParityProjection {  }
 pub struct Parity { props: ParityProps, appearance: Option<Box<dyn Fn(&ParityProjection, &mut Sty)>> }

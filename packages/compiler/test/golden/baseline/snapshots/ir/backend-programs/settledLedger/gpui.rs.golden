@@ -5,7 +5,7 @@ use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc
 type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
 type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
 #[derive(Clone, Debug)] pub struct LedgerProps { pub allowed: String, pub next: String, pub locked: bool, pub initial: String }
-impl LedgerProps { pub fn new(allowed: String, next: String, locked: bool, initial: String) -> Self { Self { allowed: allowed, next: next, locked: locked, initial: initial } } }
+impl LedgerProps { pub fn new(arg_0: String, arg_1: String, arg_2: bool, arg_3: String) -> Self { Self { allowed: arg_0, next: arg_1, locked: arg_2, initial: arg_3 } } }
 #[derive(Clone, Debug)] pub struct LedgerProjection { value: String, count: f64 }
 impl LedgerProjection { pub fn value(&self) -> &str { self.value.as_str() } pub fn count(&self) -> f64 { self.count } }
 #[derive(Clone, Debug)] pub enum LedgerSignal { changed(String) }
@@ -19,7 +19,7 @@ impl LedgerActions<'_, '_> {
   pub fn reset(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(LedgerCommand::Action12(), __pui_c), |f, c| c.emit(f)) }
   pub fn silent(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(LedgerCommand::Action13(), __pui_c), |_, _| {}) }
   pub fn guarded(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(LedgerCommand::Action14(), __pui_c), |_, _| {}) }
-  pub fn rename(&mut self, label: String) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(LedgerCommand::Action2(label), __pui_c), |_, _| {}) }
+  pub fn rename(&mut self, arg_0: String) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(LedgerCommand::Action2(arg_0), __pui_c), |_, _| {}) }
 }
 enum LedgerCommand { Props(LedgerProps), Action9(), Action11(), Action12(), Action13(), Action14(), Action2(String) }
 impl Ledger {

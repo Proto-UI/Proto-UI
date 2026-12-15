@@ -19,9 +19,9 @@ pub struct ActionArity { props: ActionArityProps, appearance: Option<Box<dyn Fn(
 pub struct ActionArityActions<'a, 'app> { owner: &'a mut ActionArity, cx: &'a mut Cx<'app, ActionArity> }
 impl ActionArityActions<'_, '_> {
   pub fn act0(&mut self) -> ActionOutcome { p::dispatch_action(true, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_action_1(__pui_c), |_, _| {}) }
-  pub fn act1(&mut self, input0: ActionArityData0) -> ActionOutcome { p::dispatch_action(true, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_action_2(__pui_c, input0), |_, _| {}) }
-  pub fn act2(&mut self, input0: ActionArityData0, input1: ActionArityData1) -> ActionOutcome { p::dispatch_action(true, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_action_3(__pui_c, input0, input1), |_, _| {}) }
-  pub fn act3(&mut self, input0: ActionArityData0, input1: ActionArityData1, input2: ActionArityData2) -> ActionOutcome { p::dispatch_action(true, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_action_4(__pui_c, input0, input1, input2), |_, _| {}) }
+  pub fn act1(&mut self, arg_0: ActionArityData0) -> ActionOutcome { p::dispatch_action(true, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_action_2(__pui_c, arg_0), |_, _| {}) }
+  pub fn act2(&mut self, arg_0: ActionArityData0, arg_1: ActionArityData1) -> ActionOutcome { p::dispatch_action(true, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_action_3(__pui_c, arg_0, arg_1), |_, _| {}) }
+  pub fn act3(&mut self, arg_0: ActionArityData0, arg_1: ActionArityData1, arg_2: ActionArityData2) -> ActionOutcome { p::dispatch_action(true, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_action_4(__pui_c, arg_0, arg_1, arg_2), |_, _| {}) }
 }
 impl ActionArity {
 pub fn new(props: ActionArityProps) -> Self {

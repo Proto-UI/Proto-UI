@@ -30,7 +30,7 @@ impl SharedTypesProjection {  }
 pub struct SharedTypes { props: SharedTypesProps, appearance: Option<Box<dyn Fn(&SharedTypesProjection, &mut Sty)>> }
 pub struct SharedTypesActions<'a, 'app> { owner: &'a mut SharedTypes, cx: &'a mut Cx<'app, SharedTypes> }
 impl SharedTypesActions<'_, '_> {
-  pub fn accept(&mut self, value: SharedTypesData8) -> ActionOutcome { p::dispatch_action(true, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_action_0(__pui_c, value), |_, _| {}) }
+  pub fn accept(&mut self, arg_0: SharedTypesData8) -> ActionOutcome { p::dispatch_action(true, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_action_0(__pui_c, arg_0), |_, _| {}) }
 }
 impl SharedTypes {
 pub fn new(props: SharedTypesProps) -> Self {

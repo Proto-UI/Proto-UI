@@ -7,7 +7,7 @@ type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::P
 #[derive(Clone, Debug, PartialEq)] pub struct ParityData0 { pub style: g::ArcCow<'static, [Str]> }
 fn __pui_changed_0(l: &ParityData0, r: &ParityData0) -> bool { (l.style != r.style) }
 #[derive(Clone, Debug)] pub struct ParityProps { pub same_true: bool, pub equal_true: bool, pub different_false: bool, pub nested_true: bool, pub nested_different_false: bool }
-impl ParityProps { pub fn new(same_true: bool, equal_true: bool, different_false: bool, nested_true: bool, nested_different_false: bool) -> Self { Self { same_true: same_true, equal_true: equal_true, different_false: different_false, nested_true: nested_true, nested_different_false: nested_different_false } } }
+impl ParityProps { pub fn new(arg_0: bool, arg_1: bool, arg_2: bool, arg_3: bool, arg_4: bool) -> Self { Self { same_true: arg_0, equal_true: arg_1, different_false: arg_2, nested_true: arg_3, nested_different_false: arg_4 } } }
 #[derive(Clone, Debug)] pub struct ParityProjection {  }
 impl ParityProjection {  }
 pub struct Parity { props: ParityProps, appearance: Option<Box<dyn Fn(&ParityProjection, &mut Sty)>> }

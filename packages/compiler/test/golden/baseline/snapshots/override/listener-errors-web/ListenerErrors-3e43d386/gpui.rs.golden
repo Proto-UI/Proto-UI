@@ -14,13 +14,13 @@ impl g::EventEmitter<ListenerErrorsSignal> for ListenerErrors {}
 pub struct ListenerErrors { props: ListenerErrorsProps, appearance: Option<Box<dyn Fn(&ListenerErrorsProjection, &mut Sty)>>, field_0: f64, publication: p::PublicationQueue<ListenerErrorsCommand> }
 pub struct ListenerErrorsActions<'a, 'app> { owner: &'a mut ListenerErrors, cx: &'a mut Cx<'app, ListenerErrors> }
 impl ListenerErrorsActions<'_, '_> {
-  pub fn increment(&mut self, amount: f64) -> p::ValueOutcome<f64> {
-    if !self.owner.publication.publishing && !p::is_delivering(self.cx) { return self.owner.__pui_value_1(self.cx, amount).into(); }
-    p::queue_value(!self.owner.publication.publishing, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_1(cx, amount, reply))
+  pub fn increment(&mut self, arg_0: f64) -> p::ValueOutcome<f64> {
+    if !self.owner.publication.publishing && !p::is_delivering(self.cx) { return self.owner.__pui_value_1(self.cx, arg_0).into(); }
+    p::queue_value(!self.owner.publication.publishing, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_1(cx, arg_0, reply))
   }
-  pub fn announce(&mut self, amount: f64) -> p::ValueOutcome<f64> {
-    if !self.owner.publication.publishing && !p::is_delivering(self.cx) { return self.owner.__pui_value_2(self.cx, amount).into(); }
-    p::queue_value(!self.owner.publication.publishing, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_2(cx, amount, reply))
+  pub fn announce(&mut self, arg_0: f64) -> p::ValueOutcome<f64> {
+    if !self.owner.publication.publishing && !p::is_delivering(self.cx) { return self.owner.__pui_value_2(self.cx, arg_0).into(); }
+    p::queue_value(!self.owner.publication.publishing, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_2(cx, arg_0, reply))
   }
 }
 enum ListenerErrorsCommand { Props(ListenerErrorsProps), Value1(f64, p::ValueReply<f64>), Value2(f64, p::ValueReply<f64>) }

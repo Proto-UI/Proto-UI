@@ -13,7 +13,7 @@ impl g::EventEmitter<p::SegmentFailure> for LatchedVersion {}
 pub struct LatchedVersion { props: LatchedVersionProps, appearance: Option<Box<dyn Fn(&LatchedVersionProjection, &mut Sty)>>, field_0: f64 }
 pub struct LatchedVersionActions<'a, 'app> { owner: &'a mut LatchedVersion, cx: &'a mut Cx<'app, LatchedVersion> }
 impl LatchedVersionActions<'_, '_> {
-  pub fn verify(&mut self, expected: f64) -> ActionOutcome { p::dispatch_action(true, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_action_2(__pui_c, expected), |f, c| c.emit(f)) }
+  pub fn verify(&mut self, arg_0: f64) -> ActionOutcome { p::dispatch_action(true, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_action_2(__pui_c, arg_0), |f, c| c.emit(f)) }
 }
 impl LatchedVersion {
 pub fn new(props: LatchedVersionProps) -> Self {

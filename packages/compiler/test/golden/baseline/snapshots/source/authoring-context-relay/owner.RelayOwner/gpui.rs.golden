@@ -39,7 +39,7 @@ impl RelayOwnerProjection {  }
 pub struct RelayOwner { props: RelayOwnerProps, appearance: Option<Box<dyn Fn(&RelayOwnerProjection, &mut Sty)>>, field_0: String, publication: p::PublicationQueue<RelayOwnerCommand>, scope: ContextScope, retired: bool, provider_0: Option<Prov<__PuiContextKey0>>, child_0: Option<(Str, g::Entity<LevelRelay>)> }
 pub struct RelayOwnerActions<'a, 'app> { owner: &'a mut RelayOwner, cx: &'a mut Cx<'app, RelayOwner> }
 impl RelayOwnerActions<'_, '_> {
-  pub fn select(&mut self, next: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(RelayOwnerCommand::Action1(next), __pui_c), |_, _| {}) }
+  pub fn select(&mut self, arg_0: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(RelayOwnerCommand::Action1(arg_0), __pui_c), |_, _| {}) }
 }
 enum RelayOwnerCommand { Sync(Option<ContextScope>, Option<RelayOwnerProps>), Action1(String) }
 impl RelayOwner {

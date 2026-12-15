@@ -5,7 +5,7 @@ use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc
 type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
 type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
 #[derive(Clone, Debug)] pub struct SelectionControlProps { pub controlled: bool, pub accepted: String, pub candidate: String, pub initial: String, pub disabled: bool, pub prefix: String }
-impl SelectionControlProps { pub fn new(controlled: bool, accepted: String, candidate: String, initial: String, disabled: bool, prefix: String) -> Self { Self { controlled: controlled, accepted: accepted, candidate: candidate, initial: initial, disabled: disabled, prefix: prefix } } }
+impl SelectionControlProps { pub fn new(arg_0: bool, arg_1: String, arg_2: String, arg_3: String, arg_4: bool, arg_5: String) -> Self { Self { controlled: arg_0, accepted: arg_1, candidate: arg_2, initial: arg_3, disabled: arg_4, prefix: arg_5 } } }
 #[derive(Clone, Debug)] pub struct SelectionControlProjection { selection: String, attempts: f64 }
 impl SelectionControlProjection { pub fn selection(&self) -> &str { self.selection.as_str() } pub fn attempts(&self) -> f64 { self.attempts } }
 #[derive(Clone, Debug)] pub enum SelectionControlSignal { requested(String) }

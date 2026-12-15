@@ -21,7 +21,7 @@ impl TaskHelperTransactionTasks<'_> { pub fn copy(&self) -> Option<ot::TaskHandl
 pub struct TaskHelperTransaction { props: TaskHelperTransactionProps, appearance: Option<Box<dyn Fn(&TaskHelperTransactionProjection, &mut Sty)>>, field_0: String, field_1: String, publication: p::PublicationQueue<TaskHelperTransactionCommand>, owned_task_0: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>, scope: ContextScope, retired: bool }
 pub struct TaskHelperTransactionActions<'a, 'app> { owner: &'a mut TaskHelperTransaction, cx: &'a mut Cx<'app, TaskHelperTransaction> }
 impl TaskHelperTransactionActions<'_, '_> {
-  pub fn submit(&mut self, first: String, last: String, early: bool) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(TaskHelperTransactionCommand::Action5(first, last, early), __pui_c), |_, _| {}) }
+  pub fn submit(&mut self, arg_0: String, arg_1: String, arg_2: bool) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(TaskHelperTransactionCommand::Action5(arg_0, arg_1, arg_2), __pui_c), |_, _| {}) }
 }
 enum TaskHelperTransactionCommand { Sync(Option<ContextScope>, Option<TaskHelperTransactionProps>), Action5(String, String, bool), Action4() }
 impl TaskHelperTransaction {

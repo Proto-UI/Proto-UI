@@ -25,7 +25,7 @@ impl g::EventEmitter<CreatedSignal> for Created {}
 pub struct Created { props: CreatedProps, appearance: Option<Box<dyn Fn(&CreatedProjection, &mut Sty)>>, field_0: String, publication: p::PublicationQueue<CreatedCommand>, scope: ContextScope, retired: bool }
 pub struct CreatedActions<'a, 'app> { owner: &'a mut Created, cx: &'a mut Cx<'app, Created> }
 impl CreatedActions<'_, '_> {
-  pub fn rename(&mut self, input: CreatedData1) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(CreatedCommand::Action3(input), __pui_c), |_, _| {}) }
+  pub fn rename(&mut self, arg_0: CreatedData1) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(CreatedCommand::Action3(arg_0), __pui_c), |_, _| {}) }
 }
 enum CreatedCommand { Sync(Option<ContextScope>, Option<CreatedProps>), Action3(CreatedData1), Action1(), Action2() }
 impl Created {

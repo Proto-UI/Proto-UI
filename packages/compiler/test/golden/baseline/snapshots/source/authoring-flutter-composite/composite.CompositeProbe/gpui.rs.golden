@@ -74,7 +74,7 @@ impl g::EventEmitter<CompositeProbeSignal> for CompositeProbe {}
 pub struct CompositeProbe { props: CompositeProbeProps, appearance: Option<Box<dyn Fn(&CompositeProbeProjection, &mut Sty)>>, field_0: CompositeProbeData5, field_1: CompositeProbeData8, publication: p::PublicationQueue<CompositeProbeCommand> }
 pub struct CompositeProbeActions<'a, 'app> { owner: &'a mut CompositeProbe, cx: &'a mut Cx<'app, CompositeProbe> }
 impl CompositeProbeActions<'_, '_> {
-  pub fn apply(&mut self, next: CompositeProbeData13) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(CompositeProbeCommand::Action8(next), __pui_c), |_, _| {}) }
+  pub fn apply(&mut self, arg_0: CompositeProbeData13) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(CompositeProbeCommand::Action8(arg_0), __pui_c), |_, _| {}) }
 }
 enum CompositeProbeCommand { Props(CompositeProbeProps), Action8(CompositeProbeData13) }
 impl CompositeProbe {

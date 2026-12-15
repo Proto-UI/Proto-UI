@@ -27,7 +27,7 @@ impl NestedTaggedProbeProjection { pub fn value(&self) -> f64 { self.value } pub
 pub struct NestedTaggedProbe { props: NestedTaggedProbeProps, appearance: Option<Box<dyn Fn(&NestedTaggedProbeProjection, &mut Sty)>>, field_0: NestedTaggedProbeData2 }
 pub struct NestedTaggedProbeActions<'a, 'app> { owner: &'a mut NestedTaggedProbe, cx: &'a mut Cx<'app, NestedTaggedProbe> }
 impl NestedTaggedProbeActions<'_, '_> {
-  pub fn apply(&mut self, next: NestedTaggedProbeData2) -> ActionOutcome { p::dispatch_action(true, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_action_6(__pui_c, next), |_, _| {}) }
+  pub fn apply(&mut self, arg_0: NestedTaggedProbeData2) -> ActionOutcome { p::dispatch_action(true, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_action_6(__pui_c, arg_0), |_, _| {}) }
 }
 impl NestedTaggedProbe {
 pub fn new(props: NestedTaggedProbeProps) -> Self {

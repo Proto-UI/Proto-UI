@@ -12,9 +12,9 @@ impl ProbeProjection { pub fn count(&self) -> f64 { self.count } }
 pub struct Probe { props: ProbeProps, appearance: Option<Box<dyn Fn(&ProbeProjection, &mut Sty)>>, field_0: f64 }
 pub struct ProbeActions<'a, 'app> { owner: &'a mut Probe, cx: &'a mut Cx<'app, Probe> }
 impl ProbeActions<'_, '_> {
-  pub fn exercise(&mut self, extra: f64) -> p::ValueOutcome<f64> {
-    if !p::is_delivering(self.cx) { return self.owner.__pui_value_4(self.cx, extra).into(); }
-    p::queue_value(true, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_4(cx, extra, reply))
+  pub fn exercise(&mut self, arg_0: f64) -> p::ValueOutcome<f64> {
+    if !p::is_delivering(self.cx) { return self.owner.__pui_value_4(self.cx, arg_0).into(); }
+    p::queue_value(true, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_4(cx, arg_0, reply))
   }
 }
 impl Probe {

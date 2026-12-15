@@ -264,7 +264,7 @@ impl SyncBranchProjection { pub fn id(&self) -> &str { self.id.as_str() } pub fn
 pub struct SyncBranch { props: SyncBranchProps, appearance: Option<Box<dyn Fn(&SyncBranchProjection, &mut Sty)>>, field_0: String, publication: p::PublicationQueue<SyncBranchCommand>, scope: ContextScope, retired: bool, context_0: pc::BoundContext<__PuiContextKey0>, provider_1: Option<Prov<__PuiContextKey1>>, child_0: Option<(Str, g::Entity<SyncLeaf>)> }
 pub struct SyncBranchActions<'a, 'app> { owner: &'a mut SyncBranch, cx: &'a mut Cx<'app, SyncBranch> }
 impl SyncBranchActions<'_, '_> {
-  pub fn select(&mut self, next: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(SyncBranchCommand::Action1(next), __pui_c), |_, _| {}) }
+  pub fn select(&mut self, arg_0: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(SyncBranchCommand::Action1(arg_0), __pui_c), |_, _| {}) }
 }
 enum SyncBranchCommand { Sync(Option<ContextScope>, Option<SyncBranchProps>), Provider0(Prov<__PuiContextKey0>), Action1(String) }
 impl SyncBranch {

@@ -12,7 +12,7 @@ impl CreatedProjection { pub fn phase(&self) -> &str { self.phase.as_str() } }
 pub struct Created { props: CreatedProps, appearance: Option<Box<dyn Fn(&CreatedProjection, &mut Sty)>>, field_0: String }
 pub struct CreatedActions<'a, 'app> { owner: &'a mut Created, cx: &'a mut Cx<'app, Created> }
 impl CreatedActions<'_, '_> {
-  pub fn canonical(&mut self, a0: String) -> ActionOutcome { p::dispatch_action(true, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_action_1(__pui_c, a0), |_, _| {}) }
+  pub fn canonical(&mut self, arg_0: String) -> ActionOutcome { p::dispatch_action(true, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_action_1(__pui_c, arg_0), |_, _| {}) }
 }
 impl Created {
 pub fn new(props: CreatedProps) -> Self {

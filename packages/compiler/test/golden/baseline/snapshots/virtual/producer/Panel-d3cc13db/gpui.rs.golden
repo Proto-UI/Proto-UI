@@ -12,7 +12,7 @@ impl PanelProjection { pub fn value(&self) -> bool { self.value } }
 pub struct Panel { props: PanelProps, appearance: Option<Box<dyn Fn(&PanelProjection, &mut Sty)>>, field_0: bool }
 pub struct PanelActions<'a, 'app> { owner: &'a mut Panel, cx: &'a mut Cx<'app, Panel> }
 impl PanelActions<'_, '_> {
-  pub fn change(&mut self, next: bool) -> ActionOutcome { p::dispatch_action(true, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_action_1(__pui_c, next), |_, _| {}) }
+  pub fn change(&mut self, arg_0: bool) -> ActionOutcome { p::dispatch_action(true, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_action_1(__pui_c, arg_0), |_, _| {}) }
 }
 impl Panel {
 pub fn new(props: PanelProps) -> Self {

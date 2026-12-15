@@ -81,7 +81,7 @@ impl TabsOwnerProjection { pub fn value(&self) -> &str { self.value.as_str() } }
 pub struct TabsOwner { props: TabsOwnerProps, appearance: Option<Box<dyn Fn(&TabsOwnerProjection, &mut Sty)>>, field_0: String, publication: p::PublicationQueue<TabsOwnerCommand>, scope: ContextScope, retired: bool, provider_0: Option<Prov<__PuiContextKey0>>, child_0: Option<(Str, g::Entity<AsyncTabPanel>)> }
 pub struct TabsOwnerActions<'a, 'app> { owner: &'a mut TabsOwner, cx: &'a mut Cx<'app, TabsOwner> }
 impl TabsOwnerActions<'_, '_> {
-  pub fn select(&mut self, next: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(TabsOwnerCommand::Action1(next), __pui_c), |_, _| {}) }
+  pub fn select(&mut self, arg_0: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(TabsOwnerCommand::Action1(arg_0), __pui_c), |_, _| {}) }
 }
 enum TabsOwnerCommand { Sync(Option<ContextScope>, Option<TabsOwnerProps>), Action1(String) }
 impl TabsOwner {

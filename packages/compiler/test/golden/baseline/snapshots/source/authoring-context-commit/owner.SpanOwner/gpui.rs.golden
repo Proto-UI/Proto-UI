@@ -30,7 +30,7 @@ impl SpanOwnerProjection {  }
 pub struct SpanOwner { props: SpanOwnerProps, appearance: Option<Box<dyn Fn(&SpanOwnerProjection, &mut Sty)>>, field_0: String, field_1: String, publication: p::PublicationQueue<SpanOwnerCommand>, scope: ContextScope, retired: bool, provider_0: Option<Prov<__PuiContextKey0>>, child_0: Option<(Str, g::Entity<SpanReader>)> }
 pub struct SpanOwnerActions<'a, 'app> { owner: &'a mut SpanOwner, cx: &'a mut Cx<'app, SpanOwner> }
 impl SpanOwnerActions<'_, '_> {
-  pub fn r#move(&mut self, next: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(SpanOwnerCommand::Action2(next), __pui_c), |_, _| {}) }
+  pub fn r#move(&mut self, arg_0: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(SpanOwnerCommand::Action2(arg_0), __pui_c), |_, _| {}) }
 }
 enum SpanOwnerCommand { Sync(Option<ContextScope>, Option<SpanOwnerProps>), Action2(String) }
 impl SpanOwner {

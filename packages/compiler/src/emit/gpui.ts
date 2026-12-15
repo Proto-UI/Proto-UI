@@ -9,7 +9,6 @@ import {
   componentBodies,
   lookupDataType,
   viewNodes,
-  type Binding,
   type CapabilityKind,
   type CapabilityUse,
   type ChildView,
@@ -30,19 +29,8 @@ import { CodeWriter } from './code-writer.ts';
 import { emitFlow } from './flow.ts';
 import { gpuiObservers } from './gpui-observers.ts';
 import { gpuiInputHandlers, validateGpuiConnections } from './gpui-events.ts';
+import { argument, memberName, publicIdent } from './rust-names.ts';
 
-// ---------------------------------------------------------------------------
-// Rust identifier, string, type, and HIR helpers
-// ---------------------------------------------------------------------------
-
-const RAW_KW = new Set(
-  'as break const continue else enum extern false fn for if impl in let loop match mod move mut pub ref return static struct trait true type unsafe use where while async await dyn abstract become box do final macro override priv try typeof unsized virtual yield gen'.split(
-    ' '
-  )
-);
-const NON_RAW_KW = new Set(['crate', 'self', 'Self', 'super', '_']);
-const PAT_CTORS = new Set(['Some', 'None', 'Ok', 'Err']);
-const IDENT_RE = /^[\p{XID_Start}_][\p{XID_Continue}]*$/u;
 const BIN_OPS: Record<string, string> = {
   add: '+',
   sub: '-',
@@ -63,34 +51,6 @@ const SCALARS: Record<string, string> = {
   unit: '()',
   tokens: "g::ArcCow<'static, [Str]>",
 };
-
-export function rustIdent(name: string): string | undefined {
-  if (!name || name.startsWith('r#') || name.normalize('NFC') !== name) return undefined;
-  if (NON_RAW_KW.has(name) || !IDENT_RE.test(name)) return undefined;
-  return RAW_KW.has(name) ? `r#${name}` : name;
-}
-
-export function publicIdent(name: string, id: string, src: SourceSpan): string {
-  const valid = rustIdent(name);
-  if (!valid) {
-    reject(
-      'host-name',
-      src,
-      `GPUI cannot expose ${JSON.stringify(name)} with its exact spelling as a Rust identifier.`,
-      [id]
-    );
-  }
-  return valid;
-}
-
-export function isValidRustPath(path: string): boolean {
-  if (!path || /[\0<>]/.test(path)) return false;
-  const segs = (path.startsWith('::') ? path.slice(2) : path).split('::');
-  return (
-    segs.length > 0 &&
-    segs.every((s) => s === 'crate' || s === 'super' || s === 'self' || rustIdent(s) !== undefined)
-  );
-}
 
 /** Construct a Rust literal from source scalars before introducing any escape sequences. */
 function rStr(value: string, source?: SourceSpan): string {
@@ -130,21 +90,6 @@ const isCopy = (ir: ComponentIR, t: ValueType) =>
   t === 'unit' ||
   lookupDataType(ir.types, t)?.kind === 'text-literal';
 const rustTy = (root: string, t: ValueType) => SCALARS[t] ?? `${root}Data${dataIdx(t)!}`;
-
-function formalNames(params: readonly Binding[]): string[] {
-  const reserved = new Set(params.map((p) => p.name));
-  const used = new Set<string>();
-  let serial = 0;
-  return params.map((p) => {
-    const id = !used.has(p.name) && !PAT_CTORS.has(p.name) ? rustIdent(p.name) : undefined;
-    if (id) {
-      used.add(p.name);
-      return id;
-    }
-    while (reserved.has(`__pui_arg_${serial}`)) serial++;
-    return `__pui_arg_${serial++}`;
-  });
-}
 
 type ExprVal = [code: string, type: ValueType, owned: boolean];
 
@@ -262,15 +207,7 @@ function buildLink(unit: LoweredUnit, extPaths: ReadonlyMap<string, string>) {
   const tagGetters = ir.types.map((dt) => {
     if (dt.kind !== 'tagged') return [];
     const used = new Set(['kind']);
-    return dt.cases.map((c, j) => {
-      let getter = rustIdent(`as_${c.tag}`);
-      if (!getter || used.has(getter)) {
-        getter = `__pui_payload_${j}`;
-        while (used.has(getter)) getter += '_';
-      }
-      used.add(getter);
-      return getter;
-    });
+    return dt.cases.map((c, j) => memberName(used, `as_${c.tag}`, `__pui_payload_${j}`));
   });
 
   // Propagate required context keys and style resolver bottom-up across child links.
@@ -374,12 +311,7 @@ function emitDataAndScope(link: UnitLink, w: CodeWriter): void {
           const pl = ir.types[pi] as Extract<DataType, { kind: 'record' }>;
           const pn = dataNames[pi]!;
           const ms = recMembers[pi]!;
-          let ctor = rustIdent(c.tag);
-          if (!ctor || used.has(ctor)) {
-            ctor = `__pui_case_${j}`;
-            while (used.has(ctor)) ctor += '_';
-          }
-          used.add(ctor);
+          const ctor = memberName(used, c.tag, `__pui_case_${j}`);
           const params = pl.fields.map((f, k) => `a${k}: ${rustTy(root, f.type)}`).join(', ');
           const inits = ms.map((m, k) => `${m}: a${k}`).join(', ');
           w.line(`pub fn ${ctor}(${params}) -> Self { Self::Case${j}(${pn} { ${inits} }) }`);
@@ -1321,7 +1253,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     const f = facts(fnId);
     const wr = writes(fnId);
     const locals = new Map<string, Local>(
-      fn.params.map((p, i) => [p.id, [`arg_${i}`, p.type, true]])
+      fn.params.map((p, i) => [p.id, [argument(i), p.type, true]])
     );
     const staged = new Set(f.execution!.stageWrites ? wr.map((p) => p[2]) : []);
     if (staged.size) {
@@ -1381,7 +1313,6 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
   // --- Component public types: Props, Projection, Signal, InputError, Tasks ---
 
   const m = new CodeWriter();
-  const pf = formalNames(body.props);
   const reqP: string[] = [];
   const pInits: string[] = [];
   const pFields = body.props.map((p, i) => {
@@ -1390,8 +1321,9 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     if (p.default) pInits.push(`${n}: ${schemaDefault(p.default, p.source)}`);
     else if (lookupDataType(ir.types, p.type)?.kind === 'presence') pInits.push(`${n}: None`);
     else {
-      reqP.push(`${pf[i]}: ${t}`);
-      pInits.push(`${n}: ${pf[i]}`);
+      const arg = argument(i);
+      reqP.push(`${arg}: ${t}`);
+      pInits.push(`${n}: ${arg}`);
     }
     return `pub ${n}: ${t}`;
   });
@@ -1489,12 +1421,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
       sFields.push(`owned_task_${ti}: ot::OwnedTaskGroup<Self, ${rt}, p::SegmentFailure>`);
       initF.push(`owned_task_${ti}: ot::OwnedTaskGroup::new(cx, ot::TaskPolicy::${pol})`);
       retires.push(`self.owned_task_${ti}.retire(app);`);
-      let tn = rustIdent(fn.binding.name);
-      if (!tn || usedT.has(tn)) {
-        tn = `__pui_task_${ti}`;
-        while (usedT.has(tn)) tn += '_';
-      }
-      usedT.add(tn);
+      const tn = memberName(usedT, fn.binding.name, `__pui_task_${ti}`);
       tGet.push(
         `pub fn ${tn}(&self) -> Option<ot::TaskHandle<${N}, ${rt}, p::SegmentFailure>> { self.owner.owned_task_${ti}.latest() }`
       );
@@ -1849,7 +1776,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     w.block(`impl ${N}Actions<'_, '_> {`, () => {
       body.actions.forEach((a, i) => {
         const fn = beh(a.fn);
-        const fm = formalNames(fn.params);
+        const fm = fn.params.map((_, j) => argument(j));
         const ps = fn.params.map((p, j) => `${fm[j]}: ${ty(p.type)}`).join(', ');
         if (fn.binding.type === 'unit') {
           w.line(
@@ -1886,7 +1813,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     for (const id of unitEntries) {
       const i = behIdx.get(id)!;
       const ps = beh(id)
-        .params.map((p, j) => `arg_${j}: ${ty(p.type)}`)
+        .params.map((p, j) => `${argument(j)}: ${ty(p.type)}`)
         .join(', ');
       m.block(
         `fn __pui_action_${i}(&mut self, cx: &mut Cx<Self>${ps ? `, ${ps}` : ''}) -> ActionOutcome {`,
@@ -1968,14 +1895,14 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
           for (const id of unitEntries) {
             const i = behIdx.get(id)!;
             const args = beh(id)
-              .params.map((_, j) => `arg_${j}`)
+              .params.map((_, j) => argument(j))
               .join(', ');
             const cleanup = body.unmounted?.includes(id) ? ` | ${N}Command::Unmounted${i}` : '';
             m.block(`${N}Command::Action${i}(${args})${cleanup} => {`, () => emitActionBody(id, m));
           }
           for (const id of valueEntries) {
             const i = behIdx.get(id)!;
-            const args = beh(id).params.map((_, j) => `arg_${j}`);
+            const args = beh(id).params.map((_, j) => argument(j));
             m.line(
               `${N}Command::Value${i}(${[...args, 'reply'].join(', ')}) => { let result = self.__pui_value_${i}(cx${args.length ? `, ${args.join(', ')}` : ''}); reply.complete(result); Committed }`
             );
@@ -1989,8 +1916,8 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     const fn = beh(id),
       i = behIdx.get(id)!,
       result = `p::ValueCompletion<${ty(fn.binding.type)}>`;
-    const params = fn.params.map((p, j) => `arg_${j}: ${ty(p.type)}`);
-    const args = fn.params.map((_, j) => `arg_${j}`);
+    const params = fn.params.map((p, j) => `${argument(j)}: ${ty(p.type)}`);
+    const args = fn.params.map((_, j) => argument(j));
     m.block(
       `fn __pui_value_${i}(&mut self, cx: &mut Cx<Self>${params.length ? `, ${params.join(', ')}` : ''}) -> ${result} {`,
       () => {
@@ -2020,12 +1947,12 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     if (!an.reachedBehaviors.has(fn.binding.id) || (fn.phase !== 'pure' && fn.phase !== 'init'))
       return;
     const sig = [
-      ...fn.params.map((p, j) => `arg_${j}: ${inT(p.type)}`),
+      ...fn.params.map((p, j) => `${argument(j)}: ${inT(p.type)}`),
       ...reads(fn.binding.id).map((p) => `${p[0]}${p[1]}: ${inT(p[3])}`),
     ];
     m.block(`fn __pui_fn_${i}(${sig.join(', ')}) -> ${ty(fn.binding.type)} {`, () => {
       const locals = new Map<string, Local>(
-        fn.params.map((p, j) => [p.id, [`arg_${j}`, p.type, cp(p.type)]])
+        fn.params.map((p, j) => [p.id, [argument(j), p.type, cp(p.type)]])
       );
       const read = (id: string): ExprVal => {
         const p = places.get(id)!;

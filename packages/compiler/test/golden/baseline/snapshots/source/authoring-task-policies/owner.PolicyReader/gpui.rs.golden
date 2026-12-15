@@ -34,10 +34,10 @@ impl PolicyReaderTasks<'_> { pub fn ordered(&self) -> Option<ot::TaskHandle<Poli
 pub struct PolicyReader { props: PolicyReaderProps, appearance: Option<Box<dyn Fn(&PolicyReaderProjection, &mut Sty)>>, field_0: String, field_1: String, publication: p::PublicationQueue<PolicyReaderCommand>, owned_task_0: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>, owned_task_1: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>, scope: ContextScope, retired: bool, context_0: pc::BoundContext<__PuiContextKey0> }
 pub struct PolicyReaderActions<'a, 'app> { owner: &'a mut PolicyReader, cx: &'a mut Cx<'app, PolicyReader> }
 impl PolicyReaderActions<'_, '_> {
-  pub fn queue(&mut self, id: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(PolicyReaderCommand::Action5(id), __pui_c), |_, _| {}) }
+  pub fn queue(&mut self, arg_0: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(PolicyReaderCommand::Action5(arg_0), __pui_c), |_, _| {}) }
   pub fn cancelOrdered(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(PolicyReaderCommand::Action6(), __pui_c), |_, _| {}) }
-  pub fn restartOrdered(&mut self, id: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(PolicyReaderCommand::Action7(id), __pui_c), |_, _| {}) }
-  pub fn submit(&mut self, id: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(PolicyReaderCommand::Action8(id), __pui_c), |_, _| {}) }
+  pub fn restartOrdered(&mut self, arg_0: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(PolicyReaderCommand::Action7(arg_0), __pui_c), |_, _| {}) }
+  pub fn submit(&mut self, arg_0: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(PolicyReaderCommand::Action8(arg_0), __pui_c), |_, _| {}) }
 }
 enum PolicyReaderCommand { Sync(Option<ContextScope>, Option<PolicyReaderProps>), Provider0(Prov<__PuiContextKey0>), Action5(String), Action6(), Action7(String), Action8(String) }
 impl PolicyReader {

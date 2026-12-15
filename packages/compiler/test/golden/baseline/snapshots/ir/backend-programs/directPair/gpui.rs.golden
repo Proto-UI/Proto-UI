@@ -34,7 +34,7 @@ impl PairReaderTasks<'_> { pub fn readPair(&self) -> Option<ot::TaskHandle<PairR
 pub struct PairReader { props: PairReaderProps, appearance: Option<Box<dyn Fn(&PairReaderProjection, &mut Sty)>>, field_0: String, publication: p::PublicationQueue<PairReaderCommand>, owned_task_0: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>, scope: ContextScope, retired: bool, context_0: pc::BoundContext<__PuiContextKey0> }
 pub struct PairReaderActions<'a, 'app> { owner: &'a mut PairReader, cx: &'a mut Cx<'app, PairReader> }
 impl PairReaderActions<'_, '_> {
-  pub fn begin(&mut self, firstId: String, secondId: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(PairReaderCommand::Action2(firstId, secondId), __pui_c), |_, _| {}) }
+  pub fn begin(&mut self, arg_0: String, arg_1: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(PairReaderCommand::Action2(arg_0, arg_1), __pui_c), |_, _| {}) }
 }
 enum PairReaderCommand { Sync(Option<ContextScope>, Option<PairReaderProps>), Provider0(Prov<__PuiContextKey0>), Action2(String, String) }
 impl PairReader {

@@ -30,7 +30,7 @@ impl NoteOwnerProjection {  }
 pub struct NoteOwner { props: NoteOwnerProps, appearance: Option<Box<dyn Fn(&NoteOwnerProjection, &mut Sty)>>, field_0: String, field_1: String, publication: p::PublicationQueue<NoteOwnerCommand>, scope: ContextScope, retired: bool, provider_0: Option<Prov<__PuiContextKey0>>, child_0: Option<(Str, g::Entity<NoteReader>)> }
 pub struct NoteOwnerActions<'a, 'app> { owner: &'a mut NoteOwner, cx: &'a mut Cx<'app, NoteOwner> }
 impl NoteOwnerActions<'_, '_> {
-  pub fn r#move(&mut self, next: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(NoteOwnerCommand::Action2(next), __pui_c), |_, _| {}) }
+  pub fn r#move(&mut self, arg_0: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(NoteOwnerCommand::Action2(arg_0), __pui_c), |_, _| {}) }
 }
 enum NoteOwnerCommand { Sync(Option<ContextScope>, Option<NoteOwnerProps>), Action2(String) }
 impl NoteOwner {

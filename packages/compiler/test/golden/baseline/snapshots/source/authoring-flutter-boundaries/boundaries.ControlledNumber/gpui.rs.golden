@@ -16,7 +16,7 @@ impl g::EventEmitter<ControlledNumberSignal> for ControlledNumber {}
 pub struct ControlledNumber { props: ControlledNumberProps, appearance: Option<Box<dyn Fn(&ControlledNumberProjection, &mut Sty)>>, field_0: f64, observer_value_0: f64, publication: p::PublicationQueue<ControlledNumberCommand> }
 pub struct ControlledNumberActions<'a, 'app> { owner: &'a mut ControlledNumber, cx: &'a mut Cx<'app, ControlledNumber> }
 impl ControlledNumberActions<'_, '_> {
-  pub fn change(&mut self, next: f64) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(ControlledNumberCommand::Action4(next), __pui_c), |_, _| {}) }
+  pub fn change(&mut self, arg_0: f64) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(ControlledNumberCommand::Action4(arg_0), __pui_c), |_, _| {}) }
 }
 enum ControlledNumberCommand { Props(ControlledNumberProps), Action4(f64), Action1() }
 impl ControlledNumber {

@@ -16,21 +16,21 @@ impl g::EventEmitter<ReturnedValuesSignal> for ReturnedValues {}
 pub struct ReturnedValues { props: ReturnedValuesProps, appearance: Option<Box<dyn Fn(&ReturnedValuesProjection, &mut Sty)>>, field_0: f64, publication: p::PublicationQueue<ReturnedValuesCommand> }
 pub struct ReturnedValuesActions<'a, 'app> { owner: &'a mut ReturnedValues, cx: &'a mut Cx<'app, ReturnedValues> }
 impl ReturnedValuesActions<'_, '_> {
-  pub fn increment(&mut self, delta: f64) -> p::ValueOutcome<f64> {
-    if !self.owner.publication.publishing && !p::is_delivering(self.cx) { return self.owner.__pui_value_1(self.cx, delta).into(); }
-    p::queue_value(!self.owner.publication.publishing, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_1(cx, delta, reply))
+  pub fn increment(&mut self, arg_0: f64) -> p::ValueOutcome<f64> {
+    if !self.owner.publication.publishing && !p::is_delivering(self.cx) { return self.owner.__pui_value_1(self.cx, arg_0).into(); }
+    p::queue_value(!self.owner.publication.publishing, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_1(cx, arg_0, reply))
   }
-  pub fn snapshot(&mut self, detailed: bool) -> p::ValueOutcome<ReturnedValuesData0> {
-    if !self.owner.publication.publishing && !p::is_delivering(self.cx) { return self.owner.__pui_value_2(self.cx, detailed).into(); }
-    p::queue_value(!self.owner.publication.publishing, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_2(cx, detailed, reply))
+  pub fn snapshot(&mut self, arg_0: bool) -> p::ValueOutcome<ReturnedValuesData0> {
+    if !self.owner.publication.publishing && !p::is_delivering(self.cx) { return self.owner.__pui_value_2(self.cx, arg_0).into(); }
+    p::queue_value(!self.owner.publication.publishing, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_2(cx, arg_0, reply))
   }
-  pub fn announce(&mut self, delta: f64) -> p::ValueOutcome<f64> {
-    if !self.owner.publication.publishing && !p::is_delivering(self.cx) { return self.owner.__pui_value_3(self.cx, delta).into(); }
-    p::queue_value(!self.owner.publication.publishing, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_3(cx, delta, reply))
+  pub fn announce(&mut self, arg_0: f64) -> p::ValueOutcome<f64> {
+    if !self.owner.publication.publishing && !p::is_delivering(self.cx) { return self.owner.__pui_value_3(self.cx, arg_0).into(); }
+    p::queue_value(!self.owner.publication.publishing, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_3(cx, arg_0, reply))
   }
-  pub fn echo(&mut self, value: String) -> p::ValueOutcome<String> {
-    if !self.owner.publication.publishing && !p::is_delivering(self.cx) { return self.owner.__pui_value_4(self.cx, value).into(); }
-    p::queue_value(!self.owner.publication.publishing, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_4(cx, value, reply))
+  pub fn echo(&mut self, arg_0: String) -> p::ValueOutcome<String> {
+    if !self.owner.publication.publishing && !p::is_delivering(self.cx) { return self.owner.__pui_value_4(self.cx, arg_0).into(); }
+    p::queue_value(!self.owner.publication.publishing, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_4(cx, arg_0, reply))
   }
   pub fn idle(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(ReturnedValuesCommand::Action5(), __pui_c), |_, _| {}) }
 }

@@ -29,9 +29,9 @@ impl SwitchProbeProjection { pub fn log(&self) -> &str { self.log.as_str() } }
 pub struct SwitchProbe { props: SwitchProbeProps, appearance: Option<Box<dyn Fn(&SwitchProbeProjection, &mut Sty)>>, field_0: String }
 pub struct SwitchProbeActions<'a, 'app> { owner: &'a mut SwitchProbe, cx: &'a mut Cx<'app, SwitchProbe> }
 impl SwitchProbeActions<'_, '_> {
-  pub fn choose(&mut self, input: SwitchProbeData1) -> p::ValueOutcome<String> {
-    if !p::is_delivering(self.cx) { return self.owner.__pui_value_1(self.cx, input).into(); }
-    p::queue_value(true, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_1(cx, input, reply))
+  pub fn choose(&mut self, arg_0: SwitchProbeData1) -> p::ValueOutcome<String> {
+    if !p::is_delivering(self.cx) { return self.owner.__pui_value_1(self.cx, arg_0).into(); }
+    p::queue_value(true, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_1(cx, arg_0, reply))
   }
 }
 impl SwitchProbe {

@@ -5,7 +5,7 @@ use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc
 type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
 type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
 #[derive(Clone, Debug)] pub struct DeliveryBadgeProps { pub connected: bool, pub caption: String }
-impl DeliveryBadgeProps { pub fn new(connected: bool, caption: String) -> Self { Self { connected: connected, caption: caption } } }
+impl DeliveryBadgeProps { pub fn new(arg_0: bool, arg_1: String) -> Self { Self { connected: arg_0, caption: arg_1 } } }
 #[derive(Clone, Debug)] pub struct DeliveryBadgeProjection { available: bool }
 impl DeliveryBadgeProjection { pub fn available(&self) -> bool { self.available } }
 pub struct DeliveryBadge { props: DeliveryBadgeProps, appearance: Option<Box<dyn Fn(&DeliveryBadgeProjection, &mut Sty)>> }

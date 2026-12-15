@@ -391,13 +391,29 @@ test('external Rust consumer renders and interacts with generated views in headl
   const keyedFileBinding = {
     'fixture.load-keyed-item': { path: 'crate::keyed_loader::load_keyed_item' },
   };
+  // Keep binding ids and public names. These spellings would capture the dispatch
+  // closures or match imported enum variants if copied to Rust argument patterns.
+  const values = returnedValues(),
+    pair = capturedPair();
+  for (const [action, name] of [
+    ['increment', 'owner'],
+    ['snapshot', 'cx'],
+    ['announce', 'reply'],
+    ['echo', 'Committed'],
+  ]) {
+    const { fn } = values.actions.find((entry) => entry.name === action);
+    values.behaviors.find((entry) => entry.binding.id === fn).params[0].name = name;
+  }
+  const [left, right] = pair.behaviors.find((fn) => fn.binding.id === 'begin').params;
+  left.name = '__pui_v';
+  right.name = '__pui_c';
   const programs = [
     ['observer_probe', observerProbe()],
     ['lifecycle_probe', lifecycleProbe()],
     ['lifecycle_tree', lifecycleTree()],
     ['native_inputs', withSameScopeResponses(nativeInputs())],
     ['native_global_inputs', withSameScopeResponses(nativeGlobalInputs())],
-    ['returned_values', returnedValues()],
+    ['returned_values', values],
     ['scoped_effects', scopedEffects.component],
     [
       'conditional_task_flow',
@@ -416,7 +432,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ],
     [
       'captured_pair',
-      capturedPair(),
+      pair,
       { 'fixture.capture-step': { path: 'crate::keyed_loader::load_next_item' } },
     ],
     ['delivery_badge', readonlyBadge()],
