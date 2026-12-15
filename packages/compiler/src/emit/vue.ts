@@ -111,8 +111,6 @@ interface VueCell {
 
 const isComposite = (ir: ComponentIR, t: ValueType) =>
   t === 'tokens' || (lookupDataType(ir.types, t)?.kind ?? 'text-literal') !== 'text-literal';
-const isTrustedScalar = (ir: ComponentIR, t: ValueType) =>
-  t === 'bool' || t === 'number' || lookupDataType(ir.types, t)?.kind === 'text-literal';
 
 function alwaysFails(stmts: readonly Stmt[]): boolean {
   for (const s of stmts) {
