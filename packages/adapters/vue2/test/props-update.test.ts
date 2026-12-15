@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { comboboxRoot } from '../../../prototypes/base/src/combobox';
 import { definePrototype } from '@proto.ui/core';
 
 import { createVue2Adapter } from '../src/adapt';
@@ -48,5 +49,28 @@ describe('adapter-vue2: props update', () => {
 
     vm.$destroy();
     host.remove();
+  });
+
+  it('keeps controlled Combobox values current through in-place array edits', async () => {
+    const Root = createVue2Adapter(Vue2RuntimeAny)(comboboxRoot);
+    const App = Vue2Any.extend({
+      data: () => ({ values: ['apple'] }),
+      render(this: any, h: any) {
+        return h(Root, { ref: 'root', attrs: { multiple: true, values: this.values } });
+      },
+    });
+    const vm = new App().$mount();
+    document.body.append(vm.$el);
+    try {
+      const values = () => vm.$refs.root.getExposes().getValues();
+      await vi.waitFor(() => expect(values()).toEqual(['apple']));
+      vm.values.push('carrot');
+      await vi.waitFor(() => expect(values()).toEqual(['apple', 'carrot']));
+      vm.values.splice(0, 1);
+      await vi.waitFor(() => expect(values()).toEqual(['carrot']));
+    } finally {
+      vm.$destroy();
+      vm.$el.remove();
+    }
   });
 });
