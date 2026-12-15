@@ -1,7 +1,7 @@
 /** TypeScript statement construction over the single checked structural traversal.
  * No CodeWriter, framework names or whole-source parsing in the language backend. */
 import ts from 'typescript';
-import type { Binding, Expr, Stmt } from '../ir.ts';
+import type { Binding, Expr, Stmt, ValueType } from '../ir.ts';
 import type { TaskPlan } from '../middle.ts';
 import { reject } from '../targets/validate.ts';
 import type { NameAllocator } from './code-writer.ts';
@@ -36,6 +36,7 @@ const arrow = (
 export interface TsTaskNodes {
   readonly plan: TaskPlan;
   readonly view: string;
+  readonly control: string;
   readonly rebind?: boolean;
   readonly discard: string;
   readonly done?: ts.Expression;
@@ -53,7 +54,9 @@ export interface TsTaskNodes {
 }
 interface TsFlowBindings {
   readonly expression: (value: Expr) => ts.Expression;
-  readonly bind: (binding: Binding, name: string) => void;
+  readonly typeOf: (type: ValueType) => ts.TypeNode;
+  readonly bind: (binding: Binding | Extract<Stmt, { kind: 'effect-slot' }>, name: string) => void;
+  readonly localName: (id: string) => string | undefined;
   readonly leaf: (statement: FlowLeaf, scope: NameAllocator) => readonly ts.Statement[];
   readonly ret?: (value: Expr | undefined) => readonly ts.Statement[];
   readonly labelHint?: (label: string) => string;
@@ -71,21 +74,21 @@ export function lowerTsStatements(
   const ex = bindings.expression,
     task = bindings.task;
   const child = (ctx: Context): Context => ({ nodes: [], scope: ctx.scope.scope() });
-  const bind = (ctx: Context, binding: Binding, value: ts.Expression) => {
+  const bind = (ctx: Context, binding: Binding, value: ts.Expression, type?: ts.TypeNode) => {
     const name = ctx.scope.take(binding.name);
     bindings.bind(binding, name);
-    ctx.nodes.push(tsVariable(name, value));
+    ctx.nodes.push(tsVariable(name, value, type));
   };
   const rebind = (ctx: Context) => {
     if (task!.rebind)
-      ctx.nodes.push(assign(id(task!.view), id('$nv')), assign(id('$task'), id('$nt')));
+      ctx.nodes.push(assign(id(task!.view), id('$nv')), assign(id(task!.control), id('$nt')));
   };
   const finish = (ctx: Context, join?: string) =>
     ctx.nodes.push(
       f.createReturnStatement(
         join
-          ? call(id(join), [id(task!.view), id('$task')])
-          : call(member(id('$task'), 'complete'), [task!.done ?? id('undefined')])
+          ? call(id(join), [id(task!.view), id(task!.control)])
+          : call(member(id(task!.control), 'complete'), [task!.done ?? id('undefined')])
       )
     );
   const terminal = emitFlow<Context, string>(
@@ -93,12 +96,42 @@ export function lowerTsStatements(
     { nodes, scope },
     {
       leaf: (s, ctx) => {
-        if (s.kind === 'let') bind(ctx, s.binding, ex(s.value));
-        else if (s.kind === 'return') {
+        if (s.kind === 'let') {
+          // Preserve checked scalar domains for constant switch subjects. Tag aliases
+          // must keep their inferred discriminant so payload access still narrows.
+          const type =
+            s.value.kind === 'lit' && s.value.value.kind !== 'tokens'
+              ? bindings.typeOf(s.binding.type)
+              : undefined;
+          bind(ctx, s.binding, ex(s.value), type);
+        } else if (s.kind === 'effect-slot') {
+          const name = ctx.scope.take(s.name);
+          bindings.bind(s, name);
+          ctx.nodes.push(
+            tsVariable(
+              name,
+              undefined,
+              f.createUnionTypeNode([
+                f.createTupleTypeNode(s.operands.map(bindings.typeOf)),
+                f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),
+              ]),
+              true
+            )
+          );
+        } else if (s.kind === 'prepare') {
+          ctx.nodes.push(
+            assign(
+              id(bindings.localName(s.slot)!),
+              f.createArrayLiteralExpression(s.values.map(ex))
+            )
+          );
+        } else if (s.kind === 'return') {
           if (task)
             ctx.nodes.push(
               f.createReturnStatement(
-                call(member(id('$task'), 'complete'), [s.value ? ex(s.value) : id('undefined')])
+                call(member(id(task!.control), 'complete'), [
+                  s.value ? ex(s.value) : id('undefined'),
+                ])
               )
             );
           else if (bindings.ret) ctx.nodes.push(...bindings.ret(s.value));
@@ -199,11 +232,14 @@ export function lowerTsStatements(
                 rebind(inner);
                 body(inner);
                 const params = (
-                  task.rebind ? ['$nv', '$nt', name] : [task.view, '$task', name]
+                  task.rebind ? ['$nv', '$nt', name] : [task.view, task.control, name]
                 ).map((n) => tsParam(n));
                 ctx.nodes.push(
                   f.createReturnStatement(
-                    call(member(id('$task'), 'await'), [operation, arrow(params, inner.nodes)])
+                    call(member(id(task!.control), 'await'), [
+                      operation,
+                      arrow(params, inner.nodes),
+                    ])
                   )
                 );
               },

@@ -13,7 +13,7 @@ import {
   authoredSyncRetirementSource,
 } from './fixtures/authoring-source.mjs';
 import { nativeInputs } from './fixtures/native-inputs.mjs';
-import { scalarPublicValues } from './fixtures/public-action-values.mjs';
+import { returnedValues, scalarPublicValues } from './fixtures/public-action-values.mjs';
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 function taskInstance(policy) {
@@ -126,7 +126,8 @@ test('reference serial runs start with current inputs and cancellation withdraws
 });
 
 test('reference serial delivery failure retains publication but cannot issue another await', async () => {
-  const events = [], pending = [];
+  const events = [],
+    pending = [];
   const probe = lowerReference(flutterTaskProbe('serial'))({
     context: { environmentKey: 1 },
     listeners: {
@@ -146,7 +147,10 @@ test('reference serial delivery failure retains publication but cannot issue ano
   await tick();
   assert.deepEqual([h.value, h.observed], ['kept', 1]);
   assert.deepEqual(events, ['first:a', 'second:a', 'first:b']);
-  assert.deepEqual(pending.map(({ label }) => label), ['first:a', 'first:b']);
+  assert.deepEqual(
+    pending.map(({ label }) => label),
+    ['first:a', 'first:b']
+  );
   pending[1].resolve('fresh');
   await tick();
   assert.equal(pending[2].label, 'second:b');
@@ -192,9 +196,16 @@ test('reference resolves nominal Context keys before initialization and shadows 
   const ir = authored(authoredContextSource);
   const level = ir.keys.find((key) => key.exportName === 'LEVEL').binding.id;
   const other = ir.keys.find((key) => key.exportName === 'OTHER').binding.id;
-  const reader = lowerReference({ ...ir.components[0], types: ir.types, keys: ir.keys, components: [] });
+  const reader = lowerReference({
+    ...ir.components[0],
+    types: ir.types,
+    keys: ir.keys,
+    components: [],
+  });
   assert.throws(() => reader({ context: { [other]: 'unrelated' } }), {
-    code: 'missing-provider', key: level, debugName: 'level',
+    code: 'missing-provider',
+    key: level,
+    debugName: 'level',
   });
   const root = lowerReference(ir)({ context: { [level]: 'outside' } });
   t.after(root.dispose);
@@ -208,7 +219,9 @@ test('reference resolves nominal Context keys before initialization and shadows 
 });
 
 test('reference publishes child inputs and Context together before effects and reserves one observer', async (t) => {
-  const ir = flutterTransactionProbe(), child = flutterTransactionProbe(), { source } = ir;
+  const ir = flutterTransactionProbe(),
+    child = flutterTransactionProbe(),
+    { source } = ir;
   const bind = (id, type) => ({ id, name: id, type, source });
   child.id = child.name = 'Receiver';
   ir.components = [child];
@@ -216,20 +229,43 @@ test('reference publishes child inputs and Context together before effects and r
   ir.provides = [{ key: 'total', fn: 'sum', source }];
   child.consumes = [{ key: 'total', binding: bind('received', 'number') }];
   ir.behaviors.push({
-    binding: bind('key', 'text'), phase: 'pure', params: [], dependencies: [],
-    body: [{ kind: 'return', value: { kind: 'lit', value: { kind: 'text', value: 'row' } }, source }],
+    binding: bind('key', 'text'),
+    phase: 'pure',
+    params: [],
+    dependencies: [],
+    body: [
+      { kind: 'return', value: { kind: 'lit', value: { kind: 'text', value: 'row' } }, source },
+    ],
   });
-  ir.view.children = [{
-    kind: 'child', key: 'key', component: child.id, props: [{ name: 'input', fn: 'read_left', source }], source,
-  }];
-  child.behaviors.push({
-    binding: bind('totalRead', 'number'), phase: 'pure', params: [], dependencies: ['received'],
-    body: [{ kind: 'return', value: { kind: 'context', id: 'received' }, source }],
-  }, {
-    binding: bind('seen', 'number'), phase: 'action', params: [], dependencies: ['inputSeen'],
-    body: [{ kind: 'return', value: { kind: 'state', id: 'inputSeen' }, source }],
-  });
-  child.projections.push({ name: 'inputValue', fn: 'read_input' }, { name: 'total', fn: 'totalRead' });
+  ir.view.children = [
+    {
+      kind: 'child',
+      key: 'key',
+      component: child.id,
+      props: [{ name: 'input', fn: 'read_left', source }],
+      source,
+    },
+  ];
+  child.behaviors.push(
+    {
+      binding: bind('totalRead', 'number'),
+      phase: 'pure',
+      params: [],
+      dependencies: ['received'],
+      body: [{ kind: 'return', value: { kind: 'context', id: 'received' }, source }],
+    },
+    {
+      binding: bind('seen', 'number'),
+      phase: 'action',
+      params: [],
+      dependencies: ['inputSeen'],
+      body: [{ kind: 'return', value: { kind: 'state', id: 'inputSeen' }, source }],
+    }
+  );
+  child.projections.push(
+    { name: 'inputValue', fn: 'read_input' },
+    { name: 'total', fn: 'totalRead' }
+  );
   child.observers.find((item) => item.fn === 'observeInput').watched.push('totalRead');
   child.actions.push({ name: 'seen', fn: 'seen' });
   const trace = [];
@@ -240,7 +276,9 @@ test('reference publishes child inputs and Context together before effects and r
         trace.push([row.inputValue, row.total, row.inputSeen, row.left]);
         receipt = row.seen();
       },
-      second() { trace.push([row.inputValue, row.total, row.inputSeen, row.left]); },
+      second() {
+        trace.push([row.inputValue, row.total, row.inputSeen, row.left]);
+      },
     },
   });
   t.after(root.dispose);
@@ -248,7 +286,10 @@ test('reference publishes child inputs and Context together before effects and r
   assert.equal(root.handle.run(9, true).status, 'failed');
   assert.deepEqual([row.inputValue, row.total, row.inputSeen], [0, 0, 0]);
   assert.deepEqual(root.handle.run(2, false), { status: 'committed', value: 5 });
-  assert.deepEqual(trace, [[2, 5, 0, 0], [2, 5, 0, 0]]);
+  assert.deepEqual(trace, [
+    [2, 5, 0, 0],
+    [2, 5, 0, 0],
+  ]);
   assert.equal(receipt.status, 'queued');
   assert.deepEqual(await receipt.completion, { status: 'committed', value: 1 });
   root.handle.run(2, false);
@@ -261,7 +302,9 @@ test('reference retires a keyed branch and its provider without disturbing a sib
   const first = ir.props.find((prop) => prop.name === 'first').id;
   const root = lowerReference(ir)({ context: { [tone]: 'day' } });
   t.after(root.dispose);
-  const a = root.child('A'), b = root.child('B'), leaf = a.child('detail');
+  const a = root.child('A'),
+    b = root.child('B'),
+    leaf = a.child('detail');
   a.handle.select('one');
   b.handle.select('two');
   assert.equal(root.text, 'A:day/oneB:day/two');
@@ -283,7 +326,8 @@ test('reference keyed tasks survive reorder, refresh Context and reject already 
   const ir = authored(authoredKeyedTaskSource);
   const first = ir.props.find((prop) => prop.name === 'first').id;
   const second = ir.props.find((prop) => prop.name === 'second').id;
-  const zone = ir.keys[0].binding.id, load = ir.externs[0].binding.id;
+  const zone = ir.keys[0].binding.id,
+    load = ir.externs[0].binding.id;
   const pending = [];
   const mount = lowerReference(ir);
   const options = {
@@ -296,7 +340,8 @@ test('reference keyed tasks survive reorder, refresh Context and reject already 
   assert.deepEqual(pending, []);
   const root = mount(options);
   t.after(root.dispose);
-  const a = root.child('A'), b = root.child('B');
+  const a = root.child('A'),
+    b = root.child('B');
   const oldProvider = root.bindContext({ [zone]: 'start' });
   const provider = root.bindContext({ [zone]: 'start' });
   oldProvider({ [zone]: 'stale' });
@@ -308,7 +353,10 @@ test('reference keyed tasks survive reorder, refresh Context and reject already 
   assert.equal(root.text, 'B:start/start/pendingA:start/start/pending');
   assert.throws(() => root.updateProps({ [first]: 'A' }), /Duplicate logical child key/);
   assert.equal(root.child('B'), b);
-  assert.deepEqual(pending.map(({ id }) => id), ['A', 'B']);
+  assert.deepEqual(
+    pending.map(({ id }) => id),
+    ['A', 'B']
+  );
   const [oldA, oldB] = pending;
   oldA.resolve('returned');
   root.updateProps({ [second]: 'C' });
@@ -317,9 +365,15 @@ test('reference keyed tasks survive reorder, refresh Context and reject already 
   root.updateProps({ [second]: 'A' });
   const replacement = root.child('A');
   assert.notEqual(replacement, a);
-  assert.deepEqual(pending.map(({ id, signal }) => [id, signal.aborted]), [
-    ['A', true], ['B', false], ['C', true], ['A', false],
-  ]);
+  assert.deepEqual(
+    pending.map(({ id, signal }) => [id, signal.aborted]),
+    [
+      ['A', true],
+      ['B', false],
+      ['C', true],
+      ['A', false],
+    ]
+  );
   pending[2].resolve('late');
   oldB.resolve('kept');
   await tick();
@@ -340,21 +394,29 @@ test('reference keyed tasks survive reorder, refresh Context and reject already 
 });
 
 test('reference local presses submit child work and serial invocations read their own starting provider', async () => {
-  const ir = authored(authoredContextTaskSource), pending = [];
+  const ir = authored(authoredContextTaskSource),
+    pending = [];
   const root = lowerReference(ir)({
     externs: {
-      [ir.externs[0].binding.id]: (value) => new Promise((resolve) => pending.push({ value, resolve })),
+      [ir.externs[0].binding.id]: (value) =>
+        new Promise((resolve) => pending.push({ value, resolve })),
     },
   });
   const child = root.child('stable');
   child.dispatch('press.commit');
   child.dispatch('press.commit');
   root.handle.select('next');
-  assert.deepEqual(pending.map((entry) => entry.value), ['first']);
+  assert.deepEqual(
+    pending.map((entry) => entry.value),
+    ['first']
+  );
   pending[0].resolve('one');
   await tick();
   assert.equal(root.text, 'first>next=one');
-  assert.deepEqual(pending.map((entry) => entry.value), ['first', 'next']);
+  assert.deepEqual(
+    pending.map((entry) => entry.value),
+    ['first', 'next']
+  );
   root.handle.select('last');
   pending[1].resolve('two');
   await tick();
@@ -364,7 +426,8 @@ test('reference local presses submit child work and serial invocations read thei
 });
 
 test('reference nested input cancels synchronously against entry state and queues immutable facts', async (t) => {
-  const ir = nativeInputs(), trace = [];
+  const ir = nativeInputs(),
+    trace = [];
   const facts = { pointerType: 'mouse', pointerButtons: 'none' };
   let nested;
   const instance = lowerReference(ir)({
@@ -380,23 +443,38 @@ test('reference nested input cancels synchronously against entry state and queue
         facts.pointerType = 'pen';
         trace.push(['returned', instance.handle.eligible]);
       },
-      point(value) { trace.push([value.pointerType, value.pointerButtons]); },
+      point(value) {
+        trace.push([value.pointerType, value.pointerButtons]);
+      },
     },
   });
   t.after(instance.dispose);
   assert.deepEqual(instance.dispatch('press.commit').actions, [{ status: 'committed' }]);
-  assert.deepEqual(nested.actions.map((item) => item.status), ['queued', 'queued', 'queued']);
+  assert.deepEqual(
+    nested.actions.map((item) => item.status),
+    ['queued', 'queued', 'queued']
+  );
   assert.deepEqual(await Promise.all(nested.actions.map((item) => item.completion)), [
-    { status: 'committed' }, { status: 'committed' }, { status: 'committed' },
+    { status: 'committed' },
+    { status: 'committed' },
+    { status: 'committed' },
   ]);
   assert.deepEqual(trace, [
-    ['commit', true], ['cancel', true], ['returned', true],
-    ['pointer.move', false], ['mouse', 'none'], ['pointer.move', false], ['mouse', 'none'],
+    ['commit', true],
+    ['cancel', true],
+    ['returned', true],
+    ['pointer.move', false],
+    ['mouse', 'none'],
+    ['pointer.move', false],
+    ['mouse', 'none'],
   ]);
   trace.length = 0;
   instance.dispatch('pointer.move', { facts, preventDefault: () => trace.push(['unexpected']) });
   assert.deepEqual(trace, [
-    ['pointer.move', false], ['pen', 'none'], ['pointer.move', false], ['pen', 'none'],
+    ['pointer.move', false],
+    ['pen', 'none'],
+    ['pointer.move', false],
+    ['pen', 'none'],
   ]);
   const move = ir.connections.find((connection) => connection.response);
   move.response.when = ir.actions.find((item) => item.name === 'disable').fn;
@@ -406,13 +484,16 @@ test('reference nested input cancels synchronously against entry state and queue
 });
 
 test('reference view removal clears input once and a retired listener cannot claim a replacement', (t) => {
-  const ir = flutterTransactionProbe(), { source } = ir;
+  const ir = flutterTransactionProbe(),
+    { source } = ir;
   const zero = { kind: 'lit', value: { kind: 'number', bits: '0000000000000000' } };
   ir.connections = [{ event: 'pointer.down', fn: 'mark', source }];
   ir.unmounted = ['clear'];
   ir.behaviors.push({
     binding: { id: 'clear', name: 'clear', type: 'unit', source },
-    phase: 'action', params: [], dependencies: [],
+    phase: 'action',
+    params: [],
+    dependencies: [],
     body: [
       { kind: 'set', target: 'marker', value: zero, source },
       { kind: 'emit', target: 'first', value: { kind: 'state', id: 'marker' }, source },
@@ -488,15 +569,25 @@ test('reference retains instance tasks across presence withdrawal and closes eac
   root.attach();
   assert.equal(h.endedCount, 1);
   h.begin('while absent', false);
-  assert.deepEqual(pending.map(({ label, signal }) => [label, signal.aborted]), [
-    ['first:early', true], ['instance:retained', false],
-  ]);
+  assert.deepEqual(
+    pending.map(({ label, signal }) => [label, signal.aborted]),
+    [
+      ['first:early', true],
+      ['instance:retained', false],
+    ]
+  );
   root.updateProps({ present: true });
   h.begin('fresh', false);
   pending[1].resolve('retained');
   await tick();
-  assert.deepEqual([h.value, h.instanceValue, h.createdCount, h.endedCount], ['', 'retained', 1, 1]);
-  assert.deepEqual(pending.map(({ label }) => label), ['first:early', 'instance:retained', 'first:fresh']);
+  assert.deepEqual(
+    [h.value, h.instanceValue, h.createdCount, h.endedCount],
+    ['', 'retained', 1, 1]
+  );
+  assert.deepEqual(
+    pending.map(({ label }) => label),
+    ['first:early', 'instance:retained', 'first:fresh']
+  );
   pending[2].resolve('new view');
   await tick();
   assert.equal(h.value, 'new view');
@@ -526,7 +617,6 @@ test('reference declines unsupported semantics and realized input instead of bor
 });
 
 test('reference lowers authored typed returns and retains the pre-publication result after delivery failure', async () => {
-  const { returnedValues } = await import('./fixtures/public-action-values.mjs');
   const ir = returnedValues(),
     delivered = [],
     error = new Error('listener failed');
@@ -560,6 +650,34 @@ test('reference lowers authored typed returns and retains the pre-publication re
   assert.equal(handle.abort().status, 'failed');
   assert.equal(handle.current, 5);
   instance.dispose();
+});
+
+test('reference rolls back a failed queued numeric action without losing the preceding commit', async (t) => {
+  const ir = returnedValues(),
+    events = [];
+  let increment, abort;
+  const instance = lowerReference(ir)({
+    listeners: {
+      changed(old) {
+        events.push([old, instance.handle.current]);
+        if (events.length !== 1) return;
+        increment = instance.handle.increment(10);
+        abort = instance.handle.abort();
+      },
+    },
+  });
+  t.after(instance.dispose);
+  const { handle } = instance;
+  assert.deepEqual(handle.increment(1), { status: 'committed', value: 1 });
+  assert.deepEqual(handle.announce(2), { status: 'committed', value: 3 });
+  assert.equal(increment.status, 'queued');
+  assert.equal(abort.status, 'queued');
+  assert.deepEqual(await increment.completion, { status: 'committed', value: 13 });
+  const failed = await abort.completion;
+  assert.deepEqual(failed, { status: 'failed', reason: 'aborted', source: ir.source });
+  assert.equal(Object.hasOwn(failed, 'value'), false);
+  assert.equal(handle.current, 13);
+  assert.deepEqual(events, [[1, 3]]);
 });
 
 test('reference executes the scalar public module independently of native emitters', () => {

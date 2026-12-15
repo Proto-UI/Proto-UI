@@ -6,9 +6,11 @@ import {
   type DataField,
   type DataRef,
   type DataType,
+  type Expr,
   type ScalarType,
   type ValueType,
 } from '../ir.ts';
+import type { CheckedComponent } from '../passes.ts';
 import { reject } from '../targets/validate.ts';
 import type { NameAllocator } from './code-writer.ts';
 import {
@@ -22,6 +24,7 @@ import {
   textType,
 } from './typescript-ast.ts';
 import { tsBlock, tsParam } from './typescript-flow.ts';
+import { lowerReadValue } from './typescript-input.ts';
 
 export interface DataContext {
   ir: Pick<ComponentIR, 'types'>;
@@ -36,6 +39,8 @@ export interface DataUsage {
   alias: string;
   eqName: string;
   sameName: string;
+  readName: string;
+  reader?: ts.FunctionDeclaration;
   used: boolean;
   eq: boolean;
   same: boolean;
@@ -52,6 +57,7 @@ export function allocDataUsage(ir: ComponentIR, names: NameAllocator): Map<DataR
           alias,
           eqName: names.take(`equal${alias}`),
           sameName: names.take(`same${alias}`),
+          readName: names.take(`read${alias}`),
           used: false,
           eq: false,
           same: false,
@@ -83,6 +89,33 @@ export function tsTypeNode(ctx: DataContext, type: ValueType): ts.TypeNode {
   return isScalar(type)
     ? scalarType(type)
     : tsFactory.createTypeReferenceNode(dataAlias(ctx, type));
+}
+
+/** The source can compare a tag as text outside its declared union. Widen only
+ * that comparison, retaining narrowing for all reachable payload reads. */
+export function lowerCheckedEquality(
+  ctx: DataContext,
+  checked: CheckedComponent,
+  expr: Extract<Expr, { kind: 'bin' }>,
+  left: ts.Expression,
+  right: ts.Expression
+): ts.Expression {
+  const tag =
+    expr.left.kind === 'tag' ? expr.left : expr.right.kind === 'tag' ? expr.right : undefined;
+  const literal = tag === expr.left ? expr.right : expr.left;
+  if (tag && literal.kind === 'lit' && literal.value.kind === 'text') {
+    const type = lookupDataType(ctx.ir.types, checked.expressionTypes.get(tag.value)!);
+    const text = literal.value.value;
+    if (
+      type?.kind === 'tagged'
+        ? !type.cases.some((arm) => arm.tag === text)
+        : type?.kind === 'presence' && text !== 'present' && text !== 'omitted'
+    ) {
+      if (tag === expr.left) left = f.createAsExpression(left, scalarType('text'));
+      else right = f.createAsExpression(right, scalarType('text'));
+    }
+  }
+  return lowerEquality(ctx, expr.operandType, left, right);
 }
 
 export function lowerEquality(
@@ -170,6 +203,36 @@ const fn = (
 const eq = (a: ts.Expression, b: ts.Expression) => f.createStrictEquality(a, b);
 const a = id('a'),
   b = id('b');
+
+/** Share one validator per reachable composite, including repeated subrecords.
+ * Like equality helpers, readers follow the checked acyclic type table. */
+export function moduleValueReader(ctx: DataContext, support: (name: string) => ts.Expression) {
+  function read(
+    type: ValueType,
+    raw: ts.Expression,
+    origin: ts.Expression,
+    options?: readonly string[],
+    trusted = false
+  ): ts.Expression {
+    if (options || isScalar(type))
+      return lowerReadValue(ctx.ir, support, type, raw, origin, options, trusted);
+    const data = lookupDataType(ctx.ir.types, type)!;
+    if (data.kind !== 'record' && data.kind !== 'presence' && data.kind !== 'tagged')
+      return lowerReadValue(ctx.ir, support, type, raw, origin, options, trusted);
+    const usage = ctx.dataUsage.get(type)!;
+    usage.reader ??= fn(
+      usage.readName,
+      [
+        tsParam('$v', f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)),
+        tsParam('$o', scalarType('text')),
+      ],
+      tsTypeNode(ctx, type),
+      [ret(lowerReadValue(ctx.ir, support, type, id('$v'), id('$o'), undefined, false, read))]
+    );
+    return call(id(usage.readName), [raw, origin]);
+  }
+  return read;
+}
 
 /** The legacy text shell prints these same native declarations. */
 export function lowerDataDeclarations(ctx: DataContext): ts.Statement[] {
@@ -300,6 +363,7 @@ export function lowerDataDeclarations(ctx: DataContext): ts.Statement[] {
         body
       );
     };
+    if (usage.reader) out.push(usage.reader);
     if (usage.eq) out.push(comparison(usage.eqName, false));
     if (usage.same) out.push(comparison(usage.sameName, true));
   });

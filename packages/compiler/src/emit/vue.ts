@@ -15,7 +15,6 @@ import {
   type ComponentBody,
   type ComponentIR,
   type InputBinding,
-  type Stmt,
   type ValueType,
 } from '../ir.ts';
 import { affectedObservers, runReadsInputs, type TaskPlan, type LoweredUnit } from '../middle.ts';
@@ -112,17 +111,6 @@ interface VueCell {
 const isComposite = (ir: ComponentIR, t: ValueType) =>
   t === 'tokens' || (lookupDataType(ir.types, t)?.kind ?? 'text-literal') !== 'text-literal';
 
-function alwaysFails(stmts: readonly Stmt[]): boolean {
-  for (const s of stmts) {
-    if (s.kind === 'fail') return true;
-    if (s.kind === 'return') return false;
-    if (s.kind === 'if' && alwaysFails(s.then) && alwaysFails(s.else)) return true;
-    if (s.kind === 'match' && s.cases.length > 0 && s.cases.every((c) => alwaysFails(c.body)))
-      return true;
-  }
-  return false;
-}
-
 function withEnv<T>(
   ctx: TsEmitContext,
   hooks: Partial<HostHooks>,
@@ -156,7 +144,6 @@ function emitComponent(
   const { body, analysis } = ctx;
   const isVue3 = target === 'vue3';
   const localOnly = analysis.localOnly;
-  const evStyle = isVue3 ? 'camelCase' : 'kebab-case';
   const vue = (exp: string, typeOnly = false) => ctx.imports.add('vue', exp, exp, typeOnly);
   const sup = (mod: string, exp: string, typeOnly = false) =>
     ctx.imports.add(`${SUP}${mod}`, exp, exp, typeOnly);
@@ -171,16 +158,13 @@ function emitComponent(
     ]);
   }
   const propBySpelling = validateVueProps(body.props, target);
-  const spellings = new Map([...propBySpelling].map(([name, prop]) => [name, prop.id]));
-  const sigByEvent = new Map(body.signals.map((s) => [eventPropName(s.name, evStyle), s]));
-  if (isVue3) checkSignalEventCollisions(target, body.signals, propBySpelling, vueProp);
-  const controlled = new Map<string, { declared: string; update: string }>();
-  for (const pair of body.controlled ?? []) {
-    const prop = ctx.propsById.get(pair.prop)!;
-    const sig = ctx.signalsById.get(pair.signal)!;
-    const update = `update:${vueProp(prop.name)}`;
-    const declared = eventPropName(sig.name, evStyle);
-    if (isVue3) {
+  const controlled = new Map<string, string>();
+  if (isVue3) {
+    checkSignalEventCollisions(target, body.signals, propBySpelling, vueProp);
+    const sigByEvent = new Map(body.signals.map((s) => [eventPropName(s.name, 'camelCase'), s]));
+    for (const pair of body.controlled ?? []) {
+      const prop = ctx.propsById.get(pair.prop)!;
+      const update = `update:${vueProp(prop.name)}`;
       const clash = sigByEvent.get(update);
       if (clash && clash.id !== pair.signal) {
         unsupportedHostName(
@@ -192,17 +176,18 @@ function emitComponent(
         );
       }
       const listener = vueProp(eventPropName(update, 'onCamelCase'));
-      if (spellings.has(listener)) {
+      const conflict = propBySpelling.get(listener);
+      if (conflict) {
         unsupportedHostName(
           target,
           prop.name,
           pair.source,
           `v-model listener ${q(listener)} collides with prop.`,
-          [spellings.get(listener)!, pair.prop]
+          [conflict.id, pair.prop]
         );
       }
+      controlled.set(pair.signal, update);
     }
-    controlled.set(pair.signal, { declared, update });
   }
 
   // Derive body capabilities, reactive storage layout, and hygienic names.
@@ -551,6 +536,17 @@ function emitComponent(
 
   // Emit unified setup() (Vue 3) / data() (Vue 2) runtime closure.
   const emitBodyClosure = () => {
+    const rootStyleCls = (node: { kind: string; style?: string }) => {
+      if (node.kind !== 'element') return undefined;
+      const rules =
+        node === body.view ? body.capabilities.filter((c) => c.kind === 'style-rule') : [];
+      return mergeStyleRulesExpr(
+        () => sup('traits', 'mergeTwTokensV0'),
+        node.style ? `${fnName(node.style)}()` : undefined,
+        rules,
+        (id) => `${fnName(id)}()`
+      );
+    };
     if (!isVue3) w.line('const $vm = this;');
     const emits = new Map<string, string>();
     if (isVue3) {
@@ -558,11 +554,11 @@ function emitComponent(
         const en = ctx.names.take(`emit_${s.name}`);
         emits.set(s.id, en);
         const dec = eventPropName(s.name, 'camelCase'),
-          pair = controlled.get(s.id);
+          update = controlled.get(s.id);
         const pm = s.type === 'unit' ? '' : `v: ${tsType(s.type)}`,
           ag = s.type === 'unit' ? '' : ', v';
         w.line(
-          `const ${en} = (${pm}) => ${pair && pair.update !== dec ? `{ $emit(${q(dec)}${ag}); $emit(${q(pair.update)}${ag}); }` : `$emit(${q(dec)}${ag})`};`
+          `const ${en} = (${pm}) => ${update && update !== dec ? `{ $emit(${q(dec)}${ag}); $emit(${q(update)}${ag}); }` : `$emit(${q(dec)}${ag})`};`
         );
       }
     }
@@ -759,24 +755,7 @@ function emitComponent(
               body,
               matCap,
               matRules,
-              () => {
-                const st =
-                  body.view.kind === 'element'
-                    ? body.view.style
-                      ? `${fnName(body.view.style)}()`
-                      : undefined
-                    : undefined;
-                const rules =
-                  body.view.kind === 'element'
-                    ? body.capabilities.filter((c) => c.kind === 'style-rule')
-                    : [];
-                return mergeStyleRulesExpr(
-                  () => sup('traits', 'mergeTwTokensV0'),
-                  st,
-                  rules,
-                  (id) => `${fnName(id)}()`
-                );
-              },
+              () => rootStyleCls(body.view),
               (id) => `${fnName(id)}()`,
               '$inputs.preferenceSource',
               '$inputs.materialProvider'
@@ -1185,17 +1164,6 @@ function emitComponent(
     if (isVue3 && needsInputView)
       w.line(`const $inputRoot = ${vue('shallowRef')}<HTMLElement | null>(null);`);
 
-    const rootStyleCls = (node: { kind: string; style?: string }) => {
-      if (node.kind !== 'element') return undefined;
-      const rules =
-        node === body.view ? body.capabilities.filter((c) => c.kind === 'style-rule') : [];
-      return mergeStyleRulesExpr(
-        () => sup('traits', 'mergeTwTokensV0'),
-        node.style ? `${fnName(node.style)}()` : undefined,
-        rules,
-        (id) => `${fnName(id)}()`
-      );
-    };
     const syncPres = () => {
       if (!hasPres) return;
       w.line('const $rev = $pubView();');
@@ -1397,7 +1365,7 @@ function emitComponent(
       renderText: (expr) => expr,
       renderSlot: () => (isVue3 ? '($slots.default?.() ?? [])' : '($vm.$slots.default ?? [])'),
       renderChild: (node, key, props) => {
-        const comp = childNames.get(node.component) ?? node.component,
+        const comp = childNames.get(node.component)!,
           win = winKids.has(node.component);
         const trigProp =
           trigCap && triggerBodies.has(node.component)
@@ -1661,9 +1629,9 @@ function emitComponent(
               for (const s of body.signals) {
                 const arg = s.type === 'unit' ? '' : `_v: ${tsType(s.type)}`,
                   dec = eventPropName(s.name, 'camelCase'),
-                  pair = controlled.get(s.id);
+                  update = controlled.get(s.id);
                 w.line(`${pk(dec)}: (${arg}) => true,`);
-                if (pair && pair.update !== dec) w.line(`${pk(pair.update)}: (${arg}) => true,`);
+                if (update && update !== dec) w.line(`${pk(update)}: (${arg}) => true,`);
               }
             },
             '},'

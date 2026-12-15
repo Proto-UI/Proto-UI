@@ -47,6 +47,7 @@ import {
   emitTsType,
   tsTypeNode,
   lowerEquality,
+  lowerCheckedEquality,
   lowerDataDeclarations,
   type DataUsage,
 } from './typescript-data.ts';
@@ -526,7 +527,7 @@ export function emitExprNode(ctx: TsEmitContext, expr: Expr): ts.Expression {
       return call(hostExpression(ctx.fnNames.get(fn) ?? fn), args);
     },
     equal(value, left, right) {
-      return lowerEquality(ctx, value.operandType, left, right);
+      return lowerCheckedEquality(ctx, ctx.unit, value, left, right);
     },
     tagged(value) {
       const type = lookupDataType(ctx.ir.types, value.type);
@@ -1626,8 +1627,6 @@ export function emitStmtList(
   ops: StmtOps
 ): boolean {
   const ex = ops.evalNode ?? ((value: Expr) => emitExprNode(ctx, value));
-  const bind =
-    ops.bindLocal ?? ((binding: Binding, name: string) => ctx.localNames.set(binding.id, name));
   const capture = (fn: () => readonly ts.Statement[] | void): readonly ts.Statement[] => {
     let native: readonly ts.Statement[] | void = undefined;
     const text = w.capture(() => {
@@ -1638,32 +1637,13 @@ export function emitStmtList(
   const t = ops.task;
   const { nodes, terminal } = lowerTsStatements(stmts, scope, {
     expression: ex,
-    bind,
+    typeOf: (type) => tsTypeNode(ctx, type),
+    bind: (binding, name) => {
+      if (ops.bindLocal && !('kind' in binding)) ops.bindLocal(binding, name);
+      else ctx.localNames.set(binding.id, name);
+    },
+    localName: (id) => ctx.localNames.get(id),
     leaf: (s, sc) => {
-      if (s.kind === 'effect-slot') {
-        const name = sc.take(s.name);
-        ctx.localNames.set(s.id, name);
-        return [
-          tsVariable(
-            name,
-            undefined,
-            tsFactory.createUnionTypeNode([
-              tsFactory.createTupleTypeNode(s.operands.map((type) => tsTypeNode(ctx, type))),
-              tsFactory.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),
-            ]),
-            true
-          ),
-        ];
-      }
-      if (s.kind === 'prepare')
-        return [
-          tsFactory.createExpressionStatement(
-            tsFactory.createAssignment(
-              identifier(ctx.localNames.get(s.slot)!),
-              tsFactory.createArrayLiteralExpression(s.values.map(ex))
-            )
-          ),
-        ];
       if (s.kind === 'commit') {
         if (!ops.commit)
           reject('host-lowering', s.source, 'This printer does not implement resolved commits.');
@@ -1700,6 +1680,7 @@ export function emitStmtList(
           task: {
             plan: t.plan,
             view: t.view,
+            control: '$task',
             rebind: t.rebind,
             discard: t.discard,
             ...(t.done ? { done: hostExpression(t.done) } : {}),

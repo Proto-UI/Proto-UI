@@ -4,7 +4,7 @@
  * observer/publication plans, task continuations and native move analysis.
  */
 import { capabilityTargetIssue } from './capabilities.ts';
-import { runComponentPasses, type PassTrace } from './passes.ts';
+import { runComponentPasses, type CheckedComponent, type PassTrace } from './passes.ts';
 import {
   TARGET_DESCRIPTIONS,
   type CapabilityImplementation,
@@ -30,7 +30,7 @@ import {
   type ProtoTarget,
   type Stmt,
 } from './ir.ts';
-import { reject, type ReachedExtern } from './targets/validate.ts';
+import { reject } from './targets/validate.ts';
 
 export { TARGET_DESCRIPTIONS } from './target-description.ts';
 export type { TargetDescription } from './target-description.ts';
@@ -116,12 +116,10 @@ export interface BodyAnalysis {
   publicationCells: readonly (readonly string[])[];
   observers: ObserverPlan;
 }
-export interface LoweredUnit {
-  ir: ComponentIR;
+export interface LoweredUnit extends CheckedComponent {
   target: ProtoTarget;
   description: TargetDescription;
   passes: readonly PassTrace[];
-  reachedExterns: readonly ReachedExtern[];
   bodies: ReadonlyMap<string, BodyAnalysis>;
 }
 
@@ -986,12 +984,5 @@ export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react')
       },
     },
   ]);
-  return {
-    ir: result.ir,
-    target,
-    description,
-    passes: result.passes,
-    reachedExterns: result.reachedExterns,
-    bodies,
-  };
+  return { ...result, target, description, bodies };
 }

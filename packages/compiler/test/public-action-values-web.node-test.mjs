@@ -4,7 +4,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
-import ts from 'typescript';
+import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
@@ -13,6 +13,7 @@ import { analyzeComponent } from '../src/middle.ts';
 import { CodeWriter } from '../src/emit/code-writer.ts';
 import { supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { returnedValues, scalarPublicValues } from './fixtures/public-action-values.mjs';
+import { lowerReference } from './reference/lower.mjs';
 import {
   contextProvider,
   contextReader,
@@ -113,7 +114,6 @@ const modernTargets = {
 };
 
 function typecheck(generated, target) {
-  const file = fileURLToPath(new URL(`./returned-values-${target}.generated.ts`, import.meta.url));
   const consumer = `
     declare const instance: ${target === 'web-components' ? 'ReturnedValues' : 'ReturnedValuesHandle'};
     const numberResult = instance.increment(1);
@@ -125,6 +125,15 @@ function typecheck(generated, target) {
     if (numberResult.status === 'queued') numberResult.completion.then(result => {
       if (result.status === 'committed') { const value: number = result.value; }
     });
+    const abortResult = instance.abort();
+    if (abortResult.status === 'queued') abortResult.completion.then(result => {
+      if (result.status === 'committed') { const value: number = result.value; }
+      if (result.status === 'failed') {
+        const file: string = result.source.file;
+        // @ts-expect-error failed numeric completions have no value
+        result.value;
+      }
+    });
     const snapshotResult = instance.snapshot(true);
     if (snapshotResult.status === 'committed') {
       const total: number = snapshotResult.value.total, label: string = snapshotResult.value.label;
@@ -134,27 +143,7 @@ function typecheck(generated, target) {
     const textResult = instance.echo('hello');
     if (textResult.status === 'committed') { const value: string = textResult.value; }
   `;
-  const options = {
-    target: ts.ScriptTarget.ES2022,
-    module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    types: [],
-    strict: true,
-    noEmit: true,
-    allowImportingTsExtensions: true,
-    ...(target === 'vue2' && { paths: { vue: [require.resolve('vue2/types/index.d.ts')] } }),
-  };
-  const host = ts.createCompilerHost(options),
-    getSourceFile = host.getSourceFile;
-  host.getSourceFile = (name, ...args) =>
-    name === file
-      ? ts.createSourceFile(name, generated + consumer, args[0], true)
-      : getSourceFile(name, ...args);
-  const diagnostics = ts.getPreEmitDiagnostics(ts.createProgram([file], options, host));
-  assert.deepEqual(
-    diagnostics.map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n')),
-    []
-  );
+  typecheckNativeModule(generated + consumer, target);
 }
 
 const mount = {
@@ -191,10 +180,12 @@ const mount = {
 
 const client = `import { ReturnedValues } from 'generated:ReturnedValues';
   window.exerciseReturnedValues = async () => {
-    const events = []; let queued;
+    const events = []; let queued, queuedAbort;
     const instance = mount(old => {
       events.push({ old, current: instance.handle.current });
+      if (events.length !== 1) return;
       queued = instance.handle.increment(10);
+      queuedAbort = instance.handle.abort();
     });
     const handle = instance.handle;
     try {
@@ -216,14 +207,16 @@ const client = `import { ReturnedValues } from 'generated:ReturnedValues';
       const initial = handle.increment(1);
       const detailed = handle.snapshot(true), brief = handle.snapshot(false), text = handle.echo('hello');
       const announced = handle.announce(2);
-      if (queued?.status !== 'queued') throw new Error('Nested public action did not queue.');
-      const completed = await queued.completion;
+      if (queued?.status !== 'queued' || queuedAbort?.status !== 'queued') throw new Error('Nested public actions did not queue.');
+      const completed = await queued.completion, aborted = await queuedAbort.completion;
+      const afterQueue = handle.current;
       const failed = handle.abort(), current = handle.current, idle = handle.idle();
       instance.dispose(); await new Promise(resolve => setTimeout(resolve, 0));
-      const retired = handle.increment(1);
+      const retired = handle.increment('bad');
       return {
-        domain, initial, detailed, brief, text, announced, completed, events, current,
-        failed: { status: failed.status, reason: failed.reason, hasValue: Object.hasOwn(failed, 'value') },
+        domain, initial, detailed, brief, text, announced, completed, events, afterQueue, current,
+        aborted: { ...aborted, hasValue: Object.hasOwn(aborted, 'value') },
+        failed: { ...failed, hasValue: Object.hasOwn(failed, 'value') },
         idle: { status: idle.status, hasValue: Object.hasOwn(idle, 'value') },
         retired: { status: retired.status, hasValue: Object.hasOwn(retired, 'value') },
       };
@@ -232,9 +225,6 @@ const client = `import { ReturnedValues } from 'generated:ReturnedValues';
 `;
 
 function typecheckScalar(generated, target) {
-  const file = fileURLToPath(
-    new URL(`./scalar-public-values-${target}.generated.ts`, import.meta.url)
-  );
   const consumer = `
     declare const instance: ScalarPublicValuesHandle;
     const result = instance.increment(1);
@@ -245,32 +235,10 @@ function typecheckScalar(generated, target) {
     }
     const current: number = instance.current;
   `;
-  const options = {
-    target: ts.ScriptTarget.ES2022,
-    module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    types: [],
-    strict: true,
-    noEmit: true,
-    allowImportingTsExtensions: true,
-    ...(target === 'vue2' && { paths: { vue: [require.resolve('vue2/types/index.d.ts')] } }),
-  };
-  const host = ts.createCompilerHost(options),
-    getSourceFile = host.getSourceFile;
-  host.getSourceFile = (name, ...args) =>
-    name === file
-      ? ts.createSourceFile(name, generated + consumer, args[0], true)
-      : getSourceFile(name, ...args);
-  const diagnostics = ts.getPreEmitDiagnostics(ts.createProgram([file], options, host));
-  assert.deepEqual(
-    diagnostics.map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n')),
-    [],
-    `${target} scalar public module typechecks against the installed framework`
-  );
+  typecheckNativeModule(generated + consumer, target);
 }
 
 function typecheckLatched(generated, target) {
-  const file = fileURLToPath(new URL(`./latched-version-${target}.generated.ts`, import.meta.url));
   const consumer = `
     declare const instance: LatchedVersionHandle;
     const result = instance.verify(2);
@@ -279,28 +247,7 @@ function typecheckLatched(generated, target) {
     instance.verify('bad');
     const current: number = instance.count;
   `;
-  const options = {
-    target: ts.ScriptTarget.ES2022,
-    module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    types: [],
-    strict: true,
-    noEmit: true,
-    allowImportingTsExtensions: true,
-    ...(target === 'vue2' && { paths: { vue: [require.resolve('vue2/types/index.d.ts')] } }),
-  };
-  const host = ts.createCompilerHost(options),
-    getSourceFile = host.getSourceFile;
-  host.getSourceFile = (name, ...args) =>
-    name === file
-      ? ts.createSourceFile(name, generated + consumer, args[0], true)
-      : getSourceFile(name, ...args);
-  const diagnostics = ts.getPreEmitDiagnostics(ts.createProgram([file], options, host));
-  assert.deepEqual(
-    diagnostics.map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n')),
-    [],
-    `${target} latched public module typechecks against the installed framework`
-  );
+  typecheckNativeModule(generated + consumer, target);
 }
 
 const scalarMount = {
@@ -338,17 +285,17 @@ const latchedMount = {
   react: `import { createElement, createRef } from 'react';
     import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
     function mount() { const host = document.body.appendChild(document.createElement('main')), ref = createRef();
-      const root = createRoot(host), appearance = projection => ({ color: projection.count === 2 ? 'red' : 'blue' });
+      const root = createRoot(host), appearance = projection => ({ color: Object.isFrozen(projection) && projection.count === 2 ? 'red' : 'blue' });
       flushSync(() => root.render(createElement(LatchedVersion, { ref, initial: 2, appearance })));
       return { host, handle: ref.current, dispose() { flushSync(() => root.unmount()); host.remove(); } }; }`,
   vue3: `import { createApp, h, ref } from 'vue';
     function mount() { const host = document.body.appendChild(document.createElement('main')), handle = ref();
-      const appearance = projection => ({ color: projection.count === 2 ? 'red' : 'blue' });
+      const appearance = projection => ({ color: Object.isFrozen(projection) && projection.count === 2 ? 'red' : 'blue' });
       const app = createApp({ render: () => h(LatchedVersion, { ref: handle, initial: 2, appearance }) }); app.mount(host);
       return { host, handle: handle.value, dispose() { app.unmount(); host.remove(); } }; }`,
   vue2: `import Vue from 'vue';
     function mount() { const host = document.body.appendChild(document.createElement('main'));
-      const appearance = projection => ({ color: projection.count === 2 ? 'red' : 'blue' });
+      const appearance = projection => ({ color: Object.isFrozen(projection) && projection.count === 2 ? 'red' : 'blue' });
       const vm = new Vue({ render: h => h(LatchedVersion, { ref: 'probe', props: { initial: 2, appearance } }) }).$mount(); host.append(vm.$el);
       return { host, handle: vm.$refs.probe.handle, dispose() { vm.$destroy(); host.remove(); } }; }`,
 };
@@ -382,18 +329,18 @@ const multiInputMount = {
   react: `import { createElement, createRef } from 'react';
     import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
     function mount() { const host = document.body.appendChild(document.createElement('main')), ref = createRef();
-      const root = createRoot(host), appearance = projection => ({ color: projection.count === 2 ? 'red' : 'blue' });
+      const root = createRoot(host), appearance = projection => ({ color: Object.isFrozen(projection) && projection.count === 2 ? 'red' : 'blue' });
       const render = (marker, initial) => flushSync(() => root.render(createElement(LatchedVersion, { ref, initial, marker, appearance })));
       render('first', 2);
       return { host, handle: ref.current, update(value) { render(value, 99); }, dispose() { flushSync(() => root.unmount()); host.remove(); } }; }`,
   vue3: `import { createApp, h, nextTick, ref } from 'vue';
     function mount() { const host = document.body.appendChild(document.createElement('main')), handle = ref(), marker = ref('first'), initial = ref(2);
-      const appearance = projection => ({ color: projection.count === 2 ? 'red' : 'blue' });
+      const appearance = projection => ({ color: Object.isFrozen(projection) && projection.count === 2 ? 'red' : 'blue' });
       const app = createApp({ setup: () => () => h(LatchedVersion, { ref: handle, initial: initial.value, marker: marker.value, appearance }) }); app.mount(host);
       return { host, handle: handle.value, update(value) { marker.value = value; initial.value = 99; return nextTick(); }, dispose() { app.unmount(); host.remove(); } }; }`,
   vue2: `import Vue from 'vue';
     function mount() { const host = document.body.appendChild(document.createElement('main'));
-      const appearance = projection => ({ color: projection.count === 2 ? 'red' : 'blue' });
+      const appearance = projection => ({ color: Object.isFrozen(projection) && projection.count === 2 ? 'red' : 'blue' });
       const vm = new Vue({ data: () => ({ marker: 'first', initial: 2 }), render(h) { return h(LatchedVersion, { ref: 'probe', props: { initial: this.initial, marker: this.marker, appearance } }); } }).$mount(); host.append(vm.$el);
       return { host, handle: vm.$refs.probe.handle, update(value) { vm.marker = value; vm.initial = 99; return vm.$nextTick(); }, dispose() { vm.$destroy(); host.remove(); } }; }`,
 };
@@ -402,12 +349,12 @@ const multiInputClient = `import { LatchedVersion } from 'generated:LatchedVersi
   window.exerciseMultiInput = async () => {
     const instance = mount(), handle = instance.handle;
     try {
-      const before = handle.marker, beforeAction = handle.readMarker();
+      const read = () => ({ count: handle.count, marker: handle.marker, action: handle.readMarker(), accepted: handle.verify(2) });
+      const before = read();
       await instance.update('second');
-      const after = handle.marker, afterAction = handle.readMarker(), count = handle.count, accepted = handle.verify(2);
+      const after = read(), rejected = handle.verify(99);
       instance.dispose();
-      const retired = handle.readMarker();
-      return { before, beforeAction, after, afterAction, count, accepted, retired };
+      return { before, after, rejected, retired: handle.readMarker(), retiredVerify: handle.verify(2) };
     } finally { instance.dispose(); }
   };
 `;
@@ -512,6 +459,10 @@ const contextProviderClient = `import { ContextProvider, LEVEL } from 'generated
 `;
 
 const lifecycleMount = {
+  vue2: `import Vue from 'vue';
+    function mount(onEnded) { const host = document.body.appendChild(document.createElement('main'));
+      const vm = new Vue({render: h => h(LifecycleCounter,{on:{ended:onEnded}})}).$mount(); host.append(vm.$el);
+      return {host,dispose(){vm.$destroy();host.remove();}}; }`,
   react: `import { createElement } from 'react';
     import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
     function mount(onEnded) { const host = document.body.appendChild(document.createElement('main')), root = createRoot(host);
@@ -529,6 +480,9 @@ const lifecycleClient = `import { LifecycleCounter } from 'generated:LifecycleCo
 `;
 
 const taskMount = {
+  vue2: `import Vue from 'vue';
+    function mount(onFinished) { const vm = new NativeTaskCounter();vm.$on('finished', onFinished);vm.$mount();document.body.append(vm.$el);
+      return {host:vm.$el,start(){vm.$el.click();},dispose(){vm.$destroy();vm.$el.remove();}}; }`,
   react: `import { createElement } from 'react';
     import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
     function mount(onFinished) { const host = document.body.appendChild(document.createElement('main')), root = createRoot(host);
@@ -548,6 +502,7 @@ const taskClient = `import { NativeTaskCounter } from 'generated:NativeTaskCount
 `;
 
 const typedTaskMount = {
+  vue2: taskMount.vue2.replaceAll('NativeTaskCounter', 'NativeTaskResult'),
   react: taskMount.react.replaceAll('NativeTaskCounter', 'NativeTaskResult'),
   vue3: taskMount.vue3.replaceAll('NativeTaskCounter', 'NativeTaskResult'),
 };
@@ -560,6 +515,7 @@ const typedTaskClient = `import { NativeTaskResult } from 'generated:NativeTaskR
 `;
 
 const multiTaskMount = {
+  vue2: typedTaskMount.vue2.replaceAll('NativeTaskResult', 'NativeTaskMultiAwait'),
   react: typedTaskMount.react.replaceAll('NativeTaskResult', 'NativeTaskMultiAwait'),
   vue3: typedTaskMount.vue3.replaceAll('NativeTaskResult', 'NativeTaskMultiAwait'),
 };
@@ -649,8 +605,14 @@ test('public Web actions preserve typed immediate and queued values after commit
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(targets))
     await t.test(target, async () => {
-      assert.equal(supportsLocalModule(analyzeComponent(ir, target)), true);
+      if (target !== 'web-components') {
+        for (const method of ['line', 'raw', 'capture', 'toString'])
+          t.mock.method(CodeWriter.prototype, method, () => {
+            throw new Error('Legacy action emitter reached');
+          });
+      }
       const generated = emit(ir);
+      t.mock.restoreAll();
       typecheck(generated, target);
       const bundle = await build({
         stdin: { contents: mount[target] + client, resolveDir: compiler },
@@ -705,8 +667,10 @@ test('public Web actions preserve typed immediate and queued values after commit
           announced: { status: 'committed', value: 3 },
           completed: { status: 'committed', value: 13 },
           events: [{ old: 1, current: 3 }],
+          afterQueue: 13,
           current: 13,
-          failed: { status: 'failed', reason: 'aborted', hasValue: false },
+          aborted: { status: 'failed', reason: 'aborted', source, hasValue: false },
+          failed: { status: 'failed', reason: 'aborted', source, hasValue: false },
           idle: { status: 'committed', hasValue: false },
           retired: { status: 'disposed', hasValue: false },
         });
@@ -732,7 +696,6 @@ test('the shared native module compiler owns a scalar public action and retained
       assert.equal(unit.bodies.get(ir.id).localOnly, false);
       assert.equal(supportsLocalModule(analyzeComponent(complex, target)), true);
       const generated = emit(ir);
-      assert.match(generated, /dispatchAction/);
       assert.match(generated, /ScalarPublicValuesHandle/);
       typecheckScalar(generated, target);
       const bundle = await bundleScalar(target, generated);
@@ -792,9 +755,7 @@ test('the shared native module compiler owns a readonly public verification tran
       assert.equal(unit.bodies.get(ir.id).localOnly, false);
       assert.equal(supportsLocalModule(unit), true);
       const generated = emit(ir);
-      assert.match(generated, /dispatchAction/);
       assert.match(generated, /LatchedVersionHandle/);
-      assert.match(generated, /ActionFailure/);
       typecheckLatched(generated, target);
       const bundle = await bundleLatched(target, generated),
         page = await browser.newPage(),
@@ -844,6 +805,43 @@ test('the shared native module compiler owns a readonly public verification tran
 
 test('native public transactions retain the newest accepted multi-input props', async (t) => {
   const ir = multiInputLatchedVersion();
+  const reference = lowerReference(ir)({ props: { initial: 2, marker: 'first' } });
+  const { handle } = reference;
+  const read = () => ({
+    count: handle.count,
+    marker: handle.marker,
+    action: handle.readMarker(),
+    accepted: handle.verify(2),
+  });
+  const before = read();
+  reference.updateProps({ initial: 99, marker: 'second' });
+  const after = read(),
+    rejected = handle.verify(99);
+  reference.dispose();
+  const expected = {
+    before,
+    after,
+    rejected,
+    retired: handle.readMarker(),
+    retiredVerify: handle.verify(2),
+  };
+  assert.deepEqual(expected, {
+    before: {
+      count: 2,
+      marker: 'first',
+      action: { status: 'committed', value: 'first' },
+      accepted: { status: 'committed' },
+    },
+    after: {
+      count: 2,
+      marker: 'second',
+      action: { status: 'committed', value: 'second' },
+      accepted: { status: 'committed' },
+    },
+    rejected: { status: 'failed', reason: 'stale', source: ir.source },
+    retired: { status: 'disposed' },
+    retiredVerify: { status: 'disposed' },
+  });
   for (const method of ['line', 'raw', 'capture', 'toString'])
     t.mock.method(CodeWriter.prototype, method, () => {
       throw new Error('A retired complete emitter was reached by the multi-input native path');
@@ -858,29 +856,34 @@ test('native public transactions retain the newest accepted multi-input props', 
       const generated = emit(ir);
       assert.match(generated, /marker/);
       typecheckLatched(generated, target);
-      const bundle = await bundleGenerated(target, generated, {
+      async function exercise(source) {
+        const bundle = await bundleGenerated(target, source, {
           mount: multiInputMount,
           client: multiInputClient,
           namespace: 'multi-input-latched',
-        }),
-        page = await browser.newPage(),
-        errors = [];
-      page.on('pageerror', (error) => errors.push(error.message));
-      try {
-        await page.addScriptTag({ content: bundle.outputFiles[0].text });
-        assert.deepEqual(await page.evaluate(() => window.exerciseMultiInput()), {
-          before: 'first',
-          beforeAction: { status: 'committed', value: 'first' },
-          after: 'second',
-          afterAction: { status: 'committed', value: 'second' },
-          count: 2,
-          accepted: { status: 'committed' },
-          retired: { status: 'disposed' },
         });
-        assert.deepEqual(errors, []);
-      } finally {
-        await page.close();
+        const page = await browser.newPage(),
+          errors = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        try {
+          await page.addScriptTag({ content: bundle.outputFiles[0].text });
+          const result = await page.evaluate(() => window.exerciseMultiInput());
+          assert.deepEqual(errors, []);
+          return result;
+        } finally {
+          await page.close();
+        }
       }
+      assert.deepEqual(await exercise(generated), expected);
+      const mutated = generated.replace(/\breturn\s+[\w$.()]+\.marker\b/, 'return "first"');
+      assert.notEqual(
+        mutated,
+        generated,
+        `${target} marker read mutation missed the generated getter`
+      );
+      const stale = await exercise(mutated);
+      assert.notEqual(stale.after.marker, expected.after.marker);
+      assert.deepEqual(stale, { ...expected, after: { ...after, marker: 'first' } });
     });
 });
 
@@ -954,7 +957,6 @@ test('scalar public modules route view activation through the transaction owner'
       assert.equal(unit.bodies.get(ir.id).localOnly, false);
       assert.equal(supportsLocalModule(unit), true);
       const generated = emit(ir);
-      assert.match(generated, /dispatchAction/);
       const bundle = await bundleGenerated(target, generated, {
           mount: scalarActivationMount,
           client: scalarActivationClient,
@@ -990,15 +992,7 @@ test('native context consumers read and refresh an external provider', async (t)
       assert.equal(unit.bodies.get(ir.id).localOnly, false);
       assert.equal(supportsLocalModule(unit), true);
       const generated = emit(ir);
-      assert.match(generated, /LEVEL/);
-      assert.match(
-        generated,
-        target === 'react'
-          ? /useRequiredContext/
-          : target === 'vue3'
-            ? /requireProvider/
-            : /missingProvider/
-      );
+      typecheckNativeModule(generated, target);
       const bundle = await bundleGenerated(target, generated, {
           mount: contextReaderMount,
           client: contextReaderClient,
@@ -1082,11 +1076,16 @@ test('native lifecycle actions run on mount and dispose', async (t) => {
   const ir = lifecycleCounter(),
     browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  for (const runtime of ['react', 'vue3'])
+  forbidEarlierReactCodeWriter(t);
+  for (const runtime of Object.keys(modernTargets))
     await t.test(runtime, async () => {
       const generated = modernTargets[runtime](ir);
       assert.equal(supportsLocalModule(analyzeComponent(ir, runtime)), true);
-      assert.match(generated, runtime === 'react' ? /useEffect/ : /onMounted/);
+      typecheckNativeModule(
+        generated +
+          '\ndeclare const instance: LifecycleCounterHandle; const count: string = instance.count;',
+        runtime
+      );
       const bundle = await bundleGenerated(runtime, generated, {
           mount: lifecycleMount,
           client: lifecycleClient,
@@ -1112,12 +1111,16 @@ test('native task continuation publishes and retires with its owner', async (t) 
   const ir = nativeTaskCounter(),
     browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  for (const runtime of ['react', 'vue3'])
+  forbidEarlierReactCodeWriter(t);
+  for (const runtime of Object.keys(modernTargets))
     await t.test(runtime, async () => {
       const generated = modernTargets[runtime](ir);
       assert.equal(supportsLocalModule(analyzeComponent(ir, runtime)), true);
-      assert.match(generated, /OwnedTaskGroup/);
-      assert.match(generated, /ownedDelay/);
+      typecheckNativeModule(
+        generated +
+          '\ndeclare const instance: NativeTaskCounterHandle; const status: string = instance.status; instance.begin();',
+        runtime
+      );
       const bundle = await bundleGenerated(runtime, generated, {
           mount: taskMount,
           client: taskClient,
@@ -1144,23 +1147,16 @@ test('native task continuations carry typed parameters and results', async (t) =
   const ir = nativeTaskResult(),
     unsupported = nativeTaskResult(),
     browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
-  unsupported.behaviors.find((fn) => fn.binding.id === 'load').body = [
-    {
-      kind: 'if',
-      test: { kind: 'lit', value: { kind: 'bool', value: true } },
-      then: [],
-      else: [],
-      source: unsupported.source,
-    },
-    ...unsupported.behaviors.find((fn) => fn.binding.id === 'load').body,
-  ];
+  // A real external binding is outside the built-in delay mechanism.
+  delete unsupported.externs[0].intrinsic;
   t.after(() => browser.close());
-  for (const runtime of ['react', 'vue3'])
+  forbidEarlierReactCodeWriter(t);
+  for (const runtime of Object.keys(modernTargets))
     await t.test(runtime, async () => {
       const generated = modernTargets[runtime](ir);
       assert.equal(supportsLocalModule(analyzeComponent(ir, runtime)), true);
       assert.equal(supportsLocalModule(analyzeComponent(unsupported, runtime)), false);
-      assert.match(generated, /TaskExit<[^>]+, number>/);
+      typecheckNativeModule(generated, runtime);
       const bundle = await bundleGenerated(runtime, generated, {
           mount: typedTaskMount,
           client: typedTaskClient,
@@ -1186,11 +1182,12 @@ test('native tasks resume across sequential awaits and supersede stale work', as
   const ir = nativeTaskMultiAwait(),
     browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  for (const runtime of ['react', 'vue3'])
+  forbidEarlierReactCodeWriter(t);
+  for (const runtime of Object.keys(modernTargets))
     await t.test(runtime, async () => {
       const generated = modernTargets[runtime](ir);
       assert.equal(supportsLocalModule(analyzeComponent(ir, runtime)), true);
-      assert.ok((generated.match(/\.await\(/g) ?? []).length >= 2);
+      typecheckNativeModule(generated, runtime);
       const bundle = await bundleGenerated(runtime, generated, {
           mount: multiTaskMount,
           client: multiTaskClient,
@@ -1213,7 +1210,15 @@ test('native tasks resume across sequential awaits and supersede stale work', as
     });
 });
 
+function forbidEarlierReactCodeWriter(t) {
+  for (const method of ['line', 'raw', 'capture', 'toString'])
+    t.mock.method(CodeWriter.prototype, method, () => {
+      throw new Error('A retired complete emitter was reached by an earlier React floor');
+    });
+}
+
 test('React earlier floors preserve native Context provider updates', async (t) => {
+  forbidEarlierReactCodeWriter(t);
   const ir = contextProvider(),
     browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
@@ -1244,6 +1249,7 @@ test('React earlier floors preserve native Context provider updates', async (t) 
 });
 
 test('React earlier floors retain the legacy lease and handle ABI', async (t) => {
+  forbidEarlierReactCodeWriter(t);
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const minimumReact of ['18.3', '19.1'])
@@ -1274,37 +1280,288 @@ test('React earlier floors retain the legacy lease and handle ABI', async (t) =>
 });
 
 test('Vue2 public disposal avoids a normalized input name collision', async (t) => {
-  const ir = latchedVersion();
-  ir.props[0] = { ...ir.props[0], name: 'puiDispose' };
-  const generated = emitVue2(ir);
-  assert.match(generated, /puiDispose_2/);
-  typecheckLatched(generated, 'vue2');
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  const bundle = await bundleGenerated('vue2', generated, {
-      mount: {
-        vue2: `import Vue from 'vue';
+  const probe = {
+    mount: {
+      vue2: `import Vue from 'vue';
           function mount() { const host = document.body.appendChild(document.createElement('main'));
             const vm = new Vue({ render: h => h(LatchedVersion, { ref: 'probe', props: { puiDispose: 2 } }) }).$mount();
             host.append(vm.$el);
             return { handle: vm.$refs.probe.handle, dispose() { vm.$destroy(); host.remove(); } }; }`,
-      },
-      client: `import { LatchedVersion } from 'generated:LatchedVersion';
+    },
+    client: `import { LatchedVersion } from 'generated:LatchedVersion';
         window.exerciseVue2DisposeCollision = () => { const instance = mount(), handle = instance.handle;
           const before = handle.count; instance.dispose(); return { before, retired: handle.verify(2) }; };`,
-      namespace: 'vue2-dispose-collision',
-    }),
-    page = await browser.newPage(),
-    errors = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  try {
-    await page.addScriptTag({ content: bundle.outputFiles[0].text });
-    assert.deepEqual(await page.evaluate(() => window.exerciseVue2DisposeCollision()), {
-      before: 2,
-      retired: { status: 'disposed' },
+    namespace: 'vue2-dispose-collision',
+  };
+  for (const name of ['puiDispose', 'pui-dispose'])
+    await t.test(name, async () => {
+      const ir = latchedVersion();
+      ir.props[0] = { ...ir.props[0], name };
+      const generated = emitVue2(ir);
+      typecheckLatched(generated, 'vue2');
+      const bundle = await bundleGenerated('vue2', generated, probe),
+        page = await browser.newPage(),
+        errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      try {
+        await page.addScriptTag({ content: bundle.outputFiles[0].text });
+        assert.deepEqual(await page.evaluate(() => window.exerciseVue2DisposeCollision()), {
+          before: 2,
+          retired: { status: 'disposed' },
+        });
+        assert.deepEqual(errors, []);
+      } finally {
+        await page.close();
+      }
     });
-    assert.deepEqual(errors, []);
-  } finally {
-    await page.close();
+});
+
+function serialViewCounter() {
+  const ir = nativeTaskCounter(),
+    { source } = ir,
+    load = ir.behaviors.find((fn) => fn.binding.id === 'load'),
+    setStatus = (value) => ({
+      kind: 'set',
+      target: 'status',
+      value: { kind: 'lit', value: { kind: 'text', value } },
+      source,
+    });
+  ir.tasks[0].policy = 'serial';
+  // A distinct pending projection makes publication before each finished signal observable.
+  load.body[0].args = [{ kind: 'lit', value: { kind: 'number', bits: '4030000000000000' } }]; // 16 ms
+  load.body.unshift(setStatus('running'));
+  const cancel = { kind: 'call', fn: 'load', effect: 'cancel', args: [], source };
+  for (const [name, body] of [
+    ['cancelNow', [cancel, setStatus('unpublished'), { kind: 'return', source }]],
+    [
+      'cancelThenFail',
+      [
+        cancel,
+        setStatus('unpublished'),
+        { kind: 'fail', reason: 'refused', source: { ...source, start: 17, end: 24 } },
+      ],
+    ],
+  ]) {
+    ir.actions.push({ name, fn: name });
+    ir.behaviors.push({
+      binding: { id: name, name, type: 'unit', source },
+      phase: 'action',
+      params: [],
+      dependencies: [],
+      body,
+    });
+  }
+  return ir;
+}
+
+const serialTaskMount = {
+  vue2: `import Vue from 'vue';
+    function mount(listener, appearance) {
+      const vm=new Vue({data:()=>({visible:true,listener}),render(h){return h('keep-alive',this.visible?[h(NativeTaskCounter,{ref:'task',props:{appearance},on:{finished:this.listener}})]:[]);}}).$mount();
+      document.body.append(vm.$el);
+      return {current:()=>vm.$refs.task.handle,dispose:()=>vm.$destroy(),render(visible,next){vm.visible=visible;vm.listener=next;return vm.$nextTick();}};
+    }`,
+  react: `import { Activity, createElement, createRef } from 'react';
+    import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
+    function mount(listener, appearance) {
+      const root = createRoot(document.body.appendChild(document.createElement('main'))), ref = createRef();
+      const render = (visible, onFinished) => flushSync(() => root.render(createElement(Activity,
+        { mode: visible ? 'visible' : 'hidden' }, createElement(NativeTaskCounter, { ref, appearance, onFinished }))));
+      render(true, listener);
+      return { current: () => ref.current, render, dispose: () => flushSync(() => root.unmount()) };
+    }`,
+  vue3: `import { createApp, h, KeepAlive, nextTick, shallowRef } from 'vue';
+    function mount(listener, appearance) {
+      const handle = shallowRef(), shown = shallowRef(true), onFinished = shallowRef(listener);
+      const app = createApp({ setup: () => () => h(KeepAlive, null, () => shown.value
+        ? h(NativeTaskCounter, { ref: handle, appearance, onFinished: onFinished.value }) : null) });
+      app.mount(document.body.appendChild(document.createElement('main')));
+      return { current: () => handle.value, dispose: () => app.unmount(),
+        render(visible, next) { shown.value = visible; onFinished.value = next; return nextTick(); } };
+    }`,
+};
+
+const serialTaskClient = `import { NativeTaskCounter } from 'generated:NativeTaskCounter';
+  const events = [], listen = name => value => events.push([name, value, handle.status]);
+  const instance = mount(listen('initial'), projection => ({
+    color: Object.isFrozen(projection) && projection.status === 'done' ? 'green' : 'blue'
+  })), handle = instance.current(), latest = listen('latest');
+  window.probe = { handle, events, dispose: instance.dispose,
+    update: () => instance.render(true, latest),
+    hide: () => instance.render(false, latest),
+    async reveal() { await instance.render(true, latest); return instance.current() === handle; }
+  };`;
+
+async function serialTaskTrace(run, advance, appearance) {
+  const startPair = ({ handle }) => [handle.begin(), handle.begin()],
+    read = ({ handle, events }) => [handle.status, ...events.splice(0)],
+    tick = async () => {
+      await advance();
+      return run(read);
+    };
+  const starts = await run(startPair),
+    failure = await run(({ handle }) => handle.cancelThenFail()),
+    pending = await run(read),
+    initialColor = await appearance('blue');
+  await run((probe) => probe.update());
+  const rollback = [await tick(), await tick()];
+  const completedColor = await appearance('green');
+  const cancelStarts = await run(startPair),
+    cancellation = await run(({ handle }) => handle.cancelNow()),
+    cancelled = [await tick(), await tick()];
+  const viewStarts = await run(startPair);
+  await run((probe) => probe.hide());
+  const retained = await run((probe) => probe.reveal()),
+    revealed = [await tick(), await tick()],
+    reused = await run(({ handle }) => handle.begin()),
+    completed = await tick();
+  const finalStarts = await run(startPair);
+  await run((probe) => probe.dispose());
+  await advance();
+  await advance();
+  const retired = await run(({ handle, events }) => [handle.begin(), handle.cancelNow(), events]);
+  return {
+    starts,
+    failure,
+    pending,
+    initialColor,
+    rollback,
+    completedColor,
+    cancelStarts,
+    cancellation,
+    cancelled,
+    viewStarts,
+    retained,
+    revealed,
+    reused,
+    completed,
+    finalStarts,
+    retired,
+  };
+}
+
+test('public serial view tasks roll back cancellation and retire active and queued work', async (t) => {
+  const ir = serialViewCounter(),
+    events = [],
+    pending = [],
+    listeners = {};
+  // The reference executes public actions and has no native button activation binding.
+  delete ir.view.activate;
+  const reference = lowerReference(ir)({
+    listeners,
+    externs: {
+      delay() {
+        const { promise, resolve } = Promise.withResolvers();
+        pending.push(resolve);
+        return promise;
+      },
+    },
+  });
+  const { handle } = reference,
+    listen = (name) => (value) => events.push([name, value, handle.status]);
+  listeners.finished = listen('initial');
+  const probe = {
+    handle,
+    events,
+    dispose: reference.dispose,
+    hide: reference.detach,
+    update() {
+      listeners.finished = listen('latest');
+    },
+    reveal() {
+      reference.attach();
+      return reference.handle === handle;
+    },
+  };
+  // Resolve even aborted operations to exercise late delivery in the independent scheduler.
+  const expected = await serialTaskTrace(
+    (fn) => fn(probe),
+    () => pending.shift()?.({ kind: 'ok', value: 16 }),
+    () => (handle.status === 'done' ? 'green' : 'blue')
+  );
+  const commit = { status: 'committed' },
+    pair = [commit, commit],
+    disposed = { status: 'disposed' },
+    finished = ['latest', 'done', 'done'],
+    quiet = [['running'], ['running']];
+  assert.deepEqual(expected, {
+    starts: pair,
+    failure: { status: 'failed', reason: 'refused', source: { ...ir.source, start: 17, end: 24 } },
+    pending: ['running'],
+    initialColor: 'blue',
+    rollback: [
+      ['running', finished],
+      ['done', finished],
+    ],
+    completedColor: 'green',
+    cancelStarts: pair,
+    cancellation: commit,
+    cancelled: [['unpublished'], ['unpublished']],
+    viewStarts: pair,
+    retained: true,
+    revealed: quiet,
+    reused: commit,
+    completed: ['done', finished],
+    finalStarts: pair,
+    retired: [disposed, disposed, []],
+  });
+  forbidEarlierReactCodeWriter(t);
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const target of Object.keys(modernTargets)) {
+    const generated = modernTargets[target](ir);
+    typecheckNativeModule(
+      generated +
+        `
+      declare const instance: NativeTaskCounterHandle;
+      const current: string = instance.status;
+      instance.begin(); instance.cancelNow();
+      const failure = instance.cancelThenFail();
+      if (failure.status === 'failed') { const file: string = failure.source.file; }
+    `,
+      target
+    );
+    async function exercise(source) {
+      const bundle = await bundleGenerated(target, source, {
+        mount: serialTaskMount,
+        client: serialTaskClient,
+        namespace: `serial-view-${target}`,
+      });
+      const page = await browser.newPage(),
+        errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      try {
+        await page.clock.install({ time: new Date('2025-01-01T00:00:00Z') });
+        await page.clock.pauseAt(new Date('2025-01-01T00:01:00Z'));
+        await page.addScriptTag({ content: bundle.outputFiles[0].text });
+        const mounted = await page.evaluateHandle(() => window.probe);
+        const trace = await serialTaskTrace(
+          (fn) => mounted.evaluate(fn),
+          () => page.clock.runFor(20),
+          async (color) => {
+            await page.waitForFunction(
+              (value) => document.querySelector('button')?.style.color === value,
+              color,
+              { polling: 10, timeout: 2000 }
+            );
+            return page.evaluate(() => document.querySelector('button').style.color);
+          }
+        );
+        assert.deepEqual(errors, [], target);
+        return trace;
+      } finally {
+        await page.close();
+      }
+    }
+    assert.deepEqual(await exercise(generated), expected, target);
+    // Bind instead of invoking the generated cancellation, leaving the SDK and oracle intact.
+    const stale = await exercise(generated.replaceAll(/\.cancel\b/g, '.cancel.bind'));
+    assert.deepEqual(
+      stale,
+      { ...expected, cancelled: expected.rollback },
+      `${target} lost cancellation`
+    );
   }
 });

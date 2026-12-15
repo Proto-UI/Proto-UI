@@ -5,12 +5,9 @@ import { eventPropName } from '../emit/ts-common.ts';
 import { vueProp } from '../targets/host-props.ts';
 import type {
   LocalHostBinding,
-  LocalPublicHandle,
   NativeContextRead,
   NativeContextProvider,
-  NativeLifecycle,
   NativeSignal,
-  NativeTaskGroup,
 } from '../emit/typescript-local.ts';
 import {
   call,
@@ -18,7 +15,7 @@ import {
   identifier as id,
   member,
   property,
-  propertyName,
+  readonlyField,
   scalarType,
 } from '../emit/typescript-ast.ts';
 import {
@@ -61,6 +58,8 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
     props,
     hasChildren,
     hasEvents,
+    hasOwner,
+    trustedHostTypes,
   }) => {
     const vue = (name: string, typeOnly = false) => id(imports.add('vue', name, name, typeOnly));
     const hName = legacy ? names.take('h') : vue('h').text;
@@ -71,14 +70,14 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
     const owner = names.take('$owner');
     const ownerExpr = id(owner);
     const releaseOwner = () => [stmt(call(member(ownerExpr, 'release')))];
-    let renderName = names.take('puiRender'),
-      activityName = names.take('puiActivity'),
-      disposeName: string | undefined;
+    let emit: ts.Identifier | undefined;
+    const emits: ts.PropertyAssignment[] = [];
     const inputNames = new Set<string>();
     const contextDeclarations: ts.Statement[] = [];
     const contextInjections: {
       name: string;
       key: ts.Expression;
+      type: ts.TypeNode;
       debugName: string;
       origin: string;
     }[] = [];
@@ -105,7 +104,8 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
     return {
       inputAbsence: 'defined-value',
       input(spec) {
-        inputNames.add(vueProp(spec.name));
+        const name = vueProp(spec.name);
+        inputNames.add(name);
         const type = f.createAsExpression(
           f.createAsExpression(
             f.createNull(),
@@ -116,7 +116,7 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
         const defaultValue = spec.defaultValue ?? id('undefined');
         inputProperties.push(
           property(
-            vueProp(spec.name),
+            name,
             object([
               property('type', type),
               spec.optional
@@ -125,49 +125,24 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
             ])
           )
         );
-        return member(legacy ? vm : id(props), vueProp(spec.name));
+        return member(legacy ? vm : id(props), name);
       },
-      signal(spec: NativeSignal, origin) {
-        const name = eventPropName(spec.name, legacy ? 'kebab-case' : 'onCamelCase');
-        if (legacy)
-          return arrow(
-            spec.unit ? [] : [param('value', spec.type)],
-            block([
-              stmt(
-                call(member(vm, '$emit'), [
-                  f.createStringLiteral(name),
-                  ...(spec.unit ? [] : [id('value')]),
-                ])
-              ),
-            ])
+      signal(spec: NativeSignal) {
+        const name = eventPropName(spec.name, legacy ? 'kebab-case' : 'camelCase');
+        if (!legacy) {
+          emit ??= id(names.take('$emit'));
+          emits.push(
+            property(name, arrow(spec.unit ? [] : [param('_v', spec.type)], f.createTrue()))
           );
-        inputNames.add(name);
-        inputProperties.push(
-          property(
-            name,
-            object([
-              property(
-                'type',
-                f.createAsExpression(
-                  f.createAsExpression(
-                    f.createNull(),
-                    f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)
-                  ),
-                  f.createTypeReferenceNode(vue('PropType', true), [
-                    f.createFunctionTypeNode(
-                      undefined,
-                      spec.unit ? [] : [param('value', spec.type)],
-                      f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
-                    ),
-                  ])
-                )
-              ),
-              property('default', id('undefined')),
-            ])
-          )
+        }
+        const dispatch = call(emit ?? member(vm, '$emit'), [
+          f.createStringLiteral(name),
+          ...(spec.unit ? [] : [id('value')]),
+        ]);
+        return arrow(
+          spec.unit ? [] : [param('value', spec.type)],
+          legacy ? block([stmt(dispatch)]) : dispatch
         );
-        const readCallback = id(imports.add('@proto.ui/compiler/support/values', 'readCallback'));
-        return call(readCallback, [member(id(props), name), f.createStringLiteral(origin)]);
       },
       contextKey(key, type, _check, _same) {
         const local = names.take(key.binding.name),
@@ -192,10 +167,10 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
           );
         return id(local);
       },
-      contextRead(key, _type, debugName, origin): NativeContextRead {
+      contextRead(key, type, debugName, origin): NativeContextRead {
         if (legacy) {
           const name = names.take(`context_${debugName}`);
-          contextInjections.push({ name, key, debugName, origin });
+          contextInjections.push({ name, key, type, debugName, origin });
           return {
             initialize: member(vm, name),
             value: (reference) => call(reference, []),
@@ -210,37 +185,16 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
             f.createStringLiteral(debugName),
             f.createStringLiteral(origin),
           ]);
-        if (legacy)
-          return {
-            initialize: provider,
-            value: (reference) => call(reference, []),
-          };
         const providerName = names.take(`context_${debugName}_provider`),
           computed = vue('computed'),
           value = call(
-            f.createArrowFunction(
-              undefined,
-              undefined,
+            arrow(
               [],
-              undefined,
-              undefined,
               block([
                 variable(providerName, provider),
-                ret(
-                  f.createCallExpression(computed, undefined, [
-                    f.createArrowFunction(
-                      undefined,
-                      undefined,
-                      [],
-                      undefined,
-                      undefined,
-                      call(id(providerName), [])
-                    ),
-                  ])
-                ),
+                ret(call(computed, [arrow([], call(id(providerName)))])),
               ])
-            ),
-            []
+            )
           );
         return {
           initialize: value,
@@ -284,6 +238,7 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
             ])
           )
         );
+        if (trustedHostTypes) return member(legacy ? vm : id(props), 'appearance');
         const readCallback = id(imports.add('@proto.ui/compiler/support/values', 'readCallback'));
         return call(readCallback, [
           member(legacy ? vm : id(props), 'appearance'),
@@ -291,6 +246,34 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
         ]);
       },
       storage(name, type, writable) {
+        if (legacy && hasOwner && writable) {
+          // Vue 2's setter considers +0 and -0 equal. A frozen scalar box
+          // preserves both values while keeping handle watchers reactive.
+          const numeric = type.kind === ts.SyntaxKind.NumberKeyword;
+          const cell = member(id(name), 'value'),
+            place = numeric ? member(cell, 'value') : cell;
+          const boxed = (value: ts.Expression) =>
+            numeric
+              ? call(member(id('Object'), 'freeze'), [object([property('value', value)])])
+              : value;
+          const Vue = id(imports.addDefault('vue', 'Vue'));
+          return {
+            live: place,
+            rendered: place,
+            initialize(initial) {
+              const value = f.createAsExpression(initial, type);
+              return [
+                variable(
+                  name,
+                  call(member(Vue, 'observable'), [object([property('value', boxed(value))])])
+                ),
+              ];
+            },
+            write(next) {
+              return [stmt(f.createAssignment(cell, boxed(next)))];
+            },
+          };
+        }
         const value = id(name),
           place = !legacy && writable ? member(value, 'value') : value;
         return {
@@ -317,30 +300,8 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
           const liveInputs = id(imports.add('@proto.ui/compiler/support/actions', 'LiveInputs'));
           return [variable(owner, f.createNewExpression(liveInputs, undefined, [reader]))];
         },
-        release: releaseOwner,
       },
-      lifecycle(created, unmounted): NativeLifecycle {
-        if (legacy) throw new TypeError('Vue 2 has no native local lifecycle realization.');
-        const setup: ts.Statement[] = [];
-        if (created) setup.push(stmt(call(vue('onMounted'), [arrow([], created)])));
-        if (unmounted) setup.push(stmt(call(vue('onBeforeUnmount'), [arrow([], unmounted)])));
-        return { setup };
-      },
-      taskGroup(name, initializer): NativeTaskGroup {
-        if (legacy) throw new TypeError('Vue 2 has no native local task realization.');
-        const group = id(name);
-        return {
-          expression: group,
-          setup: [
-            variable(name, initializer),
-            stmt(
-              call(vue('onBeforeUnmount'), [
-                arrow([], block([stmt(call(member(group, 'dispose')))])),
-              ])
-            ),
-          ],
-        };
-      },
+      stable: (name, initializer) => variable(name, initializer),
       ...(hasEvents
         ? { inactive: f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, active) }
         : {}),
@@ -353,6 +314,8 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
             plain.push(
               legacy ? property('on', object([property('click', raw)])) : property(key, raw)
             );
+          } else if (key === 'ref') {
+            if (!legacy) plain.push(property(key, raw));
           } else if (!svg && key === 'className') plain.push(property('class', raw));
           else if (!svg && key === 'style') plain.push(property(key, raw));
           else {
@@ -368,11 +331,26 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
           f.createArrayLiteralExpression(kids),
         ]);
       },
-      module(body, view, rootSlot, handle?: LocalPublicHandle) {
-        if (handle && !disposeName) {
-          disposeName = names.take('puiDispose');
-          while (inputNames.has(disposeName)) disposeName = names.take('puiDispose');
-        }
+      module(body, view, rootSlot, handle, lifetime) {
+        const { bind, created, retire } = lifetime ?? { created: [], retire: [] };
+        const epoch = bind && id(names.take('$viewEpoch'));
+        const bindRoot = (on: boolean) =>
+          epoch && bind
+            ? [
+                stmt(
+                  call(epoch, [
+                    on
+                      ? legacy
+                        ? member(vm, '$el')
+                        : member(id(bind.name), 'value')
+                      : f.createNull(),
+                  ])
+                ),
+              ]
+            : [];
+        const mount = [...bindRoot(true), ...created];
+        const dispose = [...bindRoot(false), ...(hasOwner ? releaseOwner() : []), ...retire];
+        const hooks = bind && epoch ? [variable(epoch.text, bind.initializer)] : [];
         const entries: ts.ObjectLiteralElementLike[] = [
           property('name', f.createStringLiteral(authoredName)),
         ];
@@ -429,39 +407,51 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
           );
         const activity = hasEvents ? [variable(active.text, f.createTrue(), undefined, true)] : [];
         if (!legacy) {
-          const expose = handle ? names.take('$expose') : undefined;
-          const lifecycle = hasEvents
-            ? [
-                stmt(call(vue('onActivated'), [arrow([], block([assignActive(f.createTrue())]))])),
-                stmt(
-                  call(vue('onDeactivated'), [arrow([], block([assignActive(f.createFalse())]))])
-                ),
-                stmt(
-                  call(vue('onBeforeUnmount'), [arrow([], block([assignActive(f.createFalse())]))])
-                ),
-              ]
-            : [];
-          if (handle)
-            lifecycle.push(stmt(call(vue('onBeforeUnmount'), [arrow([], block(releaseOwner()))])));
-          const params = [
-            param(props),
-            ...(hasChildren || handle
-              ? [
-                  f.createParameterDeclaration(
-                    undefined,
-                    undefined,
-                    f.createObjectBindingPattern([
-                      ...(hasChildren ? [f.createBindingElement(undefined, 'slots', slots)] : []),
-                      ...(handle ? [f.createBindingElement(undefined, 'expose', expose!)] : []),
-                    ])
-                  ),
-                ]
-              : []),
-          ];
-          const setupBody = [...activity, ...body, ...lifecycle];
-          if (handle)
+          const bindings: ts.BindingElement[] = [];
+          if (hasChildren) bindings.push(f.createBindingElement(undefined, 'slots', slots));
+          if (emit) {
+            entries.push(property('emits', object(emits)));
+            bindings.push(f.createBindingElement(undefined, 'emit', emit));
+          }
+          const params = [param(props)];
+          const setupBody = [...activity, ...body, ...hooks];
+          if (bind)
             setupBody.push(
-              stmt(call(id(expose!), [f.createObjectLiteralExpression(handle.properties, true)]))
+              variable(
+                bind.name,
+                f.createCallExpression(
+                  vue('shallowRef'),
+                  [
+                    f.createUnionTypeNode([
+                      f.createTypeReferenceNode('HTMLElement'),
+                      f.createLiteralTypeNode(f.createNull()),
+                    ]),
+                  ],
+                  [f.createNull()]
+                )
+              )
+            );
+          const hook = (name: string, steps: ts.Statement[]) => {
+            if (steps.length) setupBody.push(stmt(call(vue(name), [arrow([], block(steps))])));
+          };
+          const activityStep = (on: boolean) =>
+            hasEvents ? [assignActive(on ? f.createTrue() : f.createFalse())] : [];
+          hook('onMounted', mount);
+          hook('onActivated', [...activityStep(true), ...bindRoot(true)]);
+          hook('onDeactivated', [...activityStep(false), ...bindRoot(false)]);
+          hook('onBeforeUnmount', [...activityStep(false), ...dispose]);
+          if (handle) {
+            const expose = id(names.take('$expose'));
+            bindings.push(f.createBindingElement(undefined, 'expose', expose));
+            setupBody.push(stmt(call(expose, [object(handle.properties)])));
+          }
+          if (bindings.length)
+            params.push(
+              f.createParameterDeclaration(
+                undefined,
+                undefined,
+                f.createObjectBindingPattern(bindings)
+              )
             );
           setupBody.push(ret(arrow([], view)));
           entries.push(method('setup', params, setupBody));
@@ -469,8 +459,12 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
         }
         // Vue 2 proxies data and props onto the same instance. Delegate
         // member names may not shadow a normalized public input.
-        while (inputNames.has(renderName)) renderName = names.take('puiRender');
-        while (inputNames.has(activityName)) activityName = names.take('puiActivity');
+        const delegate = (base: string) => {
+          let name = names.take(base);
+          while (inputNames.has(name)) name = names.take(base);
+          return name;
+        };
+        const renderName = delegate('puiRender');
         const createElementType = f.createTypeReferenceNode(vue('CreateElement', true));
         const vnodeType = f.createTypeReferenceNode(vue('VNode', true));
         let renderBody: ts.Expression | ts.Block = view;
@@ -509,44 +503,27 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
         const state: ts.ObjectLiteralElementLike[] = [property(renderName, renderFn)];
         if (handle)
           state.push(
-            property(
-              'handle',
-              call(member(id('Object'), 'freeze'), [
-                f.createObjectLiteralExpression(handle.properties, true),
-              ])
-            )
+            property('handle', call(member(id('Object'), 'freeze'), [object(handle.properties)]))
           );
-        if (handle) state.push(method(disposeName!, [], releaseOwner()));
-        if (hasEvents)
-          state.push(
-            method(activityName, [param('on', scalarType('bool'))], [assignActive(id('on'))])
-          );
+        const hook = (name: string, base: string, steps: ts.Statement[]) => {
+          if (!steps.length) return;
+          const key = delegate(base);
+          state.push(method(key, [], steps));
+          entries.push(method(name, [], [stmt(call(member(f.createThis(), key)))]));
+        };
+        const activityStep = (on: boolean) =>
+          hasEvents ? [assignActive(on ? f.createTrue() : f.createFalse())] : [];
+        hook('mounted', 'puiMount', mount);
+        hook('activated', 'puiActivate', [...activityStep(true), ...bindRoot(true)]);
+        hook('deactivated', 'puiDeactivate', [...activityStep(false), ...bindRoot(false)]);
+        hook('beforeDestroy', 'puiDispose', [...activityStep(false), ...dispose]);
         entries.push(
           method(
             'data',
             [],
-            [variable(vm, f.createThis()), ...activity, ...body, ret(object(state))]
+            [variable(vm, f.createThis()), ...activity, ...body, ...hooks, ret(object(state))]
           )
         );
-        const setActivity = (on: boolean) =>
-          stmt(call(member(f.createThis(), activityName), [on ? f.createTrue() : f.createFalse()]));
-        if (hasEvents)
-          entries.push(
-            method('activated', [], [setActivity(true)]),
-            method('deactivated', [], [setActivity(false)]),
-            method(
-              'beforeDestroy',
-              [],
-              [
-                setActivity(false),
-                ...(handle ? [stmt(call(member(f.createThis(), disposeName!)))] : []),
-              ]
-            )
-          );
-        else if (handle)
-          entries.push(
-            method('beforeDestroy', [], [stmt(call(member(f.createThis(), disposeName!)))])
-          );
         entries.push(
           method(
             'render',
@@ -555,12 +532,24 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
             vnodeType
           )
         );
-        return [
-          variable(
-            localName,
-            call(member(id(imports.addDefault('vue', 'Vue')), 'extend'), [object(entries)])
-          ),
-        ];
+        const Vue = id(imports.addDefault('vue', 'Vue'));
+        // Vue 2 does not infer injected instance members from the inject option.
+        const ctor = contextInjections.length
+          ? f.createAsExpression(
+              Vue,
+              f.createTypeReferenceNode(vue('VueConstructor', true), [
+                f.createIntersectionTypeNode([
+                  f.createTypeReferenceNode(Vue),
+                  f.createTypeLiteralNode(
+                    contextInjections.map(({ name, type }) =>
+                      readonlyField(name, f.createFunctionTypeNode(undefined, [], type))
+                    )
+                  ),
+                ]),
+              ])
+            )
+          : Vue;
+        return [variable(localName, call(member(ctor, 'extend'), [object(entries)]))];
       },
       declarations() {
         return contextDeclarations;

@@ -4,6 +4,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
+import { CodeWriter } from '../src/emit/code-writer.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
@@ -69,7 +70,13 @@ function transactionProbe() {
     body: [
       { kind: 'call', fn: 'mark', effect: 'invoke', args: [], source },
       signal('first'),
-      { kind: 'if', test: { kind: 'ref', id: 'again' }, then: [signal('second')], else: [], source },
+      {
+        kind: 'if',
+        test: { kind: 'ref', id: 'again' },
+        then: [signal('second')],
+        else: [],
+        source,
+      },
       { kind: 'return', value: marker, source },
     ],
   });
@@ -78,19 +85,30 @@ function transactionProbe() {
 }
 
 async function receivers(mount) {
-  const trace = [], queued = [];
+  const trace = [],
+    queued = [];
   const a = mount({
     onFirst(value) {
       queued.push(b.handle.run(9, true), b.handle.run(5, false), a.handle.mark());
       trace.push(['a:first', value, a.handle.sum, b.handle.sum, ...queued.map((r) => r.status)]);
     },
-    onSecond(value) { trace.push(['a:second', value, b.handle.sum]); },
-    onWatched(value) { trace.push(['a:watch', value, a.handle.marker, b.handle.sum]); },
+    onSecond(value) {
+      trace.push(['a:second', value, b.handle.sum]);
+    },
+    onWatched(value) {
+      trace.push(['a:watch', value, a.handle.marker, b.handle.sum]);
+    },
   });
   const b = mount({
-    onFirst(value) { trace.push(['b:first', value, b.handle.sum, a.handle.observed, a.handle.marker]); },
-    onSecond(value) { trace.push(['b:second', value, a.handle.sum]); },
-    onWatched(value) { trace.push(['b:watch', value, b.handle.observed, a.handle.marker]); },
+    onFirst(value) {
+      trace.push(['b:first', value, b.handle.sum, a.handle.observed, a.handle.marker]);
+    },
+    onSecond(value) {
+      trace.push(['b:second', value, a.handle.sum]);
+    },
+    onWatched(value) {
+      trace.push(['b:watch', value, b.handle.observed, a.handle.marker]);
+    },
   });
   try {
     const failed = a.handle.run(10, true);
@@ -98,9 +116,19 @@ async function receivers(mount) {
     const returned = a.handle.run(2, false);
     const completions = await Promise.all(queued.map((r) => r.completion));
     return {
-      failed: [failed.status, failed.reason], before, returned, trace,
+      failed: [failed.status, failed.reason],
+      before,
+      returned,
+      trace,
       outcomes: completions.map((r) => [r.status, r.value ?? r.reason ?? null]),
-      final: [a.handle.sum, a.handle.marker, a.handle.observed, b.handle.sum, b.handle.marker, b.handle.observed],
+      final: [
+        a.handle.sum,
+        a.handle.marker,
+        a.handle.observed,
+        b.handle.sum,
+        b.handle.marker,
+        b.handle.observed,
+      ],
     };
   } finally {
     a.dispose();
@@ -111,8 +139,13 @@ async function receivers(mount) {
 function retire(mount, again) {
   const trace = [];
   const owner = mount({
-    onFirst(value) { trace.push(['first', value, owner.handle.marker]); owner.dispose(); },
-    onSecond(value) { trace.push(['second', value]); },
+    onFirst(value) {
+      trace.push(['first', value, owner.handle.marker]);
+      owner.dispose();
+    },
+    onSecond(value) {
+      trace.push(['second', value]);
+    },
   });
   const result = owner.handle.send(again);
   return [result.status, result.value, result.errors?.map((e) => e.code) ?? [], trace];
@@ -141,10 +174,10 @@ const client = `import { FlutterTransactionProbe } from 'generated:ObserverOrder
   };
 `;
 
-function referenceOrder() {
+function referenceOrder(probe = flutterTransactionProbe()) {
   const trace = [];
   let handle;
-  const instance = lowerReference(flutterTransactionProbe())({
+  const instance = lowerReference(probe)({
     listeners: {
       first(value) {
         trace.push(['first', value, handle.left, handle.right, handle.marker]);
@@ -167,14 +200,106 @@ function referenceOrder() {
   }
 }
 
+async function bundled(target, generated) {
+  return build({
+    stdin: { contents: mounts[target] + client, resolveDir: compiler },
+    bundle: true,
+    write: false,
+    define: {
+      'process.env.NODE_ENV': '"production"',
+      __VUE_OPTIONS_API__: 'true',
+      __VUE_PROD_DEVTOOLS__: 'false',
+    },
+    ...(target === 'vue2' && { alias: { vue: require.resolve('vue2') } }),
+    plugins: [
+      {
+        name: 'observer-order-source',
+        setup(builder) {
+          builder.onResolve({ filter: /^generated:/ }, ({ path }) => ({
+            path,
+            namespace: 'observer-order',
+          }));
+          builder.onLoad({ filter: /.*/, namespace: 'observer-order' }, () => ({
+            contents: generated,
+            loader: 'ts',
+            resolveDir: compiler,
+          }));
+        },
+      },
+    ],
+  });
+}
+
+test('shared public actions publish an atomic pair before guarded deliveries and retain captured operands', async (t) => {
+  const probe = transactionProbe();
+  probe.observers = [];
+  const instantiate = lowerReference(probe);
+  const expected = referenceOrder(probe);
+  assert.deepEqual(expected, {
+    trace: [
+      ['first', 1, 1, 2, 0],
+      ['second', 3, 1, 2, 0],
+    ],
+    returned: { status: 'committed', value: 3 },
+    final: [1, 2, 0, 7],
+  });
+  const single = retire(
+    ({ onFirst, onSecond }) => instantiate({ listeners: { first: onFirst, second: onSecond } }),
+    false
+  );
+  assert.deepEqual(single, ['committed', 7, [], [['first', 7, 7]]]);
+  for (const method of ['line', 'raw', 'capture', 'toString'])
+    t.mock.method(CodeWriter.prototype, method, () => {
+      throw new Error('Fell back to the legacy action emitter');
+    });
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const [target, emit] of Object.entries({ react: emitReact, vue2: emitVue2, vue3: emitVue3 }))
+    await t.test(target, async () => {
+      const generated = emit(probe);
+      async function trace(source) {
+        const bundle = await bundled(target, source),
+          page = await browser.newPage();
+        const errors = [];
+        page.on('pageerror', (e) => errors.push(e.message));
+        try {
+          await page.addScriptTag({ content: bundle.outputFiles[0].text });
+          const result = await page.evaluate(() => [
+            window.observePublicationOrder(),
+            window.retire(false),
+          ]);
+          assert.deepEqual(errors, []);
+          return result;
+        } finally {
+          await page.close();
+        }
+      }
+      assert.deepEqual(await trace(generated), [expected, single]);
+      // Removing a guard would try to deliver to the owner retired by the first signal.
+      const unguarded = generated.replace(
+        /(pendingEffect\w*) === undefined \? undefined : (?=\(?\$inputs)/g,
+        ''
+      );
+      assert.notEqual(unguarded, generated);
+      const [order, signal] = await trace(unguarded);
+      assert.notDeepEqual(signal, single);
+      assert.equal(signal[0], 'effect-failed');
+      assert.deepEqual(signal[2], ['disposed']);
+      assert.equal(order.returned.value, expected.returned.value);
+    });
+});
+
 test('publication reserves observer order before effect-triggered reentry across Web hosts', async (t) => {
   const domain = createReferenceDomain();
   const instantiate = lowerReference(transactionProbe());
-  const referenceMount = ({ onFirst, onSecond, onWatched }) => instantiate({
-    domain, listeners: { first: onFirst, second: onSecond, watched: onWatched },
-  });
+  const referenceMount = ({ onFirst, onSecond, onWatched }) =>
+    instantiate({
+      domain,
+      listeners: { first: onFirst, second: onSecond, watched: onWatched },
+    });
   const expected = {
-    failed: ['failed', 'rejected-segment'], before: [0, 0, 0, 0],
+    failed: ['failed', 'rejected-segment'],
+    before: [0, 0, 0, 0],
     returned: { status: 'committed', value: 5 },
     trace: [
       ['a:first', 2, 5, 0, 'queued', 'queued', 'queued'],
@@ -184,7 +309,11 @@ test('publication reserves observer order before effect-triggered reentry across
       ['b:second', 11, 5],
       ['b:watch', 11, 1, 7],
     ],
-    outcomes: [['failed', 'rejected-segment'], ['committed', 11], ['committed', null]],
+    outcomes: [
+      ['failed', 'rejected-segment'],
+      ['committed', 11],
+      ['committed', null],
+    ],
     final: [5, 7, 1, 11, 0, 1],
   };
   const last = ['committed', 7, [], [['first', 7, 7]]];
@@ -207,33 +336,7 @@ test('publication reserves observer order before effect-triggered reentry across
   for (const [target, emit] of Object.entries(targets)) {
     await t.test(target, async () => {
       const generated = emit(transactionProbe());
-      const bundle = await build({
-        stdin: { contents: mounts[target] + client, resolveDir: compiler },
-        bundle: true,
-        write: false,
-        define: {
-          'process.env.NODE_ENV': '"production"',
-          __VUE_OPTIONS_API__: 'true',
-          __VUE_PROD_DEVTOOLS__: 'false',
-        },
-        ...(target === 'vue2' && { alias: { vue: require.resolve('vue2') } }),
-        plugins: [
-          {
-            name: 'observer-order-source',
-            setup(builder) {
-              builder.onResolve({ filter: /^generated:/ }, ({ path }) => ({
-                path,
-                namespace: 'observer-order',
-              }));
-              builder.onLoad({ filter: /.*/, namespace: 'observer-order' }, () => ({
-                contents: generated,
-                loader: 'ts',
-                resolveDir: compiler,
-              }));
-            },
-          },
-        ],
-      });
+      const bundle = await bundled(target, generated);
       const page = await browser.newPage(),
         errors = [];
       page.on('pageerror', (error) => errors.push(error.message));
@@ -245,9 +348,18 @@ test('publication reserves observer order before effect-triggered reentry across
         assert.deepEqual(await page.evaluate(() => window.receivers()), expected);
         assert.deepEqual(await page.evaluate(() => window.retire(false)), last);
         // Custom elements allow synchronous DOM moves. Removal retires their lease in a microtask.
-        const afterRemoval = target === 'web-components'
-          ? ['committed', 7, [], [['first', 7, 7], ['second', 7]]]
-          : interrupted;
+        const afterRemoval =
+          target === 'web-components'
+            ? [
+                'committed',
+                7,
+                [],
+                [
+                  ['first', 7, 7],
+                  ['second', 7],
+                ],
+              ]
+            : interrupted;
         assert.deepEqual(await page.evaluate(() => window.retire(true)), afterRemoval);
         assert.deepEqual(errors, []);
       } finally {

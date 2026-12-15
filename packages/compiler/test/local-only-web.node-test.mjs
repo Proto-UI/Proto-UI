@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import ts from 'typescript';
+import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
@@ -30,32 +31,6 @@ const targets = {
   vue3: emitVue3,
   'web-components': emitWebComponents,
 };
-
-function typecheckNativeModule(generated, target) {
-  const file = fileURLToPath(new URL(`./native-local-${target}.generated.ts`, import.meta.url));
-  const options = {
-    target: ts.ScriptTarget.ES2022,
-    module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    types: [],
-    strict: true,
-    noEmit: true,
-    allowImportingTsExtensions: true,
-    ...(target === 'vue2' && { paths: { vue: [require.resolve('vue2/types/index.d.ts')] } }),
-  };
-  const host = ts.createCompilerHost(options),
-    getSourceFile = host.getSourceFile;
-  host.getSourceFile = (name, ...args) =>
-    name === file
-      ? ts.createSourceFile(name, generated, args[0], true)
-      : getSourceFile(name, ...args);
-  const diagnostics = ts.getPreEmitDiagnostics(ts.createProgram([file], options, host));
-  assert.deepEqual(
-    diagnostics.map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')),
-    [],
-    `${target} native module typechecks against the installed framework`
-  );
-}
 
 function localCounter() {
   const source = `

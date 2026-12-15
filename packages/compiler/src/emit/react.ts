@@ -18,7 +18,6 @@ import {
   type Expr,
   type InputBinding,
   type SourceSpan,
-  type Stmt,
   type ValueType,
 } from '../ir.ts';
 import {
@@ -41,7 +40,8 @@ import {
 } from '../middle.ts';
 import { requireExternBinding, type ReactExternBindings } from '../targets/extern-bindings.ts';
 import { validateReactProps } from '../targets/host-props.ts';
-import { lowerInputRead, lowerReadValue } from './typescript-input.ts';
+import { lowerInputRead } from './typescript-input.ts';
+import { moduleValueReader } from './typescript-data.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import {
   CodeWriter,
@@ -53,7 +53,6 @@ import {
   quoteStr as q,
 } from './code-writer.ts';
 import {
-  SCALAR_READ,
   actionCompletion,
   allocDataUsage,
   anatomyCallCode,
@@ -81,7 +80,6 @@ import {
   emitPresentationAttachments,
   emitProjectionInterface,
   emitPropsInterface,
-  emitReadValue,
   emitTaskCommitSelection,
   emitTaskPublication,
   emitTraitAttachments,
@@ -147,8 +145,6 @@ interface ExprHooks {
 /** React's statement printing: leaves receive printed values; a return its printed value. */
 type ReactOps = Pick<StmtOps, 'fail' | 'task' | 'commit'> & {
   set?: (t: string, v: ts.Expression, sc: NameAllocator) => readonly ts.Statement[];
-  emit?: (t: string, v: string, sc: NameAllocator) => void;
-  call?: (st: Extract<Stmt, { kind: 'call' }>, args: string[], sc: NameAllocator) => void;
   ret?: (v?: string) => void;
 };
 
@@ -197,7 +193,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
   };
 
   const dataUsage = allocDataUsage(ir, names);
-  const neededReaders = new Set<number>();
 
   const usedKeys = new Set(
     bodies.flatMap((b) => [...b.consumes.map((c) => c.key), ...b.provides.map((p) => p.key)])
@@ -257,20 +252,10 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
   const tsType = (t: ValueType) => emitTsType(tsCtx, t);
   const eqExpr = (t: ValueType | undefined, a: string, b: string, same = false) =>
     emitEquality(tsCtx, t, a, b, same);
-  const readVal = (t: ValueType, raw: string, orig: string, trustS = false): string => {
-    if (!isData(t))
-      return trustS && (t === 'bool' || t === 'number')
-        ? raw
-        : `${useSup(SCALAR_READ[t]!)}(${raw}, ${orig})`;
-    const dt = lookupDataType(ir.types, t)!;
-    if (dt.kind === 'text-literal' && trustS) return raw;
-    if (dt.kind === 'text-list') return `${useSup('readTextList')}(${raw}, ${orig})`;
-    if (dt.kind === 'part' || dt.kind === 'parts') return raw;
-    dataUsage.get(t)!.used = true;
-    const idx = Number(t.slice(5));
-    neededReaders.add(idx);
-    return `readData${idx}(${raw}, ${orig})`;
-  };
+  const support = (name: string) => identifier(useSup(name));
+  const readValue = moduleValueReader(tsCtx, support);
+  const readVal = (type: ValueType, raw: string, origin: string) =>
+    printExpression(readValue(type, hostExpression(raw), hostExpression(origin)));
   const nans = new Map<string, string>();
   const nanConst = (hex: string) =>
     nans.get(hex) ?? nans.set(hex, names.take(`nan_${hex}`)).get(hex)!;
@@ -498,14 +483,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           if (s.kind === 'set') {
             if (!o.set) reject('host-lowering', s.source, 'React write has no host realization.');
             return o.set(s.target, emitNode(s.value, h), sc);
-          } else if (s.kind === 'emit') o.emit?.(s.target, emitExpr(s.value, h), sc);
-          else if (s.kind === 'call') {
-            const args = s.args.map((a) => emitExpr(a, h));
-            const callee = (s.effect ?? 'invoke') === 'invoke' ? fns.get(s.fn) : undefined;
-            if (!callee) {
-              o.call?.(s, args, sc);
-              return;
-            }
+          } else if (s.kind === 'call') {
             reject(
               'host-lowering',
               s.source,
@@ -559,7 +537,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
               props,
               tsFactory.createStringLiteral(p.name),
             ]);
-      const support = (name: string) => identifier(useSup(name));
       return printExpression(
         lowerInputRead(
           ir,
@@ -570,12 +547,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           trusted,
           'own-property',
           own,
-          (type, value, origin, choices, trust) =>
-            choices
-              ? lowerReadValue(ir, support, type, value, origin, choices, trust)
-              : hostExpression(
-                  readVal(type, printExpression(value), printExpression(origin), trust)
-                )
+          readValue
         )
       );
     };
@@ -637,7 +609,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
     if (hasIn) {
       const ctxT = `{ ${[...ctxs.values()].flatMap((c) => [`readonly ${c.src}: ${useSup('ContextValue', true)}<${tsType(c.binding.type)}>`, ...(c.snap ? [`readonly ${c.snap}: ${tsType(c.binding.type)}`] : [])]).join('; ')} }`;
       w.line(
-        `type ${inputsT} = ${hasHostIn && hasCtx ? `ReturnType<typeof ${readInFn}> & ${ctxT}` : hasHostIn ? `ReturnType<typeof ${readInFn}>` : hasCtx ? ctxT : 'undefined'};`
+        `type ${inputsT} = ${hasHostIn && hasCtx ? `ReturnType<typeof ${readInFn}> & ${ctxT}` : hasHostIn ? `ReturnType<typeof ${readInFn}>` : ctxT};`
       );
     }
 
@@ -1601,7 +1573,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
 
   // Emit extern result aliases, anatomy part aliases, runtime host-value readers, and NaN constants.
   const headW = new CodeWriter(),
-    readW = new CodeWriter(),
     constW = new CodeWriter();
   for (const { extern, result, localResult } of externs.values()) {
     headW.line(
@@ -1611,13 +1582,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
     );
   }
   emitPartAliases(ir, dataUsage, families, headW);
-  for (let i = ir.types.length - 1; i >= 0; i--) {
-    if (!neededReaders.has(i)) continue;
-    const ref: DataRef = `data:${i}`;
-    readW.block(`function readData${i}($v: unknown, $o: string): ${tsType(ref)} {`, () =>
-      readW.line(`return ${emitReadValue(tsCtx, ref, '$v', '$o', undefined, false, readVal)};`)
-    );
-  }
   for (const [hex, c] of nans)
     constW.line(
       `const ${c} = ${useSup('numberFromBits')}(0x${hex.slice(0, 8)}, 0x${hex.slice(8)});`
@@ -1627,7 +1591,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
   imports.emit(out);
   out.blank();
   emitDataDecls(tsCtx, out);
-  for (const sec of [readW, headW, constW]) {
+  for (const sec of [headW, constW]) {
     const txt = sec.toString();
     if (txt) out.raw(txt.trimEnd());
   }

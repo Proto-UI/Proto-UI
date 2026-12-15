@@ -7,6 +7,8 @@ import { Window } from 'happy-dom';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { emitReact } from '../src/targets/react.ts';
+import { authoredSource } from './fixtures/authoring-source.mjs';
+import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import {
   taggedSwitch,
   staticSwitch,
@@ -122,6 +124,16 @@ test('source switch selection, default, break and fallthrough execute like ordin
         host.remove();
       }
     });
+});
+
+test('constant switch subjects and out-of-domain tags typecheck without losing payload narrowing', () => {
+  const nested = authoredSource(
+    new URL('./fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt', import.meta.url),
+    'NestedTaggedProbe',
+    'NestedTaggedProbe'
+  );
+  const constant = produce(switchSource(staticSwitch, 'z'));
+  typecheckNativeModule([emitReact(nested.component), emitReact(constant.component)], 'react');
 });
 
 test('a conditional break is diagnosed rather than turned into a different branch', () => {

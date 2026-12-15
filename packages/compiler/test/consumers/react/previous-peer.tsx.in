@@ -7,6 +7,7 @@ const container = document.getElementById('app')!;
 const root = createRoot(container);
 const ref = createRef<SelectionControlHandle>();
 const requests: string[] = [];
+let inputs = { candidate: 'B', onRequested: (value: string) => requests.push(value) };
 const deletionLayouts: ReturnType<typeof sampleDeletion>[] = [];
 let pending: Promise<void>;
 let resolvePending: () => void;
@@ -31,7 +32,7 @@ function render(phase: Phase) {
     <StrictMode>
       {phase !== 'removed' && <Suspense key="selection-boundary" fallback={<span id="fallback">Loading</span>}>
         <section><SelectionControl key="selection" ref={ref} controlled={false} accepted="unused"
-          initial="A" candidate="B" disabled={false} prefix="Local: " onRequested={value => requests.push(value)} /></section>
+          initial="A" disabled={false} prefix="Local: " {...inputs} /></section>
         <Suspend hidden={phase === 'hidden'} />
       </Suspense>}
       <Sibling key="observer" removed={phase === 'removed'} />
@@ -79,6 +80,12 @@ function sampleDeletion() {
 const trace = {
   versions: { react: reactVersion, 'react-dom': domVersion },
   snapshot() { return { host: hostState(), value: readSaved(), text: button.textContent }; },
+  replaceInputs() {
+    inputs = { candidate: 'C', onRequested: value => requests.push(`replacement:${value}`) };
+    render('visible');
+    const call = flushSync(callSaved);
+    return { call, snapshot: trace.snapshot() };
+  },
   hide() {
     pending = new Promise<void>(resolve => { resolvePending = resolve; });
     render('hidden');

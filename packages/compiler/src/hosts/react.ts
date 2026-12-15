@@ -1,12 +1,11 @@
 /** React bindings for an already compiled local TypeScript module. */
 import ts from 'typescript';
 import type {
-  LocalHostBinding,
+  LocalHost,
+  LocalHostContext,
   NativeContextRead,
   NativeContextProvider,
-  NativeLifecycle,
   NativeSignal,
-  NativeTaskGroup,
 } from '../emit/typescript-local.ts';
 import { eventPropName } from '../emit/ts-common.ts';
 import {
@@ -22,21 +21,43 @@ import {
   tsParam as param,
   tsBlock as block,
 } from '../emit/typescript-flow.ts';
-import type { LocalPublicHandle } from '../emit/typescript-local.ts';
 
-export const reactLocalBinding: LocalHostBinding = ({
-  names,
-  imports,
-  localName,
-  publicName,
-  propsName,
-  props,
-  hasChildren,
-}) => {
+const arrow = (body: ts.Expression | ts.Block) =>
+  f.createArrowFunction(undefined, undefined, [], undefined, undefined, body);
+const prop = (name: string, type: ts.TypeNode, optional = true) =>
+  f.createPropertySignature(
+    [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
+    propertyName(name),
+    optional ? f.createToken(ts.SyntaxKind.QuestionToken) : undefined,
+    type
+  );
+
+export function reactLocalBinding(
+  {
+    names,
+    imports,
+    localName,
+    publicName,
+    propsName,
+    props,
+    hasChildren,
+    hasOwner,
+    trustedHostTypes,
+  }: LocalHostContext,
+  earlier = true
+): LocalHost {
   const react = (name: string, typeOnly = false) => id(imports.add('react', name, name, typeOnly));
+  const retained = earlier
+    ? '@proto.ui/compiler/support/react/earlier'
+    : '@proto.ui/compiler/support/react/retained';
   const h = react('createElement');
   const owner = names.take('$owner');
   const ownerExpr = id(owner);
+  const stable = (name: string, initializer: ts.Expression) =>
+    variable(
+      f.createArrayBindingPattern([f.createBindingElement(undefined, undefined, name)]),
+      call(react('useState'), [arrow(initializer)])
+    );
   const inputProperties: ts.PropertySignature[] = [];
   const contextDeclarations: ts.Statement[] = [];
   return {
@@ -45,23 +66,14 @@ export const reactLocalBinding: LocalHostBinding = ({
       return call(member(id('Object'), 'hasOwn'), [id(props), f.createStringLiteral(name)]);
     },
     input(spec) {
-      inputProperties.push(
-        f.createPropertySignature(
-          [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
-          propertyName(spec.name),
-          spec.optional ? f.createToken(ts.SyntaxKind.QuestionToken) : undefined,
-          spec.type
-        )
-      );
+      inputProperties.push(prop(spec.name, spec.type, spec.optional));
       return member(id(props), spec.name);
     },
     signal(spec: NativeSignal, origin) {
       const name = eventPropName(spec.name, 'onCamelCase');
       inputProperties.push(
-        f.createPropertySignature(
-          [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
-          propertyName(name),
-          f.createToken(ts.SyntaxKind.QuestionToken),
+        prop(
+          name,
           f.createFunctionTypeNode(
             undefined,
             spec.unit ? [] : [param('value', spec.type)],
@@ -69,6 +81,7 @@ export const reactLocalBinding: LocalHostBinding = ({
           )
         )
       );
+      if (trustedHostTypes) return member(id(props), name);
       const readCallback = id(imports.add('@proto.ui/compiler/support/values', 'readCallback'));
       return call(readCallback, [member(id(props), name), f.createStringLiteral(origin)]);
     },
@@ -107,18 +120,11 @@ export const reactLocalBinding: LocalHostBinding = ({
     },
     contextProvide(key, value, _origin): NativeContextProvider {
       const provided = names.take('contextValue'),
-        useProvided = id(imports.add('@proto.ui/compiler/support/react', 'useProvidedContext'));
+        useProvided = id(
+          imports.add(earlier ? retained : '@proto.ui/compiler/support/react', 'useProvidedContext')
+        );
       return {
-        setup: [
-          variable(
-            provided,
-            call(useProvided, [
-              key,
-              value,
-              f.createArrowFunction(undefined, undefined, [], undefined, undefined, value),
-            ])
-          ),
-        ],
+        setup: [variable(provided, call(useProvided, [key, value, arrow(value)]))],
         wrap(view) {
           return call(h, [
             member(key, 'Provider'),
@@ -130,10 +136,8 @@ export const reactLocalBinding: LocalHostBinding = ({
     },
     appearance(type, origin) {
       inputProperties.push(
-        f.createPropertySignature(
-          [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
-          propertyName('appearance'),
-          f.createToken(ts.SyntaxKind.QuestionToken),
+        prop(
+          'appearance',
           f.createFunctionTypeNode(
             undefined,
             [param('projection', type)],
@@ -141,6 +145,7 @@ export const reactLocalBinding: LocalHostBinding = ({
           )
         )
       );
+      if (trustedHostTypes) return member(id(props), 'appearance');
       const readCallback = id(imports.add('@proto.ui/compiler/support/values', 'readCallback'));
       return call(readCallback, [
         member(id(props), 'appearance'),
@@ -161,11 +166,7 @@ export const reactLocalBinding: LocalHostBinding = ({
           return [
             variable(
               f.createArrayBindingPattern(bindings),
-              f.createCallExpression(
-                react('useState'),
-                [type],
-                [f.createArrowFunction(undefined, undefined, [], undefined, undefined, value)]
-              )
+              f.createCallExpression(react('useState'), [type], [arrow(value)])
             ),
             ...(ref ? [variable(ref, call(react('useRef'), [id(name)]))] : []),
           ];
@@ -180,74 +181,11 @@ export const reactLocalBinding: LocalHostBinding = ({
     publicOwner: {
       expression: ownerExpr,
       initialize(inputs) {
-        const usePublished = id(
-          imports.add('@proto.ui/compiler/support/react', 'usePublishedInputs')
-        );
-        return [variable(owner, call(usePublished, [inputs]))];
+        const useInputs = id(imports.add(retained, 'useRetainedInputs'));
+        return [variable(owner, call(useInputs, [inputs]))];
       },
     },
-    lifecycle(created, unmounted): NativeLifecycle {
-      const useEffect = react('useEffect'),
-        effect: ts.Statement[] = [];
-      if (created) effect.push(f.createExpressionStatement(created));
-      if (unmounted)
-        effect.push(
-          f.createReturnStatement(
-            f.createArrowFunction(
-              undefined,
-              undefined,
-              [],
-              undefined,
-              undefined,
-              block([f.createExpressionStatement(unmounted)])
-            )
-          )
-        );
-      return {
-        setup: [
-          f.createExpressionStatement(
-            call(useEffect, [
-              f.createArrowFunction(undefined, undefined, [], undefined, undefined, block(effect)),
-              f.createArrayLiteralExpression(),
-            ])
-          ),
-        ],
-      };
-    },
-    taskGroup(name, initializer): NativeTaskGroup {
-      const group = id(name),
-        retire = names.take(`${name}Retire`),
-        useState = react('useState'),
-        useTaskLifetime = id(
-          imports.add('@proto.ui/compiler/support/react/retained', 'useTaskLifetime')
-        ),
-        dispose = f.createArrowFunction(
-          undefined,
-          undefined,
-          [],
-          undefined,
-          undefined,
-          block([f.createExpressionStatement(call(member(group, 'dispose')))])
-        );
-      return {
-        expression: group,
-        setup: [
-          variable(
-            f.createArrayBindingPattern([f.createBindingElement(undefined, undefined, name)]),
-            call(useState, [
-              f.createArrowFunction(undefined, undefined, [], undefined, undefined, initializer),
-            ])
-          ),
-          variable(
-            f.createArrayBindingPattern([f.createBindingElement(undefined, undefined, retire)]),
-            call(useState, [
-              f.createArrowFunction(undefined, undefined, [], undefined, undefined, dispose),
-            ])
-          ),
-          f.createExpressionStatement(call(useTaskLifetime, [id(retire)])),
-        ],
-      };
-    },
+    stable,
     element(tag, _svg, attributes, children) {
       return call(h, [
         f.createStringLiteral(tag),
@@ -271,41 +209,70 @@ export const reactLocalBinding: LocalHostBinding = ({
           [
             ...inputProperties,
             ...(hasChildren
-              ? [
-                  f.createPropertySignature(
-                    [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
-                    'children',
-                    f.createToken(ts.SyntaxKind.QuestionToken),
-                    f.createTypeReferenceNode(react('ReactNode', true))
-                  ),
-                ]
+              ? [prop('children', f.createTypeReferenceNode(react('ReactNode', true)))]
               : []),
           ]
         ),
       ];
     },
-    module(body, view, _rootSlot, handle?: LocalPublicHandle, _lifecycle?: NativeLifecycle) {
-      if (handle) {
-        const useRetained = id(
-          imports.add('@proto.ui/compiler/support/react/retained', 'useRetainedHandle')
+    module(body, view, _rootSlot, handle, lifecycle) {
+      const { bind, created, retire } = lifecycle ?? { created: [], retire: [] };
+      const setup: ts.Statement[] = [];
+      // Retire a still-bound root before releasing its accepted input lease.
+      if (bind)
+        setup.push(
+          stable(bind.name, bind.initializer),
+          f.createExpressionStatement(
+            call(react('useInsertionEffect'), [
+              arrow(arrow(call(id(bind.name), [f.createNull()]))),
+              f.createArrayLiteralExpression([id(bind.name)]),
+            ])
+          )
         );
-        const ref = names.take('ref'),
-          propsParam = param(props, f.createTypeReferenceNode(propsName)),
-          refParam = param(
-            ref,
+      setup.push(...body);
+      if (retire.length) {
+        const end = names.take('$retireTasks');
+        setup.push(
+          stable(end, arrow(block(retire))),
+          f.createExpressionStatement(call(id(imports.add(retained, 'useTaskLifetime')), [id(end)]))
+        );
+      }
+      if (created.length)
+        setup.push(
+          f.createExpressionStatement(
+            call(
+              id(imports.add('@proto.ui/compiler/support/react/retained', 'useCreatedActions')),
+              [ownerExpr, arrow(block(created))]
+            )
+          )
+        );
+
+      if (handle) {
+        inputProperties.push(
+          prop(
+            'ref',
             f.createTypeReferenceNode(react('Ref', true), [
               f.createTypeReferenceNode(handle.typeName),
             ])
+          )
+        );
+        const useRetained = id(imports.add(retained, 'useRetainedHandle')),
+          ref = names.take('ref'),
+          cache = names.take('$handle'),
+          handleType = f.createTypeReferenceNode(handle.typeName),
+          cacheType = f.createUnionTypeNode([handleType, f.createLiteralTypeNode(f.createNull())]),
+          handleRef = variable(
+            cache,
+            f.createCallExpression(react('useRef'), [cacheType], [f.createNull()])
           ),
-          createHandle = f.createArrowFunction(
-            undefined,
-            undefined,
-            [],
-            undefined,
-            undefined,
-            call(member(id('Object'), 'freeze'), [
-              f.createObjectLiteralExpression(handle.properties, true),
-            ])
+          createHandle = arrow(
+            f.createBinaryExpression(
+              member(id(cache), 'current'),
+              ts.SyntaxKind.QuestionQuestionEqualsToken,
+              call(member(id('Object'), 'freeze'), [
+                f.createObjectLiteralExpression(handle.properties, true),
+              ])
+            )
           ),
           rendered = call(useRetained, [
             handle.owner,
@@ -313,36 +280,24 @@ export const reactLocalBinding: LocalHostBinding = ({
             createHandle,
             f.createArrayLiteralExpression([handle.owner]),
             view,
+            ...(retire.length ? [f.createTrue()] : []),
           ]);
         return [
-          f.createVariableStatement(
-            undefined,
-            f.createVariableDeclarationList(
+          variable(
+            localName,
+            f.createCallExpression(
+              react('forwardRef'),
+              [handleType, f.createTypeReferenceNode(propsName)],
               [
-                f.createVariableDeclaration(
-                  localName,
+                f.createArrowFunction(
                   undefined,
                   undefined,
-                  f.createCallExpression(
-                    react('forwardRef'),
-                    [
-                      f.createTypeReferenceNode(handle.typeName),
-                      f.createTypeReferenceNode(propsName),
-                    ],
-                    [
-                      f.createArrowFunction(
-                        undefined,
-                        undefined,
-                        [propsParam, refParam],
-                        undefined,
-                        undefined,
-                        block([...body, f.createReturnStatement(rendered)])
-                      ),
-                    ]
-                  )
+                  [param(props), param(ref)],
+                  undefined,
+                  undefined,
+                  block([...setup, handleRef, f.createReturnStatement(rendered)])
                 ),
-              ],
-              ts.NodeFlags.Const
+              ]
             )
           ),
         ];
@@ -355,9 +310,16 @@ export const reactLocalBinding: LocalHostBinding = ({
           undefined,
           [param(props, f.createTypeReferenceNode(propsName))],
           undefined,
-          block([...body, f.createReturnStatement(view)])
+          block([
+            ...setup,
+            f.createReturnStatement(
+              hasOwner && retire.length
+                ? call(id(imports.add(retained, 'useRetainedView')), [ownerExpr, view])
+                : view
+            ),
+          ])
         ),
       ];
     },
   };
-};
+}
