@@ -1,628 +1,82 @@
---- a/packages/compiler/src/emit/typescript-local.ts
-+++ b/packages/compiler/src/emit/typescript-local.ts
-@@ -11,12 +11,19 @@
-   type ViewNode,
-   type ValueType,
- } from '../ir.ts';
--import { buttonCommit, trivialPureValue, type BodyAnalysis, type LoweredUnit } from '../middle.ts';
-+import {
-+  affectedObservers,
-+  buttonCommit,
-+  trivialPureValue,
-+  type BodyAnalysis,
-+  type LoweredUnit,
-+} from '../middle.ts';
- import type { EsmExternBindings } from '../targets/extern-bindings.ts';
- import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
- import { reject, unsupportedHostName } from '../targets/validate.ts';
- import { ImportBag, NameAllocator, IDENT_RE } from './code-writer.ts';
- import {
-+  lowerObserverDiff,
-   lowerTsStatements,
-   type TsTaskNodes,
-   type TsCommit,
-@@ -200,6 +207,7 @@
- function ownsInstance(ir: LoweredUnit['ir']): boolean {
-   return Boolean(
-     ir.connections?.length ||
-+    ir.observers?.length ||
-     ir.controlled?.length ||
-     ir.props.some((input) => input.controlMode === 'fixed-instance') ||
-     ir.actions.length ||
-@@ -227,7 +235,9 @@
-   const pairs = info.inputPublication.controlled;
-   if (
-     ir.capabilities.length ||
--    ir.observers?.length ||
-+    // Input acceptance can change a watched local even without an action commit.
-+    (info.inputPublication.bindings.length &&
-+      affectedObservers(info.observers, info.inputPublication.bindings).length) ||
-     ir.props.some((input) => input.controlMode && !inputShape(ir, input).presence) ||
-     (pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length)
-   )
-@@ -860,6 +870,43 @@
-       ]);
-       body.push(...publicOwner.observe!(reader, functionArrow([param(after.text)], accept)));
-     }
-+    // Capture live values, never the segment draft. Reserve every changed observer
-+    // after the entire field group is visible and before effect delivery can reenter.
-+    const publishSegment =
-+      (values: Environment): NonNullable<TsCommit['publish']> =>
-+      (keys, scope) => {
-+        if (!info.observers.observers.length) return publish(keys, values);
-+        const observed = affectedObservers(info.observers, keys);
-+        if (!observed.length) return publish(keys, values);
-+        const nodes: ts.Statement[] = [];
-+        const reserve = lowerObserverDiff(observed, (key) => {
-+          const before = scope.take('previous');
-+          const sample = () => invoke(key, [], live);
-+          nodes.push(variable(before, sample()));
-+          return () => {
-+            const changed = scope.take('changed');
-+            const same = lowerEquality(
-+              data,
-+              functions.get(key)!.binding.type,
-+              id(before),
-+              sample(),
-+              true
-+            );
-+            nodes.push(variable(changed, f.createLogicalNot(same)));
-+            return id(changed);
-+          };
-+        });
-+        nodes.push(...publish(keys, values));
-+        reserve((fn, changed) =>
-+          nodes.push(
-+            f.createIfStatement(
-+              changed,
-+              exprStmt(call(actions('observeCallback'), [invoke(fn, [], live)]))
-+            )
-+          )
-+        );
-+        return nodes;
-+      };
-     const taskSupport = (name: string, typeOnly = false) =>
-       id(imports.add('@proto.ui/compiler/support/owned-tasks', name, name, typeOnly));
-     const groups = new Map(
-@@ -960,7 +1007,7 @@
-           commit: {
-             delivery,
-             result: { outcome: output },
--            publish: (fields) => publish(fields, environment),
-+            publish: publishSegment(environment),
-           },
-           task: {
-             plan,
-@@ -1160,17 +1207,19 @@
-           const method = id(fnNames.get(key)!);
-           properties.push(property(action.name, cleanup ? arrow(call(method)) : method));
-         }
--      if (cleanup)
--        params.push(
--          f.createParameterDeclaration(
--            undefined,
--            undefined,
--            cleanup,
--            undefined,
--            undefined,
--            actions('dispatchAction')
--          )
--        );
-+      // Cleanup actions are nullary. Their dispatcher is private to the implementation.
-+      const implementationParams = cleanup
-+        ? [
-+            f.createParameterDeclaration(
-+              undefined,
-+              undefined,
-+              cleanup,
-+              undefined,
-+              undefined,
-+              actions('dispatchAction')
-+            ),
-+          ]
-+        : params;
-       if (stageWrites)
-         for (const field of facts.writes) {
-           const binding = fields.get(field)!.field.binding,
-@@ -1201,7 +1250,7 @@
-             commit: {
-               delivery,
-               result: implicitUnit ? 'void' : fn.binding.type === 'unit' ? 'unit' : 'value',
--              ...(stageWrites && { publish: (fields) => publish(fields, environment) }),
-+              ...(stageWrites && { publish: publishSegment(environment) }),
-             },
-           }
-         )
-@@ -1249,7 +1298,7 @@
-           undefined,
-           fnNames.get(key)!,
-           undefined,
--          params,
-+          implementationParams,
-           dispatchType,
-           block(prefix)
-         )
---- a/packages/compiler/src/emit/ts-common.ts
-+++ b/packages/compiler/src/emit/ts-common.ts
-@@ -39,6 +39,7 @@
- import { buttonCommit, type BodyAnalysis, type LoweredUnit, type TaskPlan } from '../middle.ts';
- import { DOM_CONTROLS, type ReservedHostProp } from '../target-description.ts';
- import {
-+  lowerObserverDiff,
-   lowerTsStatements,
-   tsParam,
-   tsVariable,
-@@ -369,26 +370,20 @@
-   obs: readonly ChangeObserver[],
-   h: ObserveDiffHooks
- ): () => void {
--  const ids = [...new Set(obs.flatMap((o) => o.watched))];
--  const old = ids.map((id, i) => {
--    const o = h.name(false, fns.get(id)!, i);
--    if (!h.held) w.line(`const ${o} = ${h.read(id, false, i)};`);
--    return o;
-+  const compare = lowerObserverDiff(obs, (id, i) => {
-+    const fn = fns.get(id)!,
-+      old = h.name(false, fn, i);
-+    if (!h.held) w.line(`const ${old} = ${h.read(id, false, i)};`);
-+    return () => {
-+      const changed = h.name(true, fn, i),
-+        next = h.next?.(i),
-+        value = h.read(id, true, i);
-+      const same = emitEquality(ctx, fn.binding.type, old, next ?? value, true);
-+      w.line(`const ${next ? `${next} = ${value}, ` : ''}${changed} = !${same};`);
-+      return identifier(changed);
-+    };
-   });
--  return () => {
--    const chg = ids.map((id, i) => {
--      const f = fns.get(id)!,
--        c = h.name(true, f, i),
--        n = h.next?.(i),
--        v = h.read(id, true, i);
--      w.line(
--        `const ${n ? `${n} = ${v}, ` : ''}${c} = !${emitEquality(ctx, f.binding.type, old[i]!, n ?? v, true)};`
--      );
--      return c;
--    });
--    for (const o of obs)
--      w.line(`if (${o.watched.map((id) => chg[ids.indexOf(id)]).join(' || ')}) ${h.fire(o.fn)};`);
--  };
-+  return () => compare((fn, changed) => w.line(`if (${printNode(changed)}) ${h.fire(fn)};`));
- }
- 
- /** How a printer runs an action in {@link emitDispatchShell}. */
---- a/packages/compiler/src/emit/typescript-flow.ts
-+++ b/packages/compiler/src/emit/typescript-flow.ts
-@@ -1,7 +1,7 @@
- /** TypeScript statement construction over the single checked structural traversal.
-  * No CodeWriter, framework names or whole-source parsing in the language backend. */
- import ts from 'typescript';
--import type { Binding, CommitEffect, Expr, Stmt, ValueType } from '../ir.ts';
-+import type { Binding, ChangeObserver, CommitEffect, Expr, Stmt, ValueType } from '../ir.ts';
- import type { TaskPlan } from '../middle.ts';
- import { reject } from '../targets/validate.ts';
- import type { NameAllocator } from './code-writer.ts';
-@@ -80,6 +80,26 @@
-     );
-   }
-   return call(member(group, start ? 'start' : 'cancel'), args);
-+}
-+
-+/** Capture each watched value once. Compute every change flag before queuing
-+ * callbacks in declaration order, including observers sharing a watched value. */
-+export function lowerObserverDiff(
-+  observers: readonly ChangeObserver[],
-+  capture: (key: string, index: number) => () => ts.Identifier
-+) {
-+  const keys = [...new Set(observers.flatMap((observer) => observer.watched))];
-+  const comparisons = keys.map(capture);
-+  return (reserve: (fn: string, changed: ts.Expression) => void) => {
-+    const flags = new Map(keys.map((key, i) => [key, comparisons[i]!()] as const));
-+    for (const { fn, watched } of observers) {
-+      const conditions = watched.map((key): ts.Expression => flags.get(key)!);
-+      reserve(
-+        fn,
-+        conditions.reduce((left, right) => f.createLogicalOr(left, right))
-+      );
-+    }
-+  };
- }
- 
- export interface TsCommit {
---- a/packages/compiler/test/input-entry.node-test.mjs
-+++ b/packages/compiler/test/input-entry.node-test.mjs
-@@ -60,15 +60,14 @@
-   if (mode === 'failure')
-     increment.body.splice(2, 1, { kind: 'fail', reason: 'rolled back', source });
-   if (mode === 'legacy') {
--    // A real observer keeps the older host shell reachable without changing either action.
-+    // Watching the unchanged input retains the host route and its normal detach timing.
-+    const initial = ir.behaviors.find((b) => b.binding.id === 'initialCount');
-     ir.behaviors.push({
--      binding: { id: 'observe', name: 'observe', type: 'unit', source },
--      phase: 'action',
--      dependencies: [],
--      params: [],
--      body: [{ kind: 'return', source }],
--    });
--    ir.observers = [{ watched: ['currentCount'], fn: 'observe', source }];
-+      ...initial,
-+      binding: { ...initial.binding, id: 'readInitial', name: 'readInitial' },
-+      phase: 'pure',
-+    });
-+    ir.observers = [{ watched: ['readInitial'], fn: 'increment', source }];
-   }
-   return ir;
- }
---- a/packages/compiler/test/observer-publication-order.node-test.mjs
-+++ b/packages/compiler/test/observer-publication-order.node-test.mjs
-@@ -9,16 +9,24 @@
- import { emitVue2 } from '../src/targets/vue2.ts';
- import { emitVue3 } from '../src/targets/vue3.ts';
- import { emitWebComponents } from '../src/targets/web-components.ts';
--import { flutterTransactionProbe } from './fixtures/flutter-segment-programs.ts';
-+import { authoredSource } from './fixtures/authoring-source.mjs';
+--- a/packages/compiler/src/emit/react.ts
++++ b/packages/compiler/src/emit/react.ts
+@@ -1287,9 +1287,11 @@
+           if (c) return c.val;
+           const p = props.get(id)!,
+             v = mem('$inputs', p.name);
+-          return lookupDataType(ir.types, p.type)?.kind === 'presence'
+-            ? `(${v}.kind === "present" ? ${v}.value : undefined)`
+-            : v;
++          const type = lookupDataType(ir.types, p.type);
++          if (type?.kind !== 'presence') return v;
++          // Present unit and omission both have an undefined payload.
++          if (type.value === 'unit') return `${v}.kind`;
++          return `(${v}.kind === "present" ? ${v}.value : undefined)`;
+         });
+         const sH = (s: string): ExprHooks => ({
+           locals: new Map(),
+--- a/packages/compiler/test/ownership-hosts.node-test.mjs
++++ b/packages/compiler/test/ownership-hosts.node-test.mjs
+@@ -5,9 +5,61 @@
+ import test from 'node:test';
+ import { chromium } from 'playwright-core';
+ import { authoredSource } from './fixtures/authoring-source.mjs';
+-import { bundleInputConsumer, emitters } from './fixtures/input-consumer.mjs';
++import { localCounter } from './fixtures/backend-programs.ts';
++import { bundleInputConsumer, emitters, inputTraces } from './fixtures/input-consumer.mjs';
 +import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
-+import {
-+  flutterRecordObserverProbe,
-+  flutterTransactionProbe,
-+} from './fixtures/flutter-segment-programs.ts';
- import { createReferenceDomain } from './reference/execute.mjs';
- import { lowerReference } from './reference/lower.mjs';
  
- const require = createRequire(import.meta.url);
- const compiler = fileURLToPath(new URL('../', import.meta.url));
--const targets = {
-+const sharedTargets = {
-   react: emitReact,
-   vue2: emitVue2,
-   vue3: emitVue3,
-+};
-+const targets = {
-+  ...sharedTargets,
-   'web-components': emitWebComponents,
- };
- const mounts = {
-@@ -41,7 +49,8 @@
-     function mount(callbacks) {
-       const host = document.body.appendChild(document.createElement('main'));
-       const vm = new Vue({ render: h => h(FlutterTransactionProbe, {
--        ref: 'probe', on: { first: callbacks.onFirst, second: callbacks.onSecond, watched: callbacks.onWatched },
-+        ref: 'probe', on: Object.fromEntries(Object.entries(callbacks).map(([key, fn]) =>
-+          [key[2].toLowerCase() + key.slice(3), fn])),
-       }) }).$mount();
-       host.append(vm.$el);
-       return { handle: vm.$refs.probe.handle, dispose() { vm.$destroy(); host.remove(); } };
-@@ -84,6 +93,55 @@
-   return probe;
- }
- 
-+function fieldOnlyProbe() {
-+  const probe = transactionProbe();
-+  probe.observers = probe.observers.filter(({ watched }) => !watched.includes('read_input'));
-+  assert.deepEqual(
-+    probe.observers.map(({ watched }) => watched),
-+    [['sum']]
-+  );
-+  return probe;
+ const source = new URL('./fixtures/authoring-ownership/owner.proto.ts.txt', import.meta.url);
++
++function observePresence(value) {
++  const ir = localCounter();
++  const { source } = ir;
++  ir.types = [{ kind: 'presence', value, source }];
++  ir.props.push({ id: 'flag', name: 'flag', type: 'data:0', source });
++  ir.behaviors.push({
++    binding: { id: 'watch', name: 'watch', type: 'data:0', source },
++    phase: 'pure',
++    params: [],
++    dependencies: ['flag'],
++    body: [{ kind: 'return', value: { kind: 'prop', id: 'flag' }, source }],
++  });
++  ir.observers = [{ watched: ['watch'], fn: 'increment', source }];
++  return ir;
 +}
 +
-+function delayReservation(generated) {
-+  // Evaluate delivery first, moving only this observer's queue reservation past both listeners.
-+  let replacements = 0;
-+  const changed = generated.replace(
-+    /(if \([\w$]+\)\s*observeCallback\([\w$]+\(\)\);)\s*return (actionValue\(sendSignals\([\s\S]*?\}\), [\w$]+\));/g,
-+    (_, reservation, delivery) => {
-+      replacements++;
-+      return `const delayedResult = ${delivery};\n${reservation}\nreturn delayedResult;`;
-+    }
-+  );
-+  assert.equal(replacements, 1, 'expected one observer reservation adjacent to signal delivery');
-+  return changed;
-+}
-+
-+async function observeOrderMutation(target, generated, browser, expected) {
-+  const bundle = await bundled(target, delayReservation(generated));
-+  const page = await browser.newPage();
-+  const errors = [];
-+  page.on('pageerror', (error) => errors.push(error.message));
++function reactPresenceTrace({ name }) {
++  const { createRoot, createElement, flushSync, [name]: Component } = window.consumer;
++  const root = createRoot(document.createElement('div'));
++  const ref = { current: null };
++  const values = name === 'numeric' ? [0, 0, 1, 1] : [undefined, undefined];
 +  try {
-+    await page.addScriptTag({ content: bundle.outputFiles[0].text });
-+    const observed = await page.evaluate(() => window.observePublicationOrder());
-+    assert.deepEqual(errors, []);
-+    assert.deepEqual(observed, {
-+      ...expected,
-+      trace: [...expected.trace.slice(0, 2), ['watched', 3, 1, 7]],
++    return [{}, {}, ...values.map((flag) => ({ flag })), {}, {}].map((props) => {
++      flushSync(() => root.render(createElement(Component, { ...props, ref })));
++      return ref.current.count;
 +    });
 +  } finally {
-+    await page.close();
++    root.unmount();
 +  }
 +}
 +
-+function excludeCodeWriter(t) {
-+  for (const method of ['line', 'raw', 'capture', 'toString'])
-+    t.mock.method(CodeWriter.prototype, method, () => {
-+      throw new Error('Fell back to the legacy action emitter');
-+    });
-+}
-+
- async function receivers(mount) {
-   const trace = [],
-     queued = [];
-@@ -125,9 +183,11 @@
-         a.handle.sum,
-         a.handle.marker,
-         a.handle.observed,
-+        a.handle.inputSeen,
-         b.handle.sum,
-         b.handle.marker,
-         b.handle.observed,
-+        b.handle.inputSeen,
-       ],
-     };
-   } finally {
-@@ -169,12 +229,12 @@
-     handle = instance.handle;
-     try {
-       const returned = handle.run(1, false);
--      return { trace, returned, final: [handle.left, handle.right, handle.observed, handle.marker] };
-+      return { trace, returned, final: [handle.left, handle.right, handle.observed, handle.marker, handle.inputSeen] };
-     } finally { instance.dispose(); }
-   };
- `;
- 
--function referenceOrder(probe = flutterTransactionProbe()) {
-+function referenceOrder(probe) {
-   const trace = [];
-   let handle;
-   const instance = lowerReference(probe)({
-@@ -194,15 +254,19 @@
-   handle = instance.handle;
-   try {
-     const returned = handle.run(1, false);
--    return { trace, returned, final: [handle.left, handle.right, handle.observed, handle.marker] };
-+    return {
-+      trace,
-+      returned,
-+      final: [handle.left, handle.right, handle.observed, handle.marker, handle.inputSeen],
-+    };
-   } finally {
-     instance.dispose();
-   }
- }
- 
--async function bundled(target, generated) {
-+async function bundled(target, generated, entry = client) {
-   return build({
--    stdin: { contents: mounts[target] + client, resolveDir: compiler },
-+    stdin: { contents: mounts[target] + entry, resolveDir: compiler },
-     bundle: true,
-     write: false,
-     define: {
-@@ -241,20 +305,17 @@
-       ['second', 3, 1, 2, 0],
-     ],
-     returned: { status: 'committed', value: 3 },
--    final: [1, 2, 0, 7],
-+    final: [1, 2, 0, 7, 0],
-   });
-   const single = retire(
-     ({ onFirst, onSecond }) => instantiate({ listeners: { first: onFirst, second: onSecond } }),
-     false
-   );
-   assert.deepEqual(single, ['committed', 7, [], [['first', 7, 7]]]);
--  for (const method of ['line', 'raw', 'capture', 'toString'])
--    t.mock.method(CodeWriter.prototype, method, () => {
--      throw new Error('Fell back to the legacy action emitter');
--    });
-+  excludeCodeWriter(t);
-   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
-   t.after(() => browser.close());
--  for (const [target, emit] of Object.entries({ react: emitReact, vue2: emitVue2, vue3: emitVue3 }))
-+  for (const [target, emit] of Object.entries(sharedTargets))
-     await t.test(target, async () => {
-       const generated = emit(probe);
-       async function trace(source) {
-@@ -290,8 +351,20 @@
- });
- 
- test('publication reserves observer order before effect-triggered reentry across Web hosts', async (t) => {
++test('React observers distinguish omitted unit from present undefined and track payload changes', async (t) => {
++  const ir = observePresence('unit');
++  const unit = emitters.react(ir);
++  const numeric = emitters.react(observePresence('number'));
++  typecheckNativeModule(unit, 'react');
++  typecheckNativeModule(numeric, 'react');
 +  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
 +  t.after(() => browser.close());
-+  await t.test('mixed field and input dependencies', (t) =>
-+    checkPublicationOrder(t, browser, transactionProbe, targets, flutterTransactionProbe())
++  const traces = await inputTraces(
++    browser,
++    'react',
++    ir.name,
++    { unit, numeric },
++    reactPresenceTrace
 +  );
-+  await t.test('field-only dependencies through the shared emitter', (t) => {
-+    excludeCodeWriter(t);
-+    return checkPublicationOrder(t, browser, fieldOnlyProbe, sharedTargets, fieldOnlyProbe());
-+  });
++  assert.deepEqual(traces.unit, [0, 0, 1, 1, 2, 2]);
++  assert.deepEqual(traces.numeric, [0, 0, 1, 1, 2, 2, 3, 3]);
 +});
-+
-+async function checkPublicationOrder(t, browser, createProbe, hosts, orderProbe) {
-   const domain = createReferenceDomain();
--  const instantiate = lowerReference(transactionProbe());
-+  const instantiate = lowerReference(createProbe());
-   const referenceMount = ({ onFirst, onSecond, onWatched }) =>
-     instantiate({
-       domain,
-@@ -314,14 +387,14 @@
-       ['committed', 11],
-       ['committed', null],
-     ],
--    final: [5, 7, 1, 11, 0, 1],
-+    final: [5, 7, 1, 0, 11, 0, 1, 0],
-   };
-   const last = ['committed', 7, [], [['first', 7, 7]]];
-   const interrupted = ['effect-failed', 7, ['disposed'], [['first', 7, 7]]];
-   assert.deepEqual(await receivers(referenceMount), expected);
-   assert.deepEqual(retire(referenceMount, false), last);
-   assert.deepEqual(retire(referenceMount, true), interrupted);
--  const reference = referenceOrder();
-+  const reference = referenceOrder(orderProbe);
-   assert.deepEqual(reference, {
-     trace: [
-       ['first', 1, 1, 2, 0],
-@@ -329,13 +402,13 @@
-       ['watched', 3, 1, 0],
-     ],
-     returned: { status: 'committed', value: 3 },
--    final: [1, 2, 1, 7],
--  });
--  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
--  t.after(() => browser.close());
--  for (const [target, emit] of Object.entries(targets)) {
-+    final: [1, 2, 1, 7, 0],
-+  });
-+  for (const [target, emit] of Object.entries(hosts)) {
-     await t.test(target, async () => {
--      const generated = emit(transactionProbe());
-+      const generated = emit(createProbe());
-+      if (createProbe === fieldOnlyProbe)
-+        await observeOrderMutation(target, generated, browser, reference);
-       const bundle = await bundled(target, generated);
-       const page = await browser.newPage(),
-         errors = [];
-@@ -367,4 +440,142 @@
-       }
-     });
-   }
-+}
-+
-+function authoredFixture(file, name) {
-+  const result = authoredSource(
-+    new URL(`./fixtures/${file}.proto.ts.txt`, import.meta.url),
-+    name,
-+    name
-+  );
-+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
-+  return result.component;
-+}
-+
-+async function traceCountdown(mount) {
-+  const events = [];
-+  const { promise, resolve } = Promise.withResolvers();
-+  const owner = mount({
-+    onElapsed(value) {
-+      events.push([owner.handle.status, value === owner.handle.fired, value > 0]);
-+      resolve();
-+    },
-+  });
-+  const h = owner.handle;
-+  try {
-+    h.start(0);
-+    const waiting = [h.status, h.fired, events.length];
-+    h.stop();
-+    const stopped = [h.status, h.fired, events.length];
-+    h.start(-1);
-+    await new Promise((done) => setTimeout(done, 0));
-+    const rejected = [h.status, h.fired, events.length];
-+    h.start(0);
-+    let timer;
-+    try {
-+      await Promise.race([
-+        promise,
-+        new Promise((_, reject) => {
-+          timer = setTimeout(() => reject(new Error('missing elapsed notification')), 3000);
-+        }),
-+      ]);
-+    } finally {
-+      clearTimeout(timer);
-+    }
-+    return { waiting, stopped, rejected, events };
-+  } finally {
-+    owner.dispose();
-+  }
-+}
-+
-+function traceScoped(mount) {
-+  const events = [];
-+  const owner = mount({
-+    onNotice: (value) => events.push(['notice', value, owner.handle.value]),
-+    onObserved: (value) => events.push(['observed', value, owner.handle.value]),
-+  });
-+  try {
-+    owner.handle.run(2, true, true);
-+    owner.handle.run(2, true, false);
-+    return events;
-+  } finally {
-+    owner.dispose();
-+  }
-+}
-+
-+function recordObserver() {
-+  const probe = flutterRecordObserverProbe();
-+  // One nullary observer can also be called publicly and by the cleanup dispatcher.
-+  probe.actions.push({ name: 'notify', fn: 'observe' });
-+  probe.unmounted = ['observe'];
-+  probe.behaviors.find(({ binding }) => binding.id === 'apply').params[0].name = 'observeCallback';
-+  return probe;
-+}
-+
-+function traceRecords(mount) {
-+  const owner = mount({});
-+  try {
-+    const changes = [-0, 0, 0, -0].map((value) => {
-+      owner.handle.apply(value);
-+      return owner.handle.changes;
-+    });
-+    owner.handle.notify();
-+    return [...changes, owner.handle.changes];
-+  } finally {
-+    owner.dispose();
-+  }
-+}
-+
-+test('field observers see only successful changed publications of their own segment', async (t) => {
-+  const cases = [
-+    [
-+      authoredFixture('authoring-native-controls/controls', 'Countdown'),
-+      traceCountdown,
-+      {
-+        waiting: ['waiting', 0, 0],
-+        stopped: ['stopped', 0, 0],
-+        rejected: ['invalid-duration', 0, 0],
-+        events: [['finished', true, true]],
-+      },
-+    ],
-+    [
-+      authoredFixture('authoring-flutter-boundaries/boundaries', 'ScopedEffects'),
-+      traceScoped,
-+      [
-+        ['notice', -1, 3],
-+        ['notice', 2, 3],
-+        ['notice', 102, 3],
-+        ['notice', 3, 3],
-+        ['observed', 3, 3],
-+        ['notice', -1, 3],
-+        ['notice', 2, 3],
-+        ['notice', 3, 3],
-+      ],
-+    ],
-+    [recordObserver(), traceRecords, [0, 1, 1, 2, 3]],
-+  ];
-+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
-+  t.after(() => browser.close());
-+  excludeCodeWriter(t);
-+  for (const [target, emit] of Object.entries(sharedTargets)) {
-+    const sources = cases.map(([ir]) => emit(ir));
-+    typecheckNativeModule(sources, target);
-+    for (const [index, [ir, trace, expected]] of cases.entries()) {
-+      await t.test(`${target} ${ir.name}`, async () => {
-+        const entry = `import { ${ir.name} as FlutterTransactionProbe } from 'generated:ObserverOrder';
-+          window.sample = () => (${trace})(mount);`;
-+        const bundle = await bundled(target, sources[index], entry);
-+        const page = await browser.newPage(),
-+          errors = [];
-+        page.on('pageerror', (error) => errors.push(error.message));
-+        try {
-+          await page.addScriptTag({ content: bundle.outputFiles[0].text });
-+          assert.deepEqual(await page.evaluate(() => window.sample()), expected);
-+          assert.deepEqual(errors, []);
-+        } finally {
-+          await page.close();
-+        }
-+      });
-+    }
-+  }
- });
+ 
+ function commits() {
+   const { handle, events } = window.ownership;
