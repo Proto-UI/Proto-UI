@@ -57,7 +57,9 @@ function Trigger($props: TriggerProps) {
   useLayoutEffect(() => $part_fam_0.bind($inj_part_fam_0), [$inj_part_fam_0]);
   const $inputs = readTriggerInputs($props, $part_fam_0);
   const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $triggerRoute.attach($root, $signal, $owner.read().puiTriggerParent, true, { commit: [() => { observeNativeAction(activate()); }] });
+    $triggerRoute.attach($root, $signal, $owner.read().puiTriggerParent, true, { commit: [() => {
+    observeNativeAction(activate());
+}] });
     $part_fam_0.attach($root, $signal, {  }, undefined, () => $triggerRoute.surface);
   }));
   const $owner = usePublishedInputs($inputs);

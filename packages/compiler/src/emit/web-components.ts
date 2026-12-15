@@ -62,7 +62,7 @@ import {
   emitTextOptions,
   emitTraitAttachments,
   emitTsType,
-  inlinePredicateExpr,
+  scopedPureNames,
   mergeStyleRulesExpr,
   observeDiff,
   overlayKeepsExpr,
@@ -494,11 +494,11 @@ export function emitWebComponentsModule(
     const appType = projections.length
       ? `((projection: ${projType}) => Partial<CSSStyleDeclaration>)`
       : '';
-    const fmtParams = (fn: Behavior, sc: NameAllocator) =>
+    const fmtParams = (fn: Behavior, sc: NameAllocator, locals = ctx.localNames) =>
       fn.params
         .map((p) => {
           const local = sc.take(p.name);
-          ctx.localNames.set(p.id, local);
+          locals.set(p.id, local);
           return `${local}: ${emitType(p.type)}`;
         })
         .join(', ');
@@ -787,42 +787,24 @@ export function emitWebComponentsModule(
       sc: NameAllocator,
       includeRoots = false
     ): Map<string, string> => {
-      const fnMap = new Map(fnNames),
-        seen = new Set<string>(),
-        pures: Behavior[] = [];
-      const visit = (fid: string, isRoot = true) => {
-        if (seen.has(fid)) return;
-        seen.add(fid);
-        for (const dep of analysis.behaviors.get(fid)?.calls ?? []) {
-          const b = byId.get(dep);
-          if (b && (b.phase === 'pure' || b.phase === 'init')) visit(dep, false);
-        }
-        const b = byId.get(fid);
-        if ((!isRoot || includeRoots) && b && (b.phase === 'pure' || b.phase === 'init'))
-          pures.push(b);
-      };
-      roots.forEach((r) => visit(r, true));
-      for (const pf of pures) {
-        if (
-          ![...(analysis.behaviors.get(pf.binding.id)?.reads ?? [])].some((r) => stagedIds.has(r))
-        )
-          continue;
-        const prevFns = ctx.fnNames;
-        ctx.fnNames = fnMap;
-        const ln = sc.take(pf.binding.name);
-        fnMap.set(pf.binding.id, ln);
-        const lsc = sc.scope();
-        try {
+      return scopedPureNames(
+        ctx,
+        byId,
+        roots,
+        sc,
+        (pf, ln, fnMap) => {
+          const lsc = sc.scope();
+          const local = { ...ctx, fnNames: fnMap, localNames: new Map<string, string>() };
           out.block(
-            `const ${ln} = (${fmtParams(pf, lsc)}): ${emitType(pf.binding.type)} => {`,
-            () => emitStmts(ctx, pf.body, out, lsc),
+            `const ${ln} = (${fmtParams(pf, lsc, local.localNames)}): ${emitType(pf.binding.type)} => {`,
+            () => emitStmts(local, pf.body, out, lsc),
             '};'
           );
-        } finally {
-          ctx.fnNames = prevFns;
-        }
-      }
-      return fnMap;
+          ctx.needSameTokens ||= local.needSameTokens;
+        },
+        stagedIds,
+        includeRoots
+      );
     };
     const taskViewTypes = new Map(
       tasks.map((task) => [task.fn, names.take(`${className}TaskView`)])
@@ -1065,42 +1047,15 @@ export function emitWebComponentsModule(
             });
             const presses = new Map<string, string[]>();
             for (const conn of activeConns) {
-              const pred = conn.response ? byId.get(conn.response.when) : undefined;
               const ownFilter =
                 composes && !conn.scope && !(trigCap && conn.event.startsWith('press.'));
-              const predSnaps: string[] = [];
-              let predExpr = pred
-                ? `${fnNames.get(pred.binding.id)!}(${pred.params.length ? 'facts' : ''})`
-                : '';
-              if (pred && conn.payload) {
-                const res = inlinePredicateExpr(
-                  ctx,
-                  pred,
-                  names.scope(),
-                  'facts',
-                  '$pin',
-                  hasSnap ? `const $pin = ${readExpr};` : undefined,
-                  (id) => `this.#${idOf(id, 's')}`,
-                  (id) => `this.#${idOf(id, 'c')}()`,
-                  predExpr
-                );
-                predSnaps.push(...res.snaps);
-                predExpr = res.expr;
-              }
-              emitDomEventConnection(
-                out,
-                imports,
-                conn,
-                [
-                  ...(ownFilter ? [`if (!${useElements('ownsInput')}(this, sample)) return;`] : []),
-                  ...predSnaps,
-                ],
-                predExpr,
-                byId.get(conn.fn),
-                (a) => dispatch(conn.fn, [a]),
-                presses,
-                ''
-              );
+              emitDomEventConnection(out, ctx, conn, byId, presses, {
+                prefix: '',
+                action: fnNames.get(conn.fn)!,
+                observe: useActions('observeNativeAction'),
+                inputs: hasSnap ? readExpr : undefined,
+                owns: ownFilter ? useElements('ownsInput') : undefined,
+              });
             }
             if (
               accCap?.callback &&

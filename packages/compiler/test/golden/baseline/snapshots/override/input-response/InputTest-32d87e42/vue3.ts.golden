@@ -19,7 +19,16 @@ const InputTest = defineComponent({
     };
     const $inputRoot = shallowRef<HTMLElement | null>(null);
     const $bindInputs = bindInputView(($root, $signal) => {
-      $root.ownerDocument.defaultView?.addEventListener("keydown", ($sample: any) => { const $facts = keyFacts($sample); if ($signal.aborted) return; if (fn_preventDefault() && $sample.cancelable) $sample.preventDefault(); if ($signal.aborted) return; observeNativeAction(act_run()); }, { signal: $signal });
+      $root.ownerDocument.defaultView?.addEventListener("keydown", sample => {
+    const facts = keyFacts(sample);
+    if ($signal.aborted)
+        return;
+    if (fn_preventDefault() && sample.cancelable)
+        sample.preventDefault();
+    if ($signal.aborted)
+        return;
+    observeNativeAction(act_run());
+}, { signal: $signal });
     });
     const $render = () => {
       return h("button", { type: "button", ref: $inputRoot }, [fn_text()]);

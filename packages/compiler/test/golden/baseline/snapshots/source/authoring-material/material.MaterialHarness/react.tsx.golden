@@ -112,7 +112,13 @@ const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>(function Gla
   useLayoutEffect(() => $material.update($props.preferenceSource, $props.materialProvider), [$props.preferenceSource, $props.materialProvider]);
   const $inputs = readGlassButtonInputs($props);
   const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    bindPress($root, $signal, { start: [() => { observeNativeAction(pressStart()); }], end: [() => { observeNativeAction(pressEnd()); }], cancel: [() => { observeNativeAction(pressEnd()); }] });
+    bindPress($root, $signal, { start: [() => {
+    observeNativeAction(pressStart());
+}], end: [() => {
+    observeNativeAction(pressEnd());
+}], cancel: [() => {
+    observeNativeAction(pressEnd());
+}] });
     $preferences.attach($root, $signal, ($v) => { observeNativeAction(publishPreferences($v[0], $v[1], $v[2], $v[3])); }, $owner.read().preferenceSource);
     $geometry.attach($root, $signal, undefined);
     const $inputs = $owner.read();

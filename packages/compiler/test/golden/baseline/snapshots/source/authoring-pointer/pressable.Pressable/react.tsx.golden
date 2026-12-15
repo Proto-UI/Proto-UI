@@ -44,14 +44,30 @@ function text(hovered: boolean, pressed: boolean): string {
 const Pressable = forwardRef<PressableHandle, PressableProps>(function Pressable($props, $ref) {
   const $inputs = readPressableInputs($props);
   const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $root.addEventListener("pointerenter", () => { observeNativeAction(enter()); }, { signal: $signal });
-    $root.addEventListener("pointerleave", () => { observeNativeAction(leave()); }, { signal: $signal });
-    $root.addEventListener("pointerleave", () => { observeNativeAction(countLeave()); }, { signal: $signal });
-    $root.addEventListener("pointerdown", () => { observeNativeAction(down()); }, { signal: $signal });
-    $root.addEventListener("pointerup", () => { observeNativeAction(up()); }, { signal: $signal });
-    $root.addEventListener("pointermove", () => { observeNativeAction(move()); }, { signal: $signal });
-    $root.addEventListener("pointercancel", () => { observeNativeAction(cancel()); }, { signal: $signal });
-    bindPress($root, $signal, { commit: [() => { observeNativeAction(commit()); }] });
+    $root.addEventListener("pointerenter", () => {
+    observeNativeAction(enter());
+}, { signal: $signal });
+    $root.addEventListener("pointerleave", () => {
+    observeNativeAction(leave());
+}, { signal: $signal });
+    $root.addEventListener("pointerleave", () => {
+    observeNativeAction(countLeave());
+}, { signal: $signal });
+    $root.addEventListener("pointerdown", () => {
+    observeNativeAction(down());
+}, { signal: $signal });
+    $root.addEventListener("pointerup", () => {
+    observeNativeAction(up());
+}, { signal: $signal });
+    $root.addEventListener("pointermove", () => {
+    observeNativeAction(move());
+}, { signal: $signal });
+    $root.addEventListener("pointercancel", () => {
+    observeNativeAction(cancel());
+}, { signal: $signal });
+    bindPress($root, $signal, { commit: [() => {
+    observeNativeAction(commit());
+}] });
   }));
   const $owner = useRetainedInputs($inputs);
   const [hovered, setHovered] = useState<boolean>(() => false);

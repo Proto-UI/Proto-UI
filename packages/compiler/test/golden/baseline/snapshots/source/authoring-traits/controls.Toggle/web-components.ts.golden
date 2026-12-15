@@ -58,7 +58,15 @@ export class Toggle extends HTMLElement {
   #_root: HTMLElement | undefined;
   #t: Text | undefined;
   #_bind = bindViewEpoch((root, signal) => {
-    this.#_trig.attach(root, signal, this.#_t_puiTriggerParent, true, { start: [() => { observeNativeAction(this.#a_2()); }], end: [() => { observeNativeAction(this.#a()); }, () => { observeNativeAction(this.#a_3()); }], commit: [() => { observeNativeAction(this.#a_4()); }] }, () => this.#_with(this.#_owner.read(), () => !(this.#m_21() || this.#m_6())));
+    this.#_trig.attach(root, signal, this.#_t_puiTriggerParent, true, { start: [() => {
+    observeNativeAction(this.#a_2());
+}], end: [() => {
+    observeNativeAction(this.#a());
+}, () => {
+    observeNativeAction(this.#a_3());
+}], commit: [() => {
+    observeNativeAction(this.#a_4());
+}] }, () => this.#_with(this.#_owner.read(), () => !(this.#m_21() || this.#m_6())));
     this.#_foc.attach(root, signal, (f, v) => { observeNativeAction(this.#a_5(f, v)); }, () => this.#_with(this.#_owner.read(), () => !(this.#m_21() || this.#m_6() || this.#m())), this.#_trig);
     this.#_lbl.attach(root, signal, { naming: false, activation: false }, (cur, src) => { if ((cur() && (() => this.#_with(this.#_owner.read(), () => !(this.#m_21() || this.#m_6())))())) this.#_foc.focusSelf({ reason: src === "pointer" ? "pointer" : "programmatic" }); if ((cur() && (() => this.#_with(this.#_owner.read(), () => !(this.#m_21() || this.#m_6())))())) observeNativeAction(this.#a_4()); }, this.#_trig);
   }, () => { observeCallback(this.#a()); });

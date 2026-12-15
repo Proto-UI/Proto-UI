@@ -90,10 +90,30 @@ const FlutterGlobalPointerProbe = defineComponent({
     };
     const $inputRoot = shallowRef<HTMLElement | null>(null);
     const $bindInputs = bindInputView(($root, $signal) => {
-      $root.ownerDocument.defaultView?.addEventListener("pointerdown", ($sample: any) => { const $facts = pointerFacts($sample); if ($signal.aborted) return; observeNativeAction(act_input0($facts)); }, { signal: $signal });
-      $root.ownerDocument.defaultView?.addEventListener("pointermove", ($sample: any) => { const $facts = pointerFacts($sample); if ($signal.aborted) return; observeNativeAction(act_input1($facts)); }, { signal: $signal });
-      $root.ownerDocument.defaultView?.addEventListener("pointerup", ($sample: any) => { const $facts = pointerFacts($sample); if ($signal.aborted) return; observeNativeAction(act_input2($facts)); }, { signal: $signal });
-      $root.ownerDocument.defaultView?.addEventListener("pointercancel", ($sample: any) => { const $facts = pointerFacts($sample); if ($signal.aborted) return; observeNativeAction(act_input3($facts)); }, { signal: $signal });
+      $root.ownerDocument.defaultView?.addEventListener("pointerdown", sample => {
+    const facts = pointerFacts(sample);
+    if ($signal.aborted)
+        return;
+    observeNativeAction(act_input0(facts));
+}, { signal: $signal });
+      $root.ownerDocument.defaultView?.addEventListener("pointermove", sample => {
+    const facts = pointerFacts(sample);
+    if ($signal.aborted)
+        return;
+    observeNativeAction(act_input1(facts));
+}, { signal: $signal });
+      $root.ownerDocument.defaultView?.addEventListener("pointerup", sample => {
+    const facts = pointerFacts(sample);
+    if ($signal.aborted)
+        return;
+    observeNativeAction(act_input2(facts));
+}, { signal: $signal });
+      $root.ownerDocument.defaultView?.addEventListener("pointercancel", sample => {
+    const facts = pointerFacts(sample);
+    if ($signal.aborted)
+        return;
+    observeNativeAction(act_input3(facts));
+}, { signal: $signal });
     });
     const $handle: FlutterGlobalPointerProbeHandle = {
       get count() {

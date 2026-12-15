@@ -20,7 +20,16 @@ function preventDefault(facts: Data0): boolean {
 }
 function InputTest($props: InputTestProps) {
   const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $root.ownerDocument.defaultView?.addEventListener("keydown", ($sample: any) => { const $facts = keyFacts($sample); if ($signal.aborted) return; if (preventDefault($facts) && $sample.cancelable) $sample.preventDefault(); if ($signal.aborted) return; observeNativeAction(run()); }, { signal: $signal });
+    $root.ownerDocument.defaultView?.addEventListener("keydown", sample => {
+    const facts = keyFacts(sample);
+    if ($signal.aborted)
+        return;
+    if (preventDefault(facts) && sample.cancelable)
+        sample.preventDefault();
+    if ($signal.aborted)
+        return;
+    observeNativeAction(run());
+}, { signal: $signal });
   }));
   const $owner = usePublishedInputs(undefined);
   const [enabled] = useState<boolean>(() => true);

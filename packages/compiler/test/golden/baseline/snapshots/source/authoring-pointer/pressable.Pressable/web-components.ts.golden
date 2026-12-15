@@ -42,14 +42,30 @@ export class Pressable extends HTMLElement {
   #_root: HTMLElement | undefined;
   #t: Text | undefined;
   #_bind = bindInputView((root, signal) => {
-    root.addEventListener("pointerenter", () => { observeNativeAction(this.#a()); }, { signal: signal });
-    root.addEventListener("pointerleave", () => { observeNativeAction(this.#a_2()); }, { signal: signal });
-    root.addEventListener("pointerleave", () => { observeNativeAction(this.#a_3()); }, { signal: signal });
-    root.addEventListener("pointerdown", () => { observeNativeAction(this.#a_4()); }, { signal: signal });
-    root.addEventListener("pointerup", () => { observeNativeAction(this.#a_5()); }, { signal: signal });
-    root.addEventListener("pointermove", () => { observeNativeAction(this.#a_6()); }, { signal: signal });
-    root.addEventListener("pointercancel", () => { observeNativeAction(this.#a_7()); }, { signal: signal });
-    bindPress(root, signal, { commit: [() => { observeNativeAction(this.#a_8()); }] });
+    root.addEventListener("pointerenter", () => {
+    observeNativeAction(this.#a());
+}, { signal: signal });
+    root.addEventListener("pointerleave", () => {
+    observeNativeAction(this.#a_2());
+}, { signal: signal });
+    root.addEventListener("pointerleave", () => {
+    observeNativeAction(this.#a_3());
+}, { signal: signal });
+    root.addEventListener("pointerdown", () => {
+    observeNativeAction(this.#a_4());
+}, { signal: signal });
+    root.addEventListener("pointerup", () => {
+    observeNativeAction(this.#a_5());
+}, { signal: signal });
+    root.addEventListener("pointermove", () => {
+    observeNativeAction(this.#a_6());
+}, { signal: signal });
+    root.addEventListener("pointercancel", () => {
+    observeNativeAction(this.#a_7());
+}, { signal: signal });
+    bindPress(root, signal, { commit: [() => {
+    observeNativeAction(this.#a_8());
+}] });
   });
   #m(): boolean {
     return false;

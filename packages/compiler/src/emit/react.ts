@@ -905,42 +905,27 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           const presses = new Map<string, string[]>(),
             addP = (ph: string, cb: string) =>
               (presses.get(ph) ?? presses.set(ph, []).get(ph)!).push(cb);
-          for (const c of conns) {
-            const pred = c.response ? fns.get(c.response.when) : undefined,
-              steps: string[] = [];
-            const snap = new Map<string, string>(),
-              at = (id: string) => snap.get(id)!,
-              sc = names.scope();
-            if (pred) {
-              if (info.behaviors.get(pred.binding.id)?.readsInputs && hasIn)
-                steps.push('const $inputs = $owner.read();');
-              for (const d of captures.get(pred.binding.id) ?? []) {
-                const v = sc.take(
-                  props.get(d)?.name ?? ctxs.get(d)?.binding.name ?? fields.get(d)!.binding.name
-                );
-                snap.set(d, v);
-                steps.push(
-                  `const ${v} = ${props.has(d) ? lH.prop(props.get(d)!) : ctxs.has(d) ? lH.ctx(d) : lH.field(d)};`
-                );
-              }
-            }
-            const pH: ExprHooks = { locals: new Map(), prop: (p) => at(p.id), field: at, ctx: at };
-            emitDomEventConnection(
-              w,
-              imports,
-              c,
-              steps,
-              pred &&
-                callPure(
-                  pred.binding.id,
-                  pH,
-                  pred.params.length ? [{ kind: 'ref', id: '$facts' }] : []
-                ),
-              fns.get(c.fn),
-              (a) => obsCall(c.fn, a),
-              presses
-            );
-          }
+          for (const c of conns)
+            emitDomEventConnection(w, tsCtx, c, fns, presses, {
+              action: actNames.get(c.fn)!,
+              observe: useSup('observeNativeAction'),
+              inputs: hasIn ? '$owner.read()' : undefined,
+              explicit: {
+                scope: lSc,
+                captures,
+                read: (d) =>
+                  props.has(d) ? lH.prop(props.get(d)!) : ctxs.has(d) ? lH.ctx(d) : lH.field(d),
+                invoke: (pred, args, at) =>
+                  emitNode(
+                    {
+                      kind: 'call',
+                      fn: pred.binding.id,
+                      args: args.map((fact) => ({ kind: 'ref', id: fact.text })),
+                    },
+                    { locals: new Map(), prop: (p) => at(p.id), field: at, ctx: at }
+                  ),
+              },
+            });
           const elig = (ids: (string | undefined)[]) => {
             const gs = [...new Set(ids.filter((x): x is string => Boolean(x)))];
             if (!gs.length) return '';

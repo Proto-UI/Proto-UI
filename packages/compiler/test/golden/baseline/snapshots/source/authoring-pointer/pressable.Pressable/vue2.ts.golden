@@ -150,14 +150,30 @@ const Pressable = Vue.extend({
       });
     };
     const $bindInputs = bindInputView(($root, $signal) => {
-      $root.addEventListener("pointerenter", () => { observeNativeAction(act_enter()); }, { signal: $signal });
-      $root.addEventListener("pointerleave", () => { observeNativeAction(act_leave()); }, { signal: $signal });
-      $root.addEventListener("pointerleave", () => { observeNativeAction(act_countLeave()); }, { signal: $signal });
-      $root.addEventListener("pointerdown", () => { observeNativeAction(act_down()); }, { signal: $signal });
-      $root.addEventListener("pointerup", () => { observeNativeAction(act_up()); }, { signal: $signal });
-      $root.addEventListener("pointermove", () => { observeNativeAction(act_move()); }, { signal: $signal });
-      $root.addEventListener("pointercancel", () => { observeNativeAction(act_cancel()); }, { signal: $signal });
-      bindPress($root, $signal, { commit: [() => { observeNativeAction(act_commit()); }] });
+      $root.addEventListener("pointerenter", () => {
+    observeNativeAction(act_enter());
+}, { signal: $signal });
+      $root.addEventListener("pointerleave", () => {
+    observeNativeAction(act_leave());
+}, { signal: $signal });
+      $root.addEventListener("pointerleave", () => {
+    observeNativeAction(act_countLeave());
+}, { signal: $signal });
+      $root.addEventListener("pointerdown", () => {
+    observeNativeAction(act_down());
+}, { signal: $signal });
+      $root.addEventListener("pointerup", () => {
+    observeNativeAction(act_up());
+}, { signal: $signal });
+      $root.addEventListener("pointermove", () => {
+    observeNativeAction(act_move());
+}, { signal: $signal });
+      $root.addEventListener("pointercancel", () => {
+    observeNativeAction(act_cancel());
+}, { signal: $signal });
+      bindPress($root, $signal, { commit: [() => {
+    observeNativeAction(act_commit());
+}] });
     });
     const $handle: PressableHandle = {
       get hovered() {

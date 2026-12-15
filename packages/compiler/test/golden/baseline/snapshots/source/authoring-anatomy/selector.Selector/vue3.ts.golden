@@ -314,7 +314,12 @@ const Choice = defineComponent({
     });
     const $inputRoot = shallowRef<HTMLElement | null>(null);
     const $bindInputs = bindInputView(($root, $signal) => {
-      $root.addEventListener("keydown", ($sample: any) => { const $facts = keyFacts($sample); if ($signal.aborted) return; observeNativeAction(act_keydown($facts)); }, { signal: $signal });
+      $root.addEventListener("keydown", sample => {
+    const facts = keyFacts(sample);
+    if ($signal.aborted)
+        return;
+    observeNativeAction(act_keydown(facts));
+}, { signal: $signal });
       $focusTarget.attach($root, $signal, (f, v) => { observeNativeAction(act_publishFocus(f, v)); }, () => !(fn_disabled() || fn_focus_disabled()));
       $part_fam_0.attach($root, $signal, { label: () => { $inputs = $owner.read(); return fn_proj_label(); }, disabled: () => { $inputs = $owner.read(); return fn_proj_disabled(); }, mark: () => observeNativeAction(act_mark()), focusSelf: (o) => $focusTarget.focusSelf(o) }, ($d) => [$d.subscribe("choice", () => observeNativeAction(act_reindex()))]);
     });

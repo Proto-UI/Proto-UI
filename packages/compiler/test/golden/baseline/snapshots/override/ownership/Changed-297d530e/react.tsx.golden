@@ -83,7 +83,9 @@ const Changed = forwardRef<ChangedHandle, ChangedProps>(function Changed($props,
         throw new HostValueError("the same input presence for this instance", "Changed.fixed");
 })), $c0, $s0: $v0 };
   const [$bindInputs] = useState(() => bindViewEpoch(($root: HTMLElement, $signal: AbortSignal) => {
-    $root.addEventListener("pointerdown", () => { observeNativeAction(press()); }, { signal: $signal });
+    $root.addEventListener("pointerdown", () => {
+    observeNativeAction(press());
+}, { signal: $signal });
   }, () => observeNativeActions(clearPress(dispatchViewCleanup), afterClear(dispatchViewCleanup))));
   useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
   const $owner = useRetainedInputs($inputs);

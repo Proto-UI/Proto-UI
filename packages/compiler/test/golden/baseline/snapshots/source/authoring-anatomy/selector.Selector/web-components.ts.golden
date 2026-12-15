@@ -324,7 +324,12 @@ export class Choice extends HTMLElement {
   #_root: HTMLElement | undefined;
   #t: Text | undefined;
   #_bind = bindInputView((root, signal) => {
-    root.addEventListener("keydown", (sample) => { const facts = keyFacts(sample as any); if (signal.aborted) return; observeNativeAction(this.#a_2(facts)); }, { signal: signal });
+    root.addEventListener("keydown", sample => {
+    const facts = keyFacts(sample);
+    if (signal.aborted)
+        return;
+    observeNativeAction(this.#a_2(facts));
+}, { signal: signal });
     this.#_foc.attach(root, signal, (f, v) => { observeNativeAction(this.#a_4(f, v)); }, () => this.#_with(this.#_owner.read(), () => !(this.#m_10() || this.#m_3())));
     this.#part_fam_0.attach(root, signal, { label: () => this.#_with(this.#_owner.read(), () => this.#m_6()), disabled: () => this.#_with(this.#_owner.read(), () => this.#m_7()), mark: () => observeNativeAction(this.mark()), focusSelf: (o) => this.#_foc.focusSelf(o) }, ($d) => [$d.subscribe("choice", () => { observeNativeAction(this.#a()); })]);
   });

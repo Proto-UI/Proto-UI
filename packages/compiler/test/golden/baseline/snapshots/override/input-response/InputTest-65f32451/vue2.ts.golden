@@ -40,7 +40,16 @@ const InputTest = Vue.extend({
       return $run() ?? committed;
     };
     const $bindInputs = bindInputView(($root, $signal) => {
-      $root.ownerDocument.defaultView?.addEventListener("keydown", ($sample: any) => { const $facts = keyFacts($sample); if ($signal.aborted) return; if (fn_preventDefault($facts) && $sample.cancelable) $sample.preventDefault(); if ($signal.aborted) return; observeNativeAction(act_run()); }, { signal: $signal });
+      $root.ownerDocument.defaultView?.addEventListener("keydown", sample => {
+    const facts = keyFacts(sample);
+    if ($signal.aborted)
+        return;
+    if (fn_preventDefault(facts) && sample.cancelable)
+        sample.preventDefault();
+    if ($signal.aborted)
+        return;
+    observeNativeAction(act_run());
+}, { signal: $signal });
     });
     const $render = (h: CreateElement): VNode => {
       return h("button", { attrs: { type: "button" } }, [fn_text()]);

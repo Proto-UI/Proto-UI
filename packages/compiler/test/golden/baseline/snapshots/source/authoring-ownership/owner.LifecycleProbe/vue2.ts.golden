@@ -287,7 +287,9 @@ const LifecycleProbe = (Vue as VueConstructor<Vue & { readonly ctx_level: () => 
       });
     };
     const $bindInputs = bindViewEpoch(($root, $signal) => {
-      $root.addEventListener("pointerdown", () => { observeNativeAction(act_press()); }, { signal: $signal });
+      $root.addEventListener("pointerdown", () => {
+    observeNativeAction(act_press());
+}, { signal: $signal });
     }, () => { observeNativeActions(act_clearPress(dispatchViewCleanup), act_afterClear(dispatchViewCleanup)); });
     const $handle: LifecycleProbeHandle = {
       get active() {

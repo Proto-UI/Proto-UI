@@ -20,7 +20,9 @@ type InputInputs = ReturnType<typeof readInputInputs>;
 const Input = forwardRef<InputHandle, InputProps>(function Input($props, $ref) {
   const $inputs = readInputInputs($props);
   const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    bindPress($root, $signal, { commit: [() => { observeNativeAction(inc()); }] }, () => { const $inputs = $owner.read(); return !($inputs.disabled); });
+    bindPress($root, $signal, { commit: [() => {
+    observeNativeAction(inc());
+}] }, () => { const $inputs = $owner.read(); return !($inputs.disabled); });
   }));
   const $owner = useRetainedInputs($inputs);
   const [count, setCount] = useState<number>(() => 0);

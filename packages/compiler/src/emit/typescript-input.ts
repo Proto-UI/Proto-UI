@@ -1,9 +1,12 @@
 /** Native input and host value admission shared by the TypeScript language paths. */
 import ts from 'typescript';
+import type { NameAllocator } from './code-writer.ts';
 import type { BodyAnalysis } from '../middle.ts';
 import {
   lookupDataType,
+  type Behavior,
   type ComponentBody,
+  type EventConnection,
   type ComponentIR,
   type InputBinding,
   type ValueType,
@@ -16,7 +19,7 @@ import {
   member,
   property,
 } from './typescript-ast.ts';
-import { tsBlock, tsParam } from './typescript-flow.ts';
+import { tsBlock, tsParam, tsVariable } from './typescript-flow.ts';
 
 export const SCALAR_READ: Readonly<Record<string, string>> = {
   bool: 'readBool',
@@ -266,4 +269,74 @@ export function lowerInputRead(
       ? f.createAsExpression(raw, f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword))
       : raw;
   return cond(eq(check, id('undefined')), omitted, present);
+}
+
+/** Native facts are observable. Capture the response first and check the epoch
+ * after sampling and cancellation before entering the action. */
+export function lowerDomConnection(
+  connection: EventConnection,
+  scope: NameAllocator,
+  root: ts.Expression,
+  signal: ts.Expression,
+  elements: Support,
+  behavior: (id: string) => Behavior,
+  dispatch: (args: readonly ts.Expression[]) => ts.Expression,
+  response: (
+    predicate: Behavior,
+    args: readonly ts.Identifier[],
+    before: ts.Statement[]
+  ) => ts.Expression,
+  owns?: (event: ts.Expression) => ts.Expression
+) {
+  const { event, payload } = connection;
+  const sample = id(scope.take('sample'));
+  const steps: ts.Statement[] = [];
+  const stop = () => f.createIfStatement(member(signal, 'aborted'), f.createReturnStatement());
+  if (owns)
+    steps.push(f.createIfStatement(f.createLogicalNot(owns(sample)), f.createReturnStatement()));
+  const facts = payload ? [id(scope.take('facts'))] : [];
+  const args = (fn: Behavior) => (fn.params.length ? facts : []);
+  const predicate = connection.response && behavior(connection.response.when);
+  const test = predicate && response(predicate, args(predicate), steps);
+  if (payload) {
+    const read = elements(event.startsWith('key.') ? 'keyFacts' : 'pointerFacts');
+    steps.push(tsVariable(facts[0]!, call(read, [sample])), stop());
+  }
+  if (test)
+    steps.push(
+      f.createIfStatement(
+        f.createLogicalAnd(test, member(sample, 'cancelable')),
+        f.createExpressionStatement(call(member(sample, 'preventDefault')))
+      ),
+      stop()
+    );
+  steps.push(f.createExpressionStatement(dispatch(args(behavior(connection.fn)))));
+  const handler = f.createArrowFunction(
+    undefined,
+    undefined,
+    payload || connection.response || owns ? [tsParam(sample.text)] : [],
+    undefined,
+    undefined,
+    tsBlock(steps)
+  );
+  if (event.startsWith('press.')) return { phase: event.slice(6), handler };
+  const global = connection.scope === 'global';
+  const listener = global
+    ? f.createPropertyAccessChain(
+        member(member(root, 'ownerDocument'), 'defaultView'),
+        f.createToken(ts.SyntaxKind.QuestionDotToken),
+        'addEventListener'
+      )
+    : member(root, 'addEventListener');
+  const options = [property('signal', signal)];
+  if (global && (event === 'pointer.enter' || event === 'pointer.leave'))
+    options.push(property('capture', f.createTrue()));
+  const parameters = [str(event.replace('.', '')), handler, record(options)];
+  return {
+    listen: f.createExpressionStatement(
+      global
+        ? f.createCallChain(listener, undefined, undefined, parameters)
+        : call(listener, parameters)
+    ),
+  };
 }

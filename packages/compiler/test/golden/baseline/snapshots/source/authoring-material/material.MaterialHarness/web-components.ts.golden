@@ -72,7 +72,13 @@ export class GlassButton extends HTMLElement {
   #_root: HTMLElement | undefined;
   #t: Text | undefined;
   #_bind = bindInputView((root, signal) => {
-    bindPress(root, signal, { start: [() => { observeNativeAction(this.#a()); }], end: [() => { observeNativeAction(this.#a_2()); }], cancel: [() => { observeNativeAction(this.#a_2()); }] });
+    bindPress(root, signal, { start: [() => {
+    observeNativeAction(this.#a());
+}], end: [() => {
+    observeNativeAction(this.#a_2());
+}], cancel: [() => {
+    observeNativeAction(this.#a_2());
+}] });
     this.#_pref.attach(root, signal, ($v) => { observeNativeAction(this.#a_4($v[0]!, $v[1]!, $v[2]!, $v[3]!)); }, this.#_t_preferenceSource);
     const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
     this.#_mat.attach($g, root, signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => this.#_with(this.#_owner.read(), () => { const $c: MaterialCandidate[] = []; if (this.#m_17()) $c.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "rest", contact: "pointer" } }); if (this.#m_18()) $c.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "pressed", contact: "pointer" } }); if (this.#m_19()) $c.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill" }); if (this.#m_20()) $c.push({ intent: "liquid-glass", variant: "clear" }); if (this.#m_21()) $c.push({ intent: "liquid-glass", variant: "regular" }); if (this.#m_22()) $c.push({ intent: "liquid-glass", variant: "clear" }); return $c; }), (f) => { observeNativeAction(this.#a_5(f)); }, this.#_t_preferenceSource, this.#_t_materialProvider);

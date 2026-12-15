@@ -57,7 +57,9 @@ export class Trigger extends HTMLElement {
   #_root: HTMLElement | undefined;
   #t: Text | undefined;
   #_bind = bindInputView((root, signal) => {
-    this.#_trig.attach(root, signal, this.#_t_puiTriggerParent, true, { commit: [() => { observeNativeAction(this.#a()); }] });
+    this.#_trig.attach(root, signal, this.#_t_puiTriggerParent, true, { commit: [() => {
+    observeNativeAction(this.#a());
+}] });
     this.#part_fam_0.attach(root, signal, {  }, undefined, () => this.#_trig.surface);
   });
   #m(): string {

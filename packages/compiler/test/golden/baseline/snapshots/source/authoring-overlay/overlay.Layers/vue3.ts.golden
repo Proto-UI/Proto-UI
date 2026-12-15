@@ -60,7 +60,9 @@ const Trigger = defineComponent({
     };
     const $inputRoot = shallowRef<HTMLElement | null>(null);
     const $bindInputs = bindInputView(($root, $signal) => {
-      $triggerRoute.attach($root, $signal, $owner.read().puiTriggerParent, true, { commit: [() => { observeNativeAction(act_activate()); }] });
+      $triggerRoute.attach($root, $signal, $owner.read().puiTriggerParent, true, { commit: [() => {
+    observeNativeAction(act_activate());
+}] });
       $part_fam_0.attach($root, $signal, {  }, undefined, () => $triggerRoute.surface);
     });
     const $render = () => {

@@ -78,7 +78,9 @@ export class Changed extends HTMLElement {
   #_root: HTMLElement | undefined;
   #t: Text | undefined;
   #_bind = bindViewEpoch((root, signal) => {
-    root.addEventListener("pointerdown", () => { observeNativeAction(this.#a_3()); }, { signal: signal });
+    root.addEventListener("pointerdown", () => {
+    observeNativeAction(this.#a_3());
+}, { signal: signal });
   }, () => { observeNativeActions(this.#a(), this.#a_2()); });
   #m(): boolean {
     return this.#_in!.initial;

@@ -56,18 +56,81 @@ const NativeInputs = forwardRef<NativeInputsHandle, NativeInputsProps>(function 
   const $v0 = useContextSnapshot($c0);
   const $inputs: NativeInputsInputs = { ...readNativeInputsInputs($props), $c0 };
   const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $root.ownerDocument.defaultView?.addEventListener("keydown", ($sample: any) => { const eligible = $self.eligible; const peer = $self.peer; const $facts = keyFacts($sample); if ($signal.aborted) return; if (preventDefault(eligible, peer, $facts) && $sample.cancelable) $sample.preventDefault(); if ($signal.aborted) return; observeNativeAction(keyDown($facts)); }, { signal: $signal });
-    $root.ownerDocument.defaultView?.addEventListener("keyup", ($sample: any) => { const $facts = keyFacts($sample); if ($signal.aborted) return; observeNativeAction(keyUp($facts)); }, { signal: $signal });
-    $root.addEventListener("keyup", () => { observeNativeAction(rootUp()); }, { signal: $signal });
-    $root.addEventListener("keydown", () => { observeNativeAction(rootDown()); }, { signal: $signal });
-    $root.addEventListener("pointerdown", ($sample: any) => { const $facts = pointerFacts($sample); if ($signal.aborted) return; observeNativeAction(pointer($facts)); }, { signal: $signal });
-    $root.addEventListener("pointermove", ($sample: any) => { const $facts = pointerFacts($sample); if ($signal.aborted) return; observeNativeAction(pointer($facts)); }, { signal: $signal });
-    $root.addEventListener("pointerup", ($sample: any) => { const $facts = pointerFacts($sample); if ($signal.aborted) return; observeNativeAction(pointer($facts)); }, { signal: $signal });
-    $root.addEventListener("pointercancel", ($sample: any) => { const $facts = pointerFacts($sample); if ($signal.aborted) return; observeNativeAction(pointer($facts)); }, { signal: $signal });
-    $root.addEventListener("pointerenter", ($sample: any) => { const $facts = pointerFacts($sample); if ($signal.aborted) return; observeNativeAction(pointer($facts)); }, { signal: $signal });
-    $root.addEventListener("pointerleave", ($sample: any) => { const $facts = pointerFacts($sample); if ($signal.aborted) return; observeNativeAction(pointer($facts)); }, { signal: $signal });
-    $root.ownerDocument.defaultView?.addEventListener("pointerenter", ($sample: any) => { const $facts = pointerFacts($sample); if ($signal.aborted) return; observeNativeAction(pointer($facts)); }, { signal: $signal, capture: true });
-    bindPress($root, $signal, { start: [() => { observeNativeAction(start()); }], end: [() => { observeNativeAction(end()); }], cancel: [() => { observeNativeAction(cancel()); }], commit: [() => { observeNativeAction(commit()); }] });
+    $root.ownerDocument.defaultView?.addEventListener("keydown", sample_2 => {
+    const snap = $self.eligible;
+    const snap_2 = $self.peer;
+    const facts = keyFacts(sample_2);
+    if ($signal.aborted)
+        return;
+    if (preventDefault(snap, snap_2, facts) && sample_2.cancelable)
+        sample_2.preventDefault();
+    if ($signal.aborted)
+        return;
+    observeNativeAction(keyDown(facts));
+}, { signal: $signal });
+    $root.ownerDocument.defaultView?.addEventListener("keyup", sample_2 => {
+    const facts = keyFacts(sample_2);
+    if ($signal.aborted)
+        return;
+    observeNativeAction(keyUp(facts));
+}, { signal: $signal });
+    $root.addEventListener("keyup", () => {
+    observeNativeAction(rootUp());
+}, { signal: $signal });
+    $root.addEventListener("keydown", () => {
+    observeNativeAction(rootDown());
+}, { signal: $signal });
+    $root.addEventListener("pointerdown", sample_2 => {
+    const facts = pointerFacts(sample_2);
+    if ($signal.aborted)
+        return;
+    observeNativeAction(pointer(facts));
+}, { signal: $signal });
+    $root.addEventListener("pointermove", sample_2 => {
+    const facts = pointerFacts(sample_2);
+    if ($signal.aborted)
+        return;
+    observeNativeAction(pointer(facts));
+}, { signal: $signal });
+    $root.addEventListener("pointerup", sample_2 => {
+    const facts = pointerFacts(sample_2);
+    if ($signal.aborted)
+        return;
+    observeNativeAction(pointer(facts));
+}, { signal: $signal });
+    $root.addEventListener("pointercancel", sample_2 => {
+    const facts = pointerFacts(sample_2);
+    if ($signal.aborted)
+        return;
+    observeNativeAction(pointer(facts));
+}, { signal: $signal });
+    $root.addEventListener("pointerenter", sample_2 => {
+    const facts = pointerFacts(sample_2);
+    if ($signal.aborted)
+        return;
+    observeNativeAction(pointer(facts));
+}, { signal: $signal });
+    $root.addEventListener("pointerleave", sample_2 => {
+    const facts = pointerFacts(sample_2);
+    if ($signal.aborted)
+        return;
+    observeNativeAction(pointer(facts));
+}, { signal: $signal });
+    $root.ownerDocument.defaultView?.addEventListener("pointerenter", sample_2 => {
+    const facts = pointerFacts(sample_2);
+    if ($signal.aborted)
+        return;
+    observeNativeAction(pointer(facts));
+}, { signal: $signal, capture: true });
+    bindPress($root, $signal, { start: [() => {
+    observeNativeAction(start());
+}], end: [() => {
+    observeNativeAction(end());
+}], cancel: [() => {
+    observeNativeAction(cancel());
+}], commit: [() => {
+    observeNativeAction(commit());
+}] });
   }));
   const $owner = useRetainedInputs($inputs);
   const [eligible, setEligible] = useState<boolean>(() => true);

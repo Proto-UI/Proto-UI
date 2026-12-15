@@ -203,7 +203,13 @@ const GlassButton = Vue.extend({
       $vm.$watch(() => [$vm.preferenceSource, $vm.materialProvider], ([ps, mp]: any) => $material.update(ps, mp));
     };
     const $bindInputs = bindInputView(($root, $signal) => {
-      bindPress($root, $signal, { start: [() => { observeNativeAction(act_pressStart()); }], end: [() => { observeNativeAction(act_pressEnd()); }], cancel: [() => { observeNativeAction(act_pressEnd()); }] });
+      bindPress($root, $signal, { start: [() => {
+    observeNativeAction(act_pressStart());
+}], end: [() => {
+    observeNativeAction(act_pressEnd());
+}], cancel: [() => {
+    observeNativeAction(act_pressEnd());
+}] });
       $preferences.attach($root, $signal, ($v) => { observeNativeAction(act_publishPreferences($v[0], $v[1], $v[2], $v[3])); }, $owner.read().preferenceSource);
       $geometry.attach($root, $signal, undefined);
       const $rev = $pubView();

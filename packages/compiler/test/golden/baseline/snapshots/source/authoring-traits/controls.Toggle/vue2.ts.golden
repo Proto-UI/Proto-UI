@@ -184,7 +184,15 @@ const Toggle = Vue.extend({
       });
     };
     const $bindInputs = bindViewEpoch(($root, $signal) => {
-      $triggerRoute.attach($root, $signal, $owner.read().puiTriggerParent, true, { start: [() => { observeNativeAction(act_press()); }], end: [() => { observeNativeAction(act_clear()); }, () => { observeNativeAction(act_recordEnd()); }], commit: [() => { observeNativeAction(act_activate()); }] }, () => { $inputs = $owner.read(); return !(fn_disabled() || fn_acc_disabled()); });
+      $triggerRoute.attach($root, $signal, $owner.read().puiTriggerParent, true, { start: [() => {
+    observeNativeAction(act_press());
+}], end: [() => {
+    observeNativeAction(act_clear());
+}, () => {
+    observeNativeAction(act_recordEnd());
+}], commit: [() => {
+    observeNativeAction(act_activate());
+}] }, () => { $inputs = $owner.read(); return !(fn_disabled() || fn_acc_disabled()); });
       $focusTarget.attach($root, $signal, (f, v) => { observeNativeAction(act_publishFocus(f, v)); }, () => !(fn_disabled() || fn_acc_disabled() || fn_focus_disabled()), $triggerRoute);
       $labelParticipant.attach($root, $signal, { naming: false, activation: false }, (cur, src) => { if ((cur() && (() => { $inputs = $owner.read(); return !(fn_disabled() || fn_acc_disabled()); })())) $focusTarget.focusSelf({ reason: src === "pointer" ? "pointer" : "programmatic" }); if ((cur() && (() => { $inputs = $owner.read(); return !(fn_disabled() || fn_acc_disabled()); })())) observeNativeAction(act_activate()); }, $triggerRoute);
     }, () => { observeCallback(act_clear(dispatchViewCleanup)); });

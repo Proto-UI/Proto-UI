@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { chromium } from 'playwright-core';
+import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 import { bundleInputConsumer, emitters } from './fixtures/input-consumer.mjs';
 
@@ -306,6 +307,84 @@ test('compiled Web inputs honor native deadlines, committed state and view lifet
           points: [],
         });
         assert.deepEqual(await nativeListeners(), before);
+        assert.deepEqual(errors, []);
+      } finally {
+        await page.close();
+      }
+    });
+});
+
+test('a nested response reads entry state while its action sees the reentrant update', async (t) => {
+  const result = authoredSource(fixture, 'InputOwner');
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const ir = structuredClone(result.component);
+  const connection = ir.connections.find((c) => c.event === 'key.down' && c.scope === 'global');
+  const predicate = ir.behaviors.find((fn) => fn.binding.id === connection.response.when);
+  const nested = 'nestedResponse';
+  const param = { ...predicate.params[0], id: 'nestedFacts' };
+  ir.behaviors.push({
+    ...predicate,
+    binding: { ...predicate.binding, id: nested, name: nested },
+    params: [param],
+    body: [
+      {
+        kind: 'return',
+        source: predicate.binding.source,
+        value: { kind: 'call', fn: predicate.binding.id, args: [{ kind: 'ref', id: param.id }] },
+      },
+    ],
+  });
+  connection.response.when = nested;
+  assert.deepEqual(validateComponent(ir), []);
+  const directory = await mkdtemp(path.join(tmpdir(), 'proto-nested-input-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const host of Object.keys(emitters))
+    await t.test(host, async () => {
+      const content = await bundleInputConsumer(
+        directory,
+        host,
+        ir,
+        host === 'react' ? 'input.tsx' : 'input.ts',
+        'shared/input-trace.ts'
+      );
+      const page = await browser.newPage();
+      const errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      try {
+        await page.setContent('<main id="app"></main>');
+        await page.addScriptTag({ content });
+        assert.deepEqual(
+          await page.evaluate(() => {
+            const { handle, entries } = window.input;
+            handle.enable();
+            entries.length = 0;
+            const trace = [];
+            class Sample extends KeyboardEvent {
+              get key() {
+                handle.disable();
+                trace.push(['key', handle.eligible]);
+                return ' ';
+              }
+              preventDefault() {
+                trace.push(['preventDefault', handle.eligible]);
+                super.preventDefault();
+              }
+            }
+            const event = new Sample('keydown', { cancelable: true });
+            return [window.dispatchEvent(event), event.defaultPrevented, trace, entries];
+          }),
+          [
+            false,
+            true,
+            [
+              ['key', false],
+              ['preventDefault', false],
+            ],
+            ['key-disabled'],
+          ]
+        );
         assert.deepEqual(errors, []);
       } finally {
         await page.close();

@@ -30,7 +30,9 @@ export class Input extends HTMLElement {
   #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<InputInputs>(() => this.#_read()); }
   #_root: HTMLElement | undefined;
   #_bind = bindInputView((root, signal) => {
-    bindPress(root, signal, { commit: [() => { observeNativeAction(this.#a()); }] }, () => this.#_with(this.#_owner.read(), () => !(this.#m_2())));
+    bindPress(root, signal, { commit: [() => {
+    observeNativeAction(this.#a());
+}] }, () => this.#_with(this.#_owner.read(), () => !(this.#m_2())));
   });
   #m(): number {
     return 0;

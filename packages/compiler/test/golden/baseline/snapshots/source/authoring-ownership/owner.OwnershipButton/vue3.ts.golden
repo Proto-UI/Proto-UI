@@ -285,7 +285,9 @@ const OwnershipButton = defineComponent({
     });
     const $inputRoot = shallowRef<HTMLElement | null>(null);
     const $bindInputs = bindViewEpoch(($root, $signal) => {
-      $root.addEventListener("pointerdown", () => { observeNativeAction(act_press()); }, { signal: $signal });
+      $root.addEventListener("pointerdown", () => {
+    observeNativeAction(act_press());
+}, { signal: $signal });
     }, () => { observeNativeActions(act_clearPress(dispatchViewCleanup), act_afterClear(dispatchViewCleanup)); });
     const $handle: OwnershipButtonHandle = {
       get active() {

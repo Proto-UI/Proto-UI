@@ -18,7 +18,20 @@ export class InputTest extends HTMLElement {
   #_root: HTMLElement | undefined;
   #t: Text | undefined;
   #_bind = bindInputView((root, signal) => {
-    root.ownerDocument.defaultView?.addEventListener("keydown", (sample) => { const snap = this.#s; const facts = keyFacts(sample as any); if (signal.aborted) return; if (((this.#m_2(facts) && snap)) && sample.cancelable) sample.preventDefault(); if (signal.aborted) return; observeNativeAction(this.#a()); }, { signal: signal });
+    root.ownerDocument.defaultView?.addEventListener("keydown", sample => {
+    const snap = this.#s;
+    const preventDefault = (facts_2: Data0): boolean => {
+        return this.#m_2(facts_2) && snap;
+    };
+    const facts = keyFacts(sample);
+    if (signal.aborted)
+        return;
+    if (preventDefault(facts) && sample.cancelable)
+        sample.preventDefault();
+    if (signal.aborted)
+        return;
+    observeNativeAction(this.#a());
+}, { signal: signal });
   });
   #m(): boolean {
     return true;

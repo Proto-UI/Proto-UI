@@ -209,7 +209,12 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>(function Choice($props, $re
   const $v0 = useContextSnapshot($c0);
   const $inputs: ChoiceInputs = { ...readChoiceInputs($props, $part_fam_0), $c0 };
   const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $root.addEventListener("keydown", ($sample: any) => { const $facts = keyFacts($sample); if ($signal.aborted) return; observeNativeAction(keydown($facts)); }, { signal: $signal });
+    $root.addEventListener("keydown", sample => {
+    const facts = keyFacts(sample);
+    if ($signal.aborted)
+        return;
+    observeNativeAction(keydown(facts));
+}, { signal: $signal });
     $focusTarget.attach($root, $signal, (f, v) => { observeNativeAction(publishFocus(f, v)); }, () => { const $inputs = $owner.read(); return !($inputs.disabled || $inputs.disabled); });
     $part_fam_0.attach($root, $signal, { label: () => { const $inputs = $owner.read(); return $inputs.label; }, disabled: () => { const $inputs = $owner.read(); return $inputs.disabled; }, mark: () => observeNativeAction(mark()), focusSelf: (o) => $focusTarget.focusSelf(o) }, ($d) => [$d.subscribe("choice", () => observeNativeAction(reindex()))]);
   }));

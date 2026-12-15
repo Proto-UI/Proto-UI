@@ -48,7 +48,9 @@ const Input = Vue.extend({
       });
     };
     const $bindInputs = bindInputView(($root, $signal) => {
-      bindPress($root, $signal, { commit: [() => { observeNativeAction(act_inc()); }] }, () => { $inputs = $owner.read(); return !(fn_acc_disabled()); });
+      bindPress($root, $signal, { commit: [() => {
+    observeNativeAction(act_inc());
+}] }, () => { $inputs = $owner.read(); return !(fn_acc_disabled()); });
     });
     const $handle: InputHandle = {
       get count() {

@@ -80,7 +80,7 @@ import {
   emitTraitAttachments,
   emitTsType,
   emitView,
-  inlinePredicateExpr,
+  scopedPureNames,
   mergeStyleRulesExpr,
   observeDiff,
   overlayKeepsExpr,
@@ -328,23 +328,6 @@ function emitComponent(
       `const ${nv} = ${val}; if (!Object.is($st.${m}.value, ${nv})) $st.${m} = Object.freeze({ value: ${nv} });`
     );
   };
-  const transitivePure = (roots: Iterable<string>, includeRoots = false): Behavior[] => {
-    const seen = new Set<string>(),
-      out: Behavior[] = [];
-    const visit = (id: string, isRoot = true) => {
-      if (seen.has(id)) return;
-      seen.add(id);
-      for (const dep of analysis.behaviors.get(id)?.calls ?? []) {
-        const b = behaviors.get(dep);
-        if (b && (b.phase === 'pure' || b.phase === 'init')) visit(dep, false);
-      }
-      const fn = behaviors.get(id);
-      if ((!isRoot || includeRoots) && fn && (fn.phase === 'pure' || fn.phase === 'init'))
-        out.push(fn);
-    };
-    for (const id of roots) visit(id, true);
-    return out;
-  };
   const emitPureFn = (
     fn: Behavior,
     name: string,
@@ -374,16 +357,15 @@ function emitComponent(
     sc: NameAllocator,
     includeRoots = false
   ): Map<string, string> => {
-    const fnMap = new Map(ctx.fnNames);
-    if (!staged.size) return fnMap;
-    for (const pf of transitivePure(typeof roots === 'string' ? [roots] : roots, includeRoots)) {
-      if (![...(analysis.behaviors.get(pf.binding.id)?.reads ?? [])].some((r) => staged.has(r)))
-        continue;
-      const lp = sc.take(pf.binding.name);
-      fnMap.set(pf.binding.id, lp);
-      emitPureFn(pf, lp, hooks, fnMap, sc.scope());
-    }
-    return fnMap;
+    return scopedPureNames(
+      ctx,
+      behaviors,
+      typeof roots === 'string' ? [roots] : roots,
+      sc,
+      (fn, name, fnMap) => emitPureFn(fn, name, hooks, fnMap, sc.scope()),
+      staged,
+      includeRoots
+    );
   };
   const obsDiff = (
     obs: ReturnType<typeof affectedObservers>,
@@ -635,19 +617,20 @@ function emitComponent(
       body.fields.some((f) => analysis.behaviors.get(f.init)?.readsInputs)
     )
       w.line('$inputs = $published();');
-    const initVars = new Map<string, string>(),
-      initPures = new Map<string, string>();
+    const initVars = new Map<string, string>();
     const initHooks: Partial<HostHooks> = {
       readProp: (p) => mem('$inputs', p.name),
       readState: (f) => initVars.get(f.binding.id)!,
       readCapture: (f) => initVars.get(f.binding.id)!,
       readContext: (c) => readCtx(c.binding.id),
     };
-    for (const pf of transitivePure(body.fields.map((f) => f.init))) {
-      const pn = ctx.names.take(`i_${pf.binding.name}`);
-      initPures.set(pf.binding.id, pn);
-      emitPureFn(pf, pn, initHooks, initPures, ctx.names.scope());
-    }
+    const initPures = scopedPureNames(
+      ctx,
+      behaviors,
+      body.fields.map((f) => f.init),
+      ctx.names,
+      (fn, name, fnMap) => emitPureFn(fn, name, initHooks, fnMap, ctx.names.scope())
+    );
     for (const f of body.fields) {
       const ft = tsType(f.binding.type),
         initFn = behaviors.get(f.init)!;
@@ -1130,38 +1113,12 @@ function emitComponent(
           for (const t of body.tasks)
             if (t.lifetime === 'view') w.line(`$tasks.${taskKeys.get(t.fn)!}.bindView($signal);`);
           const presses = new Map<string, string[]>();
-          for (const c of conns) {
-            const pred = c.response ? behaviors.get(c.response.when) : undefined,
-              ls: string[] = [];
-            let predExpr = pred
-              ? `${fnName(pred.binding.id)}(${pred.params.length ? '$facts' : ''})`
-              : '';
-            if (pred && c.payload) {
-              const res = inlinePredicateExpr(
-                ctx,
-                pred,
-                ctx.names.scope(),
-                '$facts',
-                '$inputs',
-                hasInputs ? '$inputs = $owner.read();' : undefined,
-                readField,
-                readCtx,
-                predExpr
-              );
-              ls.push(...res.snaps);
-              predExpr = res.expr;
-            }
-            emitDomEventConnection(
-              w,
-              ctx.imports,
-              c,
-              ls,
-              predExpr,
-              behaviors.get(c.fn),
-              (a) => `${obs}(${fnName(c.fn)}(${a}))`,
-              presses
-            );
-          }
+          for (const c of conns)
+            emitDomEventConnection(w, ctx, c, behaviors, presses, {
+              action: fnName(c.fn),
+              observe: obs,
+              inputs: hasInputs ? '$owner.read()' : undefined,
+            });
           const rDis = body.view.kind === 'element' ? body.view.disabled : undefined;
           const acc = cap('accessible'),
             guards = [
