@@ -57,7 +57,7 @@ const Panel = Vue.extend({
                     const label = $vm.label as unknown === undefined ? "" : readText($vm.label, "Panel.label");
                     const fallback = $vm.fallback as unknown === undefined ? "Idle" : readText($vm.fallback, "Panel.fallback");
                     return h("span", {
-                        class: Object.freeze(["chip"]).join(" ")
+                        class: "chip"
                     }, [text_2(label, fallback)]);
                 })()
             }

@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { readBool, readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 export interface PanelProjection {
@@ -33,9 +33,9 @@ const Panel = Vue.extend({
             if (!$owner.active())
                 return disposed;
             readBool(next, "Panel.change.next");
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 value.value = next;
-                return committed;
+                return;
             });
         }
         Object.defineProperty($vm, PanelKey, {

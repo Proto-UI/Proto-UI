@@ -1,5 +1,5 @@
 import { authoringLoadTab as loadTabExtern } from "./externs";
-import { type ActionDispatch, type ActionResult, dispatchAction, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, dispatchAction, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
@@ -180,14 +180,14 @@ const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((_prop
         return finishAction($owner);
     }))));
     function reload(): ActionDispatch<void> {
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             return sendSignals($owner, () => {
                 $loadTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => load($view_2, $task_2), observeNativeTask);
             });
         });
     }
     function cancel(): ActionDispatch<void> {
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             let panel_2: Data8 = panelRef.current;
             panel_2 = Object.freeze({ kind: "cancelled" as const });
             set_panel(panelRef.current = panel_2);
@@ -216,7 +216,7 @@ const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((_prop
         reload: reload,
         cancel: cancel
     }), [$owner], createElement("section", {
-        className: Object.freeze(["authoring-tab-panel"]).join(" "),
+        className: "authoring-tab-panel",
         style: readCallback(_props.appearance, "AsyncTabPanel.appearance")?.(Object.freeze({
             panel: panel,
             label: label(panel)

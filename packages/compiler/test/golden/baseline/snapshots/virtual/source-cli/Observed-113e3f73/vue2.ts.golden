@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { ownMember, readBool, readObject } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type VNode } from "vue";
 const ACTIVE = Symbol("active");
@@ -33,31 +33,24 @@ const Observed = Vue.extend({
     name: "Observed",
     data() {
         const $vm = this;
-        const $owner = new LiveInputs(() => ({
-            $signal_changed: (value: boolean) => {
-                $vm.$emit("changed", value);
-            },
-            $signal_ready: (value: string) => {
-                $vm.$emit("ready", value);
-            }
-        }));
+        const $owner = new LiveInputs(() => undefined);
         const active = Vue.observable({
             value: false as boolean
         });
         function boot(): ActionDispatch<void> {
-            return dispatchAction($owner, (): ActionResult<void> => {
-                return sendSignals($owner, $inputs => {
-                    $inputs.$signal_ready?.("settled");
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $vm.$emit("ready", "settled");
                 });
             });
         }
         function toggle(): ActionDispatch<void> {
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 let active_2: boolean = active.value;
                 active_2 = true;
                 active.value = active_2;
-                return sendSignals($owner, $inputs => {
-                    $inputs.$signal_changed?.(true);
+                return sendSignals($owner, () => {
+                    $vm.$emit("changed", true);
                 });
             });
         }

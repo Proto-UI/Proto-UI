@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
@@ -57,14 +57,14 @@ const SelectionControl = forwardRef<SelectionControlHandle, SelectionControlProp
     const editCountRef = useRef(editCount);
     const [capturedPrefix] = useState<string>(() => prefix);
     function activate(): ActionDispatch<void> {
-        return dispatchAction($owner, ($inputs): ActionResult<void> => {
+        return dispatchAction($owner, $inputs => {
             let editCount_2: number = editCountRef.current;
             let chosen_2: string = chosenRef.current;
             let pendingEffect: [
                 string
             ] | undefined;
             if ($inputs.disabled) {
-                return committed;
+                return;
             }
             else {
                 editCount_2 = editCount_2 + 1;

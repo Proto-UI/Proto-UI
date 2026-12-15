@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, committed, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
@@ -10,13 +10,13 @@ function Panel(_props: PanelProps) {
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs(undefined);
     function created(): ActionDispatch<void> {
-        return dispatchAction($owner, (): ActionResult<void> => {
-            return committed;
+        return dispatchAction($owner, () => {
+            return;
         });
     }
     function disposed($dispatch = dispatchAction): ActionDispatch<void> {
-        return $dispatch($owner, (): ActionResult<void> => {
-            return committed;
+        return $dispatch($owner, () => {
+            return;
         });
     }
     useCreatedActions($owner, () => {

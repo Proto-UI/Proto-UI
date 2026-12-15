@@ -1,47 +1,61 @@
-import { type ActionDispatch, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { readBool } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
-
-interface PanelInputs {
-  readonly locked: boolean;
-}
+import { type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
 const Panel = defineComponent({
-  name: "Panel",
-  props: {
-    locked: { type: null as unknown as PropType<boolean>, default: false },
-  },
-  setup($props) {
-    const $read = (): PanelInputs => ({ locked: ($props.locked as unknown === undefined ? false : readBool($props.locked, "Panel.locked")) });
-    const $published = $read; let $inputs!: PanelInputs;
-    const $owner = new (LiveInputs)($published);
-    let $viewActive = true;
-    const init_shown: string = "idle";
-    const st_shown = shallowRef<string>(init_shown);
-    const fn_text = (): string => st_shown.value;
-    const fn_style = (): readonly string[] => Object.freeze(["go"]);
-    const act_press = (): ActionDispatch => {
-      if (!$owner.active()) return disposed;
-      const $run = ($in: PanelInputs) => {
-        $inputs = $in;
-        helper: {
-            if ($inputs.locked) {
-                break helper;
-            }
-            st_shown.value = "done";
+    name: "Panel",
+    props: {
+        locked: {
+            type: null as unknown as PropType<boolean>,
+            default: false
         }
-        return committed;
-      };
-      if (deferAction) return deferAction($owner, $run);
-      return $run($owner.read()) ?? committed;
-    };
-    const $render = () => {
-      $inputs = $published();
-      return h("button", { type: "button", class: fn_style(), onClick: () => { if (!$viewActive || !$owner.active()) return; observeNativeAction(act_press()); } }, [fn_text()]);
-    };
-    onActivated(() => { $viewActive = true; });
-    onDeactivated(() => { $viewActive = false; });
-    onBeforeUnmount(() => { $owner.release(); });
-    return $render;
-  },
+    },
+    setup(props) {
+        let $viewActive = true;
+        const $owner = new LiveInputs(() => ({
+            locked: props.locked as unknown === undefined ? false : readBool(props.locked, "Panel.locked")
+        }));
+        const $initialInputs = $owner.read();
+        const shown = shallowRef<string>("idle");
+        function press(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = ($inputs: ReturnType<typeof $owner.read>): ActionResult<void> => {
+                inline_1_exit: {
+                    if ($inputs.locked) {
+                        break inline_1_exit;
+                    }
+                    shown.value = "done";
+                }
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run($owner.read());
+        }
+        onActivated(() => {
+            $viewActive = true;
+        });
+        onDeactivated(() => {
+            $viewActive = false;
+        });
+        onBeforeUnmount(() => {
+            $viewActive = false;
+            $owner.release();
+        });
+        return () => (() => {
+            const $renderInputs = $owner.read();
+            return h("button", {
+                type: "button",
+                class: "go",
+                onClick: () => {
+                    if (!$viewActive)
+                        return;
+                    if (!$owner.active())
+                        return;
+                    observeNativeAction(press());
+                }
+            }, [shown.value]);
+        })();
+    }
 });
 export { Panel };

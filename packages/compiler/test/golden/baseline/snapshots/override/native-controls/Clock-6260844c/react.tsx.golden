@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, dispatchAction } from "@proto.ui/compiler/support/actions";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface ClockProps {
@@ -14,11 +14,11 @@ const Clock = forwardRef<ClockHandle, ClockProps>((_props, ref) => {
     const [sample_2, set_sample] = useState<number>(() => 0);
     const sampleRef = useRef(sample_2);
     function sample(): ActionDispatch<void> {
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             let sample_3: number = sampleRef.current;
             sample_3 = performance.now();
             set_sample(sampleRef.current = sample_3);
-            return committed;
+            return;
         });
     }
     const $handle = useRef<ClockHandle | null>(null);

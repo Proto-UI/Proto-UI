@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
 import { requireProvider } from "@proto.ui/compiler/support/context";
 import { omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onBeforeUnmount, shallowRef } from "vue";
@@ -80,7 +80,7 @@ const Input = defineComponent({
         }));
         const out = shallowRef<number>(0);
         function probe(): ActionDispatch<void> {
-            return dispatchAction($owner, ($inputs): ActionResult<void> => {
+            return dispatchAction($owner, $inputs => {
                 let out_2: number = out.value;
                 if ($inputs.context_flag()) {
                 }
@@ -98,7 +98,7 @@ const Input = defineComponent({
                 }
                 out_2 = 1;
                 out.value = out_2;
-                return committed;
+                return;
             });
         }
         onBeforeUnmount(() => {

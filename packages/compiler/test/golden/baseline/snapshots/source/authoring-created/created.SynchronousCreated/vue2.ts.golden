@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 type Data0 = {
@@ -34,36 +34,33 @@ const SynchronousCreated = Vue.extend({
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => ({
-            seed: $vm.seed as unknown === undefined ? "unconfigured" : readText($vm.seed, "SynchronousCreated.seed"),
-            $signal_ready: (value: Data0) => {
-                $vm.$emit("ready", value);
-            }
+            seed: $vm.seed as unknown === undefined ? "unconfigured" : readText($vm.seed, "SynchronousCreated.seed")
         }));
         const $initialInputs = $owner.read();
         const phase = Vue.observable({
             value: $initialInputs.seed as string
         });
         function boot(): ActionDispatch<void> {
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 let phase_2: string = phase.value;
                 const before = phase_2;
                 phase_2 = "ready";
                 const operand = Object.freeze({ before: before, after: phase_2 });
                 phase.value = phase_2;
-                return sendSignals($owner, $inputs => {
-                    $inputs.$signal_ready?.(operand);
+                return sendSignals($owner, () => {
+                    $vm.$emit("ready", operand);
                 });
             });
         }
         function settle(): ActionDispatch<void> {
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 let phase_2: string = phase.value;
                 const before = phase_2;
                 phase_2 = "settled";
                 const operand = Object.freeze({ before: before, after: phase_2 });
                 phase.value = phase_2;
-                return sendSignals($owner, $inputs => {
-                    $inputs.$signal_ready?.(operand);
+                return sendSignals($owner, () => {
+                    $vm.$emit("ready", operand);
                 });
             });
         }

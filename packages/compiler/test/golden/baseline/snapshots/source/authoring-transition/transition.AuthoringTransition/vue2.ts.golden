@@ -1,5 +1,5 @@
 import { fixtureTransitionTimer as waitTransitionTimer } from "./externs";
-import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { readBool, readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
@@ -57,19 +57,7 @@ const AuthoringTransition = Vue.extend({
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => ({
-            appear: $vm.appear as unknown === undefined ? false : readBool($vm.appear, "AuthoringTransition.appear"),
-            $signal_beforeEnter: (value: Data0) => {
-                $vm.$emit("before-enter", value);
-            },
-            $signal_afterEnter: (value: Data0) => {
-                $vm.$emit("after-enter", value);
-            },
-            $signal_beforeLeave: (value: Data0) => {
-                $vm.$emit("before-leave", value);
-            },
-            $signal_afterLeave: (value: Data0) => {
-                $vm.$emit("after-leave", value);
-            }
+            appear: $vm.appear as unknown === undefined ? false : readBool($vm.appear, "AuthoringTransition.appear")
         }));
         const $initialInputs = $owner.read();
         const phase: string = init_phase($initialInputs.appear);
@@ -114,7 +102,7 @@ const AuthoringTransition = Vue.extend({
             return finishAction($owner);
         })));
         function bootstrap(): ActionDispatch<void> {
-            return dispatchAction($owner, ($inputs): ActionResult<void> => {
+            return dispatchAction($owner, $inputs => {
                 let pendingEffect: [
                     Data0
                 ] | undefined;
@@ -122,20 +110,20 @@ const AuthoringTransition = Vue.extend({
                     number
                 ] | undefined;
                 if (!$inputs.appear) {
-                    return committed;
+                    return;
                 }
                 const gen = stateCell.value["st_generation:3"];
                 pendingEffect = [Object.freeze({ generation: gen })];
                 pendingEffect_2 = [gen];
-                return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                    $inputs.$signal_beforeEnter?.(pendingEffect![0]);
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    $vm.$emit("before-enter", pendingEffect![0]);
                 }, pendingEffect_2 === undefined ? undefined : () => {
                     $timerTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => timer($view_2, $task_2, pendingEffect_2![0], "enter"), observeNativeTask);
                 });
             });
         }
         function enter(): ActionDispatch<void> {
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 let generation_2: number = stateCell.value["st_generation:3"];
                 let phase_2: string = stateCell.value["st_phase:1"];
                 const next = generation_2 + 1;
@@ -144,15 +132,15 @@ const AuthoringTransition = Vue.extend({
                 const operand = Object.freeze({ generation: next });
                 const operand_2 = next;
                 stateCell.value = Object.freeze({ "st_phase:1": phase_2, "st_generation:3": generation_2 });
-                return sendSignals($owner, $inputs => {
-                    $inputs.$signal_beforeEnter?.(operand);
+                return sendSignals($owner, () => {
+                    $vm.$emit("before-enter", operand);
                 }, () => {
                     $timerTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => timer($view_2, $task_2, operand_2, "enter"), observeNativeTask);
                 });
             });
         }
         function leave(): ActionDispatch<void> {
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 let generation_2: number = stateCell.value["st_generation:3"];
                 let phase_2: string = stateCell.value["st_phase:1"];
                 let pendingEffect: [
@@ -162,7 +150,7 @@ const AuthoringTransition = Vue.extend({
                     number
                 ] | undefined;
                 if (phase_2 === "closed") {
-                    return committed;
+                    return;
                 }
                 const next = generation_2 + 1;
                 generation_2 = next;
@@ -170,8 +158,8 @@ const AuthoringTransition = Vue.extend({
                 pendingEffect = [Object.freeze({ generation: next })];
                 pendingEffect_2 = [next];
                 stateCell.value = Object.freeze({ "st_phase:1": phase_2, "st_generation:3": generation_2 });
-                return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                    $inputs.$signal_beforeLeave?.(pendingEffect![0]);
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    $vm.$emit("before-leave", pendingEffect![0]);
                 }, pendingEffect_2 === undefined ? undefined : () => {
                     $timerTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => timer($view_2, $task_2, pendingEffect_2![0], "leave"), observeNativeTask);
                 });
@@ -181,7 +169,7 @@ const AuthoringTransition = Vue.extend({
             if (!$owner.active())
                 return disposed;
             readNumber(token, "AuthoringTransition.complete.token");
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 let phase_2: string = stateCell.value["st_phase:1"];
                 let pendingEffect: [
                 ] | undefined;
@@ -194,7 +182,7 @@ const AuthoringTransition = Vue.extend({
                     Data0
                 ] | undefined;
                 if (!(stateCell.value["st_generation:3"] === token)) {
-                    return committed;
+                    return;
                 }
                 const current = phase_2;
                 if (current === "entering") {
@@ -204,8 +192,8 @@ const AuthoringTransition = Vue.extend({
                     stateCell.value = Object.freeze({ "st_phase:1": phase_2, "st_generation:3": stateCell.value["st_generation:3"] });
                     return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
                         $timerTasks.cancel($afterCommit => $afterCommit());
-                    }, pendingEffect_2 === undefined ? undefined : $inputs => {
-                        $inputs.$signal_afterEnter?.(pendingEffect_2![0]);
+                    }, pendingEffect_2 === undefined ? undefined : () => {
+                        $vm.$emit("after-enter", pendingEffect_2![0]);
                     });
                 }
                 if (current === "leaving") {
@@ -216,8 +204,8 @@ const AuthoringTransition = Vue.extend({
                 stateCell.value = Object.freeze({ "st_phase:1": phase_2, "st_generation:3": stateCell.value["st_generation:3"] });
                 return sendSignals($owner, pendingEffect_3 === undefined ? undefined : () => {
                     $timerTasks.cancel($afterCommit => $afterCommit());
-                }, pendingEffect_4 === undefined ? undefined : $inputs => {
-                    $inputs.$signal_afterLeave?.(pendingEffect_4![0]);
+                }, pendingEffect_4 === undefined ? undefined : () => {
+                    $vm.$emit("after-leave", pendingEffect_4![0]);
                 });
             });
         }

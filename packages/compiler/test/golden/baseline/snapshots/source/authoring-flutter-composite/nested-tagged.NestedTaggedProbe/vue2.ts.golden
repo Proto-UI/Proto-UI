@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 type Data0 = {
@@ -83,9 +83,9 @@ const NestedTaggedProbe = Vue.extend({
             if (!$owner.active())
                 return disposed;
             next = readData2(next, "NestedTaggedProbe.apply.next");
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 outcome.value = next;
-                return committed;
+                return;
             });
         }
         Object.defineProperty($vm, NestedTaggedProbeKey, {

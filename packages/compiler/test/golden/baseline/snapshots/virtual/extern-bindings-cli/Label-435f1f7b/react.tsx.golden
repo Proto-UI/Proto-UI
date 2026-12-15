@@ -1,5 +1,5 @@
 import { labelsBrowser as readLabelExtern } from "./externs";
-import { type ActionDispatch, type ActionResult, dispatchAction, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, dispatchAction, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { useRetainedInputs, useRetainedView, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
@@ -31,7 +31,7 @@ function Label(_props: LabelProps) {
         return finishAction($owner);
     }))));
     function refresh(): ActionDispatch<void> {
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             return sendSignals($owner, () => {
                 $loadTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => load($view_2, $task_2), observeNativeTask);
             });

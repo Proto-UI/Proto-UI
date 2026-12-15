@@ -541,6 +541,24 @@ const ANATOMY_INPUT_OPS = new Set([
   'anatomy.descendantsOf',
 ]);
 
+/** A single nullary button commit needs no native sampling or press phases. */
+export function buttonCommit(body: ComponentBody) {
+  const connections = body.connections;
+  if (connections?.length !== 1 || body.view.kind !== 'element' || body.view.tag !== 'button')
+    return;
+  const connection = connections[0]!;
+  if (
+    connection.event === 'press.commit' &&
+    !connection.scope &&
+    !connection.payload &&
+    !connection.response &&
+    !body.unmounted?.length &&
+    !body.tasks.some((task) => task.lifetime === 'view') &&
+    body.behaviors.find((fn) => fn.binding.id === connection.fn)?.params.length === 0
+  )
+    return connection;
+}
+
 function childIds(body: ComponentBody): string[] {
   const result: string[] = [];
   for (const node of viewNodes(body.view)) if (node.kind === 'child') result.push(node.component);
@@ -858,7 +876,6 @@ function selectBody(
         [...facts.writes].filter((id) => observedFields.has(id)).length > 1 ||
         (facts.mayFail && facts.writes.size > 0)
     );
-  const connections = body.connections ?? [];
   const localOnly =
     !body.props.length &&
     !body.signals.length &&
@@ -875,14 +892,7 @@ function selectBody(
     body.fields.every(
       (field) => field.binding.type === 'number' || field.binding.type === 'bool'
     ) &&
-    (connections.length === 0 ||
-      (connections.length === 1 &&
-        connections[0]!.event === 'press.commit' &&
-        !connections[0]!.scope &&
-        !connections[0]!.payload &&
-        !connections[0]!.response &&
-        body.view.kind === 'element' &&
-        body.view.tag === 'button')) &&
+    (!body.connections?.length || Boolean(buttonCommit(body))) &&
     [...behaviors.entries()].every(
       ([id, facts]) =>
         !facts.mayFail &&

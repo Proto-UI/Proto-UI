@@ -277,7 +277,7 @@ test('shared public actions publish an atomic pair before guarded deliveries and
       assert.deepEqual(await trace(generated), [expected, single]);
       // Removing a guard would try to deliver to the owner retired by the first signal.
       const unguarded = generated.replace(
-        /(pendingEffect\w*) === undefined \? undefined : (?=\(?\$inputs)/g,
+        /\bpendingEffect\w* === undefined \? undefined : (?=\((?:\$inputs\w*)?\) =>|\$inputs\w* =>)/g,
         ''
       );
       assert.notEqual(unguarded, generated);

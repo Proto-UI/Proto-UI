@@ -1,5 +1,5 @@
 import { fixtureContextAliasLoad as loadExtern } from "./externs";
-import { type ActionDispatch, type ActionResult, dispatchAction, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, dispatchAction, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
@@ -38,7 +38,7 @@ const Probe = forwardRef<ProbeHandle, ProbeProps>((_props, ref) => {
         return finishAction($owner);
     }))));
     function begin(): ActionDispatch<void> {
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             return sendSignals($owner, () => {
                 $workTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => work($view_2, $task_2), observeNativeTask);
             });

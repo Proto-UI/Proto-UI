@@ -27,9 +27,7 @@ const ReturnedValues = defineComponent({
         changed: (_v: number) => true
     },
     setup(_props, { emit: $emit, expose: $expose }) {
-        const $owner = new LiveInputs(() => ({
-            $signal_changed: (value: number) => $emit("changed", value)
-        }));
+        const $owner = new LiveInputs(() => undefined);
         const count = shallowRef<number>(0);
         function increment(delta: number): ActionDispatch<number> {
             if (!$owner.active())
@@ -67,8 +65,8 @@ const ReturnedValues = defineComponent({
                 count_2 = count_2 + delta;
                 const operand_2 = count_2;
                 count.value = count_2;
-                return actionValue(sendSignals($owner, $inputs => {
-                    $inputs.$signal_changed?.(operand);
+                return actionValue(sendSignals($owner, () => {
+                    $emit("changed", operand);
                 }), operand_2);
             });
         }

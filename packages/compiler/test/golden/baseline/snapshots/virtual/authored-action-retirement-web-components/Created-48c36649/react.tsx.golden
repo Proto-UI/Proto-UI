@@ -34,7 +34,7 @@ const Created = forwardRef<CreatedHandle, CreatedProps>((props, ref) => {
     const [phase, set_phase] = useState<string>(() => seed);
     const phaseRef = useRef(phase);
     function boot(): ActionDispatch<void> {
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             let phase_2: string = phaseRef.current;
             const before = phase_2;
             phase_2 = "ready";
@@ -46,7 +46,7 @@ const Created = forwardRef<CreatedHandle, CreatedProps>((props, ref) => {
         });
     }
     function settle(): ActionDispatch<void> {
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             let phase_2: string = phaseRef.current;
             const before = phase_2;
             phase_2 = "settled";

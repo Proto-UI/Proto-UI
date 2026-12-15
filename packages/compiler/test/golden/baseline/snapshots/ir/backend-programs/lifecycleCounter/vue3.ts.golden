@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
@@ -19,20 +19,18 @@ const LifecycleCounter = defineComponent({
         ended: (_v: string) => true
     },
     setup(_props, { emit: $emit, expose: $expose }) {
-        const $owner = new LiveInputs(() => ({
-            $signal_ended: (value: string) => $emit("ended", value)
-        }));
+        const $owner = new LiveInputs(() => undefined);
         const count = shallowRef<string>("initial");
         function created(): ActionDispatch<void> {
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 count.value = "mounted";
-                return committed;
+                return;
             });
         }
         function unmounted($dispatch = dispatchAction): ActionDispatch<void> {
-            return $dispatch($owner, (): ActionResult<void> => {
-                return sendSignals($owner, $inputs => {
-                    $inputs.$signal_ended?.("ended");
+            return $dispatch($owner, () => {
+                return sendSignals($owner, () => {
+                    $emit("ended", "ended");
                 });
             });
         }

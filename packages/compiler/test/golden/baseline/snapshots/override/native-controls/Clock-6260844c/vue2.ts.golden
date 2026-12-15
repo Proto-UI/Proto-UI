@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
 import Vue, { type CreateElement, type VNode } from "vue";
 export interface ClockProjection {
 }
@@ -24,13 +24,13 @@ const Clock = Vue.extend({
             })
         });
         function sample(): ActionDispatch<void> {
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 let sample_3: number = sample_2.value.value;
                 sample_3 = performance.now();
                 sample_2.value = Object.freeze({
                     value: sample_3
                 });
-                return committed;
+                return;
             });
         }
         Object.defineProperty($vm, ClockKey, {

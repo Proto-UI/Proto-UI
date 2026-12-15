@@ -33,11 +33,7 @@ const ReturnedValues = Vue.extend({
     },
     data() {
         const $vm = this;
-        const $owner = new LiveInputs(() => ({
-            $signal_changed: (value: number) => {
-                $vm.$emit("changed", value);
-            }
-        }));
+        const $owner = new LiveInputs(() => undefined);
         const count = Vue.observable({
             value: Object.freeze({
                 value: 0 as number
@@ -83,8 +79,8 @@ const ReturnedValues = Vue.extend({
                 count.value = Object.freeze({
                     value: count_2
                 });
-                return actionValue(sendSignals($owner, $inputs => {
-                    $inputs.$signal_changed?.(operand);
+                return actionValue(sendSignals($owner, () => {
+                    $vm.$emit("changed", operand);
                 }), operand_2);
             });
         }

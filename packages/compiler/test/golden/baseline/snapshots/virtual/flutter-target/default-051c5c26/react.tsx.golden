@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, dispatchAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, dispatchAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type Ref, createElement, forwardRef, useRef, useState } from "react";
@@ -18,7 +18,7 @@ const Badge = forwardRef<BadgeHandle, BadgeProps>((_props, ref) => {
     const [count, set_count] = useState<number>(() => 0);
     const countRef = useRef(count);
     function act(): ActionDispatch<void> {
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             let count_2: number = countRef.current;
             count_2 = 1;
             set_count(countRef.current = count_2);

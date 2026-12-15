@@ -39,7 +39,7 @@ function Panel(props: PanelProps) {
     const label = Object.hasOwn(props, "label") ? readText(props.label, "Panel.label") : "";
     const fallback = Object.hasOwn(props, "fallback") ? readText(props.fallback, "Panel.fallback") : "Idle";
     return createElement("span", {
-        className: Object.freeze(["chip"]).join(" ")
+        className: "chip"
     }, text_2(label, fallback));
 }
 export { Panel };

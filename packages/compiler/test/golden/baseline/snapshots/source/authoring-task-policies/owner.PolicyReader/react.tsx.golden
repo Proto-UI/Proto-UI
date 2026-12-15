@@ -1,5 +1,5 @@
 import { fixtureLoadKeyedItem as loadItemExtern } from "./externs";
-import { type ActionDispatch, type ActionResult, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
@@ -90,7 +90,7 @@ const PolicyReader = forwardRef<PolicyReaderHandle, PolicyReaderProps>((_props, 
         if (!$owner.active())
             return disposed;
         readText(id, "PolicyReader.queue.id");
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             const operand = id;
             return sendSignals($owner, () => {
                 $orderedTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => ordered($view_3, $task_3, operand), observeNativeTask);
@@ -98,7 +98,7 @@ const PolicyReader = forwardRef<PolicyReaderHandle, PolicyReaderProps>((_props, 
         });
     }
     function cancelOrdered(): ActionDispatch<void> {
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             return sendSignals($owner, () => {
                 $orderedTasks.cancel($afterCommit => $afterCommit());
             });
@@ -108,7 +108,7 @@ const PolicyReader = forwardRef<PolicyReaderHandle, PolicyReaderProps>((_props, 
         if (!$owner.active())
             return disposed;
         readText(id, "PolicyReader.restartOrdered.id");
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             const operand = id;
             return sendSignals($owner, () => {
                 $orderedTasks.cancel($afterCommit => $afterCommit());
@@ -121,7 +121,7 @@ const PolicyReader = forwardRef<PolicyReaderHandle, PolicyReaderProps>((_props, 
         if (!$owner.active())
             return disposed;
         readText(id, "PolicyReader.submit.id");
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             const operand = id;
             return sendSignals($owner, () => {
                 $concurrentTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => concurrent($view_3, $task_3, operand), observeNativeTask);

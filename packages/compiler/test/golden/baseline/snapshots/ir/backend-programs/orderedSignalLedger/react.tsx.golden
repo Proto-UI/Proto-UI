@@ -60,7 +60,7 @@ const Ledger = forwardRef<LedgerHandle, LedgerProps>((props, ref) => {
         return $run();
     }
     function apply(): ActionDispatch<void> {
-        return dispatchAction($owner, ($inputs): ActionResult<void> => {
+        return dispatchAction($owner, $inputs => {
             let value_2: string = valueRef.current;
             let count_2: number = countRef.current;
             let pendingEffect: [
@@ -82,7 +82,7 @@ const Ledger = forwardRef<LedgerHandle, LedgerProps>((props, ref) => {
         });
     }
     function bump(): ActionDispatch<void> {
-        return dispatchAction($owner, ($inputs): ActionResult<void> => {
+        return dispatchAction($owner, $inputs => {
             let shadow_2: string = shadowRef.current;
             let count_2: number = countRef.current;
             shadow_2 = $inputs.next;
@@ -119,13 +119,13 @@ const Ledger = forwardRef<LedgerHandle, LedgerProps>((props, ref) => {
         return $run();
     }
     function guarded(): ActionDispatch<void> {
-        return dispatchAction($owner, ($inputs): ActionResult<void> => {
+        return dispatchAction($owner, $inputs => {
             let value_2: string = valueRef.current;
             let pendingEffect: [
                 string
             ] | undefined;
             if ($inputs.locked) {
-                return committed;
+                return;
             }
             else {
                 value_2 = $inputs.next;
@@ -138,7 +138,7 @@ const Ledger = forwardRef<LedgerHandle, LedgerProps>((props, ref) => {
         });
     }
     function ordered(): ActionDispatch<void> {
-        return dispatchAction($owner, ($inputs): ActionResult<void> => {
+        return dispatchAction($owner, $inputs => {
             let value_2: string = valueRef.current;
             let count_2: number = countRef.current;
             let pendingEffect: [

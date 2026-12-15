@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 function text(count_2: number): string {
@@ -35,11 +35,11 @@ const Panel = Vue.extend({
             })
         });
         function inc(): ActionDispatch<void> {
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 count.value = Object.freeze({
                     value: count.value.value + 1
                 });
-                return committed;
+                return;
             });
         }
         Object.defineProperty($vm, PanelKey, {

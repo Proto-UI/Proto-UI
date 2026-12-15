@@ -45,10 +45,7 @@ const Panel = Vue.extend({
         const $vm = this;
         const $readInputs = () => ({
             value: $vm.value as unknown === undefined ? omittedInput : presentInput(readText($vm.value, "Panel.value")),
-            fallback: $vm.fallback as unknown === undefined ? "init" : readText($vm.fallback, "Panel.fallback"),
-            $signal_change: (value: string) => {
-                $vm.$emit("change", value);
-            }
+            fallback: $vm.fallback as unknown === undefined ? "init" : readText($vm.fallback, "Panel.fallback")
         });
         const $initialInputs = $readInputs();
         const local: string = initialize_local($initialInputs.value, $initialInputs.fallback);

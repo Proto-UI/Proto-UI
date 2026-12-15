@@ -61,7 +61,7 @@ const Badge = forwardRef<BadgeHandle, BadgeProps>((props, ref) => {
             tone: tone
         }))
     }, createElement("i", {
-        className: Object.freeze(["shenko-status-dot"]).join(" ")
+        className: "shenko-status-dot"
     }), label));
 });
 export { Badge };

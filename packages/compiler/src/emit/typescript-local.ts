@@ -11,7 +11,7 @@ import {
   type ViewNode,
   type ValueType,
 } from '../ir.ts';
-import { trivialPureValue, type BodyAnalysis, type LoweredUnit } from '../middle.ts';
+import { buttonCommit, trivialPureValue, type BodyAnalysis, type LoweredUnit } from '../middle.ts';
 import type { EsmExternBindings } from '../targets/extern-bindings.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
@@ -122,7 +122,11 @@ export interface NativeLifecycle {
 }
 export interface LocalHost {
   input(spec: NativeInput): ts.Expression;
-  signal(spec: NativeSignal, component: string): ts.Expression | undefined;
+  /** Input callback (React) or instance-bound event delivery (Vue). */
+  signal(
+    spec: NativeSignal,
+    component: string
+  ): ts.Expression | ((args: readonly ts.Expression[]) => ts.Expression) | undefined;
   contextKey(
     key: ContextKeyIR,
     type: ts.TypeNode,
@@ -192,6 +196,7 @@ export interface LocalPublicHandle {
  * do not determine whether its actions can execute transactionally. */
 function ownsInstance(ir: LoweredUnit['ir']): boolean {
   return Boolean(
+    ir.connections?.length ||
     ir.controlled?.length ||
     ir.props.some((input) => input.controlMode === 'fixed-instance') ||
     ir.actions.length ||
@@ -220,7 +225,7 @@ export function supportsLocalModule(unit: LoweredUnit): boolean {
   if (
     ir.capabilities.length ||
     ir.observers?.length ||
-    ir.connections?.length ||
+    (ir.connections?.length && !buttonCommit(ir)) ||
     ir.props.some((input) => input.controlMode && !inputShape(ir, input).presence) ||
     (pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length)
   )
@@ -466,24 +471,37 @@ export function lowerLocalModule(
   const models = new Map(
     ir.controlled?.map(({ signal, prop }) => [signal, controlledNames.get(prop)!])
   );
-  const signals = new Map<string, { key: string; unit: boolean }>();
+  const signals = new Map<string, (value: () => ts.Expression) => ts.Expression>();
+  const current = names.take('$inputs');
   const listeners: ts.PropertyAssignment[] = [];
-  for (const { id, name, type } of ir.signals) {
+  for (const { id: target, name, type } of ir.signals) {
     const unit = type === 'unit';
     const callback = host.signal(
-      { name, type: typeOf(type), unit, model: models.get(id) },
+      { name, type: typeOf(type), unit, model: models.get(target) },
       publicName
     );
     if (!callback) continue;
+    if (typeof callback === 'function') {
+      signals.set(target, (value) => callback(unit ? [] : [value()]));
+      continue;
+    }
     if (!publicOwner) {
       inputs.push(exprStmt(callback));
       continue;
     }
     let key = names.take(`$signal_${name}`);
     while (ir.props.some((p) => p.name === key)) key = names.take(`$signal_${name}`);
-    signals.set(id, { key, unit });
+    signals.set(target, (value) =>
+      f.createCallChain(
+        member(id(current), key),
+        f.createToken(ts.SyntaxKind.QuestionDotToken),
+        undefined,
+        unit ? [] : [value()]
+      )
+    );
     listeners.push(property(key, callback));
   }
+  const readsListener = listeners.length > 0;
   const appearance = () =>
     host.appearance(f.createTypeReferenceNode(projectionName), `${publicName}.appearance`);
   if (fixed.length && ir.projections.length) listeners.push(property('appearance', appearance()));
@@ -507,7 +525,6 @@ export function lowerLocalModule(
   const contextReads: ts.Statement[] = [],
     sources: ts.PropertyAssignment[] = [];
   const logicalContexts: Environment = new Map();
-  const current = names.take('$inputs');
   for (const context of ir.consumes) {
     const key = contextKeys.get(context.key),
       keyInfo = ir.keys.find((item) => item.binding.id === context.key);
@@ -547,7 +564,7 @@ export function lowerLocalModule(
       true
     );
   const ownerInputs = (places: Environment) =>
-    ir.props.length || ir.signals.length || sources.length ? inputObject(places) : id('undefined');
+    ir.props.length || listeners.length || sources.length ? inputObject(places) : id('undefined');
   const invoke = (
     fn: string,
     values: readonly ts.Expression[],
@@ -847,16 +864,8 @@ export function lowerLocalModule(
     const delivery: TsDelivery = {
       owner,
       support: actions,
-      input: param(current),
-      signal(target, value) {
-        const { key, unit } = signals.get(target)!;
-        return f.createCallChain(
-          member(id(current), key),
-          f.createToken(ts.SyntaxKind.QuestionDotToken),
-          undefined,
-          unit ? [] : [value()]
-        );
-      },
+      ...(readsListener && { input: param(current) }),
+      signal: (target, value) => signals.get(target)!(value),
       task: (kind, target, args, scope) =>
         tsTaskCall(
           groups.get(target)!,
@@ -1043,7 +1052,7 @@ export function lowerLocalModule(
         locals = new Map<string, string>(),
         environment = new Map(snapshot),
         result = typeOf(fn.binding.type),
-        resultType = f.createTypeReferenceNode(actions('ActionResult', true), [result]),
+        implicitUnit = reenter && fn.binding.type === 'unit',
         dispatchType = f.createTypeReferenceNode(actions('ActionDispatch', true), [result]),
         prefix: ts.Statement[] = [],
         actionBody: ts.Statement[] = [];
@@ -1130,7 +1139,7 @@ export function lowerLocalModule(
             },
             commit: {
               delivery,
-              result: fn.binding.type === 'unit' ? 'unit' : 'value',
+              result: implicitUnit ? 'void' : fn.binding.type === 'unit' ? 'unit' : 'value',
               ...(stageWrites && { publish: (fields) => publish(fields, environment) }),
             },
           }
@@ -1152,7 +1161,9 @@ export function lowerLocalModule(
         undefined,
         undefined,
         runParams,
-        resultType,
+        implicitUnit
+          ? undefined
+          : f.createTypeReferenceNode(actions('ActionResult', true), [result]),
         undefined,
         block(actionBody)
       );
@@ -1268,11 +1279,15 @@ export function lowerLocalModule(
       );
     else {
       if (node.tag === 'button') attributes.push(['type', f.createStringLiteral('button')]);
-      if (node.style)
+      if (node.style) {
+        const style = trivialPureValue(functions.get(node.style));
         attributes.push([
           'className',
-          call(member(read(node.style), 'join'), [f.createStringLiteral(' ')]),
+          style?.kind === 'lit' && style.value.kind === 'tokens'
+            ? f.createStringLiteral(style.value.values.join(' '))
+            : call(member(read(node.style), 'join'), [f.createStringLiteral(' ')]),
         ]);
+      }
       if (node === ir.view && publicAppearance)
         attributes.push([
           'style',

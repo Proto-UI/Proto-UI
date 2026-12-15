@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
 import { requireProvider } from "@proto.ui/compiler/support/context";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onBeforeUnmount, shallowRef } from "vue";
@@ -38,27 +38,27 @@ const Input = defineComponent({
         }));
         const out = shallowRef<number>(0);
         function runDbl(): ActionDispatch<void> {
-            return dispatchAction($owner, ($inputs): ActionResult<void> => {
+            return dispatchAction($owner, $inputs => {
                 let out_2: number = out.value;
                 out_2 = dbl($inputs.context_a());
                 out.value = out_2;
-                return committed;
+                return;
             });
         }
         function runDrop(): ActionDispatch<void> {
-            return dispatchAction($owner, ($inputs): ActionResult<void> => {
+            return dispatchAction($owner, $inputs => {
                 let out_2: number = out.value;
                 out_2 = drop($inputs.context_a(), 1);
                 out.value = out_2;
-                return committed;
+                return;
             });
         }
         function runDiff(): ActionDispatch<void> {
-            return dispatchAction($owner, ($inputs): ActionResult<void> => {
+            return dispatchAction($owner, $inputs => {
                 let out_2: number = out.value;
                 out_2 = diff($inputs.context_a(), $inputs.context_b());
                 out.value = out_2;
-                return committed;
+                return;
             });
         }
         onBeforeUnmount(() => {

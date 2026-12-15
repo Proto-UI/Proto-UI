@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { ownMember, readBool, readObject } from "@proto.ui/compiler/support/values";
 import { type InjectionKey, defineComponent, h, onBeforeUnmount, onMounted, provide, shallowRef } from "vue";
 const ACTIVE: InjectionKey<() => Data0> = Symbol("active");
@@ -26,25 +26,22 @@ const Observed = defineComponent({
         ready: (_v: string) => true
     },
     setup(_props, { emit: $emit, expose: $expose }) {
-        const $owner = new LiveInputs(() => ({
-            $signal_changed: (value: boolean) => $emit("changed", value),
-            $signal_ready: (value: string) => $emit("ready", value)
-        }));
+        const $owner = new LiveInputs(() => undefined);
         const active = shallowRef<boolean>(false);
         function boot(): ActionDispatch<void> {
-            return dispatchAction($owner, (): ActionResult<void> => {
-                return sendSignals($owner, $inputs => {
-                    $inputs.$signal_ready?.("settled");
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $emit("ready", "settled");
                 });
             });
         }
         function toggle(): ActionDispatch<void> {
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 let active_2: boolean = active.value;
                 active_2 = true;
                 active.value = active_2;
-                return sendSignals($owner, $inputs => {
-                    $inputs.$signal_changed?.(true);
+                return sendSignals($owner, () => {
+                    $emit("changed", true);
                 });
             });
         }

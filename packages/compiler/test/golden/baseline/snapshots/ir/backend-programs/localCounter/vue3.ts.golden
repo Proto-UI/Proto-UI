@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 export interface LocalCounterProjection {
@@ -26,9 +26,9 @@ const LocalCounter = defineComponent({
         const $initialInputs = $owner.read();
         const count = shallowRef<number>($initialInputs.initial);
         function increment(): ActionDispatch<void> {
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 count.value = count.value + 1;
-                return committed;
+                return;
             });
         }
         onBeforeUnmount(() => {

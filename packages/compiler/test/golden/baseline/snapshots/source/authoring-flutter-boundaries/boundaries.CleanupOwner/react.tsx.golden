@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, committed, dispatchAction, dispatchViewCleanup, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, dispatchAction, dispatchViewCleanup, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { readCallback } from "@proto.ui/compiler/support/values";
@@ -23,23 +23,23 @@ const CleanupOwner = forwardRef<CleanupOwnerHandle, CleanupOwnerProps>((_props, 
     const [value, set_value] = useState<number>(() => 0);
     const valueRef = useRef(value);
     function cleanupFirst($dispatch = dispatchAction): ActionDispatch<void> {
-        return $dispatch($owner, (): ActionResult<void> => {
+        return $dispatch($owner, () => {
             return sendSignals($owner, $inputs => {
                 $inputs.$signal_notice?.("first");
             });
         });
     }
     function cleanupSecond($dispatch = dispatchAction): ActionDispatch<void> {
-        return $dispatch($owner, (): ActionResult<void> => {
+        return $dispatch($owner, () => {
             return sendSignals($owner, $inputs => {
                 $inputs.$signal_notice?.("second");
             });
         });
     }
     function increment(): ActionDispatch<void> {
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             set_value(valueRef.current = valueRef.current + 1);
-            return committed;
+            return;
         });
     }
     const $handle = useRef<CleanupOwnerHandle | null>(null);

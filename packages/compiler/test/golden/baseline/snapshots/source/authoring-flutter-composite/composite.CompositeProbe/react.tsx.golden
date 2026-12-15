@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, committed, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
 import { useFixedInputs } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { HostValueError, omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText, readTokens } from "@proto.ui/compiler/support/values";
@@ -223,7 +223,7 @@ const CompositeProbe = forwardRef<CompositeProbeHandle, CompositeProbeProps>((pr
         if (!$owner.active())
             return disposed;
         next = readData13(next, "CompositeProbe.apply.next");
-        return dispatchAction($owner, ($inputs): ActionResult<void> => {
+        return dispatchAction($owner, $inputs => {
             let current_2: Data5 = currentRef.current;
             let lastOutcome_2: Data8 = lastOutcomeRef.current;
             let pendingEffect: [
@@ -232,7 +232,7 @@ const CompositeProbe = forwardRef<CompositeProbeHandle, CompositeProbeProps>((pr
             const gate_2 = $inputs.gate;
             if (gate_2.kind === "present") {
                 if (gate_2.value === "locked") {
-                    return committed;
+                    return;
                 }
             }
             switch (next.kind) {

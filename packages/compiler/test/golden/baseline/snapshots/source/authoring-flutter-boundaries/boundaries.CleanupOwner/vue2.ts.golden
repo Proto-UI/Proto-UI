@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, dispatchViewCleanup, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
@@ -29,36 +29,32 @@ const CleanupOwner = Vue.extend({
     },
     data() {
         const $vm = this;
-        const $owner = new LiveInputs(() => ({
-            $signal_notice: (value: string) => {
-                $vm.$emit("notice", value);
-            }
-        }));
+        const $owner = new LiveInputs(() => undefined);
         const value = Vue.observable({
             value: Object.freeze({
                 value: 0 as number
             })
         });
         function cleanupFirst($dispatch = dispatchAction): ActionDispatch<void> {
-            return $dispatch($owner, (): ActionResult<void> => {
-                return sendSignals($owner, $inputs => {
-                    $inputs.$signal_notice?.("first");
+            return $dispatch($owner, () => {
+                return sendSignals($owner, () => {
+                    $vm.$emit("notice", "first");
                 });
             });
         }
         function cleanupSecond($dispatch = dispatchAction): ActionDispatch<void> {
-            return $dispatch($owner, (): ActionResult<void> => {
-                return sendSignals($owner, $inputs => {
-                    $inputs.$signal_notice?.("second");
+            return $dispatch($owner, () => {
+                return sendSignals($owner, () => {
+                    $vm.$emit("notice", "second");
                 });
             });
         }
         function increment(): ActionDispatch<void> {
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 value.value = Object.freeze({
                     value: value.value.value + 1
                 });
-                return committed;
+                return;
             });
         }
         const $viewEpoch = bindViewEpoch(undefined, () => observeNativeActions(cleanupFirst(dispatchViewCleanup), cleanupSecond(dispatchViewCleanup)));

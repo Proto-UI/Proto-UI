@@ -14,6 +14,7 @@ import { CodeWriter } from '../src/emit/code-writer.ts';
 import { supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { authoredFlutterCompositeSource } from './fixtures/authoring-source.mjs';
 import { returnedValues, scalarPublicValues } from './fixtures/public-action-values.mjs';
+import { readBaseline } from './golden/archive.mjs';
 import { lowerReference } from './reference/lower.mjs';
 import {
   contextProvider,
@@ -527,12 +528,17 @@ const multiTaskMount = {
 };
 
 const multiTaskClient = `import { NativeTaskMultiAwait } from 'generated:NativeTaskMultiAwait';
-  window.exerciseMultiNativeTask = async () => { const events = [], instance = mount(value => events.push(value));
-    try { instance.start(); instance.start(); await new Promise(resolve => setTimeout(resolve, 25));
-      const done = instance.host.textContent; instance.dispose();
-      const retiredEvents = [], retired = mount(value => retiredEvents.push(value)); retired.start(); retired.dispose();
-      await new Promise(resolve => setTimeout(resolve, 25)); return { done, events, retiredEvents }; }
-    finally { instance.dispose(); } };
+  const events = [], retiredEvents = [], instance = mount(value => events.push(value));
+  instance.start(); instance.start();
+  window.multiTask = {
+    events, retiredEvents,
+    text: () => instance.host.textContent,
+    retire() {
+      instance.dispose();
+      const retired = mount(value => retiredEvents.push(value));
+      retired.start(); retired.dispose();
+    },
+  };
 `;
 
 async function bundleGenerated(target, generated, { mount, client, namespace, keyedLoader }) {
@@ -1675,12 +1681,18 @@ test('native tasks resume across sequential awaits and supersede stale work', as
         errors = [];
       page.on('pageerror', (error) => errors.push(error.message));
       try {
+        await page.clock.install({ time: new Date('2025-01-01T00:00:00Z') });
+        await page.clock.pauseAt(new Date('2025-01-01T00:01:00Z'));
         await page.addScriptTag({ content: bundle.outputFiles[0].text });
-        assert.deepEqual(await page.evaluate(() => window.exerciseMultiNativeTask()), {
-          done: 'done',
-          events: [7, 8],
-          retiredEvents: [],
+        await page.clock.runFor(25);
+        await page.waitForFunction(() => window.multiTask.text() === 'done', null, {
+          polling: 10,
+          timeout: 2000,
         });
+        assert.deepEqual(await page.evaluate(() => window.multiTask.events), [7, 8]);
+        await page.evaluate(() => window.multiTask.retire());
+        await page.clock.runFor(25);
+        assert.deepEqual(await page.evaluate(() => window.multiTask.retiredEvents), []);
         assert.deepEqual(errors, []);
       } finally {
         await page.close();
@@ -2429,6 +2441,87 @@ const compositeMount = {
         update(next) { inputs.value = next; return nextTick(); } };
     }`,
 };
+
+test('golden Panel routes a lone press through the live helper guard until retirement', async (t) => {
+  const snapshot = 'virtual/producer/Panel-5d2ddeaa/ir.json.golden';
+  const text = readBaseline().get(snapshot);
+  assert.notEqual(text, undefined, snapshot);
+  const ir = JSON.parse(text);
+  assert.equal(ir.version, 6);
+  const locked = ir.props.find((prop) => prop.name === 'locked').id;
+  const create = lowerReference(ir),
+    panel = create({ props: { [locked]: true } });
+  const expected = [panel.text];
+  panel.dispatch('press.commit');
+  expected.push(panel.text);
+  panel.updateProps({ [locked]: false });
+  expected.push(panel.text);
+  const press = panel.dispatch;
+  press('press.commit');
+  expected.push(panel.text);
+  panel.dispose();
+  const fresh = create({ props: { [locked]: false } });
+  assert.equal(press('press.commit').status, 'disposed');
+  expected.push(fresh.text);
+  fresh.dispose();
+  assert.deepEqual(expected, ['idle', 'idle', 'idle', 'done', 'idle']);
+
+  const client = `import { Panel as CompositeProbe } from 'generated:Panel';
+    window.mountPanel = locked => {
+      const host = document.body.appendChild(document.createElement('main'));
+      return { ...mount(host, { locked }), button: host.querySelector('button') };
+    };`;
+  forbidLegacyWriter(t);
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const [target, emit] of Object.entries(modernTargets))
+    await t.test(target, async () => {
+      const generated = emit(ir);
+      typecheckNativeModule(generated, target);
+      async function exercise(source) {
+        const bundle = await bundleGenerated(target, source, {
+          mount: compositeMount,
+          client,
+          namespace: 'panel',
+        });
+        const page = await browser.newPage(),
+          errors = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        try {
+          await page.addScriptTag({ content: bundle.outputFiles[0].text });
+          const trace = await page.evaluate(async () => {
+            const panel = window.mountPanel(true),
+              button = panel.button;
+            const click = async () => {
+              button.click();
+              await new Promise((resolve) => setTimeout(resolve, 0));
+            };
+            const values = [button.textContent];
+            await click();
+            values.push(button.textContent);
+            await panel.update({ locked: false });
+            values.push(button.textContent);
+            await click();
+            values.push(button.textContent);
+            panel.dispose();
+            const fresh = window.mountPanel(false);
+            await click();
+            values.push(fresh.button.textContent);
+            fresh.dispose();
+            return values;
+          });
+          assert.deepEqual(errors, []);
+          return trace;
+        } finally {
+          await page.close();
+        }
+      }
+      assert.deepEqual(await exercise(generated), expected);
+      const mutated = generated.replace('"done"', '"changed"');
+      assert.notEqual(mutated, generated);
+      assert.deepEqual(await exercise(mutated), expected.with(3, 'changed'));
+    });
+});
 
 const compositeClient = `import { CompositeProbe } from 'generated:CompositeProbe';
   window.diagnostics = [];

@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
 import { HostValueError, acceptedInputs, omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText, readTokens } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 function sameTokens(a: readonly string[], b: readonly string[]): boolean {
@@ -242,9 +242,6 @@ const CompositeProbe = Vue.extend({
             optA: $vm.optA as unknown === undefined ? omittedInput : presentInput(readText($vm.optA, "CompositeProbe.optA")),
             optB: $vm.optB as unknown === undefined ? omittedInput : presentInput(readText($vm.optB, "CompositeProbe.optB")),
             ok: $vm.ok as unknown === undefined ? true : readBool($vm.ok, "CompositeProbe.ok"),
-            $signal_changed: (value: Data12) => {
-                $vm.$emit("changed", value);
-            },
             appearance: readCallback($vm.appearance, "CompositeProbe.appearance")
         }), ($before, $after) => {
             if ($before.gate.kind !== $after.gate.kind)
@@ -263,7 +260,7 @@ const CompositeProbe = Vue.extend({
             if (!$owner.active())
                 return disposed;
             next = readData13(next, "CompositeProbe.apply.next");
-            return dispatchAction($owner, ($inputs): ActionResult<void> => {
+            return dispatchAction($owner, $inputs => {
                 let current_2: Data5 = stateCell.value["st_current:1"];
                 let lastOutcome_2: Data8 = stateCell.value["st_lastOutcome:3"];
                 let pendingEffect: [
@@ -272,7 +269,7 @@ const CompositeProbe = Vue.extend({
                 const gate_2 = $inputs.gate;
                 if (gate_2.kind === "present") {
                     if (gate_2.value === "locked") {
-                        return committed;
+                        return;
                     }
                 }
                 switch (next.kind) {
@@ -289,8 +286,8 @@ const CompositeProbe = Vue.extend({
                 }
                 pendingEffect = [summary($inputs.leftNum, $inputs.leftText, current_2, lastOutcome_2)];
                 stateCell.value = Object.freeze({ "st_current:1": current_2, "st_lastOutcome:3": lastOutcome_2 });
-                return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                    $inputs.$signal_changed?.(pendingEffect![0]);
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    $vm.$emit("changed", pendingEffect![0]);
                 });
             });
         }

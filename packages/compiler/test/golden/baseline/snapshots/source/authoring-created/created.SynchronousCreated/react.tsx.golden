@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
@@ -27,7 +27,7 @@ const SynchronousCreated = forwardRef<SynchronousCreatedHandle, SynchronousCreat
     const [phase, set_phase] = useState<string>(() => seed);
     const phaseRef = useRef(phase);
     function boot(): ActionDispatch<void> {
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             let phase_2: string = phaseRef.current;
             const before = phase_2;
             phase_2 = "ready";
@@ -39,7 +39,7 @@ const SynchronousCreated = forwardRef<SynchronousCreatedHandle, SynchronousCreat
         });
     }
     function settle(): ActionDispatch<void> {
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             let phase_2: string = phaseRef.current;
             const before = phase_2;
             phase_2 = "settled";

@@ -76,7 +76,7 @@ const Text = defineComponent({
                     tone: $renderInputs.tone
                 }))
             }, [h("i", {
-                    class: Object.freeze(["shenko-status-dot"]).join(" ")
+                    class: "shenko-status-dot"
                 }, []), $renderInputs.label]);
         })();
     }

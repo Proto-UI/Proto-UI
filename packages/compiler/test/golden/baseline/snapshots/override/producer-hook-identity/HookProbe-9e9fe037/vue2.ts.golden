@@ -29,11 +29,7 @@ const HookProbe = Vue.extend({
     },
     data() {
         const $vm = this;
-        const $owner = new LiveInputs(() => ({
-            $signal_empty: () => {
-                $vm.$emit("empty");
-            }
-        }));
+        const $owner = new LiveInputs(() => undefined);
         const count = Vue.observable({
             value: Object.freeze({
                 value: 0 as number

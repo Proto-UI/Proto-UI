@@ -237,18 +237,15 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         }
         if (!hasOwner) return;
         if (!legacy) emit ??= id(names.take('$emit'));
-        const dispatches = events.map((name) =>
-          call(emit ?? member(vm, '$emit'), [
-            f.createStringLiteral(name),
-            ...(spec.unit ? [] : [id('value')]),
-          ])
-        );
-        return arrow(
+        const send = (name: string, args: readonly ts.Expression[]) =>
+          call(emit ?? member(vm, '$emit'), [f.createStringLiteral(name), ...args]);
+        if (events.length === 1) return (args) => send(events[0]!, args);
+        // Both public events observe the very same prepared payload, even on reentry.
+        const publish = arrow(
           spec.unit ? [] : [param('value', spec.type)],
-          legacy || dispatches.length > 1
-            ? block(dispatches.map((call) => stmt(call)))
-            : dispatches[0]!
+          block(events.map((name) => stmt(send(name, spec.unit ? [] : [id('value')]))))
         );
+        return (args) => call(publish, args);
       },
       contextKey(key, type, _check, _same) {
         const local = names.take(key.binding.name),

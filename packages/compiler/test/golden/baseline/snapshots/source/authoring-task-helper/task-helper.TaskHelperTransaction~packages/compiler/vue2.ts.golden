@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
@@ -64,7 +64,7 @@ const TaskHelperTransaction = Vue.extend({
             return finishAction($owner);
         })));
         function created(): ActionDispatch<void> {
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 return sendSignals($owner, () => {
                     $copyTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => copy($view_2, $task_2, "created", "unreached", true), observeNativeTask);
                 });
@@ -76,7 +76,7 @@ const TaskHelperTransaction = Vue.extend({
             readText(first, "TaskHelperTransaction.submit.first");
             readText(last, "TaskHelperTransaction.submit.last");
             readBool(early, "TaskHelperTransaction.submit.early");
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 const operand = first;
                 const operand_2 = last;
                 const operand_3 = early;

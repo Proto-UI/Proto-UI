@@ -57,7 +57,7 @@ const NativeTaskMultiAwait = forwardRef<NativeTaskMultiAwaitHandle, NativeTaskMu
         return $view.$outcome;
     })), true));
     function begin(): ActionDispatch<void> {
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             return sendSignals($owner, () => {
                 $loadTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => load($view_2, $task_2, 7), observeNativeTask);
             });

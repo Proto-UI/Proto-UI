@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
@@ -111,7 +111,7 @@ const Input = (Vue as VueConstructor<Vue & {
             })
         });
         function probe(): ActionDispatch<void> {
-            return dispatchAction($owner, ($inputs): ActionResult<void> => {
+            return dispatchAction($owner, $inputs => {
                 let out_2: number = out.value.value;
                 if ($inputs.context_flag()) {
                 }
@@ -131,7 +131,7 @@ const Input = (Vue as VueConstructor<Vue & {
                 out.value = Object.freeze({
                     value: out_2
                 });
-                return committed;
+                return;
             });
         }
         Object.defineProperty($vm, InputKey, {

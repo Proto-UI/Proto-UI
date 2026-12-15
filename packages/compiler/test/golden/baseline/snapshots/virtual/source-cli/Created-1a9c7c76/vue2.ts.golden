@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 export interface CreatedProjection {
@@ -36,9 +36,9 @@ const Created = Vue.extend({
             if (!$owner.active())
                 return disposed;
             readText(a0, "Created.act.a0");
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 phase.value = a0;
-                return committed;
+                return;
             });
         }
         Object.defineProperty($vm, CreatedKey, {

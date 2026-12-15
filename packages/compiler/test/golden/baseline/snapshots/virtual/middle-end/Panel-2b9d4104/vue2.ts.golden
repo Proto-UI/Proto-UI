@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 export interface PanelProjection {
@@ -43,14 +43,14 @@ const Panel = Vue.extend({
             }
         });
         function apply(): ActionDispatch<void> {
-            return dispatchAction($owner, ($inputs): ActionResult<void> => {
+            return dispatchAction($owner, $inputs => {
                 let first_2: number = stateCell.value["st_first:1"];
                 let second_2: number = stateCell.value["st_second:3"];
                 const n = $inputs.base + 5;
                 first_2 = n;
                 second_2 = n + 1;
                 stateCell.value = Object.freeze({ "st_first:1": first_2, "st_second:3": second_2 });
-                return committed;
+                return;
             });
         }
         Object.defineProperty($vm, PanelKey, {

@@ -58,7 +58,7 @@ const CSSStyleDeclaration = forwardRef<CSSStyleDeclarationHandle, CSSStyleDeclar
             tone: tone
         }))
     }, createElement("i", {
-        className: Object.freeze(["shenko-status-dot"]).join(" ")
+        className: "shenko-status-dot"
     }), label));
 });
 export { CSSStyleDeclaration };

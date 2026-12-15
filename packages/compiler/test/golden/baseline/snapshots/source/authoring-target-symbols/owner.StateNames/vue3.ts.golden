@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 function text(value_3: number): string {
@@ -33,31 +33,31 @@ const StateNames = defineComponent({
             readonly "st_value:3": number;
         }>(Object.freeze({ "st_value:1": value, "st_value:3": value_2 }));
         function apply(): ActionDispatch<void> {
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 let value_3: number = stateCell.value["st_value:1"];
                 let value_4: number = stateCell.value["st_value:3"];
                 value_3 = 2;
                 value_4 = 20;
                 stateCell.value = Object.freeze({ "st_value:1": value_3, "st_value:3": value_4 });
-                return committed;
+                return;
             });
         }
         function set_left(value_3: number): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
             readNumber(value_3, "StateNames.set-left.value");
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 stateCell.value = Object.freeze({ "st_value:1": value_3, "st_value:3": stateCell.value["st_value:3"] });
-                return committed;
+                return;
             });
         }
         function set_right(value_3: number): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
             readNumber(value_3, "StateNames.set-right.value");
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 stateCell.value = Object.freeze({ "st_value:1": stateCell.value["st_value:1"], "st_value:3": value_3 });
-                return committed;
+                return;
             });
         }
         onBeforeUnmount(() => {

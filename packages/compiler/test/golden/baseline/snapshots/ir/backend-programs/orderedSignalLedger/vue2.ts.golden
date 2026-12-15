@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 export interface LedgerProjection {
@@ -55,13 +55,7 @@ const Ledger = Vue.extend({
             allowed: $vm.allowed as unknown === undefined ? missingInput("Ledger.allowed") : readText($vm.allowed, "Ledger.allowed"),
             next: $vm.next as unknown === undefined ? missingInput("Ledger.next") : readText($vm.next, "Ledger.next"),
             locked: $vm.locked as unknown === undefined ? missingInput("Ledger.locked") : readBool($vm.locked, "Ledger.locked"),
-            initial: $vm.initial as unknown === undefined ? missingInput("Ledger.initial") : readText($vm.initial, "Ledger.initial"),
-            $signal_changed: (value: string) => {
-                $vm.$emit("changed", value);
-            },
-            $signal_audit: (value: number) => {
-                $vm.$emit("audit", value);
-            }
+            initial: $vm.initial as unknown === undefined ? missingInput("Ledger.initial") : readText($vm.initial, "Ledger.initial")
         }));
         const $initialInputs = $owner.read();
         const value: string = $initialInputs.initial;
@@ -82,18 +76,18 @@ const Ledger = Vue.extend({
             if (!$owner.active())
                 return disposed;
             readText(label, "Ledger.rename.label");
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 let value_2: string = stateCell.value.value;
                 let tone_2: readonly string[] = tone.value;
                 value_2 = label;
                 tone_2 = Object.freeze(["ledger", "ledger-renamed"]);
                 stateCell.value = Object.freeze({ value: value_2, count: stateCell.value.count });
                 tone.value = tone_2;
-                return committed;
+                return;
             });
         }
         function apply(): ActionDispatch<void> {
-            return dispatchAction($owner, ($inputs): ActionResult<void> => {
+            return dispatchAction($owner, $inputs => {
                 let value_2: string = stateCell.value.value;
                 let count_2: number = stateCell.value.count;
                 let pendingEffect: [
@@ -104,8 +98,8 @@ const Ledger = Vue.extend({
                 if ($inputs.next === $inputs.allowed) {
                     pendingEffect = [value_2];
                     stateCell.value = Object.freeze({ value: value_2, count: count_2 });
-                    return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                        $inputs.$signal_changed?.(pendingEffect![0]);
+                    return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                        $vm.$emit("changed", pendingEffect![0]);
                     });
                 }
                 else {
@@ -114,7 +108,7 @@ const Ledger = Vue.extend({
             });
         }
         function bump(): ActionDispatch<void> {
-            return dispatchAction($owner, ($inputs): ActionResult<void> => {
+            return dispatchAction($owner, $inputs => {
                 let shadow_2: string = shadow.value;
                 let count_2: number = stateCell.value.count;
                 shadow_2 = $inputs.next;
@@ -122,45 +116,45 @@ const Ledger = Vue.extend({
                 const operand = shadow_2;
                 shadow.value = shadow_2;
                 stateCell.value = Object.freeze({ value: stateCell.value.value, count: count_2 });
-                return sendSignals($owner, $inputs => {
-                    $inputs.$signal_changed?.(operand);
+                return sendSignals($owner, () => {
+                    $vm.$emit("changed", operand);
                 });
             });
         }
         function reset(): ActionDispatch<void> {
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 let value_2: string = stateCell.value.value;
                 value_2 = "never";
                 return { status: "failed", reason: "never", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } };
             });
         }
         function silent(): ActionDispatch<void> {
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 stateCell.value = Object.freeze({ value: stateCell.value.value, count: stateCell.value.count + 1 });
-                return committed;
+                return;
             });
         }
         function guarded(): ActionDispatch<void> {
-            return dispatchAction($owner, ($inputs): ActionResult<void> => {
+            return dispatchAction($owner, $inputs => {
                 let value_2: string = stateCell.value.value;
                 let pendingEffect: [
                     string
                 ] | undefined;
                 if ($inputs.locked) {
-                    return committed;
+                    return;
                 }
                 else {
                     value_2 = $inputs.next;
                     pendingEffect = [$inputs.next];
                     stateCell.value = Object.freeze({ value: value_2, count: stateCell.value.count });
-                    return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                        $inputs.$signal_changed?.(pendingEffect![0]);
+                    return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                        $vm.$emit("changed", pendingEffect![0]);
                     });
                 }
             });
         }
         function ordered(): ActionDispatch<void> {
-            return dispatchAction($owner, ($inputs): ActionResult<void> => {
+            return dispatchAction($owner, $inputs => {
                 let value_2: string = stateCell.value.value;
                 let count_2: number = stateCell.value.count;
                 let pendingEffect: [
@@ -175,10 +169,10 @@ const Ledger = Vue.extend({
                     pendingEffect = [value_2];
                     pendingEffect_2 = [count_2];
                     stateCell.value = Object.freeze({ value: value_2, count: count_2 });
-                    return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                        $inputs.$signal_changed?.(pendingEffect![0]);
-                    }, pendingEffect_2 === undefined ? undefined : $inputs => {
-                        $inputs.$signal_audit?.(pendingEffect_2![0]);
+                    return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                        $vm.$emit("changed", pendingEffect![0]);
+                    }, pendingEffect_2 === undefined ? undefined : () => {
+                        $vm.$emit("audit", pendingEffect_2![0]);
                     });
                 }
                 else {

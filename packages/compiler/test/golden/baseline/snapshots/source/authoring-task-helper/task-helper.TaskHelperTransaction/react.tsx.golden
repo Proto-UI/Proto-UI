@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
@@ -49,7 +49,7 @@ const TaskHelperTransaction = forwardRef<TaskHelperTransactionHandle, TaskHelper
         return finishAction($owner);
     }))));
     function created(): ActionDispatch<void> {
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             return sendSignals($owner, () => {
                 $copyTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => copy($view_2, $task_2, "created", "unreached", true), observeNativeTask);
             });
@@ -61,7 +61,7 @@ const TaskHelperTransaction = forwardRef<TaskHelperTransactionHandle, TaskHelper
         readText(first, "TaskHelperTransaction.submit.first");
         readText(last, "TaskHelperTransaction.submit.last");
         readBool(early, "TaskHelperTransaction.submit.early");
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             const operand = first;
             const operand_2 = last;
             const operand_3 = early;

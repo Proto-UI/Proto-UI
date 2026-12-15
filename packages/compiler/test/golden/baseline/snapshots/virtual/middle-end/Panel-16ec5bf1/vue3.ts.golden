@@ -36,11 +36,7 @@ const Panel = defineComponent({
     setup(props, { emit: $emit }) {
         const $readInputs = () => ({
             value: props.value as unknown === undefined ? omittedInput : presentInput(readText(props.value, "Panel.value")),
-            fallback: props.fallback as unknown === undefined ? "init" : readText(props.fallback, "Panel.fallback"),
-            $signal_change: (value: string) => {
-                $emit("change", value);
-                $emit("update:value", value);
-            }
+            fallback: props.fallback as unknown === undefined ? "init" : readText(props.fallback, "Panel.fallback")
         });
         const $initialInputs = $readInputs();
         const local: string = initialize_local($initialInputs.value, $initialInputs.fallback);

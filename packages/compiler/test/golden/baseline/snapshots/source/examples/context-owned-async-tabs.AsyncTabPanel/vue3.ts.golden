@@ -1,5 +1,5 @@
 import { authoringLoadTab as loadTab } from "./externs";
-import { type ActionDispatch, type ActionResult, LiveInputs, dispatchAction, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { requireProvider } from "@proto.ui/compiler/support/context";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { ownMember, readCallback, readEnum, readObject, readText } from "@proto.ui/compiler/support/values";
@@ -179,14 +179,14 @@ const AsyncTabPanel = defineComponent({
             return finishAction($owner);
         })));
         function reload(): ActionDispatch<void> {
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 return sendSignals($owner, () => {
                     $loadTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => load($view_2, $task_2), observeNativeTask);
                 });
             });
         }
         function cancel(): ActionDispatch<void> {
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 let panel_2: Data8 = panel.value;
                 panel_2 = Object.freeze({ kind: "cancelled" as const });
                 panel.value = panel_2;
@@ -215,7 +215,7 @@ const AsyncTabPanel = defineComponent({
             cancel: cancel
         });
         return () => h("section", {
-            class: Object.freeze(["authoring-tab-panel"]).join(" "),
+            class: "authoring-tab-panel",
             style: readCallback(_props.appearance, "AsyncTabPanel.appearance")?.(Object.freeze({
                 panel: panel.value,
                 label: label(panel.value)

@@ -36,7 +36,7 @@ import {
   type ValueType,
   type ViewNode,
 } from '../ir.ts';
-import type { BodyAnalysis, LoweredUnit, TaskPlan } from '../middle.ts';
+import { buttonCommit, type BodyAnalysis, type LoweredUnit, type TaskPlan } from '../middle.ts';
 import { DOM_CONTROLS, type ReservedHostProp } from '../target-description.ts';
 import {
   lowerTsStatements,
@@ -839,7 +839,16 @@ export function bodyFacts(body: ComponentBody, triggerBodies: ReadonlySet<string
   const caps = body.capabilities,
     hasPres = caps.some((c) => PRES_CAPABILITIES.has(c.kind)),
     nativeCap = caps.find(isNativeControl),
-    loneBtn = loneButtonPressConn(body, hasPres, Boolean(nativeCap)),
+    loneBtn =
+      !hasPres &&
+      !nativeCap &&
+      !caps.some((c) =>
+        ['focus', 'accessible', 'preferences', 'trigger', 'control-label', 'anatomy'].includes(
+          c.kind
+        )
+      )
+        ? buttonCommit(body)
+        : undefined,
     focusCmd = capabilityOf(caps, 'focus')?.meta?.command,
     resetCmd = capabilityOf(caps, 'file-picker')?.meta?.reset;
   return {
@@ -896,30 +905,6 @@ export function fieldsReadBy(
       .flatMap((id) => [...(analysis.behaviors.get(id)?.reads ?? [])])
       .filter((r) => fieldIds.has(r))
   );
-}
-
-export function loneButtonPressConn(
-  body: ComponentBody,
-  hasPres: boolean,
-  hasNative: boolean
-): EventConnection | undefined {
-  const conns = body.connections ?? [];
-  const plainRoot =
-    !hasPres &&
-    !hasNative &&
-    !body.unmounted?.length &&
-    !body.tasks.some((t) => t.lifetime === 'view') &&
-    !body.capabilities.some((c) =>
-      ['focus', 'accessible', 'preferences', 'trigger', 'control-label', 'anatomy'].includes(c.kind)
-    );
-  return plainRoot &&
-    body.view.kind === 'element' &&
-    body.view.tag === 'button' &&
-    conns.length === 1 &&
-    conns[0]!.event === 'press.commit' &&
-    !conns[0]!.response
-    ? conns[0]!
-    : undefined;
 }
 
 export function collectPresViewVals(

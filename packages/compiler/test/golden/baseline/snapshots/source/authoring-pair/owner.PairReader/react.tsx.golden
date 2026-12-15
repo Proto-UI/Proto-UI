@@ -1,5 +1,5 @@
 import { fixtureLoadKeyedItem as loadItemExtern } from "./externs";
-import { type ActionDispatch, type ActionResult, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
@@ -63,7 +63,7 @@ const PairReader = forwardRef<PairReaderHandle, PairReaderProps>((_props, ref) =
             return disposed;
         readText(firstId, "PairReader.begin.firstId");
         readText(secondId, "PairReader.begin.secondId");
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             const operand = firstId;
             const operand_2 = secondId;
             return sendSignals($owner, () => {

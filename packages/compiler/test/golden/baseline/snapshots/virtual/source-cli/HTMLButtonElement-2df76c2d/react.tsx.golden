@@ -1,7 +1,16 @@
-import { type ActionDispatch, HostValueError, dispatchAction, observeNativeAction, omittedInput, presentInput, readBool, readCallback, sendSignals, useFixedInputs } from "@proto.ui/compiler/support/react";
+import { type ActionDispatch, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { useFixedInputs } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { HostValueError, omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
-
+export interface HTMLButtonElementProps {
+    readonly active?: boolean;
+    readonly defaultActive?: boolean;
+    readonly disabled?: boolean;
+    readonly onActiveChange?: (value: Data1) => void;
+    readonly appearance?: (projection: HTMLButtonElementProjection) => CSSProperties;
+    readonly ref?: Ref<HTMLButtonElementHandle>;
+}
 type Data0 = {
     readonly kind: "omitted";
 } | {
@@ -11,68 +20,77 @@ type Data0 = {
 type Data1 = {
     readonly active: boolean;
 };
-
-export interface HTMLButtonElementProjection {
-  readonly active: boolean;
-  readonly disabled: boolean;
+function active(active_3: Data0, localActive_2: boolean): boolean {
+    const input = active_3;
+    return input.kind === "present" ? input.value : localActive_2;
 }
-export interface HTMLButtonElementProps {
-  readonly active?: boolean;
-  readonly defaultActive?: boolean;
-  readonly disabled?: boolean;
-  readonly onActiveChange?: (value: Data1) => void;
-  readonly appearance?: (projection: HTMLButtonElementProjection) => CSSProperties;
-  readonly ref?: Ref<HTMLButtonElementHandle>;
+function text(active_3: Data0, localActive_2: boolean): string {
+    return active(active_3, localActive_2) ? "On" : "Off";
+}
+export interface HTMLButtonElementProjection {
+    readonly active: boolean;
+    readonly disabled: boolean;
 }
 export interface HTMLButtonElementHandle extends HTMLButtonElementProjection {
-  readonly activate: () => ActionDispatch;
+    activate(): ActionDispatch<void>;
 }
-function readHTMLButtonElementInputs($props: HTMLButtonElementProps) {
-  return { active: (Object.hasOwn($props, "active") ? presentInput(readBool($props.active, "HTMLButtonElement.active")) : omittedInput), defaultActive: (Object.hasOwn($props, "defaultActive") ? readBool($props.defaultActive, "HTMLButtonElement.defaultActive") : false), disabled: (Object.hasOwn($props, "disabled") ? readBool($props.disabled, "HTMLButtonElement.disabled") : false), onActiveChange: readCallback($props.onActiveChange, "HTMLButtonElement.onActiveChange"), appearance: readCallback($props.appearance, "HTMLButtonElement.appearance") };
-}
-type HTMLButtonElementInputs = ReturnType<typeof readHTMLButtonElementInputs>;
-function active(active_2: Data0, localActive: boolean): boolean {
-  const input = active_2;
-  return input.kind === "present" ? input.value : localActive;
-}
-function text(active_2: Data0, localActive: boolean): string {
-  return active(active_2, localActive) ? "On" : "Off";
-}
-const HTMLButtonElement = forwardRef<HTMLButtonElementHandle, HTMLButtonElementProps>(function HTMLButtonElement($props, $ref) {
-  const $inputs = useFixedInputs($props, () => readHTMLButtonElementInputs($props), (($before, $after) => {
-    if ($before.active.kind !== $after.active.kind)
-        throw new HostValueError("the same input presence for this instance", "HTMLButtonElement.active");
-}));
-  const $owner = useRetainedInputs($inputs);
-  const [localActive, setLocalActive] = useState<boolean>(() => $inputs.defaultActive);
-  const localActiveRef = useRef(localActive);
-  function activate(): ActionDispatch {
-    return dispatchAction($owner, ($inputs) => {
-      let w_localActive = localActiveRef.current;
-      let pendingEffect: [
-          Data1
-      ] | undefined;
-      if ($inputs.disabled) {
-          return;
-      }
-      const next = !active($inputs.active, w_localActive);
-      if ($inputs.active.kind === "omitted") {
-          w_localActive = next;
-      }
-      pendingEffect = [Object.freeze({ active: next })];
-      localActiveRef.current = w_localActive;
-      setLocalActive(w_localActive);
-      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: HTMLButtonElementInputs) => {
-          $i.onActiveChange?.(pendingEffect![0]);
-      });
+const HTMLButtonElement = forwardRef<HTMLButtonElementHandle, HTMLButtonElementProps>((props, ref) => {
+    const $published = useFixedInputs(props, () => ({
+        active: Object.hasOwn(props, "active") ? presentInput(readBool(props.active, "HTMLButtonElement.active")) : omittedInput,
+        defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "HTMLButtonElement.defaultActive") : false,
+        disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "HTMLButtonElement.disabled") : false,
+        $signal_activeChange: readCallback(props.onActiveChange, "HTMLButtonElement.onActiveChange"),
+        appearance: readCallback(props.appearance, "HTMLButtonElement.appearance")
+    }), ($before, $after) => {
+        if ($before.active.kind !== $after.active.kind)
+            throw new HostValueError("the same input presence for this instance", "HTMLButtonElement.active");
     });
-  }
-  const $view = createElement("button", { type: "button", className: "authoring-toggle", onClick: () => { if (!$owner.active()) return; observeNativeAction(activate()); }, style: $inputs.appearance?.(Object.freeze({ active: active($inputs.active, localActive), disabled: $inputs.disabled })) }, text($inputs.active, localActive));
-  const $handle = useRef<HTMLButtonElementHandle | null>(null);
-  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
-    get active() { const $inputs = $owner.read(); return active($inputs.active, localActiveRef.current); },
-    get disabled() { const $inputs = $owner.read(); return $inputs.disabled; },
-    activate() { return activate(); },
-  })), [$owner], $view);
+    const $owner = useRetainedInputs($published);
+    const [localActive, set_localActive] = useState<boolean>(() => $published.defaultActive);
+    const localActiveRef = useRef(localActive);
+    function activate(): ActionDispatch<void> {
+        return dispatchAction($owner, $inputs => {
+            let localActive_2: boolean = localActiveRef.current;
+            let pendingEffect: [
+                Data1
+            ] | undefined;
+            if ($inputs.disabled) {
+                return;
+            }
+            const next = !active($inputs.active, localActive_2);
+            if ($inputs.active.kind === "omitted") {
+                localActive_2 = next;
+            }
+            pendingEffect = [Object.freeze({ active: next })];
+            set_localActive(localActiveRef.current = localActive_2);
+            return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
+                $inputs.$signal_activeChange?.(pendingEffect![0]);
+            });
+        });
+    }
+    const $handle = useRef<HTMLButtonElementHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get active(): boolean {
+            const $inputs = $owner.read();
+            return active($inputs.active, localActiveRef.current);
+        },
+        get disabled(): boolean {
+            const $inputs = $owner.read();
+            return $inputs.disabled;
+        },
+        activate: activate
+    }), [$owner], createElement("button", {
+        type: "button",
+        className: "authoring-toggle",
+        style: $published.appearance?.(Object.freeze({
+            active: active($published.active, localActive),
+            disabled: $published.disabled
+        })),
+        onClick: () => {
+            if (!$owner.active())
+                return;
+            observeNativeAction(activate());
+        }
+    }, text($published.active, localActive)));
 });
 export { HTMLButtonElement };

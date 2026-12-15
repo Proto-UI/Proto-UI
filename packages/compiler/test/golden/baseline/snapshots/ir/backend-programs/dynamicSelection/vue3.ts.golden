@@ -42,11 +42,7 @@ const DynamicSelection = defineComponent({
     },
     setup(props, { emit: $emit, expose: $expose }) {
         const $readInputs = () => ({
-            selection: props.selection as unknown === undefined ? omittedInput : presentInput(readText(props.selection, "DynamicSelection.selection")),
-            $signal_request: (value: string) => {
-                $emit("request", value);
-                $emit("update:selection", value);
-            }
+            selection: props.selection as unknown === undefined ? omittedInput : presentInput(readText(props.selection, "DynamicSelection.selection"))
         });
         const $initialInputs = $readInputs();
         const accepted: string = initialize_accepted($initialInputs.selection);
@@ -65,13 +61,16 @@ const DynamicSelection = defineComponent({
             return dispatchAction($owner, (): ActionResult<string> => {
                 const operand = candidate;
                 const operand_2 = stateCell.value.accepted;
-                return actionValue(sendSignals($owner, $inputs => {
-                    $inputs.$signal_request?.(operand);
+                return actionValue(sendSignals($owner, () => {
+                    ((value: string) => {
+                        $emit("request", value);
+                        $emit("update:selection", value);
+                    })(operand);
                 }), operand_2);
             });
         }
         function discard(): ActionDispatch<void> {
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 let accepted_2: string = stateCell.value.accepted;
                 accepted_2 = "unpublished";
                 return { status: "failed", reason: "selection-refused", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } };

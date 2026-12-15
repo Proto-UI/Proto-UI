@@ -1,5 +1,5 @@
 import { fixtureLoadKeyedItem as readDocumentExtern } from "./externs";
-import { type ActionDispatch, ActionFailure, type ActionResult, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, ActionFailure, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
@@ -70,7 +70,7 @@ const FailureReader = forwardRef<FailureReaderHandle, FailureReaderProps>((_prop
         if (!$owner.active())
             return disposed;
         readText(document, "FailureReader.begin.document");
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             const operand = document;
             return sendSignals($owner, () => {
                 $readItemTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => readItem($view_2, $task_2, operand), observeNativeTask);
@@ -78,7 +78,7 @@ const FailureReader = forwardRef<FailureReaderHandle, FailureReaderProps>((_prop
         });
     }
     function cancelAndFail(): ActionDispatch<void> {
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             return { status: "failed", reason: "cancel-refused", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } };
         });
     }
@@ -86,7 +86,7 @@ const FailureReader = forwardRef<FailureReaderHandle, FailureReaderProps>((_prop
         if (!$owner.active())
             return disposed;
         readText(requestedId, "FailureReader.startAndFail.requestedId");
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             const operand = requestedId;
             return { status: "failed", reason: "start-refused", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } };
         });

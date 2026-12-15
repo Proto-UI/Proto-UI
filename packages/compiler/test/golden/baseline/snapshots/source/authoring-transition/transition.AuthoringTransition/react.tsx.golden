@@ -1,5 +1,5 @@
 import { fixtureTransitionTimer as waitTransitionTimerExtern } from "./externs";
-import { type ActionDispatch, type ActionResult, committed, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
@@ -91,7 +91,7 @@ const AuthoringTransition = forwardRef<AuthoringTransitionHandle, AuthoringTrans
         return finishAction($owner);
     }))));
     function bootstrap(): ActionDispatch<void> {
-        return dispatchAction($owner, ($inputs): ActionResult<void> => {
+        return dispatchAction($owner, $inputs => {
             let pendingEffect: [
                 Data0
             ] | undefined;
@@ -99,7 +99,7 @@ const AuthoringTransition = forwardRef<AuthoringTransitionHandle, AuthoringTrans
                 number
             ] | undefined;
             if (!$inputs.appear) {
-                return committed;
+                return;
             }
             const gen = generationRef.current;
             pendingEffect = [Object.freeze({ generation: gen })];
@@ -112,7 +112,7 @@ const AuthoringTransition = forwardRef<AuthoringTransitionHandle, AuthoringTrans
         });
     }
     function enter(): ActionDispatch<void> {
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             let generation_2: number = generationRef.current;
             let phase_2: string = phaseRef.current;
             const next = generation_2 + 1;
@@ -130,7 +130,7 @@ const AuthoringTransition = forwardRef<AuthoringTransitionHandle, AuthoringTrans
         });
     }
     function leave(): ActionDispatch<void> {
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             let generation_2: number = generationRef.current;
             let phase_2: string = phaseRef.current;
             let pendingEffect: [
@@ -140,7 +140,7 @@ const AuthoringTransition = forwardRef<AuthoringTransitionHandle, AuthoringTrans
                 number
             ] | undefined;
             if (phase_2 === "closed") {
-                return committed;
+                return;
             }
             const next = generation_2 + 1;
             generation_2 = next;
@@ -160,7 +160,7 @@ const AuthoringTransition = forwardRef<AuthoringTransitionHandle, AuthoringTrans
         if (!$owner.active())
             return disposed;
         readNumber(token, "AuthoringTransition.complete.token");
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             let phase_2: string = phaseRef.current;
             let pendingEffect: [
             ] | undefined;
@@ -173,7 +173,7 @@ const AuthoringTransition = forwardRef<AuthoringTransitionHandle, AuthoringTrans
                 Data0
             ] | undefined;
             if (!(generationRef.current === token)) {
-                return committed;
+                return;
             }
             const current = phase_2;
             if (current === "entering") {

@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { createNativeContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
@@ -36,14 +36,14 @@ const Observed = forwardRef<ObservedHandle, ObservedProps>((_props, ref) => {
     const [active, set_active] = useState<boolean>(() => false);
     const activeRef = useRef(active);
     function boot(): ActionDispatch<void> {
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             return sendSignals($owner, $inputs => {
                 $inputs.$signal_ready?.("settled");
             });
         });
     }
     function toggle(): ActionDispatch<void> {
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             let active_2: boolean = activeRef.current;
             active_2 = true;
             set_active(activeRef.current = active_2);

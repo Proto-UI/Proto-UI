@@ -61,7 +61,7 @@ const Linked = forwardRef<LinkedHandle, LinkedProps>((props, ref) => {
             tone: tone
         }))
     }, createElement("i", {
-        className: Object.freeze(["shenko-status-dot"]).join(" ")
+        className: "shenko-status-dot"
     }), label));
 });
 export { Linked };

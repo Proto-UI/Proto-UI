@@ -58,7 +58,7 @@ const ReadonlyBadge = forwardRef<ReadonlyBadgeHandle, ReadonlyBadgeProps>((props
             tone: tone
         }))
     }, createElement("i", {
-        className: Object.freeze(["shenko-status-dot"]).join(" ")
+        className: "shenko-status-dot"
     }), label));
 });
 export { ReadonlyBadge };

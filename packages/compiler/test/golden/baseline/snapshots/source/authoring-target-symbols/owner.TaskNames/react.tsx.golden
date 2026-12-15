@@ -1,5 +1,5 @@
 import { fixtureNamedLoad as loadExtern } from "./externs";
-import { type ActionDispatch, type ActionResult, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
@@ -69,7 +69,7 @@ const TaskNames = forwardRef<TaskNamesHandle, TaskNamesProps>((_props, ref) => {
         if (!$owner.active())
             return disposed;
         readText(request, "TaskNames.begin-load.request");
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             const operand = request;
             return sendSignals($owner, () => {
                 $load_valueTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => load_value($view_3, $task_3, operand), observeNativeTask);
@@ -80,7 +80,7 @@ const TaskNames = forwardRef<TaskNamesHandle, TaskNamesProps>((_props, ref) => {
         if (!$owner.active())
             return disposed;
         readText(request, "TaskNames.begin-other.request");
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             const operand = request;
             return sendSignals($owner, () => {
                 $load_valueTasks_2.start($afterCommit => $afterCommit(), ($view_3, $task_3) => load_value_2($view_3, $task_3, operand), observeNativeTask);
@@ -88,7 +88,7 @@ const TaskNames = forwardRef<TaskNamesHandle, TaskNamesProps>((_props, ref) => {
         });
     }
     function cancel_load(): ActionDispatch<void> {
-        return dispatchAction($owner, (): ActionResult<void> => {
+        return dispatchAction($owner, () => {
             return sendSignals($owner, () => {
                 $load_valueTasks.cancel($afterCommit => $afterCommit());
             });

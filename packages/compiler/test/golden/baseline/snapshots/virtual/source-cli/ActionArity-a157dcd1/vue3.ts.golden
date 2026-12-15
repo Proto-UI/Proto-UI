@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { ownMember, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 type Data0 = {
@@ -40,18 +40,18 @@ const ActionArity = defineComponent({
         const $owner = new LiveInputs(() => undefined);
         const last = shallowRef<string>("");
         function act0(): ActionDispatch<void> {
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 last.value = "act0";
-                return committed;
+                return;
             });
         }
         function act1(input0: Data0): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
             input0 = readData0(input0, "ActionArity.act1.input0");
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 last.value = "act1:" + input0.p0;
-                return committed;
+                return;
             });
         }
         function act2(input0: Data0, input1: Data1): ActionDispatch<void> {
@@ -59,9 +59,9 @@ const ActionArity = defineComponent({
                 return disposed;
             input0 = readData0(input0, "ActionArity.act2.input0");
             input1 = readData1(input1, "ActionArity.act2.input1");
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 last.value = "act2:" + input0.p0 + "," + input1.p1;
-                return committed;
+                return;
             });
         }
         function act3(input0: Data0, input1: Data1, input2: Data2): ActionDispatch<void> {
@@ -70,9 +70,9 @@ const ActionArity = defineComponent({
             input0 = readData0(input0, "ActionArity.act3.input0");
             input1 = readData1(input1, "ActionArity.act3.input1");
             input2 = readData2(input2, "ActionArity.act3.input2");
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 last.value = "act3:" + input0.p0 + "," + input1.p1 + "," + input2.p2;
-                return committed;
+                return;
             });
         }
         onBeforeUnmount(() => {

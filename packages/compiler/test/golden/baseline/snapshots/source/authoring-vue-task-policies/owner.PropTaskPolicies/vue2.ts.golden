@@ -1,5 +1,5 @@
 import { fixtureLoadKeyedItem as loadItem } from "./externs";
-import { type ActionDispatch, type ActionResult, LiveInputs, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
@@ -101,7 +101,7 @@ const PropTaskPolicies = Vue.extend({
             if (!$owner.active())
                 return disposed;
             readText(id, "PropTaskPolicies.queue.id");
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 const operand = id;
                 return sendSignals($owner, () => {
                     $serialTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => serial($view_3, $task_3, operand), observeNativeTask);
@@ -112,7 +112,7 @@ const PropTaskPolicies = Vue.extend({
             if (!$owner.active())
                 return disposed;
             readText(id, "PropTaskPolicies.submit.id");
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 const operand = id;
                 return sendSignals($owner, () => {
                     $parallelTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => parallel($view_3, $task_3, operand), observeNativeTask);

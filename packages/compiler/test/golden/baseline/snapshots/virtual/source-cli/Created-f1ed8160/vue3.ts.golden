@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 export interface CreatedProjection {
@@ -25,9 +25,9 @@ const Created = defineComponent({
             readText(a0, "Created.act.a0");
             readText(a1, "Created.act.a1");
             readText(a2, "Created.act.a2");
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 phase.value = a0 + "|" + a1 + "|" + a2;
-                return committed;
+                return;
             });
         }
         onBeforeUnmount(() => {

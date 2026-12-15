@@ -35,11 +35,7 @@ const NativeTaskMultiAwait = Vue.extend({
     data() {
         const $vm = this;
         let $viewActive = true;
-        const $owner = new LiveInputs(() => ({
-            $signal_finished: (value: number) => {
-                $vm.$emit("finished", value);
-            }
-        }));
+        const $owner = new LiveInputs(() => undefined);
         const status = Vue.observable({
             value: "idle" as string
         });
@@ -48,15 +44,15 @@ const NativeTaskMultiAwait = Vue.extend({
             return $task.await($signal_2 => ownedDelay(arg, $signal_2), ($view, $task) => {
                 $view.status = "first";
                 status.value = $view.status;
-                $view.$outcome = sendSignals($owner, $inputs => {
-                    $inputs.$signal_finished?.(7);
+                $view.$outcome = sendSignals($owner, () => {
+                    $vm.$emit("finished", 7);
                 });
                 const arg_2: number = 0;
                 return $task.await($signal_3 => ownedDelay(arg_2, $signal_3), ($view, $task) => {
                     $view.status = "done";
                     status.value = $view.status;
-                    $view.$outcome = sendSignals($owner, $inputs => {
-                        $inputs.$signal_finished?.(8);
+                    $view.$outcome = sendSignals($owner, () => {
+                        $vm.$emit("finished", 8);
                     });
                     return $task.complete(8);
                 });
@@ -71,7 +67,7 @@ const NativeTaskMultiAwait = Vue.extend({
             return $view.$outcome;
         })), true);
         function begin(): ActionDispatch<void> {
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 return sendSignals($owner, () => {
                     $loadTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => load($view_2, $task_2, 7), observeNativeTask);
                 });

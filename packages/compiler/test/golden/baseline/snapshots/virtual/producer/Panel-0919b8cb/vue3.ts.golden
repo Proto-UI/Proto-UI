@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 export interface PanelProjection {
@@ -22,9 +22,9 @@ const Panel = defineComponent({
             if (!$owner.active())
                 return disposed;
             readNumber(next, "Panel.change.next");
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 value.value = next;
-                return committed;
+                return;
             });
         }
         onBeforeUnmount(() => {

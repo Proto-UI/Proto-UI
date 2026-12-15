@@ -48,7 +48,7 @@ const Panel = defineComponent({
             const label = props.label as unknown === undefined ? "" : readText(props.label, "Panel.label");
             const fallback = props.fallback as unknown === undefined ? "Idle" : readText(props.fallback, "Panel.fallback");
             return h("span", {
-                class: Object.freeze(["chip"]).join(" ")
+                class: "chip"
             }, [text_2(label, fallback)]);
         })();
     }

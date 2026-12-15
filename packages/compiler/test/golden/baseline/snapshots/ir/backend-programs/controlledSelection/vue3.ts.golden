@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef, watchEffect } from "vue";
 function actual(controlled_2: boolean, accepted_2: string, chosen_2: string): string {
@@ -70,8 +70,7 @@ const SelectionControl = defineComponent({
             candidate: publishedProps.value!.candidate as unknown === undefined ? missingInput("SelectionControl.candidate") : readText(publishedProps.value!.candidate, "SelectionControl.candidate"),
             initial: publishedProps.value!.initial as unknown === undefined ? missingInput("SelectionControl.initial") : readText(publishedProps.value!.initial, "SelectionControl.initial"),
             disabled: publishedProps.value!.disabled as unknown === undefined ? missingInput("SelectionControl.disabled") : readBool(publishedProps.value!.disabled, "SelectionControl.disabled"),
-            prefix: publishedProps.value!.prefix as unknown === undefined ? missingInput("SelectionControl.prefix") : readText(publishedProps.value!.prefix, "SelectionControl.prefix"),
-            $signal_requested: (value: string) => $emit("requested", value)
+            prefix: publishedProps.value!.prefix as unknown === undefined ? missingInput("SelectionControl.prefix") : readText(publishedProps.value!.prefix, "SelectionControl.prefix")
         }));
         const $initialInputs = $owner.read();
         const chosen: string = $initialInputs.initial;
@@ -82,14 +81,14 @@ const SelectionControl = defineComponent({
             readonly editCount: number;
         }>(Object.freeze({ chosen: chosen, editCount: editCount }));
         function activate(): ActionDispatch<void> {
-            return dispatchAction($owner, ($inputs): ActionResult<void> => {
+            return dispatchAction($owner, $inputs => {
                 let editCount_2: number = stateCell.value.editCount;
                 let chosen_2: string = stateCell.value.chosen;
                 let pendingEffect: [
                     string
                 ] | undefined;
                 if ($inputs.disabled) {
-                    return committed;
+                    return;
                 }
                 else {
                     editCount_2 = editCount_2 + 1;
@@ -100,14 +99,14 @@ const SelectionControl = defineComponent({
                     }
                     pendingEffect = [$inputs.candidate];
                     stateCell.value = Object.freeze({ chosen: chosen_2, editCount: editCount_2 });
-                    return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                        $inputs.$signal_requested?.(pendingEffect![0]);
+                    return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                        $emit("requested", pendingEffect![0]);
                     });
                 }
             });
         }
         function rejectSegment(): ActionDispatch<void> {
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 let chosen_2: string = stateCell.value.chosen;
                 let editCount_2: number = stateCell.value.editCount;
                 chosen_2 = "unpublished";

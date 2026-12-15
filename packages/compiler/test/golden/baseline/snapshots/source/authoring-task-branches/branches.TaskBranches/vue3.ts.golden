@@ -1,4 +1,4 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
@@ -133,7 +133,7 @@ const TaskBranches = defineComponent({
             if (!$owner.active())
                 return disposed;
             readNumber(d, "TaskBranches.go.d");
-            return dispatchAction($owner, (): ActionResult<void> => {
+            return dispatchAction($owner, () => {
                 const operand = d;
                 const operand_2 = d;
                 const operand_3 = d;

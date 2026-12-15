@@ -53,6 +53,12 @@ The module compiler uses checked execution, commit, task and storage plans for o
 - Vue groups accepted inputs, dynamic locals and transitive co-writes in one reactive cell. Action and task commits preserve its inputs.
 - `publication-cells-vue.node-test.mjs` checks both routes against the independent reference with child layout reads and synchronous Vue watchers. Its generated-only mutation suppresses acceptance and exposes a stale local.
 
+### Button activation and event delivery
+
+- `buttonCommit` accepts one nullary root button `press.commit` without explicit scope, payload, response, view tasks or unmount callbacks. An explicit element activation takes precedence.
+- React and Vue check view activity, owner lifetime and the current disabled state before dispatch. A private action with inputs needs an owner even without an exposed handle.
+- React reads listeners from accepted inputs. Vue uses the instance emitter and evaluates a paired model payload once.
+
 `emit/typescript-input.ts` builds the native event listener. A response captures committed dependencies before reading native facts. Nested pure calls use the same values even when a getter reenters the component. The action runs after any cancellation and reads current state. Retiring the view during sampling or cancellation stops delivery.
 
 `supportsLocalModule` still selects a whole-module route. Logical children, anatomy families, capabilities, authored observers and richer connections can send ordinary work through the older React and Vue shells. Web Components retains its own class emitter, native setters and private input snapshot.

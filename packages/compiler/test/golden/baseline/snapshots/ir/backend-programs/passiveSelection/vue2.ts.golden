@@ -40,10 +40,7 @@ const PassiveSelection = Vue.extend({
     data() {
         const $vm = this;
         const $readInputs = () => ({
-            selection: $vm.selection as unknown === undefined ? omittedInput : presentInput(readText($vm.selection, "PassiveSelection.selection")),
-            $signal_request: (value: string) => {
-                $vm.$emit("request", value);
-            }
+            selection: $vm.selection as unknown === undefined ? omittedInput : presentInput(readText($vm.selection, "PassiveSelection.selection"))
         });
         const $initialInputs = $readInputs();
         const accepted: string = initialize_accepted($initialInputs.selection);
