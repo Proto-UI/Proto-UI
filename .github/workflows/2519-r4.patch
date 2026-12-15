@@ -208,7 +208,7 @@
 -    ir.observers = [{ watched: ['currentCount'], fn: 'observe', source }];
 -  }
 +  // A real focus capability keeps the host shell reachable without changing either action.
-+  if (mode === 'legacy') ir.capabilities.push({ kind: 'focus', inputs: [], source });
++  if (mode === 'legacy') ir.capabilities = [{ kind: 'focus', inputs: [], source }];
    return ir;
  }
  
@@ -251,12 +251,10 @@
        }) }).$mount();
        host.append(vm.$el);
        return { handle: vm.$refs.probe.handle, dispose() { vm.$destroy(); host.remove(); } };
-@@ -82,6 +91,55 @@
-   });
-   probe.actions.push({ name: 'send', fn: 'send' });
+@@ -84,6 +93,55 @@
    return probe;
-+}
-+
+ }
+ 
 +function fieldOnlyProbe() {
 +  const probe = transactionProbe();
 +  probe.observers = probe.observers.filter(({ watched }) => !watched.includes('read_input'));
@@ -304,10 +302,30 @@
 +    t.mock.method(CodeWriter.prototype, method, () => {
 +      throw new Error('Fell back to the legacy action emitter');
 +    });
- }
- 
++}
++
  async function receivers(mount) {
-@@ -174,7 +232,7 @@
+   const trace = [],
+     queued = [];
+@@ -125,9 +183,11 @@
+         a.handle.sum,
+         a.handle.marker,
+         a.handle.observed,
++        a.handle.inputSeen,
+         b.handle.sum,
+         b.handle.marker,
+         b.handle.observed,
++        b.handle.inputSeen,
+       ],
+     };
+   } finally {
+@@ -169,12 +229,12 @@
+     handle = instance.handle;
+     try {
+       const returned = handle.run(1, false);
+-      return { trace, returned, final: [handle.left, handle.right, handle.observed, handle.marker] };
++      return { trace, returned, final: [handle.left, handle.right, handle.observed, handle.marker, handle.inputSeen] };
+     } finally { instance.dispose(); }
    };
  `;
  
@@ -316,7 +334,18 @@
    const trace = [];
    let handle;
    const instance = lowerReference(probe)({
-@@ -200,9 +258,9 @@
+@@ -194,15 +254,19 @@
+   handle = instance.handle;
+   try {
+     const returned = handle.run(1, false);
+-    return { trace, returned, final: [handle.left, handle.right, handle.observed, handle.marker] };
++    return {
++      trace,
++      returned,
++      final: [handle.left, handle.right, handle.observed, handle.marker, handle.inputSeen],
++    };
+   } finally {
+     instance.dispose();
    }
  }
  
@@ -328,7 +357,15 @@
      bundle: true,
      write: false,
      define: {
-@@ -248,13 +306,10 @@
+@@ -241,20 +305,17 @@
+       ['second', 3, 1, 2, 0],
+     ],
+     returned: { status: 'committed', value: 3 },
+-    final: [1, 2, 0, 7],
++    final: [1, 2, 0, 7, 0],
+   });
+   const single = retire(
+     ({ onFirst, onSecond }) => instantiate({ listeners: { first: onFirst, second: onSecond } }),
      false
    );
    assert.deepEqual(single, ['committed', 7, [], [['first', 7, 7]]]);
@@ -344,7 +381,7 @@
      await t.test(target, async () => {
        const generated = emit(probe);
        async function trace(source) {
-@@ -290,8 +345,20 @@
+@@ -290,8 +351,20 @@
  });
  
  test('publication reserves observer order before effect-triggered reentry across Web hosts', async (t) => {
@@ -366,7 +403,15 @@
    const referenceMount = ({ onFirst, onSecond, onWatched }) =>
      instantiate({
        domain,
-@@ -321,7 +388,7 @@
+@@ -314,14 +387,14 @@
+       ['committed', 11],
+       ['committed', null],
+     ],
+-    final: [5, 7, 1, 11, 0, 1],
++    final: [5, 7, 1, 0, 11, 0, 1, 0],
+   };
+   const last = ['committed', 7, [], [['first', 7, 7]]];
+   const interrupted = ['effect-failed', 7, ['disposed'], [['first', 7, 7]]];
    assert.deepEqual(await receivers(referenceMount), expected);
    assert.deepEqual(retire(referenceMount, false), last);
    assert.deepEqual(retire(referenceMount, true), interrupted);
@@ -375,13 +420,17 @@
    assert.deepEqual(reference, {
      trace: [
        ['first', 1, 1, 2, 0],
-@@ -331,11 +398,11 @@
+@@ -329,13 +402,13 @@
+       ['watched', 3, 1, 0],
+     ],
      returned: { status: 'committed', value: 3 },
-     final: [1, 2, 1, 7],
-   });
+-    final: [1, 2, 1, 7],
+-  });
 -  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
 -  t.after(() => browser.close());
 -  for (const [target, emit] of Object.entries(targets)) {
++    final: [1, 2, 1, 7, 0],
++  });
 +  for (const [target, emit] of Object.entries(hosts)) {
      await t.test(target, async () => {
 -      const generated = emit(transactionProbe());
@@ -391,7 +440,7 @@
        const bundle = await bundled(target, generated);
        const page = await browser.newPage(),
          errors = [];
-@@ -367,4 +434,131 @@
+@@ -367,4 +440,142 @@
        }
      });
    }
@@ -458,13 +507,24 @@
 +  }
 +}
 +
++function recordObserver() {
++  const probe = flutterRecordObserverProbe();
++  // One nullary observer can also be called publicly and by the cleanup dispatcher.
++  probe.actions.push({ name: 'notify', fn: 'observe' });
++  probe.unmounted = ['observe'];
++  probe.behaviors.find(({ binding }) => binding.id === 'apply').params[0].name = 'observeCallback';
++  return probe;
++}
++
 +function traceRecords(mount) {
 +  const owner = mount({});
 +  try {
-+    return [-0, 0, 0, -0].map((value) => {
++    const changes = [-0, 0, 0, -0].map((value) => {
 +      owner.handle.apply(value);
 +      return owner.handle.changes;
 +    });
++    owner.handle.notify();
++    return [...changes, owner.handle.changes];
 +  } finally {
 +    owner.dispose();
 +  }
@@ -496,7 +556,7 @@
 +        ['notice', 3, 3],
 +      ],
 +    ],
-+    [flutterRecordObserverProbe(), traceRecords, [0, 1, 1, 2]],
++    [recordObserver(), traceRecords, [0, 1, 1, 2, 3]],
 +  ];
 +  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
 +  t.after(() => browser.close());
